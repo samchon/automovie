@@ -36,8 +36,11 @@ export function readBvhMotion(
 ): IAutoMovieMotionImport {
   const { metersPerUnit, maxValues, basis }: IAutoMovieMotionImport.IBvh = options;
   positiveInteger(maxValues, "BVH maxValues");
-  if (!Number.isFinite(metersPerUnit) || metersPerUnit <= 0)
+  if (metersPerUnit > 0 && metersPerUnit < Infinity) {
+    // Positive finite unit scale accepted.
+  } else {
     throw new Error("BVH metersPerUnit must be positive.");
+  }
   const findings: IAutoMovieMotionImport.IFinding[] = [];
   const turns: boolean =
     basis !== undefined &&

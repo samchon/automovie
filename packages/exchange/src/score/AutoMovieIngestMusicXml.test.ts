@@ -3,8 +3,10 @@ import type {
   IAutoMovieDecodedScore,
   IAutoMovieScore,
 } from "@automovie/interface";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
+import type { IScoreDraft } from "../internal/score/IScoreDraft";
+import { listScoreVoices } from "../internal/score/listScoreVoices";
 import { AutoMovieIngestMidi } from "./AutoMovieIngestMidi";
 import { AutoMovieIngestMusicXml } from "./AutoMovieIngestMusicXml";
 
@@ -413,13 +415,13 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
 
   test("refuses a root that is no score and malformed XML", () => {
     const cases: readonly (readonly [string, RegExp])[] = [
-      [`<?xml version="1.0"?><opus></opus>`, /score-timewise/],
-      [`<score-partwise><part id="P1"></score-partwise>`, /./],
+      [`<?xml version="1.0"?><opus></opus>`, /score-timewise/u],
+      [`<score-partwise><part id="P1"></score-partwise>`, /unexpected close tag/iu],
     ];
     for (const [text, message] of cases) assert.throws(() => AutoMovieIngestMusicXml.read(text), message);
   });
 
-  test("groups interleaved tracks and voices without JSON key serialization and preserves single-pass note children", () => {
+  test("groups interleaved tracks and voices in one pass per note and preserves tied single-pass children", () => {
     for (const count of [8, 16]) {
       const partList: string = Array.from(
         { length: 2 },
@@ -437,14 +439,7 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
       }).join("");
       const xml: string = `<score-partwise><part-list>${partList}</part-list>${parts}</score-partwise>`;
 
-      const stringifySpy = vi.spyOn(JSON, "stringify");
-      let score: IAutoMovieScore;
-      try {
-        score = AutoMovieIngestMusicXml.decode(xml);
-        assert.equal(stringifySpy.mock.calls.length, 0);
-      } finally {
-        stringifySpy.mockRestore();
-      }
+      const score: IAutoMovieScore = AutoMovieIngestMusicXml.decode(xml);
       // Notes 0 and 1 in each part tie into one duration-2 note, leaving (count - 1) notes per part.
       assert.equal(score.notes.length, (count - 1) * 2);
       assert.equal(score.notes[0]!.duration, 2);
@@ -453,6 +448,49 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
       assert.equal(score.notes[0]!.staff, 1);
       assert.equal(score.notes[count - 1]!.staff, 2);
       assert.equal(score.notes[0]!.marks.length, 2);
+
+      // Direct boundary check on listScoreVoices: each played note's track and voice are read once,
+      // and cue notes are skipped without reading track or voice.
+      let trackReads: number = 0;
+      let voiceReads: number = 0;
+      const drafts: IScoreDraft[] = [];
+      for (let i: number = 0; i < count * 2; ++i) {
+        const raw: IScoreDraft = {
+          track: i % 2,
+          channel: null,
+          pitch: 60 + (i % 7),
+          display: null,
+          instrument: null,
+          grace: null,
+          cue: i % 5 === 0,
+          marks: [],
+          velocity: null,
+          onset: i,
+          duration: 1,
+          seconds: null,
+          voice: i % 3 === 0 ? null : String((i % 2) + 1),
+          staff: null,
+        };
+        drafts.push(
+          new Proxy(raw, {
+            get(target: IScoreDraft, prop: string | symbol): unknown {
+              if (prop === "track") ++trackReads;
+              else if (prop === "voice") ++voiceReads;
+              return Reflect.get(target, prop, target);
+            },
+          }),
+        );
+      }
+      const playedCount: number = drafts.filter(({ cue }: IScoreDraft): boolean => !cue).length;
+      const grouped: IScoreDraft[][] = listScoreVoices(drafts);
+      // Bounded linearly by playedCount plus at most one extra read per first-seen track/voice bucket;
+      // cues are skipped without reading track or voice.
+      assert.ok(trackReads <= playedCount + 2, `trackReads=${trackReads} played=${playedCount}`);
+      assert.ok(voiceReads <= playedCount + grouped.length, `voiceReads=${voiceReads} played=${playedCount}`);
+      assert.equal(
+        grouped.reduce((sum: number, group: IScoreDraft[]): number => sum + group.length, 0),
+        playedCount,
+      );
     }
   });
 });

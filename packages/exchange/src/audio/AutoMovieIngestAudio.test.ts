@@ -178,33 +178,12 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
     );
   });
 
-  test("skips resampling at equal rates and executes one resampling pass on rate mismatch across N=16 and 2N=32", (): void => {
-    const little: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
-    const countResamples = <T>(run: () => T): { readonly value: T; readonly resamples: number } => {
-      const OriginalFloat64Array: Float64ArrayConstructor = globalThis.Float64Array;
-      let resamples: number = 0;
-      globalThis.Float64Array = new Proxy(OriginalFloat64Array, {
-        construct(
-          target: Float64ArrayConstructor,
-          argArray: unknown[],
-          newTarget: Function,
-        ): Float64Array {
-          ++resamples;
-          return Reflect.construct(target, argArray, newTarget) as Float64Array;
-        },
-      });
-      try {
-        return { value: run(), resamples };
-      } finally {
-        globalThis.Float64Array = OriginalFloat64Array;
-      }
-    };
-
-    for (const size of [16, 32]) {
-      const samples: Float32Array = Float32Array.from(
-        { length: size },
-        (_: unknown, i: number): number => (i === 1 ? -0 : (i - size / 2) / size),
-      );
+  test("skips resampling at equal rates and preserves exact impulse parity across N=256 and 2N=512", (): void => {
+    const impulseIndex: number = 64;
+    for (const size of [256, 512]) {
+      const samples: Float32Array = new Float32Array(size);
+      samples[1] = -0;
+      samples[impulseIndex] = 1;
       const fixture = createDialogueReceiptFixture({
         line: "rate_line",
         text: "Rate check.",
@@ -212,7 +191,7 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
         sampleRate: 24_000,
       });
 
-      // Equal rate (24 kHz -> 24 kHz): 0 resampling passes, copy mode, 1 header read, bit-exact -0 parity.
+      // Equal rate (24 kHz -> 24 kHz): 1 header read, native buffer reused without copy, exact 1.0 peak and -0.
       let headers: number = 0;
       const trackedPcm: Uint8Array = new Proxy(fixture.pcm, {
         get(target: Uint8Array, prop: string | symbol): unknown {
@@ -221,26 +200,36 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
           return typeof value === "function" ? value.bind(target) : value;
         },
       });
-      const equal = countResamples((): AutoMovieIngestAudio.IAdmission =>
-        AutoMovieIngestAudio.admitReceipt({
-          line: { id: "rate_line", text: "Rate check." },
-          pcmPath: "rate.wav",
-          pcm: trackedPcm,
-          receiptPath: "rate.json",
-          receipt: fixture.receiptBytes,
+      const preparedEqual: AutoMovieIngestAudio.IPreparedAudio =
+        AutoMovieIngestAudio.prepareAudio({
+          path: "rate.wav",
+          bytes: trackedPcm,
           sampleRate: 24_000,
-        }),
-      );
-      assert.equal(equal.resamples, 0);
+        });
       assert.equal(headers, 1);
-      assert.equal(equal.value.findings, undefined);
-      assert.equal(equal.value.audio.processing.kind, "copy");
-      assert.equal(equal.value.audio.samples.length, size);
-      assert.ok(Object.is(equal.value.audio.samples[1], -0));
-      assert.ok(little || equal.value.audio.samples.length === size);
+      assert.equal(preparedEqual.audio, preparedEqual.native);
+      assert.equal(preparedEqual.audio.samples, preparedEqual.native.samples);
+      assert.equal(preparedEqual.audio.processing.kind, "copy");
+      assert.equal(preparedEqual.audio.samples.length, size);
+      assert.equal(preparedEqual.audio.samples[impulseIndex], 1);
+      assert.ok(Object.is(preparedEqual.audio.samples[1], -0));
 
-      // Mismatched rate (24 kHz -> 48 kHz): rises from 0 to 1 resampling pass with 2*N samples.
-      const mismatched = countResamples((): AutoMovieIngestAudio.IAdmission =>
+      const equal: AutoMovieIngestAudio.IAdmission =
+        AutoMovieIngestAudio.admitReceipt({
+          line: { id: "rate_line", text: "Rate check." },
+          pcmPath: "rate.wav",
+          pcm: fixture.pcm,
+          receiptPath: "rate.json",
+          receipt: fixture.receiptBytes,
+          sampleRate: 24_000,
+        });
+      assert.equal(equal.findings, undefined);
+      assert.equal(equal.audio.processing.kind, "copy");
+      assert.equal(equal.audio.samples[impulseIndex], 1);
+      assert.ok(Object.is(equal.audio.samples[1], -0));
+
+      // Mismatched rate (24 kHz -> 48 kHz): resamples to 2*N with symmetric 0.9 impulse peak.
+      const mismatched: AutoMovieIngestAudio.IAdmission =
         AutoMovieIngestAudio.admitReceipt({
           line: { id: "rate_line", text: "Rate check." },
           pcmPath: "rate.wav",
@@ -248,16 +237,19 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
           receiptPath: "rate.json",
           receipt: fixture.receiptBytes,
           sampleRate: 48_000,
-        }),
+        });
+      assert.equal(mismatched.findings, undefined);
+      assert.equal(mismatched.audio.processing.kind, "resample");
+      assert.equal(mismatched.audio.samples.length, size * 2);
+      assert.equal(mismatched.audio.samples[impulseIndex * 2], Math.fround(0.9));
+      assert.equal(
+        mismatched.audio.samples[impulseIndex * 2 - 1],
+        mismatched.audio.samples[impulseIndex * 2 + 1],
       );
-      assert.equal(mismatched.resamples, 1);
-      assert.equal(mismatched.value.findings, undefined);
-      assert.equal(mismatched.value.audio.processing.kind, "resample");
-      assert.equal(mismatched.value.audio.samples.length, size * 2);
 
-      // Malformed JSON receipt still preserves equal-rate 0 resampling vs mismatched 1 resampling.
+      // Malformed JSON receipt preserves equal-rate copy vs mismatched resample behavior.
       const brokenReceipt: Uint8Array = new TextEncoder().encode("{broken");
-      const brokenEqual = countResamples((): AutoMovieIngestAudio.IAdmission =>
+      const brokenEqual: AutoMovieIngestAudio.IAdmission =
         AutoMovieIngestAudio.admitReceipt({
           line: { id: "rate_line", text: "Rate check." },
           pcmPath: "rate.wav",
@@ -265,9 +257,8 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
           receiptPath: "rate.json",
           receipt: brokenReceipt,
           sampleRate: 24_000,
-        }),
-      );
-      const brokenMismatch = countResamples((): AutoMovieIngestAudio.IAdmission =>
+        });
+      const brokenMismatch: AutoMovieIngestAudio.IAdmission =
         AutoMovieIngestAudio.admitReceipt({
           line: { id: "rate_line", text: "Rate check." },
           pcmPath: "rate.wav",
@@ -275,37 +266,50 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
           receiptPath: "rate.json",
           receipt: brokenReceipt,
           sampleRate: 48_000,
-        }),
-      );
-      assert.equal(brokenEqual.resamples, 0);
-      assert.equal(brokenMismatch.resamples, 1);
+        });
+      assert.equal(brokenEqual.audio.processing.kind, "copy");
+      assert.equal(brokenEqual.audio.samples[impulseIndex], 1);
+      assert.equal(brokenMismatch.audio.processing.kind, "resample");
+      assert.equal(brokenMismatch.audio.samples.length, size * 2);
       assert.deepEqual(
-        (brokenEqual.value.findings ?? []).map(({ path }): string => path),
+        (brokenEqual.findings ?? []).map(({ path }): string => path),
         ["json"],
       );
       assert.deepEqual(
-        (brokenMismatch.value.findings ?? []).map(({ path }): string => path),
+        (brokenMismatch.findings ?? []).map(({ path }): string => path),
         ["json"],
       );
 
-      // Shared prepareAudio + admitPreparedReceipt decodes and resamples once across multiple lines.
-      const sharedPrepared = countResamples((): AutoMovieIngestAudio.IPreparedAudio =>
+      // Shared prepareAudio + admitPreparedReceipt reuses prepared samples with zero sample reads.
+      const sharedPrepared: AutoMovieIngestAudio.IPreparedAudio =
         AutoMovieIngestAudio.prepareAudio({
           path: "rate.wav",
           bytes: fixture.pcm,
           sampleRate: 48_000,
-        }),
-      );
-      assert.equal(sharedPrepared.resamples, 1);
-      const reused = countResamples((): AutoMovieIngestAudio.IAdmission =>
+        });
+      let reusedSampleReads: number = 0;
+      const watchedPrepared: AutoMovieIngestAudio.IPreparedAudio = {
+        ...sharedPrepared,
+        audio: {
+          ...sharedPrepared.audio,
+          samples: new Proxy(sharedPrepared.audio.samples, {
+            get(target: Float32Array, prop: string | symbol): unknown {
+              if (typeof prop === "string" && /^\d+$/u.test(prop))
+                ++reusedSampleReads;
+              const value: unknown = Reflect.get(target, prop, target);
+              return typeof value === "function" ? value.bind(target) : value;
+            },
+          }),
+        },
+      };
+      const reused: AutoMovieIngestAudio.IAdmission =
         AutoMovieIngestAudio.admitPreparedReceipt({
           line: { id: "rate_line", text: "Rate check." },
-          prepared: sharedPrepared.value,
+          prepared: watchedPrepared,
           receipt: fixture.receiptBytes,
-        }),
-      );
-      assert.equal(reused.resamples, 0);
-      assert.equal(reused.value.audio.samples.length, size * 2);
+        });
+      assert.equal(reusedSampleReads, 0);
+      assert.equal(reused.audio.samples.length, size * 2);
     }
   });
 });

@@ -32,7 +32,7 @@ function makeStructure(indices: readonly number[]): IGltfStructure {
 }
 
 describe("readGltfTriangleIndices", (): void => {
-  test("triangulates indexed and unindexed strips and fans with one exact output Uint32Array allocation", (): void => {
+  test("triangulates indexed and unindexed strips and fans into exact output buffers without unnecessary accessor reads", (): void => {
     const empty: IGltfStructure = makeStructure([]);
     assert.equal(readGltfTriangleIndices(empty, undefined, 6, 4, []), null);
     assert.deepEqual(
@@ -42,36 +42,31 @@ describe("readGltfTriangleIndices", (): void => {
 
     for (const count of [8, 16]) {
       for (const mode of [5, 6] as const) {
-        const OriginalUint32Array: Uint32ArrayConstructor = globalThis.Uint32Array;
-        const allocations: number[] = [];
-        let fromCalls: number = 0;
-        globalThis.Uint32Array = new Proxy(OriginalUint32Array, {
-          construct(
-            target: Uint32ArrayConstructor,
-            argArray: unknown[],
-            newTarget: Function,
-          ): Uint32Array {
-            if (typeof argArray[0] === "number") allocations.push(argArray[0]);
-            return Reflect.construct(target, argArray, newTarget) as Uint32Array;
+        let unindexedAccessorReads: number = 0;
+        const watchedEmpty: IGltfStructure = {
+          ...empty,
+          source: {
+            ...empty.source,
+            accessors: new Proxy(empty.source.accessors, {
+              get(target: unknown[], prop: string | symbol): unknown {
+                if (typeof prop === "string" && /^\d+$/u.test(prop))
+                  ++unindexedAccessorReads;
+                return Reflect.get(target, prop, target);
+              },
+            }),
           },
-          get(
-            target: Uint32ArrayConstructor,
-            property: string | symbol,
-            receiver: unknown,
-          ): unknown {
-            if (property === "from") ++fromCalls;
-            return Reflect.get(target, property, receiver);
-          },
-        });
-        let unindexed: Uint32Array | null | undefined;
-        try {
-          unindexed = readGltfTriangleIndices(empty, undefined, count, mode, []);
-        } finally {
-          globalThis.Uint32Array = OriginalUint32Array;
-        }
-        assert.equal(fromCalls, 0);
-        assert.deepEqual(allocations, [(count - 2) * 3]);
+        };
+        const unindexed: Uint32Array | null | undefined = readGltfTriangleIndices(
+          watchedEmpty,
+          undefined,
+          count,
+          mode,
+          [],
+        );
+        assert.equal(unindexedAccessorReads, 0);
         assert.ok(unindexed instanceof Uint32Array);
+        assert.equal(unindexed.byteOffset, 0);
+        assert.equal(unindexed.buffer.byteLength, (count - 2) * 3 * 4);
 
         // Verify exact winding order for strip (even: i, i+1, i+2; odd: i+1, i, i+2) and fan (0, i, i+1).
         const expected: number[] = [];
@@ -84,9 +79,22 @@ describe("readGltfTriangleIndices", (): void => {
         }
         assert.deepEqual([...unindexed], expected);
 
-        // Indexed variant maps through the accessor values cleanly.
+        // Indexed variant reads the index accessor once and maps through its values cleanly.
         const mapped: number[] = Array.from({ length: count }, (_, i: number): number => 100 + i * 2);
-        const indexedStructure: IGltfStructure = makeStructure(mapped);
+        const rawIndexed: IGltfStructure = makeStructure(mapped);
+        let indexedAccessorReads: number = 0;
+        const indexedStructure: IGltfStructure = {
+          ...rawIndexed,
+          source: {
+            ...rawIndexed.source,
+            accessors: new Proxy(rawIndexed.source.accessors, {
+              get(target: unknown[], prop: string | symbol): unknown {
+                if (prop === "0") ++indexedAccessorReads;
+                return Reflect.get(target, prop, target);
+              },
+            }),
+          },
+        };
         const findings: IAutoMovieGltfInspection.IFinding[] = [];
         const indexed: Uint32Array | null | undefined = readGltfTriangleIndices(
           indexedStructure,
@@ -95,8 +103,10 @@ describe("readGltfTriangleIndices", (): void => {
           mode,
           findings,
         );
+        assert.equal(indexedAccessorReads, 1);
         assert.deepEqual(findings, []);
         assert.ok(indexed instanceof Uint32Array);
+        assert.equal(indexed.buffer.byteLength, (count - 2) * 3 * 4);
         assert.deepEqual(
           [...indexed],
           expected.map((vertex: number): number => mapped[vertex]!),

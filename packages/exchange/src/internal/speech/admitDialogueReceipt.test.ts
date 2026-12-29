@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { admitDialogueReceipt } from "./admitDialogueReceipt";
+import { prepareDialogueAudio } from "./prepareDialogueAudio";
 
 const SAMPLES: Float32Array = Float32Array.from(
   { length: 2400 },
@@ -138,54 +139,51 @@ describe("admitDialogueReceipt", (): void => {
     );
     assert.equal(payloadReads, 0);
 
-    // Rate-specific control: equal-rate stays at 0 resampling passes while 24 kHz -> 48 kHz runs 1 pass.
-    for (const size of [16, 32]) {
-      const samples: Float32Array = new Float32Array(size).fill(0.25);
+    // Rate-specific control at N=256 and 2N=512: equal rate reuses native buffer directly (exact 1.0 peak)
+    // while 24 kHz -> 48 kHz allocates a 2*N resampled buffer with symmetric 0.9 impulse peak.
+    for (const size of [256, 512]) {
+      const samples: Float32Array = new Float32Array(size);
+      samples[1] = -0;
+      samples[64] = 1;
       const fixture = createDialogueReceiptFixture({
         line: "hello",
         text: "Hello world.",
         samples,
         sampleRate: 24_000,
       });
-      const OriginalFloat64Array: Float64ArrayConstructor = globalThis.Float64Array;
-      const runWithCount = (targetRate: number): { readonly admitted: AutoMovieIngestAudio.IAdmission; readonly resamples: number } => {
-        let resamples: number = 0;
-        globalThis.Float64Array = new Proxy(OriginalFloat64Array, {
-          construct(
-            target: Float64ArrayConstructor,
-            argArray: unknown[],
-            newTarget: Function,
-          ): Float64Array {
-            ++resamples;
-            return Reflect.construct(target, argArray, newTarget) as Float64Array;
-          },
-        });
-        try {
-          return {
-            admitted: admitDialogueReceipt({
-              line: { id: "hello", text: "Hello world." },
-              pcmPath: "hello.wav",
-              pcm: fixture.pcm,
-              receiptPath: "hello.json",
-              receipt: fixture.receiptBytes,
-              sampleRate: targetRate,
-            }),
-            resamples,
-          };
-        } finally {
-          globalThis.Float64Array = OriginalFloat64Array;
-        }
-      };
-      const equal = runWithCount(24_000);
-      const mismatch = runWithCount(48_000);
+      const equalPrepared = prepareDialogueAudio({
+        path: "hello.wav",
+        bytes: fixture.pcm,
+        sampleRate: 24_000,
+      });
+      assert.equal(equalPrepared.audio, equalPrepared.native);
+      assert.equal(equalPrepared.audio.samples, equalPrepared.native.samples);
+      const equal = admitDialogueReceipt({
+        line: { id: "hello", text: "Hello world." },
+        pcmPath: "hello.wav",
+        pcm: fixture.pcm,
+        receiptPath: "hello.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 24_000,
+      });
+      const mismatch = admitDialogueReceipt({
+        line: { id: "hello", text: "Hello world." },
+        pcmPath: "hello.wav",
+        pcm: fixture.pcm,
+        receiptPath: "hello.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 48_000,
+      });
       assert.deepEqual(
-        [equal.resamples, equal.admitted.audio.processing.kind, equal.admitted.audio.samples.length],
-        [0, "copy", size],
+        [equal.audio.processing.kind, equal.audio.samples.length, equal.audio.samples[64]],
+        ["copy", size, 1],
       );
+      assert.ok(Object.is(equal.audio.samples[1], -0));
       assert.deepEqual(
-        [mismatch.resamples, mismatch.admitted.audio.processing.kind, mismatch.admitted.audio.samples.length],
-        [1, "resample", size * 2],
+        [mismatch.audio.processing.kind, mismatch.audio.samples.length, mismatch.audio.samples[128]],
+        ["resample", size * 2, Math.fround(0.9)],
       );
+      assert.equal(mismatch.audio.samples[127], mismatch.audio.samples[129]);
     }
   });
 

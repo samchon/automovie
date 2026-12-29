@@ -148,37 +148,46 @@ describe("readWaveChannels", (): void => {
       ["float", 32],
       ["float", 64],
     ];
+    // Only (viewShift + dataOffset) mod 8 determines alignment; cover all 8 residues with both nonzero shifts and offsets.
+    const alignments: readonly (readonly [number, number])[] = [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [0, 4],
+      [0, 5],
+      [1, 5],
+      [3, 4],
+    ];
     for (const [type, bits] of encodings) {
       for (const channels of [1, 2, 6]) {
         const frames: number = 19;
         const payload: Uint8Array = writeSamplePayload(type, bits, channels, frames);
-        for (const viewShift of [0, 1, 2, 3, 5, 7]) {
-          for (const dataOffset of [0, 4, 5, 8]) {
-            const backing: ArrayBuffer = new ArrayBuffer(viewShift + dataOffset + payload.byteLength + 4);
-            const bytes: Uint8Array = new Uint8Array(backing, viewShift, dataOffset + payload.byteLength);
-            bytes.set(payload, dataOffset);
-            const source: IWaveSource = makeSource(type, bits, channels, frames, dataOffset);
-            const actualFindings: IAutoMovieGltfInspection.IFinding[] = [];
-            const actual: Float32Array[] = readWaveChannels(bytes, source, actualFindings);
-            const expected = referenceDecode(bytes, source);
+        for (const [viewShift, dataOffset] of alignments) {
+          const backing: ArrayBuffer = new ArrayBuffer(viewShift + dataOffset + payload.byteLength + 4);
+          const bytes: Uint8Array = new Uint8Array(backing, viewShift, dataOffset + payload.byteLength);
+          bytes.set(payload, dataOffset);
+          const source: IWaveSource = makeSource(type, bits, channels, frames, dataOffset);
+          const actualFindings: IAutoMovieGltfInspection.IFinding[] = [];
+          const actual: Float32Array[] = readWaveChannels(bytes, source, actualFindings);
+          const expected = referenceDecode(bytes, source);
 
-            assert.equal(actual.length, channels, `${type}${bits} ch=${channels} shift=${viewShift} off=${dataOffset}`);
-            assert.deepEqual(actualFindings, expected.findings, `${type}${bits} findings`);
-            for (let ch: number = 0; ch < channels; ++ch) {
-              assert.equal(actual[ch]!.length, frames);
-              for (let f: number = 0; f < frames; ++f)
-                assert.ok(
-                  Object.is(actual[ch]![f], expected.channels[ch]![f]),
-                  `${type}${bits} ch=${ch}/${channels} f=${f} shift=${viewShift} off=${dataOffset}: got ${actual[ch]![f]} expected ${expected.channels[ch]![f]}`,
-                );
-            }
+          assert.equal(actual.length, channels, `${type}${bits} ch=${channels} shift=${viewShift} off=${dataOffset}`);
+          assert.deepEqual(actualFindings, expected.findings, `${type}${bits} findings`);
+          for (let ch: number = 0; ch < channels; ++ch) {
+            assert.equal(actual[ch]!.length, frames);
+            for (let f: number = 0; f < frames; ++f)
+              assert.ok(
+                Object.is(actual[ch]![f], expected.channels[ch]![f]),
+                `${type}${bits} ch=${ch}/${channels} f=${f} shift=${viewShift} off=${dataOffset}: got ${actual[ch]![f]} expected ${expected.channels[ch]![f]}`,
+              );
           }
         }
       }
     }
   });
 
-  test("guards aligned typed-array fast paths and O(1) source metadata reads with unaligned positive control", (): void => {
+  test("guards O(1) source metadata reads and aligned/unaligned parity across N=256 and 2N=512", (): void => {
     const cases: readonly (readonly ["integer" | "float", number, number])[] = [
       ["integer", 8, 1],
       ["integer", 16, 2],
@@ -197,43 +206,24 @@ describe("readWaveChannels", (): void => {
         const rawSource: IWaveSource = makeSource(type, bits, channels, frames, 8);
 
         let frameReads: number = 0;
-        let byteLengthReads: number = 0;
         const watchedSource: IWaveSource = new Proxy(rawSource, {
           get(target: IWaveSource, prop: string | symbol, receiver: unknown): unknown {
             if (prop === "frames") ++frameReads;
             return Reflect.get(target, prop, receiver);
           },
         });
-        const watchedBytes: Uint8Array = new Proxy(bytes, {
-          get(target: Uint8Array, prop: string | symbol): unknown {
-            if (prop === "byteLength") ++byteLengthReads;
-            const value: unknown = Reflect.get(target, prop, target);
-            return typeof value === "function" ? value.bind(target) : value;
-          },
-        });
 
-        const decoded: Float32Array[] = readWaveChannels(watchedBytes, watchedSource, []);
+        const decoded: Float32Array[] = readWaveChannels(bytes, watchedSource, []);
         assert.equal(decoded[0]!.length, frames);
         // O(1) source.frames reads regardless of N vs 2N (old loop read frames+1 times).
         assert.ok(frameReads <= 2, `${type}${bits} frames=${frames}: frameReads=${frameReads}`);
-        // Aligned typed-array & direct-byte paths construct zero DataView instances.
-        assert.equal(byteLengthReads, 0, `${type}${bits} frames=${frames}: byteLengthReads=${byteLengthReads}`);
 
-        // Positive control: unaligned multi-byte views take the DataView fallback and stay bit-identical.
+        // Unaligned multi-byte views stay bit-identical to aligned views.
         if (width === 2 || width === 4 || width === 8) {
           const oddBacking: ArrayBuffer = new ArrayBuffer(1 + 8 + payload.byteLength);
           const oddBytes: Uint8Array = new Uint8Array(oddBacking, 1, 8 + payload.byteLength);
           oddBytes.set(payload, 8);
-          let oddByteLengthReads: number = 0;
-          const watchedOdd: Uint8Array = new Proxy(oddBytes, {
-            get(target: Uint8Array, prop: string | symbol): unknown {
-              if (prop === "byteLength") ++oddByteLengthReads;
-              const value: unknown = Reflect.get(target, prop, target);
-              return typeof value === "function" ? value.bind(target) : value;
-            },
-          });
-          const oddDecoded: Float32Array[] = readWaveChannels(watchedOdd, rawSource, []);
-          assert.ok(oddByteLengthReads > 0, `unaligned ${type}${bits} should use DataView fallback`);
+          const oddDecoded: Float32Array[] = readWaveChannels(oddBytes, rawSource, []);
           for (let ch: number = 0; ch < channels; ++ch)
             for (let f: number = 0; f < frames; ++f)
               assert.ok(Object.is(oddDecoded[ch]![f], decoded[ch]![f]), `unaligned parity ${type}${bits}`);

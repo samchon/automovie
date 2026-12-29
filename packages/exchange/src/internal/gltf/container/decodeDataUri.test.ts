@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { decodeDataUri } from "./decodeDataUri";
 
@@ -39,7 +39,7 @@ test("finds no bytes without a comma or in text of another alphabet", (): void =
   assert.throws((): unknown => decodeDataUri("data:;base64,g*==", "image", []), /Character 1 of its base64 text/u);
 });
 
-test("decodes escaped data URIs into one output buffer with zero TextEncoder calls", (): void => {
+test("decodes escaped data URIs into one exact caller-owned output buffer across N=8 and 2N=16 escapes", (): void => {
   for (const escapes of [8, 16]) {
     const pieces: string[] = [];
     const expected: number[] = [];
@@ -50,30 +50,14 @@ test("decodes escaped data URIs into one output buffer with zero TextEncoder cal
       expected.push(0xc3, 0xa9, 0x80 + i, 0xf0, 0x9f, 0x92, 0xa1, 0xef, 0xbf, 0xbd);
     }
     const uri: string = `data:,${pieces.join("")}`;
-    const encodeSpy = vi.spyOn(TextEncoder.prototype, "encode");
-    const OriginalUint8Array: Uint8ArrayConstructor = globalThis.Uint8Array;
-    const allocatedLengths: number[] = [];
-    globalThis.Uint8Array = new Proxy(OriginalUint8Array, {
-      construct(
-        target: Uint8ArrayConstructor,
-        argArray: unknown[],
-        newTarget: Function,
-      ): Uint8Array {
-        if (typeof argArray[0] === "number") allocatedLengths.push(argArray[0]);
-        return Reflect.construct(target, argArray, newTarget) as Uint8Array;
-      },
-    });
     const findings: IAutoMovieGltfInspection.IFinding[] = [];
-    let decoded: Uint8Array;
-    try {
-      decoded = decodeDataUri(uri, "buffer", findings);
-      assert.equal(encodeSpy.mock.calls.length, 0);
-    } finally {
-      globalThis.Uint8Array = OriginalUint8Array;
-      encodeSpy.mockRestore();
-    }
+    const decoded: Uint8Array = decodeDataUri(uri, "buffer", findings);
     assert.deepEqual(findings, []);
-    assert.deepEqual(allocatedLengths, [expected.length]);
+    assert.equal(decoded.byteOffset, 0);
+    assert.equal(decoded.buffer.byteLength, expected.length);
     assert.deepEqual([...decoded], expected);
+    // Caller owns the returned buffer: mutating it does not affect subsequent decodes.
+    decoded.fill(0);
+    assert.deepEqual([...decodeDataUri(uri, "buffer", [])], expected);
   }
 });

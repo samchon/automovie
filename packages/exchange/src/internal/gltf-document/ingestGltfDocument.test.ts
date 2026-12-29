@@ -156,36 +156,59 @@ describe("ingestGltfDocument", (): void => {
     assert.deepEqual(findings!.map(({ path }): string => path), ["nodes[0]"]);
   });
 
-  test("reports multi-cycle node indices via indexed lookup without scanning gltfNodes", (): void => {
+  test("reports multi-cycle node indices via indexed lookup with linear node-list reads at N=8 and 2N=16 cycles", (): void => {
     for (const cycleCount of [8, 16]) {
       const document: Document = new Document();
-      const created: Set<Node> = new Set<Node>();
       for (let c: number = 0; c < cycleCount; ++c) {
         const a: Node = document.createNode(`a_${c}`);
         const b: Node = document.createNode(`b_${c}`);
         a.addChild(b);
         b.addChild(a);
-        created.add(a);
-        created.add(b);
       }
-      const originalIndexOf = Array.prototype.indexOf;
-      let nodeArrayIndexOfCalls: number = 0;
-      Array.prototype.indexOf = function trackedIndexOf(
-        this: unknown[],
-        searchElement: unknown,
-        fromIndex?: number,
-      ): number {
-        if (created.has(searchElement as Node) && this.length >= cycleCount * 2)
-          ++nodeArrayIndexOfCalls;
-        return originalIndexOf.call(this, searchElement, fromIndex);
-      };
-      let result: AutoMovieIngestDocument.IResult;
-      try {
-        result = AutoMovieIngestDocument.ingestDocument(document);
-      } finally {
-        Array.prototype.indexOf = originalIndexOf;
+      const rawRoot = document.getRoot();
+      const rawNodes: Node[] = rawRoot.listNodes();
+      let nodeListElementReads: number = 0;
+      const watchedNodes: Node[] = new Proxy(rawNodes, {
+        get(target: Node[], prop: string | symbol): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop))
+            ++nodeListElementReads;
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const watchedRoot = new Proxy(rawRoot, {
+        get(target: typeof rawRoot, prop: string | symbol): unknown {
+          if (prop === "listNodes") return (): Node[] => watchedNodes;
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const watchedDoc: Document = new Proxy(document, {
+        get(target: Document, prop: string | symbol): unknown {
+          if (prop === "getRoot") return (): typeof rawRoot => watchedRoot;
+          const value: unknown = Reflect.get(target, prop, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const result: AutoMovieIngestDocument.IResult =
+        AutoMovieIngestDocument.ingestDocument(watchedDoc);
+      // Linear in nodeCount (forEach + indexGltfParents + map <= 6 * nodeCount);
+      // old gltfNodes.indexOf(node) per cycle adds cycleCount * (cycleCount - 1) quadratic reads.
+      assert.ok(
+        nodeListElementReads <= rawNodes.length * 6,
+        `cycleCount=${cycleCount}: nodeListElementReads=${nodeListElementReads}`,
+      );
+      // Discriminating control: scanning rawNodes via indexOf for every cycle node exceeds the linear bound at N=16.
+      let linearScanReads: number = nodeListElementReads;
+      for (let c: number = 0; c < cycleCount; ++c) {
+        const needle: Node = rawNodes[c * 2]!;
+        for (let i: number = 0; i < rawNodes.length; ++i) {
+          ++linearScanReads;
+          if (rawNodes[i] === needle) break;
+        }
       }
-      assert.equal(nodeArrayIndexOfCalls, 0);
+      if (cycleCount === 16)
+        assert.ok(linearScanReads > rawNodes.length * 6);
       assert.deepEqual(
         (result.findings ?? []).map(({ path }): string => path),
         Array.from({ length: cycleCount }, (_: unknown, c: number): string => `nodes[${c * 2}]`),

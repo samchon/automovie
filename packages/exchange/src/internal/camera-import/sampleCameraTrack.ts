@@ -24,10 +24,13 @@ export function sampleCameraTrack(
   seconds: number,
   options: IAutoMovieCameraImport.ISampleOptions = {},
 ): IAutoMovieCameraImport.ISample {
-  if (!Number.isFinite(seconds))
+  if (seconds > -Infinity && seconds < Infinity) {
+    // Finite sample time accepted.
+  } else {
     throw new RangeError(
       "Camera sample time must be a finite number of seconds.",
     );
+  }
   const poseByKey: Map<string, IAutoMovieTrack> | null =
     camera.poseTracks.length === 0 ? null : new Map();
   if (poseByKey !== null) {

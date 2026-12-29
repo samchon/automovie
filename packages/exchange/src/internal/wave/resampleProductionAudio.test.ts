@@ -2,6 +2,8 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
+import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
 import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 import { resampleProductionAudio } from "./resampleProductionAudio";
@@ -459,4 +461,274 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
       }
     }
   }
+});
+
+test("admitReceipt and prepareAudio skip resampling taps at equal rates on 256 and 512 frame impulses (#8581)", (): void => {
+  const beta: number = 0.1102 * (80 - 8.7);
+  const i0 = (x: number): number => {
+    const half: number = x / 2;
+    let term: number = 1;
+    let sum: number = 1;
+    for (let k: number = 1; k < 40; ++k) {
+      term *= (half / k) * (half / k);
+      sum += term;
+      if (term <= sum * 1e-16) break;
+    }
+    return sum;
+  };
+  const norm: number = i0(beta);
+  const continuousOracle = (
+    src: Float32Array,
+    fromRate: number,
+    toRate: number,
+  ): Float32Array => {
+    const outLen: number = Math.round((src.length * toRate) / fromRate);
+    const out: Float32Array = new Float32Array(outLen);
+    const s: number = Math.min(1, toRate / fromRate) * 0.9;
+    const r: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / s);
+    for (let i: number = 0; i < outLen; ++i) {
+      const pos: number = (i * fromRate) / toRate;
+      const center: number = Math.floor(pos);
+      const frac: number = pos - center;
+      let acc: number = 0;
+      for (
+        let off: number = Math.max(-r, -center);
+        off <= Math.min(r, src.length - 1 - center);
+        ++off
+      ) {
+        const dist: number = Math.abs(frac - off) * s;
+        if (dist >= RESAMPLE_ZERO_CROSSINGS) continue;
+        const sinc: number =
+          dist === 0 ? 1 : Math.sin(Math.PI * dist) / (Math.PI * dist);
+        const ratio: number = dist / RESAMPLE_ZERO_CROSSINGS;
+        const w: number =
+          (sinc * i0(beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)))) / norm;
+        acc += src[center + off]! * w;
+      }
+      out[i] = Math.fround(acc * s);
+    }
+    return out;
+  };
+
+  const impulseIndex: number = 64;
+  const tapCountsMismatch: number[] = [];
+  const tapCountsDiscarded: number[] = [];
+
+  for (const length of [256, 512]) {
+    const impulse: Float32Array = new Float32Array(length);
+    impulse[1] = -0;
+    impulse[impulseIndex] = 1;
+    const fixture = createDialogueReceiptFixture({
+      line: "impulse_line",
+      text: "Impulse check.",
+      samples: impulse,
+      sampleRate: 24_000,
+    });
+
+    // 1. Direct preparation and public receipt admission at equal rate (24 kHz -> 24 kHz):
+    //    no extra typed-array copy between decode and prepared output, exact 1.0 peak and -0 parity.
+    let headerReads: number = 0;
+    const trackedPcm: Uint8Array = new Proxy(fixture.pcm, {
+      get(target: Uint8Array, prop: string | symbol): unknown {
+        if (prop === "0") ++headerReads;
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const preparedEqual: AutoMovieIngestAudio.IPreparedAudio =
+      AutoMovieIngestAudio.prepareAudio({
+        path: "impulse.wav",
+        bytes: trackedPcm,
+        sampleRate: 24_000,
+      });
+    assert.equal(headerReads, 1);
+    assert.equal(preparedEqual.audio, preparedEqual.native);
+    assert.equal(preparedEqual.audio.samples, preparedEqual.native.samples);
+    assert.equal(preparedEqual.audio.processing.kind, "copy");
+    assert.equal(preparedEqual.audio.samples.length, length);
+    for (let i: number = 0; i < length; ++i)
+      assert.ok(
+        Object.is(preparedEqual.audio.samples[i], impulse[i]),
+        `equal prepared[${length}][${i}]`,
+      );
+
+    // Reusing prepared equal-rate audio performs zero sample tap reads.
+    let reuseSampleReads: number = 0;
+    const watchedPrepared: AutoMovieIngestAudio.IPreparedAudio = {
+      ...preparedEqual,
+      audio: {
+        ...preparedEqual.audio,
+        samples: new Proxy(preparedEqual.audio.samples, {
+          get(target: Float32Array, prop: string | symbol): unknown {
+            if (typeof prop === "string" && /^\d+$/u.test(prop))
+              ++reuseSampleReads;
+            const value: unknown = Reflect.get(target, prop, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        }),
+      },
+    };
+    const reused: AutoMovieIngestAudio.IAdmission =
+      AutoMovieIngestAudio.admitPreparedReceipt({
+        line: { id: "impulse_line", text: "Impulse check." },
+        prepared: watchedPrepared,
+        receipt: fixture.receiptBytes,
+      });
+    assert.equal(reuseSampleReads, 0);
+    assert.equal(reused.findings, undefined);
+    assert.equal(reused.audio.processing.kind, "copy");
+
+    // Public admitReceipt at equal rate preserves exact 1.0 peak and -0 (unlike 0.9 resampled peak).
+    const admittedEqual: AutoMovieIngestAudio.IAdmission =
+      AutoMovieIngestAudio.admitReceipt({
+        line: { id: "impulse_line", text: "Impulse check." },
+        pcmPath: "impulse.wav",
+        pcm: fixture.pcm,
+        receiptPath: "impulse.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 24_000,
+      });
+    assert.equal(admittedEqual.findings, undefined);
+    assert.equal(admittedEqual.audio.processing.kind, "copy");
+    assert.equal(admittedEqual.audio.samples[impulseIndex], 1);
+    assert.ok(Object.is(admittedEqual.audio.samples[1], -0));
+
+    // Peak live sample buffer budget via decodeSound proves exact 1 buffer (length * 4 bytes) at
+    // equal rate and 3x live bytes when resampling 24 kHz -> 48 kHz.
+    assert.equal(
+      AutoMovieIngestAudio.decodeSound({
+        path: "impulse.wav",
+        bytes: fixture.pcm,
+        sampleRate: 24_000,
+        maxBytes: length * 4,
+      }).channels[0]![impulseIndex],
+      1,
+    );
+    assert.throws(
+      (): unknown =>
+        AutoMovieIngestAudio.decodeSound({
+          path: "impulse.wav",
+          bytes: fixture.pcm,
+          sampleRate: 24_000,
+          maxBytes: length * 4 - 1,
+        }),
+      /\[maxBytes\]/u,
+    );
+    assert.throws(
+      (): unknown =>
+        AutoMovieIngestAudio.decodeSound({
+          path: "impulse.wav",
+          bytes: fixture.pcm,
+          sampleRate: 48_000,
+          maxBytes: length * 4,
+        }),
+      /\[maxBytes\]/u,
+    );
+
+    // 2. Real tap and kernel work counts at mismatched rate (24 kHz -> 48 kHz) via input Proxies.
+    let mismatchSourceTaps: number = 0;
+    let mismatchKernelReads: number = 0;
+    const trackedSource: Float32Array = new Proxy(impulse, {
+      get(target: Float32Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop))
+          ++mismatchSourceTaps;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const trackedKernel: Float64Array = new Proxy(RESAMPLE_KERNEL, {
+      get(target: Float64Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop))
+          ++mismatchKernelReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const resampledDirect: Float32Array = resampleProductionChannels(
+      [trackedSource],
+      24_000,
+      48_000,
+      trackedKernel,
+    )[0]!;
+    const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / 0.9);
+    assert.ok(
+      mismatchSourceTaps > 0 &&
+        mismatchSourceTaps <= 2 * length * (2 * reach + 1),
+      `mismatchSourceTaps=${mismatchSourceTaps}`,
+    );
+    assert.ok(
+      mismatchKernelReads > 0 && mismatchKernelReads <= 144,
+      `mismatchKernelReads=${mismatchKernelReads}`,
+    );
+    tapCountsMismatch.push(mismatchSourceTaps);
+
+    // Mismatched public admitReceipt matches direct resampler bit-identically and independent
+    // continuous Kaiser-sinc reference within 2e-6 (peak 0.9 at 2 * impulseIndex, symmetric wings).
+    const admittedMismatch: AutoMovieIngestAudio.IAdmission =
+      AutoMovieIngestAudio.admitReceipt({
+        line: { id: "impulse_line", text: "Impulse check." },
+        pcmPath: "impulse.wav",
+        pcm: fixture.pcm,
+        receiptPath: "impulse.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 48_000,
+      });
+    assert.equal(admittedMismatch.findings, undefined);
+    assert.equal(admittedMismatch.audio.processing.kind, "resample");
+    assert.equal(admittedMismatch.audio.samples.length, length * 2);
+    assert.equal(
+      admittedMismatch.audio.samples[impulseIndex * 2],
+      Math.fround(0.9),
+    );
+    assert.equal(
+      admittedMismatch.audio.samples[impulseIndex * 2 - 1],
+      admittedMismatch.audio.samples[impulseIndex * 2 + 1],
+    );
+    const oracle: Float32Array = continuousOracle(impulse, 24_000, 48_000);
+    for (let i: number = 0; i < oracle.length; ++i) {
+      assert.ok(
+        Object.is(admittedMismatch.audio.samples[i], resampledDirect[i]),
+        `admittedMismatch[${length}][${i}]`,
+      );
+      assert.ok(
+        Math.abs(admittedMismatch.audio.samples[i]! - oracle[i]!) <= 2e-6,
+        `oracle[${length}][${i}]`,
+      );
+    }
+
+    // 3. Discarded conversion control: running the resampler at equal rate (24 kHz -> 24 kHz)
+    //    executes thousands of real source tap reads and kernel reads while attenuating peak to 0.9.
+    let discardedSourceTaps: number = 0;
+    let discardedKernelReads: number = 0;
+    const trackedDiscardedSource: Float32Array = new Proxy(impulse, {
+      get(target: Float32Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop))
+          ++discardedSourceTaps;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const trackedDiscardedKernel: Float64Array = new Proxy(RESAMPLE_KERNEL, {
+      get(target: Float64Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop))
+          ++discardedKernelReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const discardedEqual: Float32Array = resampleProductionChannels(
+      [trackedDiscardedSource],
+      24_000,
+      24_000,
+      trackedDiscardedKernel,
+    )[0]!;
+    assert.ok(
+      discardedSourceTaps >= length * 20,
+      `discardedSourceTaps=${discardedSourceTaps}`,
+    );
+    assert.ok(discardedKernelReads > 0);
+    assert.equal(discardedEqual[impulseIndex], Math.fround(0.9));
+    assert.notEqual(discardedEqual[impulseIndex], admittedEqual.audio.samples[impulseIndex]);
+    tapCountsDiscarded.push(discardedSourceTaps);
+  }
+
+  // Real tap work scales linearly from N=256 to 2N=512 on both mismatched and discarded-equal runs.
+  assert.ok(tapCountsMismatch[1]! > tapCountsMismatch[0]! * 1.8);
+  assert.ok(tapCountsDiscarded[1]! > tapCountsDiscarded[0]! * 1.8);
 });
