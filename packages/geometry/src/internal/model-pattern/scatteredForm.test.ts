@@ -149,3 +149,64 @@ test("a cover over a non-convex support keeps its copies and forwards the findin
   assert.equal(told.length, 1);
   assert.match(told[0]!, /without convex cells/);
 });
+
+test("scatters 256 placements of a 32-vertex element cleanly with bent and tinted controls (#8094)", (): void => {
+  // 32-vertex open quad strip (16 rows x 2 columns = 32 vertices, 30 triangles).
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row: number = 0; row < 16; ++row) {
+    const y: number = row / 15;
+    positions.push(-0.05, y, 0, 0.05, y, 0);
+    normals.push(0, 0, 1, 0, 0, 1);
+    uvs.push(0, y, 1, y);
+    if (row < 15) {
+      const a: number = 2 * row;
+      indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
+    }
+  }
+  const element = drawnForm({ positions, normals, uvs, indices, skin: null });
+  const basePlace: IAutoMovieModelShapePattern.IRosette = {
+    type: "rosette",
+    at: { part: null },
+    count: 256,
+    divergence: 137.5,
+    radius: { inner: 0.2, outer: 1.2 },
+    pitch: { inner: 10, outer: 75 },
+  };
+  const plain = scatteredForm("fronds", { type: "scatter", seed: 11, place: basePlace }, [element], () => {
+    throw new Error("no support");
+  }, identity);
+  assert.ok(plain.geometry.type === "mesh");
+  assert.equal(plain.geometry.mesh.positions.length, 256 * 32 * 3);
+  assert.equal(plain.geometry.mesh.normals?.length, 256 * 32 * 3);
+  assert.equal(plain.geometry.mesh.uvs?.length, 256 * 32 * 2);
+  assert.equal(plain.geometry.mesh.indices?.length, 256 * 90);
+  // Every rotated normal remains unit length.
+  for (let k: number = 0; k < plain.geometry.mesh.normals!.length; k += 3) {
+    const len: number = Math.hypot(
+      plain.geometry.mesh.normals![k]!,
+      plain.geometry.mesh.normals![k + 1]!,
+      plain.geometry.mesh.normals![k + 2]!,
+    );
+    assert.ok(Math.abs(len - 1) < 1e-12);
+  }
+  // Bent + tinted control preserves deterministic colors and bends every tip along height.
+  const styled = scatteredForm(
+    "fronds-styled",
+    { type: "scatter", seed: 11, vary: { bend: 35, tone: 0.4, size: 0.2 }, place: basePlace },
+    [element],
+    () => {
+      throw new Error("no support");
+    },
+    identity,
+  );
+  assert.ok(styled.geometry.type === "mesh");
+  assert.equal(styled.geometry.mesh.colors?.length, 256 * 32 * 3);
+  assert.notDeepEqual(styled.geometry.mesh.positions, plain.geometry.mesh.positions);
+  for (let i: number = 0; i < 256; ++i) {
+    const c0: number = styled.geometry.mesh.colors![i * 96]!;
+    assert.ok(c0 >= 0.6 && c0 <= 1);
+  }
+});

@@ -19,7 +19,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 export function joinCells(forms: readonly IModelForm[]): IModelForm[] {
   const joined: IJoined[] = [];
   for (const form of forms) {
-    let cell: IJoined = { form, points: corners(form) };
+    let cell: IJoined = makeJoined(form, corners(form));
     for (let i: number = joined.length - 1; i >= 0; --i) {
       const both: IJoined | null = join(joined[i]!, cell);
       if (both === null) continue;
@@ -37,10 +37,35 @@ interface IJoined {
 
   /** Corners in the pattern's frame, none for a round solid, which joins nothing. */
   readonly points: readonly IAutoMovieVector3[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+function makeJoined(form: IModelForm, points: readonly IAutoMovieVector3[]): IJoined {
+  let minX: number = Infinity;
+  let maxX: number = -Infinity;
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
+  let minZ: number = Infinity;
+  let maxZ: number = -Infinity;
+  for (let i: number = 0; i < points.length; ++i) {
+    const p: IAutoMovieVector3 = points[i]!;
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+    if (p.z < minZ) minZ = p.z;
+    if (p.z > maxZ) maxZ = p.z;
+  }
+  return { form, points, minX, maxX, minY, maxY, minZ, maxZ };
 }
 
 function join(a: IJoined, b: IJoined): IJoined | null {
-  if (!a.points.length || !b.points.length || !meet(a.points, b.points))
+  if (!a.points.length || !b.points.length || !meet(a, b))
     return null;
   const form: IModelForm | null = convexCell([...a.points, ...b.points]);
   if (!form?.cell) return null;
@@ -49,7 +74,7 @@ function join(a: IJoined, b: IJoined): IJoined | null {
   // much over the surface, which the sphere around the hull bounds.
   const slack: number = 4 * Math.PI * radius * radius * tolerance;
   return Math.abs(form.cell.volume - filled(a.form) - filled(b.form)) <= slack
-    ? { form, points: form.cell.points }
+    ? makeJoined(form, form.cell.points)
     : null;
 }
 
@@ -58,27 +83,16 @@ function filled({ cell, volume }: IModelForm): number {
   return cell?.volume ?? volume;
 }
 
-/** Whether the boxes around two solids come as near as rounding tells. */
-function meet(
-  a: readonly IAutoMovieVector3[],
-  b: readonly IAutoMovieVector3[],
-): boolean {
-  return (["x", "y", "z"] as const).every((axis): boolean => {
-    const [low, high] = span(a, axis);
-    const [least, most] = span(b, axis);
-    const reach: number = Math.max(-low, high, -least, most);
-    return Math.max(low, least) - Math.min(high, most) <= weldDistance(reach);
-  });
-}
-
-function span(
-  points: readonly IAutoMovieVector3[],
-  axis: "x" | "y" | "z",
-): readonly [number, number] {
-  let [low, high] = [Infinity, -Infinity];
-  for (const point of points)
-    [low, high] = [Math.min(low, point[axis]), Math.max(high, point[axis])];
-  return [low, high];
+/** Whether the cached boxes around two solids come as near as rounding tells. */
+function meet(a: IJoined, b: IJoined): boolean {
+  const rx: number = Math.max(-a.minX, a.maxX, -b.minX, b.maxX);
+  if (Math.max(a.minX, b.minX) - Math.min(a.maxX, b.maxX) > weldDistance(rx))
+    return false;
+  const ry: number = Math.max(-a.minY, a.maxY, -b.minY, b.maxY);
+  if (Math.max(a.minY, b.minY) - Math.min(a.maxY, b.maxY) > weldDistance(ry))
+    return false;
+  const rz: number = Math.max(-a.minZ, a.maxZ, -b.minZ, b.maxZ);
+  return Math.max(a.minZ, b.minZ) - Math.min(a.maxZ, b.maxZ) <= weldDistance(rz);
 }
 
 function corners({ solid, frame }: IModelForm): readonly IAutoMovieVector3[] {

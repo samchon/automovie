@@ -52,11 +52,57 @@ export function prepareAreaCut(
       }, total),
     0,
   );
+  const corners: IAutoMovieVector2[] = face.outer.map(
+    (p: IAutoMovieVector2): IAutoMovieVector2 => ({
+      x: u.x * p.x + v.x * p.y,
+      y: u.y * p.x + v.y * p.y,
+    }),
+  );
+  let faceMinX: number = Infinity;
+  let faceMaxX: number = -Infinity;
+  let faceMinY: number = Infinity;
+  let faceMaxY: number = -Infinity;
+  for (let i: number = 0; i < corners.length; ++i) {
+    const c: IAutoMovieVector2 = corners[i]!;
+    if (c.x < faceMinX) faceMinX = c.x;
+    if (c.x > faceMaxX) faceMaxX = c.x;
+    if (c.y < faceMinY) faceMinY = c.y;
+    if (c.y > faceMaxY) faceMaxY = c.y;
+  }
+  const areaBoxes: readonly (readonly [number, number, number, number])[] = area.map(
+    ({ outer }): readonly [number, number, number, number] => {
+      let minX: number = Infinity;
+      let maxX: number = -Infinity;
+      let minY: number = Infinity;
+      let maxY: number = -Infinity;
+      for (let i: number = 0; i < outer.length; ++i) {
+        const p: IAutoMovieVector2 = outer[i]!;
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      return [minX, maxX, minY, maxY];
+    },
+  );
   return {
-    corners: face.outer.map((p: IAutoMovieVector2): IAutoMovieVector2 => ({
-      x: u.x * p.x + v.x * p.y, y: u.y * p.x + v.y * p.y,
-    })),
+    corners,
     at(place) {
+      const pxMin: number = place.x + faceMinX;
+      const pxMax: number = place.x + faceMaxX;
+      const pyMin: number = place.y + faceMinY;
+      const pyMax: number = place.y + faceMaxY;
+      let overlapsAny: boolean = false;
+      for (let i: number = 0; i < areaBoxes.length; ++i) {
+        const [axMin, axMax, ayMin, ayMax] = areaBoxes[i]!;
+        const padX: number = 8 * Number.EPSILON * Math.max(1, Math.abs(pxMin), Math.abs(pxMax), Math.abs(axMin), Math.abs(axMax));
+        const padY: number = 8 * Number.EPSILON * Math.max(1, Math.abs(pyMin), Math.abs(pyMax), Math.abs(ayMin), Math.abs(ayMax));
+        if (pxMax + padX >= axMin && axMax + padX >= pxMin && pyMax + padY >= ayMin && ayMax + padY >= pyMin) {
+          overlapsAny = true;
+          break;
+        }
+      }
+      if (!overlapsAny) return [];
       const laid = (ring: Ring): IAutoMovieVector2[] => ring.map((
         p: IAutoMovieVector2,
       ): IAutoMovieVector2 => {
