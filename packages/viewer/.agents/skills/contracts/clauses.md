@@ -1,17 +1,11 @@
 # Viewer contracts
 
-## Playback fidelity
+## Ownership and demand
 
-Honor caller and compiler decisions for every subject. Select time without changing motion or sound plans. Preserve pictures, camera state and requests. Report only drawn times. Give constants, tolerances and limits their origins, units and boundary effects.
+Own interactive inspector controls, canvas mount, transport and Web Audio scheduling over Compiler playback plans for every subject, taking film time, loop wraps, frame stepping, cue placement and scene evaluation from Compiler and keeping drawing and measurements in Render. Edit only numerical face and body parameters with no scene-specific control or correction, keep state in instances, handles or arguments with no module-level compiler instance across mounts, and keep `three`, React and React DOM as peers. Skip picture preparation, audio context creation and diagnostic passes when frames, cues or panels are unchanged or inactive.
 
-## Refusal and report
+## Calculation, accuracy and efficiency
 
-Identify and refuse unsupported inputs before mutation. Allow only documented substitutions. Preserve the last valid state on producer, drawing, sound or delivery failure. Notify callers by exception, finding, snapshot error or supplied listener. Explain missing results.
+Honor caller and compiler decisions without changing motion or sound plans, preserve pictures, camera state and requests, and report only drawn times. Identify and refuse unsupported inputs before mutation, allow only documented substitutions, preserve the last valid state on producer, drawing, sound or delivery failure and notify callers by exception, finding, snapshot error or supplied listener.
 
-## Release and isolation
-
-Keep state in instances, handles or arguments. Isolate mounts and callers. Release every resource, including late arrivals. Attempt every cleanup despite failures. Preserve borrowed objects and arguments except for documented effects.
-
-## Promise on unrelated inputs
-
-Cite public SDK tests varying the cameras, scenes, cues, intervals, rates or sizes read. Check every documented refusal. Report untested browser behavior as unverified.
+Isolate mounts and callers, coalesce pending draws and audio lookahead within declared bounds, release every resource including late arrivals despite earlier cleanup failures and preserve borrowed objects except for documented effects. Test public SDK operations across varied cameras, scenes, cues, intervals, rates, sizes, refusals, seeks, edits and cleanup failures, and report untested browser UI, WebGL drawing and audible playback as unverified.

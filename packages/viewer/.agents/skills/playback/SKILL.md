@@ -13,7 +13,7 @@ A clock selects the second to show. Never change the motion of that second, for 
 - Advance the canvas mount's completed second only when the producer finishes a frame. Exclude time spent holding a transferred or frozen frame from playback. If restoring a transferred frame fails, restore the camera and second it replaced.
 - Pass each planned audio delay, offset, duration and rate to Web Audio unchanged. Derive native loop eligibility and offsets from the compiler's playback plan, never by recomputing cue coverage locally. Report a cue whose asset has no decoded length, and still play the others.
 - When placement or drawing fails, keep the previous second, pause and report the error.
-- Attempt every cleanup step on [release](../contracts/clauses.md#release-and-isolation) even when an earlier one throws, and dispose of a subject that arrives after its mount was released.
+- Attempt every cleanup step on [release](../contracts/clauses.md#calculation-accuracy-and-efficiency) even when an earlier one throws, and dispose of a subject that arrives after its mount was released.
 
 With each clock's injected time, test seeks past both ends, failed placements, superseded starts and changes or release during placement. [Bound pending draws](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) per seek and rate change. Verify complete cleanup.
 

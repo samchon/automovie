@@ -5,7 +5,7 @@ description: Separates format conversion from compiler calculations and caller d
 
 # Format conversion
 
-Base each conversion on the [format, request, structure and units](../contracts/clauses.md#format-decides). Never choose a conversion by action, instrument or body.
+Base each conversion on the [format, request, structure and units](../contracts/clauses.md#ownership-and-demand). Never choose a conversion by action, instrument or body.
 
 When a file or clip converts incorrectly, correct the reading of the format or the writing tool's convention for every affected file. Otherwise report the fault in the file. Never patch its content. Follow the [binding rules](../ingest/SKILL.md) even when a tool names joints consistently.
 

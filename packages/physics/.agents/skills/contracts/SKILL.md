@@ -3,4 +3,4 @@ name: contracts
 description: Checks public Physics operations.
 ---
 
-[Answer](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) both [clauses](clauses.md) in each public function's JSDoc.
+[Answer](../../../../geometry/.agents/skills/contracts/SKILL.md#statements) both [clauses](clauses.md) in each public function's JSDoc using the [applicability checklist](../../../../geometry/.agents/skills/contracts/SKILL.md#applicability-checklist).

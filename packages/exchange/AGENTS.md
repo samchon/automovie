@@ -2,7 +2,7 @@
 
 `@automovie/exchange` converts media in memory and reports losses. Callers handle files and URLs.
 
-Use only the [caller's mapping](.agents/skills/contracts/clauses.md#format-decides) to bind nodes to joints.
+Use only the [caller's mapping](.agents/skills/contracts/clauses.md#ownership-and-demand) to bind nodes to joints.
 
 | Skill | Use when |
 | --- | --- |

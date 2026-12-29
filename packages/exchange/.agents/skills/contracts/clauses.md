@@ -1,17 +1,11 @@
-# Exchange services
+# Exchange contracts
 
-## Format decides
+## Ownership and demand
 
-Trace conversions only to the format, caller's request and declarations, input structure and units. Bind joints only through caller mappings. Retain no state between calls. Exclude code, types, tables and constants specific to actions, subjects, body parts, files, node names or joint names.
+Convert external media in memory from the format specification, caller request, declarations, input structure and units, leaving files, URLs, resampling policy, score performance and rig fitting to callers or their owners. Preserve format-declared bone roles as source data and bind nodes to joints only through caller mappings, excluding code, types, tables and constants specific to actions, subjects, body parts, files, node names or joint names. Decode and allocate only requested frames, tracks or streams, skipping unread payloads on refusal or partial reads.
 
-## Honest findings
+## Calculation, accuracy and efficiency
 
-Check every format constraint. Locate unsupported, damaged or inconsistent inputs. Report every omission and change. Never guess missing values or units. Return all usable output. Refuse only when none exists. Bound sizes before allocation or iteration.
+Cite the published format or [method](../../../../../.agents/skills/development/foreign-source.md#method). Check every format constraint, locate unsupported, damaged or inconsistent inputs, report every omission and conversion without guessing missing values or units, return all usable output and refuse only when none exists.
 
-## Named method
-
-Cite the published format or [method](../../../../../.agents/skills/development/foreign-source.md#method). Give each constant, tolerance and limit its source, unit and scale. State outcomes at limits.
-
-## Promise on unrelated inputs
-
-Cite public namespace tests across unrelated files, bodies, shapes and sizes. Explain missing results.
+Bound sizes before allocation or iteration, avoid resampling or full-buffer copies when formats and rates match, and test public operations through package namespaces across unrelated files, bodies, shapes, sizes and malformed inputs.

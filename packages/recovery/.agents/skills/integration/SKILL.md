@@ -18,7 +18,7 @@ Return geometry and parameters as data to the compiler SDK. Leave admission and 
 - Delegate mesh distance, winding, parallel-plane outlines, tetrahedral cell cuts and array numerics to `@automovie/geometry`.
 - Take surface owner names from the caller or an `@automovie/interface` contract. Never copy another package's internal part names.
 - Depend at runtime in `src/` only on `@automovie/geometry` and `@automovie/interface`. Never import `node:` modules or `three`, even dynamically. Use the compiler SDK only in tests.
-- Test both the package root and `./photo` against the [public contract](../contracts/clauses.md#promise-on-unrelated-inputs).
+- Test both the package root and `./photo` against the [public contract](../contracts/clauses.md#calculation-accuracy-and-efficiency).
 
 ## Photo privacy
 

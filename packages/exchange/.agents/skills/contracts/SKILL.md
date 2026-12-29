@@ -1,6 +1,6 @@
 ---
 name: contracts
-description: Checks public Exchange functions.
+description: Checks public Exchange operations.
 ---
 
-[Answer](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) each [clause](clauses.md) in `predicate/`.
+[Answer](../../../../geometry/.agents/skills/contracts/SKILL.md#statements) both [clauses](clauses.md) according to `evidence.config.ts` using the [applicability checklist](../../../../geometry/.agents/skills/contracts/SKILL.md#applicability-checklist).

@@ -1,17 +1,11 @@
 # Recovery contracts
 
-## Named method and scale
+## Ownership and demand
 
-Cite the published mathematical or photogrammetric [method](../../../../../.agents/skills/development/foreign-source.md#method). Give each [scale](../measurement/SKILL.md#scale), constant, tolerance and limit its source, unit and applicable sizes. State outcomes at limits.
+Turn admitted observations into editable geometry or model parameters for any subject using only arguments, supplied declarations and stated constants, retaining state only in caller-held objects and keeping photo processing on the caller's device. Supply named subjects through replaceable declarations, delegate mesh distance, winding, plane outlines, cell cuts and numerics to Geometry, leave admission to Compiler and figure generation to Human, and skip solver refinement or unused asset decodes on rejected or unrequested inputs.
 
-## Findings and refusal
+## Calculation, accuracy and efficiency
 
-Reject damaged inputs and unrepresentable results with findings or typed failures. Distinguish measurements from defaults, assumptions and fits. Report omissions, assumptions and undecided cases alongside results. Explain missing values.
+Cite the published mathematical or photogrammetric [method](../../../../../.agents/skills/development/foreign-source.md#method) and give each [scale](../measurement/SKILL.md#scale) its origin and applicable sizes. Reject damaged inputs and unrepresentable results with findings or typed failures, distinguish measurements from defaults, assumptions and fits, preserve partial usable results on stops or cancellations and report omissions, assumptions and undecided cases alongside results.
 
-## No hidden state or subject
-
-Use only arguments, supplied declarations and stated constants. Retain state only in caller-held objects. Keep general operations independent of actions, bodies, body parts and object kinds. Supply subjects named by the API through replaceable declarations.
-
-## Promise on unrelated inputs
-
-Cite tests through the package root or `./photo` across inputs, shapes, scales, poses and axes. Compare refusals, undecided cases and successes with known answers.
+Key reused model or fit data on complete input identity and test both the package root and `./photo` across unrelated inputs, shapes, scales, poses, axes, refusals and undecided cases.
