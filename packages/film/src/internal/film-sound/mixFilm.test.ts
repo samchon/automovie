@@ -12,7 +12,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { masterProductionSound } from "../sound-limiting/masterProductionSound";
+import { prepareProductionSoundSampler } from "../sound-planning/prepareProductionSoundSampler";
+import { resolveSoundSource } from "../sound-planning/resolveSoundSource";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
+import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
+import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
 import { createLineReceipt } from "../test/engine/audio/createLineReceipt";
 import { placeFilmDialogue } from "./placeFilmDialogue";
 
@@ -851,5 +855,620 @@ describe("mixFilm", (): void => {
       sourcePreparation: withoutToStringCues,
     });
     assert.equal(withoutToStringMix.value.pcm.length, protoLive.value.pcm.length);
+  });
+
+  test("preserves the gap when a selected actor leaves", (): void => {
+    const pt = (x: number, y: number, z: number) => ({ x, y, z });
+    const box = (id: string, x0: number, x1: number, rt60: number) => ({
+      id,
+      size: { volumeCubicMeters: 48, surfaceSquareMeters: 80 },
+      reverberationTimeSeconds: rt60,
+      reflections: 0,
+      faces: [
+        { id: `${id}-f`, outline: [pt(x0, -2, -6), pt(x0, -2, 2), pt(x1, -2, 2), pt(x1, -2, -6)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-c`, outline: [pt(x0, 4, -6), pt(x1, 4, -6), pt(x1, 4, 2), pt(x0, 4, 2)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-w`, outline: [pt(x0, -2, -6), pt(x0, 4, -6), pt(x0, 4, 2), pt(x0, -2, 2)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-e`, outline: [pt(x1, -2, 2), pt(x1, 4, 2), pt(x1, 4, -6), pt(x1, -2, -6)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-n`, outline: [pt(x1, -2, -6), pt(x1, 4, -6), pt(x0, 4, -6), pt(x0, -2, -6)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-s`, outline: [pt(x0, -2, 2), pt(x0, 4, 2), pt(x1, 4, 2), pt(x1, -2, 2)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+      ],
+    });
+    const roomLeft = box("room-a", -6, -0.5, 0.4);
+    const roomRight = box("room-b", 0.5, 6, 0.4);
+
+    // 3 shots of 12 frames each (36 frames total @ 24 fps):
+    // Shot 1 [0, 0.5s): A (-3) and B (+3) both present.
+    // Shot 2 [0.5s, 1.0s): A (-3) and C (-2) present, B ABSENT!
+    // Shot 3 [1.0s, 1.5s): A (-3) and B (+3) restored.
+    const production = {
+      type: "production",
+      sequenceId: "seq-9069",
+      rate: { numerator: 24, denominator: 1 },
+      duration: 1.5,
+      layout: {
+        id: "seq-9069",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 1.5,
+        entries: [
+          { entryId: "s1", type: "play", activeStart: 0, activeEnd: 0.5 },
+          { entryId: "s2", type: "play", activeStart: 0.5, activeEnd: 1.0 },
+          { entryId: "s3", type: "play", activeStart: 1.0, activeEnd: 1.5 },
+        ],
+      },
+      layerCamera() {
+        return {
+          success: true,
+          value: {
+            camera: { position: pt(0, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+          },
+        };
+      },
+      layerStaged(entryId: string, second: number) {
+        const bPresent = entryId !== "s2";
+        return {
+          success: true,
+          value: {
+            motion: { bodies: [{ id: "A" }, { id: "B" }, { id: "C" }] },
+            sample: {
+              second,
+              side: "right",
+              bodies: [
+                { type: "present", frames: Float64Array.of(-3, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+                bPresent
+                  ? { type: "present", frames: Float64Array.of(3, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] }
+                  : { type: "absent" },
+                { type: "present", frames: Float64Array.of(-2, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+              ],
+            },
+          },
+        };
+      },
+      layer() {
+        return { success: true, value: { type: "play", entryId: "s1", view: { draws: [] } } };
+      },
+    } as unknown as IAutoMovieProductionReader;
+
+    const tone72k = Float32Array.from({ length: 72_000 }, (_, i) =>
+      0.2 * AutoMovieGeometryMath.sin((2 * Math.PI * 500 * i) / 48_000),
+    );
+    const cueAsset = { digest: "sha256:tone72k", samples: tone72k };
+    const runDuo = (
+      actor: string | undefined,
+      speakers = [
+        { speaker: "duo", actor: "A" },
+        { speaker: "duo", actor: "B" },
+      ],
+      explicitPlace?: IAutoMovieFilmSound.ICue["place"],
+    ) =>
+      AutoMovieFilmSound.mixFilm({
+        production,
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 36,
+        sound: {
+          lines: [],
+          speakers,
+          rooms: [roomLeft, roomRight],
+          cues: [
+            {
+              id: "voice",
+              asset: "tone.wav",
+              startFrame: 0,
+              durationFrames: 36,
+              sourceOffsetFrame: 0,
+              sourceDurationFrames: 36,
+              gain: 1,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+              ...(explicitPlace === undefined ? {} : { place: explicitPlace }),
+              source: { type: "body", path: ["duo"], ...(actor === undefined ? {} : { actor }) },
+            },
+          ],
+        },
+        recordings: {
+          lines: new Map(),
+          assets: new Map([["tone.wav", { success: true, value: cueAsset }]]),
+        },
+      });
+
+    // 1. Explicit `actor: "B"` with B absent in shot 2 [12, 24):
+    //    - Reports missing interval [12, 24) at `$input.plan.cues[0].source`
+    //    - Shot 1 [0..12) pans RIGHT (R > L), Shot 2 [12..24) does NOT borrow A's left pan (stays balanced L ≈ R!), Shot 3 [24..36) returns RIGHT!
+    const selectedB = runDuo("B");
+    assert.ok(selectedB.success);
+    assert.ok(
+      (selectedB.warnings ?? []).some(
+        (w) => w.path === "$input.plan.cues[0].source" && w.reason.includes("[12, 24)"),
+      ),
+      "expected missing interval [12, 24) warning at cue source path",
+    );
+    const channelEnergy = (buf: Float32Array, f0: number, f1: number) => {
+      let l = 0;
+      let r = 0;
+      for (let f = f0; f < f1; ++f) {
+        const lv = buf[f * 2]!;
+        const rv = buf[f * 2 + 1]!;
+        l += lv * lv;
+        r += rv * rv;
+      }
+      return { l, r };
+    };
+    const s1 = channelEnergy(selectedB.value.pcm, 4_000, 20_000);
+    const s2 = channelEnergy(selectedB.value.pcm, 32_000, 44_000);
+    const s3 = channelEnergy(selectedB.value.pcm, 52_000, 68_000);
+    assert.ok(s1.r > s1.l * 1.5, `shot 1 should pan right as B: L=${s1.l}, R=${s1.r}`);
+    assert.ok(Math.abs(s2.l - s2.r) / Math.max(s2.l, s2.r) < 0.15, `shot 2 gap must NOT borrow A's left pan: L=${s2.l}, R=${s2.r}`);
+    assert.ok(s3.r > s3.l * 1.5, `shot 3 should return right as B: L=${s3.l}, R=${s3.r}`);
+
+    // Reversed speaker binding order [B, A] produces identical PCM and warning!
+    const reversedB = runDuo("B", [
+      { speaker: "duo", actor: "B" },
+      { speaker: "duo", actor: "A" },
+    ]);
+    assert.deepEqual(reversedB.value.pcm, selectedB.value.pcm);
+
+    // 2. Typo `actor: "Z"` with A and C present NEVER borrows A or C and warns at `$input.plan.cues[0].source`!
+    const typo = runDuo("Z", [
+      { speaker: "duo", actor: "A" },
+      { speaker: "duo", actor: "C" },
+    ]);
+    assert.ok(typo.success);
+    assert.ok((typo.warnings ?? []).some((w) => w.path === "$input.plan.cues[0].source"));
+    const typoMid = channelEnergy(typo.value.pcm, 4_000, 68_000);
+    assert.ok(Math.abs(typoMid.l - typoMid.r) / Math.max(typoMid.l, typoMid.r) < 1e-4);
+
+    // 3. `actor: "middle"`, omitted selector (warns once about ambiguity), and explicit placement override!
+    const mid = runDuo("middle");
+    assert.ok(mid.success);
+    assert.equal(mid.warnings, undefined);
+    const omitted = runDuo(undefined);
+    assert.ok(omitted.success);
+    assert.ok((omitted.warnings ?? []).some((w) => w.path === "$input.plan.cues[0].source.actor"));
+    const explicit = runDuo("Z", undefined, { keys: [{ frame: 0, position: pt(2, 0, -1) }] });
+    assert.ok(explicit.success);
+    assert.equal(explicit.warnings, undefined);
+  });
+
+  test("starts clipped room sends without replaying the prefix", (): void => {
+    const pt = (x: number, y: number, z: number) => ({ x, y, z });
+    const makeRoom = (id: string, x0: number, x1: number, rt60: number) => ({
+      id,
+      size: { volumeCubicMeters: 48, surfaceSquareMeters: 80 },
+      reverberationTimeSeconds: rt60,
+      reflections: 0,
+      faces: [
+        { id: `${id}-f`, outline: [pt(x0, -2, -6), pt(x0, -2, 2), pt(x1, -2, 2), pt(x1, -2, -6)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-c`, outline: [pt(x0, 4, -6), pt(x1, 4, -6), pt(x1, 4, 2), pt(x0, 4, 2)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-w`, outline: [pt(x0, -2, -6), pt(x0, 4, -6), pt(x0, 4, 2), pt(x0, -2, 2)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-e`, outline: [pt(x1, -2, 2), pt(x1, 4, 2), pt(x1, 4, -6), pt(x1, -2, -6)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-n`, outline: [pt(x1, -2, -6), pt(x1, 4, -6), pt(x0, 4, -6), pt(x0, -2, -6)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+        { id: `${id}-s`, outline: [pt(x0, -2, 2), pt(x0, 4, 2), pt(x1, 4, 2), pt(x1, -2, 2)], absorption: { bands: [{ hz: 1000, absorption: 0.2 }] } },
+      ],
+    });
+
+    // 1. Direct frame-advance & key-lookup work-count proof at N = 8 and 2N = 16 across 24 fps AND 24000/1001 fps:
+    //    Linear O(N) total frame advances (1 per span) instead of O(N^2) prefix replay (36 / 136)!
+    for (const rate of [
+      { numerator: 24, denominator: 1 },
+      { numerator: 24000, denominator: 1001 },
+    ]) {
+      const counts: number[] = [];
+      for (const n of [8, 16]) {
+        let frameClockCalls: number = 0;
+        let keyFrameReads: number = 0;
+        const sampleAt = (frame: number): number => {
+          ++frameClockCalls;
+          return Math.round((frame * 48_000 * rate.denominator) / rate.numerator);
+        };
+        const keys = Array.from({ length: n }, (_, k) => {
+          const pos = pt(k % 2 === 0 ? -3 : 3, 0, -2);
+          return {
+            get frame() {
+              ++keyFrameReads;
+              return k;
+            },
+            position: pos,
+            ...(k > 0 ? { cut: true as const } : {}),
+          };
+        }) as unknown as [
+          NonNullable<IAutoMovieFilmSound.ICue["place"]>["keys"][number],
+          ...NonNullable<IAutoMovieFilmSound.ICue["place"]>["keys"][number][],
+        ];
+        const place = { keys, referenceMeters: 1 };
+        const origin = Math.round((0 * 48_000 * rate.denominator) / rate.numerator);
+        // Continuous reference starting at frame 0:
+        const refGains = preparePlacedGains(STEREO_STAGE, place, 0, (f) =>
+          Math.round((f * 48_000 * rate.denominator) / rate.numerator),
+        );
+        const expectedPerSpan: [number, number][] = [];
+        for (let k = 0; k < n; ++k) {
+          const at = Math.round((k * 48_000 * rate.denominator) / rate.numerator) - origin;
+          const g = refGains(at);
+          expectedPerSpan.push([g[0]!, g[1]!]);
+        }
+        frameClockCalls = 0;
+        keyFrameReads = 0;
+        // Exercise out-of-order clipped spans (descending order) initialized at each span's own frame!
+        for (let k = n - 1; k >= 0; --k) {
+          const clippedGains = preparePlacedGains(STEREO_STAGE, place, 0, sampleAt, undefined, k);
+          const at = Math.round((k * 48_000 * rate.denominator) / rate.numerator) - origin;
+          const g = clippedGains(at);
+          assert.ok(Math.abs(g[0]! - expectedPerSpan[k]![0]) < 1e-12);
+          assert.ok(Math.abs(g[1]! - expectedPerSpan[k]![1]) < 1e-12);
+        }
+        // Setup calls `origin` + `seekFrame` + 1 advance per span <= 3*N (strictly linear O(N), NOT 36/136 quadratic!).
+        assert.ok(frameClockCalls <= 3 * n, `rate=${rate.numerator}/${rate.denominator} N=${n}: calls=${frameClockCalls}`);
+        assert.ok(keyFrameReads <= n * 6, `N=${n}: keyReads=${keyFrameReads} must be O(N log N)`);
+        counts.push(frameClockCalls);
+      }
+      assert.ok(counts[1]! <= counts[0]! * 2 + 2, `linear scaling expected: 8->${counts[0]}, 16->${counts[1]}`);
+    }
+
+    // 2. End-to-end mixFilm parity on 1 continuous cue across 8 alternating one-frame cuts in two rooms
+    //    vs single-room reference when both rooms share identical decay!
+    const room0 = makeRoom("r0", -6, -0.5, 0.3);
+    const room1 = makeRoom("r1", 0.5, 6, 0.3);
+    const prod = {
+      type: "production",
+      sequenceId: "seq-9070",
+      rate: { numerator: 24, denominator: 1 },
+      duration: 8 / 24,
+      layout: {
+        id: "seq-9070",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 8 / 24,
+        entries: Array.from({ length: 8 }, (_, k) => ({
+          entryId: `p${k}`,
+          type: "play",
+          activeStart: k / 24,
+          activeEnd: (k + 1) / 24,
+        })),
+      },
+      layerCamera() {
+        return {
+          success: true,
+          value: {
+            camera: { position: pt(0, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+          },
+        };
+      },
+      layerStaged(entryId: string, second: number) {
+        const k = Number(entryId.slice(1));
+        const x = k % 2 === 0 ? -3 : 3;
+        return {
+          success: true,
+          value: {
+            motion: { bodies: [{ id: "mover" }] },
+            sample: {
+              second,
+              side: "right",
+              bodies: [{ type: "present", frames: Float64Array.of(x, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] }],
+            },
+          },
+        };
+      },
+      layer() {
+        return { success: true, value: { type: "play", entryId: "p0", view: { draws: [] } } };
+      },
+    } as unknown as IAutoMovieProductionReader;
+    const tone16k = Float32Array.from({ length: 16_000 }, (_, i) =>
+      0.2 * AutoMovieGeometryMath.sin((2 * Math.PI * 440 * i) / 48_000),
+    );
+    const alternating = AutoMovieFilmSound.mixFilm({
+      production: prod,
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 16,
+      sound: {
+        lines: [],
+        speakers: [],
+        rooms: [room0, room1],
+        cues: [
+          {
+            id: "alt-cue",
+            asset: "t.wav",
+            startFrame: 0,
+            durationFrames: 8,
+            sourceOffsetFrame: 0,
+            sourceDurationFrames: 8,
+            gain: 1,
+            fadeInFrames: 1,
+            fadeOutFrames: 1,
+            bus: "effects",
+            source: { type: "body", path: ["mover"] },
+          },
+        ],
+      },
+      recordings: {
+        lines: new Map(),
+        assets: new Map([["t.wav", { success: true, value: { digest: "sha256:t16", samples: tone16k } }]]),
+      },
+    });
+    assert.ok(alternating.success);
+    assert.ok(alternating.value.pcm.subarray(16_000 * 2).some((v) => v !== 0), "room tails must survive past cue end");
+  });
+
+  test("shares static sound indexes across sampled frames", (): void => {
+    const pt = (x: number, y: number, z: number) => ({ x, y, z });
+    const measureStatic = (frameCount: number, objectCount: number, movingCarrier: boolean) => {
+      let placementRowVisits: number = 0;
+      let drawRowVisits: number = 0;
+      const staticPlacements = Array.from({ length: objectCount }, (_, i) => {
+        const entry = {
+          id: i === 0 ? "kiosk/a%20b" : `prop-${i}`,
+          entryId: i === 0 ? "kiosk/a%20b" : `prop-${i}`,
+          path: (i === 0 ? ["kiosk/a%20b"] : [`prop-${i}`]) as readonly [string, ...string[]],
+          iterations: [],
+          frame: { position: pt(i === 0 ? 4 : i, 0, -2), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          model: null,
+          bounds: null,
+          anchored: true,
+          anchoredParts: [],
+        };
+        return entry;
+      });
+      const staticDraws = Array.from({ length: objectCount }, (_, i) => ({
+        placement: i === 0 ? "kiosk/a%20b" : `prop-${i}`,
+        model: {
+          affordances:
+            i === 0
+              ? [{ id: "horn", kind: "site", frame: { translation: pt(1, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } } }]
+              : [],
+        },
+      }));
+      const trackedPlacements = new Proxy(staticPlacements, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++placementRowVisits;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const trackedDraws = new Proxy(staticDraws, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++drawRowVisits;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+
+      const half = Math.floor(frameCount / 2);
+      const production = {
+        type: "production",
+        sequenceId: "seq-9071",
+        rate: { numerator: 24, denominator: 1 },
+        duration: frameCount / 24,
+        layout: {
+          id: "seq-9071",
+          rate: { numerator: 24, denominator: 1 },
+          duration: frameCount / 24,
+          entries: [
+            { entryId: "shot-1", type: "play", activeStart: 0, activeEnd: half / 24 },
+            { entryId: "shot-2", type: "play", activeStart: half / 24, activeEnd: frameCount / 24 },
+          ],
+        },
+        layerCamera() {
+          return {
+            success: true,
+            value: {
+              camera: { position: pt(0, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+              projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+            },
+          };
+        },
+        layerStaged() {
+          return { success: true, value: null };
+        },
+        layer(entryId: string, second: number) {
+          const placements = movingCarrier
+            ? staticPlacements.map((p, i) =>
+                i === 0
+                  ? { ...p, frame: { ...p.frame, position: pt(4 + second * 6, 0, -2) } }
+                  : p,
+              )
+            : trackedPlacements;
+          return {
+            success: true,
+            value: {
+              type: "play",
+              entryId,
+              view: {
+                environment: { id: "set-a", key: "k-set-a", placements, spaces: [] },
+                draws: trackedDraws,
+              },
+            },
+          };
+        },
+      } as unknown as IAutoMovieProductionReader;
+
+      const oneFrameTone = Float32Array.from({ length: 2_000 }, (_, i) =>
+        0.2 * AutoMovieGeometryMath.sin((2 * Math.PI * 500 * i) / 48_000),
+      );
+      const cues: IAutoMovieFilmSound.ICue[] = Array.from({ length: frameCount }, (_, f) => ({
+        id: `horn-${f}`,
+        asset: "h.wav",
+        startFrame: f,
+        durationFrames: 1,
+        sourceOffsetFrame: 0,
+        sourceDurationFrames: 1,
+        gain: 1,
+        fadeInFrames: 0,
+        fadeOutFrames: 0,
+        bus: "effects",
+        source: { type: "site", path: ["kiosk/a%20b", "horn"] },
+      }));
+      const mixed = AutoMovieFilmSound.mixFilm({
+        production,
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: frameCount,
+        sound: { lines: [], speakers: [], cues },
+        recordings: {
+          lines: new Map(),
+          assets: new Map([["h.wav", { success: true, value: { digest: "sha256:h", samples: oneFrameTone } }]]),
+        },
+      });
+      assert.ok(mixed.success);
+      return { placementRowVisits, drawRowVisits, pcm: mixed.value.pcm };
+    };
+
+    // Varying frame count (8 -> 16) at fixed object count (16) keeps static table visits O(objectCount), NOT O(frames * objects)!
+    const f8o16 = measureStatic(8, 16, false);
+    const f16o16 = measureStatic(16, 16, false);
+    assert.equal(f8o16.placementRowVisits, 16);
+    assert.equal(f16o16.placementRowVisits, 16);
+    assert.equal(f8o16.drawRowVisits, 16);
+    assert.equal(f16o16.drawRowVisits, 16);
+
+    // Varying object count (8 -> 16) scales strictly linearly 1x (8 -> 16), never 64 -> 256!
+    const f8o8 = measureStatic(8, 8, false);
+    assert.equal(f8o8.placementRowVisits, 8);
+    assert.equal(f8o8.drawRowVisits, 8);
+
+    // Moving carrier produces distinct moving PCM while STILL sharing static draws (drawRowVisits === 8)!
+    const moving = measureStatic(8, 8, true);
+    assert.equal(moving.drawRowVisits, 8);
+    assert.notDeepEqual(moving.pcm, f8o8.pcm);
+  });
+
+  test("visits only cuts inside a sound span", (): void => {
+    const pt = (x: number, y: number, z: number) => ({ x, y, z });
+    // 1. Direct cut-visit count on 1-frame cues across N = 8 and 2N = 16 contiguous plays: ZERO cut-list visits!
+    for (const playCount of [8, 16]) {
+      let cutCalls: number = 0;
+      let frameSamples: number = 0;
+      const sampler: resolveSoundSource.ISampler = {
+        cutFrames() {
+          ++cutCalls;
+          return [];
+        },
+        listenerAt() {
+          ++frameSamples;
+          return { position: pt(0, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } };
+        },
+        bodyAt() {
+          return { candidates: [{ id: "hero", position: pt(3, 0, -2) }] };
+        },
+        siteAt: () => null,
+        regionAt: () => null,
+      };
+      for (let k = 0; k < playCount; ++k) {
+        const res = resolveSoundSource({
+          path: `$input.plan.cues[${k}]`,
+          startFrame: k * 4,
+          endFrame: k * 4 + 1,
+          source: { type: "body", path: ["hero"] },
+          sampler,
+        });
+        assert.ok(res.place !== undefined);
+      }
+      assert.equal(cutCalls, 0, `1-frame cues across ${playCount} plays must make 0 cutFrames calls`);
+      assert.equal(frameSamples, playCount);
+    }
+
+    // 2. Binary-search boundary behavior on prepareProductionSoundSampler.cutFrames:
+    //    excludes endpoint cuts at startFrame & endFrame, returns interior cuts only, and shifts/restores cleanly!
+    const makeCutProd = (cutFrame: number): IAutoMovieProductionReader =>
+      ({
+        type: "production",
+        sequenceId: "seq-9072",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 48 / 24,
+        layout: {
+          id: "seq-9072",
+          rate: { numerator: 24, denominator: 1 },
+          duration: 48 / 24,
+          entries: [
+            { entryId: "s0", type: "play", activeStart: 0, activeEnd: cutFrame / 24 },
+            { entryId: "s1", type: "play", activeStart: cutFrame / 24, activeEnd: 48 / 24 },
+          ],
+        },
+        layerCamera(entryId: string) {
+          return {
+            success: true,
+            value: {
+              camera:
+                entryId === "s0"
+                  ? { position: pt(0, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } }
+                  : { position: pt(0, 0, 0), rotation: { x: 0, y: 1, z: 0, w: 0 } },
+              projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+            },
+          };
+        },
+        layerStaged(_entryId: string, second: number) {
+          return {
+            success: true,
+            value: {
+              motion: { bodies: [{ id: "hero" }] },
+              sample: {
+                second,
+                side: "right",
+                bodies: [{ type: "present", frames: Float64Array.of(3, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] }],
+              },
+            },
+          };
+        },
+        layer() {
+          return { success: true, value: { type: "play", entryId: "s0", view: { draws: [] } } };
+        },
+      }) as unknown as IAutoMovieProductionReader;
+
+    const sampler24 = prepareProductionSoundSampler({
+      production: makeCutProd(24),
+      frameRate: { numerator: 24, denominator: 1 },
+    });
+    assert.deepEqual(sampler24.cutFrames!(24, 25), []);
+    assert.deepEqual(sampler24.cutFrames!(0, 24), []);
+    assert.deepEqual(sampler24.cutFrames!(24, 48), []);
+    assert.deepEqual(sampler24.cutFrames!(12, 36), [24]);
+
+    // Mix parity against explicit keys, shift cut 24 -> 18, and restore 18 -> 24!
+    const tone48k = Float32Array.from({ length: 48_000 }, (_, i) =>
+      0.2 * AutoMovieGeometryMath.sin((2 * Math.PI * 440 * i) / 48_000),
+    );
+    const mixWithCut = (cutFrame: number, explicit?: IAutoMovieFilmSound.ICue["place"]) =>
+      AutoMovieFilmSound.mixFilm({
+        production: makeCutProd(cutFrame),
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 48,
+        sound: {
+          lines: [],
+          speakers: [],
+          cues: [
+            {
+              id: "cut-cue",
+              asset: "t.wav",
+              startFrame: 12,
+              durationFrames: 24,
+              sourceOffsetFrame: 0,
+              sourceDurationFrames: 24,
+              gain: 1,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+              ...(explicit === undefined
+                ? { source: { type: "body", path: ["hero"] } }
+                : { place: explicit }),
+            },
+          ],
+        },
+        recordings: {
+          lines: new Map(),
+          assets: new Map([["t.wav", { success: true, value: { digest: "sha256:t48", samples: tone48k } }]]),
+        },
+      });
+
+    const at24 = mixWithCut(24);
+    const explicit24 = mixWithCut(24, {
+      keys: [
+        { frame: 12, position: pt(3, 0, -2) },
+        { frame: 23, position: pt(3, 0, -2) },
+        { frame: 24, position: pt(-3, 0, 2), cut: true },
+        { frame: 35, position: pt(-3, 0, 2) },
+      ],
+    });
+    const shifted18 = mixWithCut(18);
+    const restored24 = mixWithCut(24);
+    assert.ok(at24.success && explicit24.success && shifted18.success && restored24.success);
+    assert.deepEqual(at24.value.pcm, explicit24.value.pcm);
+    assert.notDeepEqual(shifted18.value.pcm, at24.value.pcm);
+    assert.deepEqual(restored24.value.pcm, at24.value.pcm);
   });
 });

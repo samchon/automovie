@@ -12,12 +12,12 @@ import { prepareProductionSoundSampler } from "./prepareProductionSoundSampler";
 import { resolveSoundSource } from "./resolveSoundSource";
 
 /** Create a null-prototype dictionary safe for arbitrary raw string IDs like `"__proto__"` or `"toString"`. */
-export function createSafeRecord<T>(): Record<string, T> {
+function _createSafeRecord<T>(): Record<string, T> {
   return Object.create(null) as Record<string, T>;
 }
 
 /** Define an own enumerable property on a dictionary without triggering prototype setters for `"__proto__"`. */
-export function setSafeRecord<T>(
+function _setSafeRecord<T>(
   record: Record<string, T>,
   key: string,
   value: T,
@@ -31,7 +31,7 @@ export function setSafeRecord<T>(
 }
 
 /** Own-property lookup safe against `Object.prototype` keys (`"toString"`, `"constructor"`, etc.) after `JSON.parse`. */
-export function getSafeRecord<T>(
+function _getSafeRecord<T>(
   record: Readonly<Record<string, T>> | undefined,
   key: string,
 ): T | undefined {
@@ -73,7 +73,7 @@ function sampleKeyPositionAt(
  * Keeps serialized dialogue trajectories (pre-sampled before WAV decoding)
  * bit-consistent with live production sampling over the decoded speech span.
  */
-export function clipResolvedSoundSource(
+function _clipResolvedSoundSource(
   resolved: IAutoMovieMixFilmSound.IResolvedSource,
   startFrame: number,
   endFrame: number,
@@ -180,7 +180,7 @@ export function clipResolvedSoundSource(
 }
 
 /** Convert an internal `resolveSoundSource` result into a plain JSON-serializable record. */
-export function toSerializableResolvedSource(
+function _toSerializableResolvedSource(
   resolved: resolveSoundSource.IResolved,
 ): IAutoMovieMixFilmSound.IResolvedSource {
   const roomSpans: IAutoMovieMixFilmSound.ISourceRoomSpan[] =
@@ -232,7 +232,7 @@ export function prepareFilmSoundSources(
   });
 
   const cues: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
-    createSafeRecord();
+    _createSafeRecord();
   let cueCount: number = 0;
   if (hasCueSource) {
     const seenCues: Set<string> = new Set();
@@ -250,13 +250,13 @@ export function prepareFilmSoundSources(
         source: cue.source,
         sampler,
       });
-      setSafeRecord(cues, cue.id, toSerializableResolvedSource(resolved));
+      _setSafeRecord(cues, cue.id, _toSerializableResolvedSource(resolved));
       ++cueCount;
     }
   }
 
   const lines: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
-    createSafeRecord();
+    _createSafeRecord();
   let lineCount: number = 0;
   if (hasLineSource) {
     const seenLines: Set<string> = new Set();
@@ -276,13 +276,13 @@ export function prepareFilmSoundSources(
         source: line.source,
         sampler,
       });
-      setSafeRecord(lines, line.id, toSerializableResolvedSource(resolved));
+      _setSafeRecord(lines, line.id, _toSerializableResolvedSource(resolved));
       ++lineCount;
     }
   }
 
   const roomTone: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
-    createSafeRecord();
+    _createSafeRecord();
   let bedCount: number = 0;
   if (hasBedSource && sound.roomTone !== undefined) {
     const seenBeds: Set<string> = new Set();
@@ -301,7 +301,7 @@ export function prepareFilmSoundSources(
         source: bed.source,
         sampler,
       });
-      setSafeRecord(roomTone, bed.id, toSerializableResolvedSource(resolved));
+      _setSafeRecord(roomTone, bed.id, _toSerializableResolvedSource(resolved));
       ++bedCount;
     }
   }
@@ -323,4 +323,10 @@ export namespace prepareFilmSoundSources {
     readonly frameRate: IAutoMovieProductionFrameRate;
     readonly totalFrames: number;
   }
+
+  export const createSafeRecord = _createSafeRecord;
+  export const setSafeRecord = _setSafeRecord;
+  export const getSafeRecord = _getSafeRecord;
+  export const clipResolvedSoundSource = _clipResolvedSoundSource;
+  export const toSerializableResolvedSource = _toSerializableResolvedSource;
 }

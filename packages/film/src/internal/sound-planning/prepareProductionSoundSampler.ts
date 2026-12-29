@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerEnvironment,
   IAutoMovieDialogueSpeakerBinding,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentRoomFace,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieProductionReader,
   IAutoMovieRigidTransform,
   IAutoMovieSoundRoom,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
   IAutoMovieWorldBounds,
@@ -20,6 +22,15 @@ import type {
 import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { resolveSoundSource } from "./resolveSoundSource";
+
+/** Bounded LRU limits for per-frame read caches so memory stays O(1) across long films (#9071). */
+const MAX_RETAINED_LAYERS: number = 4;
+const MAX_RETAINED_SAMPLES: number = 16;
+
+interface IPlacementsIndex {
+  readonly placementsByPath: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
+  readonly placementsById: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
+}
 
 interface ILayerIndex {
   readonly placementsByPath: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
@@ -30,6 +41,17 @@ interface ILayerIndex {
   >;
   readonly spacesByPath: ReadonlyMap<string, IAutoMovieEnvironment.ISpace>;
 }
+
+const EMPTY_PLACEMENTS_INDEX: IPlacementsIndex = {
+  placementsByPath: new Map(),
+  placementsById: new Map(),
+};
+const EMPTY_AFFORDANCES: ReadonlyMap<
+  string,
+  ReadonlyMap<string, IAutoMovieModelPlace>
+> = new Map();
+const EMPTY_SPACES: ReadonlyMap<string, IAutoMovieEnvironment.ISpace> =
+  new Map();
 
 function tupleKey(path: readonly string[]): string {
   return JSON.stringify(path);
@@ -143,19 +165,49 @@ function spaceWorldCenter(
   return null;
 }
 
-function indexLayer(layer: IAutoMovieFilmLayer): ILayerIndex {
+function setBoundedCache<K, V>(
+  cache: Map<K, V>,
+  key: K,
+  value: V,
+  limit: number,
+): void {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  if (cache.size > limit) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+}
+
+function getBoundedCache<K, V>(cache: Map<K, V>, key: K): V | undefined {
+  if (!cache.has(key)) return undefined;
+  const value: V = cache.get(key)!;
+  cache.delete(key);
+  cache.set(key, value);
+  return value;
+}
+
+function buildPlacementsIndex(
+  placements: readonly IAutoMovieEnvironment.IPlacement[],
+): IPlacementsIndex {
   const placementsByPath: Map<string, IAutoMovieEnvironment.IPlacement> =
     new Map();
   const placementsById: Map<string, IAutoMovieEnvironment.IPlacement> =
     new Map();
-  for (const p of layer.view.environment?.placements ?? []) {
+  for (const p of placements) {
     const key: string = tupleKey(p.path);
     if (!placementsByPath.has(key)) placementsByPath.set(key, p);
     if (!placementsById.has(p.id)) placementsById.set(p.id, p);
   }
+  return { placementsByPath, placementsById };
+}
+
+function buildAffordancesIndex(
+  draws: readonly IAutoMovieCompilerEnvironment.IDraw[],
+): ReadonlyMap<string, ReadonlyMap<string, IAutoMovieModelPlace>> {
   const affordancesByPlacement: Map<string, Map<string, IAutoMovieModelPlace>> =
     new Map();
-  for (const draw of layer.view.draws) {
+  for (const draw of draws) {
     if (!draw.model.affordances?.length) continue;
     let map = affordancesByPlacement.get(draw.placement);
     if (map === undefined) {
@@ -166,17 +218,18 @@ function indexLayer(layer: IAutoMovieFilmLayer): ILayerIndex {
       if (!map.has(site.id)) map.set(site.id, site);
     }
   }
+  return affordancesByPlacement;
+}
+
+function buildSpacesIndex(
+  spaces: readonly IAutoMovieEnvironment.ISpace[],
+): ReadonlyMap<string, IAutoMovieEnvironment.ISpace> {
   const spacesByPath: Map<string, IAutoMovieEnvironment.ISpace> = new Map();
-  for (const s of layer.view.environment?.spaces ?? []) {
+  for (const s of spaces) {
     const key: string = tupleKey(s.path);
     if (!spacesByPath.has(key)) spacesByPath.set(key, s);
   }
-  return {
-    placementsByPath,
-    placementsById,
-    affordancesByPlacement,
-    spacesByPath,
-  };
+  return spacesByPath;
 }
 
 /**
@@ -282,13 +335,88 @@ export function prepareProductionSoundSampler(
     { readonly layer: IAutoMovieFilmLayer; readonly index: ILayerIndex } | null
   > = new Map();
 
+  // Share static table indexes by immutable reference identity lent by `publishView`
+  // within this sampler's mix lifetime, keeping moving pose arrays separate (#9071).
+  const placementsIndexCache: WeakMap<
+    readonly IAutoMovieEnvironment.IPlacement[],
+    IPlacementsIndex
+  > = new WeakMap();
+  const drawsIndexCache: WeakMap<
+    readonly IAutoMovieCompilerEnvironment.IDraw[],
+    ReadonlyMap<string, ReadonlyMap<string, IAutoMovieModelPlace>>
+  > = new WeakMap();
+  const spacesIndexCache: WeakMap<
+    readonly IAutoMovieEnvironment.ISpace[],
+    ReadonlyMap<string, IAutoMovieEnvironment.ISpace>
+  > = new WeakMap();
+  const bodyIndexCache: WeakMap<
+    readonly IAutoMovieStagedMotion["bodies"][number][],
+    ReadonlyMap<string, number>
+  > = new WeakMap();
+
+  function indexLayerCached(layer: IAutoMovieFilmLayer): ILayerIndex {
+    const placements = layer.view.environment?.placements;
+    let placementsIdx: IPlacementsIndex;
+    if (placements === undefined || placements.length === 0) {
+      placementsIdx = EMPTY_PLACEMENTS_INDEX;
+    } else {
+      const cached = placementsIndexCache.get(placements);
+      if (cached !== undefined) {
+        placementsIdx = cached;
+      } else {
+        placementsIdx = buildPlacementsIndex(placements);
+        placementsIndexCache.set(placements, placementsIdx);
+      }
+    }
+
+    const draws = layer.view.draws;
+    let affordancesByPlacement: ReadonlyMap<
+      string,
+      ReadonlyMap<string, IAutoMovieModelPlace>
+    >;
+    if (draws === undefined || draws.length === 0) {
+      affordancesByPlacement = EMPTY_AFFORDANCES;
+    } else {
+      const cached = drawsIndexCache.get(draws);
+      if (cached !== undefined) {
+        affordancesByPlacement = cached;
+      } else {
+        affordancesByPlacement = buildAffordancesIndex(draws);
+        drawsIndexCache.set(draws, affordancesByPlacement);
+      }
+    }
+
+    const spaces = layer.view.environment?.spaces;
+    let spacesByPath: ReadonlyMap<string, IAutoMovieEnvironment.ISpace>;
+    if (spaces === undefined || spaces.length === 0) {
+      spacesByPath = EMPTY_SPACES;
+    } else {
+      const cached = spacesIndexCache.get(spaces);
+      if (cached !== undefined) {
+        spacesByPath = cached;
+      } else {
+        spacesByPath = buildSpacesIndex(spaces);
+        spacesIndexCache.set(spaces, spacesByPath);
+      }
+    }
+
+    return {
+      placementsByPath: placementsIdx.placementsByPath,
+      placementsById: placementsIdx.placementsById,
+      affordancesByPlacement,
+      spacesByPath,
+    };
+  }
+
   function readCamera(
     entryId: string,
     frame: number,
     second: number,
   ): IAutoMovieRigidTransform | null {
     const key: string = `${entryId}@${frame}`;
-    if (cameraCache.has(key)) return cameraCache.get(key) ?? null;
+    if (cameraCache.has(key)) {
+      return getBoundedCache(cameraCache, key) ?? null;
+    }
     const read = production.layerCamera(entryId, second);
     const listener: IAutoMovieRigidTransform | null =
       read.success && read.value !== null
@@ -297,7 +425,7 @@ export function prepareProductionSoundSampler(
             rotation: read.value.camera.rotation,
           }
         : null;
-    cameraCache.set(key, listener);
+    setBoundedCache(cameraCache, key, listener, MAX_RETAINED_SAMPLES);
     return listener;
   }
 
@@ -307,10 +435,12 @@ export function prepareProductionSoundSampler(
     second: number,
   ): ReturnType<IAutoMovieProductionReader["layerStaged"]>["value"] {
     const key: string = `${entryId}@${frame}`;
-    if (stagedCache.has(key)) return stagedCache.get(key) ?? null;
+    if (stagedCache.has(key)) {
+      return getBoundedCache(stagedCache, key) ?? null;
+    }
     const read = production.layerStaged(entryId, second);
     const value = read.success ? read.value : null;
-    stagedCache.set(key, value);
+    setBoundedCache(stagedCache, key, value, MAX_RETAINED_SAMPLES);
     return value;
   }
 
@@ -320,13 +450,15 @@ export function prepareProductionSoundSampler(
     second: number,
   ): { readonly layer: IAutoMovieFilmLayer; readonly index: ILayerIndex } | null {
     const key: string = `${entryId}@${frame}`;
-    if (layerCache.has(key)) return layerCache.get(key) ?? null;
+    if (layerCache.has(key)) {
+      return getBoundedCache(layerCache, key) ?? null;
+    }
     const read = production.layer(entryId, second);
     const value =
       read.success && read.value !== null
-        ? { layer: read.value, index: indexLayer(read.value) }
+        ? { layer: read.value, index: indexLayerCached(read.value) }
         : null;
-    layerCache.set(key, value);
+    setBoundedCache(layerCache, key, value, MAX_RETAINED_LAYERS);
     return value;
   }
 
@@ -341,10 +473,17 @@ export function prepareProductionSoundSampler(
     >,
     bodyId: string,
   ): IAutoMovieVector3 | null {
-    const idx: number = staged.motion.bodies.findIndex(
-      (b): boolean => b.id === bodyId,
-    );
-    if (idx < 0) return null;
+    let byId = bodyIndexCache.get(staged.motion.bodies);
+    if (byId === undefined) {
+      const built: Map<string, number> = new Map();
+      for (let i: number = 0; i < staged.motion.bodies.length; ++i) {
+        built.set(staged.motion.bodies[i]!.id, i);
+      }
+      bodyIndexCache.set(staged.motion.bodies, built);
+      byId = built;
+    }
+    const idx: number | undefined = byId.get(bodyId);
+    if (idx === undefined) return null;
     const state: IAutoMovieStagedSampleBody | undefined =
       staged.sample.bodies[idx];
     if (state === undefined || state.type !== "present") return null;
@@ -411,9 +550,22 @@ export function prepareProductionSoundSampler(
 
   return {
     cutFrames(startFrame: number, endFrame: number): readonly number[] {
+      if (endFrame - startFrame <= 1 || cutBoundaryFrames.length === 0) {
+        return [];
+      }
+      // Binary-search the first boundary strictly after `startFrame` and stop at `endFrame` (#9072).
+      let low: number = 0;
+      let high: number = cutBoundaryFrames.length;
+      while (low < high) {
+        const mid: number = (low + high) >>> 1;
+        if (cutBoundaryFrames[mid]! <= startFrame) low = mid + 1;
+        else high = mid;
+      }
       const inside: number[] = [];
-      for (const cut of cutBoundaryFrames) {
-        if (cut > startFrame && cut < endFrame) inside.push(cut);
+      for (let i: number = low; i < cutBoundaryFrames.length; ++i) {
+        const cut: number = cutBoundaryFrames[i]!;
+        if (cut >= endFrame) break;
+        inside.push(cut);
       }
       return inside;
     },

@@ -142,6 +142,7 @@ export function preparePlaceAcoustics(
   const adjacency: Map<string, IAcousticEdge[]> = new Map();
   let nextEdgeOrder: number = 0;
   let allLoaded: boolean = false;
+  let stageHasEnclosedRoom: boolean | undefined;
 
   function addEdge(edge: IAcousticEdge): void {
     let fromList = adjacency.get(edge.from);
@@ -218,25 +219,24 @@ export function preparePlaceAcoustics(
       readRoomFaces(space.id);
     if (faces === null || faces.length === 0) return null;
 
-    let inside: readonly [string, ...string[]] | null = null;
-    for (let depth: number = space.path.length - 1; depth >= 1; --depth) {
-      const parentKey: string = space.path.slice(0, depth).join("\0");
-      const parentPath: readonly [string, ...string[]] | undefined =
-        knownPaths.get(parentKey);
-      if (parentPath !== undefined) {
-        inside = parentPath;
-        break;
-      }
-    }
+    const meta = options?.regionMeta?.(space.id);
+    const inside: readonly [string, ...string[]] | null = meta?.inside ?? null;
+    const openSides = meta?.openSides;
 
     const bounds: IAutoMovieWorldBounds = boundsOfFaces(faces);
     coarseBounds.set(space.id, bounds);
+    // Leave planOuter/planHoles/yRange unset on face-only descriptors so
+    // Geometry's `prepareRegionContains` evaluates exact face geometry
+    // (handling non-convex pillars with holes, pitched ceilings, rolled/
+    // multipart rooms, joined tunnels, and open sides per #8895 & #9066).
     const region: AutoMovieGeometryEnvironment.IRoomRegionDescriptor = {
       spaceId: space.id,
       path: space.path,
       inside,
       bounds,
       faces,
+      ...(space.frame !== undefined ? { frame: space.frame } : {}),
+      ...(openSides !== undefined && openSides.length > 0 ? { openSides } : {}),
     };
     const locator: AutoMovieGeometryEnvironment.IRoomLocator =
       AutoMovieGeometryEnvironment.prepareRoomLocator(
@@ -271,23 +271,38 @@ export function preparePlaceAcoustics(
       (24 * Math.LN10 * measured.volumeCubicMeters) /
       (16 * Math.PI * SPEED_OF_SOUND * reverberationTimeSeconds);
 
+    // Collect horizontal footprints of floor/ceiling `holes` so interior pillar
+    // return walls standing on a plan exclusion are never mistaken for exterior walls (#9066).
+    const holeCornerKeys: Set<string> = new Set();
     for (const face of faces) {
+      if (face.kind !== "floor" && face.kind !== "ceiling") continue;
       for (const hole of face.holes) {
-        const holeArea: number = areaOfPolygon(hole);
-        if (holeArea <= 0) continue;
-        const targetNode: string = face.behind ?? OUTDOOR_NODE;
-        addEdge({
-          order: nextEdgeOrder++,
-          from: space.id,
-          to: targetNode,
-          kind: "hole",
-          faceId: face.id,
-          openingArea: holeArea,
-          restFilledArea: 0,
-          lossDb: [0, 0, 0],
-          measured: true,
-        });
+        for (const p of hole) {
+          holeCornerKeys.add(
+            `${Math.round(p.x * 1e4)},${Math.round(p.z * 1e4)}`,
+          );
+        }
       }
+    }
+    function isPillarReturnWall(face: IAutoMovieEnvironmentRoomFace): boolean {
+      if (
+        face.kind !== "wall" ||
+        face.behind !== null ||
+        holeCornerKeys.size === 0 ||
+        face.outline.length === 0
+      ) {
+        return false;
+      }
+      for (const p of face.outline) {
+        const key: string = `${Math.round(p.x * 1e4)},${Math.round(p.z * 1e4)}`;
+        if (!holeCornerKeys.has(key)) return false;
+      }
+      return true;
+    }
+
+    for (const face of faces) {
+      // `face.holes` are plan exclusions (e.g. a walled pillar footprint whose
+      // return walls appear as separate wall faces), never outdoor openings (#9066).
       for (const opening of face.openings) {
         const openingArea: number = areaOfPolygon(opening.outline);
         if (openingArea <= 0) continue;
@@ -320,8 +335,8 @@ export function preparePlaceAcoustics(
           measured: resolved.measured,
         });
       }
-      if (face.kind === "wall" && face.behind !== null) {
-        const targetNode: string = face.behind;
+      if (face.kind === "wall" && !isPillarReturnWall(face)) {
+        const targetNode: string = face.behind ?? OUTDOOR_NODE;
         const resolved = resolveLossDb(
           "wall",
           space.id,
@@ -356,7 +371,37 @@ export function preparePlaceAcoustics(
       criticalDistanceSquared,
     };
     preparedRooms.set(space.id, prepared);
+    stageHasEnclosedRoom = true;
     return prepared;
+  }
+
+  /**
+   * Determine stably whether the compiled stage contains any enclosed room,
+   * independent of which rooms prior events happened to visit (#9067).
+   * Probes bounded spaces first and stops at the first enclosed room (O(1)).
+   */
+  function hasAnyEnclosedRoom(): boolean {
+    if (stageHasEnclosedRoom !== undefined) return stageHasEnclosedRoom;
+    if (preparedRooms.size > 0) {
+      stageHasEnclosedRoom = true;
+      return true;
+    }
+    for (const space of environment.spaces) {
+      if (!coarseBounds.has(space.id) || loadedSpaces.has(space.id)) continue;
+      if (ensureSpaceLoaded(space.id) !== null) {
+        stageHasEnclosedRoom = true;
+        return true;
+      }
+    }
+    for (const space of environment.spaces) {
+      if (loadedSpaces.has(space.id)) continue;
+      if (ensureSpaceLoaded(space.id) !== null) {
+        stageHasEnclosedRoom = true;
+        return true;
+      }
+    }
+    stageHasEnclosedRoom = preparedRooms.size > 0;
+    return stageHasEnclosedRoom;
   }
 
   function ensureAllLoaded(): void {
@@ -470,12 +515,11 @@ export function preparePlaceAcoustics(
     unmeasuredRefs: Set<string>,
     lossTags: Set<string>,
   ): number {
-    // Fallback direct solid-wall transmission when no opening or explicit wall connects start and goal.
+    // Fallback direct solid-wall transmission ONLY when no real wall or opening
+    // path connects `startNode` and `goalNode` (never override a higher-loss
+    // declared material such as concrete 52 dB with the 35 dB fallback!).
     const fallbackGain: number = Math.sqrt(
       powBinary64(10, -DEFAULT_WALL_LOSS_DB[bandIndex]! / 10),
-    );
-    const fallbackCost: number = -AutoMovieGeometryMath.log(
-      Math.max(fallbackGain, 1e-12),
     );
 
     interface IState {
@@ -509,7 +553,7 @@ export function preparePlaceAcoustics(
 
     let bestGoal: IState = {
       node: goalNode,
-      cost: fallbackCost,
+      cost: Infinity,
       hops: MAX_TRANSMISSION_HOPS + 1,
       maxOrder: Number.MAX_SAFE_INTEGER,
       unmeasuredEdges: [`wall:${startNode}->${goalNode}`],
@@ -603,8 +647,8 @@ export function preparePlaceAcoustics(
     const listenerRoom: IPreparedPlaceRoom | undefined = locateRoom(listener);
 
     if (sourceRoom === undefined && listenerRoom === undefined) {
-      if (nullWhenNoRooms) {
-        if (preparedRooms.size === 0) return null;
+      if (nullWhenNoRooms && !hasAnyEnclosedRoom()) {
+        return null;
       }
       const inputRevision: string = digestResolveInputs(
         baseRevision,
@@ -894,11 +938,10 @@ function estimateMeanAbsorption(
   faces: readonly IAutoMovieEnvironmentRoomFace[],
   totalSurfaceSquareMeters: number,
 ): number {
+  // `totalSurfaceSquareMeters` already uses net face area excluding `face.holes`
+  // (e.g. a walled pillar footprint); only uncovered `face.openings` count as open area (#9066).
   let openArea: number = 0;
   for (const face of faces) {
-    for (const hole of face.holes) {
-      openArea += areaOfPolygon(hole);
-    }
     for (const opening of face.openings) {
       const openingArea: number = areaOfPolygon(opening.outline);
       const filledArea: number = opening.fill.reduce(
@@ -956,9 +999,15 @@ export namespace preparePlaceAcoustics {
     opening: IAutoMovieEnvironmentRoomFace.IOpening,
   ) => number;
 
-  /** Optional construction loss override and precomputed space bounds (#8846). */
+  /** Optional construction loss override, space bounds, and authoritative region metadata (#8846, #8895). */
   export interface IOptions {
     readonly spaceBounds?: ReadonlyMap<string, IAutoMovieWorldBounds>;
+    readonly regionMeta?: (spaceId: string) =>
+      | {
+          readonly inside?: readonly [string, ...string[]] | null;
+          readonly openSides?: AutoMovieGeometryEnvironment.IRoomRegionDescriptor["openSides"];
+        }
+      | undefined;
     readonly constructionLossDb?: (edge: {
       readonly kind: "opening" | "wall";
       readonly spaceId: string;

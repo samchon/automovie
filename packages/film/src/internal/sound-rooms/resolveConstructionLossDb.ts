@@ -86,7 +86,7 @@ function massLawLossDb(
  * for a single physical material or `IAutoMovieModelSubstance`, or `null` when
  * the material is absent or unmeasured (#8846 / #9007).
  */
-export function resolveMaterialTransmissionLossDb(
+function resolveMaterialTransmissionLossDb(
   material: AutoMovieModelMaterial | null | undefined,
   kind: "opening" | "wall",
 ): readonly [number, number, number] | null {

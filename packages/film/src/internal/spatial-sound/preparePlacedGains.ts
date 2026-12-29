@@ -29,6 +29,7 @@ export function preparePlacedGains(
   startFrame: number,
   sampleAtFrame: (frame: number) => number,
   spreadMeters?: number,
+  initialFrame?: number,
 ): (at: number) => ArrayLike<number> {
   if (place === undefined) return (): ArrayLike<number> => stage.everywhere;
   const { keys, referenceMeters }: IAutoMovieSoundPlace = place;
@@ -58,10 +59,25 @@ export function preparePlacedGains(
     for (let channel: number = 0; channel < out.length; ++channel)
       out[channel] = out[channel]! * level;
   }
-  let frame: number = startFrame - 1;
-  let start: number = 0;
-  let end: number = 0;
+  const seekFrame: number =
+    initialFrame !== undefined && initialFrame > startFrame
+      ? initialFrame
+      : startFrame;
+  let frame: number = seekFrame - 1;
+  let start: number = seekFrame > startFrame ? sampleAtFrame(seekFrame) - origin : 0;
+  let end: number = start;
+  // Binary-search initial key cursor at `seekFrame` so clipped room sends start in O(log K) without replaying the prefix (#9070).
   let next: number = 0;
+  if (seekFrame > startFrame && keys.length > 0) {
+    let low: number = 0;
+    let high: number = keys.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (keys[mid]!.frame <= frame) low = mid + 1;
+      else high = mid;
+    }
+    next = low;
+  }
   let stationary: boolean = false;
   let stationaryKeyIndex: number = -1;
   let hasTo: boolean = false;
@@ -70,6 +86,15 @@ export function preparePlacedGains(
   let toNextIndex: number = -1;
   let step: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return (at: number): ArrayLike<number> => {
+    if (at < start) {
+      frame = startFrame - 1;
+      start = 0;
+      end = 0;
+      next = 0;
+      stationary = false;
+      stationaryKeyIndex = -1;
+      hasTo = false;
+    }
     if (at >= end) {
       while (at >= end) {
         start = end;

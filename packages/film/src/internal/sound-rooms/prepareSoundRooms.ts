@@ -91,9 +91,15 @@ export function prepareSoundRooms(
   }
   const declaredRooms: readonly IAutoMovieSoundRoom[] = plan.rooms ?? [];
   let locatorPrepared: boolean = false;
-  let spatialLocator: AutoMovieGeometryEnvironment.IRoomLocator | null = null;
-  const enclosedRoomIds: Set<string> = new Set();
-  function ensureSpatialLocator(): void {
+  const enclosedRegionsById: Map<
+    string,
+    AutoMovieGeometryEnvironment.IRoomRegionDescriptor
+  > = new Map();
+  const locatorByEligibleKey: Map<
+    string,
+    AutoMovieGeometryEnvironment.IRoomLocator
+  > = new Map();
+  function ensureSpatialRegions(): void {
     if (locatorPrepared) return;
     locatorPrepared = true;
     const locatorRegions: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] =
@@ -138,19 +144,35 @@ export function prepareSoundRooms(
       });
     }
     if (locatorRegions.length === 0) return;
-    spatialLocator =
+    const probeLocator: AutoMovieGeometryEnvironment.IRoomLocator =
       AutoMovieGeometryEnvironment.prepareRoomLocator(locatorRegions);
     for (const region of locatorRegions) {
-      if (spatialLocator.measure(region.spaceId)?.enclosed === true) {
-        enclosedRoomIds.add(region.spaceId);
+      if (probeLocator.measure(region.spaceId)?.enclosed === true) {
+        enclosedRegionsById.set(region.spaceId, region);
       }
     }
+  }
+  function locatorForEligible(
+    eligibleIds: readonly string[],
+  ): AutoMovieGeometryEnvironment.IRoomLocator {
+    const key: string = eligibleIds.join("\0");
+    const cached = locatorByEligibleKey.get(key);
+    if (cached !== undefined) return cached;
+    const subset: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] = [];
+    for (const id of eligibleIds) {
+      const region = enclosedRegionsById.get(id);
+      if (region !== undefined) subset.push(region);
+    }
+    const created: AutoMovieGeometryEnvironment.IRoomLocator =
+      AutoMovieGeometryEnvironment.prepareRoomLocator(subset);
+    locatorByEligibleKey.set(key, created);
+    return created;
   }
   return {
     locate: (event: IAutoMovieProductionSoundEvent): string | null => {
       if (event.sound?.room !== undefined) return event.sound.room;
-      ensureSpatialLocator();
-      if (spatialLocator === null || enclosedRoomIds.size === 0) {
+      ensureSpatialRegions();
+      if (enclosedRegionsById.size === 0) {
         return roomOfEvent(event, declaredRooms);
       }
       const eligible: IAutoMovieSoundRoom[] = declaredRooms.filter(
@@ -160,32 +182,32 @@ export function prepareSoundRooms(
           (shots === undefined || shots.includes(event.shot)),
       );
       if (eligible.length === 0) return null;
-      const eligibleEnclosed: Set<string> = new Set();
+      // Preserve declaration order among eligible enclosed rooms before resolving
+      // spatial containment so ineligible overlapping rooms never mask eligible ones (#9068).
+      const eligibleEnclosedIds: string[] = [];
       let firstNonEnclosed: string | null = null;
       for (const candidate of eligible) {
-        if (enclosedRoomIds.has(candidate.id)) {
-          eligibleEnclosed.add(candidate.id);
+        if (enclosedRegionsById.has(candidate.id)) {
+          eligibleEnclosedIds.push(candidate.id);
         } else if (firstNonEnclosed === null) {
           firstNonEnclosed = candidate.id;
         }
       }
-      if (eligibleEnclosed.size === 0) return firstNonEnclosed;
-      const emitterHit = spatialLocator.at(event.emitter);
-      const listenerHit = spatialLocator.at(event.listener);
+      if (eligibleEnclosedIds.length === 0) return firstNonEnclosed;
+      const eligibleLocator: AutoMovieGeometryEnvironment.IRoomLocator =
+        locatorForEligible(eligibleEnclosedIds);
+      const emitterHit = eligibleLocator.at(event.emitter);
+      const listenerHit = eligibleLocator.at(event.listener);
       if (
         emitterHit !== null &&
         emitterHit.enclosed &&
         listenerHit !== null &&
         listenerHit.enclosed &&
-        emitterHit.spaceId === listenerHit.spaceId &&
-        eligibleEnclosed.has(emitterHit.spaceId)
+        emitterHit.spaceId === listenerHit.spaceId
       ) {
         return emitterHit.spaceId;
       }
-      if (
-        (emitterHit !== null && eligibleEnclosed.has(emitterHit.spaceId)) ||
-        (listenerHit !== null && eligibleEnclosed.has(listenerHit.spaceId))
-      ) {
+      if (emitterHit !== null || listenerHit !== null) {
         return null;
       }
       return firstNonEnclosed;

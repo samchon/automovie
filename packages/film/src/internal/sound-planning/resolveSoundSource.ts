@@ -143,8 +143,11 @@ export function resolveSoundSource(
   let ambiguityWarned: boolean = false;
   const sampleCache: Map<number, ISampledPoint | null> = new Map();
   const cutSet: Set<number> = new Set();
-  for (const cut of sampler.cutFrames?.(startFrame, endFrame) ?? []) {
-    if (cut > startFrame && cut < endFrame) cutSet.add(cut);
+  // A 1-frame span cannot contain an interior cut strictly inside (startFrame, endFrame) (#9072).
+  if (endFrame - startFrame > 1) {
+    for (const cut of sampler.cutFrames?.(startFrame, endFrame) ?? []) {
+      if (cut > startFrame && cut < endFrame) cutSet.add(cut);
+    }
   }
 
   function sampleAt(frame: number, isCut: boolean): ISampledPoint | null {
@@ -164,8 +167,41 @@ export function resolveSoundSource(
 
     if (source!.type === "body") {
       const sampled = sampler.bodyAt(source!.path, frame, source!.actor);
-      if (sampled !== null) {
-        if (sampled.candidates.length === 1) {
+      if (sampled !== null && sampled.candidates.length > 0) {
+        if (source!.actor === "middle") {
+          let sx: number = 0;
+          let sy: number = 0;
+          let sz: number = 0;
+          for (const c of sampled.candidates) {
+            sx += c.position.x;
+            sy += c.position.y;
+            sz += c.position.z;
+          }
+          const inv: number = 1 / sampled.candidates.length;
+          worldPosition = { x: sx * inv, y: sy * inv, z: sz * inv };
+          if (sampledRoom === undefined) {
+            sampledRoom =
+              sampled.candidates.length === 1
+                ? (sampled.candidates[0]!.room ??
+                  sampler.roomAt?.(worldPosition, frame) ??
+                  sampled.room)
+                : (sampler.roomAt?.(worldPosition, frame) ?? sampled.room);
+          }
+        } else if (source!.actor !== undefined) {
+          // Explicit actor id MUST match strictly; never borrow another present actor (#9069).
+          const matched = sampled.candidates.find(
+            (c): boolean => c.id === source!.actor,
+          );
+          if (matched !== undefined) {
+            worldPosition = matched.position;
+            if (sampledRoom === undefined) {
+              sampledRoom =
+                matched.room ??
+                sampler.roomAt?.(worldPosition, frame) ??
+                sampled.room;
+            }
+          }
+        } else if (sampled.candidates.length === 1) {
           const chosen = sampled.candidates[0]!;
           worldPosition = chosen.position;
           if (sampledRoom === undefined) {
@@ -174,57 +210,28 @@ export function resolveSoundSource(
               sampler.roomAt?.(worldPosition, frame) ??
               sampled.room;
           }
-        } else if (sampled.candidates.length > 1) {
-          if (source!.actor === "middle") {
-            let sx: number = 0;
-            let sy: number = 0;
-            let sz: number = 0;
-            for (const c of sampled.candidates) {
-              sx += c.position.x;
-              sy += c.position.y;
-              sz += c.position.z;
-            }
-            const inv: number = 1 / sampled.candidates.length;
-            worldPosition = { x: sx * inv, y: sy * inv, z: sz * inv };
-            if (sampledRoom === undefined) {
-              sampledRoom =
-                sampler.roomAt?.(worldPosition, frame) ?? sampled.room;
-            }
-          } else if (source!.actor !== undefined) {
-            const matched = sampled.candidates.find(
-              (c): boolean => c.id === source!.actor,
-            );
-            const chosen = matched ?? sampled.candidates[0]!;
-            worldPosition = chosen.position;
-            if (sampledRoom === undefined) {
-              sampledRoom =
-                chosen.room ??
-                sampler.roomAt?.(worldPosition, frame) ??
-                sampled.room;
-            }
-          } else {
-            if (!ambiguityWarned) {
-              ambiguityWarned = true;
-              warnings.push({
-                ...productionSoundFinding(
-                  "coverage",
-                  `${path}.source.actor`,
-                  source!.path.join("/"),
-                  'A single bound actor or explicit actor selector (`actor` id or `"middle"`).',
-                  `Sound source "${source!.path.join("/")}" matches ${sampled.candidates.length} actors without an actor selector; taking "${sampled.candidates[0]!.id}".`,
-                  'Set `source.actor` to an actor id or `"middle"`.',
-                ),
-                severity: "warning",
-              });
-            }
-            const chosen = sampled.candidates[0]!;
-            worldPosition = chosen.position;
-            if (sampledRoom === undefined) {
-              sampledRoom =
-                chosen.room ??
-                sampler.roomAt?.(worldPosition, frame) ??
-                sampled.room;
-            }
+        } else {
+          if (!ambiguityWarned) {
+            ambiguityWarned = true;
+            warnings.push({
+              ...productionSoundFinding(
+                "coverage",
+                `${path}.source.actor`,
+                source!.path.join("/"),
+                'A single bound actor or explicit actor selector (`actor` id or `"middle"`).',
+                `Sound source "${source!.path.join("/")}" matches ${sampled.candidates.length} actors without an actor selector; taking "${sampled.candidates[0]!.id}".`,
+                'Set `source.actor` to an actor id or `"middle"`.',
+              ),
+              severity: "warning",
+            });
+          }
+          const chosen = sampled.candidates[0]!;
+          worldPosition = chosen.position;
+          if (sampledRoom === undefined) {
+            sampledRoom =
+              chosen.room ??
+              sampler.roomAt?.(worldPosition, frame) ??
+              sampled.room;
           }
         }
       }
@@ -297,20 +304,22 @@ export function resolveSoundSource(
     return point;
   }
 
-  /** Adaptively subdivide one continuous segment `[a, b]` until midpoint error and room match. */
+  interface ISampledEntry {
+    readonly frame: number;
+    readonly point: ISampledPoint | null;
+  }
+
+  /** Adaptively subdivide one continuous segment `[a, b]` until midpoint error, room, and availability boundaries match. */
   function collectSegment(
     aFrame: number,
     bFrame: number,
     startsWithCut: boolean,
-    out: ISampledPoint[],
+    out: ISampledEntry[],
   ): void {
     const a: ISampledPoint | null = sampleAt(aFrame, startsWithCut);
-    if (aFrame === bFrame) {
-      if (a !== null) out.push(a);
-      return;
-    }
+    out.push({ frame: aFrame, point: a });
+    if (aFrame === bFrame) return;
     const b: ISampledPoint | null = sampleAt(bFrame, false);
-    if (a !== null) out.push(a);
 
     function subdivide(
       leftFrame: number,
@@ -319,12 +328,15 @@ export function resolveSoundSource(
       rightPt: ISampledPoint | null,
       depth: number,
     ): void {
-      if (rightFrame - leftFrame <= 1 || depth >= 6) return;
+      if (rightFrame - leftFrame <= 1) return;
+      const availabilityTransition: boolean =
+        (leftPt === null) !== (rightPt === null);
+      if (!availabilityTransition && depth >= 6) return;
       const midFrame: number = Math.floor((leftFrame + rightFrame) / 2);
       const midPt: ISampledPoint | null = sampleAt(midFrame, false);
       if (leftPt === null || rightPt === null || midPt === null) {
         subdivide(leftFrame, leftPt, midFrame, midPt, depth + 1);
-        if (midPt !== null) out.push(midPt);
+        out.push({ frame: midFrame, point: midPt });
         subdivide(midFrame, midPt, rightFrame, rightPt, depth + 1);
         return;
       }
@@ -344,41 +356,45 @@ export function resolveSoundSource(
         roomChanged
       ) {
         subdivide(leftFrame, leftPt, midFrame, midPt, depth + 1);
-        out.push(midPt);
+        out.push({ frame: midFrame, point: midPt });
         subdivide(midFrame, midPt, rightFrame, rightPt, depth + 1);
       }
     }
 
     subdivide(aFrame, a, bFrame, b, 0);
-    if (b !== null) out.push(b);
+    out.push({ frame: bFrame, point: b });
   }
 
-  const collected: ISampledPoint[] = [];
+  const entries: ISampledEntry[] = [];
   if (sampleFrames !== undefined && sampleFrames.length > 0) {
     for (const frame of sampleFrames) {
-      const pt: ISampledPoint | null = sampleAt(frame, cutSet.has(frame));
-      if (pt !== null) collected.push(pt);
+      entries.push({ frame, point: sampleAt(frame, cutSet.has(frame)) });
     }
   } else if (endFrame > startFrame) {
     const sortedCuts: number[] = [...cutSet].sort((a, b): number => a - b);
     let segStart: number = startFrame;
     let isCutStart: boolean = false;
     for (const cut of sortedCuts) {
-      collectSegment(segStart, cut - 1, isCutStart, collected);
+      collectSegment(segStart, cut - 1, isCutStart, entries);
       segStart = cut;
       isCutStart = true;
     }
-    collectSegment(segStart, endFrame - 1, isCutStart, collected);
+    collectSegment(segStart, endFrame - 1, isCutStart, entries);
   }
 
-  if (collected.length === 0) {
+  const hasPresent: boolean = entries.some((e): boolean => e.point !== null);
+  const actorLabel: string =
+    source.type === "body" && source.actor !== undefined
+      ? ` (actor "${source.actor}")`
+      : "";
+  if (!hasPresent) {
     warnings.push({
       ...productionSoundFinding(
         "coverage",
         `${path}.source`,
         source.path.join("/"),
         `An existing ${source.type} in the scene.`,
-        `Sound source ${source.type} "${source.path.join("/")}" could not be resolved on frames [${startFrame}, ${endFrame}).`,
+        `Sound source ${source.type} "${source.path.join("/")}"${actorLabel} could not be resolved on frames [${startFrame}, ${endFrame}).`,
         "Reference a staged body, site, or region present during this span.",
       ),
       severity: "warning",
@@ -394,45 +410,98 @@ export function resolveSoundSource(
     };
   }
 
-  const keys: IAutoMovieSoundPlace.IKey[] = collected.map(
-    (pt): IAutoMovieSoundPlace.IKey => ({
-      frame: pt.frame,
-      position: pt.position,
-      ...(pt.cut ? { cut: true } : {}),
-    }),
-  );
-
-  // Build contiguous room spans across `[startFrame, endFrame)` so a source
-  // crossing between rooms drives each room send over its actual span.
+  // Convert ordered present/missing entries into keys, contiguous room spans,
+  // and per-gap coverage warnings without bridging missing intervals (#9069).
+  const keys: IAutoMovieSoundPlace.IKey[] = [];
   const roomSpans: resolveSoundSource.IRoomSpan[] = [];
   let derivedRoom: string | undefined = explicitRoom;
-  if (explicitRoom !== undefined) {
-    roomSpans.push({ startFrame, endFrame, room: explicitRoom });
-  } else {
-    for (let i: number = 0; i < collected.length; ++i) {
-      const cur = collected[i]!;
-      if (derivedRoom === undefined && cur.room !== undefined) {
-        derivedRoom = cur.room;
+  let afterMissing: boolean = false;
+
+  function appendRoomSpan(
+    spanStart: number,
+    spanEnd: number,
+    room: string | undefined,
+  ): void {
+    if (spanEnd <= spanStart) return;
+    if (derivedRoom === undefined && room !== undefined) {
+      derivedRoom = room;
+    }
+    const prev = roomSpans[roomSpans.length - 1];
+    if (prev !== undefined && prev.room === room) {
+      roomSpans[roomSpans.length - 1] = {
+        startFrame: prev.startFrame,
+        endFrame: spanEnd,
+        room: prev.room,
+      };
+    } else {
+      roomSpans.push({ startFrame: spanStart, endFrame: spanEnd, room });
+    }
+  }
+
+  let idx: number = 0;
+  while (idx < entries.length) {
+    const cur = entries[idx]!;
+    if (cur.point === null) {
+      const missStart: number = cur.frame;
+      let missLast: number = cur.frame;
+      ++idx;
+      while (idx < entries.length && entries[idx]!.point === null) {
+        missLast = entries[idx]!.frame;
+        ++idx;
       }
-      const spanStart: number = i === 0 ? startFrame : cur.frame;
-      const spanEnd: number =
-        i + 1 < collected.length ? collected[i + 1]!.frame : endFrame;
-      if (spanEnd <= spanStart) continue;
-      const prev = roomSpans[roomSpans.length - 1];
-      if (prev !== undefined && prev.room === cur.room) {
-        roomSpans[roomSpans.length - 1] = {
-          startFrame: prev.startFrame,
-          endFrame: spanEnd,
-          room: prev.room,
-        };
-      } else {
-        roomSpans.push({
-          startFrame: spanStart,
-          endFrame: spanEnd,
-          room: cur.room,
+      const missEnd: number =
+        idx < entries.length ? entries[idx]!.frame : endFrame;
+      warnings.push({
+        ...productionSoundFinding(
+          "coverage",
+          `${path}.source`,
+          source.path.join("/"),
+          `An existing ${source.type} in the scene.`,
+          `Sound source ${source.type} "${source.path.join("/")}"${actorLabel} could not be resolved on frames [${missStart}, ${missEnd}).`,
+          "Reference a staged body, site, or region present during this span.",
+        ),
+        severity: "warning",
+      });
+      keys.push({
+        frame: missStart,
+        position: { x: 0, y: 0, z: 0 },
+        ...(missStart > startFrame ? { cut: true } : {}),
+      });
+      const gapEndFrame: number = Math.max(missLast, missEnd - 1);
+      if (gapEndFrame > missStart) {
+        keys.push({
+          frame: gapEndFrame,
+          position: { x: 0, y: 0, z: 0 },
         });
       }
+      appendRoomSpan(missStart, missEnd, explicitRoom);
+      afterMissing = true;
+      continue;
     }
+
+    const pt: ISampledPoint = cur.point;
+    const isCut: boolean =
+      (pt.cut || afterMissing) && pt.frame > startFrame;
+    afterMissing = false;
+    keys.push({
+      frame: pt.frame,
+      position: pt.position,
+      ...(isCut ? { cut: true } : {}),
+    });
+    const spanStart: number = idx === 0 ? startFrame : pt.frame;
+    const spanEnd: number =
+      idx + 1 < entries.length ? entries[idx + 1]!.frame : endFrame;
+    appendRoomSpan(
+      spanStart,
+      spanEnd,
+      explicitRoom !== undefined ? explicitRoom : pt.room,
+    );
+    ++idx;
+  }
+
+  if (explicitRoom !== undefined) {
+    roomSpans.length = 0;
+    roomSpans.push({ startFrame, endFrame, room: explicitRoom });
   }
 
   const validRef: number | undefined = refValid
