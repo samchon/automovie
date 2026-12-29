@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -126,4 +126,53 @@ test("the rims are read for one corner where the ground lies below it, and for a
   assert.ok(read(0.1, 1, Infinity) >= corners.count);
   // Too high for the limit, so no rim is asked at all.
   assert.equal(read(1.2, 3, 0.5), 0);
+});
+
+test("readGroundSpot returns immediately for points above the face without scanning N or 2N boundary edges", (): void => {
+  for (const sides of [16, 32]) {
+    const boundary = Array.from({ length: sides }, (_, i) => {
+      const a: number = (2 * Math.PI * i) / sides;
+      return { x: 5 * AutoMovieGeometryMath.cos(a), z: 5 * AutoMovieGeometryMath.sin(a) };
+    });
+    const ground = gather({
+      kind: "terrain",
+      id: `poly${sides}`,
+      material: "soil",
+      ground: {
+        boundary,
+        holes: [],
+        rule: { kind: "plane", originHeight: 0.25, slopeX: 0, slopeZ: 0 },
+      },
+    } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+    let cornerReads: number = 0;
+    const trackedRings = ground.rings.map(
+      (ring) =>
+        new Proxy(ring, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++cornerReads;
+            return Reflect.get(target, prop, target);
+          },
+        }),
+    );
+    const counted: IClearanceGround = { ...ground, rings: trackedRings };
+    const spot: Float64Array = new Float64Array(7);
+
+    // 1. Above the face inside the polygon: reads ring corners ONLY inside holds(foot), ZERO edge-wall loop reads!
+    cornerReads = 0;
+    const aboveDist: number = readGroundSpot(counted, 0.5, 1.25, -0.3, spot);
+    const aboveReads: number = cornerReads;
+    assert.ok(Math.abs(aboveDist - 1.0) < 1e-12);
+    assert.deepEqual([spot[4], spot[5], spot[6]], [0, -1, 0]);
+
+    // 2. Negative control — below the face (inside solid): MUST scan boundary walls in addition to holds()!
+    cornerReads = 0;
+    const belowDist: number = readGroundSpot(counted, 4.9, -2.0, 0, spot);
+    const belowReads: number = cornerReads;
+    // Near the r = 5 rim at x = 4.9, distance to vertical wall (0.1 m) is much closer than depth 2.25 m.
+    assert.ok(Math.abs(belowDist - -0.1) < 0.05, `expected near -0.1, got ${belowDist}`);
+    assert.ok(
+      belowReads > aboveReads + sides,
+      `sides=${sides}: below-face must scan wall edges (${belowReads}) whereas above-face skips them (${aboveReads})`,
+    );
+  }
 });

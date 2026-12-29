@@ -40,6 +40,9 @@ export function readGroundSpot(
     write(footX, footY, footZ);
     // Down into the ground, whether the point stands above its face or below it.
     turnDown();
+    // Above or on the ground face, every point of the ground half-space lies at distance >= offset,
+    // so the orthogonal foot inside the face is already the exact global nearest point.
+    if (offset >= 0) return out[0]!;
   }
   for (const ring of rings)
     for (let corner: number = 0; corner < ring.length; ++corner) {
