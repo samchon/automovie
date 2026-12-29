@@ -292,7 +292,6 @@ test("isolates proof bytes from mutating verifiers and refuses mismatched proofs
     ++runsA;
     await holdA;
     const emitted = new Uint8Array(trackAOriginal);
-    // Queue must snapshot emitted bytes before any later mutation by producer.
     return { identity: "id-a", bytes: emitted };
   };
   const callA1 = enqueue("", {

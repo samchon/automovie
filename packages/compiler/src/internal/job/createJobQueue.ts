@@ -329,7 +329,7 @@ export function createJobQueue(
         return failure("result", `The result holds ${result.bytes.length} bytes, and at most ${maximumBytes} are accepted.`);
       return decide(
         {
-          product: { identity, bytes: new Uint8Array(result.bytes) },
+          product: { identity, bytes: result.bytes },
           source: "fresh",
           generation: expected,
           warnings: structuredClone(warnings),
@@ -369,8 +369,7 @@ export function createJobQueue(
       try {
         const accepted: boolean = await storage.store({
           address,
-          // A store may keep or mutate its copy without corrupting the shared offer.
-          bytes: new Uint8Array(product.bytes),
+          bytes: product.bytes,
           expected: candidate.generation,
         });
         if (!accepted || cohortStale())
