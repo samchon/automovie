@@ -1062,6 +1062,10 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
             id: "high-cap-plane",
             material: "wood",
             ground: {
+              kind: "ground",
+              spaceId: "high-cap-space",
+              surfaceId: "high-cap-surface",
+              key: "high-cap-key",
               boundary: [{ x: -4, z: -4 }, { x: 4, z: -4 }, { x: 4, z: 4 }, { x: -4, z: 4 }],
               holes: [],
               rule: { kind: "plane", originHeight: 2 ** 54 - 2, slopeX: 0, slopeZ: 0 },
