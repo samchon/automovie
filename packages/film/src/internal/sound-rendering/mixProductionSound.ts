@@ -21,7 +21,10 @@ import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
-import { clipResolvedSoundSource } from "../sound-planning/prepareFilmSoundSources";
+import {
+  clipResolvedSoundSource,
+  getSafeRecord,
+} from "../sound-planning/prepareFilmSoundSources";
 import { resolveSoundSource } from "../sound-planning/resolveSoundSource";
 import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
@@ -335,18 +338,18 @@ export function mixProductionSound(
       ({ cue }) =>
         cue.place === undefined &&
         cue.source !== undefined &&
-        preparedSources?.cues?.[cue.id] === undefined,
+        getSafeRecord(preparedSources?.cues, cue.id) === undefined,
     ) ||
     dialogue.some(
       ({ line }) =>
         line.place === undefined &&
         line.source !== undefined &&
-        preparedSources?.lines?.[line.id] === undefined,
+        getSafeRecord(preparedSources?.lines, line.id) === undefined,
     ) ||
     (plan.roomTone?.some(
       (bed) =>
         bed.source !== undefined &&
-        preparedSources?.roomTone?.[bed.id] === undefined,
+        getSafeRecord(preparedSources?.roomTone, bed.id) === undefined,
     ) ?? false);
   let planSourceSampler: resolveSoundSource.ISampler | undefined = sourceSampler;
   if (hasUnpreparedSoundSources && planSourceSampler === undefined) {
@@ -397,7 +400,7 @@ export function mixProductionSound(
     let effectiveCue: IAutoMovieProductionSoundCue = cue;
     let cueRoomSpans: readonly IAutoMovieMixFilmSound.ISourceRoomSpan[] | undefined;
     if (cue.place === undefined && cue.source !== undefined) {
-      const preResolved = preparedSources?.cues?.[cue.id];
+      const preResolved = getSafeRecord(preparedSources?.cues, cue.id);
       if (preResolved !== undefined) {
         if (preResolved.warnings !== undefined) {
           warnings.push(...preResolved.warnings);
@@ -517,7 +520,7 @@ export function mixProductionSound(
       const startFrame: number = Math.max(0, bed.startFrame);
       const endFrame: number = Math.min(plan.totalFrames, bed.endFrame);
       if (startFrame >= endFrame) continue;
-      const preResolved = preparedSources?.roomTone?.[bed.id];
+      const preResolved = getSafeRecord(preparedSources?.roomTone, bed.id);
       if (preResolved !== undefined) {
         if (preResolved.warnings !== undefined) {
           warnings.push(...preResolved.warnings);
@@ -555,7 +558,7 @@ export function mixProductionSound(
       | readonly IAutoMovieMixFilmSound.ISourceRoomSpan[]
       | undefined;
     if (rawLine.place === undefined && rawLine.source !== undefined) {
-      const preResolvedRaw = preparedSources?.lines?.[rawLine.id];
+      const preResolvedRaw = getSafeRecord(preparedSources?.lines, rawLine.id);
       if (preResolvedRaw !== undefined) {
         const clipped = clipResolvedSoundSource(
           preResolvedRaw,

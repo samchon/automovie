@@ -11,6 +11,36 @@ import type {
 import { prepareProductionSoundSampler } from "./prepareProductionSoundSampler";
 import { resolveSoundSource } from "./resolveSoundSource";
 
+/** Create a null-prototype dictionary safe for arbitrary raw string IDs like `"__proto__"` or `"toString"`. */
+export function createSafeRecord<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>;
+}
+
+/** Define an own enumerable property on a dictionary without triggering prototype setters for `"__proto__"`. */
+export function setSafeRecord<T>(
+  record: Record<string, T>,
+  key: string,
+  value: T,
+): void {
+  Object.defineProperty(record, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  });
+}
+
+/** Own-property lookup safe against `Object.prototype` keys (`"toString"`, `"constructor"`, etc.) after `JSON.parse`. */
+export function getSafeRecord<T>(
+  record: Readonly<Record<string, T>> | undefined,
+  key: string,
+): T | undefined {
+  if (record === undefined) return undefined;
+  return Object.prototype.hasOwnProperty.call(record, key)
+    ? record[key]
+    : undefined;
+}
+
 function sampleKeyPositionAt(
   keys: readonly IAutoMovieSoundPlace.IKey[],
   frame: number,
@@ -60,39 +90,50 @@ export function clipResolvedSoundSource(
   let clippedPlace: IAutoMovieSoundPlace | undefined;
   if (resolved.place !== undefined && resolved.place.keys.length > 0) {
     const keys = resolved.place.keys;
-    const outKeys: IAutoMovieSoundPlace.IKey[] = [];
-    for (const k of keys) {
-      if (k.frame < startFrame || k.frame > lastFrame) continue;
-      outKeys.push({
-        frame: k.frame,
-        position: { ...k.position },
-        ...(k.cut && k.frame > startFrame ? { cut: true } : {}),
-      });
+    const firstKeyFrame: number = keys[0]!.frame;
+    const lastKeyFrame: number = keys[keys.length - 1]!.frame;
+    // Never extrapolate outside the observed valid range `[firstKeyFrame, lastKeyFrame]`.
+    if (firstKeyFrame <= lastFrame && lastKeyFrame >= startFrame) {
+      const outKeys: IAutoMovieSoundPlace.IKey[] = [];
+      for (const k of keys) {
+        if (k.frame < startFrame || k.frame > lastFrame) continue;
+        outKeys.push({
+          frame: k.frame,
+          position: { ...k.position },
+          ...(k.cut && k.frame > startFrame ? { cut: true } : {}),
+        });
+      }
+      if (
+        firstKeyFrame <= startFrame &&
+        (outKeys.length === 0 || outKeys[0]!.frame > startFrame)
+      ) {
+        outKeys.unshift({
+          frame: startFrame,
+          position: sampleKeyPositionAt(keys, startFrame),
+        });
+      }
+      if (
+        lastFrame > startFrame &&
+        lastKeyFrame >= lastFrame &&
+        (outKeys.length === 0 || outKeys[outKeys.length - 1]!.frame < lastFrame)
+      ) {
+        outKeys.push({
+          frame: lastFrame,
+          position: sampleKeyPositionAt(keys, lastFrame),
+        });
+      }
+      if (outKeys.length > 0) {
+        clippedPlace = {
+          keys: outKeys as [
+            IAutoMovieSoundPlace.IKey,
+            ...IAutoMovieSoundPlace.IKey[],
+          ],
+          ...(resolved.place.referenceMeters === undefined
+            ? {}
+            : { referenceMeters: resolved.place.referenceMeters }),
+        };
+      }
     }
-    if (outKeys.length === 0 || outKeys[0]!.frame > startFrame) {
-      outKeys.unshift({
-        frame: startFrame,
-        position: sampleKeyPositionAt(keys, startFrame),
-      });
-    }
-    if (
-      lastFrame > startFrame &&
-      outKeys[outKeys.length - 1]!.frame < lastFrame
-    ) {
-      outKeys.push({
-        frame: lastFrame,
-        position: sampleKeyPositionAt(keys, lastFrame),
-      });
-    }
-    clippedPlace = {
-      keys: outKeys as [
-        IAutoMovieSoundPlace.IKey,
-        ...IAutoMovieSoundPlace.IKey[],
-      ],
-      ...(resolved.place.referenceMeters === undefined
-        ? {}
-        : { referenceMeters: resolved.place.referenceMeters }),
-    };
   }
 
   let clippedSpans: IAutoMovieMixFilmSound.ISourceRoomSpan[] | undefined;
@@ -190,7 +231,8 @@ export function prepareFilmSoundSources(
     rooms: sound.rooms,
   });
 
-  const cues: Record<string, IAutoMovieMixFilmSound.IResolvedSource> = {};
+  const cues: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
+    createSafeRecord();
   let cueCount: number = 0;
   if (hasCueSource) {
     const seenCues: Set<string> = new Set();
@@ -208,12 +250,13 @@ export function prepareFilmSoundSources(
         source: cue.source,
         sampler,
       });
-      cues[cue.id] = toSerializableResolvedSource(resolved);
+      setSafeRecord(cues, cue.id, toSerializableResolvedSource(resolved));
       ++cueCount;
     }
   }
 
-  const lines: Record<string, IAutoMovieMixFilmSound.IResolvedSource> = {};
+  const lines: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
+    createSafeRecord();
   let lineCount: number = 0;
   if (hasLineSource) {
     const seenLines: Set<string> = new Set();
@@ -233,12 +276,13 @@ export function prepareFilmSoundSources(
         source: line.source,
         sampler,
       });
-      lines[line.id] = toSerializableResolvedSource(resolved);
+      setSafeRecord(lines, line.id, toSerializableResolvedSource(resolved));
       ++lineCount;
     }
   }
 
-  const roomTone: Record<string, IAutoMovieMixFilmSound.IResolvedSource> = {};
+  const roomTone: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
+    createSafeRecord();
   let bedCount: number = 0;
   if (hasBedSource && sound.roomTone !== undefined) {
     const seenBeds: Set<string> = new Set();
@@ -257,7 +301,7 @@ export function prepareFilmSoundSources(
         source: bed.source,
         sampler,
       });
-      roomTone[bed.id] = toSerializableResolvedSource(resolved);
+      setSafeRecord(roomTone, bed.id, toSerializableResolvedSource(resolved));
       ++bedCount;
     }
   }

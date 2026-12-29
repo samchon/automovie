@@ -16,6 +16,9 @@ import type {
 import { masterMixedSound } from "../sound-limiting/masterMixedSound";
 import {
   clipResolvedSoundSource,
+  createSafeRecord,
+  getSafeRecord,
+  setSafeRecord,
   toSerializableResolvedSource,
 } from "../sound-planning/prepareFilmSoundSources";
 import { prepareProductionSoundSampler } from "../sound-planning/prepareProductionSoundSampler";
@@ -90,7 +93,7 @@ export function mixFilm(
   const lines: IAutoMovieMixFilmSound.ILine[] = placed.value;
 
   const assets: Map<string, Float32Array> = new Map();
-  const digests: Record<string, string> = {};
+  const digests: Record<string, string> = createSafeRecord();
   const listedAssets: Map<string, string> = new Map();
   for (const { cue, index } of single)
     if (!listedAssets.has(cue.asset))
@@ -118,7 +121,7 @@ export function mixFilm(
     }
     const recording: IFilmRecordings.IAsset | null = take(read);
     if (recording === null) continue;
-    digests[asset] = recording.digest;
+    setSafeRecord(digests, asset, recording.digest);
     if (recording.samples !== null) assets.set(asset, recording.samples);
   }
 
@@ -180,21 +183,26 @@ export function mixFilm(
           })
         : undefined;
     const prepared = props.sourcePreparation;
+    const originalLineIndex: Map<string, number> = new Map();
+    for (let idx: number = 0; idx < sound.lines.length; ++idx) {
+      const id: string = sound.lines[idx]!.id;
+      if (!originalLineIndex.has(id)) originalLineIndex.set(id, idx);
+    }
+
     const resolvedCues: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
-      {};
+      createSafeRecord();
     const fpCues: Record<
       string,
       Pick<IAutoMovieMixFilmSound.IResolvedSource, "place" | "room" | "roomSpans">
-    > = {};
+    > = createSafeRecord();
     let cueCount: number = 0;
-    for (let i: number = 0; i < activeCues.length; ++i) {
-      const { cue } = activeCues[i]!;
+    for (const { cue, index: originalCueIndex } of activeCues) {
       if (cue.place !== undefined || cue.source === undefined) continue;
       let entry: IAutoMovieMixFilmSound.IResolvedSource | undefined;
       if (liveSampler !== undefined) {
         entry = toSerializableResolvedSource(
           resolveSoundSource({
-            path: `$input.plan.cues[${i}]`,
+            path: `$input.plan.cues[${originalCueIndex}]`,
             startFrame: cue.startFrame,
             endFrame: cue.startFrame + cue.durationFrames,
             explicitPlace: cue.place,
@@ -203,40 +211,44 @@ export function mixFilm(
             sampler: liveSampler,
           }),
         );
-      } else if (prepared?.cues?.[cue.id] !== undefined) {
-        entry = clipResolvedSoundSource(
-          prepared.cues[cue.id]!,
-          cue.startFrame,
-          cue.startFrame + cue.durationFrames,
-          cue.room,
-        );
+      } else {
+        const preCue = getSafeRecord(prepared?.cues, cue.id);
+        if (preCue !== undefined) {
+          entry = clipResolvedSoundSource(
+            preCue,
+            cue.startFrame,
+            cue.startFrame + cue.durationFrames,
+            cue.room,
+          );
+        }
       }
       if (entry !== undefined) {
-        resolvedCues[cue.id] = entry;
-        fpCues[cue.id] = {
+        setSafeRecord(resolvedCues, cue.id, entry);
+        setSafeRecord(fpCues, cue.id, {
           ...(entry.place === undefined ? {} : { place: entry.place }),
           ...(entry.room === undefined ? {} : { room: entry.room }),
           ...(entry.roomSpans === undefined ? {} : { roomSpans: entry.roomSpans }),
-        };
+        });
         ++cueCount;
       }
     }
 
     const resolvedLines: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
-      {};
+      createSafeRecord();
     const fpLines: Record<
       string,
       Pick<IAutoMovieMixFilmSound.IResolvedSource, "place" | "room" | "roomSpans">
-    > = {};
+    > = createSafeRecord();
     let lineCount: number = 0;
     for (let i: number = 0; i < lines.length; ++i) {
       const { line } = lines[i]!;
       if (line.place !== undefined || line.source === undefined) continue;
+      const origLineIdx: number = originalLineIndex.get(line.id) ?? i;
       let entry: IAutoMovieMixFilmSound.IResolvedSource | undefined;
       if (liveSampler !== undefined) {
         entry = toSerializableResolvedSource(
           resolveSoundSource({
-            path: `$input.plan.dialogue[${i}]`,
+            path: `$input.plan.dialogue[${origLineIdx}]`,
             startFrame: line.startFrame,
             endFrame: line.endFrame,
             explicitPlace: line.place,
@@ -245,35 +257,41 @@ export function mixFilm(
             sampler: liveSampler,
           }),
         );
-      } else if (prepared?.lines?.[line.id] !== undefined) {
-        entry = clipResolvedSoundSource(
-          prepared.lines[line.id]!,
-          line.startFrame,
-          line.endFrame,
-          line.room,
-        );
+      } else {
+        const preLine = getSafeRecord(prepared?.lines, line.id);
+        if (preLine !== undefined) {
+          entry = clipResolvedSoundSource(
+            preLine,
+            line.startFrame,
+            line.endFrame,
+            line.room,
+          );
+        }
       }
       if (entry !== undefined) {
-        resolvedLines[line.id] = entry;
-        fpLines[line.id] = {
+        setSafeRecord(resolvedLines, line.id, entry);
+        setSafeRecord(fpLines, line.id, {
           ...(entry.place === undefined ? {} : { place: entry.place }),
           ...(entry.room === undefined ? {} : { room: entry.room }),
           ...(entry.roomSpans === undefined ? {} : { roomSpans: entry.roomSpans }),
-        };
+        });
         ++lineCount;
       }
     }
 
     const resolvedBeds: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
-      {};
+      createSafeRecord();
     const fpBeds: Record<
       string,
       Pick<IAutoMovieMixFilmSound.IResolvedSource, "place" | "room" | "roomSpans">
-    > = {};
+    > = createSafeRecord();
     let bedCount: number = 0;
     if (sound.roomTone !== undefined) {
+      const seenBeds: Set<string> = new Set();
       for (let i: number = 0; i < sound.roomTone.length; ++i) {
         const bed = sound.roomTone[i]!;
+        if (seenBeds.has(bed.id)) continue;
+        seenBeds.add(bed.id);
         if (bed.source === undefined) continue;
         const startFrame: number = Math.max(0, bed.startFrame);
         const endFrame: number = Math.min(props.totalFrames, bed.endFrame);
@@ -289,22 +307,21 @@ export function mixFilm(
               sampler: liveSampler,
             }),
           );
-        } else if (prepared?.roomTone?.[bed.id] !== undefined) {
-          entry = clipResolvedSoundSource(
-            prepared.roomTone[bed.id]!,
-            startFrame,
-            endFrame,
-          );
+        } else {
+          const preBed = getSafeRecord(prepared?.roomTone, bed.id);
+          if (preBed !== undefined) {
+            entry = clipResolvedSoundSource(preBed, startFrame, endFrame);
+          }
         }
         if (entry !== undefined) {
-          resolvedBeds[bed.id] = entry;
-          fpBeds[bed.id] = {
+          setSafeRecord(resolvedBeds, bed.id, entry);
+          setSafeRecord(fpBeds, bed.id, {
             ...(entry.place === undefined ? {} : { place: entry.place }),
             ...(entry.room === undefined ? {} : { room: entry.room }),
             ...(entry.roomSpans === undefined
               ? {}
               : { roomSpans: entry.roomSpans }),
-          };
+          });
           ++bedCount;
         }
       }

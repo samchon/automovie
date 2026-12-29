@@ -727,5 +727,129 @@ describe("mixFilm", (): void => {
     });
     assert.ok(restoredMix.success);
     assert.equal(restoredMix.value.plan.inputFingerprint, liveMix.value.plan.inputFingerprint);
+
+    // 4. Prototype-key safety (`__proto__`, `toString`) across JSON round-trip + original cue index preservation
+    //    when an earlier cue asset fails to load!
+    const protoSound: IAutoMovieFilmSound = {
+      lines: [
+        { ...line(0), id: "__proto__", source: { type: "body", path: ["cart"] } },
+      ],
+      cues: [
+        {
+          ...DOOR,
+          id: "dropped-asset-cue",
+          asset: "absent.wav",
+          startFrame: 0,
+          durationFrames: 6,
+          sourceDurationFrames: 6,
+        },
+        {
+          ...DOOR,
+          id: "__proto__",
+          startFrame: 0,
+          durationFrames: 12,
+          sourceDurationFrames: 12,
+          source: { type: "body", path: ["missing-after-failed-asset"] },
+        },
+        {
+          ...DOOR,
+          id: "toString",
+          startFrame: 0,
+          durationFrames: 12,
+          sourceDurationFrames: 12,
+          source: { type: "site", path: ["kiosk", "speaker"] },
+        },
+      ],
+      speakers: [],
+      rooms: [roomA],
+      roomTone: [
+        {
+          id: "__proto__",
+          startFrame: 0,
+          endFrame: 12,
+          levelDbfs: -24,
+          tiltDbPerOctave: 0,
+          seed: 9,
+          source: { type: "region", path: ["hall"], spreadMeters: 2 },
+        },
+      ],
+    };
+    const protoPrep = AutoMovieFilmSound.prepareSoundSources({
+      sound: protoSound,
+      production: prod,
+      frameRate: rate,
+      totalFrames: 48,
+    });
+    assert.ok(protoPrep !== undefined);
+    const protoJson = JSON.parse(JSON.stringify(protoPrep)) as typeof protoPrep;
+    assert.equal(Object.prototype.hasOwnProperty.call(protoJson.cues, "__proto__"), true);
+    assert.equal(Object.prototype.hasOwnProperty.call(protoJson.lines, "__proto__"), true);
+    assert.equal(Object.prototype.hasOwnProperty.call(protoJson.roomTone, "__proto__"), true);
+    // Simulate a prepared map that omits "toString": own-property reads must NOT return Object.prototype.toString!
+    const withoutToStringCues = JSON.parse(
+      JSON.stringify({
+        cues: {
+          ["__proto__"]: protoJson.cues!["__proto__"],
+        },
+        lines: protoJson.lines,
+        roomTone: protoJson.roomTone,
+      }),
+    ) as typeof protoPrep;
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(withoutToStringCues.cues, "toString"),
+      false,
+    );
+
+    const protoRecordings = {
+      lines: new Map([
+        [
+          "__proto__",
+          {
+            success: true as const,
+            value: {
+              receipt: createLineReceipt("__proto__", SPEECH),
+              samples: SPEECH,
+            },
+          },
+        ],
+      ]),
+      assets: assetsMap,
+    };
+    const protoLive = AutoMovieFilmSound.mixFilm({
+      sound: protoSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: protoRecordings,
+      production: prod,
+    });
+    const protoSerialized = AutoMovieFilmSound.mixFilm({
+      sound: protoSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: protoRecordings,
+      sourcePreparation: protoJson,
+    });
+    assert.equal(
+      protoSerialized.value.plan.inputFingerprint,
+      protoLive.value.plan.inputFingerprint,
+    );
+    // Cue 0 ("absent.wav") failed, so cue 1 ("__proto__") MUST preserve its original `$input.plan.cues[1].source` path on BOTH paths!
+    const liveMissingWarn = (protoLive.warnings ?? []).find((w) =>
+      w.reason.includes("missing-after-failed-asset"),
+    );
+    const serMissingWarn = (protoSerialized.warnings ?? []).find((w) =>
+      w.reason.includes("missing-after-failed-asset"),
+    );
+    assert.equal(liveMissingWarn?.path, "$input.plan.cues[1].source");
+    assert.equal(serMissingWarn?.path, "$input.plan.cues[1].source");
+    // Mixing with `withoutToStringCues` must NOT crash or misread `Object.prototype.toString`!
+    const withoutToStringMix = AutoMovieFilmSound.mixFilm({
+      sound: protoSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: protoRecordings,
+      sourcePreparation: withoutToStringCues,
+    });
+    assert.equal(withoutToStringMix.value.pcm.length, protoLive.value.pcm.length);
   });
 });
