@@ -5230,6 +5230,7 @@ test("Preserve sibling assembly shares, radial cover prefixes and keyed extrusio
             faces: ["side"],
             image: {
               id: "mug-art",
+              chart: "cylinder",
               scaleMeters: [0.05, 0.04],
               offsetMeters: [0.01, 0.02],
               band: [0.02, 0.08],
@@ -5262,7 +5263,7 @@ test("Preserve sibling assembly shares, radial cover prefixes and keyed extrusio
   assert.ok(Math.abs(minV) <= 1e-12 && Math.abs(maxV - mugHeight) <= 1e-12, `v=[${minV}, ${maxV}]`);
   const sideMat = mug.value.scene.materials.find((m) => m.id === sideGrp.material);
   const sideTex = sideMat?.baseColorTexture;
-  assert.ok(sideTex && typeof sideTex === "object");
+  assert.ok(sideTex && typeof sideTex === "object" && sideTex.transform);
   assert.equal(sideTex.coordinateSource, "surface-metres");
   assert.equal(sideTex.transform.scale.x, 1 / 0.05);
   assert.equal(sideTex.transform.scale.y, 1 / 0.04);
