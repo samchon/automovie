@@ -25,6 +25,7 @@ export function registerSurfaces(
 ) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
   const canonicalKey = (rig: IAutoMovieResolvedRig): unknown =>
     (rig.whole?.digest || rig.digest) || rig;
+  const mappedKey = (rig: IAutoMovieResolvedRig): unknown => rig.digest || rig;
   const canonicalLineList = records.record<
     IAutoMovieResolvedRig,
     readonly AutoMovieKinematicsSurfacePreparing.ILine[],
@@ -69,7 +70,7 @@ export function registerSurfaces(
     readonly AutoMovieKinematicsSurfacePreparing.ILine[]
   >({
     name: "stagingCompilation.lines",
-    key: (rig) => rig.digest || rig,
+    key: mappedKey,
     opaque: true,
     shareable: true,
     compute: (context, rig) => {
@@ -108,17 +109,19 @@ export function registerSurfaces(
       value: AutoMovieKinematicsSurfacePreparing.gaps(rig),
     }),
   });
-  return (context) => (stage) => ({
-    ...stage,
-    bodies: stage.bodies.map((body) => ({
-      ...body,
-      lines: askOnce(context, (current) => mappedLines(current, body.rig).value),
-      gaps: askOnce(
-        context,
-        (current) => canonicalGaps(current, body.rig).value,
-      ),
-    })),
-  });
+  return (context) => (stage) => {
+    const multiple = stage.bodies.length > 1;
+    const lines = readers(context, multiple, mappedKey, mappedLines);
+    const gaps = readers(context, multiple, canonicalKey, canonicalGaps);
+    return {
+      ...stage,
+      bodies: stage.bodies.map((body) => ({
+        ...body,
+        lines: lines(body),
+        gaps: gaps(body),
+      })),
+    };
+  };
 }
 
 type Source = IAutoMovieCompilerQueryContext | ReturnType<typeof borrowSurfaces>["read"];
@@ -127,6 +130,34 @@ type Source = IAutoMovieCompilerQueryContext | ReturnType<typeof borrowSurfaces>
 interface ICanonicalLines {
   readonly lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[];
   readonly linkIds: readonly string[];
+}
+
+/** Share the accessor, never a pose's loan. Even the key is read only on demand. */
+function readers<Value extends object>(
+  context: Source,
+  multiple: boolean,
+  key: (rig: IAutoMovieResolvedRig) => unknown,
+  load: (current: IAutoMovieCompilerQueryContext, rig: IAutoMovieResolvedRig) => { readonly value: Value },
+): (body: { readonly rig: IAutoMovieResolvedRig }) => () => Value {
+  let shared: Map<string, () => Value> | undefined;
+  return (body) => {
+    if (!multiple) return askOnce(context, (current) => load(current, body.rig).value);
+    let read: (() => Value) | undefined;
+    return () => {
+      if (read) return read();
+      const rig = body.rig;
+      const digest = key(rig);
+      const known = typeof digest === "string" ? shared?.get(digest) : undefined;
+      const next = known ?? askOnce(context, (current) => load(current, rig).value);
+      const result = next();
+      if (!known && typeof digest === "string") {
+        shared ??= new Map();
+        shared.set(digest, next);
+      }
+      read = next;
+      return result;
+    };
+  };
 }
 
 /**
