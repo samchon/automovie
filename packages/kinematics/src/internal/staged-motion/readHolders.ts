@@ -66,10 +66,10 @@ function holdPhase(
 ): IPhaseHolders {
   const givers: readonly number[][] = staging.bodies.map(() => []);
   const rigid: Set<number> = new Set();
-  for (
-    const { relation, share } of
-    [...rows].sort((a, b) => a.relation - b.relation)
-  ) {
+  const ordered = rows.every((row, i) => !i || rows[i - 1]!.relation <= row.relation)
+    ? rows
+    : [...rows].sort((a, b) => a.relation - b.relation);
+  for (const { relation, share } of ordered) {
     if (share === null) continue;
     const { frames } = staging.statements[relation]!;
     for (const side of [0, 1] as const) {

@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { leadCuts } from "../motion-measuring/leadCuts";
+import type { IMadeRig } from "../rig-making/IMadeRig";
 import { isStill } from "../staged-motion/isStill";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
@@ -72,6 +73,7 @@ export function preparePairGround(
       list.push([...part.solids]);
     }
   }
+  const pickups = pickupTimes(context);
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets: readonly (readonly number[])[] = setsByBody.get(body) ?? [];
     const rules: (readonly number[])[] = [];
@@ -85,8 +87,10 @@ export function preparePairGround(
         }
       }
     }
-    return splitSolids(body, rig, [...sets, ...rules]);
+    return splitSolids(body, rig, [...sets, ...rules], pickups && obstacleEnds(rig.rig, pickups));
   });
+  const changes = pickups ? [...new Set(all.flatMap(({ until }) =>
+    until === undefined ? [] : [until]))].sort((a, b) => a - b) : [];
   const rigRules: readonly (readonly IIndexedRule[])[] = rigs.map((list) =>
     list.map(({ a, b }) => ({
       aLinks: new Set(a.links),
@@ -100,6 +104,7 @@ export function preparePairGround(
   );
   const carries: boolean = meetings.some(({ a, b }) => a.carried || b.carried);
   const cuts: readonly number[] = [...new Set([
+    ...changes,
     ...motion.bodies.flatMap(existenceEdges),
     ...meetings.flatMap(({ interval }) => endsOf(interval)),
     // What a body carries belongs to its group, and changes with the relations.
@@ -207,7 +212,10 @@ export function preparePairGround(
       }),
     );
     // A meeting can gain or lose a carried body without a change to the meeting itself.
-    const key: string = present.join() + active.map((
+    const epoch = changes.length
+      ? AutoMovieGeometrySortedSearchOperations.searchSorted(changes, second, "right") + "|"
+      : "";
+    const key: string = epoch + present.join() + active.map((
       { statement, bodiesA, bodiesB },
     ) =>
       `/${statement}:${[...bodiesA].join()}:${[...bodiesB].join()}`).join("");
@@ -216,7 +224,7 @@ export function preparePairGround(
     const presentSet: ReadonlySet<number> = new Set(present);
     const stage: IStage = {
       present,
-      units: all.filter(({ body }) => presentSet.has(body)),
+      units: all.filter(({ body, until }) => presentSet.has(body) && (until === undefined || second < until)),
       meetings: active,
       known: new Map(),
     };
@@ -299,6 +307,40 @@ interface IStage
 function placeOf({ core }: ITouch, second: number, until: number): string {
   if (second < core.start) return "b";
   return until > core.end ? "a" : "c";
+}
+
+function pickupTimes({ staging, schedule }: IMeasureContext): ReadonlyMap<string, number> | undefined {
+  let times: Map<string, number> | undefined;
+  let declarations: Map<string, typeof staging.staging.bodies[number]> | undefined;
+  for (const body of staging.bodies) {
+    if (!("pickup" in body) || typeof body.pickup !== "number") continue;
+    const second = schedule.seconds[body.pickup];
+    if (second === undefined || !Number.isFinite(second)) continue;
+    declarations ??= new Map(staging.staging.bodies.map((one) => [one.id, one]));
+    const placement = declarations.get(body.id)?.replaces;
+    if (!placement) continue;
+    const key = JSON.stringify([placement.path, placement.iterations]);
+    times ??= new Map();
+    times.set(key, Math.min(second, times.get(key) ?? Infinity));
+  }
+  return times;
+}
+
+/** Match by occurrence in declaration order, the order used by listSolids. */
+function obstacleEnds(rig: IMadeRig, pickups: ReadonlyMap<string, number>): ReadonlyMap<number, number> | undefined {
+  if (!rig.obstacles && !rig.linkObstacles) return undefined;
+  let ends: Map<number, number> | undefined;
+  let base = 0;
+  for (const [link, { solids }] of rig.links.entries()) {
+    const owners = rig.linkObstacles?.[link] ?? (link === 0 ? rig.obstacles : undefined);
+    if (owners) for (const [slot, owner] of owners.entries()) {
+      if (!owner) continue;
+      const second = pickups.get(JSON.stringify([owner.path, owner.iterations]));
+      if (second !== undefined) (ends ??= new Map()).set(base + slot, second);
+    }
+    base += solids.length;
+  }
+  return ends;
 }
 
 function holds(

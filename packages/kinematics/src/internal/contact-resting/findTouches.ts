@@ -477,9 +477,8 @@ export function findTouches(timed: ITimed, props: {
         }
       }
       if (
-        (second <= begin && !isOpen) || isJoined(a, b, second) || [a, b].some((
-        { body },
-      ) => isRunAt(timed, body, second))
+        (second <= begin && !isOpen) || isJoined(a, b, second, statement) ||
+        isRunAt(timed, a.body, second) || isRunAt(timed, b.body, second)
       )
         return [];
       // A crossing after a goal can still need a plane that keeps the links apart.
@@ -660,7 +659,7 @@ export function findTouches(timed: ITimed, props: {
     }
     // The corner can cross before a goal starts or while a goal that
     // has since ended still keeps the links together.
-    if (first.second < begin || isJoined(a, b, first.second)) return [];
+    if (first.second < begin || isJoined(a, b, first.second, statement)) return [];
     const near: number = beside(a, b, first.second, true);
     const second: number = near !== first.second && near >= begin && near > touch.second && near <= at &&
       Math.abs(gapAt(near) ?? Infinity) <= tolerance.distance ? near : first.second;
@@ -906,10 +905,14 @@ export function findTouches(timed: ITimed, props: {
   }
 
   /** Whether something that keeps two links together goes on behind a second. */
-  function isJoined(a: IPart, b: IPart, second: number): boolean {
+  function isJoined(a: IPart, b: IPart, second: number, meeting?: number): boolean {
     joins ??= listJoins();
+    // An upper bound can close the gap while allowing arbitrary penetration.
+    // A solid directing one side to yield still has to enforce its lower bound.
+    const law = meeting === undefined ? null : lawOf(staging.statements[meeting]!.statement);
+    const directed = law?.type === "solid" && (law.moves === "a" || law.moves === "b");
     return joins.get(pairOf(a.body, b.body))?.some((join: IJoin): boolean =>
-      join.start <= second && second < join.end && isTouchPair(join, a, b)) ?? false;
+      !(directed && join.openBelow) && join.start <= second && second < join.end && isTouchPair(join, a, b)) ?? false;
   }
 
   /** What keeps two links together, relations and goals without a gap, by the pair of their bodies. */
@@ -925,6 +928,9 @@ export function findTouches(timed: ITimed, props: {
         frames.flatMap((frame) => rigidFrame(frame) ?? []),
       );
       if (one === undefined || other === undefined) continue;
+      const { statement } = resolved;
+      const openBelow = statement.type === "goal" && statement.aim.type === "measure" &&
+        statement.aim.within.least === undefined;
       const interval: IAutoMovieMotionInterval = statementInterval(
         staging,
         seconds,
@@ -933,7 +939,7 @@ export function findTouches(timed: ITimed, props: {
       for (const a of one)
         for (const b of other) {
           const pair: number = pairOf(a.body, b.body);
-          const join: IJoin = { ...interval, a, b };
+          const join: IJoin = { ...interval, a, b, openBelow };
           const known: IJoin[] | undefined = found.get(pair);
           if (known === undefined) found.set(pair, [join]);
           else known.push(join);
@@ -979,7 +985,9 @@ type IPart = Pick<IStrike.IStruck, "body" | "link">;
 
 /** Two links that a relation or a goal keeps together, with the time over which it does. */
 interface IJoin
-  extends IAutoMovieMotionInterval, Pick<IFoundTouch, "a" | "b"> {}
+  extends IAutoMovieMotionInterval, Pick<IFoundTouch, "a" | "b"> {
+  readonly openBelow: boolean;
+}
 
 /** A touch with the speed at which both came together, metres per second. */
 interface IMet {

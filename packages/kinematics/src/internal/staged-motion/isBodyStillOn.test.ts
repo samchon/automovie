@@ -4,6 +4,33 @@ import { test } from "vitest";
 import { AutoMovieKinematicsStagedSampling } from "../../services/AutoMovieKinematicsStagedSampling";
 import { lineCurve } from "../curve-writing/lineCurve";
 
+test("stillness includes both endpoints of loose motion, parting, opening and joint changes", () => {
+  const interval = { start: 1, end: 2 };
+  const curves = [
+    lineCurve("place", 0, 2, [0, 0, 0], [0, 0, 0]),
+    lineCurve("attitude", 0, 2, [0, 0, 0, 1], [0, 0, 0, 1]),
+    lineCurve("scalar", 1, 2, [0], [1]),
+  ];
+  const body = {
+    placements: [{ type: "free" as const, interval: { start: 0, end: 2 }, place: 0, attitude: 1 }],
+    loose: [], coordinates: new Int32Array(),
+  };
+  for (const changed of [
+    { ...body, coordinates: Int32Array.of(2) },
+    { ...body, opened: [{ coupling: 0, second: 1 }] },
+    { ...body, parted: [{ interval, link: 0, place: 0, attitude: 1 }] },
+    { ...body, loose: [{
+      interval, part: 0, link: -1, step: 1, points: 1, places: new Float32Array(6),
+      speeds: new Float32Array(6), error: 0, depth: null,
+    }] },
+  ]) {
+    const still = (end: number) => AutoMovieKinematicsStagedSampling.isBodyStillOn({ curves }, changed, 0, end);
+    assert.equal(still(0.5), true);
+    assert.equal(still(1), false);
+    assert.equal(still(0.5), true);
+  }
+});
+
 for (const count of [16, 32])
   test(`stillness compares adjacent placements over ${count} intervals`, () => {
     const origin = [0, 0, 0];

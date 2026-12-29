@@ -77,6 +77,7 @@ export function modelRig(
   const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks(
     {
       drag: source.drag,
+      report: (finding) => report.push(finding),
       links: modelLinks(
         source,
         tree,

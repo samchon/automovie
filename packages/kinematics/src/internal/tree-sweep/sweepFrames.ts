@@ -401,7 +401,7 @@ export function sweepFrames(
     for (let index: number = 0; index < own; ++index) {
       const coord: number = first + index;
       const slides: boolean = rigCoords[coord]!.motion === "slide";
-      const rate: number = poseRates![coord]! * (slides ? 1 : RADIAN);
+      const rate: number = (poseRates?.[coord] ?? 0) * (slides ? 1 : RADIAN);
       if (rate === 0) continue;
       const column: number = 3 * (6 + coord);
       const tx: number = turns[column]!;

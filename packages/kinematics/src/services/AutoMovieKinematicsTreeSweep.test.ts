@@ -13,6 +13,17 @@ import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmissi
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 describe("One pass over a body", (): void => {
+  test("a rest sweep returns only the requested links at their declared rest", () => {
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: EXCAVATOR_RIG }));
+    const selected = AutoMovieKinematicsTreeSweep.rest(EXCAVATOR_RIG, new Set(["stick"]));
+    assert.ok(selected);
+    assert.deepEqual([...selected.keys()], ["stick"]);
+    const { frames } = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: {} }));
+    const offset = 7 * rig.links.findIndex((one) => one.id === "stick");
+    const { position } = selected.get("stick")!;
+    for (const [i, value] of [position.x, position.y, position.z].entries())
+      assert.ok(Math.abs(value + i + 1 - frames[offset + i]!) < 1e-10);
+  });
   const pose = (rig: IAutoMovieResolvedRig, change: (value: number, index: number) => number = (value) => value): IAutoMovieResolvedPose.IBody => ({
     body: 0, root: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     values: Float64Array.from(rig.coordinates, (one, index) => change(one.rest, index)), velocity: null, rates: null,

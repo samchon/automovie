@@ -58,6 +58,30 @@ describe("Curves of a base", (): void => {
     return acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
   };
 
+  test("revising a keyed lift shares unchanged curves and follows an edit and its undo", () => {
+    const request = (end: number) => {
+      const staging = acceptStaged(readStaged({
+        ...lift,
+        statements: lift.statements.map((one): IAutoMovieStagingStatement => one.type !== "base" ? one : {
+          ...one, keys: one.keys.map((key, i) => !i ? key : { ...key, values: [{ of: "boom", value: end, rate: 0 }] }),
+        }),
+      }));
+      const seconds = Float64Array.from(staging.moments, (moment, i) => !i ? 0 : moment.second ?? 6);
+      const schedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
+      return { staging, schedule, carried: [] };
+    };
+    const original = request(-50);
+    const first = acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, undefined));
+    assert.ok(first.curves.length);
+    const same = acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, first));
+    for (const [i, row] of same.curves.entries()) assert.equal(row.curve, first.curves[i]!.curve);
+    const edited = request(-40);
+    const changed = acceptStaged(AutoMovieKinematicsBaseLaying.revise(edited, same));
+    assert.deepEqual(changed.pieces, acceptStaged(AutoMovieKinematicsBaseLaying.lay(edited)));
+    assert.notDeepEqual(changed.pieces, first.pieces);
+    assert.deepEqual(acceptStaged(AutoMovieKinematicsBaseLaying.revise(original, changed)), first);
+  });
+
   test("a coordinate has the stated values at its keys and lies between them", (): void => {
     const pieces = lay(lift, (staging) => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6)));
     const [, boom, stick] = pieces.find((one) => one.body === 1)?.coordinates ?? [];

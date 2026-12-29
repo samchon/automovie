@@ -107,6 +107,11 @@ export function measureMassSupport(
     ? measureContactLoads(asked, SERVICE, reserve.reserve)
     : null;
   if (loads && !loads.success) return loads;
+  const binding = new Set<number>();
+  const slack = Math.max(near, flat ? 0 : tolerance);
+  for (const corner of region.corners)
+    if (touches(region, reserve.side, corner, slack))
+      for (const index of corner.bearers) binding.add(index);
   return {
     success: true,
     value: {
@@ -117,13 +122,7 @@ export function measureMassSupport(
         most: most + x * (origin.x - shift.x) + z * (origin.z - shift.z),
       })),
       loads: loads && loads.value,
-      binding: listRelations(
-        bearers.filter((_, index) =>
-          region.corners.some(
-            (corner) => corner.bearers.includes(index) && touches(region, reserve.side, corner, Math.max(near, flat ? 0 : tolerance)),
-          ),
-        ),
-      ),
+      binding: listRelations(bearers.filter((_, index) => binding.has(index))),
     },
   };
 }

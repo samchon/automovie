@@ -104,6 +104,10 @@ describe("Reading without what cannot be read", (): void => {
     assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 0] }), ["statements", 0]);
     assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 1, "statements", 0, "when"] }), ["statements", 2, "statements", 1, "when"]);
     assert.deepEqual(AutoMovieKinematicsStagingReading.locate({ staging: value, segments: ["statements", 2, "when"] }), ["statements", 3, "when"]);
+    const segments = ["statements", 1, "when"] as const;
+    assert.equal(AutoMovieKinematicsStagingReading.locate({
+      staging: { ...value, leftOut: [] }, segments,
+    }), segments);
     const rel = AutoMovieKinematicsStagingReading.defaultRank({ of: "relation" });
     const clr = AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" });
     const bal = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });

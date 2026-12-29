@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { turnBy } from "../test/trial/turnBy";
 import { environmentRig } from "./environmentRig";
@@ -44,6 +45,17 @@ function read(anchored: readonly IAutoMovieEnvironmentCollisionShape[], movable:
 }
 
 describe("The rig of an environment", (): void => {
+  test("a fixed solid keeps its world pose and uses a fallback only for unknown material", () => {
+    const shape = thing("pier", { kind: "box", halfExtents: { x: 1, y: 0.1, z: 1 } });
+    const first = AutoMovieKinematicsRigMaking.solid(shape, "wood");
+    assert.deepEqual(first, { ...shape.geometry, transform: shape.frame, id: shape.id, material: "wood" });
+    const lawn = ground({ kind: "constant", value: 0 });
+    assert.deepEqual(AutoMovieKinematicsRigMaking.solid(lawn, "wood"), {
+      kind: "terrain", id: lawn.id, material: "grass", ground: lawn.geometry,
+    });
+    assert.deepEqual(AutoMovieKinematicsRigMaking.solid(shape, "wood"), first);
+  });
+
   test("retains moving collision around a hatch", () => {
     for (const spaceId of ["deck", "ship/deck"]) {
       const shape = ground({ kind: "constant", value: 0 }, [[

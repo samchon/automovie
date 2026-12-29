@@ -82,6 +82,8 @@ describe("AutoMovieKinematicsTouchFinding", (): void => {
 
       // count increments and decrements rounds without dropping below 0.
       const c1 = AutoMovieKinematicsTouchFinding.count(new Map(), [touchA], 1);
+      assert.equal(AutoMovieKinematicsTouchFinding.count(c1, [], 1), c1);
+      assert.equal(AutoMovieKinematicsTouchFinding.count(c1, [], -1), c1);
       const c2 = AutoMovieKinematicsTouchFinding.count(c1, [touchA], 1);
       assert.equal([...c2.values()][0], 2);
       const c0 = AutoMovieKinematicsTouchFinding.count(c1, [touchA, touchA], -1);

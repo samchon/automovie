@@ -46,6 +46,13 @@ export function traceMotionDemand(
       unread: new Int32Array(0),
     };
 
+  if (!outputs.length && !choices.some(({ when }) => when.some((one) => one !== null)) &&
+    !staging.staging.report?.some((one) => typeof one !== "string" && one.type === "contact-sampling") &&
+    !statements.some(({ statement, sets }) => statement.type === "condition" ||
+      (statement.type === "goal" && statement.required === true) ||
+      (statement.type === "meeting" && !sets.length)))
+    return { unknowns: [], statements: new Int32Array(0), unread: Int32Array.from(statements.keys()) };
+
   const { roots } = reads;
   const count: number = roots[bodies.length]!;
   const bound: (from: number, to: number) => number = momentBounds(staging);
@@ -400,7 +407,9 @@ export function traceMotionDemand(
   function needed(
     body: number,
   ): readonly AutoMovieKinematicsMotionDemand.INeeded[] {
-    const groups: Map<string, { readonly span: IMomentSpan; readonly numbers: Set<number> }> = new Map();
+    type Group = { readonly span: IMomentSpan; readonly numbers: Set<number> };
+    const rows = new Map<number, Map<number, Group>>();
+    const groups: Group[] = [];
     for (
       let unknown: number = roots[body]!;
       unknown < roots[body +
@@ -408,12 +417,17 @@ export function traceMotionDemand(
       ++unknown
     )
       for (const span of spans[unknown]!) {
-        const key: string = `${span.from} ${span.to}`;
-        const group = groups.get(key) ?? { span, numbers: new Set<number>() };
-        groups.set(key, group);
+        let row = rows.get(span.from);
+        if (!row) rows.set(span.from, row = new Map());
+        let group = row.get(span.to);
+        if (!group) {
+          group = { span, numbers: new Set() };
+          row.set(span.to, group);
+          groups.push(group);
+        }
         group.numbers.add(unknown);
       }
-    return [...groups.values()]
+    return groups
       .sort((a, b): number => a.span.from - b.span.from || a.span.to - b.span.to)
       .flatMap(({ span, numbers }) => listUnknowns(roots, numbers).map((
         unknown: IUnknown,

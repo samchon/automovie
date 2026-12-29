@@ -60,11 +60,14 @@ function renumber(
   const rates: Float64Array | null = sample.rates &&
     whole.rates(values, sample.rates);
   const { links, coordinates } = matchRigs(rig, after);
-  const linkOf = (link: number): number => links.indexOf(link);
-  const couplingOf = (coupling: number): number =>
-    (after.rig.couplings ?? []).findIndex(
-      ({ id }) => id === before.rig.couplings![coupling]!.id,
-    );
+  const mapped = new Map<number, number>();
+  if (sample.parted?.length) links.forEach((link, index) => {
+    if (!mapped.has(link)) mapped.set(link, index);
+  });
+  const linkOf = (link: number): number => mapped.get(link) ?? -1;
+  const couplings = new Map<string, number>();
+  if (sample.opened?.length) after.rig.couplings?.forEach(({ id }, i) => couplings.set(id, i));
+  const couplingOf = (coupling: number): number => couplings.get(before.rig.couplings![coupling]!.id) ?? -1;
   const remembered = sample.ties && new Map(sample.ties.map((state, index) =>
     [before.rig.couplings![index]!.id, state]));
   return {

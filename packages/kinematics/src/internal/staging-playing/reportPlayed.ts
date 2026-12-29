@@ -9,9 +9,9 @@ import type {
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import type { AutoMovieKinematicsLooseStopping } from "../../services/AutoMovieKinematicsLooseStopping";
 import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKinematicsMovementWriting";
-import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { locateDeclared } from "../staging-reading/locateDeclared";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { tellMissed } from "./tellMissed";
 
@@ -47,13 +47,11 @@ export function reportPlayed(
     const rawFindings: readonly AutoMovieKinematicsStepPlaying.IFinding[] = report.success
       ? [...tellMissed({ staging, report: report.value }), ...(report.warnings ?? [])]
       : [...report.errors, ...(report.warnings ?? [])];
+    const locate = locateDeclared.prepare(staging.leftOut ?? []);
     const located: readonly AutoMovieKinematicsStepPlaying.IFinding[] = rawFindings.map(
       (finding) => ({
         ...finding,
-        segments: AutoMovieKinematicsStagingReading.locate({
-          staging,
-          segments: finding.segments,
-        }),
+        segments: locate(finding.segments),
       }),
     );
     return {
@@ -147,14 +145,12 @@ export function reportPlayed(
       interval,
     })),
   );
+  const locate = locateDeclared.prepare(staging.leftOut ?? []);
   return {
     report: simulated.length ? { ...result, simulated } : result,
     findings: findings.map((finding) => ({
       ...finding,
-      segments: AutoMovieKinematicsStagingReading.locate({
-        staging,
-        segments: finding.segments,
-      }),
+      segments: locate(finding.segments),
     })),
   };
 }

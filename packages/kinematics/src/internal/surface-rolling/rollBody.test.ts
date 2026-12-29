@@ -3,10 +3,12 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
-import type { IAutoMovieRig } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieRigLooseMatter } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsSurfaceRolling } from "../../services/AutoMovieKinematicsSurfaceRolling";
 import { knotCurve } from "../least-work/knotCurve";
 import { readKnot } from "../least-work/readKnot";
 import { viewPieces } from "../motion-measuring/viewPieces";
@@ -17,6 +19,7 @@ import { drawWheel } from "../test/drawWheel";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { listRollSections } from "./listRollSections";
+import { placeRolling } from "./placeRolling";
 import { readRoller } from "./readRoller";
 import { readRolling } from "./readRolling";
 import { rollBody } from "./rollBody";
@@ -26,12 +29,12 @@ const radius = 0.25;
 const wheel = drawWheel({ kind: "cylinder", radius });
 
 /** A single contact on a straight cubic, with no other movement of the wheel. */
-function drive(rig: IAutoMovieRig, frame: string, direction: number) {
+function drive(rig: IAutoMovieRig, frame: string, direction: number, moving = false) {
   const open = { type: "open" } as const;
   const { staging, motion, numberOf } = playStated({
     end: 2,
     bodies: [
-      { id: "ground", rig: GROUND_RIG, fixed: true },
+      { id: "ground", rig: GROUND_RIG, fixed: !moving, place: [[0, 0, 0, moving ? 2 * direction : 0], 0, 0] },
       { id: "cart", rig, place: [[0, 0, 0, 2 * direction], radius, 0] },
     ],
     statements: [{
@@ -65,8 +68,155 @@ function drive(rig: IAutoMovieRig, frame: string, direction: number) {
       return curve ? -readKnot(curve, second, "left").value[0]! * Math.PI / 180 * radius : 0;
     };
   };
-  return { staging, statement, pieces, read, turn };
+  return { staging, motion, statement, pieces, read, turn };
 }
+
+function coveredWheel(fixed: readonly IAutoMovieRigLooseMatter.IFixed[]): IAutoMovieRig {
+  return {
+    ...wheel,
+    loose: [{
+      type: "sheet", id: "cover", material: "rubber", fixed, thickness: 0.001,
+      density: 0.3, stretch: 100, shear: 40, bend: 0,
+      rest: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, 0.1, 0), triangles: Uint32Array.of(0, 1, 2),
+    }],
+    sites: [{
+      ...wheel.sites![0]!,
+      on: {
+        type: "loose", id: "cover", points: [{ index: 0, weight: 1 }],
+        rotation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+      },
+      surface: { type: "line", closed: false, radius, points: [{ x: -0.05, y: 0, z: 0 }, { x: 0.05, y: 0, z: 0 }] },
+    }],
+  };
+}
+
+test.each([-1, 1])("a pinned tread takes the wheel axis in direction %i", (sign) => {
+  for (const fixed of [
+    { link: "wheel", points: Uint32Array.of(0, 1, 2) },
+    { link: "wheel", points: Uint32Array.of(2, 0, 1), at: Float64Array.of(-0.1, 0, 0, 0, 0, 0, 0, 0.1, 0) },
+  ]) {
+    const { staging, statement, pieces, turn, read } = drive(coveredWheel([fixed]), "tread", sign);
+    assert.equal(staging.statements[statement]!.frames[1]!.type, "loose");
+    assert.deepEqual([...read([]).coordinates], [0]);
+    assert.equal(read([0]).driven, true);
+    assert.deepEqual([...read([0]).coordinates], []);
+    const at = AutoMovieKinematicsSurfaceRolling.place({ staging, statement, pieces, second: 1, side: "right" });
+    assert.ok(at);
+    assert.ok(Math.abs(at.position.x - sign * 2) < 1e-12);
+    assert.ok(Math.abs(at.position.y - radius) < 1e-12);
+    for (const cuts of [[0, 2], [0, 0.45, 1.25, 2]]) {
+      const distance = turn(cuts);
+      for (const second of [0.25, 1, 2])
+        assert.ok(Math.abs(distance(second, 0) - sign * 2 * second ** 3) < 0.00025);
+    }
+  }
+});
+
+test.each([false, true])("a pinned tread reads slip in both orders with moving support %s", (moving) => {
+  const rig = coveredWheel([{ link: "wheel", points: Uint32Array.of(0, 1, 2) }]);
+  const { staging, motion, statement } = drive(rig, "tread", 1, moving);
+  const reader = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+  const frames = staging.statements[statement]!.frames;
+  const tread = frames[1]!;
+  assert.equal(tread.type, "loose");
+  const offset = {
+    ...tread, transform: { ...tread.transform, position: { x: 0.02, y: 0.06, z: 0 } },
+  };
+  for (const side of [0, 1]) {
+    const touch = AutoMovieKinematicsSurfaceRolling.prepareTouch({
+      bodies: motion.bodies, a: side ? offset : frames[0]!, b: side ? frames[0]! : offset, still: 1e-6,
+    });
+    for (const second of [0.5, 1]) {
+      const seen = acceptStaged(touch(reader.read({ second, rates: true })));
+      assert.equal(seen.state, moving ? "holds" : "slides");
+      assert.ok(Math.abs(seen.slip - (moving ? 0 : 6 * second ** 2)) < 1e-10);
+      assert.ok(Math.abs(seen.point.y) < 1e-10);
+    }
+  }
+});
+
+test("prepared rolling reads a pinned neighbourhood once and drops it on replacement and undo", () => {
+  const base = drive(coveredWheel([{ link: "wheel", points: Uint32Array.of(0, 1, 2) }]), "tread", 1);
+  const changed = drive(coveredWheel([]), "tread", 1);
+  const read = placeRolling.prepare();
+  let visits = 0;
+  const staging = {
+    ...base.staging,
+    statements: base.staging.statements.map((one, i) => i !== base.statement ? one : {
+      ...one, get frames() { ++visits; return one.frames; },
+    }),
+  };
+  const at = (second: number) => read({
+    staging, statement: base.statement, pieces: base.pieces, second, side: "right",
+  });
+  for (const count of [8, 16]) {
+    const prior = visits;
+    for (let i = 0; i < count; ++i) {
+      const second = ((i + 1) * 7 % count) / count;
+      assert.ok(Math.abs(at(second)!.position.x - 2 * second ** 3) < 1e-12);
+    }
+    assert.equal(visits - prior, 1);
+    assert.equal(read({
+      staging: changed.staging, statement: changed.statement, pieces: changed.pieces, second: 1, side: "left",
+    }), null);
+  }
+});
+
+test("neither a free neighbour nor two different carriers define a tread axis", () => {
+  for (const fixed of [
+    [],
+    [{ link: "wheel", points: Uint32Array.of(0, 1) }],
+    [{ link: "wheel", points: Uint32Array.of(0, 1) }, { link: "axle", points: Uint32Array.of(2) }],
+  ]) {
+    const { staging, statement } = drive(coveredWheel(fixed), "tread", 1);
+    const answer = AutoMovieKinematicsSurfaceRolling.read({ staging, statement, stated: [] });
+    assert.equal(answer.success, false);
+    if (!answer.success) assert.equal(answer.errors[0]!.kind, "unsupported");
+  }
+});
+
+test.each([8, 16])("a fixed axle follows a reversing cubic for %i seconds in one piece", (end) => {
+  const { staging, pieces, statement, read } = drive(wheel, "tread", 1);
+  const interval = { start: 0, end };
+  const times = Float64Array.of(0, end);
+  // Travel u - u^3 metres, u = t / end. The wheel returns to its initial
+  // angle with a nonzero rate, so the two endpoint values alone cannot fit it.
+  const path = {
+    kind: "place" as const, width: 3 as const, times,
+    coefficients: Float64Array.of(0, 1 / end, 0, -1 / (end * end * end), radius, 0, 0, 0, 0, 0, 0, 0),
+  };
+  let reads = 0;
+  const { corrections } = acceptStaged(rollBody({
+    staging, body: 1, taken: [],
+    pieces: pieces.map((one) => one.body === 1
+      ? { ...one, interval, get place() { ++reads; return path; } }
+      : { ...one, interval }),
+    leads: [{ statement, interval, coordinates: read([]).coordinates, shifts: false, turns: false, pivot: null }],
+  }));
+  assert.equal(corrections.length, 1);
+  const turn = corrections[0]!.coordinates[0];
+  assert.ok(turn);
+  assert.deepEqual(turn.times, times);
+  assert.ok(reads > 0 && reads <= 8, String(reads));
+  for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+    const { value, rate } = readKnot(turn, end * u, u === 1 ? "left" : "right");
+    assert.ok(Math.abs(-radius * AutoMovieGeometryMath.radians(value[0]!) - (u - u * u * u)) < 1e-13);
+    assert.ok(Math.abs(-radius * AutoMovieGeometryMath.radians(rate[0]!) - (1 - 3 * u * u) / end) < 1e-13);
+  }
+});
+
+test("a support translating with the axle contributes no spin", () => {
+  const { staging, pieces, statement, read } = drive(wheel, "tread", 1, true);
+  const interval = { start: 0, end: 2 };
+  const { corrections } = acceptStaged(rollBody({
+    staging, body: 1, pieces, taken: [],
+    leads: [{ statement, interval, coordinates: read([]).coordinates, shifts: false, turns: false, pivot: null }],
+  }));
+  for (const one of corrections) {
+    const spin = one.coordinates[0];
+    if (spin) assert.ok(Math.abs(readKnot(spin, 2, "left").value[0]!) <= staging.staging.tolerance.angle);
+  }
+});
 
 test("a wheel on a cubic goes as far with a split contact as without it", () => {
   for (const direction of [1, -1]) {

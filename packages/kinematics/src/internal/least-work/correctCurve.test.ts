@@ -3,6 +3,30 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { correctCurve } from "./correctCurve";
+import { readKnot } from "./readKnot";
+
+test("a correction beside a turn keeps the entering and leaving motion at the stated seconds", () => {
+  const delay = 1 / 8589934592;
+  const base: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2, 3),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 128, 0, 0, 128, 0, 0, 0),
+  };
+  for (const sign of [-1, 1]) {
+    const start = 1 + sign * delay;
+    const end = 2 - sign * delay;
+    const changed = correctCurve(base, {
+      kind: "scalar", width: 1, times: Float64Array.of(start, end),
+      coefficients: Float64Array.of(2, 0, 0, 0),
+    }, { start, end });
+    for (const second of [start, end]) {
+      for (const side of ["left", "right"] as const) {
+        const inside = second === start ? side === "right" : side === "left";
+        assert.equal(readKnot(changed, second, side).value[0],
+          readKnot(base, second, side).value[0]! + (inside ? 2 : 0));
+      }
+    }
+  }
+});
 
 test("a correction in the middle of three cubics leaves every bit of the outer two", (): void => {
   const curve: IAutoMovieStagedCurve = {

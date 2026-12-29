@@ -17,13 +17,16 @@ export function wholeMotion(
 ): IAutoMovieStagedMotion {
   if (motion.bodies.every(({ rig }) => !rig.whole || isWhole(rig)))
     return motion;
+  const expanded = new Map<IAutoMovieStagedBody["rig"], IAutoMovieStagedBody["rig"]>();
   return {
     ...motion,
     bodies: motion.bodies.map((body): IAutoMovieStagedBody => {
       if (!body.rig.whole || isWhole(body.rig)) return body;
-      const { rig } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(
-        body.rig,
-      );
+      let rig = expanded.get(body.rig);
+      if (!rig) {
+        rig = AutoMovieGeometryRigPoseOperations.prepareWholeRig(body.rig).rig;
+        expanded.set(body.rig, rig);
+      }
       const coordinates: Int32Array = new Int32Array(rig.coordinates.length).fill(
         -1,
       );

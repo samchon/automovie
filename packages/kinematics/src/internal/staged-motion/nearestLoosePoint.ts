@@ -11,15 +11,23 @@ export function nearestLoosePoint(
   points: Float32Array | undefined,
   { x, y, z }: IAutoMovieVector3,
 ): { readonly index: number; readonly distance: number } | null {
-  let index: number = -1;
-  let distance: number = Infinity;
-  for (let i: number = 0; 3 * i < (points?.length ?? 0); ++i) {
-    const away: number = AutoMovieGeometryMath.hypot(
-      points![3 * i]! - x,
-      points![3 * i + 1]! - y,
-      points![3 * i + 2]! - z,
-    );
-    if (away < distance) [index, distance] = [i, away];
+  if (!points?.length) return null;
+  let index = -1;
+  let best = Infinity;
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    const a = points[i]! - x;
+    if (Math.abs(a) >= best) continue;
+    const b = points[i + 1]! - y;
+    if (Math.abs(b) >= best) continue;
+    const c = points[i + 2]! - z;
+    if (Math.abs(c) >= best) continue;
+    // Distinct squares can round to the same distance. Keep the first such point.
+    const away = AutoMovieGeometryMath.hypot(a, b, c);
+    if (away < best) {
+      index = i / 3;
+      best = away;
+      if (best === 0) break;
+    }
   }
-  return index < 0 ? null : { index, distance };
+  return index < 0 ? null : { index, distance: best };
 }

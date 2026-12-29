@@ -74,6 +74,7 @@ export function boundMotion(
   measuredCache?: IMeasuredLinkCache,
 ): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[], readonly IAutoMovieStagedBound[]> {
   const errors: StagedFinding[] = [];
+  let scratch: ContinuityBuffers | undefined;
   const report: ReportFinding = (finding) => {
     errors.push(stagedFinding(PRODUCER, finding));
   };
@@ -165,7 +166,9 @@ export function boundMotion(
         const begin: number = cuts[index]!;
         const nextEnd: number = cuts[index + 1]!;
         const beginsOverride: AutoMovieKinematicsTreeSweep.ISweep | undefined =
-          index > 0 && prevEndSweep !== undefined && isContinuousAt(chain, begin)
+          index > 0 && prevEndSweep !== undefined && isContinuousAt(chain, begin, scratch ??= [
+            new Float64Array(4), new Float64Array(4), new Float64Array(4), new Float64Array(4),
+          ])
             ? prevEndSweep
             : undefined;
         const { failed, rates, endSweep }: IEnclosedSection = encloseSection(
@@ -343,11 +346,6 @@ function cutChain(
   return out;
 }
 
-const LEFT_VAL: Float64Array = new Float64Array(4);
-const RIGHT_VAL: Float64Array = new Float64Array(4);
-const LEFT_RATE: Float64Array = new Float64Array(4);
-const RIGHT_RATE: Float64Array = new Float64Array(4);
-
 /** Whether `second` appears in `times` (strictly or at an endpoint). */
 function hasKnot(times: Float64Array, second: number): boolean {
   let low: number = 0;
@@ -362,20 +360,24 @@ function hasKnot(times: Float64Array, second: number): boolean {
   return false;
 }
 
+type ContinuityBuffers = readonly [Float64Array, Float64Array, Float64Array, Float64Array];
+
 /** Whether a curve has bit-for-bit identical values and rates on both sides of `second`. */
 function isCurveContinuousAt(
   curve: IAutoMovieStagedCurve | null | undefined,
   second: number,
+  scratch: ContinuityBuffers,
 ): boolean {
   if (!curve) return true;
   if (curve.repeats !== undefined) return false;
   if (!hasKnot(curve.times, second)) return true;
-  readStagedCurve(curve, second, "left", LEFT_VAL, LEFT_RATE, 0);
-  readStagedCurve(curve, second, "right", RIGHT_VAL, RIGHT_RATE, 0);
+  const [left, right, leftRate, rightRate] = scratch;
+  readStagedCurve(curve, second, "left", left, leftRate, 0);
+  readStagedCurve(curve, second, "right", right, rightRate, 0);
   for (let i: number = 0; i < curve.width; ++i) {
     if (
-      !Object.is(LEFT_VAL[i], RIGHT_VAL[i]) ||
-      !Object.is(LEFT_RATE[i], RIGHT_RATE[i])
+      !Object.is(left[i], right[i]) ||
+      !Object.is(leftRate[i], rightRate[i])
     )
       return false;
   }
@@ -387,12 +389,12 @@ function isCurveContinuousAt(
  * values and rates on `"left"` and `"right"` at `second`, so the previous section's end sweep
  * equals the next section's begin sweep bit-for-bit.
  */
-function isContinuousAt(chain: readonly IBoundChain[], second: number): boolean {
+function isContinuousAt(chain: readonly IBoundChain[], second: number, scratch: ContinuityBuffers): boolean {
   for (let c: number = 0; c < chain.length; ++c) {
     const { rig, curves, links } = chain[c]!;
     if (
-      !isCurveContinuousAt(curves.place, second) ||
-      !isCurveContinuousAt(curves.attitude, second)
+      !isCurveContinuousAt(curves.place, second, scratch) ||
+      !isCurveContinuousAt(curves.attitude, second, scratch)
     )
       return false;
     const coords = curves.coordinates;
@@ -400,7 +402,7 @@ function isContinuousAt(chain: readonly IBoundChain[], second: number): boolean 
       const { first, count } = rig.links[links[i]!]!;
       if (first < 0) continue;
       for (let j: number = first; j < first + count; ++j)
-        if (!isCurveContinuousAt(coords[j], second)) return false;
+        if (!isCurveContinuousAt(coords[j], second, scratch)) return false;
     }
     const parted = curves.parted;
     if (parted !== undefined) {
@@ -408,8 +410,8 @@ function isContinuousAt(chain: readonly IBoundChain[], second: number): boolean 
         const one = parted[i]!;
         if (!links.includes(one.link)) continue;
         if (
-          !isCurveContinuousAt(one.place, second) ||
-          !isCurveContinuousAt(one.attitude, second)
+          !isCurveContinuousAt(one.place, second, scratch) ||
+          !isCurveContinuousAt(one.attitude, second, scratch)
         )
           return false;
       }

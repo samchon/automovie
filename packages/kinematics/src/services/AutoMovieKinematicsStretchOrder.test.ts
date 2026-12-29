@@ -32,6 +32,18 @@ describe("Whose movement is settled first", (): void => {
   };
   const numberOf = (staging: IAutoMovieResolvedStaging, id: string): number => staging.moments.findIndex((moment) => moment.statement?.path.at(-1) === id);
   type Free = readonly (readonly [moment: string, from: string, to: string])[];
+  test("a bound stretch order follows the current reads through a change and its undo", () => {
+    const order = AutoMovieKinematicsStretchOrder.bind();
+    const original = read([]);
+    for (const staging of [original, read([goal("reaches", "one", "two", "early")]), original]) {
+      const props = {
+        staging, schedule: cutStaged(staging, 3), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })), open: [],
+      };
+      const expected = AutoMovieKinematicsStretchOrder.order(props);
+      assert.deepEqual(order(props), expected);
+      assert.deepEqual(order({ ...props, staging: { ...staging } }), expected);
+    }
+  });
   const orderOf = (staging: IAutoMovieResolvedStaging, open: Free = []): readonly AutoMovieKinematicsStretchOrder.IStep[] =>
     acceptStaged(AutoMovieKinematicsStretchOrder.order({
       staging, schedule: cutStaged(staging, 3), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),

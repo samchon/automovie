@@ -39,6 +39,7 @@ export function settleMoments(
     }
   }
   if (!bodiesChanged && !statementsChanged) return staging;
+  const empty = new Int32Array(0);
   return {
     ...staging,
     bodies: !bodiesChanged
@@ -51,7 +52,7 @@ export function settleMoments(
       ? staging.statements
       : staging.statements.map((declared) => {
           if (isNever(declared.from))
-            return { ...muteStatement(declared), from: -1, to: -1, cuts: new Int32Array(0), moments: new Int32Array(0) };
+            return { ...muteStatement(declared), from: -1, to: -1, cuts: empty, moments: empty };
           const one = taken === undefined || declared.cuts.length === 0
             ? declared
             : { ...declared, cuts: declared.cuts.filter(taken) };

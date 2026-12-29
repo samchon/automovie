@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { pinSurface } from "../surface-touch/pinSurface";
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
 import { addBodyEnds } from "./addBodyEnds";
@@ -30,6 +31,8 @@ export function addFrameEnds(
   function add(one: IAutoMovieResolvedFrame): void {
     if (one.type === "loose") {
       loose.add(one.body);
+      const carried = pinSurface(staging, one);
+      if (carried.type === "fixed") source.ends.push({ body: one.body, link: carried.link, target });
       // Loose points are read in world space. The other end still has a
       // complete chain of movable links even when there is no second link.
       source.world = true;

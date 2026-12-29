@@ -88,6 +88,8 @@ export function findMeeting(
         .filter((cut) => cut > interval.start && cut < interval.end)
         .sort((a, b) => a - b);
   let cutCursor: number = 0;
+  let previousRate: number | undefined;
+  let nextReady = -Infinity;
   const excludes = (from: number, to: number): boolean => {
     if (props.enclose === undefined) return false;
     const bound = props.enclose(from, to);
@@ -272,15 +274,21 @@ export function findMeeting(
       ]);
     while (cutCursor < cuts.length && cuts[cutCursor]! <= second) ++cutCursor;
     const nextCut: number = cutCursor < cuts.length ? cuts[cutCursor]! : interval.end;
+    if (previousRate !== recedes || nextReady <= second) {
+      previousRate = recedes;
+      nextReady = Infinity;
+      for (const goer of goers)
+        for (const jump of readyMeeting(goer, recedes))
+          if (jump > second && jump < nextReady) nextReady = jump;
+    }
     const nextSecond: number = Math.min(
       interval.end,
       nextCut,
       props.standing ? interval.end : second + step,
-      ...goers.flatMap((goer): readonly number[] => readyMeeting(goer, recedes)).map((
-        jump: number,
-      ): number => jump > second ? jump : Infinity),
+      nextReady,
     );
-    if (!props.standing && nextSecond > second && !excludes(second, nextSecond))
+    // The entire window was already tried above. Reaching this line means it was not excluded.
+    if (!props.standing && nextSecond > second && (nextSecond === nextCut || !excludes(second, nextSecond)))
       uncertified = true;
     before = { second, left };
     second = nextSecond;

@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { coverTime } from "../curve-writing/coverTime";
-import { isOneSecond } from "../curve-writing/isOneSecond";
 import { curveEnd } from "../staged-motion/curveEnd";
 import { addCurves } from "./addCurves";
 import { chainCurves } from "./chainCurves";
@@ -39,8 +38,8 @@ export function correctCurve(
       const rightPiece: number = locateCut(times, end, "ceil");
       const leftStart: number = times[leftPiece]!;
       const rightEnd: number = times[rightPiece]!;
-      const splitLeft: boolean = start > leftStart && !isOneSecond(start, leftStart);
-      const splitRight: boolean = end < rightEnd && !isOneSecond(end, rightEnd);
+      const splitLeft: boolean = start > leftStart;
+      const splitRight: boolean = end < rightEnd;
       const stride: number = 4 * width;
 
       // Slice only the overlapping portion of `curve` for `addCurves`.

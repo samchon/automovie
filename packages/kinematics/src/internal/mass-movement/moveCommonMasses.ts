@@ -271,6 +271,7 @@ export function moveCommonMasses(
     return Math.min(low, stretches.length - 1);
   }
 
+  let byGroup: Map<number, AutoMovieKinematicsMassMovement.IHold[]> | undefined;
   const answers = groups.map((
     group,
     index,
@@ -362,16 +363,26 @@ export function moveCommonMasses(
   /** The relations that bear and hold a group at a second. */
   function listHeld(group: number, second: number): Int32Array {
     const { stretches }: IMassCourse = courses[group]!;
-    return Int32Array.from(new Set([
-      ...stretches
-        .filter(({ begin, end }) => begin <= second && second <= end)
-        .flatMap(({ source: { contacts } }) => contacts.map((
-          { at: { relation } },
-        ) => relation)),
-      ...holds
-        .filter(({ a, b, interval: { start, end } }) => (a === group || b === group) && start <= second && second <= end)
-        .map(({ relation }) => relation),
-    ]));
+    const relations = new Set<number>();
+    for (let i = indexAt(group, second, "left"); i >= 0 && i < stretches.length; ++i) {
+      const { begin, end, source } = stretches[i]!;
+      if (begin > second) break;
+      if (end >= second)
+        for (const { at } of source.contacts) relations.add(at.relation);
+    }
+    if (!byGroup && holds.length) {
+      byGroup = new Map();
+      for (const hold of holds)
+        for (const owner of [hold.a, hold.b]) {
+          const rows = byGroup.get(owner);
+          if (rows) rows.push(hold);
+          else byGroup.set(owner, [hold]);
+          if (hold.a === hold.b) break;
+        }
+    }
+    for (const { relation, interval } of byGroup?.get(group) ?? [])
+      if (interval.start <= second && second <= interval.end) relations.add(relation);
+    return Int32Array.from(relations);
   }
 }
 

@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
 import { prepareActivity } from "../frame-moving/prepareActivity";
+import { placeRolling } from "../surface-rolling/placeRolling";
 import { prepareChainTies } from "./prepareChainTies";
 import { prepareLeaders } from "./prepareLeaders";
 import { prepareMassWriters } from "./prepareMassWriters";
@@ -42,6 +43,7 @@ export function prepareSolvePlan(order: Order): IPlan {
       return activity.at(second);
     },
     chainTies: prepareChainTies(),
+    placeRolling: placeRolling.prepare(),
     movesMass: prepareMassWriters(),
     leaders: (staging, statements) => {
       enter(staging, statements);
@@ -75,6 +77,7 @@ type Order = typeof AutoMovieKinematicsSolveOrder.order;
 interface IPlan {
   readonly active: (staging: IProps["staging"], seconds: Float64Array, second: number) => Int32Array;
   readonly chainTies: ReturnType<typeof prepareChainTies>;
+  readonly placeRolling: ReturnType<typeof placeRolling.prepare>;
   readonly movesMass: ReturnType<typeof prepareMassWriters>;
   readonly leaders: typeof prepareLeaders;
   readonly order: Order;

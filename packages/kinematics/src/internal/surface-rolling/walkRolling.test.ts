@@ -9,6 +9,7 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { acceptStaged } from "../test/acceptStaged";
 import { drawWheel } from "../test/drawWheel";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { slopeRows } from "./slopeRows";
 import { walkRolling } from "./walkRolling";
 
 const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
@@ -36,7 +37,8 @@ test("a straight rolling step uses two rate readings and keeps both sides of a b
       },
     });
     assert.ok(typeof walked !== "string");
-    const steps = 30 * seconds;
+    // Two steps per smooth piece give three positions for the end slopes.
+    const steps = 4;
     assert.equal(moves, 2 * steps);
     assert.equal(looks, 2 * steps + 2);
     assert.deepEqual(walked.stretches.map((one) => one.length), [steps / 2 + 1, steps / 2 + 1]);
@@ -44,6 +46,33 @@ test("a straight rolling step uses two rate readings and keeps both sides of a b
     assert.ok(Math.abs(walked.stretches[0]!.at(-1)!.added[0]! - at) < 1e-10);
     assert.ok(Math.abs(walked.state[7]! - (2 * at - 2 * seconds * seconds * seconds)) < 1e-10);
   }
+});
+
+test("a retimed accelerating joint takes the same work and keeps its displacement", () => {
+  const counts = [0.02, 8, 16].map((duration) => {
+    let moves = 0;
+    const walked = walkRolling({
+      rig, begin, cuts: [0, duration], slow: 0, ready: true,
+      turnBudget: { angle: AutoMovieGeometryMath.radians(0.1), distance: 0.001 },
+      look: (second) => ({
+        root: TRIAL_ORIGIN, stated: TRIAL_ORIGIN, reach: 0.25, values: Float64Array.of(0), headings: [],
+        move: () => {
+          ++moves;
+          return Float64Array.of(0, 0, 0, 0, 0, 0, 0, 360 * (second / duration) ** 3 / duration);
+        },
+      }),
+    });
+    assert.ok(typeof walked !== "string");
+    assert.ok(Math.abs(walked.state[7]! - 90) <= 0.1, String(walked.state[7]));
+    return moves;
+  });
+  assert.equal(counts[1], counts[2]);
+  assert.ok(counts[2]! < 2 * 30 * 8, JSON.stringify(counts));
+});
+
+test("a constant correction has no drift across adjacent representable knots", () => {
+  const seconds = [1, 1 + Number.EPSILON, 2];
+  assert.deepEqual(slopeRows(seconds, [[5], [5], [5]]), [[0], [0], [0]]);
 });
 
 test("an aligned wheel needs no turn at entry and a missing later reading stops the walk", () => {

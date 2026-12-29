@@ -222,7 +222,7 @@ export function fitClip(
   const inferred: IClipSpan[][] = [];
   const arrivals = new Map<number, Map<number, number>>();
   const warnings: StagedFinding[][] = [];
-  const searches = new Map<string, number>();
+  const searches = new Map<number, number[]>();
   visitTouchPlans(links, touches, (plan, contact) => {
     const touch = touches[contact]!;
     const { when } = touch.entry;
@@ -245,8 +245,17 @@ export function fitClip(
       return;
     }
     if (plan.curves) {
-      const query = JSON.stringify([touch.point, touch.support, when.speed, when.distance, when.gap, when.least]);
-      const earlier = searches.get(query);
+      // The scalar only selects candidates. Exact poses and thresholds decide reuse.
+      const key = spotKey(touch.point) + 31 * spotKey(touch.support) +
+        37 * when.speed + 41 * when.distance + 43 * when.gap + 47 * when.least;
+      const bucket = searches.get(key);
+      const earlier = bucket?.find((index) => {
+        const prior = touches[index]!;
+        const test = prior.entry.when;
+        return test.type === "found" && test.speed === when.speed && test.distance === when.distance &&
+          test.gap === when.gap && test.least === when.least &&
+          sameSpot(touch.point, prior.point) && sameSpot(touch.support, prior.support);
+      });
       if (earlier !== undefined) {
         inferred[contact] = inferred[earlier]!.map((span) => ({ ...span, contact, during: { ...span.during } }));
         warnings[contact] = warnings[earlier]!.map((finding) => ({
@@ -254,7 +263,8 @@ export function fitClip(
         }));
         return;
       }
-      searches.set(query, contact);
+      if (bucket) bucket.push(contact);
+      else searches.set(key, [contact]);
     }
     const notices: StagedFinding[] = [];
     warnings[contact] = notices;
@@ -362,9 +372,9 @@ export function fitClip(
   );
   // Zero records both sides. Later contacts cannot make that coordinate one-sided again.
   const contactSides: Map<number, Map<number, -1 | 0 | 1>> = new Map();
-  const timeToFrame: Map<number, number> = new Map(
-    spans.length ? frames.map(({ time }, index) => [time, index] as const) : [],
-  );
+  const timeToFrame = new Map<number, number>();
+  if (spans.length)
+    for (let i = 0; i < frames.length; ++i) timeToFrame.set(frames[i]!.time, i);
   const touchCoords = new Map<number, readonly number[]>();
   const coordinatesOf = (end: number) => {
     const known = touchCoords.get(end);
@@ -603,4 +613,15 @@ function compareSeam(
     place(sweep({ root, values: poses[0]!.values })),
     place(sweep({ root, values: poses.at(-1)!.values })),
   );
+}
+
+function spotKey({ link, at: { position: p, rotation: q } }: IClipTouch["point"]): number {
+  return link + 3 * p.x + 5 * p.y + 7 * p.z + 11 * q.x + 13 * q.y + 17 * q.z + 19 * q.w;
+}
+
+function sameSpot(a: IClipTouch["point"], b: IClipTouch["point"]): boolean {
+  const { position: p, rotation: q } = a.at;
+  const { position: r, rotation: s } = b.at;
+  return a.link === b.link && p.x === r.x && p.y === r.y && p.z === r.z &&
+    q.x === s.x && q.y === s.y && q.z === s.z && q.w === s.w;
 }

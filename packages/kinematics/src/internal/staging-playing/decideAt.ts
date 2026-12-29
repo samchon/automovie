@@ -9,9 +9,9 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsConditionJudging } from "../../services/AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { prepareConditionJudge } from "../condition-judging/prepareConditionJudge";
 
 /**
  * Decide the choices and the cycles whose moment has come.
@@ -35,6 +35,8 @@ export function decideAt(props: {
   readonly decision: AutoMovieKinematicsStepPlaying.IDecision;
 }): IAutoMovieStagingResult<readonly IAutoMovieResolvedDecision[], readonly IAutoMovieResolvedDecision[]> {
   const { staging, timed, motion, decision } = props;
+  const judgeOn = prepareConditionJudge();
+  const tracks = timed.tracks ?? [];
   const { second } = decision;
   const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   const decisions = new Map<AutoMovieKinematicsStepPlaying.DecisionKind, Set<number>>();
@@ -136,11 +138,11 @@ export function decideAt(props: {
         }),
       };
     }
-    const { windows } = AutoMovieKinematicsConditionJudging.judge({
+    const { windows } = judgeOn({
       staging: known,
       schedule,
       motion,
-      tracks: timed.tracks ?? [],
+      tracks,
       statement: condition,
       interval: { start: second, end: second },
       side: "left",

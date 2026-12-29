@@ -24,9 +24,16 @@ export function cutSkinMotion(
   const { id, rig, exists, coordinates, still }: IAutoMovieStagedBody = motion.bodies[body]!;
   const { start, end } = interval;
   const curves: IAutoMovieStagedCurve[] = [];
-  const own: Int32Array = coordinates.map((number) => {
-    const curve: IAutoMovieStagedCurve | undefined = motion.curves[number];
-    return curve ? curves.push(cutCurve(curve, start, end)) - 1 : -1;
+  const indices = new Map<number, number>();
+  const own = coordinates.map((number) => {
+    if (number < 0) return -1;
+    const previous = indices.get(number);
+    if (previous !== undefined) return previous;
+    const curve = motion.curves[number];
+    if (!curve) return -1;
+    const index = curves.push(cutCurve(curve, start, end)) - 1;
+    indices.set(number, index);
+    return index;
   });
   const place: number = curves.push(holdValue("place", [0, 0, 0], interval)) -
     1;

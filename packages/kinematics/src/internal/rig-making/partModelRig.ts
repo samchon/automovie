@@ -23,7 +23,9 @@ export function partModelRig(
   compiled: IAutoMovieGeometryPartCompiled,
   extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
-  const joints: readonly IAutoMovieModelProducts.IJoint[] = compiled.joints.map(
+  const joints: readonly IAutoMovieModelProducts.IJoint[] = compiled.joints.every(
+    ({ id }) => (compiled.jointHomes[id] ?? 0) === 0,
+  ) ? compiled.joints : compiled.joints.map(
     (joint): IAutoMovieModelProducts.IJoint => {
       const home: number = compiled.jointHomes[joint.id] ?? 0;
       if (home === 0) return joint;

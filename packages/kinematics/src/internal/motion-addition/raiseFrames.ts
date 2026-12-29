@@ -57,8 +57,10 @@ export function raiseFrames(
   const raised: IAutoMovieResolvedPieces[] = [];
   for (const one of props.parts) {
     const { unknowns } = one.part;
+    const affected = new Set<number>();
+    for (const { body } of unknowns) affected.add(body);
     const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = props.held.filter(
-      ({ body }) => unknowns.some((other) => other.body === body),
+      ({ body }) => affected.has(body),
     );
     const missed: Map<number, IMissed> = new Map();
     /** The last pose of a run. The next one begins in it with another holder. */
@@ -70,10 +72,21 @@ export function raiseFrames(
       for (const { body } of unknowns)
         holders[body] =
           findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
+      const edges = new Set(held.flatMap(({ interval }) => [interval.start, interval.end]));
+      const known = new Map<number, Partial<Record<AutoMovieCompilerSide, INear>>>();
       const near = (
         second: number,
         side: AutoMovieCompilerSide,
-      ): INear | null => readNear(props, one, holders, second, side, told);
+      ): INear | null => {
+        const previous = known.get(second);
+        if (previous?.[side]) return previous[side];
+        const result = readNear(props, one, holders, second, side, told);
+        if (result && edges.has(second)) {
+          if (previous) previous[side] = result;
+          else known.set(second, { [side]: result });
+        }
+        return result;
+      };
       const looks: ReadonlySet<number> = new Set(one.looks);
       const seconds: readonly number[] = raisingSeconds(
         run,
@@ -81,12 +94,9 @@ export function raiseFrames(
         held,
         one.ramp,
       );
-      const boundaries = new Set(
-        held.flatMap(({ interval }) => [interval.start, interval.end]),
-      );
       const isLooked = (second: number): boolean =>
         unknowns.length > 0 && run.start < second && second < run.end && looks.has(second) &&
-        !boundaries.has(second);
+        !edges.has(second);
       const bends: readonly number[] = seconds.filter(
         (second) => !isLooked(second),
       );
@@ -210,14 +220,16 @@ export function raiseFrames(
           }),
           findings,
         );
+      let own: IAutoMovieResolvedPieces[] | undefined;
+      const others: IAutoMovieResolvedPieces[] = [];
       /** The movement with the poses that are solved so far, as it is played: a joint rests where its curve would pass its range. */
       const readJoined = (): readonly IAutoMovieResolvedPieces[] | null => {
         if (knots.length === 0) return base;
-        const [own, others] = [true, false].map((isOwn) =>
-          base.filter(
-            (piece) => unknowns.some(({ body }) => body === piece.body) === isOwn,
-          ),
-        ) as [IAutoMovieResolvedPieces[], IAutoMovieResolvedPieces[]];
+        if (own === undefined) {
+          own = [];
+          for (const piece of base)
+            (affected.has(piece.body) ? own : others).push(piece);
+        }
         const folded = AutoMovieKinematicsMotionFolding.fold({
           pieces: own,
           corrections: join([]),
@@ -240,9 +252,7 @@ export function raiseFrames(
         const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
         const bodies: IAutoMovieResolvedPose.IBody[] = [];
         for (const below of pose.bodies) {
-          const read: IAutoMovieResolvedPose.IBody | string = unknowns.some(
-            ({ body }) => body === below.body,
-          )
+          const read: IAutoMovieResolvedPose.IBody | string = affected.has(below.body)
             ? poseBody(props.staging, movement, below.body, second, side, seen)
             : below;
           if (typeof read === "string") return null;
@@ -307,9 +317,9 @@ export function raiseFrames(
           return entry !== null && !isServed(knot.after, end, entry);
         });
       };
-      const plain: readonly IAutoMovieResolvedPieces[] | null = looks.size > 0
-        ? readJoined()
-        : null;
+      // Only a new knot changes the motion read by the next refinement.
+      let joinedAt = looks.size > 0 ? knots.length : -1;
+      let joined = joinedAt >= 0 ? readJoined() : null;
       let cursor = 1;
       /** Each piece that is still to look at. */
       let open: readonly IOpenPiece[] = (unknowns.length === 0 ? [] : pairsOf(bends)).flatMap(
@@ -320,7 +330,7 @@ export function raiseFrames(
           while (seconds[cursor]! < to) {
             const second = seconds[cursor++]!;
             marks.push(second);
-            if (visit(second, plain, fades)) {
+            if (visit(second, joined, fades)) {
               pieces.push({ fades, seconds: marks });
               marks = [second];
             }
@@ -332,7 +342,10 @@ export function raiseFrames(
         },
       );
       while (open.length > 0) {
-        const joined: readonly IAutoMovieResolvedPieces[] | null = readJoined();
+        if (joinedAt !== knots.length) {
+          joinedAt = knots.length;
+          joined = readJoined();
+        }
         open = open.flatMap(({ fades, seconds: marks }) => {
           const solved: readonly number[] = pairsOf(marks).filter(([a, b]) => b - a >= 2 * props.staging.staging.tolerance.time)
             .flatMap(([a, b]) => {

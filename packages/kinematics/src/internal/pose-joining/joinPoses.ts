@@ -60,6 +60,19 @@ export function joinPoses(
 
   const below = base ? findPieces.prepare(base) : null;
   const joined: IAutoMovieResolvedPieces[] = [];
+  const indices = unknowns.length > 1
+    ? new Map<IAutoMovieResolvedPose, Map<number, IAutoMovieResolvedPose.IBody>>()
+    : null;
+  const bodyAt = (pose: IAutoMovieResolvedPose, body: number) => {
+    if (!indices) return pose.bodies.find((one) => one.body === body);
+    let index = indices.get(pose);
+    if (!index) {
+      index = new Map();
+      for (const one of pose.bodies) if (!index.has(one.body)) index.set(one.body, one);
+      indices.set(pose, index);
+    }
+    return index.get(body);
+  };
   for (const unknown of unknowns) {
     const { id, rig } = staging.bodies[unknown.body]!;
     let relation: number = holders[unknown.body]!;
@@ -83,7 +96,7 @@ export function joinPoses(
     let first: IAutoMovieResolvedPose.IBody | undefined;
     for (const knot of knots) {
       const read = (pose: IAutoMovieResolvedPose): IPoseState | null =>
-        readPoseState(props, unknown, holder!, pose, knot.second, told);
+        readPoseState(props, unknown, holder!, pose, knot.second, told, bodyAt);
       const count: number = told.length;
       const after: IPoseState | null = read(knot.after);
       // One pose has one holder sweep. The base and the sign of the attitude
@@ -116,9 +129,9 @@ export function joinPoses(
         if (earlier) faceAlike(before, earlier);
         faceAlike(after, before);
       }
-      const from = knot.after.bodies.find((one) => one.body === unknown.body);
+      const from = bodyAt(knot.after, unknown.body);
       first ??= from;
-      const to = earlier === knot.after ? from : earlier.bodies.find((one) => one.body === unknown.body);
+      const to = earlier === knot.after ? from : bodyAt(earlier, unknown.body);
       states.push({ second: knot.second, before, after, from, to });
     }
     if (states.length === 0) continue;

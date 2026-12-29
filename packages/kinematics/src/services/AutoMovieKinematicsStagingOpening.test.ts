@@ -204,6 +204,10 @@ describe("AutoMovieKinematicsStagingOpening", (): void => {
       assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ bot: fullRig }, adopted), { goesOn: ["bot"] });
       assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ other: fullRig }, null), {});
 
+      const unrelated = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: { ...rig, joints: [], couplings: [], links: [rig.links[0]!] },
+      }));
+      assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ bot: unrelated }, priorState), {});
       for (const count of [8, 16]) {
         const ids = Array.from({ length: count }, (_, index) => String(count - index));
         const bodies = ids.map((id) => ({ ...priorState.bodies[0]!, id }));

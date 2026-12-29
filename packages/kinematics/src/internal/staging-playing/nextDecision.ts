@@ -8,10 +8,10 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsConditionJudging } from "../../services/AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import { AutoMovieKinematicsStagingNaming } from "../../services/AutoMovieKinematicsStagingNaming";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
+import { prepareConditionJudge } from "../condition-judging/prepareConditionJudge";
 import { nextLocks } from "./nextLocks";
 import { nextTies } from "./nextTies";
 
@@ -58,6 +58,8 @@ export function nextDecision(props: {
   readonly missed?: Map<IAutoMovieResolvedStatement, IAutoMovieMotionInterval>;
 }): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IDecision | null, AutoMovieKinematicsStepPlaying.IDecision | null> {
   const { staging, timed, cut, leg, finished, horizon = Infinity } = props;
+  const judgeOn = prepareConditionJudge();
+  const tracks = timed.tracks ?? [];
   const { seconds } = timed.schedule;
   let written: IAutoMovieStagedMotion | null | undefined;
   const motion = (): IAutoMovieStagedMotion | null => (written === undefined
@@ -201,12 +203,12 @@ export function nextDecision(props: {
     if (previous && previous.start === start && previous.end === end) return [];
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) return [];
-    const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = AutoMovieKinematicsConditionJudging.judge(
+    const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = judgeOn(
       {
         staging: timed.staging,
         schedule: timed.schedule,
         motion: measured,
-        tracks: timed.tracks ?? [],
+        tracks,
         statement: event,
         interval: { start, end },
         side: "right",

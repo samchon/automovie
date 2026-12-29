@@ -34,6 +34,23 @@ describe("The first meeting with a moving target", (): void => {
       goers: [{ ...goer, wants }], interval: { start: 0, end: 20 }, step: STEP, tolerance: 1e-4,
     });
 
+  test.each([8, 16])("each of %i unresolved windows asks for its enclosure once", (count) => {
+    const visited = new Set<string>();
+    const answer = AutoMovieKinematicsMeetingTime.find({
+      target: () => ({ success: true, value: { at: { x: 100, y: 0, z: 0 }, recedes: 2 } }),
+      goers: [goer], interval: { start: 0, end: count }, step: 1, tolerance: 1e-4,
+      cuts: Array.from({ length: count - 1 }, (_, i) => i + 1),
+      enclose: (from, to) => {
+        const span = `${from}/${to}`;
+        assert.ok(!visited.has(span));
+        visited.add(span);
+        return null;
+      },
+    });
+    assert.equal(answer.success, false);
+    assert.equal(visited.size, 2 * count - 1);
+  });
+
   test("the distance and both speeds give the second", (): void => {
     for (const [from, speed, second] of [[4, 0, 2], [6, -1, 2], [3, 1, 3]] as const) {
       const meeting = acceptStaged(find(from, speed));

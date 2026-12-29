@@ -58,6 +58,7 @@ export function readMotionState(
   };
   // The values stay as they were played until the next moment is.
   const values: Float64Array = playback.scratch.values[0]!;
+  let playedSlots: Set<number> | undefined;
   /** Copy a curve from the values that were played, or read one that no computed body uses. */
   const take = (number: number): Float64Array => {
     const first: number = playback.curves[number]!;
@@ -69,7 +70,11 @@ export function readMotionState(
     let evaluated: boolean | undefined;
     for (let i: number = 0; i < out.length; ++i) {
       if (!Object.is(out[i], -0)) continue;
-      evaluated ??= playback.groups.some((group) => group.slots[0] === first);
+      if (!playedSlots) {
+        playedSlots = new Set();
+        for (const group of playback.groups) playedSlots.add(group.slots[0]!);
+      }
+      evaluated ??= playedSlots.has(first);
       if (evaluated) break;
       if (curve.repeats !== undefined && Object.is(curve.repeats.rise[i], -0))
         return read(number);

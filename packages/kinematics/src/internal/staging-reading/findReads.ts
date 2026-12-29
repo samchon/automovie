@@ -22,6 +22,7 @@ export function findReads(
     staging.statements.keys(),
     (one: number) => readStatementUnknowns(staging, roots, ways, one, wished, ownersOf),
   );
+  const empty = new Int32Array(0);
   const rows = staging.bodies.map(
     (
       { rig },
@@ -45,7 +46,7 @@ export function findReads(
       ({ root, coordinates }): IAutoMovieResolvedReads.IBody => ({
         root: Int32Array.from(root),
         coordinates: coordinates.map((readers: readonly number[]): Int32Array =>
-          Int32Array.from(readers),
+          readers.length ? Int32Array.from(readers) : empty,
         ),
       }),
     ),

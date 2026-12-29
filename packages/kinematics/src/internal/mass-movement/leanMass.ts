@@ -352,10 +352,7 @@ export function leanMass(
     );
     if (active.length === 0) return way;
     let current: ILoads = initial;
-    const extraSides: Map<
-      number,
-      { readonly second: number; readonly side: AutoMovieCompilerSide; readonly sides: readonly ILevelSide[] }[]
-    > = new Map();
+    const extraSides = new Map<number, Map<number, ILevelSide[]>>();
     let checkStretches: Set<number> | null = null;
     let needsFrictionPass: boolean = false;
     for (let pass = 0; pass < 3; ++pass) {
@@ -380,38 +377,64 @@ export function leanMass(
         const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
         const nodes = current.get(index)!;
         const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
+        let cut = 1;
         for (let i = 0; i < nodes.length; ++i) {
           const [t, p] = nodes[i]!;
           samples.push({ second: t, node: p, existing: true });
-          if (pass === 0 && i + 1 < nodes.length) {
-            const [tNext, pNext] = nodes[i + 1]!;
-            const mid = (t + tNext) / 2;
-            if (mid > t + near && tNext > mid + near) {
-              samples.push({
-                second: mid,
-                node: { x: (p.x + pNext.x) / 2, y: 0, z: (p.z + pNext.z) / 2 },
-                existing: false,
-              });
-            }
+          if (i + 1 === nodes.length) continue;
+          const [tNext, pNext] = nodes[i + 1]!;
+          const mid = (t + tNext) / 2;
+          let midpoint = pass === 0 && mid > t + near && tNext > mid + near;
+          const insert = (second: number): void => {
+            const node = V.addScaled(p, V.subtract(pNext, p), (second - t) / (tNext - t));
+            samples.push({ second, node, existing: false });
+          };
+          // A limb can change its torque between pressure nodes. The solved
+          // load already splits at those changes, in chronological order.
+          while (inner && cut < mine.length && mine[cut]!.begin < tNext - near) {
+            const second = mine[cut++]!.begin;
+            if (second <= t + near) continue;
+            if (midpoint && mid < second - near) insert(mid);
+            if (mid <= second + near) midpoint = false;
+            insert(second);
           }
+          if (midpoint) insert(mid);
         }
         let stretchChanged = false;
         const updated: (readonly [number, Vector])[] = [];
-        let extra = extraSides.get(index);
+        // partLoads preserves each inserted node's exact second. The two
+        // sides share that node within a stretch, never across stretches.
+        const constrain = (second: number, sides: readonly ILevelSide[]): void => {
+          let extra = extraSides.get(index);
+          if (!extra) extraSides.set(index, extra = new Map());
+          const constraints = extra.get(second);
+          if (constraints) constraints.push(...sides);
+          else extra.set(second, [...sides]);
+        };
+        let piece = 0;
         for (const { second, node, existing } of samples) {
-          const side: AutoMovieCompilerSide =
-            second >= sEnd - near ? "left" : "right";
+          while (piece + 1 < mine.length && mine[piece + 1]!.begin <= second) ++piece;
+          let side: AutoMovieCompilerSide = second === sEnd ? "left" : "right";
+          let sample = sampleWay(mine[piece]!, second);
+          let ay = sampleVerticalAcceleration(sBegin, sEnd, second, side);
+          let lift = Math.max(fall * LIFT_FLOOR, fall + ay);
+          // The two torques at a knot can differ. A pressure node belongs
+          // to both pieces, so use the tighter friction demand there.
+          if (inner && piece > 0 && mine[piece]!.begin === second) {
+            const before = sampleWay(mine[piece - 1]!, second);
+            const priorY = sampleVerticalAcceleration(sBegin, sEnd, second, "left");
+            const priorLift = Math.max(fall * LIFT_FLOOR, fall + priorY);
+            if (V.length(before.acceleration) * lift > V.length(sample.acceleration) * priorLift) {
+              sample = before;
+              side = "left";
+              ay = priorY;
+              lift = priorLift;
+            }
+          }
+          const { place: levelPlace, acceleration: accHoriz } = sample;
           const turning: Vector = inner
             ? frame.enter(readInnerRate(inner, second, side))
             : NONE;
-          const { place: levelPlace, acceleration: accHoriz } = sampleWay(
-            mine,
-            sEnd,
-            second,
-            side,
-          );
-          const ay: number = sampleVerticalAcceleration(sBegin, sEnd, second, side);
-          const lift: number = Math.max(fall * LIFT_FLOOR, fall + ay);
           const horizAcc: number = Math.sqrt(
             accHoriz.x * accHoriz.x + accHoriz.z * accHoriz.z,
           );
@@ -448,7 +471,7 @@ export function leanMass(
             // toward the centre of mass along `accHoriz` and add the corresponding half-space
             // so `aimLoads` preserves the friction-cone limit.
             if (horizAcc > 0 && maxFriction < Infinity) {
-              const omegaSq: number = lift / Math.max(1e-6, heights[index]!);
+              const omegaSq: number = sample.speed * sample.speed;
               const targetAcc: number = 0.95 * maxFriction * lift;
               const ratio: number =
                 horizAcc > targetAcc ? targetAcc / horizAcc : 0.85;
@@ -465,11 +488,7 @@ export function leanMass(
                 z: -uz,
                 most: -(ux * targetNode.x + uz * targetNode.z),
               };
-              if (!extra) {
-                extra = [];
-                extraSides.set(index, extra);
-              }
-              extra.push({ second, side, sides: [sideLimit] });
+              constrain(second, [sideLimit]);
               const clamped: Vector = clampBy(
                 targetNode,
                 [regionOf(index, second, side)],
@@ -502,11 +521,7 @@ export function leanMass(
             if (existing) updated.push([second, node]);
             continue;
           }
-          if (!extra) {
-            extra = [];
-            extraSides.set(index, extra);
-          }
-          extra.push({ second, side, sides: shifted.sides });
+          constrain(second, shifted.sides);
           const clamped: Vector = clampBy(
             node,
             [regionOf(index, second, side), { whole: shifted, habit: null }],
@@ -560,36 +575,15 @@ export function leanMass(
     return way;
 
     function sampleWay(
-      mine: IWay,
-      until: number,
+      piece: IWay[number],
       second: number,
-      side: AutoMovieCompilerSide,
-    ): { readonly place: Vector; readonly acceleration: Vector } {
-      let piece = 0;
-      let after = mine.length;
-      while (piece + 1 < after) {
-        const mid = (piece + after) >>> 1;
-        const begin = mine[mid]!.begin;
-        if (side === "left" ? begin < second : begin <= second) piece = mid;
-        else after = mid;
-      }
-      const ownPiece = mine[piece]!;
-      const pEnd: number = mine[piece + 1]?.begin ?? until;
-      const dt: number = pEnd - ownPiece.begin;
-      const u: number = second - ownPiece.begin;
-      const place: Vector = ownPiece.read(u).place;
-      const h: number = Math.min(1e-4, dt / 4);
-      if (!(h > 0)) return { place, acceleration: NONE };
-      const u0: number = Math.max(0, u - h);
-      const u1: number = Math.min(dt, u + h);
-      const span: number = u1 - u0;
-      if (!(span > 0)) return { place, acceleration: NONE };
-      const r0: Vector = ownPiece.read(u0).rate;
-      const r1: Vector = ownPiece.read(u1).rate;
-      return {
-        place,
-        acceleration: { x: (r1.x - r0.x) / span, y: 0, z: (r1.z - r0.z) / span },
-      };
+    ): { readonly place: Vector; readonly acceleration: Vector; readonly speed: number } {
+      const { speed, load } = piece.law;
+      const u = second - piece.begin;
+      const place = piece.read(u).place;
+      if (!load) return { place, acceleration: NONE, speed };
+      const pressure = V.addScaled(V.addScaled(load[0], load[1], u), load[2], u * u);
+      return { place, acceleration: V.scale(V.subtract(place, pressure), speed * speed), speed };
     }
 
     function sampleVerticalAcceleration(
@@ -787,6 +781,7 @@ export function leanMass(
     const { led, written } = followPieces(pieces, lifts, begun, ended);
     return owners.map((owner, piece) => ({
       ...owner,
+      law: led[piece]!,
       read: written[piece]!,
       step: stepOf(led[piece]!, written[piece]!, lifts[piece]!),
     }));
@@ -870,10 +865,7 @@ export function leanMass(
     own: readonly number[],
     laid: ILoads,
     way: IWay,
-    extraSides?: ReadonlyMap<
-      number,
-      readonly { readonly second: number; readonly side: AutoMovieCompilerSide; readonly sides: readonly ILevelSide[] }[]
-    >,
+    extraSides?: ReadonlyMap<number, ReadonlyMap<number, readonly ILevelSide[]>>,
   ): ILoads | null {
     const [first, final]: readonly [number, number] = [
       own[0]!,
@@ -1038,10 +1030,8 @@ export function leanMass(
             []
           )
             moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
-          for (const extra of extraSides?.get(index) ?? [])
-            if (extra.side === nodeSide && Math.abs(extra.second - second) <= near)
-              for (const { x, z, most } of extra.sides)
-                moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
+          for (const { x, z, most } of extraSides?.get(index)?.get(second) ?? [])
+            moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
         }
         if (last) {
           const seconds: number = second - last.second;
@@ -1603,6 +1593,7 @@ type ILoads = ReadonlyMap<number, readonly (readonly [second: number, place: Vec
 type IWay = readonly {
   readonly stretch: number;
   readonly begin: number;
+  readonly law: Parameters<typeof solveMassLean>[0][number];
 
   /** Seconds between two knots from which cubics give its load back. Without an end in a flight. */
   readonly step: number;

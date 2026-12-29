@@ -2,9 +2,9 @@ import type { IAutoMovieModelFriction, IAutoMovieRigLink } from "@automovie/inte
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { modelSource } from "../test/modelSource";
 import { modelMaterials } from "./modelMaterials";
-import { modelRig } from "./modelRig";
 import { ownSurface } from "./ownSurface";
 
 const pair = (against: string, rest: number, kinetic: number = rest): IAutoMovieModelFriction =>
@@ -45,14 +45,29 @@ describe("The materials of a model", (): void => {
     }
   });
 
+  test("a directionless drag measurement reports its failure and preserves the usable links", () => {
+    const source = modelSource({
+      fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
+    });
+    const first = AutoMovieKinematicsRigMaking.model(source);
+    const invalid = AutoMovieKinematicsRigMaking.model({
+      ...source, drag: { coefficient: 1, area: 1, out: { x: 0, y: 0, z: 0 } },
+    });
+    assert.equal(invalid.success, false);
+    assert.deepEqual(invalid.errors.map(({ kind, value }) => [kind, value]), [["range", [0, 0, 0]]]);
+    assert.deepEqual(invalid.value.links, first.value.links);
+    assert.deepEqual(AutoMovieKinematicsRigMaking.model(source), first);
+  });
+
   test("keeps zero rolling resistance and reports a rejected coefficient once", (): void => {
     const source = modelSource({
       fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
       outcome: { rolling: 0 },
     });
-    const zero = modelRig(source);
+    const zero = AutoMovieKinematicsRigMaking.model(source);
     assert.equal(zero.value.materials?.[0]?.rolling, 0);
-    const invalid = modelRig({ ...source, outcome: { rolling: -1 } });
+    const invalid = AutoMovieKinematicsRigMaking.model({ ...source, outcome: { rolling: -1 } });
+    assert.deepEqual(AutoMovieKinematicsRigMaking.model(source), zero);
     assert.equal(invalid.success, false);
     assert.deepEqual(invalid.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
       ["range", ["outcome", "rolling"], -1],

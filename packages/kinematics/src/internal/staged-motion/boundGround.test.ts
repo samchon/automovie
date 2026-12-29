@@ -7,6 +7,17 @@ import { test } from "vitest";
 
 import { boundGround } from "./boundGround";
 
+test("a translated plane keeps its height where opposing slopes cancel", () => {
+  const x = 9007199254740992;
+  const boundary = [{ x, z: x }, { x: x + 4, z: x }, { x: x + 4, z: x + 4 }, { x, z: x + 4 }];
+  const box = boundGround({
+    kind: "ground", spaceId: "yard", surfaceId: "ground", key: "translated",
+    boundary, holes: [], rule: { kind: "plane", originHeight: 1, slopeX: 1, slopeZ: -1 },
+  });
+  assert.equal(box.least[1], -3);
+  assert.equal(box.most[1], 5);
+});
+
 test("boundGround bounds shaped terrain relief across base plane, lines, grid, noise and beds", (): void => {
   const boundary = [
     { x: -10, z: -5 },

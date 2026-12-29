@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySurfaceGroundOperations } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieHeightRule,
@@ -33,7 +34,7 @@ function heightsOf(
     case "constant":
       return [rule.value];
     case "plane":
-      return planeHeights(rule, boundary);
+      return planeHeights(rule, boundary, false);
     case "heightfield":
       return rule.samples;
     case "graded": {
@@ -63,10 +64,22 @@ function reliefHeights(
 }
 
 function planeHeights(
-  { originHeight, slopeX, slopeZ }: IAutoMovieHeightRule.IPlane,
+  height: IAutoMovieHeightRule.IPlane,
   corners: readonly { readonly x: number; readonly z: number }[],
+  graded = true,
 ): readonly number[] {
-  return corners.map(({ x, z }) => originHeight + slopeX * x + slopeZ * z);
+  const read = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({ height });
+  const values = corners.map(({ x, z }) => read(x, z));
+  // Graded relief and beds also evaluate the rounded products directly.
+  // Enclose both readings when translation cancels against the slopes.
+  if (graded) {
+    const { originHeight, slopeX, slopeZ } = height;
+    for (const { x, z } of corners) {
+      const rounded = originHeight + slopeX * x + slopeZ * z;
+      if (!Number.isNaN(rounded)) values.push(rounded);
+    }
+  }
+  return values;
 }
 
 function extent(

@@ -22,6 +22,7 @@ import { refuseWay } from "../path-laying/refuseWay";
 import type { IRoundTouch } from "../surface-touch/IRoundTouch";
 import { meetRound } from "../surface-touch/meetRound";
 import { pairSurfaces } from "../surface-touch/pairSurfaces";
+import { pinSurface } from "../surface-touch/pinSurface";
 import { standTouch } from "../surface-touch/standTouch";
 import { REST_VELOCITY } from "./REST_VELOCITY";
 import { placeCarried } from "./placeCarried";
@@ -33,8 +34,6 @@ type Props = AutoMovieKinematicsSurfaceRolling.ITouch;
 
 const { add, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
 
-/** Seconds over which the place of touch is followed to read its speed. */
-const MOMENT: number = 1 / 1000;
 
 /**
  * Prepare to read how two sides that touch pass each other at any second of a played motion.
@@ -45,12 +44,14 @@ const MOMENT: number = 1 / 1000;
  */
 export function prepareTouching({
   bodies,
-  a,
-  b,
+  a: left,
+  b: right,
   still,
 }: Props): (
   sample: IAutoMovieStagedSample,
 ) => IAutoMovieStagingResult<Touching, null> {
+  const a = pinSurface({ bodies }, left);
+  const b = pinSurface({ bodies }, right);
   const read: Reader =
     a.type === "loose"
       ? b.type === "loose"
@@ -162,59 +163,59 @@ function passLinks(
   const touch: Parameters<typeof meetRound>[0] =
     pair.touch && standTouch(pair.touch, under.at);
   const from: IPlaceState = placeSeenFrom(under, round);
-  const { arm, up }: IRoundTouch = meetRound(touch, over, from.at);
+  const { arm, up, distance }: IRoundTouch = meetRound(touch, over, from.at);
   const place: Vector = add(from.at.position, arm);
+  const omega = scale(from.velocity.angular, AutoMovieGeometryMath.radians(1));
+  const centre = add(arm, scale(up, over.radius));
   let runs: Vector | null = null;
-  if (touch === null && over.points.length === 1) {
-    // Analytic contact-point migration over a flat plane (+Y normal) for spheres and cylinders/wheels.
-    const omega: Vector = scale(from.velocity.angular, AutoMovieGeometryMath.radians(1));
-    const centerOffset: Vector = AutoMovieGeometryQuaternion.rotateVector(
-      from.at.rotation,
-      over.points[0]!,
-    );
-    const centerVel: Vector = add(from.velocity.linear, cross(omega, centerOffset));
-    if (over.disc === null) {
-      runs = centerVel;
-    } else {
-      const axis: Vector = AutoMovieGeometryQuaternion.rotateVector(from.at.rotation, over.disc.axis);
-      const dA: number = axis.y;
-      const across: Vector = { x: -dA * axis.x, y: 1 - dA * axis.y, z: -dA * axis.z };
-      const lean: number = length(across);
-      if (lean > 1e-6) {
-        const dAxis: Vector = cross(omega, axis);
-        const dDot: number = dAxis.y;
-        const dAcross: Vector = {
-          x: -dDot * axis.x - dA * dAxis.x,
-          y: -dDot * axis.y - dA * dAxis.y,
-          z: -dDot * axis.z - dA * dAxis.z,
-        };
-        const unitAcross: Vector = scale(across, 1 / lean);
-        const proj: number = dot(unitAcross, dAcross);
-        const dRim: Vector = scale(subtract(dAcross, scale(unitAcross, proj)), -over.disc.radius / lean);
-        runs = add(centerVel, dRim);
+  if (!touch) {
+    // The lowest vertices (or their mean at a tie) turn with the body.
+    // The radius below them stays along the plane normal.
+    runs = add(from.velocity.linear, cross(omega, centre));
+    if (over.disc) {
+      const axis = AutoMovieGeometryQuaternion.rotateVector(from.at.rotation, over.disc.axis);
+      const across = subtract(up, scale(axis, axis.y));
+      const lean = length(across);
+      // touchSurface uses the middle when the whole disc is level.
+      if (lean > 1e-12) {
+        const unit = scale(across, 1 / lean);
+        const dAxis = cross(omega, axis);
+        const dAcross = scale(add(scale(axis, dAxis.y), scale(dAxis, axis.y)), -1);
+        const rim = scale(unit, -over.disc.radius);
+        const dRim = scale(subtract(dAcross, scale(unit, dot(unit, dAcross))), -over.disc.radius / lean);
+        runs = add(subtract(runs, cross(omega, rim)), dRim);
       }
     }
+  } else if (pair.underRadius !== undefined && over.points.length === 1 && !over.disc) {
+    // The normal joins the centres. Its derivative is the tangent part
+    // of their relative velocity divided by their separation.
+    const span = distance + over.radius + pair.underRadius;
+    if (span > 0) {
+      const velocity = add(from.velocity.linear, cross(omega, centre));
+      const tangent = subtract(velocity, scale(up, dot(velocity, up)));
+      runs = subtract(velocity, scale(tangent, over.radius / span));
+    }
   }
-  if (runs === null) {
-    // General curved-on-curved or multi-vertex surface fallback.
-    const later: IAutoMovieRigidTransform = {
-      position: add(from.at.position, scale(from.velocity.linear, MOMENT)),
-      rotation: AutoMovieGeometryQuaternion.normalize(
-        AutoMovieGeometryQuaternion.multiply(
-          AutoMovieGeometryQuaternion.fromAxisAngleVector(
-            scale(
-              from.velocity.angular,
-              AutoMovieGeometryMath.radians(1) * MOMENT,
-            ),
-          ),
-          from.at.rotation,
-        ),
-      ),
-    };
-    runs = scale(
-      subtract(add(later.position, meetRound(touch, over, later).arm), place),
-      1 / MOMENT,
-    );
+  if (!runs) {
+    // A centred difference balances quadratic truncation against binary64
+    // roundoff at a relative step of about epsilon^(1/3). Measure the step
+    // in radians and fractions of a contact radius, independent of tempo.
+    const reach = Math.max(length(arm), length(place), over.radius, over.disc?.radius ?? 0);
+    const speed = length(from.velocity.linear);
+    const frequency = Math.max(length(omega), reach > 0 ? speed / reach : 0);
+    const dt = (1 / 131072) / frequency;
+    if (dt > 0 && dt < Infinity) {
+      const armAt = (t: number): Vector => {
+        const at: IAutoMovieRigidTransform = {
+          position: add(from.at.position, scale(from.velocity.linear, t)),
+          rotation: AutoMovieGeometryQuaternion.normalize(AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.fromAxisAngleVector(scale(omega, t)), from.at.rotation,
+          )),
+        };
+        return meetRound(touch, over, at).arm;
+      };
+      runs = add(from.velocity.linear, scale(subtract(armAt(dt), armAt(-dt)), 0.5 / dt));
+    } else runs = from.velocity.linear;
   }
   const level = (speed: Vector): number =>
     length(subtract(speed, scale(up, dot(speed, up))));

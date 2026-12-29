@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { lineCurve } from "../internal/curve-writing/lineCurve";
 import { standCurve } from "../internal/curve-writing/standCurve";
@@ -27,6 +27,7 @@ import { onBody } from "../internal/test/trial/onBody";
 import { spanOf } from "../internal/test/trial/spanOf";
 import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
+import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
 
 describe("Additions on frames over a finished movement", (): void => {
   const END: number = 4;
@@ -138,10 +139,18 @@ describe("Additions on frames over a finished movement", (): void => {
     const stated = build(true);
     const looks = Array.from({ length: count }, (_, index) => 1 + 2 * (index + 1) / (count + 1));
     let reads = 0;
-    const raised = raise(stated, [], [1, 3], looks, () => {
-      ++reads;
-      return LIFT;
-    });
+    const fold = vi.spyOn(AutoMovieKinematicsMotionFolding, "fold");
+    let raised: Raised;
+    try {
+      raised = raise(stated, [], [1, 3], looks, () => {
+        ++reads;
+        return LIFT;
+      });
+      // Every look accepts the initial knots, so the subdivision reads the same fold.
+      assert.equal(fold.mock.calls.length, 1);
+    } finally {
+      fold.mockRestore();
+    }
     assert.ok(raised.success);
     assert.deepEqual([...raised.value[0]!.coordinates[0]!.times], [0, 1, 3, END]);
     // Two ends, two sides of the two bends and each look, then three samples per interval on both sides.

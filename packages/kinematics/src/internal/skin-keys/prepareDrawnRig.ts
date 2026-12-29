@@ -50,15 +50,19 @@ export function prepareDrawnRig(
       }).value!.frames,
     };
   };
-  const resting: Float64Array = Float64Array.from(
-    staged.coordinates,
-    ({ of, axis, rest }) => {
-      const same: number = coordinates.findIndex(
-        (one) => one.of === of && one.axis === axis,
-      );
-      return same < 0 ? rest : still[same]!;
-    },
-  );
+  const indices = new Map<string, Map<string | null, number>>();
+  coordinates.forEach(({ of, axis }, index) => {
+    let row = indices.get(of);
+    if (!row) {
+      row = new Map();
+      indices.set(of, row);
+    }
+    if (!row.has(axis)) row.set(axis, index);
+  });
+  const resting = Float64Array.from(staged.coordinates, ({ of, axis, rest }) => {
+    const same = indices.get(of)?.get(axis);
+    return same === undefined ? rest : still[same]!;
+  });
   const rest: AutoMovieGeometryRigPoseOperations.IPosedRig = lay(resting);
   const lead: IDrawnRig["follow"] = prepareRigFollowing(poser, {
     rig: whole.rig,

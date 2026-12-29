@@ -81,6 +81,41 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test.each(["left", "right"] as const)("a short torque peak on the %s of an inner knot stays within friction", (side) => {
+  const peak = 3 / 16;
+  const span = 1 / 64;
+  const from = side === "left" ? peak - span : peak;
+  const torque = 77;
+  const coefficients = new Float64Array(36);
+  // The angular momentum is continuous. Its rate ramps from 0 to 77 Nm
+  // or back to 0, entirely between the ordinary pressure samples.
+  coefficients[13] = side === "left" ? 0 : torque;
+  coefficients[14] = (side === "left" ? torque : -torque) / (2 * span);
+  coefficients[24] = torque * span / 2;
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, from, from + span, 1), coefficients,
+  });
+  const stretch = course.stretches[0]!;
+  const friction = 0.08;
+  const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+  const world = makeWorld();
+  let checked = 0;
+  const [way] = leanMass({
+    ...course, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }],
+  }, world, (second, at) => {
+    if (second === peak && at === side) ++checked;
+    return [];
+  });
+  assert.ok(way);
+  assert.ok(checked > 0);
+  const dt = side === "left" ? -1e-6 : 1e-6;
+  const before = way.read(peak, side).rate;
+  const after = way.read(peak + dt, side).rate;
+  const x = (after.x - before.x) / dt;
+  const z = (after.z - before.z) / dt;
+  assert.ok(Math.sqrt(x * x + z * z) <= friction * world.fall, JSON.stringify({ x, z }));
+});
+
 test.each([8, 16])("Check how uneven hull sampling affects the chosen support center at %i points", (count) => {
   const inner: IAutoMovieStagedCurve = {
     kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12),

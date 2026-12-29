@@ -59,6 +59,19 @@ describe("AutoMovieKinematicsLooseStopping", (): void => {
       const cordMover = AutoMovieKinematicsLooseStopping.moverOf({ staging, schedule }, { body: 0, link: null, loose: 1 });
       assert.equal(clothMover, "lag");
       assert.equal(cordMover, "lag");
+      const held = acceptStaged(readStaged({
+        ...declared,
+        statements: [...declared.statements, {
+          type: "relation", id: "hold", meet: "frames",
+          a: { type: "world" }, b: { type: "body", body: "banner", frame: "spot" },
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        }],
+      }));
+      const heldSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging: held, seconds: schedule.seconds, missed: [] }));
+      for (const loose of [0, 1])
+        assert.equal(AutoMovieKinematicsLooseStopping.moverOf(
+          { staging: held, schedule: heldSchedule }, { body: 0, link: null, loose },
+        ), loose === 0 ? "simulation" : "lag");
       for (const part of stiff[0]!.parts) {
         const matter = CLOTHED_RIG.loose![part.part]!;
         assert.ok(matter.type !== "joints");
@@ -68,6 +81,19 @@ describe("AutoMovieKinematicsLooseStopping", (): void => {
 
       // stop with empty courses returns empty cleanly without re-simulating.
       const pieces = AutoMovieKinematicsMovementWriting.stand(passes, staging, timed.schedule.seconds);
+      const run = {
+        interval: { start: 0, end }, pieces, loose: [], loads: [], events: [],
+        end: [], fits: "", parted: [], kept: [],
+      };
+      const course = {
+        bodies: Int32Array.of(0), leaders: new Int32Array(), members: "banner",
+        before: null, runs: [run], stopped: [],
+      };
+      for (const second of [0, end / 2, end]) {
+        const [result] = AutoMovieKinematicsLooseStopping.stop(timed, { pieces }, [course], [], second, null);
+        assert.deepEqual(result!.stopped, second === end ? [run] : []);
+        assert.deepEqual(course.stopped, []);
+      }
       assert.deepEqual(
         AutoMovieKinematicsLooseStopping.stop(timed, { pieces }, [], [], end / 2, null),
         [],

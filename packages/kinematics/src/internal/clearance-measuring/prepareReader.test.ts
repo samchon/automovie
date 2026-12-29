@@ -3,18 +3,80 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { viewPieces } from "../motion-measuring/viewPieces";
+import { prepareSolidReader } from "../statement-measuring/prepareSolidReader";
 import { acceptStaged } from "../test/acceptStaged";
 import { countTravels } from "../test/countTravels";
 import { playStated } from "../test/playStated";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
 import { prepareMovementGround } from "./prepareMovementGround";
 import { prepareReader } from "./prepareReader";
 import { readerCuts } from "./readerCuts";
 
 const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+
+test("a timed pickup removes only its own obstacle on the right of the cut", () => {
+  const world = AutoMovieKinematicsRigMaking.environment("yard", {
+    key: "yard", movable: [],
+    anchored: [0, 2].map((x, i) => ({
+      id: "solid" + i, entryId: "box" + i, anchored: true, material: null, partId: null,
+      frame: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } },
+      bounds: { min: { x: x - 0.1, y: -0.1, z: -0.1 }, max: { x: x + 0.1, y: 0.1, z: 0.1 } },
+      geometry: { kind: "box" as const, halfExtents: { x: 0.1, y: 0.1, z: 0.1 } },
+    })),
+  }, [], [0, 1].map((iteration) => ({ id: "box" + iteration, path: ["crate"] as const, iterations: [iteration] })));
+  const box = block("box");
+  const probe = block("probe");
+  const { motion } = playStated({
+    end: 2, statements: [], bodies: [
+      { id: "yard", rig: world, fixed: true },
+      { id: "crate", rig: box, place: [[0, 1.5], 0, 0] },
+      { id: "probe", rig: probe, place: [0.3, 0, 0] },
+    ],
+  });
+  for (const pickup of [1, 1.5, 1]) {
+    const { staging, schedule } = timeStaging({
+      ...TRIAL_SETTING, id: "pickup", clearance: { margin: 0.01 }, end: atMoment("end"),
+      bodies: [
+        placeBody("yard", world, {}, true),
+        { ...placeBody("crate", box), replaces: { path: ["crate"], iterations: [0], from: atMoment("lift") } },
+        placeBody("probe", probe),
+      ],
+      statements: [momentAt("lift", pickup), momentAt("end", 2)],
+    });
+    const movement = {
+      staging, schedule, pieces: viewPieces(staging, motion),
+      prepared: acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) })),
+    };
+    const ground = prepareMovementGround(movement);
+    const ids = (second: number) => ground.pairs.during(second, []).units
+      .filter(({ body }) => body === 0).flatMap(({ solids }) => solids.map(({ id }) => id));
+    assert.deepEqual(ids(pickup - 0.01), ["solid0", "solid1"]);
+    assert.deepEqual(ids(pickup), ["solid1"]);
+    assert.deepEqual(ids(pickup + 0.01), ["solid1"]);
+    const reader = prepareReader({ ...movement, ground }) as AutoMovieKinematicsClearanceMeasuring.IReader;
+    for (const side of ["right", "left", "right"] as const) {
+      const at = reader.at({ second: pickup, side, named: [] });
+      assert.deepEqual(at.findings, []);
+      const pair = at.pairs.find(({ pair }) => pair.a === 0 && pair.b === 2);
+      assert.ok(pair);
+      const solid = prepareSolidReader({ ...at, pairs: [pair] });
+      const places = new Float64Array(solid.width);
+      for (const [body, x] of [0, 3, 0.3].entries()) places.set([x, 0, 0, 0, 0, 0, 1], 7 * body);
+      const result = solid.read!(places);
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.ok(Math.abs(result.value[0]!.distance - (side === "left" ? 0.1 : 1.5)) < 1e-9);
+    }
+  }
+});
 
 /** Two boxes of which one passes the other, and which keep a wider gap in the second half. */
 function pass(until?: string): AutoMovieKinematicsClearanceMeasuring.IMovement {

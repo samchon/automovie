@@ -36,7 +36,7 @@ export function checkStagedMotion(
       errors.push(
         stagedFinding(PRODUCER, {
           kind,
-          segments,
+          segments: [...segments],
           value: found,
           expected,
           reason: "The quaternion length could not be bounded over this piece.",
@@ -46,7 +46,7 @@ export function checkStagedMotion(
       return;
     }
     errors.push(stagedFinding(PRODUCER, {
-      kind: "damaged", segments, value: found, expected,
+      kind: "damaged", segments: [...segments], value: found, expected,
       reason: `The motion states ${found === null ? "nothing" : String(found)} there, so it was cut or changed after it was written.`,
       fix: "Compile the staging again, or load an undamaged file.",
     }));
@@ -75,9 +75,11 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
     )
       report(segments, value, `-1 or the number of a curve of the kind ${kind}, of ${motion.curves.length} curves`);
   };
-  motion.curves.forEach((one, index) =>
-    checkCurve(one, ["curves", index], report),
-  );
+  const curvePath: (string | number)[] = ["curves", 0];
+  motion.curves.forEach((one, index) => {
+    curvePath[1] = index;
+    checkCurve(one, curvePath, report);
+  });
   let broken: boolean = false;
   const watched: ReportDamage = (...found) => {
     broken = true;
@@ -92,14 +94,18 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
     checkPlacements(motion, index, watched);
   });
   if (!broken) checkOrders(motion, report);
+  const path: (string | number)[] = ["relations", 0, "a"];
   motion.relations.forEach((relation, index) => {
-    const path: readonly (string | number)[] = ["relations", index];
+    path[1] = index;
     const inside: boolean = relation.interval.start >= start && relation.interval.start <= relation.interval.end && relation.interval.end <= end;
     if (!inside)
-      report([...path, "interval"], relation.interval.start, `An interval inside ${start} to ${end} s`);
-    checkFrame(motion, relation.a, [...path, "a"], report);
-    checkFrame(motion, relation.b, [...path, "b"], report);
-    curve([...path, "lead"], relation.lead, "scalar");
+      report(["relations", index, "interval"], relation.interval.start, `An interval inside ${start} to ${end} s`);
+    path[2] = "a";
+    checkFrame(motion, relation.a, path, report);
+    path[2] = "b";
+    checkFrame(motion, relation.b, path, report);
+    path[2] = "lead";
+    curve(path, relation.lead, "scalar");
   });
   let reached: number = start;
   motion.events.forEach((event, index) => {

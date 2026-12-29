@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -29,9 +28,6 @@ const TURN: number = 1 / 16;
 
 /** Upper bound on step turn (radians) keeping RK2 quaternion integration stable for coarse budgets. */
 const MAX_TURN: number = 0.5;
-
-/** Maximum adaptive mid-step halvings for rapidly accelerating or reversing spin within one step. */
-const MAX_ADAPTIVE_SPLITS: number = 10;
 
 /**
  * Walk a stretch in which the same relations roll a body. A heading needs the direction
@@ -77,18 +73,12 @@ export function walkRolling({
     .slice(1)
     .flatMap((end: number, cut: number): readonly IStep[] => {
       const start: number = cuts[cut]!;
-      const count: number = Math.max(
-        2,
-        // Root spin alone does not bound the acceleration of a driven joint.
-        Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
-      );
-      const at = (index: number): number =>
-        index === count ? end : start + ((end - start) * index) / count;
-      return Array.from({ length: count }, (_, index: number): IStep => ({
-        from: at(index),
-        to: at(index + 1),
-        ends: index === count - 1,
-      }));
+      // Three knots determine the end slopes. Never manufacture a duplicate
+      // when the clock has no interior value.
+      const mid = start + (end - start) / 2;
+      return start < mid && mid < end
+        ? [{ from: start, to: mid, ends: false }, { from: mid, to: end, ends: true }]
+        : [{ from: start, to: end, ends: true }];
     });
   const wrap = (angle: number): number =>
     radians(shortestDegrees(degrees(angle)));
@@ -165,7 +155,6 @@ export function walkRolling({
 
   const endTime: number = cuts.at(-1)!;
   let maxReach: number = here.reach;
-  let maxSpin: number = 0;
   let turnedSoFar: number = 0;
   const radBudgetFor = (reach: number): number => {
     if (turnBudget === undefined) return 0;
@@ -183,13 +172,16 @@ export function walkRolling({
     if (turnBudget === undefined) return TURN;
     const budget: number = radBudgetFor(reach);
     if (!(budget > 0)) return 0;
-    const peakSpin: number = Math.max(currentSpin, maxSpin);
+    const elapsed = atSecond - cuts[0]!;
+    // A transient peak is not sustained for the rest of the movement.
+    // Project from the greater of current and mean observed turn rates.
+    const projectedSpin = elapsed > 0 ? Math.max(currentSpin, turnedSoFar / elapsed) : currentSpin;
     const estTotalTurn: number = Math.max(
       Math.PI / 2,
-      turnedSoFar + peakSpin * Math.max(0, endTime - atSecond),
+      turnedSoFar + projectedSpin * Math.max(0, endTime - atSecond),
     );
     // Allocate half the caller's rotation/rim budget to RK2 integration (leaving half for writeRolled's
-    // fitCurve) and scale by cumulative + remaining rotation so multi-turn error never compounds past the budget.
+    // fitCurve) and scale by cumulative and projected remaining rotation.
     return Math.min(
       MAX_TURN,
       Math.sqrt((3 * budget * (Math.PI / 2)) / estTotalTurn),
@@ -198,6 +190,21 @@ export function walkRolling({
   const stretches: IRollView[][] = [[view(cuts[0]!, here)]];
   /** How fast the way of each lead turned in the last step. */
   let bends: readonly number[] = here.headings.map((): number => 0);
+  // The midpoint departure of a quadratic from its chord is h * |dv| / 8.
+  // Reserve half the budget for the later fit. Use the observed rate change
+  // to refine the walk even when the root itself never spins.
+  const changing = (a: State, b: State, span: number, reach: number): boolean => {
+    if (!turnBudget) return false;
+    const distance = 4 * turnBudget.distance;
+    const angle = 4 * degrees(radBudgetFor(reach));
+    for (let i = 0; i < a.length; ++i) {
+      if (i >= 3 && i < ROLL_COORDINATES) continue;
+      const tolerance = i < 3 || rig.coordinates[i - ROLL_COORDINATES]!.unit === "m" ? distance : angle;
+      if (tolerance > 0 && Math.abs(a[i]! - b[i]!) * span > tolerance) return true;
+    }
+    return false;
+  };
+  let stepSize = Infinity;
   for (const [index, { from, to, ends }] of steps.entries())
     for (let second: number = from; second < to; ) {
       const before: IRollLook = here;
@@ -242,10 +249,8 @@ export function walkRolling({
       const still: Float64Array = before.move(headings.map((): number => 0));
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
       const initialLimit: number = turnLimitFor(spin, second, before.reach);
-      const parts: number = initialLimit > 0
-        ? Math.max(1, Math.ceil(((to - second) * spin) / initialLimit))
-        : 1;
-      const rawEnd: number = parts === 1 ? to : second + (to - second) / parts;
+      const rawEnd = Math.min(to, second + stepSize,
+        initialLimit > 0 && spin > 0 ? second + initialLimit / spin : to);
       let end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
       let length: number = end - second;
       let stepSpin: number = spin;
@@ -253,7 +258,7 @@ export function walkRolling({
         // The weighted times have first and second moments 1/2 and 1/3.
         // Thus a wheel on a straight cubic rolls the exact distance in each step.
         const first = spinOf(state, still);
-        for (let split: number = 0; ; ++split) {
+        for (;;) {
           const at = second + (2 * length) / 3;
           const inside = second < at && at < end;
           const near = advance(
@@ -269,7 +274,7 @@ export function walkRolling({
           const later = spinOf(near, last);
           const laterSpin: number = AutoMovieGeometryVector3.length(later);
           stepSpin = Math.max(spin, laterSpin);
-          if (turnBudget !== undefined && split < MAX_ADAPTIVE_SPLITS) {
+          if (turnBudget !== undefined || stepSpin > 0) {
             const limit: number = turnLimitFor(
               stepSpin,
               second,
@@ -281,11 +286,17 @@ export function walkRolling({
             const half: number = second + length / 2;
             if (
               limit > 0 &&
-              half > second &&
+              half > second && half < end &&
               (stepSpin * length > limit * 1.05 ||
-                deltaSpin * length > limit * 0.5)
+                deltaSpin * length > limit * 0.5 ||
+                changing(still, last, length / (inside ? 2 / 3 : 1), maxReach))
             ) {
-              end = half;
+              // With rising speed, take the measured angular step instead
+              // of repeating a half-sized trial at every subsequent knot.
+              end = stepSpin * length > limit * 1.05
+                ? Math.max(half, second + limit / stepSpin)
+                : half;
+              if (end - second >= length) end = half;
               length = end - second;
               continue;
             }
@@ -304,7 +315,7 @@ export function walkRolling({
           break;
         }
       } else {
-        for (let split: number = 0; ; ++split) {
+        for (;;) {
           const guess: Float64Array = before.move(
             headings.map(
               (_, heading: number): number =>
@@ -332,7 +343,7 @@ export function walkRolling({
             AutoMovieGeometryVector3.length(firstSpin),
             AutoMovieGeometryVector3.length(lastSpin),
           );
-          if (turnBudget !== undefined && split < MAX_ADAPTIVE_SPLITS) {
+          if (turnBudget !== undefined || stepSpin > 0) {
             const limit: number = turnLimitFor(
               stepSpin,
               second,
@@ -344,9 +355,14 @@ export function walkRolling({
             const half: number = second + length / 2;
             if (
               limit > 0 &&
-              half > second &&
+              half > second && half < end &&
               (stepSpin * length > limit * 1.05 ||
-                deltaSpin * length > limit * 0.5)
+                deltaSpin * length > limit * 0.5 ||
+                changing(first, last, length, maxReach) ||
+                headings.some(({ trail, speed }, i) => trail > 0
+                  ? Math.max(speed, there.headings[i]!.speed) * length > trail * limit
+                  : speed > slow && there.headings[i]!.speed > slow &&
+                    Math.abs(align(turned[i]![1])) > limit))
             ) {
               end = half;
               length = end - second;
@@ -369,9 +385,9 @@ export function walkRolling({
           break;
         }
       }
-      if (stepSpin > maxSpin) maxSpin = stepSpin;
       turnedSoFar += stepSpin * length;
 
+      stepSize = end === to ? Infinity : 2 * length;
       second = end;
       const isCut: boolean = ends && end === to;
       const reached: IRollLook | string = look(

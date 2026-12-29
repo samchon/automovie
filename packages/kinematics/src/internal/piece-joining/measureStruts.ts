@@ -42,6 +42,10 @@ export function measureStruts(
 ): readonly IPasses.IFinding[] {
   const { staging, schedule: { seconds }, requests } = timed;
   const { distance } = staging.staging.tolerance;
+  const prepareMembers = () => requests.flatMap(({ members }) =>
+    members.map((member) => ({ member, moves: movesIn(staging, [member]) })));
+  let prepared: ReturnType<typeof prepareMembers> | undefined;
+  let bends: readonly number[] | undefined;
   return staging.statements.flatMap((
     resolved,
     statement,
@@ -70,13 +74,9 @@ export function measureStruts(
           fix: "Let these bodies exist in that time, or name other frames.",
         }),
       );
-    const held: readonly IAutoMovieMotionInterval[] = requests
-      .flatMap(({ members }) => members)
-      .filter((member) => {
-        const moves = movesIn(staging, [member]);
-        return frames.some((frame) => movesFrame(staging, frame, moves));
-      })
-      .map(({ from, to }) => ({ start: seconds[from]!, end: seconds[to]! }));
+    const held = (prepared ??= prepareMembers())
+      .filter(({ moves }) => frames.some((frame) => movesFrame(staging, frame, moves)))
+      .map(({ member: { from, to } }) => ({ start: seconds[from]!, end: seconds[to]! }));
     const isLed = (second: number): boolean => held.every(({ start, end }) => second < start || end < second);
     const length: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, law.length, life);
     // Where a run asks for the length it has told this already.
@@ -102,7 +102,10 @@ export function measureStruts(
     let worst: { readonly second: number; readonly over: number } | null = null;
     for (
       const second of
-      secondsWithin(life, [...seconds, ...bendsOf(staging, movement.pieces, staging.bodies.keys()), ...matter.value.bends])
+      secondsWithin(life, [
+        ...(bends ??= [...seconds, ...bendsOf(staging, movement.pieces, staging.bodies.keys())]),
+        ...matter.value.bends,
+      ])
     ) {
       if (!isLed(second)) continue;
       const side = second === life.start ? "right" : "left";

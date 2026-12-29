@@ -46,7 +46,9 @@ export function isBodyStillOn(
     if (body.placements[middle]!.interval.end < start) first = middle + 1;
     else after = middle;
   }
-  let prior: { place: IAutoMovieStagedCurve; attitude: IAutoMovieStagedCurve } | undefined;
+  let priorPlace: IAutoMovieStagedCurve | undefined;
+  let priorAttitude: IAutoMovieStagedCurve | undefined;
+  let scratch: Float64Array | undefined;
   for (let i = first; i < body.placements.length; ++i) {
     const placement = body.placements[i]!;
     const interval = placement.interval;
@@ -63,11 +65,16 @@ export function isBodyStillOn(
       !isCurveStillOn(attitudeCurve, Math.max(start, interval.start), Math.min(end, interval.end))
     )
       return false;
-    if (prior && (!sameAt(prior.place, placeCurve, interval.start) ||
-        !sameAt(prior.attitude, attitudeCurve, interval.start))) return false;
-    prior = { place: placeCurve, attitude: attitudeCurve };
+    if (priorPlace && priorAttitude) {
+      // Two sides, each with at most four quaternion components.
+      scratch ??= new Float64Array(8);
+      if (!sameAt(priorPlace, placeCurve, interval.start, scratch) ||
+          !sameAt(priorAttitude, attitudeCurve, interval.start, scratch)) return false;
+    }
+    priorPlace = placeCurve;
+    priorAttitude = attitudeCurve;
   }
-  if (!prior) return false;
+  if (!priorPlace) return false;
   for (let i: number = 0; i < body.coordinates.length; ++i) {
     const curveIndex: number = body.coordinates[i]!;
     if (curveIndex < 0) continue;
@@ -78,13 +85,16 @@ export function isBodyStillOn(
 }
 
 /** Opposite quaternion signs still describe the same rotation. */
-function sameAt(left: IAutoMovieStagedCurve, right: IAutoMovieStagedCurve, second: number): boolean {
-  const a = new Float64Array(left.width);
-  const b = new Float64Array(right.width);
-  Cubic.readStagedCurve(left, second, "left", a);
-  Cubic.readStagedCurve(right, second, "right", b);
-  return a.every((value, i) => value === b[i]) ||
-    (left.width === 4 && a.every((value, i) => value === -b[i]!));
+function sameAt(left: IAutoMovieStagedCurve, right: IAutoMovieStagedCurve, second: number, scratch: Float64Array): boolean {
+  Cubic.readStagedCurve(left, second, "left", scratch);
+  Cubic.readStagedCurve(right, second, "right", scratch, null, 4);
+  let same = true;
+  let opposite = left.width === 4;
+  for (let i = 0; i < left.width; ++i) {
+    if (scratch[i] !== scratch[i + 4]) same = false;
+    if (scratch[i] !== -scratch[i + 4]!) opposite = false;
+  }
+  return same || opposite;
 }
 
 /** Zero slopes alone do not exclude a jump between two pieces or at the held end. */

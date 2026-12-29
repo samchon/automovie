@@ -45,9 +45,16 @@ export function layApproach(
   const fromByBody: ReadonlyMap<number, IAutoMovieResolvedPose.IBody> = new Map(
     props.from.bodies.map((one) => [one.body, one]),
   );
-  const targetBodies: readonly ReadonlyMap<number, IAutoMovieResolvedPose.IBody>[] = kept.map(
-    ({ pose }) => new Map(pose.bodies.map((one) => [one.body, one])),
-  );
+  const targetBodies = unknowns.length > 1
+    ? kept.map(({ pose }) => new Map(pose.bodies.map((one) => [one.body, one])))
+    : undefined;
+  const running = over && unknowns.length > 1 ? new Map<number, IAutoMovieResolvedPieces[]>() : null;
+  if (over && running)
+    for (const entry of over) {
+      const rows = running.get(entry.body);
+      if (rows) rows.push(entry);
+      else running.set(entry.body, [entry]);
+    }
 
   const pieces: IAutoMovieResolvedPieces[] = [];
   const beyond: AutoMovieKinematicsApproachLaying.IBeyond[] = [];
@@ -56,7 +63,15 @@ export function layApproach(
     let firstTargetBody: IAutoMovieResolvedPose.IBody | undefined;
     for (let k: number = 0; k < kept.length; ++k) {
       const target: INumberedTarget = kept[k]!;
-      const found: IAutoMovieResolvedPose.IBody | undefined = targetBodies[k]!.get(unknown.body);
+      let found = targetBodies?.[k]!.get(unknown.body);
+      if (!targetBodies)
+        for (let i = target.pose.bodies.length - 1; i >= 0; --i) {
+          const one = target.pose.bodies[i]!;
+          if (one.body === unknown.body) {
+            found = one;
+            break;
+          }
+        }
       if (found !== undefined) {
         if (firstTargetBody === undefined) firstTargetBody = found;
         targets.push(target);
@@ -146,12 +161,13 @@ export function layApproach(
       if (coordinate === "place") place = curve;
       else if (coordinate === "attitude") attitude = curve;
       else coordinates[coordinate] = curve;
+      const terms = coordinate === "attitude" && furthest.length ? listOverTerms(curve!) : null;
       for (const { amount, second, target } of furthest) {
         const met: Float64Array = track.targets[target]?.value ?? track.value;
         beyond.push({
           body: unknown.body, coordinate, target: track.targets[target]?.number ?? -1, second,
           // The four numbers of an attitude tell where it is furthest, and the turn between both how far.
-          amount: coordinate === "attitude" ? turnBetween([...met], [...sumTerms(listOverTerms(curve!), curve!.width, second, "right").values]) : amount,
+          amount: terms ? turnBetween([...met], [...sumTerms(terms, curve!.width, second, "right").values]) : amount,
         });
       }
     }
@@ -189,11 +205,11 @@ export function layApproach(
   function settleUnder(
     unknown: AutoMovieKinematicsApproachLaying.IUnknown,
   ): IAutoMovieResolvedPieces | null {
-    const under: IAutoMovieResolvedPieces | null = over &&
-      joinRunning(over, unknown.body, start);
-    const isHeld: boolean = over?.some(({ body, holder, interval }) => body === unknown.body && holder !== -1 && interval.end > start) ??
-      false;
-    if (under === null || !unknown.root || !isHeld) return under;
+    const rows = running ? running.get(unknown.body) : over;
+    if (!rows) return null;
+    const under = joinRunning(rows, unknown.body, start);
+    if (under === null || !unknown.root || !rows.some(({ body, holder, interval }) =>
+      body === unknown.body && holder !== -1 && interval.end > start)) return under;
     findings.push(tellApproach({
       kind: "conflict", value: unknown.body, expected: "The running curves of a root in the axes in which it moves on",
       reason: `The root of body ${unknown.body} moves in the world, and what still runs below it is stated in a link of another body. The root sets off from its state at ${start} s with its speed, and its acceleration jumps there. Its coordinates go on as they run.`,

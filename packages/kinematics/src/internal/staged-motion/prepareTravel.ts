@@ -319,9 +319,13 @@ function preparePlacing(
     0,
   );
   const scratch: Float64Array[] = [];
+  const placements = bodies.some(({ curves }) => curves.carrier >= 0)
+    ? new Array<Map<number, AutoMovieKinematicsTreeSweep.ISweep>>()
+    : null;
   let depth: number = 0;
   return (second, side, out) => {
     const slot: number = depth++;
+    const placed = placements ? (placements[slot] ??= new Map()) : null;
     try {
       placeLinks(
         bodies,
@@ -329,8 +333,10 @@ function preparePlacing(
         side,
         out,
         scratch[slot] ??= new Float64Array(width),
+        placed,
       );
     } finally {
+      placed?.clear();
       --depth;
     }
   };
@@ -343,8 +349,8 @@ function placeLinks(
   side: AutoMovieCompilerSide,
   out: Float64Array,
   scratchValues: Float64Array,
+  placed: Map<number, AutoMovieKinematicsTreeSweep.ISweep> | null,
 ): void {
-  const placed: Map<number, AutoMovieKinematicsTreeSweep.ISweep> = new Map();
   for (const { rig, curves, first, sweepLinks, activeCoords } of bodies) {
     const sweep = placeBody(
       rig,
@@ -352,13 +358,13 @@ function placeLinks(
       second,
       side,
       false,
-      curves.carrier < 0 ? null : placed.get(curves.carrier)!,
+      curves.carrier < 0 ? null : placed!.get(curves.carrier)!,
       scratchValues,
       null,
       sweepLinks,
       activeCoords,
     );
-    placed.set(curves.body, sweep);
+    placed?.set(curves.body, sweep);
     out.set(sweep.frames, 7 * first);
   }
 }

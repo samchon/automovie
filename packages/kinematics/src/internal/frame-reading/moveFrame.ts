@@ -18,7 +18,8 @@ export function moveFrame(
   links: IFrameScene["links"],
   { sources, given }: Pick<Rule.IFramePlace, "sources" | "given">,
 ): Required<IAutoMovieStagingVelocity> | null {
-  if (given === null) return null;
+  if (given === null || (sources.length && links[sources[0]!.body]!.velocities === null))
+    return null;
   const moved: Float64Array = sources.length === 0 ? given : given.slice();
   const twist: Float64Array = sources.length === 0
     ? given

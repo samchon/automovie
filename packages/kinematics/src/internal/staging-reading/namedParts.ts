@@ -19,9 +19,10 @@ export function namedParts(
       ? { ...body, rig: null }
       : body)),
   ]);
-  return ({ links, joints = [] }) => [...new Set([...links, ...joints].map((
-    { id },
-  ) => id))]
-    .filter((id) => texts.has(id))
-    .sort(AutoMovieGeometryText.compareCodeUnits);
+  return ({ links, joints = [] }) => {
+    const found = new Set<string>();
+    for (const { id } of links) if (texts.has(id)) found.add(id);
+    for (const { id } of joints) if (texts.has(id)) found.add(id);
+    return [...found].sort(AutoMovieGeometryText.compareCodeUnits);
+  };
 }

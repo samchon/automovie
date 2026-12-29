@@ -9,6 +9,7 @@ import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematic
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
+import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import type { IMovementGround } from "./IMovementGround";
 import type { IPairTable } from "./IPairTable";
 import type { ITravelSlice } from "./ITravelSlice";
@@ -55,6 +56,7 @@ export function prepareReader(
       seenSeconds(interval, readerCuts(pieces, table.times, interval, turnsCache)),
   };
   if (need === "stages") return stages;
+  const timed = table.all.some(({ until }) => until !== undefined);
   const ranked: Map<IPairTable.IDuring, ITravelSlice["pairs"]> = new Map();
   let owners: Int32Array | undefined;
   // A proposed pose may move a link that the actual movement leaves still.
@@ -91,11 +93,17 @@ export function prepareReader(
       }, "places");
       let pairs: ITravelSlice["pairs"] | undefined = ranked.get(laws);
       if (pairs === undefined) {
-        pairs = table.pairsOf(laws, mayMove).map(({ pair, statement }) => ({
-          pair,
-          statement: statement < 0 ? null : statement,
-          rank: staging.statements[statement]?.rank ?? AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
-        }));
+        const selection = timed ? selectedLinks(table, prepared.first, time.start) : undefined;
+        pairs = table.pairsOf(laws, mayMove).map(({ pair, statement }) => {
+          const a = selection?.get(pair.a);
+          const b = selection?.get(pair.b);
+          return {
+            pair,
+            ...(a || b ? { selected: { ...(a && { a }), ...(b && { b }) } } : {}),
+            statement: statement < 0 ? null : statement,
+            rank: staging.statements[statement]?.rank ?? AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
+          };
+        });
         ranked.set(laws, pairs);
       }
       if (owners === undefined) {
@@ -173,6 +181,36 @@ export function prepareReader(
     if (second === slice.end) return (slice.finish ?? slice.span)();
     return slice.span();
   }
+}
+
+// The broad phase can safely retain the larger bounds. The distance reader
+// needs exactly the surviving shapes of a partially replaced link.
+function selectedLinks(table: IPairTable, first: Int32Array, second: number) {
+  const affected = new Map<number, ISolidUnit[]>();
+  for (const unit of table.all)
+    if (unit.until !== undefined && unit.until <= second)
+      affected.set(first[unit.body]! + unit.link, []);
+  const selected = new Map<number, ReturnType<typeof table.shapes.shapeOf>>();
+  if (!affected.size) return selected;
+  for (const unit of table.all)
+    if (unit.until === undefined || unit.until > second)
+      affected.get(first[unit.body]! + unit.link)?.push(unit);
+  for (const [link, kept] of affected) {
+    if (!kept.length) continue;
+    const firstUnit = kept[0]!;
+    if (kept.length === 1) {
+      selected.set(link, table.shapes.shapeOf(firstUnit));
+      continue;
+    }
+    const ordered = kept.flatMap(({ numbers, solids }) =>
+      numbers.map((number, i) => ({ number, solid: solids[i]! }))).sort((a, b) => a.number - b.number);
+    selected.set(link, table.shapes.shapeOf({
+      body: firstUnit.body, link: firstUnit.link, split: true,
+      numbers: ordered.map(({ number }) => number),
+      solids: ordered.map(({ solid }) => solid),
+    }));
+  }
+  return selected;
 }
 
 type Pieces = readonly IAutoMovieResolvedPieces[];

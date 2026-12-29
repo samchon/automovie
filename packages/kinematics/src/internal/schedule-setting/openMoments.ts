@@ -14,35 +14,22 @@ import { approachOf } from "../target-solving/approachOf";
 export function openMoments(
   staging: IAutoMovieResolvedStaging,
 ): Pick<AutoMovieKinematicsMomentTimes.IProps, "moments" | "events" | "cuts" | "readers"> {
-  return {
-    readers: listReaders(staging),
-    moments: staging.moments,
-    events: [
-      ...staging.statements.flatMap(({ statement, from }) => (statement.type === "instant" && statement.at?.type === "event" ? [from] : [])),
-      ...staging.choices.map(({ moment }) => moment),
-    ].map((moment) => ({ moment, second: null })),
-    cuts: staging.statements.flatMap((resolved, number, statements) => {
-      const { cuts, from, to } = resolved;
-      if (from === -1) return [];
-      const approach = approachOf(resolved);
-      const begins: number | undefined =
-        approach !== null && approach.from !== null && approach.from !== from
-          ? approach.from
-          : undefined;
-      const begun: number | null = lastBegin(statements, number);
-      return Array.from(cuts).flatMap((moment): readonly AutoMovieKinematicsMomentTimes.ICut[] => [
-        // The last part owns the end of the whole relation, which comes with the call from the
-        // first part on, even where the last one has not begun and does not happen.
-        ...(begun === null ? [] : [{ moment, from: begun, to }]),
-        {
-          moment,
-          from,
-          to: begun === null ? to : from,
-          ...(begins === undefined ? {} : { begins }),
-        },
-      ]);
-    }),
-  };
+  const events: { moment: number; second: null }[] = [];
+  const cuts: AutoMovieKinematicsMomentTimes.ICut[] = [];
+  for (const [number, resolved] of staging.statements.entries()) {
+    const { statement, from, to } = resolved;
+    if (statement.type === "instant" && statement.at?.type === "event") events.push({ moment: from, second: null });
+    if (from === -1 || !resolved.cuts.length) continue;
+    const approach = approachOf(resolved);
+    const begins = approach !== null && approach.from !== null && approach.from !== from ? approach.from : undefined;
+    const begun = lastBegin(staging.statements, number);
+    for (const moment of resolved.cuts) {
+      if (begun !== null) cuts.push({ moment, from: begun, to });
+      cuts.push({ moment, from, to: begun === null ? to : from, ...(begins === undefined ? {} : { begins }) });
+    }
+  }
+  for (const { moment } of staging.choices) events.push({ moment, second: null });
+  return { readers: listReaders(staging), moments: staging.moments, events, cuts };
 }
 
 /** The first moment of the relation whose last part this statement is, `null` for any other one. */

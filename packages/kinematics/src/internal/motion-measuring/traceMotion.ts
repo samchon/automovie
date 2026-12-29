@@ -32,7 +32,7 @@ import { traceSource } from "./traceSource";
  */
 export function traceMotion(
   props: AutoMovieKinematicsMotionMeasuring.ITraceProps,
-  context: IMeasureContext = createContext(props, null),
+  prepared?: IMeasureContext,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMotionMeasuring.ITraced, AutoMovieKinematicsMotionMeasuring.ITraced | null> {
   const { staging, schedule, motion, statement, measure, tolerance } = props;
   const findings: Finding[] = [];
@@ -94,6 +94,7 @@ export function traceMotion(
       reason: `The statement "${nameStatement(resolved.address)}" has no such measure.`,
       fix: "Count the measures of the statement from 0 in the order of its declaration, or name a direction of a relation or of a goal of place.",
     });
+  const context = prepared ?? createContext(props, null);
   const wantsRate: boolean = hasRate(reader);
   let sharedTrack: ITrack | undefined;
   if (wantsRate) {

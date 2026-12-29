@@ -117,7 +117,9 @@ function tellPlace(
   for (const answer of answers) {
     const name: string = `${kindOf(answer.outcome)}/${"remains" in answer.outcome ? answer.outcome.remains.unit : ""}/${answer.wish === true}`;
     const before: IAutoMovieStagingAnswer | undefined = worst.get(name);
-    if (before === undefined || missOf(answer.outcome) > missOf(before.outcome))
+    if (before === undefined || missOf(answer.outcome) > missOf(before.outcome) ||
+      (missOf(answer.outcome) === Infinity && missOf(before.outcome) === Infinity &&
+        frictionExcess(answer.outcome) > frictionExcess(before.outcome)))
       worst.set(name, answer);
   }
   return Array.from(worst.values(), (answer) => {
@@ -160,6 +162,17 @@ function isEndless({ value }: IAutoMovieQuantity): boolean {
 /** The size of a miss, for answers in one unit. */
 function missOf(outcome: IAutoMovieStagingOutcome): number {
   return "remains" in outcome ? Math.abs(outcome.remains.value) : 0;
+}
+
+// A failed support has no finite distance. Its reported friction deficit
+// still distinguishes loads without changing the physical judgement.
+function frictionExcess(outcome: IAutoMovieStagingOutcome): number {
+  let worst = 0;
+  if ("against" in outcome)
+    for (const one of outcome.against)
+      if (one.type === "limit" && one.field === "friction")
+        worst = Math.max(worst, one.asked ? one.asked.value - one.limit.value : Infinity);
+  return worst;
 }
 
 function reasonOf(outcome: IAutoMovieStagingOutcome): string {

@@ -3,6 +3,7 @@ import type { IAutoMovieModelPart, IAutoMovieRigLink, IAutoMovieRigSolid } from 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { modelSource } from "../test/modelSource";
 import { modelDrawn } from "./modelDrawn";
 
@@ -30,7 +31,14 @@ describe("How far a link is drawn outside its solids", (): void => {
   test("is the distance of the farthest corner of a triangle from the nearest solid", (): void => {
     const source = modelSource({ fixedParts: ["skin"] });
     const drawing = [triangle("skin", [1.5, 0, 0, 0, 1.25, 0, 0, 0, 0.5])];
-    assert.ok(nclose(modelDrawn(source, [link("root", ball("near", 0), ball("away", 9))], drawing).root!, 0.5, 0.001));
+    const measure = (x: number) => AutoMovieKinematicsRigMaking.drawn({
+      source, rig: { links: [link("root", ball("near", x), ball("away", 9))] },
+      scene: { parts: drawing },
+    });
+    const first = measure(0);
+    assert.ok(nclose(first.root!, 0.5, 0.001));
+    assert.ok(nclose(measure(-1).root!, 1.5, 0.001));
+    assert.deepEqual(measure(0), first);
     // 3 m beside the axis and 4 m above the end of a drum of the radius 1 m and the half length 2 m.
     const over = [triangle("skin", [4, 6, 0, 0, 0, 0, 0, 1, 0])];
     assert.ok(nclose(modelDrawn(source, [link("root", drum)], over).root!, 5, 0.001));

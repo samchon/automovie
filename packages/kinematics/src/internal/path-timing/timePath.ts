@@ -46,7 +46,9 @@ export function timePath(
   const pace: AutoMovieKinematicsPathTiming.IProps["pace"] = keyed
     ? { type: "keyed" }
     : given.pace;
-  const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = given.along.map(
+  const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = !given.along.some(({ curve }) => curve.repeats)
+    ? given.along
+    : given.along.map(
     (
       track: AutoMovieKinematicsPathTiming.ITrack,
     ): AutoMovieKinematicsPathTiming.ITrack =>

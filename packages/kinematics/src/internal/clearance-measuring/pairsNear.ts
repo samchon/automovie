@@ -2,6 +2,7 @@ import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { solidSlack } from "../staging-reporting/solidSlack";
 import type { ITravelSlice } from "./ITravelSlice";
 
 /**
@@ -18,7 +19,7 @@ export function pairsNear(
 ): AutoMovieKinematicsClearanceMeasuring.IReading {
   const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
-  const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
+  const slack: number = solidSlack(clearance?.tolerance ?? tolerance.distance);
   const none: Int32Array = first.map((): number => -1);
   if (slice === undefined || slice.pairs.length === 0)
     return { bodies, first: none, pairs: [], slack, findings: slice?.findings ?? [] };

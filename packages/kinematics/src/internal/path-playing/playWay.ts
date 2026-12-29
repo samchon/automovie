@@ -379,11 +379,10 @@ export function playWay(
       }, ["course", "attitude", "bank"]);
       return null;
     }
+    const turning = new Float64Array(4);
+    const going = new Float64Array(3);
+    const position = new Float64Array(3);
     const directionOf = (parameter: number): number => {
-      const [turning, going]: readonly [Float64Array, Float64Array] = [
-        new Float64Array(4),
-        new Float64Array(3),
-      ];
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(
         along,
         parameter,
@@ -396,7 +395,7 @@ export function playWay(
         place,
         parameter,
         "right",
-        new Float64Array(3),
+        position,
         going,
         0,
       );

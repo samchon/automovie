@@ -67,12 +67,14 @@ export function admitLinkWindow(
   const certainSpans: readonly IAutoMovieMotionInterval[] =
     hasCorruptUndecided || certainAvailable.length === 0
       ? []
-      : subtractIntervals(
-          certainAvailable,
-          mergedUndecided.length === 0
-            ? mergedBlocked
-            : mergeSortedIntervals(mergedBlocked, mergedUndecided),
-        );
+      : possibleOpen === undefined && !mergedUndecided.length
+        ? possibleSpans
+        : subtractIntervals(
+            certainAvailable,
+            mergedUndecided.length === 0
+              ? mergedBlocked
+              : mergeSortedIntervals(mergedBlocked, mergedUndecided),
+          );
 
   // Measure longest continuous certain and possible spans BEFORE duration filtering.
   const longestCertain: number = maxSpanLength(certainSpans);
@@ -187,17 +189,17 @@ export namespace admitLinkWindow {
   }
 }
 
-const REFUSED: admitLinkWindow.IResult = {
+const REFUSED: admitLinkWindow.IResult = Object.freeze({
   admitted: false,
   verdict: "refused",
-  windows: [],
-  possibleWindows: [],
-  certainSpans: [],
-  possibleSpans: [],
+  windows: Object.freeze([]),
+  possibleWindows: Object.freeze([]),
+  certainSpans: Object.freeze([]),
+  possibleSpans: Object.freeze([]),
   longestCertain: 0,
   longestPossible: 0,
   earliest: null,
-};
+});
 
 function isNonFiniteSpan({ start, end }: IAutoMovieMotionInterval): boolean {
   return !Number.isFinite(start) || !Number.isFinite(end);

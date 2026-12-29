@@ -30,6 +30,8 @@ import { wholeMotion } from "./wholeMotion";
 export function prepareFrames(
   props: AutoMovieKinematicsFramePlaying.IProps,
 ): IAutoMovieStagingResult<Reader, Reader> {
+  if (!props.frames.length)
+    return { success: true, value: { read: () => [], batch: (requests) => requests.map(() => []) } };
   const motion: IAutoMovieStagedMotion = wholeMotion(props.motion);
   const report: Reading.IReadingReport = Reading.openReport(PRODUCER);
   const moments: StagedMoments = new StagedMoments(motion, report);
@@ -79,14 +81,16 @@ export function prepareFrames(
     return null;
   };
 
-  const known: Map<string, { reference: IAutoMovieFrameReference; frame: IAutoMovieResolvedFrame }> = new Map();
+  const known = props.frames.length > 1
+    ? new Map<string, { reference: IAutoMovieFrameReference; frame: IAutoMovieResolvedFrame }>()
+    : undefined;
   const count = (): number => report.errors.length +
     report.told.length +
     report.warnings.length;
   const frames: readonly (IAutoMovieResolvedFrame | null)[] = props.frames.map(
     (reference: IAutoMovieFrameReference, index) => {
-      const text: string = JSON.stringify(reference);
-      const before = known.get(text);
+      const text: string = known ? JSON.stringify(reference) : "";
+      const before = known?.get(text);
       if (before && sameInput(before.reference, reference)) return before.frame;
       const start: number = count();
       const segments: readonly (string | number)[] = ["frames", index];
@@ -97,7 +101,7 @@ export function prepareFrames(
         settleFrame(report, segments, reference, rangeOf),
       );
       if (found && count() === start)
-        known.set(text, { reference, frame: found });
+        known?.set(text, { reference, frame: found });
       return found;
     },
   );

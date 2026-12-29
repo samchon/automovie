@@ -3,12 +3,9 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigLink,
   IAutoMovieRigMass,
-  IAutoMovieRigidTransform,
   IAutoMovieStagedSamplePresent,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { linkFrame } from "./linkFrame";
 
 /**
  * Kinetic-energy RMS speed of a whole staged body, metres per second: `sqrt(2 E / M)`.
@@ -23,20 +20,25 @@ import { linkFrame } from "./linkFrame";
 export function bodySpeed(
   rig: Pick<IAutoMovieResolvedRig, "rig" | "links">,
   sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "velocities">,
-  linksById: ReadonlyMap<string, IAutoMovieRigLink> = new Map(
-    rig.rig.links.map((link): readonly [string, IAutoMovieRigLink] => [link.id, link]),
-  ),
+  linksById?: ReadonlyMap<string, IAutoMovieRigLink>,
 ): number | null {
   const { velocities } = sample;
   if (!velocities) return null;
+  if (!linksById) {
+    const byId = new Map<string, IAutoMovieRigLink>();
+    for (const link of rig.rig.links) byId.set(link.id, link);
+    linksById = byId;
+  }
   let energy: number = 0;
   let total: number = 0;
   for (const [i, { id }] of rig.links.entries()) {
     const mass: IAutoMovieRigMass | null = linksById.get(id)!.mass;
     if (!mass) return null;
-    const { rotation }: IAutoMovieRigidTransform = linkFrame(sample, i);
-    const inverse: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieGeometryQuaternion.inverse(rotation);
+    const { frames } = sample;
+    const inverse = AutoMovieGeometryQuaternion.inverse({
+      x: frames[7 * i + 3]!, y: frames[7 * i + 4]!,
+      z: frames[7 * i + 5]!, w: frames[7 * i + 6]!,
+    });
     const at: number = 6 * i;
     const own = (offset: number, scale: number): IAutoMovieVector3 =>
       AutoMovieGeometryQuaternion.rotateVector(inverse, {

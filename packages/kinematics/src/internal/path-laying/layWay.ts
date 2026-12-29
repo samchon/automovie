@@ -228,7 +228,7 @@ export function layWay(
     });
     borders.push([1, 1]);
     const { times, coefficients } = remapPart(
-      { times: [...attitude.times], coefficients: [...attitude.coefficients] },
+      attitude,
       4,
       borders,
     );

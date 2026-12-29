@@ -30,9 +30,11 @@ export function layRuns(
   );
   if (laid.length === 0) return pieces;
   const overlays = groupPieces(laid);
-  const originals = groupPieces(pieces);
+  const originals = pieces.some(({ parted }) => parted?.length) || laid.some(({ parted }) => parted?.length)
+    ? groupPieces(pieces)
+    : null;
   const off: ReadonlyMap<number, NonNullable<IAutoMovieResolvedPieces["parted"]>> = new Map(
-    [...overlays].map(([body, own]) => {
+    !originals ? [] : [...overlays].map(([body, own]) => {
       const below = originals.get(body) ?? [];
       const moved = own.flatMap(({ parted = [] }) => parted);
       if (moved.length === 0 && !below.some(({ parted }) => parted?.length))
@@ -57,7 +59,9 @@ export function layRuns(
   const find = new Map(
     [...overlays].map(([body, list]) => [body, indexOverlays(list)]),
   );
-  return pieces.flatMap(layOn).map((one) => {
+  const joined = pieces.flatMap(layOn);
+  if (!originals) return joined;
+  return joined.map((one) => {
     const parted = off.get(one.body) ?? [];
     return parted.length === 0
       ? one

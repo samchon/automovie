@@ -2,7 +2,6 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { curveEnd } from "../staged-motion/curveEnd";
-import { isOneSecond } from "../curve-writing/isOneSecond";
 
 /**
  * Write a curve on other knots, which hold all of its own between their ends.
@@ -45,14 +44,13 @@ export function rewriteCurve(
 
   for (let out: number = 0; out < outPieces; ++out) {
     const a: number = times[out]!;
-    const b: number = times[out + 1]!;
     const dstBase: number = 4 * width * out;
-    if (b <= curveStart || (a < curveStart && !isOneSecond(a, curveStart))) {
+    if (a < curveStart) {
       for (let c: number = 0; c < width; ++c)
         coefficients[dstBase + 4 * c] = srcCoeffs[4 * c]!;
       continue;
     }
-    if (a >= finish || (!curve.terminal && isOneSecond(a, finish))) {
+    if (a >= finish) {
       const ends: Float64Array = getEndValues();
       for (let c: number = 0; c < width; ++c)
         coefficients[dstBase + 4 * c] = ends[c]!;
@@ -64,20 +62,19 @@ export function rewriteCurve(
         pass = Math.min(passes - 1, Math.floor((a - curveStart) / period));
       }
     }
-    const mid: number = a + (b - a) / 2;
     let knotStart: number = pass === 0 ? srcTimes[piece]! : Cubic.curveKnotSecond(srcTimes, piece, pass);
     let knotEnd: number = pass === 0 ? srcTimes[piece + 1]! : Cubic.curveKnotSecond(srcTimes, piece + 1, pass);
     while (pass < passes - 1 || piece < srcPieces - 1) {
-      if (knotEnd > mid && !isOneSecond(knotEnd, a)) break;
+      if (knotEnd > a) break;
       ++piece;
       if (piece === srcPieces) {
         piece = 0;
         ++pass;
       }
-      knotStart = knotEnd;
+      knotStart = piece === 0 ? Cubic.curveKnotSecond(srcTimes, piece, pass) : knotEnd;
       knotEnd = pass === 0 ? srcTimes[piece + 1]! : Cubic.curveKnotSecond(srcTimes, piece + 1, pass);
     }
-    const elapsed: number = isOneSecond(a, knotStart) ? 0 : Math.max(0, a - knotStart);
+    const elapsed: number = Math.max(0, a - knotStart);
     if (elapsed === 0 && pass === 0) {
       const srcBase: number = 4 * width * piece;
       coefficients.set(srcCoeffs.subarray(srcBase, srcBase + 4 * width), dstBase);

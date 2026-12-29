@@ -40,13 +40,17 @@ export function locateReport(
   const statements: IAutoMovieStagingReportStatement[] = [];
   const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
+  const locations = props.locationOf ? new Map<IAutoMovieStagingStatement, IAutoMovieStagingStatement["location"]>() : null;
+  let destinations: Map<IAutoMovieStagingStatement, boolean> | undefined;
   for (const [index, entry] of report.statements.entries()) {
     const declared: IAutoMovieStagingStatement | null = declaredAt(entry.statement);
     if (declared !== null) {
       const { location: _former, ...told } = entry;
-      const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined
-        ? declared.location
-        : props.locationOf(declared);
+      let location = declared.location;
+      if (locations && props.locationOf) {
+        if (!locations.has(declared)) locations.set(declared, props.locationOf(declared));
+        location = locations.get(declared);
+      }
       statements.push(location === undefined ? told : { ...told, location });
     } else {
       statements.push(entry);
@@ -93,16 +97,17 @@ export function locateReport(
     }
     if (statement.tracks === undefined) return false;
     const { end, into, prefix, source }: IAutoMovieStagingTracks = statement.tracks;
-    if (rest.length === 1)
-      return id === end &&
-        statement.statements.some((
-        one: IAutoMovieStagingStatement,
-      ): boolean => one.type === "group" && one.id === into);
+    let exists = destinations?.get(statement);
+    if (exists === undefined) {
+      exists = statement.statements.some((one) => one.type === "group" && one.id === into);
+      (destinations ??= new Map()).set(statement, exists);
+    }
+    if (!exists) return false;
+    if (rest.length === 1) return id === end;
     if (rest.length !== 2 || rest[0] !== into || !id.startsWith(prefix))
       return false;
     const ordinal: number = Number(id.slice(prefix.length));
     return Number.isSafeInteger(ordinal) && ordinal >= 0 && prefix + ordinal === id &&
-      statement.statements.some((one: IAutoMovieStagingStatement): boolean => one.type === "group" && one.id === into) &&
       ordinal < (source.type === "samples" ? source.reads.length : count(source));
   }
 

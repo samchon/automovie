@@ -54,6 +54,7 @@ import { moverOfLoose } from "./moverOfLoose";
 export function groupLoose(
   timed: ITimed,
   { pieces }: Pick<IMovement, "pieces">,
+  laggingParts?: Set<ILooseRequest.IMember["part"]>,
 ): IAutoMovieStagingResult<readonly ILooseRequest[], readonly ILooseRequest[]> {
   const { passes, staging, schedule: { seconds, phases } } = timed;
   const spans: readonly ILooseRequest.IMember[] = freeSpans(timed);
@@ -73,7 +74,10 @@ export function groupLoose(
   for (const one of whichever) {
     const by = moverOfLoose(timed, one.part);
     if (by === "pose") led.push(one);
-    else if (by === "lag") lagging.push(one);
+    else if (by === "lag") {
+      lagging.push(one);
+      laggingParts?.add(one.part);
+    }
     else simulated.push(one);
   }
   const findings: IPasses.IFinding[] = [...tellLedJoints(timed, led)];

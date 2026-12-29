@@ -25,13 +25,9 @@ export function curveOfKeys(
   keys: readonly ITimedKey[],
   pace: "scalar" | "keyed" = "scalar",
 ): IAutoMovieStagedCurve | number | null {
-  const known: readonly ITimedKey[] = [
-    ...new Map(
-      keys
-        .filter(({ second }) => second > -Infinity && second < Infinity)
-        .map((key) => [key.second, key]),
-    ).values(),
-  ].sort((a, b) => a.second - b.second);
+  const byTime = new Map<number, ITimedKey>();
+  for (const key of keys) if (Number.isFinite(key.second)) byTime.set(key.second, key);
+  const known = [...byTime.values()].sort((a, b) => a.second - b.second);
   if (known.length < 2) return known[0]?.value ?? null;
   if (pace === "keyed")
     return keyedWay("scalar", known.map(({ second, value, rate }) => ({

@@ -41,7 +41,7 @@ export function prepareMotionReader(
   }
 
   const playback: IPlayback = prepareStagedMotion(props.motion, asked);
-  const firstOf = firstExistence(props.motion);
+  let firstOf: ReturnType<typeof firstExistence> | undefined;
   const read = (
     request: AutoMovieKinematicsMotionPlaying.IRead,
   ): IAutoMovieStagedSample =>
@@ -51,7 +51,7 @@ export function prepareMotionReader(
       request.side ?? "right",
       request.rates ?? false,
       undefined,
-      request.stated ? firstOf : undefined,
+      request.stated ? (firstOf ??= firstExistence(props.motion)) : undefined,
     );
   const batch = (
     requests: readonly AutoMovieKinematicsMotionPlaying.IRead[],
@@ -65,7 +65,7 @@ export function prepareMotionReader(
         request.side ?? "right",
         request.rates ?? false,
         cursor,
-        request.stated ? firstOf : undefined,
+        request.stated ? (firstOf ??= firstExistence(props.motion)) : undefined,
       ),
     );
   };

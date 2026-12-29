@@ -106,12 +106,9 @@ export function readDeclaration(props: {
     if (reads.value !== null)
       value = { staging: staging.value, reads: reads.value, rigs };
   }
-  const errors: readonly IPasses.IFinding[] = findings.filter(
-    ({ severity }) => severity === "error",
-  );
-  const warnings: readonly IPasses.IFinding[] = findings.filter(
-    ({ severity }) => severity !== "error",
-  );
+  const errors: IPasses.IFinding[] = [];
+  const warnings: IPasses.IFinding[] = [];
+  for (const finding of findings) (finding.severity === "error" ? errors : warnings).push(finding);
   const beside = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0 && value !== null
     ? { success: true, value, ...beside }
@@ -128,28 +125,39 @@ function remainingObstacles(rig: IMadeRig, replaced: ReadonlySet<string>): IAuto
   if (!obstacles && !linkObstacles) return rig;
   const removedSolids = new Set<string>();
   let changed = false;
-  const links = rig.links.map((link, linkIndex) => {
+  const remaining = rig.links.map((link, linkIndex) => {
     const owners =
       linkObstacles?.[linkIndex] ?? (linkIndex === 0 ? obstacles : undefined);
-    if (!owners) return link;
+    if (!owners) return { link, owners: [] };
+    const kept: (IAutoMovieStagingBody.IPlacement | null)[] = [];
     const solids = link.solids.filter((solid, index) => {
       const owner = owners[index];
       if (owner && replaced.has(placementKey(owner))) {
         removedSolids.add(solid.id);
         return false;
       }
+      kept.push(owner ?? null);
       return true;
     });
-    if (solids.length === link.solids.length) return link;
+    if (solids.length === link.solids.length) return { link, owners };
     changed = true;
-    return { ...link, solids };
+    return { link: { ...link, solids }, owners: kept };
   });
   if (!changed) return rig;
   const sites = declaration.sites?.filter(
     (site) =>
       site.surface.type !== "solid" || !removedSolids.has(site.surface.solid),
   );
-  return { ...declaration, links, ...(sites === undefined ? {} : { sites }) };
+  // A delayed replacement on the same link must still name the surviving
+  // occurrence after unconditional removals have shifted the solid numbers.
+  const result: IMadeRig = {
+    ...declaration,
+    links: remaining.map(({ link }) => link),
+    ...(obstacles && { obstacles: remaining[0]!.owners }),
+    ...(linkObstacles && { linkObstacles: remaining.map(({ owners }) => owners) }),
+    ...(sites === undefined ? {} : { sites }),
+  };
+  return result;
 }
 
 /** A staging in numbers, with what each of its statements depends on. */

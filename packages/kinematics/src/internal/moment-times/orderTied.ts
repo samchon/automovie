@@ -42,7 +42,7 @@ export namespace orderTied {
       ({ second }): number => second ?? 0,
     );
     behind[0] = 0;
-    const placeOf = (moment: number): ITie => {
+    const trace = (moment: number): ITie => {
       let at: number = moment;
       let seconds: number = 0;
       while (above[at] !== at) {
@@ -53,7 +53,7 @@ export namespace orderTied {
     };
     for (const { from, to, least, most } of durations) {
       if (least !== most) continue;
-      const [first, last]: readonly [ITie, ITie] = [placeOf(from), placeOf(to)];
+      const [first, last]: readonly [ITie, ITie] = [trace(from), trace(to)];
       // Two ways that tie the same moments unlike contradict each other, which the solve tells.
       if (first.root === last.root) continue;
       const seconds: number = first.seconds + least - last.seconds;
@@ -61,6 +61,10 @@ export namespace orderTied {
         [above[first.root], behind[first.root]] = [0, -seconds];
       else [above[last.root], behind[last.root]] = [first.root, seconds];
     }
+    // Cache only complete paths once the tree is final. Shortening an intermediate
+    // path would regroup additions for its descendants and change rounded ties.
+    const placesByMoment: (ITie | undefined)[] = [];
+    const placeOf = (moment: number): ITie => placesByMoment[moment] ??= trace(moment);
     return {
       order(listed: readonly number[]): readonly number[] {
         const ties: readonly ITie[] = listed.map(placeOf);
@@ -71,12 +75,14 @@ export namespace orderTied {
           else groups.set(root, [place]);
         });
         const ordered: number[] = [...listed.keys()];
-        for (const places of groups.values())
+        for (const places of groups.values()) {
+          if (places.length === 1) continue;
           [...places]
             .sort((a: number, b: number): number => ties[a]!.seconds - ties[b]!.seconds || a - b)
             .forEach((place: number, index: number): void => {
               ordered[places[index]!] = place;
             });
+        }
         return ordered;
       },
       /** Preserve a positive stated gap even when it is shorter than a default separation. */

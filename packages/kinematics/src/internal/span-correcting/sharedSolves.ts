@@ -6,6 +6,9 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsWorkSharing } from "../../services/AutoMovieKinematicsWorkSharing";
+import { carrySolution } from "../least-work/carrySolution";
+import { indexPiecesByBody } from "../least-work/indexPiecesByBody";
+import { prepareImages } from "../least-work/prepareImages";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -62,6 +65,8 @@ export function sharedSolves(
   );
   if (!shared.success) return () => null;
 
+  let images: ReturnType<typeof prepareImages> | undefined;
+  let byBody: ReturnType<typeof indexPiecesByBody> | undefined;
   return (number, solved) => {
     const copy: AutoMovieKinematicsWorkSharing.ISource = shared.value[number]!;
     if (copy.type === "own" || keepsAway[number]! || keepsAway[copy.span]!)
@@ -77,7 +82,7 @@ export function sharedSolves(
       source.between.every((second, index) => Math.abs(secondOf(second) - work.between[index]!) <= staging.staging.tolerance.time);
     if (!isAlike || source.findings.length > 0 || !source.knots.every(isMet))
       return null;
-    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = AutoMovieKinematicsWorkSharing.carry(
+    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carrySolution(
       {
         staging,
         spans,
@@ -86,6 +91,8 @@ export function sharedSolves(
         copy,
         corrections: source.corrections,
       },
+      images ??= prepareImages(),
+      byBody ??= indexPiecesByBody(pieces),
     );
     if (!carried.success) return null;
     return {

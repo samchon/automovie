@@ -160,6 +160,31 @@ describe("What two sides that touch do at one second", (): void => {
       assert.deepEqual(states[index], acceptStaged(prepare()(sample)));
   });
 
+  test("two spheres follow the instantaneous tangent at any speed in either order", () => {
+    const ball = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawWheel({ kind: "sphere", radius: RADIUS }) }));
+    const site = ball.rig.sites![0]!.on;
+    assert.ok(site.type === "link");
+    const frame = (body: number) => ({
+      type: "fixed" as const, body, link: ball.sites[0]!.link, site: 0, transform: site.frame,
+    });
+    for (const first of [0, 1]) {
+      const touch = AutoMovieKinematicsSurfaceRolling.prepareTouch({
+        bodies: [{ rig: ball }, { rig: ball }], a: frame(first), b: frame(1 - first), still: STILL,
+      });
+      for (const speed of [2000, -1, 10, 2000]) {
+        const seen = acceptStaged(touch({
+          ...sampleOf(0, 0),
+          bodies: [at(1, 0, NONE, NONE), at(1, 2 * RADIUS, { x: speed, y: 0, z: 0 },
+            { x: 0, y: 0, z: -speed * DEGREE / RADIUS })],
+        }));
+        assert.equal(seen.state, "rolls");
+        assert.ok(seen.slip < 1e-10);
+        for (const along of seen.along)
+          assert.ok(Math.abs(along - Math.abs(speed) / 2) < 1e-9, String(along));
+      }
+    }
+  });
+
   test("hold, roll, and slide speeds scale cleanly across small and large wheel radii", (): void => {
     for (const radius of [0.05, 5]) {
       const scaledWheel = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawWheel({ kind: "cylinder", radius }) }));

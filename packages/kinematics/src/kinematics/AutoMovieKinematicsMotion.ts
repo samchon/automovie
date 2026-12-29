@@ -12,7 +12,7 @@ export namespace AutoMovieKinematicsMotion {
     const inspection = Object.freeze({ ...AutoMoviePhysicsInspection, continuity });
     return Object.freeze({
       audit: Object.freeze({ inspection }),
-      physics: Object.freeze({ ...presentation }),
+      physics: presentation,
     });
   }
 

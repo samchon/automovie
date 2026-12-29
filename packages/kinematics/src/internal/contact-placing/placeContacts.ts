@@ -34,13 +34,15 @@ export function placeContacts(
   const { staging, schedule } = props;
   const { statements } = staging;
   const spans: readonly IContactSpan[] = listContactSpans(props);
-  const rests = ({ statement }: IContactSpan): boolean => directionsOf(statement).some(
-    ({ type }) => type === "rested",
-  );
-  const rows: readonly IRow[] = joinRows(spans.filter(rests));
+  const directionLists = new Map<number, readonly RelationDirection[]>();
+  const rested: IContactSpan[] = [];
+  const other: IContactSpan[] = [];
+  for (const span of spans)
+    (directionsOf(span.statement).some(({ type }) => type === "rested") ? rested : other).push(span);
+  const rows: readonly IRow[] = joinRows(rested);
   if (rows.length === 0) return { success: true, value: [] };
 
-  const held: IHeld[] = spans.filter((span) => !rests(span)).flatMap((span) => {
+  const held: IHeld[] = other.flatMap((span) => {
     const standing: IStandingContact | null = readStanding(
       staging,
       schedule,
@@ -113,9 +115,11 @@ export function placeContacts(
   );
 
   function directionsOf(statement: number): readonly RelationDirection[] {
-    return listDirections(
-      statements[statement]!.statement as RelationStatement,
-    );
+    const known = directionLists.get(statement);
+    if (known) return known;
+    const result = listDirections(statements[statement]!.statement as RelationStatement);
+    directionLists.set(statement, result);
+    return result;
   }
 
   /** Join what goes on under another statement, in the order of the first statement of each row. */

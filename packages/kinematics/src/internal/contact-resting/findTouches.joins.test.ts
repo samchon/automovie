@@ -82,6 +82,29 @@ test.each<readonly [string, IAutoMovieStagingStatement, number, number | null]>(
   });
   assert.deepEqual(fresh.map(({ touch: { a, b } }) => [a.body, b.body]), [[0, 1], [2, 3], [4, 5]].slice(0, strikes));
   if (joining.type === "relation") assert.equal(reads, 1);
+  if (strikes === 2 && (joining.id === "closes" || joining.type === "relation")) {
+    // A one-sided goal alone has no lower bound. Explicitly moving the first
+    // side must still stop its penetration. A relation keeps both together.
+    const directed = statements.map((one): IAutoMovieResolvedStatement =>
+      one.statement.id === "lane4" && one.statement.type === "meeting"
+        ? { ...one, statement: { ...one.statement, law: { type: "solid", depth: 0, moves: "a" } } }
+        : one);
+    const pair = measured[2]!.clearance;
+    for (const reverse of [false, true]) {
+      const result = findTouches({ ...timed, staging: { ...timed.staging, statements: directed } }, {
+        pieces, begin: 0, counts: new Map(), touches: [], write: () => null, ends: () => new Float64Array(6).fill(1),
+        measured: [{ ...measured[2]!, clearance: {
+          ...pair, gap: 0, a: reverse ? pair.b : pair.a, b: reverse ? pair.a : pair.b,
+        } }],
+      });
+      assert.equal(result.fresh.length, joining.type === "relation" ? 0 : 1);
+      if (joining.type !== "relation") {
+        const { touch } = result.fresh[0]!;
+        assert.equal(touch.a.body, 4);
+        assert.ok(Math.abs(touch.second - 0.5) <= TRIAL_SETTING.tolerance.time);
+      }
+    }
+  }
   if (near === 0.51) {
     const { staging, schedule } = timed;
     const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) });

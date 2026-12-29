@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { pairSurfaces } from "../surface-touch/pairSurfaces";
+import { pinSurface } from "../surface-touch/pinSurface";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
@@ -46,7 +47,9 @@ export function sourceSurfaces(
   resolution: number,
   shortest: number,
 ): IMeasureSource {
-  const { from, to, direction } = reader;
+  const { direction } = reader;
+  const from = pinSurface(context.staging, reader.from);
+  const to = pinSurface(context.staging, reader.to);
   const track = (a: typeof from, b: typeof to): ITrack => prepareTrack(
     context,
     a,
@@ -65,7 +68,7 @@ export function sourceSurfaces(
     return sourceOpen(unit, "surface of a site of the relation");
   if (both.type === "grounds")
     return sourceOpen(unit, "side of the relation that is no ground");
-  const pair: ReturnType<typeof seeRound> = seeRound(context, from, to);
+  const pair: ReturnType<typeof seeRound> = seeRound(context, from, to, both);
   if (pair !== null && "type" in pair) return sourceOpen(unit, pair.missing);
   if (direction !== "y") {
     if (pair !== null) {

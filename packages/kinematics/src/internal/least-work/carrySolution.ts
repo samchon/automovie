@@ -30,6 +30,8 @@ import { sideOf } from "./sideOf";
  */
 export function carrySolution(
   { staging, spans, pieces, copy, corrections, span: number }: AutoMovieKinematicsWorkSharing.ICarryProps,
+  imageOf = prepareImages(),
+  piecesByBody = indexPiecesByBody(pieces),
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const { multiply, identity } = AutoMovieGeometryQuaternion;
   const nothing: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -45,21 +47,15 @@ export function carrySolution(
   const side: IAutoMovieQuaternion = shown < 0
     ? identity()
     : sideOf(staging.bodies[first]!.rig.rig.symmetries![shown]!.map);
-  const imageOf = prepareImages();
-  const images: Map<number, IBodyImage | null> = new Map(
-    copy.bodies.map(({ of, symmetry }): [number, IBodyImage | null] => [
-      of,
-      imageOf(staging.bodies[of]!.rig, symmetry, hand, side),
-    ]),
-  );
+  const images = new Map<number, IBodyImage | null>();
+  const bodyMap = new Map<number, AutoMovieKinematicsWorkSharing.IImage>();
+  for (const entry of copy.bodies) {
+    bodyMap.set(entry.of, entry);
+    images.set(entry.of, imageOf(staging.bodies[entry.of]!.rig, entry.symmetry, hand, side));
+  }
   const world: IAutoMovieQuaternion = hand > 0
     ? copy.by.rotation
     : multiply(copy.by.rotation, REFLECTION);
-  const bodyMap: Map<number, AutoMovieKinematicsWorkSharing.IImage> = new Map(
-    copy.bodies.map((entry) => [entry.of, entry]),
-  );
-  const piecesByBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
-    indexPiecesByBody(pieces);
   const invPace: number = 1 / copy.pace;
   const paceScales: readonly [number, number, number, number] = [
     1,

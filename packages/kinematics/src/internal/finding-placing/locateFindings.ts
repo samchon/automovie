@@ -21,21 +21,21 @@ export function locateFindings<Value, Fallback>(
   statements: readonly IAutoMovieResolvedStatement[],
   answer: IAutoMovieStagingResult<Value, Fallback>,
 ): IAutoMovieStagingResult<Value, Fallback> {
+  if (answer.success && !answer.warnings?.length) return answer;
+  let paths: Map<IAutoMovieResolvedStatement, readonly (string | number)[]> | undefined;
   const locate = (finding: IPasses.IFinding): IPasses.IFinding => {
     const [list, number, ...rest] = finding.segments;
     const statement: IAutoMovieResolvedStatement | undefined =
       list === "statements" && typeof number === "number"
         ? statements[number]
         : undefined;
-    return statement === undefined
-      ? finding
-      : {
-          ...finding,
-          segments: [
-            ...locateStatement(staging.statements, statement.address),
-            ...rest,
-          ],
-        };
+    if (statement === undefined) return finding;
+    let path = paths?.get(statement);
+    if (!path) {
+      path = locateStatement(staging.statements, statement.address);
+      (paths ??= new Map()).set(statement, path);
+    }
+    return { ...finding, segments: [...path, ...rest] };
   };
   const warnings = answer.warnings === undefined
     ? {}

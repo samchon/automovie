@@ -41,7 +41,7 @@ export function moverOfLoose(
   ): readonly AutoMoviePhysicsLooseFollowing.IStated[] {
     switch (statement.type) {
       case "relation":
-        return frames.slice(0, 2).some(isOnPart) ? ["held"] : [];
+        return (frames[0] && isOnPart(frames[0])) || (frames[1] && isOnPart(frames[1])) ? ["held"] : [];
       case "cut":
       case "shape":
         return bodies[0] === body && statement.loose === id

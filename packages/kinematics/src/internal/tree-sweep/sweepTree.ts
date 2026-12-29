@@ -43,7 +43,7 @@ export function sweepTree(
   const wantMass: boolean = want.mass === true;
   const needPoseRates: boolean = wantVelocities || wantMass;
   const pose: IAutoMovieResolvedPose.IBody =
-    !needPoseRates || (stated.velocity !== null && stated.rates !== null)
+    !needPoseRates || stated.velocity !== null
       ? stated
       : {
           ...stated,
@@ -51,7 +51,6 @@ export function sweepTree(
             linear: { x: 0, y: 0, z: 0 },
             angular: { x: 0, y: 0, z: 0 },
           },
-          rates: stated.rates ?? new Float64Array(rig.coordinates.length),
         };
   const weighed: ReturnType<typeof weighLinks> | null = wantMass
     ? known
@@ -98,6 +97,7 @@ export function sweepTree(
   if (velocities !== null) {
     const linkCount: number = rig.links.length;
     for (let link: number = 0; link < linkCount; ++link) {
+      if (skip?.[link]) continue;
       const base: number = 6 * link;
       velocities[base + 3] = velocities[base + 3]! * DEGREE;
       velocities[base + 4] = velocities[base + 4]! * DEGREE;
@@ -114,15 +114,14 @@ export function sweepTree(
   let massRates: Float64Array | null = null;
   if (weighed !== null && velocities !== null) {
     const { linear, angular } = pose.velocity!;
-    const pRates: Float64Array = pose.rates!;
-    massRates = new Float64Array(6 + pRates.length);
+    massRates = new Float64Array(6 + rig.coordinates.length);
     massRates[0] = linear.x;
     massRates[1] = linear.y;
     massRates[2] = linear.z;
     massRates[3] = angular.x ?? 0;
     massRates[4] = angular.y ?? 0;
     massRates[5] = angular.z ?? 0;
-    massRates.set(pRates, 6);
+    if (pose.rates) massRates.set(pose.rates, 6);
   }
   return {
     success: true,

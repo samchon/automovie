@@ -34,9 +34,10 @@ export function chainBetween(
   };
   const up: readonly number[] = linkChain(rig, from.link);
   const down: readonly number[] = linkChain(rig, to.link);
-  const common: number = up.find((link: number) => down.includes(link))!;
   const skip: Uint8Array = new Uint8Array(rig.links.length).fill(1);
-  for (const link of [...up, ...down]) skip[link] = 0;
+  for (const link of down) skip[link] = 0;
+  const common = up.find((link) => skip[link] === 0)!;
+  for (const link of up) skip[link] = 0;
   const swept: ISweptLinks = sweepFrames(
     rig,
     { body: 0, root, values: posed, velocity: null, rates: null },
@@ -61,10 +62,10 @@ export function chainBetween(
     steps.push(...joint.steps);
   }
 
+  const out = new Float64Array(3);
   const place = (
     { link, transform: { position } }: IAutoMovieResolvedRig.IFixed,
   ): IAutoMovieVector3 => {
-    const out: Float64Array = new Float64Array(3);
     AutoMovieGeometryRotationVectorOperations.turnVector(
       swept.frames,
       7 * link + 3,

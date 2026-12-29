@@ -61,6 +61,11 @@ describe("A movement with the fewest numbers", (): void => {
       coordinates: body.coordinates.map((_, number) => (number === 1 ? bump : null)),
     };
     const folded = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [correction], demand: null, tolerance }));
+    const unchanged = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [], demand: null, tolerance }));
+    const replay = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections: [correction], demand: null, tolerance }));
+    assert.deepEqual(replay, folded);
+    assert.notDeepEqual(unchanged, folded);
+    assert.equal(folded.find((one) => one.body === 1)!.still, body.still);
     const after = folded.find((one) => one.body === 1)?.coordinates[1];
     for (const second of [0.5, 2, 2.3, 3, 3.9, 5]) {
       const added: number = second < 2 || second > 4 ? 0 : (evaluateStagedCurve(bump, second)[0] ?? 0);

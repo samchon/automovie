@@ -7,7 +7,6 @@ import type {
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import type { IRelationAsk } from "./IRelationAsk";
 import type { IRelationPiece } from "./IRelationPiece";
 import type { IRelationTask } from "./IRelationTask";
 import { groupPairs } from "./groupPairs";
@@ -42,11 +41,13 @@ export function askRigRelations(
   }[]
 > {
   const errors: StagedFinding[] = [];
-  const asks: readonly IRelationAsk[] = readRigRelations(
-    rig,
-    options?.relations ?? rig.rig.relations ?? [],
-    errors,
-  );
+  const relations = options?.relations ?? rig.rig.relations;
+  if (!relations?.length) return { success: true, value: [] };
+  const asks = readRigRelations(rig, relations, errors);
+  if (asks.every((ask) => !ask.pairs.length)) {
+    const value = asks.map(({ id, missing }) => ({ id, passed: missing === null, miss: 0, pair: null, missing }));
+    return errors.length ? { success: false, value, errors } : { success: true, value };
+  }
   const numbers: Map<IRelationPiece, number> = new Map();
   const pieceLinks: AutoMoviePhysicsClearancePreparing.ILink[] = [];
   let nextLink: number = rig.links.length;

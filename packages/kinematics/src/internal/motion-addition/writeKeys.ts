@@ -17,16 +17,18 @@ export function writeKeys(
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve | null {
-  const curve: IAutoMovieStagedCurve | number | null =
-    typeof scalar === "number"
-      ? scalar
-      : curveOfKeys(
-          scalar.keys.map(({ value, rate }, index) => ({
-            second: seconds[index]!,
-            value,
-            rate: rate ?? null,
-          })),
-        );
+  let curve: IAutoMovieStagedCurve | number | null;
+  if (typeof scalar === "number") curve = scalar;
+  else {
+    const keys = [];
+    for (let i = 0; i < scalar.keys.length; ++i) {
+      const second = seconds[i]!;
+      if (!Number.isFinite(second)) continue;
+      const { value, rate } = scalar.keys[i]!;
+      keys.push({ second, value, rate: rate ?? null });
+    }
+    curve = curveOfKeys(keys);
+  }
   if (curve === null) return null;
   return typeof curve === "number"
     ? constantPieces(curve, begin, end)

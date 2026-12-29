@@ -87,7 +87,7 @@ function reuse(
   const inputs = (
     { guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props,
   ) => rest;
-  if (!sameValue(inputs(props), inputs(before))) return null;
+  if (props !== before && !sameValue(inputs(props), inputs(before))) return null;
   const next = { ...problem, props, findings: [] };
   return sameValue(beginPose(next), state.pose) ? next : null;
 }
@@ -102,7 +102,7 @@ function perform(
     ? reuse(props, previous)
     : null;
   // A rate query that failed the identity check starts from a fresh problem.
-  const problem: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout);
+  const problem: IPoseProblem = reused ?? stateProblem(props, layout);
   const searched: ISolvedSteps = reused === null
     ? searchPose(problem)
     : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };
@@ -142,11 +142,12 @@ function perform(
     problem.findings.length === 0
   )
     save({ problem, state });
+  const selected = problem.bodies.length > 1 ? new Set(problem.bodies.map(({ body }) => body)) : null;
   return answerWith(
     {
       pose: {
         bodies: rated.pose.bodies.filter(({ body }) =>
-          problem.bodies.some((one) => one.body === body),
+          selected ? selected.has(body) : problem.bodies[0]?.body === body,
         ),
       },
       answers: [...answers, ...rated.answers],

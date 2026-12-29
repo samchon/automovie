@@ -54,18 +54,23 @@ export function assembleMovement(
   const { name } = props;
   const { passes, staging, schedule } = timed;
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
-  for (const { body, parts } of props.loose.flatMap(({ loose }) => loose))
-    stored.set(body, [...(stored.get(body) ?? []), ...parts]);
+  for (const run of props.loose)
+    for (const { body, parts } of run.loose) {
+      const known = stored.get(body);
+      if (!known) stored.set(body, [...parts]);
+      else for (const part of parts) known.push(part);
+    }
   for (const { body, parts } of stiffLoose(staging, schedule)) {
-    const known: readonly IAutoMovieStagedLoose[] = stored.get(body) ?? [];
-    stored.set(body, [
-      ...known,
-      ...parts.filter(({ part }) => !known.some((one) => one.part === part)),
-    ]);
+    const known = stored.get(body);
+    if (!known) stored.set(body, [...parts]);
+    else {
+      const present = new Set(known.map(({ part }) => part));
+      for (const part of parts) if (!present.has(part.part)) known.push(part);
+    }
   }
   const loose: readonly AutoMovieKinematicsMotionWriting.ILoose[] = [...stored]
     .sort(([a], [b]) => a - b)
-    .map(([body, parts]) => ({ body, parts: [...parts].sort((a, b) => a.part - b.part || a.interval.start - b.interval.start) }));
+    .map(([body, parts]) => ({ body, parts: parts.sort((a, b) => a.part - b.part || a.interval.start - b.interval.start) }));
   const opened: readonly AutoMovieKinematicsMotionWriting.IOpened[] = [
     ...staging.bodies.flatMap(({ from, start }, body) =>
       (start?.loose?.opened ?? []).map((coupling) => ({

@@ -14,6 +14,7 @@ import { joinSolids } from "./joinSolids";
 export function prepareSolids(
   rigs: readonly IAutoMovieResolvedRig[],
 ): IAutoMovieStagingResult<AutoMovieKinematicsClearanceMeasuring.IPrepared, AutoMovieKinematicsClearanceMeasuring.IPrepared> {
+  if (rigs.length === 1) return prepareRig(rigs[0]!);
   const parts: ReturnType<typeof prepareRig>[] = rigs.map(prepareRig);
   return joinSolids(
     parts,

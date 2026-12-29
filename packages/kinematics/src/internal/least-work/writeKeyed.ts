@@ -6,19 +6,17 @@ import { knotCurve } from "./knotCurve";
  * Equal names are only candidates. Each reused piece must match both complete knots.
  */
 export function writeKeyed(before: readonly IKeyedCurves.IWay[]) {
-  const earlier = new Map<string, IKeyedCurves.IWay[]>();
+  const earlier = before.length ? new Map<string, { ways: IKeyedCurves.IWay[]; next: number }>() : null;
   for (const one of before) {
-    const rows = earlier.get(one.name);
-    if (rows) rows.push(one);
-    else earlier.set(one.name, [one]);
+    const rows = earlier!.get(one.name);
+    if (rows) rows.ways.push(one);
+    else earlier!.set(one.name, { ways: [one], next: 0 });
   }
-  const visits = new Map<string, number>();
   const result: IKeyedCurves.IWay[] = [];
   const write: IKeyedCurves = (name, kind, knots, fit) => {
-    const index = visits.get(name) ?? 0;
-    visits.set(name, index + 1);
+    const rows = earlier?.get(name);
     const report: { unsupported?: true } = {};
-    const curve = knotCurve(kind, knots, earlier.get(name)?.[index], fit && {
+    const curve = knotCurve(kind, knots, rows?.ways[rows.next++], fit && {
       tolerance: fit.tolerance,
       unsupported: (start, end) => {
         report.unsupported = true;

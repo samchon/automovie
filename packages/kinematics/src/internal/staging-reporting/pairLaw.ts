@@ -5,6 +5,7 @@ import type { ISolidUnit } from "./ISolidUnit";
 import type { ITouch } from "./ITouch";
 import type { ITouchLink } from "./ITouchLink";
 import { containsUnit } from "./containsUnit";
+import { solidSlack } from "./solidSlack";
 
 /**
  * Tell what two units of solids have to keep, by the one table of the clearance.
@@ -36,7 +37,7 @@ export function pairLaw(
   const { clearance, tolerance } = staging.staging;
   const allowed: number = clearance?.tolerance ?? tolerance.distance;
   // Solids that may touch share the tolerance: one half is the depth of the touch, and the other one is the miss.
-  const slack: number = allowed / 2;
+  const slack: number = solidSlack(allowed);
   const isFirst = (
     rule: AutoMovieKinematicsClearanceMeasuring.IRule,
   ): boolean => holds(rule.a, a) && holds(rule.b, b);

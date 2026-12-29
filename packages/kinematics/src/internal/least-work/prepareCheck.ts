@@ -67,6 +67,7 @@ export function prepareCheck(
   let graph: IPreparedCheck.IGraph | undefined;
   let distances: ReturnType<IPreparedCheck["distances"]> | undefined;
   let held: ReturnType<IPreparedCheck["holders"]> | undefined;
+  let parts: ReturnType<typeof prepareParts> | undefined;
   const holders: IPreparedCheck["holders"] = () => {
     held ??= AutoMovieKinematicsHolderReading.read({ staging, schedule });
     return held;
@@ -80,7 +81,9 @@ export function prepareCheck(
       distances ??= prepareMovementGround({ staging, schedule });
       return distances;
     },
-    parts: prepareParts({ staging, schedule, reads }),
+    get parts() {
+      return parts ??= prepareParts({ staging, schedule, reads });
+    },
     graph: () => {
       graph ??= prepareGraph({ staging, schedule, reads }, holders);
       return graph;

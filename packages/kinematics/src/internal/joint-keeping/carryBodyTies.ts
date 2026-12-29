@@ -20,12 +20,13 @@ export function carryBodyTies(
   before: readonly ITieState[] | null,
   values: ArrayLike<number>,
   tolerance: IAutoMovieTolerance,
+  misses = missesOf(rig, tolerance),
 ): readonly ITieState[] {
   return AutoMovieGeometryRigRoomOperations.carryTies(
     rig,
     before,
     values,
-    missesOf(rig, tolerance),
+    misses,
   );
 }
 

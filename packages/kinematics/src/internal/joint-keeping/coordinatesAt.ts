@@ -13,16 +13,11 @@ export function coordinatesAt(
   side: AutoMovieCompilerSide,
 ): Float64Array {
   const { coordinates, still }: IAutoMovieStagedBody = bodies[body]!;
-  const value: Float64Array = new Float64Array(1);
-  return still.map((stands, coordinate) => {
-    const curve: number = coordinates[coordinate]!;
-    if (curve < 0) return stands;
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      curves[curve]!,
-      second,
-      side,
-      value,
-    );
-    return value[0]!;
-  });
+  const values = still.slice();
+  for (let coordinate = 0; coordinate < values.length; ++coordinate) {
+    const curve = coordinates[coordinate]!;
+    if (curve >= 0)
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curves[curve]!, second, side, values, null, coordinate);
+  }
+  return values;
 }

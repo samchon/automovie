@@ -198,7 +198,12 @@ describe("The movement that is finished at a second", (): void => {
   test("each layer of the bodies ends there without another value, and the others go on", (): void => {
     // Empty body set returns the movement directly by reference with zero layer allocations.
     assert.equal(AutoMovieKinematicsStepPlaying.finish(movement, new Set(), 2), movement);
+    assert.equal(AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 5), movement);
+    assert.equal(AutoMovieKinematicsStepPlaying.finish(movement, new Set([2]), 2), movement);
     const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 2);
+    assert.equal(finished.stated, finished.pieces);
+    assert.equal(finished.corrections, finished.pieces);
+    assert.equal(finished.raised, finished.pieces);
     for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
       assert.deepEqual(layer.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [1, 0, 4]]);
       // Unchanged intervals preserve exact piece references instead of copying curves.

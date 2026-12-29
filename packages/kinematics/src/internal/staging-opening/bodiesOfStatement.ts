@@ -13,11 +13,10 @@ export function bodiesOfStatement(
   asked: IAutoMovieResolvedStatement,
 ): readonly number[] {
   const bodies: Set<number> = new Set();
-  for (
-    const { frames, coordinates, sets, bodies: named } of
-    [asked, ...Array.from(asked.statements, (one) => statements[one]!)]
-  ) {
-    frames.flatMap(bodiesOfFrame).forEach((body) => bodies.add(body));
+  for (let i = -1; i < asked.statements.length; ++i) {
+    const { frames, coordinates, sets, bodies: named } = i < 0 ? asked : statements[asked.statements[i]!]!;
+    for (const frame of frames)
+      for (const body of bodiesOfFrame(frame)) bodies.add(body);
     coordinates.forEach(({ body }) => bodies.add(body));
     sets.forEach(({ parts }) => parts.forEach(({ body }) => bodies.add(body)));
     named.forEach((body) => bodies.add(body));

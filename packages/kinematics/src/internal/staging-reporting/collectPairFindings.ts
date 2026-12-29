@@ -51,17 +51,18 @@ export function collectPairFindings(
   const table: IPairTable = preparePairTable(context, rigs);
   const { all, meetings, shapes, times, touches } = table;
 
-  const unitsByBody: ISolidUnit[][] = Array.from(
+  const byBody: ISolidUnit[][] = Array.from(
     { length: bodyCount },
     () => [],
   );
   for (let i: number = 0; i < all.length; ++i) {
     const unit: ISolidUnit = all[i]!;
-    unitsByBody[unit.body]!.push(unit);
+    byBody[unit.body]!.push(unit);
   }
+  const timed = all.some(({ until }) => until !== undefined);
   const singleLinkBody: Uint8Array = new Uint8Array(bodyCount);
   for (let body: number = 0; body < bodyCount; ++body) {
-    const own: readonly ISolidUnit[] = unitsByBody[body]!;
+    const own: readonly ISolidUnit[] = byBody[body]!;
     if (own.length === 0) {
       singleLinkBody[body] = 1;
     } else {
@@ -99,6 +100,8 @@ export function collectPairFindings(
       iv.start <= second && until <= iv.end;
 
     const present: number[] = [];
+    const unitsByBody = timed ? byBody.map((row) => row.filter(({ until }) =>
+      until === undefined || second < until)) : byBody;
     const isPresent: Uint8Array = new Uint8Array(bodyCount);
     const bodyOffset: Int32Array = new Int32Array(bodyCount).fill(-1);
     const units: ISolidUnit[] = [];
@@ -147,9 +150,9 @@ export function collectPairFindings(
         const b: number = present[j]!;
         if (!moves[a] && !moves[b]) continue;
         const empty: number | undefined =
-          unitsByBody[a]!.length === 0
+          byBody[a]!.length === 0
             ? a
-            : unitsByBody[b]!.length === 0
+            : byBody[b]!.length === 0
               ? b
               : undefined;
         if (empty !== undefined)

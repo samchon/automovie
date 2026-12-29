@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { solidSlack } from "../staging-reporting/solidSlack";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { fillCells } from "./fillCells";
@@ -45,7 +46,12 @@ export function readClearances(
       untested.push({ of, interval: time, missing: "The least distance was read outside the requested time." });
     else {
       const value: number = Math.min((pair.least ?? pair.gap) - pair.gap, 0);
-      const weight: number = Math.abs(value) / near;
+      const statement = staging.statements[pair.statement]?.statement;
+      const slack = statement?.type === "meeting" &&
+        (statement.law.type === "solid" || statement.law.type === "stick")
+        ? solidSlack(near)
+        : near;
+      const weight: number = Math.abs(value) / slack;
       violations.push({
         of,
         statement: pair.statement,

@@ -37,6 +37,7 @@ import { listRollSections } from "./listRollSections";
 import { placeFixed } from "./placeFixed";
 import { prepareRollSection } from "./prepareRollSection";
 import { readRoller } from "./readRoller";
+import { rollAxle } from "./rollAxle";
 import { rollingCuts } from "./rollingCuts";
 import { slopeRows } from "./slopeRows";
 import { walkRolling } from "./walkRolling";
@@ -90,9 +91,15 @@ export function rollBody({
     edges.add(interval.start);
     edges.add(interval.end);
   }
+  // A cut changes the interval of a lead, but keeps its surfaces and carrier.
+  const rollers = asked.length > 1 ? new Map<number, ReturnType<typeof readRoller>>() : null;
   const leads = asked.flatMap(
     ({ statement, interval: own, coordinates, shifts, turns, pivot }) => {
-      const roller: IRoller | string | null = readRoller(staging, statement);
+      let roller: IRoller | string | null | undefined = rollers?.get(statement);
+      if (roller === undefined) {
+        roller = readRoller(staging, statement);
+        rollers?.set(statement, roller);
+      }
       if (roller === null || typeof roller === "string") return [];
       const interval: IAutoMovieMotionInterval = {
         start: own.start,
@@ -111,6 +118,14 @@ export function rollBody({
   );
   if (entries.length === 0 || leads.length === 0)
     return { success: true, value: { corrections: [] } };
+
+  if (
+    entries.length === 1 && leads.length === 1 && taken.length === 0 &&
+    leads[0]!.interval.start === begin && leads[0]!.interval.end === end
+  ) {
+    const corrections = rollAxle(staging, pieces, entries[0]!, leads[0]!.lead);
+    if (corrections !== null) return { success: true, value: { corrections } };
+  }
 
   const movesRoot: boolean = leads.some(
     ({ lead }): boolean => lead.shifts || lead.turns,

@@ -25,15 +25,21 @@ export function addCurves(
   let i2: number = 0;
   const n1: number = k1.length;
   const n2: number = k2.length;
-  const push = (t: number): void => {
-    const last: number | undefined = merged.length > 0 ? merged[merged.length - 1] : undefined;
-    if (last !== undefined && isOneSecond(last, t)) return;
-    merged.push(t);
+  // A later pass can round two knots to the same representable second.
+  const push = (second: number): void => {
+    if (merged[merged.length - 1] !== second) merged.push(second);
   };
   while (i1 < n1 && i2 < n2) {
     const t1: number = k1[i1]!;
     const t2: number = k2[i2]!;
-    if (isOneSecond(t1, t2)) {
+    if (
+      t1 === t2 || (
+        isOneSecond(t1, t2) && AutoMovieGeometryMath.adjacentFloat64(t1, t2 > t1) === t2 &&
+        !first.repeats && !second.repeats && i1 + 1 < n1 && i2 + 1 < n2 &&
+        k1[i1 + 1]! > t2 && k2[i2 + 1]! > t1 &&
+        continuous(first, i1, t2) && continuous(second, i2, t1)
+      )
+    ) {
       push(t1);
       ++i1;
       ++i2;
@@ -112,6 +118,23 @@ export function addCurves(
   return { kind: first.kind, width, times, coefficients, terminal };
 }
 
+// Adjacent rounded times can name a common bend. A step has its own
+// instant even if no representable second separates it from the other knot.
+function continuous({ times, width, coefficients }: IAutoMovieStagedCurve, index: number, other: number): boolean {
+  if (index === 0 || index + 1 >= times.length) return false;
+  const span = times[index]! - times[index - 1]!;
+  for (let axis = 0; axis < width; ++axis) {
+    const at = 4 * (index * width + axis);
+    const value = coefficients[at]!;
+    if (Cubic.cubicValue(coefficients, at - 4 * width, span) !== value) return false;
+    const beside = other < times[index]!
+      ? Cubic.cubicValue(coefficients, at - 4 * width, other - times[index - 1]!)
+      : Cubic.cubicValue(coefficients, at, other - times[index]!);
+    if (beside !== value && AutoMovieGeometryMath.adjacentFloat64(value, beside > value) !== beside) return false;
+  }
+  return true;
+}
+
 function createCursor(curve: IAutoMovieStagedCurve): {
   read: (a: number, b: number, out: Float64Array) => void;
 } {
@@ -121,7 +144,7 @@ function createCursor(curve: IAutoMovieStagedCurve): {
   const rise: Float64Array | undefined = repeats?.rise;
   const curveStart: number = times[0]!;
   const period: number = times[srcPieces]! - curveStart;
-  const curveEnd: number = curveStart + passes * period;
+  const curveEnd: number = passes === 1 ? times[srcPieces]! : Cubic.curveKnotSecond(times, srcPieces, passes - 1);
   let pass: number = 0;
   let piece: number = 0;
   let positioned: boolean = false;
@@ -139,12 +162,12 @@ function createCursor(curve: IAutoMovieStagedCurve): {
   };
   return {
     read(a: number, b: number, out: Float64Array): void {
-      if (b <= curveStart || (a < curveStart && !isOneSecond(a, curveStart))) {
+      if (a < curveStart) {
         out.fill(0);
         for (let c: number = 0; c < width; ++c) out[4 * c] = coefficients[4 * c]!;
         return;
       }
-      if (a >= curveEnd || isOneSecond(a, curveEnd)) {
+      if (a >= curveEnd) {
         out.fill(0);
         const ends: Float64Array = getEndValues();
         for (let c: number = 0; c < width; ++c) out[4 * c] = ends[c]!;
@@ -155,20 +178,19 @@ function createCursor(curve: IAutoMovieStagedCurve): {
         if (passes > 1 && period > 0 && a > curveStart)
           pass = Math.min(passes - 1, Math.floor((a - curveStart) / period));
       }
-      const mid: number = a + (b - a) / 2;
       let knotStart: number = pass === 0 ? times[piece]! : Cubic.curveKnotSecond(times, piece, pass);
       let knotEnd: number = pass === 0 ? times[piece + 1]! : Cubic.curveKnotSecond(times, piece + 1, pass);
       while (pass < passes - 1 || piece < srcPieces - 1) {
-        if (knotEnd > mid && !isOneSecond(knotEnd, a)) break;
+        if (knotEnd > a && (knotEnd >= b || AutoMovieGeometryMath.adjacentFloat64(a, true) !== knotEnd)) break;
         ++piece;
         if (piece === srcPieces) {
           piece = 0;
           ++pass;
         }
-        knotStart = knotEnd;
+        knotStart = piece === 0 ? Cubic.curveKnotSecond(times, piece, pass) : knotEnd;
         knotEnd = pass === 0 ? times[piece + 1]! : Cubic.curveKnotSecond(times, piece + 1, pass);
       }
-      const elapsed: number = isOneSecond(a, knotStart) ? 0 : Math.max(0, a - knotStart);
+      const elapsed: number = Math.max(0, a - knotStart);
       if (elapsed === 0 && pass === 0) {
         const srcBase: number = 4 * width * piece;
         out.set(coefficients.subarray(srcBase, srcBase + 4 * width), 0);

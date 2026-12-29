@@ -499,7 +499,7 @@ export function solveSecond(
       ...(guessPose === null || props.isAnswer !== true ? {} : { former: guessPose }),
       kept,
       ways: waysAt(timed.ways, second, side),
-      rolled: rolledAt({ passes, staging, schedule, present }, pieces, second, side),
+      rolled: rolledAt({ passes, staging, schedule, present }, pieces, second, side, props.plan?.placeRolling),
       tied: tiedAt({ passes, staging, reads, schedule, tracks: followed.tracks }, pieces, active, second, side, props.ties),
       masses: props.masses ?? [],
       ...(movesMass && { movesMass }),

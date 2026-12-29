@@ -385,9 +385,14 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
         }))),
       });
       const parts = rigs.map((rig) => AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }));
+      const bodies = AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) });
+      let visits = 0;
       const joined = AutoMovieKinematicsClearanceMeasuring.join({
-        parts, bodies: AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) }),
+        parts: parts.map((part) => ({ ...part, get value() { ++visits; return part.value; } })),
+        bodies,
       });
+      assert.equal(visits, parts.length);
+      assert.equal(joined.value.bodies, bodies);
       assert.deepEqual(joined.value.bodies, together.value);
       assert.deepEqual([...joined.value.first], begins);
       assert.deepEqual(joined.value.rules.map((rules) => rules.length), rigs.map((rig) => (rig === rail ? 1 : 0)));

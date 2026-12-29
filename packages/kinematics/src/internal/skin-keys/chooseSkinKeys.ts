@@ -150,10 +150,11 @@ export function chooseSkinKeys(
         { length: count + 1 },
         (_, pose) => {
           const { values, posed } = pictureAt(pose);
-          return Float64Array.of(
-            ...leading.map((one) => scaled(rig.coordinates[one]!, values[one]!)),
-            ...following.map((one) => scaled(own[one]!, posed.values[one]!)),
-          );
+          const numbers = new Float64Array(leading.length + following.length);
+          let at = 0;
+          for (const one of leading) numbers[at++] = scaled(rig.coordinates[one]!, values[one]!);
+          for (const one of following) numbers[at++] = scaled(own[one]!, posed.values[one]!);
+          return numbers;
         },
       );
       return AutoMovieGeometryMotionKeys.select(poses, (pose) => skin.solve(pictureAt(pose).posed), miss, 1)

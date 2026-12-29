@@ -14,10 +14,10 @@ import { listSolids } from "../motion-measuring/listSolids";
 export function listLines(
   rig: IAutoMovieResolvedRig,
 ): readonly AutoMovieKinematicsSurfacePreparing.ILine[] {
-  return listSolids(rig).flatMap((
-    { solid, link },
-  ): readonly AutoMovieKinematicsSurfacePreparing.ILine[] => {
+  const lines: AutoMovieKinematicsSurfacePreparing.ILine[] = [];
+  for (const { solid, link } of listSolids(rig)) {
     const { value: body } = AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine(solid);
-    return body === null ? [] : [{ link, body, inWorld: solid.kind === "terrain" }];
-  });
+    if (body) lines.push({ link, body, inWorld: solid.kind === "terrain" });
+  }
+  return lines;
 }

@@ -39,6 +39,15 @@ const SECONDS: readonly number[] = [0.11, 0.37, 0.83, 1.24, 1.71, 2.13, 2.77];
 describe("Following frames of a motion", (): void => {
   const follow = (motion: IAutoMovieStagedMotion, ...frames: readonly IAutoMovieFrameReference[]) => acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, tolerance: 1e-3, frames }));
   const whole = (motion: IAutoMovieStagedMotion) => acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+  test.each([8, 16])("an empty frame selection reads no bodies over %i requests", (count) => {
+    const motion = acceptStaged(writeRest(EXCAVATOR_DIGS_STAGING, 4));
+    let reads = 0;
+    const reader = follow({ ...motion, get bodies() { ++reads; return motion.bodies; } });
+    const requests = Array.from({ length: count }, (_, i) => ({ second: i / count }));
+    assert.deepEqual(reader.batch(requests), requests.map(() => []));
+    assert.deepEqual(reader.read(requests[0]!), []);
+    assert.equal(reads, 0);
+  });
   const on = (body: number, frame?: string): IAutoMovieFrameReference => ({ type: "body", body: `body-${body}`, ...(frame === undefined ? {} : { frame }) });
   const beside = (from: IAutoMovieFrameReference, position: IAutoMovieVector3, rotation: IAutoMovieQuaternion = UPRIGHT): IAutoMovieFrameReference => ({ type: "offset", from, by: { position, rotation } });
   const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, error: number): void => assert.ok(V.distance(a, b) <= error, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);

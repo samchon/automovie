@@ -43,6 +43,16 @@ function mended(rig: IAutoMovieRig): { readonly errors: Extract<Admitted, { read
 }
 
 describe("Admission of a rig", (): void => {
+  test("projection of a clean rig agrees with admission using the same named parts", () => {
+    for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG]) {
+      const full = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+      for (const keep of [[], [rig.links.at(-1)!.id], []])
+        assert.deepEqual(
+          acceptStaged(AutoMovieKinematicsRigAdmission.project(full, keep)),
+          acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig, keep })),
+        );
+    }
+  });
   const expected: readonly (readonly [rig: IAutoMovieRig, coordinates: number, mass: number])[] = [
     [TWO_LEGGED_RIG, 18, 72],
     [FOUR_LEGGED_RIG, 16, 480],

@@ -31,9 +31,11 @@ export function readPoseState(
   pose: IAutoMovieResolvedPose,
   second: number,
   told: StagedFinding[],
+  bodyAt: (pose: IAutoMovieResolvedPose, body: number) => IAutoMovieResolvedPose.IBody | undefined =
+    (one, body) => one.bodies.find((entry) => entry.body === body),
 ): IPoseState | null {
   const id: string = staging.bodies[unknown.body]!.id;
-  const body = pose.bodies.find((one) => one.body === unknown.body);
+  const body = bodyAt(pose, unknown.body);
   if (!body) {
     told.push(tellJoin({
       kind: "missing",
@@ -69,7 +71,7 @@ export function readPoseState(
     let velocity: Float64Array = WORLD_VELOCITY;
     if (held) {
       const { body: number, link } = held;
-      const carrier = pose.bodies.find((one) => one.body === number);
+      const carrier = bodyAt(pose, number);
       const swept: AutoMovieKinematicsTreeSweep.ISweep | null = carrier
         ? takeStaged(
             AutoMovieKinematicsTreeSweep.sweep({

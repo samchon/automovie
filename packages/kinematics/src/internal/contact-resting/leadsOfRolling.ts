@@ -16,6 +16,7 @@ import { isRootAsked } from "../root-carrying/isRootAsked";
 import { rootSections } from "../root-carrying/rootSections";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { pinSurface } from "../surface-touch/pinSurface";
 import type { IRollingPlan } from "./IRollingPlan";
 import { buildRollingIndex } from "./buildRollingIndex";
 import { holdOf } from "./holdOf";
@@ -72,7 +73,10 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
     if (frames.length === 0) continue;
     const whole = statementInterval(staging, seconds, number);
     const touched: number[] = [];
-    for (const [index, frame] of frames.entries()) {
+    for (const [index, named] of frames.entries()) {
+      const frame = statement.type === "relation" && statement.meet === "surfaces"
+        ? pinSurface(staging, named)
+        : named;
       if (frame.type !== "fixed" || frame.body < 0) continue;
       const own = local[frame.body]!;
       own.borders.add(whole.start).add(whole.end);

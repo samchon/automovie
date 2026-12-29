@@ -5,7 +5,6 @@ import { leadsOfRolling } from "../contact-resting/leadsOfRolling";
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import { groupLoose } from "../loose-running/groupLoose";
-import { moverOfLoose } from "../loose-running/moverOfLoose";
 import type { IMovement } from "./IMovement";
 import type { IPassState } from "./IPassState";
 import type { ITimed } from "./ITimed";
@@ -25,13 +24,14 @@ export function orderRequests(
   { durations }: Pick<IPassState, "durations">,
 ): IAutoMovieStagingResult<ITimed> {
   const { passes, staging, schedule, reads, begin, open } = timed;
-  const grouped: ReturnType<typeof groupLoose> = groupLoose(timed, movement);
+  const lagging = new Set<ILooseRequest.IMember["part"]>();
+  const grouped: ReturnType<typeof groupLoose> = groupLoose(timed, movement, lagging);
   findingsOf(grouped).forEach((finding) => passes.tell(finding));
   const requests: readonly ILooseRequest[] = grouped.value;
   if (requests.length === 0) return { success: true, value: timed };
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
     staging, schedule, reads,
-    requests: withLagLeaders(requests, staging.bodies.length, (part) => moverOfLoose(timed, part) === "lag"),
+    requests: withLagLeaders(requests, staging.bodies.length, (part) => lagging.has(part)),
     // A contact whose second a round has found waits for nobody any more.
     open: open.filter(({ statement, open: { moment } }) => !durations.some((
       one,

@@ -8,7 +8,58 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { addCurves } from "./addCurves";
 import { curveStretch } from "./curveStretch";
 import { foldCurve } from "./foldCurve";
+import { followSum } from "./followSum";
 import { jumpFaults } from "./jumpFaults";
+import { readKnot } from "./readKnot";
+
+test("a repeated bend survives wherever the clock can still represent it", () => {
+  const at = Number.EPSILON / 4;
+  const repeated: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, at, 1),
+    coefficients: Float64Array.of(1, 0, 0, 0, 2, 0, 0, 0),
+    repeats: { count: 2, rise: Float64Array.of(3) },
+  };
+  const sum = addCurves(repeated, {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 2), coefficients: new Float64Array(4),
+  });
+  assert.deepEqual(sum.times, Float64Array.of(0, at, 1, 2));
+  for (const second of [at, 1])
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual(readKnot(sum, second, side), readKnot(repeated, second, side));
+});
+
+test.each([1 / 8589934592, Number.EPSILON])("a step %g seconds after a bend keeps its own side", (delay) => {
+  const at = 1 + delay;
+  const bend: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 128, 0, 0),
+  };
+  const step: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, at, 2),
+    coefficients: Float64Array.of(0, 0, 0, 0, 2, 0, 0, 0),
+  };
+  for (const sum of [addCurves(bend, step), addCurves(step, bend), followSum([bend, step], [1, 1], 0)]) {
+    assert.deepEqual(sum.times, Float64Array.of(0, 1, at, 2));
+    assert.equal(readKnot(sum, 1, "right").value[0], 0);
+    assert.equal(readKnot(sum, at, "left").value[0], 128 * delay);
+    assert.equal(readKnot(sum, at, "right").value[0], 2 + 128 * delay);
+  }
+});
+
+test.each([1 / 8589934592, Number.EPSILON])("a moving interval of %g seconds between two bends keeps its travel", (delay) => {
+  const start: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 128, 0, 0),
+  };
+  const stop: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1 + delay, 2),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, -128, 0, 0),
+  };
+  const sum = addCurves(start, stop);
+  for (const side of ["left", "right"] as const)
+    assert.equal(readKnot(sum, 1 + delay, side).value[0], 128 * delay);
+  assert.equal(readKnot(sum, 2, "left").value[0], 128 * delay);
+});
 
 test.each([8, 16])("%i independent corrections cancel without adding a moving seam", (count) => {
   const curve = (times: number[], values: number[]): IAutoMovieStagedCurve => ({

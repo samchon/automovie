@@ -67,14 +67,11 @@ export function sidePlace(
   const body: IAutoMovieStagedSampleBody = sample.bodies[side.body]!;
   if (body.type === "absent") return null;
   if (side.type === "fixed")
-    return AutoMovieGeometryRigidTransform.prepareCompose(
-      linkFrame(body, side.link),
-    )(side.transform).position;
+    return AutoMovieGeometryRigidTransform.preparePoint(linkFrame(body, side.link))(side.transform.position);
   const { rig, sites } = motion.bodies[side.body]!.rig;
   const { id, loose } = sites[side.site]!;
-  const site: IAutoMovieRigSite | undefined = rig.sites?.find(
-    (declared): boolean => declared.id === id,
-  );
+  const named = rig.sites?.[side.site];
+  const site: IAutoMovieRigSite | undefined = named?.id === id ? named : rig.sites?.find((one) => one.id === id);
   const points: Float32Array | undefined = body.loose[loose];
   if (!points || site?.on.type !== "loose") return null;
   let mean: IAutoMovieVector3 = AutoMovieGeometryVector3.create();

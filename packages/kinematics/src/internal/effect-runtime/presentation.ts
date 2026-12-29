@@ -53,7 +53,8 @@ function stream<T>(
   });
 }
 
-export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect"> = {
+// Only operations are shared. Each call owns its prepared stream and findings.
+export const presentation = Object.freeze<Motion["physics"]>({
   fluid: ({ feature, domain }) => stream(
     "motion.fluid",
     () => AutoMoviePhysicsFluid.prepare({ feature, domain }),
@@ -142,4 +143,4 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
       ? { success: false, value: reader, errors: findings }
       : { success: true, value: reader };
   },
-};
+});

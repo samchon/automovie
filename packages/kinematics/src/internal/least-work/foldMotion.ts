@@ -130,7 +130,7 @@ function foldBody(
     return sum.repeats === undefined ? foldCurve(sum, replay) : sum;
   };
 
-  const still: Float64Array = piece.still.slice();
+  let still: Float64Array = piece.still;
   const coordinates: (IAutoMovieStagedCurve | null)[] = piece.coordinates.map(
     (
       curve: IAutoMovieStagedCurve | null,
@@ -148,7 +148,10 @@ function foldBody(
           (correction.still[index] === 0 ? null : standCurve("scalar", [correction.still[index]!], correction.interval)),
       );
       if (!(folded instanceof Float64Array)) return once(folded);
-      still[index] = folded[0]!;
+      if (!Object.is(still[index], folded[0])) {
+        if (still === piece.still) still = piece.still.slice();
+        still[index] = folded[0]!;
+      }
       return null;
     },
   );
@@ -199,7 +202,7 @@ function foldBody(
   if (
     place === piece.place && attitude === piece.attitude &&
     shared.every((curve, index) => curve === piece.coordinates[index]) &&
-    still.every((value, index) => Object.is(value, piece.still[index]))
+    still === piece.still
   )
     return piece;
   return {
@@ -225,7 +228,7 @@ function findFault(
   byBody: ReturnType<typeof indexBodies>,
 ): string | null {
   const cursor: Map<number, number> = new Map();
-  const moved = corrections.length === 0 ? null : indexBodies(pieces);
+  let moved: ReturnType<typeof indexBodies> | undefined;
   for (const correction of corrections) {
     const index = cursor.get(correction.body) ?? 0;
     cursor.set(correction.body, index + 1);
@@ -239,9 +242,10 @@ function findFault(
         return `Two corrections of body ${correction.body} change one number at one time, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
     }
     if (correction.place === null && correction.attitude === null) continue;
+    moved ??= indexBodies(pieces);
     for (
       const { piece } of
-      moved!.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ??
+      moved.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ??
       []
     ) {
       if (overlap(piece, correction) === null) continue;
