@@ -31,7 +31,7 @@ jobs:
     steps:
       - id: list
         run: |
-          'names=["audit-2","audit-1","wall-4","people-2","people-1","wall-2","wall-1","human-first","human-stacks"]' >> $env:GITHUB_OUTPUT
+          'names=["audit-2","audit-2-fresh","audit-1","wall-4","people-2","people-1","wall-2","wall-1","human-first","human-stacks"]' >> $env:GITHUB_OUTPUT
 
   capture:
     needs: cases
@@ -77,7 +77,7 @@ jobs:
           if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
           $case = $env:PROFILE_CASE
           $folder = $env:MOTION_PROFILE_DIRECTORY
-          $kind, $size = $case.Split('-')
+          $kind, $size, $part = $case.Split('-')
           $options = if ($kind -eq 'human') {
             '--workload', 'human-construction'
             if ($case -eq 'human-stacks') { '--profile' }
@@ -85,6 +85,10 @@ jobs:
             '--seed', '307', '--input', "count=$size"
             if ($kind -eq 'audit') {
               '--workload', 'walk-audit', '--owner-counts'
+              if ($size -eq '2') {
+                if (!$part) { $part = 'retained' }
+                '--input', "sessions=$part"
+              }
             } else {
               '--workload', 'cast', '--input', 'subjects=person'
               if ($kind -eq 'people') { '--profile' }
@@ -132,6 +136,8 @@ jobs:
             cases = $cases
           }
           $casts = @{}
+          $auditInputs = @{}
+          $auditOutputs = @{}
           function Read-ProfileMetadata($file) {
             if (!(Test-Path -LiteralPath $file)) { return }
             try { Get-Content -Raw -LiteralPath $file | ConvertFrom-Json -ErrorAction Stop }
@@ -150,6 +156,7 @@ jobs:
             "[Job durations and logs]($($run.run)). Each case starts a fresh Node process. Compare runner settings before comparing timings."
             "Only human-first and wall runs supply baseline timings. Human-stacks and people sample the CPU. Audit counts and stacks are diagnostic. Partial counts are cumulative within a request."
             "Audit compile phases include reader preparation. Read phases verify playback. Work counters retain the actor or pair responsible for each count."
+            "For two walkers, audit-2 keeps the editing session and retained reader together. audit-2-fresh opens a new session for each control."
             "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Verification includes hashing. Package self time, nearest operation and nearest motion pass describe the same samples."
             $firstMesh = $null
             foreach ($case in $cases | Sort-Object) {
@@ -239,11 +246,22 @@ jobs:
               }
               $records = Join-Path $folder.FullName 'observations.jsonl'
               $audited = $false
+              $split = $case -in 'audit-2', 'audit-2-fresh'
+              if ($split) { $auditOutputs[$case] = @{} }
               if (Test-Path -LiteralPath $records) {
                 $last = $phases[-1]
                 $previous = $partial = $null
                 foreach ($row in Read-ProfileRows $records) {
                   $v = $row.value
+                  if ($split -and $row.phase -eq 'declare.observed') {
+                    $expected = if ($case -eq 'audit-2') { 'retained' } else { 'fresh' }
+                    if ($v.sessions -eq $expected -and $v.seed -eq 307 -and $v['count'] -eq 2) {
+                      $auditInputs[$case] = $v.inputHash
+                    }
+                  }
+                  if ($split -and $row.phase -match '^(.+)\.read\.observed$') {
+                    $auditOutputs[$case][$Matches[1]] = $v.hash
+                  }
                   if ($row.phase -eq "$($last.phase).partial.observed") {
                     $previous = $partial
                     $partial = $v
@@ -258,6 +276,7 @@ jobs:
                   }
                   if ($row.phase -eq 'complete.observed') {
                     $audited = $true
+                    if ($split) { $auditOutputs[$case] = $v.outputs }
                     ''
                     "Audit discrepancies: $($v.parity.Count)."
                     foreach ($group in $v.parity | Group-Object { ($_ -split ' ', 2)[1] } | Sort-Object Name) {
@@ -340,6 +359,24 @@ jobs:
               '| --- | --- | ---: |'
               foreach ($row in $operations.GetEnumerator() | Sort-Object Value -Descending) {
                 "| $($row.Key) | $([Math]::Round($row.Value, 3)) |"
+              }
+            }
+            ''
+            '### Two-walker audit against fresh sessions'
+            if (!$auditInputs['audit-2'] -or $auditInputs['audit-2'] -cne $auditInputs['audit-2-fresh']) {
+              $failed.Add('Two-walker audit inputs missing or different')
+              'Cannot compare these captures.'
+            } else {
+              foreach ($edit in 'original', 'distance', 'mark', 'insert', 'reverse') {
+                $retained = $auditOutputs['audit-2'][$edit]
+                $fresh = $auditOutputs['audit-2-fresh']["fresh.$edit"]
+                if (!$retained -or !$fresh) {
+                  $failed.Add("$edit missing audit output")
+                  "- $edit unverified"
+                } elseif ($retained -cne $fresh) {
+                  $failed.Add("$edit differs from fresh")
+                  "- $edit differs"
+                } else { "- $edit matches" }
               }
             }
             ''

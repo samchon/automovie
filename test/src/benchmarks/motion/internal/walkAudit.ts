@@ -21,13 +21,15 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
     Pick<typeof counter, "instrumentBundle"> = {
   instrumentBundle: counter.instrumentBundle,
   name: "walk-audit",
-  inputs: [{ count: ["1", "2"] }],
+  inputs: [{ count: ["1", "2"], sessions: ["all"] }],
   load: (read) => ({ ...loadCast(read), geometry: read<typeof Geometry>("@automovie/geometry") }),
   required: () => [],
   async run(source, { input, seed, observe, progress, workSinceLast, report }) {
     assert(observe && workSinceLast && progress);
     const count = Number(input.count);
     assert(count === 1 || count === 2);
+    const { sessions } = input;
+    assert(sessions === "all" || sessions === "retained" || sessions === "fresh");
     const before = keptBytes();
     const open = () => new source.compiler.AutoMovieCompiler({ brands: types, observe });
     const session = open();
@@ -83,7 +85,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       const measure = sample.value;
       if (measure.metrics.length !== count) parity.push(name + " actor count");
       for (const { id, poses } of measure.metrics) {
-        if (name === "original") original.set(id, poses);
+        if (name === (sessions === "fresh" ? "fresh.original" : "original")) original.set(id, poses);
         const changed = (name.endsWith("distance") || name.endsWith("mark")) && id === "person-" + (count - 1);
         if (!changed && original.get(id) !== poses) parity.push(name + " changed " + id);
       }
@@ -98,24 +100,27 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       const stage = createCast(session, source, "person", count);
       const edits = walkEdits(stage);
       const inputHash = digest(edits);
-      record("declare", { seed, inputHash, count, work: workSinceLast() });
-      const first = await request("original", session, edits.original);
-      await request("distance", session, edits.distance);
-      await request("undo", session, edits.original);
-      if (outputs.undo !== outputs.original) parity.push("undo changed the original");
-      if (outputs.distance === outputs.original) parity.push("distance did not change the walk");
-      if (first) {
-        progress("retained.read");
-        const retained = measureCalls("retained.read", first.seek);
-        record("retained.read", { hash: retained.value.hash, calls: retained.calls, work: workFor("retained.read") });
-        if (first.hash !== retained.value.hash) parity.push("retained reader changed");
+      record("declare", { seed, inputHash, count, sessions, work: workSinceLast() });
+      if (sessions !== "fresh") {
+        const first = await request("original", session, edits.original);
+        await request("distance", session, edits.distance);
+        await request("undo", session, edits.original);
+        if (outputs.undo !== outputs.original) parity.push("undo changed the original");
+        if (outputs.distance === outputs.original) parity.push("distance did not change the walk");
+        if (first) {
+          progress("retained.read");
+          const retained = measureCalls("retained.read", first.seek);
+          record("retained.read", { hash: retained.value.hash, calls: retained.calls, work: workFor("retained.read") });
+          if (first.hash !== retained.value.hash) parity.push("retained reader changed");
+        }
       }
       for (const [name, staging] of Object.entries(edits)) {
-        if (name !== "original" && name !== "distance") {
+        if (sessions !== "fresh" && name !== "original" && name !== "distance") {
           await request(name, session, staging);
           await request(name + ".undo", session, edits.original);
           if (outputs[name + ".undo"] !== outputs.original) parity.push(name + " undo changed the original");
         }
+        if (sessions === "retained") continue;
         const fresh = open();
         try {
           progress("fresh." + name + ".declare");
@@ -123,7 +128,8 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
           assert(declared.success);
           record("fresh." + name + ".declare", { work: workSinceLast() });
           await request("fresh." + name, fresh, staging);
-          if (outputs["fresh." + name] !== outputs[name]) parity.push(name + " differs from fresh");
+          // Split captures compare these same digests in the profile job.
+          if (sessions === "all" && outputs["fresh." + name] !== outputs[name]) parity.push(name + " differs from fresh");
         } finally {
           fresh.close();
           workSinceLast();
