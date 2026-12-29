@@ -109,8 +109,22 @@ test("a comb refuses fractional teeth before drawing even with a stated mass", (
   const compiler = new AutoMovieCompiler();
   try {
     const part = Comb.part({ teeth: 3.5, kg: 0.01 });
-    const result = compiler.model.compile(A.model("comb", A.use(part, { detail: "low" })));
-    assert.ok(!result.success && result.errors.some(({ path }) => path.includes("repeat.count")));
+    // The invalid row has no drawing. Its count belongs to the comb's surviving frame.
+    assert.equal(Object.hasOwn(part.uses, "teeth"), false);
+    for (const detail of ["low", "high"] as const) {
+      const result = compiler.model.compile(A.model("comb", A.use(part, { detail })));
+      assert.ok(!result.success);
+      assert.deepEqual(
+        result.errors.map(({ producer, kind, path, value }) => [producer, kind, path, value]),
+        [["model.draw", "range", "$.root.part.uses.object.draw.fixed.teeth", 3.5]],
+      );
+      assert.ok(result.value);
+      const { model } = result.value;
+      assert.deepEqual(model.parts.map(({ id }) => id), ["spine:spine"]);
+      assert.deepEqual(model.affordances.map(({ id }) => id), ["grip"]);
+      assert.ok(model.properties);
+      assertNear(model.properties.mass, 0.01, "stated comb mass");
+    }
   } finally {
     compiler.close();
   }
