@@ -9,9 +9,23 @@ import { productionSoundFinding } from "../sound-rendering/productionSoundFindin
 export function acousticResponseFinding(
   response: IAutoMovieProductionAcousticResponse.IAvailable,
 ): IAutoMovieConstraintError | null {
-  const { path, transmissionGain, reverberationTimeSeconds, directToDiffuseRatio, room, bands } = response;
+  const {
+    path,
+    transmissionGain,
+    transmissionBands,
+    reverberationTimeSeconds,
+    directToDiffuseRatio,
+    room,
+    bands,
+  } = response;
   function finding(
-    field: "transmissionGain" | "reverberationTimeSeconds" | "directToDiffuseRatio" | "room" | "bands",
+    field:
+      | "transmissionGain"
+      | "transmissionBands"
+      | "reverberationTimeSeconds"
+      | "directToDiffuseRatio"
+      | "room"
+      | "bands",
     expected: string,
     reason: string,
   ): IAutoMovieConstraintError {
@@ -25,10 +39,37 @@ export function acousticResponseFinding(
     );
   }
   if (path === "outdoor") return null;
-  if (path === "different-room")
-    return transmissionGain !== null && transmissionGain >= 0 && transmissionGain <= 1
-      ? null
-      : finding("transmissionGain", "A finite gain in [0, 1].", "different-room response needs a transmission gain in [0, 1]");
+  if (path === "different-room") {
+    if (
+      transmissionGain === null ||
+      !(transmissionGain >= 0) ||
+      transmissionGain > 1
+    ) {
+      return finding(
+        "transmissionGain",
+        "A finite gain in [0, 1].",
+        "different-room response needs a transmission gain in [0, 1]",
+      );
+    }
+    if (
+      transmissionBands !== undefined &&
+      (!transmissionBands.length ||
+        transmissionBands.some(
+          (band, i): boolean =>
+            !(band.hz > (transmissionBands[i - 1]?.hz ?? 0)) ||
+            band.hz === Infinity ||
+            !(band.gain >= 0) ||
+            band.gain > 1,
+        ))
+    ) {
+      return finding(
+        "transmissionBands",
+        "One or more bands of positive, rising frequencies and gains in [0, 1].",
+        "different-room transmission bands need rising positive frequencies and gains in [0, 1]",
+      );
+    }
+    return null;
+  }
   if (reverberationTimeSeconds === null || reverberationTimeSeconds <= 0)
     return finding("reverberationTimeSeconds", "A positive duration.", "same-room response needs a positive reverberation time");
   if (directToDiffuseRatio === null || directToDiffuseRatio <= 0)

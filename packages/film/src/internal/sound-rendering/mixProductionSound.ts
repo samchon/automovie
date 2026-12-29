@@ -15,10 +15,12 @@ import {
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
 import { mixEventEchoes } from "../early-reflections/mixEventEchoes";
 import { acousticResponseFinding } from "../interior-acoustics/acousticResponseFinding";
+import { applyTransmissionBands } from "../interior-acoustics/applyTransmissionBands";
 import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
+import { resolveSoundSource } from "../sound-planning/resolveSoundSource";
 import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
 import { prepareSoundRooms } from "../sound-rooms/prepareSoundRooms";
@@ -273,9 +275,26 @@ export function mixProductionSound(
           heard(pcm, 1, stage, absorbed, passThrough);
           heard(bus, gain, roomStage, absorbed, passThrough);
         });
-      else
-        heard(pcm, response.success && !fault && response.value.path === "different-room" ? response.value.transmissionGain! : 1,
-          stage, signalOf(event));
+      else if (
+        response.success &&
+        !fault &&
+        response.value.path === "different-room"
+      ) {
+        const rawSignal: Float64Array = signalOf(event);
+        const bands = response.value.transmissionBands;
+        if (bands !== undefined && bands.length > 0) {
+          heard(
+            pcm,
+            1,
+            stage,
+            applyTransmissionBands(rawSignal, 1, plan.sampleRate, bands),
+          );
+        } else {
+          heard(pcm, response.value.transmissionGain!, stage, rawSignal);
+        }
+      } else {
+        heard(pcm, 1, stage, signalOf(event));
+      }
       continue;
     }
     const home: string | null = rooms.locate(event);
@@ -307,22 +326,130 @@ export function mixProductionSound(
       }, echoes?.order);
     if (!reverberates) direct(signalOf(event));
   }
+  const hasSoundSources: boolean =
+    cues.some(({ cue }) => cue.place === undefined && cue.source !== undefined) ||
+    dialogue.some(({ line }) => line.place === undefined && line.source !== undefined);
+  let planSourceSampler: resolveSoundSource.ISampler | undefined;
+  if (hasSoundSources) {
+    const roomCenters = new Map<string, { x: number; y: number; z: number }>();
+    for (const room of plan.rooms ?? []) {
+      if (!room.faces || room.faces.length === 0) continue;
+      let sx: number = 0;
+      let sy: number = 0;
+      let sz: number = 0;
+      let count: number = 0;
+      for (const face of room.faces) {
+        for (const p of face.outline) {
+          sx += p.x;
+          sy += p.y;
+          sz += p.z;
+          ++count;
+        }
+      }
+      if (count > 0) {
+        roomCenters.set(room.id, { x: sx / count, y: sy / count, z: sz / count });
+      }
+    }
+    const nearestEventAt = (
+      frame: number,
+      predicate?: (ev: IAutoMovieProductionSoundEvent) => boolean,
+    ): IAutoMovieProductionSoundEvent | undefined => {
+      let best: IAutoMovieProductionSoundEvent | undefined;
+      let bestDist: number = Infinity;
+      for (const ev of plan.events) {
+        if (predicate !== undefined && !predicate(ev)) continue;
+        const d: number = Math.abs(ev.frame - frame);
+        if (d < bestDist) {
+          bestDist = d;
+          best = ev;
+        }
+      }
+      return best;
+    };
+    planSourceSampler = {
+      listenerAt(frame: number) {
+        const ev = nearestEventAt(frame);
+        return {
+          position: ev ? ev.listener : { x: 0, y: 0, z: 0 },
+          rotation: ev?.listenerRotation ?? { x: 0, y: 0, z: 0, w: 1 },
+        };
+      },
+      bodyAt(path, frame) {
+        const targetId: string = path[path.length - 1]!;
+        const ev = nearestEventAt(
+          frame,
+          (e) =>
+            e.contact?.participants.some((p) => p.subject === targetId) === true ||
+            e.id === targetId,
+        );
+        if (!ev) return null;
+        const room: string | null = rooms.locate(ev);
+        return {
+          candidates: [{ id: targetId, position: ev.emitter }],
+          ...(room !== null ? { room } : {}),
+        };
+      },
+      siteAt(path, frame) {
+        const joined: string = path.join("/");
+        const ev = nearestEventAt(frame, (e) => e.id === joined);
+        if (!ev) return null;
+        const room: string | null = rooms.locate(ev);
+        return {
+          position: ev.emitter,
+          ...(room !== null ? { room } : {}),
+        };
+      },
+      regionAt(path) {
+        const id: string = path[path.length - 1]!;
+        const center = roomCenters.get(id);
+        if (!center) return null;
+        return { center, room: id };
+      },
+    };
+  }
   for (const { cue, range, source } of cues) {
-    const envelope: Float32Array | undefined = cue.bus === "music"
+    const cueIndex: number = plan.cues.indexOf(cue);
+    let effectiveCue: IAutoMovieProductionSoundCue = cue;
+    if (
+      cue.place === undefined &&
+      cue.source !== undefined &&
+      planSourceSampler !== undefined
+    ) {
+      const resolved = resolveSoundSource({
+        path: `$input.plan.cues[${cueIndex}]`,
+        startFrame: cue.startFrame,
+        endFrame: cue.startFrame + cue.durationFrames,
+        explicitPlace: cue.place,
+        explicitRoom: cue.room,
+        source: cue.source,
+        sampler: planSourceSampler,
+      });
+      warnings.push(...resolved.warnings);
+      if (resolved.place !== undefined || resolved.room !== cue.room) {
+        effectiveCue = {
+          ...cue,
+          ...(resolved.place === undefined ? {} : { place: resolved.place }),
+          ...(resolved.room === undefined ? {} : { room: resolved.room }),
+        };
+      }
+    }
+    const envelope: Float32Array | undefined = effectiveCue.bus === "music"
       ? scoreEnvelope
       : undefined;
-    mixCue(pcm, cue, range, source, envelope, sampleAtFrame, stage);
+    mixCue(pcm, effectiveCue, range, source, envelope, sampleAtFrame, stage);
     rooms.send(
-      cue.room,
-      `$input.plan.cues[${plan.cues.indexOf(cue)}].room`,
-      cue.place?.referenceMeters ?? 1,
+      effectiveCue.room,
+      `$input.plan.cues[${cueIndex}].room`,
+      effectiveCue.place?.referenceMeters ??
+        effectiveCue.source?.referenceMeters ??
+        1,
       (bus, gain): void =>
         mixCue(
           bus,
           {
-            ...cue,
-            gain: cue.gain * gain,
-            ...(cue.place && { place: { keys: cue.place.keys } }),
+            ...effectiveCue,
+            gain: effectiveCue.gain * gain,
+            ...(effectiveCue.place && { place: { keys: effectiveCue.place.keys } }),
           },
           range,
           source,
@@ -334,7 +461,31 @@ export function mixProductionSound(
   }
   warnings.push(...mixProductionRoomTone(pcm, plan, stage));
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
-  for (const { index, line, source, start } of dialogue) {
+  for (const { index, line: rawLine, source, start } of dialogue) {
+    let line: IAutoMovieProductionDialogueLine = rawLine;
+    if (
+      rawLine.place === undefined &&
+      rawLine.source !== undefined &&
+      planSourceSampler !== undefined
+    ) {
+      const resolved = resolveSoundSource({
+        path: `$input.plan.dialogue[${index}]`,
+        startFrame: rawLine.startFrame,
+        endFrame: rawLine.endFrame,
+        explicitPlace: rawLine.place,
+        explicitRoom: rawLine.room,
+        source: rawLine.source,
+        sampler: planSourceSampler,
+      });
+      warnings.push(...resolved.warnings);
+      if (resolved.place !== undefined || resolved.room !== rawLine.room) {
+        line = {
+          ...rawLine,
+          ...(resolved.place === undefined ? {} : { place: resolved.place }),
+          ...(resolved.room === undefined ? {} : { room: resolved.room }),
+        };
+      }
+    }
     // The line is measured and mixed from the same faded samples in the same
     // place, so its level follows what is heard rather than whatever level its
     // generator wrote. How far away it is counts only after that.

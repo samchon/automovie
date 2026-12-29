@@ -24,8 +24,33 @@ const { cross, length, subtract } = AutoMovieGeometryVector3;
 const DEFAULT_SURFACE_ABSORPTION: number = 0.2;
 const MIN_ABSORPTION: number = 0.02;
 const MAX_ABSORPTION: number = 0.99;
-const CONNECTED_PARTITION_GAIN: number = 0.45;
-const SOLID_PARTITION_GAIN: number = 0.2;
+
+/** Per-band transmission profiles `[250 Hz, 1000 Hz, 4000 Hz]` (#8846). */
+const SOLID_WALL_BANDS: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
+  Object.freeze([
+    { hz: 250, gain: 0.22 },
+    { hz: 1000, gain: 0.1 },
+    { hz: 4000, gain: 0.03 },
+  ]);
+
+const CLOSED_DOOR_BANDS: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
+  Object.freeze([
+    { hz: 250, gain: 0.42 },
+    { hz: 1000, gain: 0.24 },
+    { hz: 4000, gain: 0.1 },
+  ]);
+
+const OPEN_DOOR_BANDS: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
+  Object.freeze([
+    { hz: 250, gain: 0.72 },
+    { hz: 1000, gain: 0.65 },
+    { hz: 4000, gain: 0.55 },
+  ]);
+
+interface IOpeningConnection {
+  openArea: number;
+  filledArea: number;
+}
 
 interface IPreparedPlaceRoom {
   readonly spaceId: string;
@@ -33,13 +58,14 @@ interface IPreparedPlaceRoom {
   readonly surfaceSquareMeters: number;
   readonly reverberationTimeSeconds: number;
   readonly criticalDistanceSquared: number;
-  readonly connectedSpaces: ReadonlySet<string>;
+  readonly connections: ReadonlyMap<string | null, IOpeningConnection>;
 }
 
 /**
  * Prepare Geometry room acoustics and spatial containment once per compiled
  * environment so Film sound events take their room response directly from the
- * place (#8835 G5).
+ * place (#8835 G5) and derive per-band cross-room / outdoor transmission from
+ * actual wall openings (#8846 G6).
  */
 export function preparePlaceAcoustics(
   environment: IAutoMovieCompiledEnvironment,
@@ -114,10 +140,37 @@ export function preparePlaceAcoustics(
     const criticalDistanceSquared: number =
       (24 * Math.LN10 * measured.volumeCubicMeters) /
       (16 * Math.PI * SPEED_OF_SOUND * reverberationTimeSeconds);
-    const connectedSpaces: Set<string> = new Set();
+    const connections: Map<string | null, IOpeningConnection> = new Map();
     for (const face of rawFaces) {
+      for (const hole of face.holes) {
+        const holeArea: number = areaOfPolygon(hole);
+        if (holeArea <= 0) continue;
+        const target: string | null = face.behind ?? null;
+        const prev: IOpeningConnection = connections.get(target) ?? {
+          openArea: 0,
+          filledArea: 0,
+        };
+        prev.openArea += holeArea;
+        connections.set(target, prev);
+      }
       for (const opening of face.openings) {
-        if (opening.to !== null) connectedSpaces.add(opening.to);
+        const openingArea: number = areaOfPolygon(opening.outline);
+        const filledArea: number = Math.min(
+          openingArea,
+          opening.fill.reduce(
+            (sum: number, item): number => sum + Math.max(0, item.area),
+            0,
+          ),
+        );
+        const openArea: number = Math.max(0, openingArea - filledArea);
+        const target: string | null = opening.to;
+        const prev: IOpeningConnection = connections.get(target) ?? {
+          openArea: 0,
+          filledArea: 0,
+        };
+        prev.openArea += openArea;
+        prev.filledArea += filledArea;
+        connections.set(target, prev);
       }
     }
     rooms.set(region.spaceId, {
@@ -126,14 +179,56 @@ export function preparePlaceAcoustics(
       surfaceSquareMeters: measured.surfaceSquareMeters,
       reverberationTimeSeconds,
       criticalDistanceSquared,
-      connectedSpaces,
+      connections,
     });
   }
   if (rooms.size === 0) return null;
 
   const revision: string = AutoMovieGeometryTextDigest.sha256(
-    `place-eyring-v1|${environment.key}|${[...rooms.keys()].join(",")}`,
+    `place-eyring-v2|${environment.key}|${[...rooms.keys()].join(",")}`,
   );
+
+  function transmissionBetween(
+    sourceRoom: IPreparedPlaceRoom | undefined,
+    listenerRoom: IPreparedPlaceRoom | undefined,
+  ): {
+    readonly gain: number;
+    readonly bands: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[];
+  } {
+    let openArea: number = 0;
+    let filledArea: number = 0;
+    if (sourceRoom !== undefined && listenerRoom !== undefined) {
+      const a = sourceRoom.connections.get(listenerRoom.spaceId);
+      const b = listenerRoom.connections.get(sourceRoom.spaceId);
+      openArea = Math.max(a?.openArea ?? 0, b?.openArea ?? 0);
+      filledArea = Math.max(a?.filledArea ?? 0, b?.filledArea ?? 0);
+    } else if (sourceRoom !== undefined) {
+      const out = sourceRoom.connections.get(null);
+      openArea = out?.openArea ?? 0;
+      filledArea = out?.filledArea ?? 0;
+    } else if (listenerRoom !== undefined) {
+      const out = listenerRoom.connections.get(null);
+      openArea = out?.openArea ?? 0;
+      filledArea = out?.filledArea ?? 0;
+    }
+
+    if (openArea > 0) {
+      // Scale smoothly between closed/cracked opening and full open doorway (2 m² reference).
+      const openness: number = Math.min(1, Math.max(0.15, openArea / 2));
+      const bands: IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
+        OPEN_DOOR_BANDS.map((openBand, idx) => {
+          const baseBand = CLOSED_DOOR_BANDS[idx]!;
+          const gain: number =
+            baseBand.gain + (openBand.gain - baseBand.gain) * openness;
+          return { hz: openBand.hz, gain };
+        });
+      return { gain: bands[1]!.gain, bands };
+    }
+    if (filledArea > 0) {
+      return { gain: CLOSED_DOOR_BANDS[1]!.gain, bands: CLOSED_DOOR_BANDS };
+    }
+    return { gain: SOLID_WALL_BANDS[1]!.gain, bands: SOLID_WALL_BANDS };
+  }
 
   return {
     get roomCount(): number {
@@ -202,12 +297,7 @@ export function preparePlaceAcoustics(
         };
       }
 
-      const connected: boolean =
-        (sourceRoom !== undefined &&
-          listenerRoom !== undefined &&
-          (sourceRoom.connectedSpaces.has(listenerRoom.spaceId) ||
-            listenerRoom.connectedSpaces.has(sourceRoom.spaceId))) ||
-        false;
+      const transmitted = transmissionBetween(sourceRoom, listenerRoom);
       return {
         success: true,
         value: {
@@ -217,9 +307,8 @@ export function preparePlaceAcoustics(
           inputRevision: revision,
           reverberationTimeSeconds: null,
           directToDiffuseRatio: null,
-          transmissionGain: connected
-            ? CONNECTED_PARTITION_GAIN
-            : SOLID_PARTITION_GAIN,
+          transmissionGain: transmitted.gain,
+          transmissionBands: transmitted.bands,
         },
       };
     },

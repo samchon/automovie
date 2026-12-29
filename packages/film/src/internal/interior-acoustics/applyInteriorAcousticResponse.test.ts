@@ -492,4 +492,139 @@ describe("applyInteriorAcousticResponse", (): void => {
       ), "the bounded tier adds a finite tail, transmits across rooms, and copies outdoors");
     assert.ok(test12ValuesClose(Array.from(dry), [1, 0]), "supported paths retain their borrowed dry samples");
   });
+
+  test("applies per-band transmissionBands for different-room paths and refuses invalid bands (#8846)", (): void => {
+    const { response } = createInteriorAcousticTestInputs();
+    const across = response("different-room", null, null, 0.24);
+    assert.ok(across.success && across.value.type === "available");
+
+    function sineTone(hz: number): Float32Array {
+      const length: number = Math.round(0.2 * RATE);
+      return Float32Array.from({ length }, (_, i): number =>
+        Math.sin((2 * Math.PI * hz * i) / RATE),
+      );
+    }
+
+    const lowTone: Float32Array = sineTone(250);
+    const highTone: Float32Array = sineTone(4000);
+
+    // Closed door muffles highs (0.10 at 4 kHz) relative to lows (0.42 at 250 Hz).
+    const closedBands = [
+      { hz: 250, gain: 0.42 },
+      { hz: 1000, gain: 0.24 },
+      { hz: 4000, gain: 0.1 },
+    ] as const;
+    const openBands = [
+      { hz: 250, gain: 0.72 },
+      { hz: 1000, gain: 0.65 },
+      { hz: 4000, gain: 0.55 },
+    ] as const;
+
+    const closedLow: Float32Array = applyInteriorAcousticResponse({
+      samples: lowTone,
+      channels: 1,
+      sampleRate: RATE,
+      response: { ...across, value: { ...across.value, transmissionBands: closedBands } },
+    });
+    const closedHigh: Float32Array = applyInteriorAcousticResponse({
+      samples: highTone,
+      channels: 1,
+      sampleRate: RATE,
+      response: { ...across, value: { ...across.value, transmissionBands: closedBands } },
+    });
+    const openHigh: Float32Array = applyInteriorAcousticResponse({
+      samples: highTone,
+      channels: 1,
+      sampleRate: RATE,
+      response: { ...across, value: { ...across.value, transmissionBands: openBands } },
+    });
+
+    // Steady-state second half avoids filter startup transient.
+    const rms = (buf: Float32Array): number => {
+      const half: number = Math.floor(buf.length / 2);
+      let sum: number = 0;
+      for (let i: number = half; i < buf.length; ++i) sum += buf[i]! * buf[i]!;
+      return Math.sqrt(sum / (buf.length - half));
+    };
+    const lowRmsIn: number = rms(lowTone);
+    const highRmsIn: number = rms(highTone);
+    const closedLowGain: number = rms(closedLow) / lowRmsIn;
+    const closedHighGain: number = rms(closedHigh) / highRmsIn;
+    const openHighGain: number = rms(openHigh) / highRmsIn;
+
+    assert.ok(Math.abs(closedLowGain - 0.42) < 0.05, `closed 250 Hz gain=${closedLowGain}`);
+    assert.ok(Math.abs(closedHighGain - 0.1) < 0.03, `closed 4 kHz gain=${closedHighGain}`);
+    assert.ok(Math.abs(openHighGain - 0.55) < 0.05, `open 4 kHz gain=${openHighGain}`);
+    assert.ok(openHighGain > closedHighGain * 4, "open doorway stays much brighter than closed door");
+
+    // Uniform transmissionBands matches scalar transmissionGain bit-for-bit.
+    const uniformBands = [
+      { hz: 250, gain: 0.24 },
+      { hz: 4000, gain: 0.24 },
+    ] as const;
+    const scalarOut: Float32Array = applyInteriorAcousticResponse({
+      samples: lowTone.subarray(0, 128),
+      channels: 1,
+      sampleRate: RATE,
+      response: across,
+    });
+    const uniformOut: Float32Array = applyInteriorAcousticResponse({
+      samples: lowTone.subarray(0, 128),
+      channels: 1,
+      sampleRate: RATE,
+      response: { ...across, value: { ...across.value, transmissionBands: uniformBands } },
+    });
+    assert.deepEqual(uniformOut, scalarOut);
+
+    // Invalid transmissionBands are refused while preserving dry PCM.
+    const dry: Float32Array = Float32Array.of(0.5, -0.5);
+    assert.ok(
+      roomRefused(
+        {
+          samples: dry,
+          channels: 1,
+          sampleRate: RATE,
+          response: { ...across, value: { ...across.value, transmissionBands: [] } },
+        },
+        "transmission bands",
+      ),
+    );
+    assert.ok(
+      roomRefused(
+        {
+          samples: dry,
+          channels: 1,
+          sampleRate: RATE,
+          response: {
+            ...across,
+            value: {
+              ...across.value,
+              transmissionBands: [
+                { hz: 1000, gain: 0.5 },
+                { hz: 500, gain: 0.2 },
+              ],
+            },
+          },
+        },
+        "transmission bands",
+      ),
+    );
+    assert.ok(
+      roomRefused(
+        {
+          samples: dry,
+          channels: 1,
+          sampleRate: RATE,
+          response: {
+            ...across,
+            value: {
+              ...across.value,
+              transmissionBands: [{ hz: 1000, gain: 1.5 }],
+            },
+          },
+        },
+        "transmission bands",
+      ),
+    );
+  });
 });

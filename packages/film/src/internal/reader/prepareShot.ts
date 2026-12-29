@@ -28,12 +28,12 @@ import { eachOwner } from "../binding/eachOwner";
 import type { filmQueries } from "../binding/filmQueries";
 import { findScope } from "../binding/findScope";
 import type { ICameraSample } from "../camera/ICameraSample";
+import { activePlacementStations } from "../camera/activePlacementStations";
 import { environmentRegionPoints } from "../camera/environmentRegionPoints";
 import { exposure } from "../camera/exposure";
 import { frameInputs } from "../camera/frameInputs";
 import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
-import { placementStations } from "../camera/placementStations";
 import { prepareFocus } from "../camera/prepareFocus";
 import { preparePlacement } from "../camera/preparePlacement";
 import { projection as project } from "../camera/projection";
@@ -591,7 +591,12 @@ export function prepareShot(
   const parents: Map<object, IAutoMovieRigidTransform> = new Map();
   const parentPaths: Map<object, IAutoMovieEnvironmentAnchor["path"]> = new Map();
   let hasRidingCameraParent: boolean = false;
-  for (const station of placementStations(placement)) {
+  const activeStations = activePlacementStations(
+    placement,
+    start,
+    held === null ? interval : [held, held],
+  );
+  for (const station of activeStations) {
     const parentPath: IAutoMovieEnvironmentAnchor["path"] | undefined = cameraParent(
       station,
     );
