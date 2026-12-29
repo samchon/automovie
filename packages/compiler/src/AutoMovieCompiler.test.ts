@@ -978,10 +978,23 @@ test("registers non-built-in environment content kinds via AutoMovieCompiler.IPr
     },
   });
 
+  const side = (id: string, base: number) => ({
+    type: "place",
+    id,
+    content: {
+      type: "enclosed",
+      extrude: {
+        base, height: 2,
+        outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+      },
+    },
+  } as const);
   const envDecl: IAutoMovieEnvironmentDeclaration = {
     type: "environment",
     id: "arch-scene",
     entries: [
+      side("below", 0),
+      side("above", 2.4),
       {
         type: "place",
         id: "arch",
@@ -1051,6 +1064,19 @@ test("registers non-built-in environment content kinds via AutoMovieCompiler.IPr
     assert.ok(hatchPortal !== undefined, JSON.stringify(graph1.value.portals));
     assert.equal(hatchPortal.width, 1.0);
     assert.equal(hatchPortal.height, 1.0);
+    assert.equal(hatchPortal.spaceId, "arch-scene/below");
+    assert.ok(graph1.value.portals.some((p) =>
+      p.id === "arch-scene/openings/hatch/to" && p.spaceId === "arch-scene/above"));
+
+    const missingRooms = compiler1.environment.compile({
+      ...envDecl,
+      id: "arch-missing-rooms",
+      entries: envDecl.entries.filter((entry) => entry.id !== "below" && entry.id !== "above"),
+    });
+    assert.ok(!missingRooms.success);
+    assert.deepEqual(missingRooms.errors.map((error) => error.segments), [
+      ["openings", 0, "from"], ["openings", 0, "to"],
+    ]);
 
     // Negative control: ID-only opening referencing a missing host reports an actionable fault.
     const missingHostRes = compiler1.environment.compile({
