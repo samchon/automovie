@@ -69,10 +69,22 @@ export function readAnimationChannel({
     `${samplerPath}.interpolation`,
     findings,
   );
-  const times: number[] =
-    clocks.get(sampler.input) ??
-    readAnimationTimes(source, sampler.input, `${samplerPath}.input`);
-  clocks.set(sampler.input, times);
+  const cachedClock: number[] | string | undefined = clocks.get(sampler.input);
+  if (typeof cachedClock === "string")
+    throw new ImportFault(`${samplerPath}.input`, cachedClock);
+  let times: number[];
+  if (cachedClock !== undefined) {
+    times = cachedClock;
+  } else {
+    try {
+      times = readAnimationTimes(source, sampler.input, `${samplerPath}.input`);
+      clocks.set(sampler.input, times);
+    } catch (error) {
+      if (error instanceof ImportFault)
+        clocks.set(sampler.input, error.reason);
+      throw error;
+    }
+  }
   const node: Record<string, unknown> = object(
     nodes[nodeIndex],
     `nodes[${nodeIndex}]`,

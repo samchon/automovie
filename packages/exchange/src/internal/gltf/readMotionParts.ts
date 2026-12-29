@@ -17,12 +17,13 @@ import { turnVrm0Model } from "./scene/turnVrm0Model";
 export function readMotionParts(
   structure: IGltfStructure,
   findings: IAutoMovieGltfInspection.IFinding[],
+  includeNodes?: ReadonlySet<number>,
 ): IMotionParts {
   const { nodes, takes }: ITurnedModel = turnVrm0Model(
     structure.document,
     {
       nodes: readGltfNodes(structure.nodes, structure.parentByIndex, findings),
-      takes: readGltfTakes(structure, findings),
+      takes: readGltfTakes(structure, findings, includeNodes),
     },
     findings,
   );

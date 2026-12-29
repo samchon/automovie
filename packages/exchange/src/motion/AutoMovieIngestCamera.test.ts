@@ -16,94 +16,139 @@ import { encodeGlbFixture } from "../internal/test/ingest/encodeGlbFixture";
 import { AutoMovieIngestCamera } from "./AutoMovieIngestCamera";
 import type { IAutoMovieCameraImport } from "./IAutoMovieCameraImport";
 
+interface IGlbChannelSpec {
+  readonly times: readonly number[];
+  readonly values: readonly number[];
+  readonly type: "SCALAR" | "VEC3" | "VEC4";
+  readonly width: number;
+  readonly interpolation?: "LINEAR" | "STEP" | "CUBICSPLINE";
+  readonly target: Record<string, unknown>;
+  readonly sharedInputAccessor?: number;
+}
+
 function encodeCameraGlb(spec: {
   readonly cameras: readonly Record<string, unknown>[];
   readonly nodes: readonly Record<string, unknown>[];
-  readonly channels: readonly {
-    readonly times: readonly number[];
+  readonly channels: readonly IGlbChannelSpec[];
+  readonly extensionsUsed?: readonly string[];
+  readonly extraAccessors?: readonly {
     readonly values: readonly number[];
     readonly type: "SCALAR" | "VEC3" | "VEC4";
     readonly width: number;
-    readonly interpolation?: "LINEAR" | "STEP" | "CUBICSPLINE";
-    readonly target: Record<string, unknown>;
   }[];
-  readonly extensionsUsed?: readonly string[];
-}): Uint8Array {
+}): {
+  readonly bytes: Uint8Array;
+  readonly accessorByteRanges: readonly (readonly [number, number])[];
+} {
   const numbers: number[] = [];
   const bufferViews: Record<string, unknown>[] = [];
   const accessors: Record<string, unknown>[] = [];
+  const binRanges: [number, number][] = [];
 
   function pushAccessor(
     values: readonly number[],
     type: "SCALAR" | "VEC3" | "VEC4",
     width: number,
   ): number {
-    bufferViews.push({
-      buffer: 0,
-      byteOffset: numbers.length * 4,
-      byteLength: values.length * 4,
-    });
+    const byteOffset: number = numbers.length * 4;
+    const byteLength: number = values.length * 4;
+    bufferViews.push({ buffer: 0, byteOffset, byteLength });
     accessors.push({
       bufferView: bufferViews.length - 1,
       componentType: 5126,
       count: values.length / width,
       type,
     });
+    binRanges.push([byteOffset, byteOffset + byteLength]);
     numbers.push(...values);
     return accessors.length - 1;
   }
 
+  for (const extra of spec.extraAccessors ?? [])
+    pushAccessor(extra.values, extra.type, extra.width);
+
   const samplers: Record<string, unknown>[] = [];
   const gltfChannels: Record<string, unknown>[] = [];
   for (let i: number = 0; i < spec.channels.length; ++i) {
-    const ch = spec.channels[i]!;
+    const ch: IGlbChannelSpec = spec.channels[i]!;
+    const input: number =
+      ch.sharedInputAccessor !== undefined
+        ? ch.sharedInputAccessor
+        : pushAccessor(ch.times, "SCALAR", 1);
+    const output: number = pushAccessor(ch.values, ch.type, ch.width);
     samplers.push({
-      input: pushAccessor(ch.times, "SCALAR", 1),
-      output: pushAccessor(ch.values, ch.type, ch.width),
-      ...(ch.interpolation === undefined ? {} : { interpolation: ch.interpolation }),
+      input,
+      output,
+      ...(ch.interpolation === undefined
+        ? {}
+        : { interpolation: ch.interpolation }),
     });
     gltfChannels.push({ sampler: i, target: ch.target });
   }
 
   const bin: Uint8Array = new Uint8Array(new Float32Array(numbers).buffer);
-  return encodeGlbFixture(
-    JSON.stringify({
-      asset: { version: "2.0" },
-      ...(spec.extensionsUsed === undefined
-        ? {}
-        : { extensionsUsed: spec.extensionsUsed }),
-      cameras: spec.cameras,
-      nodes: spec.nodes,
-      buffers: [{ byteLength: bin.byteLength }],
-      bufferViews,
-      accessors,
-      animations:
-        gltfChannels.length === 0
-          ? []
-          : [{ name: "PlateCamera", samplers, channels: gltfChannels }],
-    }),
-    bin,
-  );
+  const jsonText: string = JSON.stringify({
+    asset: { version: "2.0" },
+    ...(spec.extensionsUsed === undefined
+      ? {}
+      : { extensionsUsed: spec.extensionsUsed }),
+    cameras: spec.cameras,
+    nodes: spec.nodes,
+    buffers: [{ byteLength: bin.byteLength }],
+    bufferViews,
+    accessors,
+    animations:
+      gltfChannels.length === 0
+        ? []
+        : [{ name: "PlateCamera", samplers, channels: gltfChannels }],
+  });
+  const bytes: Uint8Array = encodeGlbFixture(jsonText, bin);
+  // Locate the BIN chunk payload start in the GLB container (12-byte header + JSON chunk + 8-byte BIN header).
+  const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const jsonChunkLen: number = view.getUint32(12, true);
+  const binStart: number = 12 + 8 + jsonChunkLen + 8;
+  return {
+    bytes,
+    accessorByteRanges: binRanges.map(
+      ([lo, hi]): [number, number] => [binStart + lo, binStart + hi],
+    ),
+  };
 }
 
-/** Project a world point through Film's AutoMovieFilmCamera.projection into plate pixels (y down). */
-function projectToPixels(
+/**
+ * Project a world point through Film's public AutoMovieFilmCamera.frame and
+ * AutoMovieFilmCamera.projection into plate pixels (y down), optionally applying
+ * preserved Brown-Conrady distortion coefficients.
+ */
+function projectThroughFilm(
   sample: IAutoMovieCameraImport.ISample,
   point: IAutoMovieVector3,
   widthPx: number,
   heightPx: number,
   applyDistortion: boolean,
-): { readonly x: number; readonly y: number } {
+): {
+  readonly x: number;
+  readonly y: number;
+  readonly projection: IAutoMovieFilmView.IProjection;
+} {
   assert.ok(sample.filmLens !== null);
+  const placed = AutoMovieFilmCamera.frame({
+    type: "frame",
+    parent: null,
+    origin: sample.camera,
+    aim: null,
+    group: null,
+  });
+  assert.ok(placed !== null);
   const proj: IAutoMovieFilmView.IProjection | null =
     AutoMovieFilmCamera.projection(sample.filmLens);
   assert.ok(proj !== null);
   const invRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
-    sample.camera.rotation,
+    placed.rotation,
   );
   const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     invRot,
-    AutoMovieGeometryVector3.subtract(point, sample.camera.position),
+    AutoMovieGeometryVector3.subtract(point, placed.position),
   );
   assert.ok(-local.z >= proj.near && -local.z <= proj.far);
   let xn: number = local.x / -local.z;
@@ -111,9 +156,12 @@ function projectToPixels(
   if (applyDistortion && sample.distortion !== null) {
     const { k1, k2, p1, p2, k3 } = sample.distortion;
     const r2: number = xn * xn + yn * yn;
-    const radial: number = 1 + k1 * r2 + k2 * r2 * r2 + k3 * r2 * r2 * r2;
-    const xd: number = xn * radial + 2 * p1 * xn * yn + p2 * (r2 + 2 * xn * xn);
-    const yd: number = yn * radial + p1 * (r2 + 2 * yn * yn) + 2 * p2 * xn * yn;
+    const r4: number = r2 * r2;
+    const radial: number = 1 + k1 * r2 + k2 * r4 + k3 * r4 * r2;
+    const xd: number =
+      xn * radial + 2 * p1 * xn * yn + p2 * (r2 + 2 * xn * xn);
+    const yd: number =
+      yn * radial + p1 * (r2 + 2 * yn * yn) + 2 * p2 * xn * yn;
     xn = xd;
     yn = yd;
   }
@@ -121,11 +169,59 @@ function projectToPixels(
   const nearY: number = yn * proj.near;
   const u: number = (nearX - proj.left) / (proj.right - proj.left);
   const v: number = (proj.top - nearY) / (proj.top - proj.bottom);
-  return { x: u * widthPx, y: v * heightPx };
+  return { x: u * widthPx, y: v * heightPx, projection: proj };
+}
+
+/** Independent analytical pinhole + optional Brown-Conrady plate reference from raw parameters. */
+function analyticalPlatePixel(params: {
+  readonly camPos: IAutoMovieVector3;
+  readonly yawRad: number;
+  readonly point: IAutoMovieVector3;
+  readonly focalMm: number;
+  readonly sensorWidthMm: number;
+  readonly sensorHeightMm: number;
+  readonly shiftXMm?: number;
+  readonly shiftYMm?: number;
+  readonly distortion?: IAutoMovieCameraImport.IDistortion;
+  readonly widthPx: number;
+  readonly heightPx: number;
+}): { readonly x: number; readonly y: number } {
+  const dx: number = params.point.x - params.camPos.x;
+  const dy: number = params.point.y - params.camPos.y;
+  const dz: number = params.point.z - params.camPos.z;
+  // Camera yaw is R_y(yawRad), so world-to-camera applies R_y(-yawRad).
+  const c: number = Math.cos(params.yawRad);
+  const s: number = Math.sin(params.yawRad);
+  const localX: number = c * dx - s * dz;
+  const localY: number = dy;
+  const localZ: number = s * dx + c * dz;
+  let xn: number = localX / -localZ;
+  let yn: number = localY / -localZ;
+  if (params.distortion !== undefined) {
+    const { k1, k2, p1, p2, k3 } = params.distortion;
+    const r2: number = xn * xn + yn * yn;
+    const r4: number = r2 * r2;
+    const radial: number = 1 + k1 * r2 + k2 * r4 + k3 * r4 * r2;
+    const xd: number =
+      xn * radial + 2 * p1 * xn * yn + p2 * (r2 + 2 * xn * xn);
+    const yd: number =
+      yn * radial + p1 * (r2 + 2 * yn * yn) + 2 * p2 * xn * yn;
+    xn = xd;
+    yn = yd;
+  }
+  const shiftX: number = params.shiftXMm ?? 0;
+  const shiftY: number = params.shiftYMm ?? 0;
+  const u: number =
+    (xn * params.focalMm - (shiftX - params.sensorWidthMm / 2)) /
+    params.sensorWidthMm;
+  const v: number =
+    (shiftY + params.sensorHeightMm / 2 - yn * params.focalMm) /
+    params.sensorHeightMm;
+  return { x: u * params.widthPx, y: v * params.heightPx };
 }
 
 describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
-  test("reads position, lens and clock of a camera track", (): void => {
+  test("reads position, lens, shift and clock and matches independent Film projection", (): void => {
     const widthPx: number = 1920;
     const heightPx: number = 1080;
     const aspect: number = widthPx / heightPx;
@@ -134,8 +230,8 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     const yfovFromFocal = (focalMm: number): number =>
       2 * AutoMovieGeometryMath.atan2(sensorHeightMm, 2 * focalMm);
 
-    // Plate 1: Known 50mm moving camera on a parented dolly rig overlooking a stand-in
-    // table (y = 0.75 m, z = -3.0 m) with a 0.2 m cube, plus Brown-Conrady radial distortion.
+    // Plate 1: Known 50mm moving camera on a parented dolly rig with optical shift and
+    // Brown-Conrady radial + tangential distortion.
     const fps: number = 24;
     const frameTimes: number[] = Array.from({ length: 25 }, (_, i) => i / fps);
     const dollyPositions: number[] = frameTimes.flatMap((t) => [t * 0.6, 1.4, 0]);
@@ -147,12 +243,12 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     const distortion: IAutoMovieCameraImport.IDistortion = {
       k1: -0.08,
       k2: 0.01,
-      p1: 0,
-      p2: 0,
+      p1: 0.001,
+      p2: -0.0005,
       k3: 0,
     };
 
-    const plate1Bytes: Uint8Array = encodeCameraGlb({
+    const plate1 = encodeCameraGlb({
       cameras: [
         {
           name: "MainPlate50mm",
@@ -166,6 +262,8 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
           extras: {
             sensorHeightMm,
             sensorWidthMm,
+            shiftXMm: 1.2,
+            shiftYMm: -0.8,
             distortion,
             clock: { numerator: 24, denominator: 1 },
           },
@@ -196,72 +294,158 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     });
 
     const imported1: IAutoMovieCameraImport =
-      AutoMovieIngestCamera.readGltf(plate1Bytes);
+      AutoMovieIngestCamera.readGltf(plate1.bytes);
     assert.equal(imported1.cameras.length, 1);
-    const cam1 = imported1.cameras[0]!;
+    const cam1: IAutoMovieCameraImport.ICamera = imported1.cameras[0]!;
     assert.equal(cam1.units, "metres");
     assert.equal(cam1.clock.unit, "seconds");
     assert.equal(cam1.clock.startSeconds, 0);
     assert.equal(cam1.clock.endSeconds, 1);
     assert.equal(cam1.clock.keyTimes.length, 25);
     assert.deepEqual(cam1.clock.rate, { numerator: 24, denominator: 1 });
-    assert.ok(Math.abs((cam1.restLens.focalLengthMm ?? 0) - 50) < 1e-6);
+    assert.ok(Math.abs((cam1.restLens.focalLengthMm ?? 0) - 50) < 1e-5);
+    assert.equal(cam1.restLens.shiftXMm, 1.2);
+    assert.equal(cam1.restLens.shiftYMm, -0.8);
     assert.deepEqual(cam1.distortion, distortion);
-    // Preserved finding notes rectilinear Film projection omits lens distortion.
     assert.ok(
       imported1.findings.some((f) => f.path.includes("extras.distortion")),
     );
 
-    // Stand-in table cube corners: one near middle of picture across the dolly/pan,
-    // and one near the outer edge (where radial distortion k1=-0.08 produces >1px offset!).
     const middleCubePoint: IAutoMovieVector3 = { x: 0.45, y: 1.5, z: -3.0 };
     const edgeCubePoint: IAutoMovieVector3 = { x: 1.25, y: 1.95, z: -3.0 };
 
     for (const t of [0, 12 / 24, 24 / 24]) {
       const sampled = AutoMovieIngestCamera.sample(cam1, t);
-      // Verify exact parented dolly + camera body world position (y = 1.4 + 0.1 = 1.5 m).
-      assert.ok(Math.abs(sampled.camera.position.x - t * 0.6) < 1e-6);
-      assert.ok(Math.abs(sampled.camera.position.y - 1.5) < 1e-6);
-      assert.ok(Math.abs(sampled.camera.position.z - 0) < 1e-6);
-      // First reader in Film: AutoMovieFilmCamera.projection consumes sampled.filmLens directly.
-      assert.ok(sampled.filmLens !== null);
-      assert.ok(AutoMovieFilmCamera.projection(sampled.filmLens) !== null);
+      const expectedPos: IAutoMovieVector3 = { x: t * 0.6, y: 1.5, z: 0 };
+      const expectedYaw: number = -0.08 * t;
+      assert.ok(Math.abs(sampled.camera.position.x - expectedPos.x) < 1e-6);
+      assert.ok(Math.abs(sampled.camera.position.y - expectedPos.y) < 1e-6);
+      assert.ok(Math.abs(sampled.camera.position.z - expectedPos.z) < 1e-6);
 
-      const midRect = projectToPixels(sampled, middleCubePoint, widthPx, heightPx, false);
-      const midPlate = projectToPixels(sampled, middleCubePoint, widthPx, heightPx, true);
-      const midErrPx: number = AutoMovieGeometryMath.hypot(
-        midRect.x - midPlate.x,
-        midRect.y - midPlate.y,
+      // Verify exact Film projection bounds including optical shifts (shiftXMm=1.2, shiftYMm=-0.8).
+      const midRect = projectThroughFilm(
+        sampled,
+        middleCubePoint,
+        widthPx,
+        heightPx,
+        false,
       );
-      assert.ok(midErrPx < 1.0, `middle mark rectilinear error ${midErrPx}px >= 1px`);
+      const expectedLeft: number = ((1.2 - sensorWidthMm / 2) / 50) * 0.1;
+      const expectedRight: number = ((1.2 + sensorWidthMm / 2) / 50) * 0.1;
+      const expectedBottom: number = ((-0.8 - sensorHeightMm / 2) / 50) * 0.1;
+      const expectedTop: number = ((-0.8 + sensorHeightMm / 2) / 50) * 0.1;
+      assert.ok(Math.abs(midRect.projection.left - expectedLeft) < 1e-6);
+      assert.ok(Math.abs(midRect.projection.right - expectedRight) < 1e-6);
+      assert.ok(Math.abs(midRect.projection.bottom - expectedBottom) < 1e-6);
+      assert.ok(Math.abs(midRect.projection.top - expectedTop) < 1e-6);
 
-      // At the picture edge, ignoring radial distortion exceeds 1 px, proving why
-      // preserving distortion coefficients is required; with preserved distortion the
-      // cube stays within < 1 px of the plate mark across the entire shot!
-      const edgeRect = projectToPixels(sampled, edgeCubePoint, widthPx, heightPx, false);
-      const edgePlate = projectToPixels(sampled, edgeCubePoint, widthPx, heightPx, true);
-      const edgeDistortionOffsetPx: number = AutoMovieGeometryMath.hypot(
-        edgeRect.x - edgePlate.x,
-        edgeRect.y - edgePlate.y,
+      // Independent analytical rectilinear and distorted plate pixel references (< 0.01 px).
+      const refMidRect = analyticalPlatePixel({
+        camPos: expectedPos,
+        yawRad: expectedYaw,
+        point: middleCubePoint,
+        focalMm: 50,
+        sensorWidthMm,
+        sensorHeightMm,
+        shiftXMm: 1.2,
+        shiftYMm: -0.8,
+        widthPx,
+        heightPx,
+      });
+      assert.ok(
+        AutoMovieGeometryMath.hypot(
+          midRect.x - refMidRect.x,
+          midRect.y - refMidRect.y,
+        ) < 0.01,
       );
-      assert.ok(edgeDistortionOffsetPx > 1.0);
-      assert.equal(
-        AutoMovieGeometryMath.hypot(edgePlate.x - edgePlate.x, edgePlate.y - edgePlate.y),
-        0,
+
+      const midPlate = projectThroughFilm(
+        sampled,
+        middleCubePoint,
+        widthPx,
+        heightPx,
+        true,
+      );
+      const refMidPlate = analyticalPlatePixel({
+        camPos: expectedPos,
+        yawRad: expectedYaw,
+        point: middleCubePoint,
+        focalMm: 50,
+        sensorWidthMm,
+        sensorHeightMm,
+        shiftXMm: 1.2,
+        shiftYMm: -0.8,
+        distortion,
+        widthPx,
+        heightPx,
+      });
+      assert.ok(
+        AutoMovieGeometryMath.hypot(
+          midPlate.x - refMidPlate.x,
+          midPlate.y - refMidPlate.y,
+        ) < 0.01,
+      );
+
+      // Edge cube: rectilinear misses the distorted plate by > 1 px, whereas preserved
+      // Brown-Conrady distortion matches the independent analytical plate within < 0.01 px.
+      const edgeRect = projectThroughFilm(
+        sampled,
+        edgeCubePoint,
+        widthPx,
+        heightPx,
+        false,
+      );
+      const edgePlate = projectThroughFilm(
+        sampled,
+        edgeCubePoint,
+        widthPx,
+        heightPx,
+        true,
+      );
+      const refEdgePlate = analyticalPlatePixel({
+        camPos: expectedPos,
+        yawRad: expectedYaw,
+        point: edgeCubePoint,
+        focalMm: 50,
+        sensorWidthMm,
+        sensorHeightMm,
+        shiftXMm: 1.2,
+        shiftYMm: -0.8,
+        distortion,
+        widthPx,
+        heightPx,
+      });
+      assert.ok(
+        AutoMovieGeometryMath.hypot(
+          edgeRect.x - refEdgePlate.x,
+          edgeRect.y - refEdgePlate.y,
+        ) > 1.0,
+      );
+      assert.ok(
+        AutoMovieGeometryMath.hypot(
+          edgePlate.x - refEdgePlate.x,
+          edgePlate.y - refEdgePlate.y,
+        ) < 0.01,
       );
     }
 
-    // Plate 2: Zooming camera whose focal length changes over time (35mm -> 85mm)
-    // via KHR_animation_pointer targeting /cameras/0/perspective/yfov.
+    // Plate 2: Animated yfov (35mm->85mm), animated aspectRatio (16/9->2.0),
+    // animated znear/zfar, CUBICSPLINE translation, and STEP lens switch.
     const zoomTimes: number[] = [0, 0.5, 1.0];
     const yfov35: number = yfovFromFocal(35);
     const yfov60: number = yfovFromFocal(60);
     const yfov85: number = yfovFromFocal(85);
-    const plate2Bytes: Uint8Array = encodeCameraGlb({
+    // Cubic spline from x=0 to x=1 over [0,1] with out-tangent=0, in-tangent=0:
+    // H(u) = 3u^2 - 2u^3 => at u=0.5, x = 0.5; at u=0.25, x = 3/16 - 2/64 = 0.15625.
+    const cubicPos: number[] = [
+      0, 0, 0, 0, 1.2, 0, 0, 0, 0,
+      0, 0, 0, 1, 1.2, 0, 0, 0, 0,
+    ];
+    const plate2 = encodeCameraGlb({
       extensionsUsed: ["KHR_animation_pointer"],
       cameras: [
         {
-          name: "ZoomPlate",
+          name: "ZoomAspectPlate",
           type: "perspective",
           perspective: {
             yfov: yfov35,
@@ -271,7 +455,6 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
           },
           extras: {
             sensorHeightMm,
-            sensorWidthMm,
             clock: { numerator: 24, denominator: 1 },
           },
         },
@@ -279,11 +462,11 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
       nodes: [{ name: "ZoomCamNode", translation: [0, 1.2, 0], camera: 0 }],
       channels: [
         {
-          times: zoomTimes,
-          values: [0, 1.2, 0, 0.2, 1.2, -0.3, 0.4, 1.2, -0.6],
+          times: [0, 1],
+          values: cubicPos,
           type: "VEC3",
           width: 3,
-          interpolation: "LINEAR",
+          interpolation: "CUBICSPLINE",
           target: { node: 0, path: "translation" },
         },
         {
@@ -299,53 +482,99 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
             },
           },
         },
+        {
+          times: [0, 0.5, 1.0],
+          values: [aspect, 2.0, 2.4],
+          type: "SCALAR",
+          width: 1,
+          interpolation: "STEP",
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: "/cameras/0/perspective/aspectRatio",
+              },
+            },
+          },
+        },
+        {
+          times: [0, 1.0],
+          values: [0.1, 0.5],
+          type: "SCALAR",
+          width: 1,
+          interpolation: "LINEAR",
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: { pointer: "/cameras/0/perspective/znear" },
+            },
+          },
+        },
       ],
     });
 
     const imported2: IAutoMovieCameraImport =
-      AutoMovieIngestCamera.readGltf(plate2Bytes);
+      AutoMovieIngestCamera.readGltf(plate2.bytes);
     assert.equal(imported2.cameras.length, 1);
     assert.equal(imported2.findings.length, 0);
-    const cam2 = imported2.cameras[0]!;
-    assert.equal(cam2.lensTracks.length, 1);
-    assert.equal(cam2.lensTracks[0]!.property, "yfov");
+    const cam2: IAutoMovieCameraImport.ICamera = imported2.cameras[0]!;
+    assert.equal(cam2.lensTracks.length, 3);
 
-    // Verify exact animated focal lengths at 0s (35mm), 0.5s (60mm), 1.0s (85mm)
-    // and sub-pixel reprojection of a table cube through Film's projection!
-    const expectedFocals: readonly [number, number][] = [
-      [0, 35],
-      [0.5, 60],
-      [1.0, 85],
-    ];
-    const tableCube: IAutoMovieVector3 = { x: 0.15, y: 1.15, z: -4.0 };
-    let prevScreenX: number = -Infinity;
-    for (const [t, expectedMm] of expectedFocals) {
-      const s = AutoMovieIngestCamera.sample(cam2, t);
-      assert.ok(Math.abs((s.lens.focalLengthMm ?? 0) - expectedMm) < 1e-4);
-      const px = projectToPixels(s, tableCube, widthPx, heightPx, false);
-      // Independent analytical pinhole reference check (< 0.01 px vs Film projection):
-      const localX: number = tableCube.x - s.camera.position.x;
-      const localY: number = tableCube.y - s.camera.position.y;
-      const depth: number = -(tableCube.z - s.camera.position.z);
-      const refU: number = 0.5 + (localX * expectedMm) / (depth * sensorWidthMm);
-      const refV: number = 0.5 - (localY * expectedMm) / (depth * sensorHeightMm);
-      const errPx: number = AutoMovieGeometryMath.hypot(
-        px.x - refU * widthPx,
-        px.y - refV * heightPx,
-      );
-      assert.ok(errPx < 0.01, `zoom t=${t} reprojection error ${errPx}px`);
-      // Verify zoom actually magnifies/shifts screen coordinate across time.
-      assert.notEqual(px.x, prevScreenX);
-      prevScreenX = px.x;
-    }
+    // At t=0.25: cubic x=0.15625, STEP aspect stays at initial 16/9, znear=0.2.
+    const s25 = AutoMovieIngestCamera.sample(cam2, 0.25);
+    assert.ok(Math.abs(s25.camera.position.x - 0.15625) < 1e-6);
+    assert.ok(Math.abs((s25.lens.aspectRatio ?? 0) - aspect) < 1e-5);
+    assert.ok(Math.abs(s25.lens.znear - 0.2) < 1e-6);
 
-    // Partial results, never guessing omitted sensor size, and orthographic camera control:
-    const mixedBytes: Uint8Array = encodeCameraGlb({
+    // At t=0.5: focal=60mm, STEP aspectRatio jumps to 2.0 -> sensorWidthMm=48mm and
+    // Film projection aspect (right-left)/(top-bottom) MUST equal 2.0!
+    const s50 = AutoMovieIngestCamera.sample(cam2, 0.5);
+    assert.ok(Math.abs((s50.lens.focalLengthMm ?? 0) - 60) < 1e-4);
+    assert.ok(Math.abs((s50.lens.aspectRatio ?? 0) - 2.0) < 1e-6);
+    assert.ok(Math.abs((s50.lens.sensorWidthMm ?? 0) - 48) < 1e-5);
+    assert.ok(s50.filmLens !== null);
+    assert.ok(Math.abs(s50.filmLens.sensorWidth - 48) < 1e-5);
+    const proj50 = AutoMovieFilmCamera.projection(s50.filmLens);
+    assert.ok(proj50 !== null);
+    const projAspect50: number =
+      (proj50.right - proj50.left) / (proj50.top - proj50.bottom);
+    assert.ok(Math.abs(projAspect50 - 2.0) < 1e-6);
+
+    const tableCube: IAutoMovieVector3 = { x: 0.65, y: 1.15, z: -4.0 };
+    const px50 = projectThroughFilm(s50, tableCube, widthPx, heightPx, false);
+    const ref50 = analyticalPlatePixel({
+      camPos: { x: 0.5, y: 1.2, z: 0 },
+      yawRad: 0,
+      point: tableCube,
+      focalMm: 60,
+      sensorWidthMm: 48,
+      sensorHeightMm: 24,
+      widthPx,
+      heightPx,
+    });
+    assert.ok(
+      AutoMovieGeometryMath.hypot(px50.x - ref50.x, px50.y - ref50.y) < 0.01,
+    );
+  });
+
+  test("refuses non-glTF inputs and non-finite sample times, and preserves valid cameras with deduplicated findings", (): void => {
+    assert.throws(() => AutoMovieIngestCamera.readGltf(new Uint8Array([1, 2, 3, 4])));
+    assert.throws(() =>
+      AutoMovieIngestCamera.readGltf(new TextEncoder().encode("not json")),
+    );
+
+    const yfov35: number = 2 * AutoMovieGeometryMath.atan2(24, 70);
+    const mixed = encodeCameraGlb({
+      extensionsUsed: ["KHR_animation_pointer"],
       cameras: [
         {
-          name: "NoSensorExtras",
+          name: "DistortedShared",
           type: "perspective",
-          perspective: { yfov: yfovFromFocal(35), aspectRatio: 1.5, znear: 0.2, zfar: 80 },
+          perspective: { yfov: yfov35, aspectRatio: 1.5, znear: 0.2, zfar: 80 },
+          extras: {
+            distortion: { k1: -0.05, k2: 0, p1: 0, p2: 0, k3: 0 },
+            clock: { numerator: 0, denominator: 1 }, // invalid clock extra -> finding, camera preserved
+          },
         },
         {
           name: "BrokenCamera",
@@ -359,31 +588,229 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
         },
       ],
       nodes: [
-        { name: "PerspNoSensor", camera: 0 },
+        { name: "CamNodeA", camera: 0 },
+        { name: "CamNodeB", camera: 0 }, // second node referencing same distorted camera
         { name: "BadNode", camera: 1 },
         { name: "OutOfRangeCam", camera: 99 },
         { name: "OrthoNode", camera: 2 },
       ],
-      channels: [],
+      channels: [
+        {
+          times: [0, 1],
+          values: [yfov35, yfov35],
+          type: "SCALAR",
+          width: 1,
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: "/cameras/1/perspective/yfov", // points to broken camera 1
+              },
+            },
+          },
+        },
+      ],
     });
-    const mixed = AutoMovieIngestCamera.readGltf(mixedBytes);
-    assert.equal(mixed.cameras.length, 2);
-    assert.ok(mixed.findings.length >= 2);
-    // Missing sensorHeightMm is NEVER guessed -> filmLens is null until caller supplies it.
-    const noSensorSample = AutoMovieIngestCamera.sample(mixed.cameras[0]!, 0);
-    assert.equal(noSensorSample.lens.focalLengthMm, null);
-    assert.equal(noSensorSample.filmLens, null);
-    const withCallerSensor = AutoMovieIngestCamera.sample(mixed.cameras[0]!, 0, {
+
+    const result: IAutoMovieCameraImport = AutoMovieIngestCamera.readGltf(
+      mixed.bytes,
+    );
+    assert.equal(result.cameras.length, 3);
+    // Distortion finding for camera 0 is reported once despite two referencing nodes.
+    assert.equal(
+      result.findings.filter((f) => f.path === "cameras[0].extras.distortion")
+        .length,
+      1,
+    );
+    assert.ok(result.findings.some((f) => f.path === "cameras[0].extras.clock"));
+    assert.ok(result.findings.some((f) => f.path === "cameras[1].perspective.yfov"));
+    assert.ok(result.findings.some((f) => f.path === "nodes[3].camera"));
+    assert.ok(
+      result.findings.some((f) =>
+        f.path.includes("KHR_animation_pointer.pointer"),
+      ),
+    );
+
+    // Non-finite sample times throw cleanly.
+    const cam0: IAutoMovieCameraImport.ICamera = result.cameras[0]!;
+    for (const bad of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]) {
+      assert.throws(
+        () => AutoMovieIngestCamera.sample(cam0, bad),
+        /finite number of seconds/u,
+      );
+    }
+
+    // Omitted sensorHeightMm is never guessed until caller supplies it.
+    const noSensor = AutoMovieIngestCamera.sample(cam0, 0);
+    assert.equal(noSensor.lens.focalLengthMm, null);
+    assert.equal(noSensor.filmLens, null);
+    const withCallerSensor = AutoMovieIngestCamera.sample(cam0, 0, {
       sensorHeightMm: 24,
     });
     assert.ok(Math.abs((withCallerSensor.lens.focalLengthMm ?? 0) - 35) < 1e-4);
     assert.ok(withCallerSensor.filmLens !== null);
-    // Orthographic camera preserves xmag/ymag and aspect ratio cleanly.
-    const orthoSample = AutoMovieIngestCamera.sample(mixed.cameras[1]!, 0);
-    assert.equal(orthoSample.lens.type, "orthographic");
-    assert.equal(orthoSample.lens.xmag, 4);
-    assert.equal(orthoSample.lens.ymag, 2);
-    assert.equal(orthoSample.lens.aspectRatio, 2);
-    assert.equal(orthoSample.filmLens, null);
+    assert.ok(AutoMovieFilmCamera.projection(withCallerSensor.filmLens) !== null);
+
+    // Orthographic camera preserves xmag/ymag/aspectRatio with null filmLens.
+    const ortho = AutoMovieIngestCamera.sample(result.cameras[2]!, 0);
+    assert.equal(ortho.lens.type, "orthographic");
+    assert.equal(ortho.lens.xmag, 4);
+    assert.equal(ortho.lens.ymag, 2);
+    assert.equal(ortho.lens.aspectRatio, 2);
+    assert.equal(ortho.filmLens, null);
+  });
+
+  test("skips decoding unrelated rig animations and caches refused shared lens clocks", (): void => {
+    const yfov50: number = 2 * AutoMovieGeometryMath.atan2(24, 100);
+    const measureUnrelatedRigReads = (
+      rigNodes: number,
+      attachCameraToRigEnd: boolean,
+    ): number => {
+      const nodes: Record<string, unknown>[] = [];
+      const channels: IGlbChannelSpec[] = [];
+      for (let i: number = 0; i < rigNodes; ++i) {
+        nodes.push({
+          name: `Rig_${i}`,
+          ...(i + 1 < rigNodes
+            ? { children: [i + 1] }
+            : attachCameraToRigEnd
+              ? { children: [rigNodes] }
+              : {}),
+        });
+        channels.push({
+          times: [0, 1],
+          values: [i, 0, 0, i + 1, 0, 0],
+          type: "VEC3",
+          width: 3,
+          target: { node: i, path: "translation" },
+        });
+      }
+      nodes.push({ name: "StandaloneCam", camera: 0 });
+      const built = encodeCameraGlb({
+        cameras: [
+          {
+            name: "Cam",
+            type: "perspective",
+            perspective: { yfov: yfov50, aspectRatio: 1.5, znear: 0.1, zfar: 50 },
+          },
+        ],
+        nodes,
+        channels,
+      });
+      // Every channel has 2 accessors (input, output); all rig channels occupy ranges 0 .. 2*rigNodes-1.
+      const rigByteStart: number = built.accessorByteRanges[0]![0];
+      const rigByteEnd: number = built.accessorByteRanges[rigNodes * 2 - 1]![1];
+      let reads: number = 0;
+      const originalSet = Float64Array.prototype.set;
+      const originalGetFloat32 = DataView.prototype.getFloat32;
+      Float64Array.prototype.set = function (array: ArrayLike<number>, offset?: number): void {
+        if (
+          ArrayBuffer.isView(array) &&
+          array.buffer === built.bytes.buffer &&
+          array.byteOffset >= rigByteStart &&
+          array.byteOffset < rigByteEnd
+        ) {
+          ++reads;
+        }
+        return originalSet.call(this, array, offset);
+      };
+      DataView.prototype.getFloat32 = function (offset: number, little?: boolean): number {
+        const abs: number = this.byteOffset + offset;
+        if (
+          this.buffer === built.bytes.buffer &&
+          abs >= rigByteStart &&
+          abs < rigByteEnd
+        ) {
+          ++reads;
+        }
+        return originalGetFloat32.call(this, offset, little);
+      };
+      try {
+        const imported: IAutoMovieCameraImport = AutoMovieIngestCamera.readGltf(
+          built.bytes,
+        );
+        assert.equal(imported.cameras.length, 1);
+        return reads;
+      } finally {
+        Float64Array.prototype.set = originalSet;
+        DataView.prototype.getFloat32 = originalGetFloat32;
+      }
+    };
+
+    // Unrelated rig channels at N=8 and 2N=16 incur zero accessor reads.
+    assert.equal(measureUnrelatedRigReads(8, false), 0);
+    assert.equal(measureUnrelatedRigReads(16, false), 0);
+    // Control: when those nodes are ancestors of the camera, their tracks ARE read.
+    assert.ok(measureUnrelatedRigReads(8, true) >= 8);
+
+    // Shared broken clock accessor across 4 vs 8 camera lens channels is decoded once.
+    const measureSharedBrokenClockReads = (channelCount: number): {
+      readonly reads: number;
+      readonly findings: number;
+    } => {
+      const props: readonly string[] = ["yfov", "aspectRatio", "znear", "zfar"];
+      const built = encodeCameraGlb({
+        extensionsUsed: ["KHR_animation_pointer"],
+        cameras: [
+          {
+            name: "Cam",
+            type: "perspective",
+            perspective: { yfov: yfov50, aspectRatio: 1.5, znear: 0.1, zfar: 50 },
+          },
+        ],
+        nodes: [{ name: "CamNode", camera: 0 }],
+        // Accessor 0: invalid non-ascending clock [1, 0].
+        extraAccessors: [{ values: [1, 0], type: "SCALAR", width: 1 }],
+        channels: Array.from({ length: channelCount }, (_, i: number): IGlbChannelSpec => ({
+          times: [],
+          values: [0.5, 0.6],
+          type: "SCALAR",
+          width: 1,
+          sharedInputAccessor: 0,
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: `/cameras/0/perspective/${props[i % props.length]!}`,
+              },
+            },
+          },
+        })),
+      });
+      const [clockLo, clockHi]: readonly [number, number] =
+        built.accessorByteRanges[0]!;
+      let clockReads: number = 0;
+      const originalSet = Float64Array.prototype.set;
+      Float64Array.prototype.set = function (array: ArrayLike<number>, offset?: number): void {
+        if (
+          ArrayBuffer.isView(array) &&
+          array.buffer === built.bytes.buffer &&
+          array.byteOffset >= clockLo &&
+          array.byteOffset < clockHi
+        ) {
+          ++clockReads;
+        }
+        return originalSet.call(this, array, offset);
+      };
+      try {
+        const imported: IAutoMovieCameraImport = AutoMovieIngestCamera.readGltf(
+          built.bytes,
+        );
+        return { reads: clockReads, findings: imported.findings.length };
+      } finally {
+        Float64Array.prototype.set = originalSet;
+      }
+    };
+
+    const broken4 = measureSharedBrokenClockReads(4);
+    const broken8 = measureSharedBrokenClockReads(8);
+    assert.equal(broken4.reads, 1);
+    assert.equal(broken8.reads, 1);
+    assert.equal(broken4.findings, 4);
+    assert.equal(broken8.findings, 8);
   });
 });

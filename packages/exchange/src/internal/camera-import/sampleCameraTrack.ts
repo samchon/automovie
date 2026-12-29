@@ -24,10 +24,17 @@ export function sampleCameraTrack(
   seconds: number,
   options: IAutoMovieCameraImport.ISampleOptions = {},
 ): IAutoMovieCameraImport.ISample {
-  const poseByKey: Map<string, IAutoMovieTrack> = new Map();
-  for (const track of camera.poseTracks) {
-    if (track.channel.kind !== "node") continue;
-    poseByKey.set(`${track.channel.node}:${track.channel.path}`, track);
+  if (!Number.isFinite(seconds))
+    throw new RangeError(
+      "Camera sample time must be a finite number of seconds.",
+    );
+  const poseByKey: Map<string, IAutoMovieTrack> | null =
+    camera.poseTracks.length === 0 ? null : new Map();
+  if (poseByKey !== null) {
+    for (const track of camera.poseTracks) {
+      if (track.channel.kind !== "node") continue;
+      poseByKey.set(`${track.channel.node}:${track.channel.path}`, track);
+    }
   }
 
   let worldPosition: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -35,13 +42,15 @@ export function sampleCameraTrack(
   let worldScale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
   for (const node of camera.parentChain) {
-    const tTrack: IAutoMovieTrack | undefined = poseByKey.get(
+    const tTrack: IAutoMovieTrack | undefined = poseByKey?.get(
       `${node.id}:translation`,
     );
-    const rTrack: IAutoMovieTrack | undefined = poseByKey.get(
+    const rTrack: IAutoMovieTrack | undefined = poseByKey?.get(
       `${node.id}:rotation`,
     );
-    const sTrack: IAutoMovieTrack | undefined = poseByKey.get(`${node.id}:scale`);
+    const sTrack: IAutoMovieTrack | undefined = poseByKey?.get(
+      `${node.id}:scale`,
+    );
 
     const localPos: IAutoMovieVector3 =
       tTrack !== undefined ? sampleVec3(tTrack, seconds) : node.translation;
@@ -120,8 +129,9 @@ export function sampleCameraTrack(
           options.sensorHeightMm < Infinity
         ? options.sensorHeightMm
         : null;
+  const aspectChanged: boolean = aspectRatio !== base.aspectRatio;
   const sensorWidthMm: number | null =
-    base.sensorWidthMm !== null
+    !aspectChanged && base.sensorWidthMm !== null
       ? base.sensorWidthMm
       : sensorHeightMm !== null && aspectRatio !== null
         ? sensorHeightMm * aspectRatio

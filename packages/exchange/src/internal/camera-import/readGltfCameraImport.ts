@@ -34,6 +34,11 @@ interface IParsedCameraEntry {
   readonly rate: IAutoMovieCameraImport.IFrameRate | null;
 }
 
+interface ICameraNodeRef {
+  readonly nodeIndex: number;
+  readonly cameraIndex: number;
+}
+
 /**
  * Reads glTF 2.0 / GLB camera declarations, hierarchical pose animations and
  * `KHR_animation_pointer` lens tracks while preserving source units (metres),
@@ -65,38 +70,10 @@ export function readGltfCameraImport(
     if (entry !== null) parsedCameras.set(i, entry);
   }
 
-  // 2. Parse KHR_animation_pointer lens tracks before readMotionParts so we know
-  //    which pointer channels belong to cameras and avoid spurious node-channel faults.
-  const lensTracksByCamera: Map<number, IAutoMovieCameraImport.ILensTrack[]> =
-    new Map();
-  const consumedPointerPaths: Set<string> = new Set();
-  readCameraLensTracks(
-    structure,
-    parsedCameras,
-    lensTracksByCamera,
-    consumedPointerPaths,
-    findings,
-  );
-
-  // 3. Reuse Exchange's standard node hierarchy and pose animation reader.
-  const motionFindings: IAutoMovieGltfInspection.IFinding[] = [];
-  const { nodes, takes } = readMotionParts(structure, motionFindings);
-  for (const finding of motionFindings) {
-    if (
-      consumedPointerPaths.has(finding.path) ||
-      (finding.path.endsWith(".target") &&
-        consumedPointerPaths.has(finding.path.slice(0, -".target".length)))
-    ) {
-      continue;
-    }
-    findings.push(finding);
-  }
-
-  const nodeById: Map<string, (typeof nodes)[number]> = new Map();
-  for (const node of nodes) nodeById.set(node.id, node);
-
-  // 4. Assemble one ICamera per node referencing a valid camera declaration.
-  const cameras: IAutoMovieCameraImport.ICamera[] = [];
+  // 2. Identify camera-bearing nodes and their ancestor chains so unrelated rig
+  //    animation channels are never decoded.
+  const cameraNodes: ICameraNodeRef[] = [];
+  const cameraChainIndices: Set<number> = new Set();
   for (let nodeIndex: number = 0; nodeIndex < structure.nodes.length; ++nodeIndex) {
     const rawNode: unknown = structure.nodes[nodeIndex];
     if (typeof rawNode !== "object" || rawNode === null) continue;
@@ -118,7 +95,63 @@ export function readGltfCameraImport(
       "The node's camera reference was left out.",
     );
     if (validCameraIndex === null) continue;
+    if (!parsedCameras.has(validCameraIndex)) continue;
 
+    cameraNodes.push({ nodeIndex, cameraIndex: validCameraIndex });
+    let walk: number | undefined = nodeIndex;
+    while (walk !== undefined && !cameraChainIndices.has(walk)) {
+      cameraChainIndices.add(walk);
+      walk = structure.parentByIndex[walk];
+    }
+  }
+
+  // 3. Parse KHR_animation_pointer lens tracks before readMotionParts so we know
+  //    which pointer channels belong to cameras and avoid spurious node-channel faults.
+  const lensTracksByCamera: Map<number, IAutoMovieCameraImport.ILensTrack[]> =
+    new Map();
+  const consumedPointerPaths: Set<string> = new Set();
+  readCameraLensTracks(
+    structure,
+    parsedCameras,
+    lensTracksByCamera,
+    consumedPointerPaths,
+    findings,
+  );
+
+  if (cameraNodes.length === 0) {
+    return {
+      reading: recordMotionReading("gltf", bytes, null, resources, findings),
+      cameras: [],
+      findings,
+    };
+  }
+
+  // 4. Reuse Exchange's standard node hierarchy and pose animation reader, restricted
+  //    to nodes in camera ancestor chains.
+  const motionFindings: IAutoMovieGltfInspection.IFinding[] = [];
+  const { nodes, takes } = readMotionParts(
+    structure,
+    motionFindings,
+    cameraChainIndices,
+  );
+  for (const finding of motionFindings) {
+    if (
+      consumedPointerPaths.has(finding.path) ||
+      (finding.path.endsWith(".target") &&
+        consumedPointerPaths.has(finding.path.slice(0, -".target".length)))
+    ) {
+      continue;
+    }
+    findings.push(finding);
+  }
+
+  const nodeById: Map<string, (typeof nodes)[number]> = new Map();
+  for (const node of nodes) nodeById.set(node.id, node);
+
+  // 5. Assemble one ICamera per node referencing a valid camera declaration.
+  const cameras: IAutoMovieCameraImport.ICamera[] = [];
+  const reportedDistortion: Set<number> = new Set();
+  for (const { nodeIndex, cameraIndex: validCameraIndex } of cameraNodes) {
     const entry: IParsedCameraEntry | undefined = parsedCameras.get(validCameraIndex);
     if (entry === undefined) continue;
 
@@ -174,8 +207,10 @@ export function readGltfCameraImport(
 
     if (
       entry.distortion !== null &&
-      hasNonzeroDistortion(entry.distortion)
+      hasNonzeroDistortion(entry.distortion) &&
+      !reportedDistortion.has(validCameraIndex)
     ) {
+      reportedDistortion.add(validCameraIndex);
       findings.push({
         path: `cameras[${validCameraIndex}].extras.distortion`,
         reason:
@@ -432,7 +467,7 @@ function readCameraLensTracks(
     const animPath: string = `animations[${animIdx}]`;
     const channels: unknown[] = Array.isArray(anim.channels) ? anim.channels : [];
     const samplers: unknown[] = Array.isArray(anim.samplers) ? anim.samplers : [];
-    const clocks: Map<unknown, number[]> = new Map();
+    const clocks: Map<unknown, number[] | string> = new Map();
 
     for (let chIdx: number = 0; chIdx < channels.length; ++chIdx) {
       const chPath: string = `${animPath}.channels[${chIdx}]`;
@@ -482,14 +517,28 @@ function readCameraLensTracks(
               `${samplerPath}.interpolation`,
               findings,
             );
-          const times: number[] =
-            clocks.get(sampler.input) ??
-            readAnimationTimes(
-              structure.source,
-              sampler.input,
-              `${samplerPath}.input`,
-            );
-          clocks.set(sampler.input, times);
+          const cachedClock: number[] | string | undefined = clocks.get(
+            sampler.input,
+          );
+          if (typeof cachedClock === "string")
+            throw new ImportFault(`${samplerPath}.input`, cachedClock);
+          let times: number[];
+          if (cachedClock !== undefined) {
+            times = cachedClock;
+          } else {
+            try {
+              times = readAnimationTimes(
+                structure.source,
+                sampler.input,
+                `${samplerPath}.input`,
+              );
+              clocks.set(sampler.input, times);
+            } catch (error) {
+              if (error instanceof ImportFault)
+                clocks.set(sampler.input, error.reason);
+              throw error;
+            }
+          }
           const outAccessor: Record<string, unknown> = accessorAt(
             structure.source.accessors,
             sampler.output,
