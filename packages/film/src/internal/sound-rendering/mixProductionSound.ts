@@ -368,17 +368,17 @@ export function mixProductionSound(
         return null;
       },
       regionAt(path) {
-        const joined: string = path.join("/");
-        const leaf: string = path[path.length - 1]!;
-        const center = roomCenters.get(joined) ?? roomCenters.get(leaf);
+        if (path.length !== 1) return null;
+        const center = roomCenters.get(path[0]);
         if (!center) return null;
-        return { center, room: roomCenters.has(joined) ? joined : leaf };
+        return { center, room: path[0] };
       },
     };
   }
   for (const { cue, range, source } of cues) {
     const cueIndex: number = plan.cues.indexOf(cue);
     let effectiveCue: IAutoMovieProductionSoundCue = cue;
+    let cueRoomSpans: readonly resolveSoundSource.IRoomSpan[] | undefined;
     if (
       cue.place === undefined &&
       cue.source !== undefined &&
@@ -394,6 +394,9 @@ export function mixProductionSound(
         sampler: planSourceSampler,
       });
       warnings.push(...resolved.warnings);
+      if (resolved.roomSpans.length > 1) {
+        cueRoomSpans = resolved.roomSpans;
+      }
       if (resolved.place !== undefined || resolved.room !== cue.room) {
         effectiveCue = {
           ...cue,
@@ -406,27 +409,68 @@ export function mixProductionSound(
       ? scoreEnvelope
       : undefined;
     mixCue(pcm, effectiveCue, range, source, envelope, sampleAtFrame, stage);
-    rooms.send(
-      effectiveCue.room,
-      `$input.plan.cues[${cueIndex}].room`,
+    const cueSendRef: number =
       effectiveCue.place?.referenceMeters ??
-        effectiveCue.source?.referenceMeters ??
-        1,
-      (bus, gain): void =>
-        mixCue(
-          bus,
-          {
-            ...effectiveCue,
-            gain: effectiveCue.gain * gain,
-            ...(effectiveCue.place && { place: { keys: effectiveCue.place.keys } }),
-          },
-          range,
-          source,
-          envelope,
-          sampleAtFrame,
-          roomStage,
-        ),
-    );
+      effectiveCue.source?.referenceMeters ??
+      1;
+    if (cueRoomSpans !== undefined) {
+      for (const span of cueRoomSpans) {
+        if (span.room === undefined) continue;
+        const clipStart: number = Math.max(
+          range.presentation.start,
+          sampleAtFrame(span.startFrame),
+        );
+        const clipEnd: number = Math.min(
+          range.presentation.end,
+          sampleAtFrame(span.endFrame),
+        );
+        if (clipEnd <= clipStart) continue;
+        rooms.send(
+          span.room,
+          `$input.plan.cues[${cueIndex}].room`,
+          cueSendRef,
+          (bus, gain): void =>
+            mixCue(
+              bus,
+              {
+                ...effectiveCue,
+                gain: effectiveCue.gain * gain,
+                ...(effectiveCue.place && {
+                  place: { keys: effectiveCue.place.keys },
+                }),
+              },
+              range,
+              source,
+              envelope,
+              sampleAtFrame,
+              roomStage,
+              { start: clipStart, end: clipEnd },
+            ),
+        );
+      }
+    } else {
+      rooms.send(
+        effectiveCue.room,
+        `$input.plan.cues[${cueIndex}].room`,
+        cueSendRef,
+        (bus, gain): void =>
+          mixCue(
+            bus,
+            {
+              ...effectiveCue,
+              gain: effectiveCue.gain * gain,
+              ...(effectiveCue.place && {
+                place: { keys: effectiveCue.place.keys },
+              }),
+            },
+            range,
+            source,
+            envelope,
+            sampleAtFrame,
+            roomStage,
+          ),
+      );
+    }
   }
   const roomTonePlaces: Map<string, IAutoMovieSoundPlace> = new Map();
   if (plan.roomTone !== undefined && planSourceSampler !== undefined) {
@@ -459,6 +503,7 @@ export function mixProductionSound(
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
   for (const { index, line: rawLine, source, start } of dialogue) {
     let line: IAutoMovieProductionDialogueLine = rawLine;
+    let lineRoomSpans: readonly resolveSoundSource.IRoomSpan[] | undefined;
     if (
       rawLine.place === undefined &&
       rawLine.source !== undefined &&
@@ -474,6 +519,9 @@ export function mixProductionSound(
         sampler: planSourceSampler,
       });
       warnings.push(...resolved.warnings);
+      if (resolved.roomSpans.length > 1) {
+        lineRoomSpans = resolved.roomSpans;
+      }
       if (resolved.place !== undefined || resolved.room !== rawLine.room) {
         line = {
           ...rawLine,
@@ -504,6 +552,8 @@ export function mixProductionSound(
     const linePlace: IAutoMovieSoundPlace | undefined = line.place && {
       keys: line.place.keys,
     };
+    const lineSpreadMeters: number | undefined =
+      line.source?.type === "region" ? line.source.spreadMeters : undefined;
     const stationaryPlace: boolean =
       linePlace === undefined ||
       linePlace.keys.length <= 1 ||
@@ -518,6 +568,7 @@ export function mixProductionSound(
       linePlace,
       line.startFrame,
       sampleAtFrame,
+      lineSpreadMeters,
     );
     const levelled: ReturnType<typeof levelProductionDialogueLine> =
       levelProductionDialogueLine(
@@ -540,24 +591,66 @@ export function mixProductionSound(
     lines.push({ id: line.id, ...levelled });
     const gain: number = powBinary64(10, levelled.gainDb / 20);
     speak(pcm, stage, line.place, gain);
-    rooms.send(
-      line.room,
-      `$input.plan.dialogue[${index}].room`,
-      line.place?.referenceMeters ?? 1,
-      (bus, share): void =>
-        speak(
-          bus,
-          roomStage,
-          line.place && { keys: line.place.keys },
-          gain * share,
-        ),
-    );
+    const lineSendRef: number =
+      line.place?.referenceMeters ?? line.source?.referenceMeters ?? 1;
+    if (lineRoomSpans !== undefined) {
+      for (const span of lineRoomSpans) {
+        if (span.room === undefined) continue;
+        const clipStartOffset: number = Math.max(
+          0,
+          sampleAtFrame(span.startFrame) - start,
+        );
+        const clipEndOffset: number = Math.min(
+          shaped.length,
+          sampleAtFrame(span.endFrame) - start,
+        );
+        if (clipEndOffset <= clipStartOffset) continue;
+        rooms.send(
+          span.room,
+          `$input.plan.dialogue[${index}].room`,
+          lineSendRef,
+          (bus, share): void =>
+            speak(
+              bus,
+              roomStage,
+              line.place && { keys: line.place.keys },
+              gain * share,
+              clipStartOffset,
+              clipEndOffset,
+            ),
+        );
+      }
+    } else {
+      rooms.send(
+        line.room,
+        `$input.plan.dialogue[${index}].room`,
+        lineSendRef,
+        (bus, share): void =>
+          speak(
+            bus,
+            roomStage,
+            line.place && { keys: line.place.keys },
+            gain * share,
+          ),
+      );
+    }
     function speak(
-      out: Float32Array<ArrayBufferLike>, heard: ISoundStage, place: IAutoMovieSoundPlace | undefined, level: number,
+      out: Float32Array<ArrayBufferLike>,
+      heard: ISoundStage,
+      place: IAutoMovieSoundPlace | undefined,
+      level: number,
+      firstAt: number = 0,
+      lastAt: number = shaped.length,
     ): void {
       const gainsAt: ReturnType<typeof preparePlacedGains> =
-        preparePlacedGains(heard, place, line.startFrame, sampleAtFrame);
-      for (let at: number = 0; at < shaped.length; ++at) {
+        preparePlacedGains(
+          heard,
+          place,
+          line.startFrame,
+          sampleAtFrame,
+          lineSpreadMeters,
+        );
+      for (let at: number = firstAt; at < lastAt; ++at) {
         const value: number = shaped[at]! * level;
         const gains: ArrayLike<number> = gainsAt(at);
         for (let channel: number = 0; channel < heard.channels; ++channel)

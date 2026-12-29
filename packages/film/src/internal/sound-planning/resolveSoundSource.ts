@@ -12,16 +12,57 @@ import type {
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 
+/** Spatial chord tolerance in metres for simplifying continuous motion keys. */
+const KEY_POSITION_TOLERANCE: number = 0.01;
+/** Angular direction tolerance (radians) for simplifying continuous motion keys. */
+const KEY_ANGLE_TOLERANCE: number = 0.01;
+
+interface ISampledPoint {
+  readonly frame: number;
+  readonly position: IAutoMovieVector3;
+  readonly room: string | undefined;
+  readonly cut: boolean;
+}
+
+function directionDeviation(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
+  const lenA: number = AutoMovieGeometryMath.hypot(a.x, a.y, a.z);
+  const lenB: number = AutoMovieGeometryMath.hypot(b.x, b.y, b.z);
+  if (lenA <= 1e-9 || lenB <= 1e-9) {
+    return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  }
+  const dot: number = Math.max(
+    -1,
+    Math.min(1, (a.x * b.x + a.y * b.y + a.z * b.z) / (lenA * lenB)),
+  );
+  return AutoMovieGeometryMath.acos(dot);
+}
+
+function positionDeviation(
+  actual: IAutoMovieVector3,
+  interp: IAutoMovieVector3,
+): number {
+  return AutoMovieGeometryMath.hypot(
+    actual.x - interp.x,
+    actual.y - interp.y,
+    actual.z - interp.z,
+  );
+}
+
 /**
- * Derive an `IAutoMovieSoundPlace` and optional room id for a dialogue line,
- * sound cue, or room-tone bed from its `IAutoMovieSoundSource` (#8847).
+ * Derive an `IAutoMovieSoundPlace`, optional room id, and contiguous room spans
+ * for a dialogue line, sound cue, or room-tone bed from its
+ * `IAutoMovieSoundSource` (#8847).
  *
  * Explicit `place` keys ALWAYS override `source` with zero source sampling work.
- * For `body`, `site`, and `region` sources, samples world positions at key
- * frames across `[startFrame, endFrame)` relative to the listener frame,
- * handles multi-actor speaker ambiguity (`actor` id vs `"middle"` vs omitted
- * warning + first actor), preserves `spreadMeters` for extended regions so they
- * do not collapse to a single point, and applies `referenceMeters` once.
+ * For `body`, `site`, and `region` sources, samples listener-relative world
+ * positions across `[startFrame, endFrame)` with adaptive interior motion
+ * subdivision to explicit spatial/angular error tolerance, emits `key.cut: true`
+ * at edit cuts so `preparePlacedGains` holds cleanly across cut boundaries,
+ * evaluates room containment on the SELECTED world position after actor choice,
+ * and records room transitions across contiguous spans.
  */
 export function resolveSoundSource(
   props: resolveSoundSource.IProps,
@@ -42,6 +83,10 @@ export function resolveSoundSource(
     return {
       place: explicitPlace,
       room: explicitRoom,
+      roomSpans:
+        explicitRoom === undefined
+          ? []
+          : [{ startFrame, endFrame, room: explicitRoom }],
       warnings: [],
     };
   }
@@ -49,16 +94,21 @@ export function resolveSoundSource(
     return {
       place: undefined,
       room: explicitRoom,
+      roomSpans:
+        explicitRoom === undefined
+          ? []
+          : [{ startFrame, endFrame, room: explicitRoom }],
       warnings: [],
     };
   }
 
   const warnings: IAutoMovieConstraintError[] = [];
-  if (
-    source.referenceMeters !== undefined &&
-    // Reject nonpositive or infinite reference distance before dividing.
-    (source.referenceMeters <= 0 || source.referenceMeters === Infinity)
-  ) {
+  const hasRef: boolean = source.referenceMeters !== undefined;
+  const refValid: boolean =
+    hasRef &&
+    source.referenceMeters! > 0 &&
+    source.referenceMeters! < Infinity;
+  if (hasRef && !refValid) {
     warnings.push({
       ...productionSoundFinding(
         "range",
@@ -71,11 +121,12 @@ export function resolveSoundSource(
       severity: "warning",
     });
   }
-  if (
-    source.spreadMeters !== undefined &&
-    // Reject negative or infinite spatial spread before scaling.
-    (source.spreadMeters < 0 || source.spreadMeters === Infinity)
-  ) {
+  const hasSpread: boolean = source.spreadMeters !== undefined;
+  const spreadValid: boolean =
+    hasSpread &&
+    source.spreadMeters! >= 0 &&
+    source.spreadMeters! < Infinity;
+  if (hasSpread && !spreadValid) {
     warnings.push({
       ...productionSoundFinding(
         "range",
@@ -89,45 +140,42 @@ export function resolveSoundSource(
     });
   }
 
-  let frames: readonly number[];
-  if (sampleFrames !== undefined && sampleFrames.length > 0) {
-    frames = sampleFrames;
-  } else if (endFrame > startFrame + 1) {
-    const cuts: readonly number[] =
-      sampler.cutFrames?.(startFrame, endFrame) ?? [];
-    if (cuts.length === 0) {
-      frames = [startFrame, endFrame - 1];
-    } else {
-      const set: Set<number> = new Set([startFrame, endFrame - 1]);
-      for (const cut of cuts) {
-        if (cut > startFrame && cut < endFrame) {
-          set.add(cut - 1);
-          set.add(cut);
-        }
-      }
-      frames = [...set].sort((a, b): number => a - b);
-    }
-  } else {
-    frames = [startFrame];
+  let ambiguityWarned: boolean = false;
+  const sampleCache: Map<number, ISampledPoint | null> = new Map();
+  const cutSet: Set<number> = new Set();
+  for (const cut of sampler.cutFrames?.(startFrame, endFrame) ?? []) {
+    if (cut > startFrame && cut < endFrame) cutSet.add(cut);
   }
 
-  let ambiguityWarned: boolean = false;
-  let derivedRoom: string | undefined = explicitRoom;
-  const keys: IAutoMovieSoundPlace.IKey[] = [];
-
-  for (const frame of frames) {
+  function sampleAt(frame: number, isCut: boolean): ISampledPoint | null {
+    const cached = sampleCache.get(frame);
+    if (cached !== undefined) {
+      return cached === null ? null : isCut && !cached.cut ? { ...cached, cut: true } : cached;
+    }
     const listener: IAutoMovieRigidTransform | null =
       sampler.listenerAt(frame);
-    if (listener === null) continue;
+    if (listener === null) {
+      sampleCache.set(frame, null);
+      return null;
+    }
 
     let worldPosition: IAutoMovieVector3 | null = null;
-    if (source.type === "body") {
-      const sampled = sampler.bodyAt(source.path, frame, source.actor);
+    let sampledRoom: string | undefined = explicitRoom;
+
+    if (source!.type === "body") {
+      const sampled = sampler.bodyAt(source!.path, frame, source!.actor);
       if (sampled !== null) {
         if (sampled.candidates.length === 1) {
-          worldPosition = sampled.candidates[0]!.position;
+          const chosen = sampled.candidates[0]!;
+          worldPosition = chosen.position;
+          if (sampledRoom === undefined) {
+            sampledRoom =
+              chosen.room ??
+              sampler.roomAt?.(worldPosition, frame) ??
+              sampled.room;
+          }
         } else if (sampled.candidates.length > 1) {
-          if (source.actor === "middle") {
+          if (source!.actor === "middle") {
             let sx: number = 0;
             let sy: number = 0;
             let sz: number = 0;
@@ -138,11 +186,22 @@ export function resolveSoundSource(
             }
             const inv: number = 1 / sampled.candidates.length;
             worldPosition = { x: sx * inv, y: sy * inv, z: sz * inv };
-          } else if (source.actor !== undefined) {
+            if (sampledRoom === undefined) {
+              sampledRoom =
+                sampler.roomAt?.(worldPosition, frame) ?? sampled.room;
+            }
+          } else if (source!.actor !== undefined) {
             const matched = sampled.candidates.find(
-              (c): boolean => c.id === source.actor,
+              (c): boolean => c.id === source!.actor,
             );
-            worldPosition = matched?.position ?? sampled.candidates[0]!.position;
+            const chosen = matched ?? sampled.candidates[0]!;
+            worldPosition = chosen.position;
+            if (sampledRoom === undefined) {
+              sampledRoom =
+                chosen.room ??
+                sampler.roomAt?.(worldPosition, frame) ??
+                sampled.room;
+            }
           } else {
             if (!ambiguityWarned) {
               ambiguityWarned = true;
@@ -150,55 +209,65 @@ export function resolveSoundSource(
                 ...productionSoundFinding(
                   "coverage",
                   `${path}.source.actor`,
-                  source.path.join("/"),
-                  "A single bound actor or explicit actor selector (`actor` id or `\"middle\"`).",
-                  `Sound source "${source.path.join("/")}" matches ${sampled.candidates.length} actors without an actor selector; taking "${sampled.candidates[0]!.id}".`,
-                  "Set `source.actor` to an actor id or `\"middle\"`.",
+                  source!.path.join("/"),
+                  'A single bound actor or explicit actor selector (`actor` id or `"middle"`).',
+                  `Sound source "${source!.path.join("/")}" matches ${sampled.candidates.length} actors without an actor selector; taking "${sampled.candidates[0]!.id}".`,
+                  'Set `source.actor` to an actor id or `"middle"`.',
                 ),
                 severity: "warning",
               });
             }
-            worldPosition = sampled.candidates[0]!.position;
+            const chosen = sampled.candidates[0]!;
+            worldPosition = chosen.position;
+            if (sampledRoom === undefined) {
+              sampledRoom =
+                chosen.room ??
+                sampler.roomAt?.(worldPosition, frame) ??
+                sampled.room;
+            }
           }
         }
-        if (derivedRoom === undefined && sampled.room !== undefined) {
-          derivedRoom = sampled.room;
-        }
       }
-    } else if (source.type === "site") {
-      const sampled = sampler.siteAt(source.path, frame);
+    } else if (source!.type === "site") {
+      const sampled = sampler.siteAt(source!.path, frame);
       if (sampled !== null) {
         worldPosition = sampled.position;
-        if (derivedRoom === undefined && sampled.room !== undefined) {
-          derivedRoom = sampled.room;
+        if (sampledRoom === undefined) {
+          sampledRoom =
+            sampled.room ?? sampler.roomAt?.(worldPosition, frame);
         }
       }
     } else {
-      const sampled = sampler.regionAt(source.path, frame);
+      const sampled = sampler.regionAt(source!.path, frame);
       if (sampled !== null) {
         worldPosition = sampled.center;
-        if (derivedRoom === undefined && sampled.room !== undefined) {
-          derivedRoom = sampled.room;
+        if (sampledRoom === undefined) {
+          sampledRoom =
+            sampled.room ?? sampler.roomAt?.(worldPosition, frame);
         }
       }
     }
 
-    if (worldPosition === null) continue;
+    if (worldPosition === null) {
+      sampleCache.set(frame, null);
+      return null;
+    }
+
     const invListener: IAutoMovieRigidTransform =
       AutoMovieGeometryRigidTransform.inverse(listener);
     const localPoint: IAutoMovieVector3 =
       AutoMovieGeometryRigidTransform.preparePoint(invListener)(worldPosition);
 
-    // Preserve spatial spread on extended region sources so the source does not
-    // collapse to a single near-zero point inside the listener.
+    // Preserve minimum distance floor on extended region sources so reference
+    // distance attenuation never diverges inside the region; angular spread
+    // beyond half-spread is applied in `preparePlacedGains`.
     let adjusted: IAutoMovieVector3 = localPoint;
     if (
-      source.type === "region" &&
-      source.spreadMeters !== undefined &&
-      source.spreadMeters > 0 &&
-      source.spreadMeters < Infinity
+      source!.type === "region" &&
+      spreadValid &&
+      source!.spreadMeters! > 0
     ) {
-      const minRadius: number = source.spreadMeters / 2;
+      const minRadius: number = source!.spreadMeters! * 0.5;
       const dist: number = AutoMovieGeometryMath.hypot(
         localPoint.x,
         localPoint.y,
@@ -218,10 +287,91 @@ export function resolveSoundSource(
       }
     }
 
-    keys.push({ frame, position: adjusted });
+    const point: ISampledPoint = {
+      frame,
+      position: adjusted,
+      room: sampledRoom,
+      cut: isCut,
+    };
+    sampleCache.set(frame, point);
+    return point;
   }
 
-  if (keys.length === 0) {
+  /** Adaptively subdivide one continuous segment `[a, b]` until midpoint error and room match. */
+  function collectSegment(
+    aFrame: number,
+    bFrame: number,
+    startsWithCut: boolean,
+    out: ISampledPoint[],
+  ): void {
+    const a: ISampledPoint | null = sampleAt(aFrame, startsWithCut);
+    if (aFrame === bFrame) {
+      if (a !== null) out.push(a);
+      return;
+    }
+    const b: ISampledPoint | null = sampleAt(bFrame, false);
+    if (a !== null) out.push(a);
+
+    function subdivide(
+      leftFrame: number,
+      leftPt: ISampledPoint | null,
+      rightFrame: number,
+      rightPt: ISampledPoint | null,
+      depth: number,
+    ): void {
+      if (rightFrame - leftFrame <= 1 || depth >= 6) return;
+      const midFrame: number = Math.floor((leftFrame + rightFrame) / 2);
+      const midPt: ISampledPoint | null = sampleAt(midFrame, false);
+      if (leftPt === null || rightPt === null || midPt === null) {
+        subdivide(leftFrame, leftPt, midFrame, midPt, depth + 1);
+        if (midPt !== null) out.push(midPt);
+        subdivide(midFrame, midPt, rightFrame, rightPt, depth + 1);
+        return;
+      }
+      const share: number = (midFrame - leftFrame) / (rightFrame - leftFrame);
+      const interp: IAutoMovieVector3 = {
+        x: leftPt.position.x + (rightPt.position.x - leftPt.position.x) * share,
+        y: leftPt.position.y + (rightPt.position.y - leftPt.position.y) * share,
+        z: leftPt.position.z + (rightPt.position.z - leftPt.position.z) * share,
+      };
+      const posErr: number = positionDeviation(midPt.position, interp);
+      const angErr: number = directionDeviation(midPt.position, interp);
+      const roomChanged: boolean =
+        midPt.room !== leftPt.room || midPt.room !== rightPt.room;
+      if (
+        posErr > KEY_POSITION_TOLERANCE ||
+        angErr > KEY_ANGLE_TOLERANCE ||
+        roomChanged
+      ) {
+        subdivide(leftFrame, leftPt, midFrame, midPt, depth + 1);
+        out.push(midPt);
+        subdivide(midFrame, midPt, rightFrame, rightPt, depth + 1);
+      }
+    }
+
+    subdivide(aFrame, a, bFrame, b, 0);
+    if (b !== null) out.push(b);
+  }
+
+  const collected: ISampledPoint[] = [];
+  if (sampleFrames !== undefined && sampleFrames.length > 0) {
+    for (const frame of sampleFrames) {
+      const pt: ISampledPoint | null = sampleAt(frame, cutSet.has(frame));
+      if (pt !== null) collected.push(pt);
+    }
+  } else if (endFrame > startFrame) {
+    const sortedCuts: number[] = [...cutSet].sort((a, b): number => a - b);
+    let segStart: number = startFrame;
+    let isCutStart: boolean = false;
+    for (const cut of sortedCuts) {
+      collectSegment(segStart, cut - 1, isCutStart, collected);
+      segStart = cut;
+      isCutStart = true;
+    }
+    collectSegment(segStart, endFrame - 1, isCutStart, collected);
+  }
+
+  if (collected.length === 0) {
     warnings.push({
       ...productionSoundFinding(
         "coverage",
@@ -235,23 +385,66 @@ export function resolveSoundSource(
     });
     return {
       place: undefined,
-      room: derivedRoom,
+      room: explicitRoom,
+      roomSpans:
+        explicitRoom === undefined
+          ? []
+          : [{ startFrame, endFrame, room: explicitRoom }],
       warnings,
     };
   }
 
-  const validRef: number | undefined =
-    source.referenceMeters !== undefined &&
-    source.referenceMeters > 0 &&
-    source.referenceMeters < Infinity
-      ? source.referenceMeters
-      : undefined;
+  const keys: IAutoMovieSoundPlace.IKey[] = collected.map(
+    (pt): IAutoMovieSoundPlace.IKey => ({
+      frame: pt.frame,
+      position: pt.position,
+      ...(pt.cut ? { cut: true } : {}),
+    }),
+  );
+
+  // Build contiguous room spans across `[startFrame, endFrame)` so a source
+  // crossing between rooms drives each room send over its actual span.
+  const roomSpans: resolveSoundSource.IRoomSpan[] = [];
+  let derivedRoom: string | undefined = explicitRoom;
+  if (explicitRoom !== undefined) {
+    roomSpans.push({ startFrame, endFrame, room: explicitRoom });
+  } else {
+    for (let i: number = 0; i < collected.length; ++i) {
+      const cur = collected[i]!;
+      if (derivedRoom === undefined && cur.room !== undefined) {
+        derivedRoom = cur.room;
+      }
+      const spanStart: number = i === 0 ? startFrame : cur.frame;
+      const spanEnd: number =
+        i + 1 < collected.length ? collected[i + 1]!.frame : endFrame;
+      if (spanEnd <= spanStart) continue;
+      const prev = roomSpans[roomSpans.length - 1];
+      if (prev !== undefined && prev.room === cur.room) {
+        roomSpans[roomSpans.length - 1] = {
+          startFrame: prev.startFrame,
+          endFrame: spanEnd,
+          room: prev.room,
+        };
+      } else {
+        roomSpans.push({
+          startFrame: spanStart,
+          endFrame: spanEnd,
+          room: cur.room,
+        });
+      }
+    }
+  }
+
+  const validRef: number | undefined = refValid
+    ? source.referenceMeters
+    : undefined;
   return {
     place: {
       keys: keys as [IAutoMovieSoundPlace.IKey, ...IAutoMovieSoundPlace.IKey[]],
       ...(validRef === undefined ? {} : { referenceMeters: validRef }),
     },
     room: derivedRoom,
+    roomSpans,
     warnings,
   };
 }
@@ -260,11 +453,19 @@ export namespace resolveSoundSource {
   export interface IActorSample {
     readonly id: string;
     readonly position: IAutoMovieVector3;
+    readonly room?: string;
+  }
+
+  export interface IRoomSpan {
+    readonly startFrame: number;
+    readonly endFrame: number;
+    readonly room: string | undefined;
   }
 
   export interface ISampler {
     listenerAt(frame: number): IAutoMovieRigidTransform | null;
     cutFrames?(startFrame: number, endFrame: number): readonly number[];
+    roomAt?(point: IAutoMovieVector3, frame: number): string | undefined;
     bodyAt(
       path: readonly [string, ...string[]],
       frame: number,
@@ -303,6 +504,7 @@ export namespace resolveSoundSource {
   export interface IResolved {
     readonly place: IAutoMovieSoundPlace | undefined;
     readonly room: string | undefined;
+    readonly roomSpans: readonly IRoomSpan[];
     readonly warnings: readonly IAutoMovieConstraintError[];
   }
 }

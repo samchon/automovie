@@ -29,6 +29,7 @@ export function mixCue(
   scoreEnvelope: Float32Array | undefined,
   sampleAtFrame: ISoundSampleClock["at"],
   stage: ISoundStage = STEREO_STAGE,
+  clipSamples?: { readonly start: number; readonly end: number },
 ): void {
   if (cue.gain === 0) return;
   const start: number = range.presentation.start;
@@ -40,9 +41,26 @@ export function mixCue(
     length,
     Math.min(range.source.end, source.length) - sourceStart,
   );
+  const firstIndex: number =
+    clipSamples === undefined
+      ? 0
+      : Math.max(0, clipSamples.start - start);
+  const lastIndex: number =
+    clipSamples === undefined
+      ? count
+      : Math.min(count, clipSamples.end - start);
+  if (lastIndex <= firstIndex) return;
+  const spreadMeters: number | undefined =
+    cue.source?.type === "region" ? cue.source.spreadMeters : undefined;
   const gainsAt: ReturnType<typeof preparePlacedGains> =
-    preparePlacedGains(stage, cue.place, cue.startFrame, sampleAtFrame);
-  for (let index: number = 0; index < count; ++index) {
+    preparePlacedGains(
+      stage,
+      cue.place,
+      cue.startFrame,
+      sampleAtFrame,
+      spreadMeters,
+    );
+  for (let index: number = firstIndex; index < lastIndex; ++index) {
     const remain: number = length - index;
     const fade: number = (index < fadeIn ? index / fadeIn : 1) *
       (remain < fadeOut ? remain / fadeOut : 1);

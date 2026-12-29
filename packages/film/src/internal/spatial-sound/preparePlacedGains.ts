@@ -28,16 +28,31 @@ export function preparePlacedGains(
   place: IAutoMovieSoundPlace | undefined,
   startFrame: number,
   sampleAtFrame: (frame: number) => number,
+  spreadMeters?: number,
 ): (at: number) => ArrayLike<number> {
   if (place === undefined) return (): ArrayLike<number> => stage.everywhere;
   const { keys, referenceMeters }: IAutoMovieSoundPlace = place;
   const origin: number = sampleAtFrame(startFrame);
+  const halfSpread: number =
+    spreadMeters !== undefined && spreadMeters > 0 && spreadMeters < Infinity
+      ? spreadMeters * 0.5
+      : 0;
   let from: Float64Array = new Float64Array(stage.channels);
   let to: Float64Array = new Float64Array(stage.channels);
   const gains: Float64Array = new Float64Array(stage.channels);
   function write(position: IAutoMovieVector3, out: Float64Array): void {
     const metres: number = length(position);
     stage.place(metres > 0 ? scale(position, 1 / metres) : position, out);
+    if (halfSpread > 0) {
+      const diffuseShare: number =
+        metres > halfSpread ? halfSpread / metres : 1;
+      const directShare: number = 1 - diffuseShare;
+      for (let channel: number = 0; channel < out.length; ++channel) {
+        const d: number = out[channel]!;
+        const e: number = stage.everywhere[channel]!;
+        out[channel] = Math.sqrt(directShare * d * d + diffuseShare * e * e);
+      }
+    }
     const level: number = Math.SQRT2 *
       (referenceMeters === undefined ? 1 : distanceGain(metres, referenceMeters));
     for (let channel: number = 0; channel < out.length; ++channel)

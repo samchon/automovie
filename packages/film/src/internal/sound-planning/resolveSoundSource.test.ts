@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { mixFilm } from "../film-sound/mixFilm";
+import { productionSound } from "../reader/productionSound";
+import type { ProductionReader } from "../reader/ProductionReader";
 import { mixProductionSound } from "../sound-rendering/mixProductionSound";
 import { preparePlaceAcoustics } from "../sound-rooms/preparePlaceAcoustics";
 import { prepareProductionSoundSampler } from "./prepareProductionSoundSampler";
@@ -69,7 +71,7 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
     assert.equal(overridden.room, "custom-room");
     assert.deepEqual(overridden.warnings, []);
 
-    // 2. Moving body source derives start & end listener-relative keys and room.
+    // 2. Moving linear body source checks endpoints + interior midpoint and simplifies to exact 2 keys.
     const moving = resolveSoundSource({
       path: "$input.plan.dialogue[1]",
       startFrame: 0,
@@ -77,7 +79,7 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
       source: { type: "body", path: ["hero"], referenceMeters: 1.5 },
       sampler,
     });
-    assert.equal(bodyCalls, 2);
+    assert.equal(bodyCalls, 3);
     assert.deepEqual(moving.place, {
       keys: [
         { frame: 0, position: { x: 0, y: 0, z: -3 } },
@@ -643,5 +645,700 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
     const siteSample = ridingSampler.siteAt(["cabin", "speaker"], 0);
     assert.ok(siteSample !== null);
     assert.deepEqual(siteSample.position, { x: 6, y: 0, z: -2 });
+  });
+
+  test("preserves exact site/region path identity, refuses missing affordances, preserves spread width, reversing motion, hard cuts, selected-actor rooms and room transitions (#8847)", (): void => {
+    // 1. Exact path identity: two linked kiosks sharing leaf `speaker` (+1 m site on +6 m carrier = +7 m once),
+    //    literal `/` and `%` segments distinguished, missing named affordance returns null (not placement center),
+    //    and two carried shores with duplicated leaf resolve active stage spaces with zero `plan.rooms`.
+    const identityProduction = {
+      type: "production",
+      sequenceId: "seq-id",
+      rate: { numerator: 24, denominator: 1 },
+      duration: 2,
+      layout: {
+        id: "seq-id",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 2,
+        entries: [{ entryId: "s0", type: "play", activeStart: 0, activeEnd: 2 }],
+      },
+      layerCamera() {
+        return {
+          success: true,
+          value: {
+            camera: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+          },
+        };
+      },
+      layerStaged() {
+        return { success: true, value: null };
+      },
+      layer(_entryId: string, second: number) {
+        return {
+          success: true,
+          value: {
+            type: "play",
+            entryId: "s0",
+            view: {
+              environment: {
+                id: "env-id",
+                key: "k-id",
+                placements: [
+                  {
+                    id: "kiosk-a",
+                    entryId: "kiosk-a",
+                    path: ["kiosk-a"],
+                    iterations: [],
+                    frame: { position: { x: 6, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                    model: null,
+                    bounds: null,
+                    anchored: false,
+                    anchoredParts: [],
+                  },
+                  {
+                    id: "kiosk-b",
+                    entryId: "kiosk-b",
+                    path: ["kiosk-b"],
+                    iterations: [],
+                    frame: { position: { x: -6, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                    model: null,
+                    bounds: null,
+                    anchored: false,
+                    anchoredParts: [],
+                  },
+                  {
+                    id: "literal-slash",
+                    entryId: "literal-slash",
+                    path: ["a/b", "c%20d"],
+                    iterations: [],
+                    frame: { position: { x: 11, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                    model: null,
+                    bounds: null,
+                    anchored: true,
+                    anchoredParts: [],
+                  },
+                  {
+                    id: "split-slash",
+                    entryId: "split-slash",
+                    path: ["a", "b", "c%20d"],
+                    iterations: [],
+                    frame: { position: { x: -11, y: 0, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                    model: null,
+                    bounds: null,
+                    anchored: true,
+                    anchoredParts: [],
+                  },
+                ],
+                spaces: [
+                  {
+                    id: "north-shore",
+                    path: ["north", "shore"],
+                    surfaces: [],
+                    frame: { position: { x: 8 + second, y: 0, z: -3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                  },
+                  {
+                    id: "south-shore",
+                    path: ["south", "shore"],
+                    surfaces: [],
+                    frame: { position: { x: -8, y: 0, z: -3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                  },
+                ],
+              },
+              draws: [
+                {
+                  placement: "kiosk-a",
+                  model: {
+                    affordances: [
+                      {
+                        id: "speaker",
+                        kind: "site",
+                        frame: { translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                      },
+                    ],
+                  },
+                },
+                {
+                  placement: "kiosk-b",
+                  model: {
+                    affordances: [
+                      {
+                        id: "speaker",
+                        kind: "site",
+                        frame: { translation: { x: -1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        };
+      },
+    } as unknown as IAutoMovieProductionReader;
+
+    const idSampler = prepareProductionSoundSampler({
+      production: identityProduction,
+      frameRate: { numerator: 24, denominator: 1 },
+    });
+    assert.deepEqual(idSampler.siteAt(["kiosk-a", "speaker"], 0)?.position, { x: 7, y: 0, z: -2 });
+    assert.deepEqual(idSampler.siteAt(["kiosk-b", "speaker"], 0)?.position, { x: -7, y: 0, z: -2 });
+    assert.deepEqual(idSampler.siteAt(["a/b", "c%20d"], 0)?.position, { x: 11, y: 0, z: -2 });
+    assert.deepEqual(idSampler.siteAt(["a", "b", "c%20d"], 0)?.position, { x: -11, y: 0, z: -2 });
+    // Removed/missing named affordance MUST return null (never silently fall back to placement center!).
+    assert.equal(idSampler.siteAt(["kiosk-a", "removed-speaker"], 0), null);
+    // Carried active stage regions resolve by exact path tuple even with zero `plan.rooms`.
+    assert.deepEqual(idSampler.regionAt(["north", "shore"], 0)?.center, { x: 8, y: 0, z: -3 });
+    assert.deepEqual(idSampler.regionAt(["north", "shore"], 24)?.center, { x: 9, y: 0, z: -3 });
+    assert.deepEqual(idSampler.regionAt(["south", "shore"], 0)?.center, { x: -8, y: 0, z: -3 });
+    assert.equal(idSampler.regionAt(["shore"], 0), null);
+
+    // 2. Extended region spreadMeters (0 vs 4 m at 10 m right): wider stereo diffuse fill while preserving power!
+    const tone48k = Float32Array.from({ length: 48_000 }, (_, i) =>
+      0.2 * Math.sin((2 * Math.PI * 440 * i) / 48_000),
+    );
+    const makeSpreadMix = (spreadMeters: number) =>
+      mixProductionSound(
+        {
+          plan: {
+            version: 1,
+            inputFingerprint: "sha256:" + "3".repeat(64),
+            fps: 24,
+            frameRate: { numerator: 24, denominator: 1 },
+            sampleRate: 48_000,
+            totalFrames: 12,
+            channels: 2,
+            events: [],
+            cues: [
+              {
+                id: "wide-region",
+                asset: "t.wav",
+                startFrame: 0,
+                durationFrames: 12,
+                sourceOffsetFrame: 0,
+                sourceDurationFrames: 12,
+                gain: 1,
+                fadeInFrames: 0,
+                fadeOutFrames: 0,
+                bus: "effects",
+                source: { type: "region", path: ["surf"], spreadMeters },
+                seed: 1,
+              },
+            ],
+            dialogue: [],
+          },
+          assets: new Map([["t.wav", tone48k]]),
+        },
+        undefined,
+        {
+          listenerAt: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+          bodyAt: () => null,
+          siteAt: () => null,
+          regionAt: () => ({ center: { x: 10, y: 0, z: 0 } }),
+        },
+      );
+    const narrow = makeSpreadMix(0);
+    const wide = makeSpreadMix(4);
+    assert.ok(narrow.success && wide.success);
+    let narrowL = 0;
+    let narrowR = 0;
+    let wideL = 0;
+    let wideR = 0;
+    for (let i = 0; i < narrow.value.pcm.length; i += 2) {
+      narrowL += narrow.value.pcm[i]! * narrow.value.pcm[i]!;
+      narrowR += narrow.value.pcm[i + 1]! * narrow.value.pcm[i + 1]!;
+      wideL += wide.value.pcm[i]! * wide.value.pcm[i]!;
+      wideR += wide.value.pcm[i + 1]! * wide.value.pcm[i + 1]!;
+    }
+    assert.ok(wideL > narrowL + 1e-3, `wide left=${wideL} should exceed narrow left=${narrowL}`);
+    assert.ok(Math.abs((wideL + wideR) - (narrowL + narrowR)) / (narrowL + narrowR) < 0.02);
+
+    // 3. Reversing mid-shot motion (x = -2 at 0, +2 at 12, -2 at 24), hard cut at frame 24 (key.cut === true),
+    //    multi-actor selected room (`actor: "B"` -> room-2), and mid-cue room transition A -> B!
+    const reversing = resolveSoundSource({
+      path: "$input.plan.cues[0]",
+      startFrame: 0,
+      endFrame: 25,
+      source: { type: "body", path: ["runner"] },
+      sampler: {
+        listenerAt: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+        bodyAt: (_p, frame) => {
+          const x = frame <= 12 ? -2 + (4 * frame) / 12 : 2 - (4 * (frame - 12)) / 12;
+          return { candidates: [{ id: "runner", position: { x, y: 0, z: -2 } }] };
+        },
+        siteAt: () => null,
+        regionAt: () => null,
+      },
+    });
+    assert.ok(reversing.place !== undefined && reversing.place.keys.length >= 3);
+    assert.ok(
+      reversing.place.keys.some((k) => k.frame === 12 && Math.abs(k.position.x - 2) < 1e-6),
+      "expected interior key capturing x=+2 reversal at frame 12",
+    );
+
+    // Hard cut at frame 24: source left (-3) on frames 0..23, right (+3) on frames 24..47 -> cut key at 24 holds cleanly!
+    const hardCut = resolveSoundSource({
+      path: "$input.plan.cues[0]",
+      startFrame: 0,
+      endFrame: 48,
+      source: { type: "body", path: ["cut-actor"] },
+      sampler: {
+        cutFrames: () => [24],
+        listenerAt: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+        bodyAt: (_p, frame) => ({
+          candidates: [
+            { id: "cut-actor", position: { x: frame < 24 ? -3 : 3, y: 0, z: -1 } },
+          ],
+        }),
+        siteAt: () => null,
+        regionAt: () => null,
+      },
+    });
+    assert.ok(hardCut.place !== undefined);
+    const cutKey = hardCut.place.keys.find((k) => k.frame === 24);
+    assert.equal(cutKey?.cut, true);
+    const cutAudio96k = Float32Array.from({ length: 96_000 }, (_, i) =>
+      0.2 * Math.sin((2 * Math.PI * 500 * i) / 48_000),
+    );
+    const cutRendered = mixProductionSound({
+      plan: {
+        version: 1,
+        inputFingerprint: "sha256:" + "4".repeat(64),
+        fps: 24,
+        frameRate: { numerator: 24, denominator: 1 },
+        sampleRate: 48_000,
+        totalFrames: 48,
+        channels: 2,
+        events: [],
+        cues: [
+          {
+            id: "hard-cut",
+            asset: "cut.wav",
+            startFrame: 0,
+            durationFrames: 48,
+            sourceOffsetFrame: 0,
+            sourceDurationFrames: 48,
+            gain: 1,
+            fadeInFrames: 0,
+            fadeOutFrames: 0,
+            bus: "effects",
+            place: hardCut.place,
+            seed: 1,
+          },
+        ],
+        dialogue: [],
+      },
+      assets: new Map([["cut.wav", cutAudio96k]]),
+    });
+    assert.ok(cutRendered.success);
+    // Sample 47,000 is inside frame 23 (pre-cut: must stay strictly left, no pre-cut drift to right!).
+    // Sample 48,500 is inside frame 24 (post-cut: must be strictly right!).
+    const preCutL = Math.abs(cutRendered.value.pcm[47_000 * 2]!);
+    const preCutR = Math.abs(cutRendered.value.pcm[47_000 * 2 + 1]!);
+    const postCutL = Math.abs(cutRendered.value.pcm[48_500 * 2]!);
+    const postCutR = Math.abs(cutRendered.value.pcm[48_500 * 2 + 1]!);
+    assert.ok(preCutL > preCutR * 2, `sample 47000 must stay left: L=${preCutL}, R=${preCutR}`);
+    assert.ok(postCutR > postCutL * 2, `sample 48500 must jump right: L=${postCutL}, R=${postCutR}`);
+
+    // Multi-actor room selection: actor A in room-1, actor B in room-2; choosing actor: "B" gets room-2!
+    const chosenB = resolveSoundSource({
+      path: "$input.plan.dialogue[0]",
+      startFrame: 0,
+      endFrame: 2,
+      source: { type: "body", path: ["duo"], actor: "B" },
+      sampler: {
+        listenerAt: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+        bodyAt: () => ({
+          candidates: [
+            { id: "A", position: { x: -2, y: 0, z: -2 }, room: "room-1" },
+            { id: "B", position: { x: 2, y: 0, z: -2 }, room: "room-2" },
+          ],
+        }),
+        siteAt: () => null,
+        regionAt: () => null,
+      },
+    });
+    assert.equal(chosenB.room, "room-2");
+    assert.deepEqual(chosenB.place?.keys[0]?.position, { x: 2, y: 0, z: -2 });
+
+    // Room transition A -> B mid-cue produces 2 contiguous roomSpans and sends each half to its own room!
+    const roomTransition = resolveSoundSource({
+      path: "$input.plan.cues[0]",
+      startFrame: 0,
+      endFrame: 24,
+      source: { type: "body", path: ["walker"] },
+      sampler: {
+        listenerAt: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+        bodyAt: (_p, frame) => ({
+          candidates: [
+            {
+              id: "walker",
+              position: { x: 0, y: 0, z: -2 },
+              room: frame < 12 ? "room-a" : "room-b",
+            },
+          ],
+        }),
+        siteAt: () => null,
+        regionAt: () => null,
+      },
+    });
+    assert.equal(roomTransition.roomSpans.length, 2);
+    assert.equal(roomTransition.roomSpans[0]!.room, "room-a");
+    assert.equal(roomTransition.roomSpans[1]!.room, "room-b");
+  });
+
+  test("computes exact #8846 energy-weighted door transmission, multi-room strongest-path-per-band winners, inputRevision provenance, lazy O(1) loading, dynamic staged aperture and face error forwarding", (): void => {
+    const pt = (x: number, y: number, z: number) => ({ x, y, z });
+    const makeRoomBox = (
+      id: string,
+      x0: number,
+      x1: number,
+      openings: IAutoMovieEnvironmentRoomFace["openings"] = [],
+      behindEast: string | null = null,
+    ): IAutoMovieEnvironmentRoomFace[] => [
+      { id: `${id}-floor`, kind: "floor", outline: [pt(x0, 0, 0), pt(x0, 0, 4), pt(x1, 0, 4), pt(x1, 0, 0)], holes: [], openings: [], normal: pt(0, 1, 0), material: null, behind: null },
+      { id: `${id}-ceil`, kind: "ceiling", outline: [pt(x0, 3, 0), pt(x1, 3, 0), pt(x1, 3, 4), pt(x0, 3, 4)], holes: [], openings: [], normal: pt(0, -1, 0), material: null, behind: null },
+      { id: `${id}-west`, kind: "wall", outline: [pt(x0, 0, 0), pt(x0, 3, 0), pt(x0, 3, 4), pt(x0, 0, 4)], holes: [], openings: [], normal: pt(1, 0, 0), material: null, behind: null },
+      { id: `${id}-east`, kind: "wall", outline: [pt(x1, 0, 4), pt(x1, 3, 4), pt(x1, 3, 0), pt(x1, 0, 0)], holes: [], openings, normal: pt(-1, 0, 0), material: null, behind: behindEast },
+      { id: `${id}-north`, kind: "wall", outline: [pt(x1, 0, 0), pt(x1, 3, 0), pt(x0, 3, 0), pt(x0, 0, 0)], holes: [], openings: [], normal: pt(0, 0, 1), material: null, behind: null },
+      { id: `${id}-south`, kind: "wall", outline: [pt(x0, 0, 4), pt(x0, 3, 4), pt(x1, 3, 4), pt(x1, 0, 4)], holes: [], openings: [], normal: pt(0, 0, -1), material: null, behind: null },
+    ];
+
+    // 1. Exact 30 dB 1 kHz opening formula: closed = sqrt(0.001) ≈ 0.03162, half-open = sqrt(0.5005) ≈ 0.70746, full-open = 1.0.
+    const env2 = {
+      id: "two-rooms",
+      key: "k-two",
+      placements: [],
+      spaces: [
+        { id: "A", path: ["A"] as readonly [string, ...string[]], surfaces: [] },
+        { id: "B", path: ["B"] as readonly [string, ...string[]], surfaces: [] },
+      ],
+    };
+    const door2m2 = [pt(4, 0, 1), pt(4, 2, 1), pt(4, 2, 2), pt(4, 0, 2)];
+    const doorHandle = preparePlaceAcoustics(env2, (id) =>
+      id === "A"
+        ? makeRoomBox("A", 0, 4, [{ id: "door-ab", to: "B", placement: "leaf-ab", outline: door2m2, fill: [{ area: 2, material: null }] }], "B")
+        : makeRoomBox("B", 4, 8),
+    )!;
+    const closed = doorHandle.resolve(pt(2, 1.5, 2), pt(6, 1.5, 2), 4, 1, () => 1);
+    const halfOpen = doorHandle.resolve(pt(2, 1.5, 2), pt(6, 1.5, 2), 4, 1, () => 0.5);
+    const fullOpen = doorHandle.resolve(pt(2, 1.5, 2), pt(6, 1.5, 2), 4, 1, () => 0);
+    assert.ok(closed.success && halfOpen.success && fullOpen.success);
+    assert.ok(Math.abs(closed.value.transmissionBands![1]!.gain - Math.sqrt(0.001)) < 1e-6);
+    assert.ok(Math.abs(halfOpen.value.transmissionBands![1]!.gain - Math.sqrt(0.5005)) < 1e-6);
+    assert.ok(Math.abs(fullOpen.value.transmissionBands![1]!.gain - 1.0) < 1e-6);
+    assert.notEqual(closed.value.inputRevision, halfOpen.value.inputRevision);
+    assert.notEqual(halfOpen.value.inputRevision, fullOpen.value.inputRevision);
+
+    // 2. Same-room inputRevision changes when moving emitter 2 -> 4 m and restores identically.
+    const sameNear = doorHandle.resolve(pt(1, 1.5, 2), pt(3, 1.5, 2), 2, 1);
+    const sameFar = doorHandle.resolve(pt(0.5, 1.5, 2), pt(3.5, 1.5, 2), 4, 1);
+    const sameRestored = doorHandle.resolve(pt(1, 1.5, 2), pt(3, 1.5, 2), 2, 1);
+    assert.ok(sameNear.success && sameFar.success && sameRestored.success);
+    assert.notEqual(sameNear.value.inputRevision, sameFar.value.inputRevision);
+    assert.equal(sameNear.value.inputRevision, sameRestored.value.inputRevision);
+
+    // 3. Multi-room A-B-C with two open doors yields unity (1.0) across all bands, and independent
+    //    per-band winners choose direct (20/50 dB) at 250 Hz and corridor (30/30 dB) at 4000 Hz!
+    const env3 = {
+      id: "three-rooms",
+      key: "k-three",
+      placements: [],
+      spaces: [
+        { id: "A", path: ["A"] as readonly [string, ...string[]], surfaces: [] },
+        { id: "B", path: ["B"] as readonly [string, ...string[]], surfaces: [] },
+        { id: "C", path: ["C"] as readonly [string, ...string[]], surfaces: [] },
+      ],
+    };
+    const openChain = preparePlaceAcoustics(env3, (id) => {
+      if (id === "A") return makeRoomBox("A", 0, 4, [{ id: "ab", to: "B", placement: null, outline: door2m2, fill: [] }]);
+      if (id === "B") return makeRoomBox("B", 4, 8, [{ id: "bc", to: "C", placement: null, outline: [pt(8, 0, 1), pt(8, 2, 1), pt(8, 2, 2), pt(8, 0, 2)], fill: [] }]);
+      return makeRoomBox("C", 8, 12);
+    })!;
+    const acOpen = openChain.resolve(pt(2, 1.5, 2), pt(10, 1.5, 2), 8);
+    assert.ok(acOpen.success);
+    assert.deepEqual(
+      acOpen.value.transmissionBands?.map((b) => Math.round(b.gain * 1e6) / 1e6),
+      [1, 1, 1],
+    );
+
+    const bandSplit = preparePlaceAcoustics(
+      env3,
+      (id) => {
+        if (id === "A") {
+          return makeRoomBox(
+            "A",
+            0,
+            4,
+            [
+              { id: "direct-ac", to: "C", placement: "p-direct", outline: door2m2, fill: [{ area: 2, material: null }] },
+              { id: "corridor-ab", to: "B", placement: "p-ab", outline: door2m2, fill: [{ area: 2, material: null }] },
+            ],
+          );
+        }
+        if (id === "B") {
+          return makeRoomBox("B", 4, 8, [{ id: "corridor-bc", to: "C", placement: null, outline: [pt(8, 0, 1), pt(8, 2, 1), pt(8, 2, 2), pt(8, 0, 2)], fill: [] }]);
+        }
+        return makeRoomBox("C", 8, 12);
+      },
+      undefined,
+      {
+        constructionLossDb: ({ opening }) => {
+          if (opening?.id === "direct-ac") return [20, 40, 50];
+          if (opening?.id === "corridor-ab") return [30, 30, 30];
+          return undefined;
+        },
+      },
+    )!;
+    const splitRes = bandSplit.resolve(pt(2, 1.5, 2), pt(10, 1.5, 2), 8);
+    assert.ok(splitRes.success && splitRes.value.transmissionBands !== undefined);
+    // 250 Hz wins direct (20 dB -> 0.1), 1000 Hz & 4000 Hz win corridor (30 dB -> sqrt(0.001) ≈ 0.03162)!
+    assert.ok(Math.abs(splitRes.value.transmissionBands[0]!.gain - 0.1) < 1e-6);
+    assert.ok(Math.abs(splitRes.value.transmissionBands[1]!.gain - Math.sqrt(0.001)) < 1e-6);
+    assert.ok(Math.abs(splitRes.value.transmissionBands[2]!.gain - Math.sqrt(0.001)) < 1e-6);
+
+    // 4. Lazy O(1) loading across N = 8 and 2N = 16 bounded rooms: 0 reads unused, 1 read for 1 same-room query!
+    for (const roomTotal of [8, 16]) {
+      let reads: number = 0;
+      const spaces = Array.from({ length: roomTotal }, (_, i) => ({
+        id: `r-${i}`,
+        path: [`r-${i}`] as readonly [string, ...string[]],
+        surfaces: [] as readonly string[],
+      }));
+      const placements = Array.from({ length: roomTotal }, (_, i) => ({
+        id: `box-${i}`,
+        entryId: `box-${i}`,
+        path: [`r-${i}`, `box-${i}`] as readonly [string, ...string[]],
+        iterations: [],
+        frame: { position: pt(i * 10, 0, 0), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        model: null,
+        bounds: { min: pt(i * 10, 0, 0), max: pt(i * 10 + 4, 3, 4) },
+        anchored: true,
+        anchoredParts: [],
+      }));
+      const lazyHandle = preparePlaceAcoustics(
+        { id: `bldg-${roomTotal}`, key: `k-${roomTotal}`, spaces, placements },
+        (id) => {
+          ++reads;
+          const idx = Number(id.slice(2));
+          return makeRoomBox(id, idx * 10, idx * 10 + 4);
+        },
+      )!;
+      assert.equal(reads, 0, "no sound demand must perform 0 roomFaces reads");
+      const hit = lazyHandle.resolve(pt(1, 1.5, 2), pt(3, 1.5, 2), 2);
+      assert.ok(hit.success && hit.value.path === "same-room");
+      assert.equal(reads, 1, `N=${roomTotal}: single same-room event must read only 1 room`);
+    }
+
+    // 5. productionSound exercises live dynamic staged door aperture (shut -> open -> shut)
+    //    AND forwards roomFaces query failures instead of swallowing them as null!
+    const doorQuatAt = (second: number): readonly [number, number, number, number] =>
+      Math.abs(second - 0.5) < 0.1
+        ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] // 90 deg open at t = 0.5 s
+        : [0, 0, 0, 1]; // shut at t = 0.0 s and t = 1.0 s
+    const doorPlacement = {
+      id: "leaf-ab",
+      entryId: "leaf-ab",
+      path: ["leaf-ab"] as readonly [string, ...string[]],
+      iterations: [],
+      frame: { position: pt(4, 0, 1), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      model: null,
+      bounds: null,
+      anchored: false,
+      anchoredParts: [],
+    };
+    const siblingPlacement = {
+      id: "leaf-sibling",
+      entryId: "leaf-sibling",
+      path: ["leaf-sibling"] as readonly [string, ...string[]],
+      iterations: [],
+      frame: { position: pt(4, 0, 3), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      model: null,
+      bounds: null,
+      anchored: false,
+      anchoredParts: [],
+    };
+    const stagedEnv2 = {
+      id: "door-stage",
+      key: "k-door-stage",
+      placements: [doorPlacement, siblingPlacement],
+      spaces: [
+        { id: "A", path: ["A"] as readonly [string, ...string[]], surfaces: [] },
+        { id: "B", path: ["B"] as readonly [string, ...string[]], surfaces: [] },
+      ],
+    };
+    const sampleBodiesAt = (second: number) => {
+      const [qx, qy, qz, qw] = doorQuatAt(second);
+      return {
+        second,
+        side: "right" as const,
+        bodies: [
+          { type: "present" as const, frames: Float64Array.of(2, 1.5, 2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+          { type: "present" as const, frames: Float64Array.of(4, 0, 1, qx, qy, qz, qw), values: Float64Array.of(), loose: [] },
+          { type: "present" as const, frames: Float64Array.of(4, 0, 3, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+        ],
+      };
+    };
+    const makeDoorProduction = (roomFacesFn: (stage: unknown, spaceId: string) => unknown) =>
+      ({
+        sequenceId: "seq-door",
+        bound: {
+          sequence: { id: "seq-door", name: "door", rate: { numerator: 24, denominator: 1 }, entries: [] },
+          edit: {
+            count: 30,
+            display: { rate: { numerator: 24, denominator: 1 } },
+            spans: [
+              {
+                index: 0,
+                activeStart: { numerator: 0n, denominator: 1n },
+                activeEnd: { numerator: 30n, denominator: 24n },
+                origin: { numerator: 0n, denominator: 1n },
+                speed: { numerator: 1n, denominator: 1n },
+              },
+            ],
+            boundaries: new Map(),
+          },
+        },
+        events: [
+          { id: "chime", entryId: "e0", shotId: "sh0", frame: 0, filmSecond: 0, staged: null },
+          { id: "chime", entryId: "e0", shotId: "sh0", frame: 12, filmSecond: 0.5, staged: null },
+          { id: "chime", entryId: "e0", shotId: "sh0", frame: 24, filmSecond: 1.0, staged: null },
+        ],
+        plays: new Map([
+          [
+            "e0",
+            {
+              stage: stagedEnv2,
+              binding: {
+                range: { start: { numerator: 0n, denominator: 1n }, end: { numerator: 30n, denominator: 24n } },
+                shot: {
+                  id: "sh0",
+                  events: [
+                    {
+                      id: "chime",
+                      kind: "arrival",
+                      subjects: ["bell"],
+                      sound: { source: { type: "recording", asset: "bell.wav" } },
+                    },
+                  ],
+                },
+              },
+              contacts: new Map(),
+              camera: () => ({
+                success: true,
+                value: {
+                  camera: { position: pt(6, 1.5, 2), rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                  projection: { left: -1, right: 1, bottom: -1, top: 1, near: 0.1, far: 100 },
+                },
+              }),
+              staged: {
+                motion: {
+                  bodies: [
+                    { id: "bell", rig: { links: [{ id: "root", parent: null }], sites: [], solids: [] } },
+                    { id: "door-body", rig: { links: [{ id: "root", parent: null }], sites: [], solids: [] } },
+                    { id: "sibling-body", rig: { links: [{ id: "root", parent: null }], sites: [], solids: [] } },
+                  ],
+                  relations: [],
+                },
+                names: {
+                  body: (id: string) => (id === "bell" ? 0 : id === "door-body" ? 1 : id === "sibling-body" ? 2 : null),
+                  link: () => 0,
+                  site: () => null,
+                },
+                placed: new Map([
+                  ["door-body", doorPlacement],
+                  ["sibling-body", siblingPlacement],
+                ]),
+                playerFor: () => ({
+                  read: ({ second }: { second: number }) => sampleBodiesAt(second),
+                }),
+                read: (second: number) => sampleBodiesAt(second),
+              },
+            },
+          ],
+        ]),
+        stages: {
+          roomFaces: roomFacesFn,
+        },
+        entryIndex: () => 0,
+      }) as unknown as ProductionReader;
+
+    const dynamicResult = productionSound(
+      makeDoorProduction((_stage, spaceId) => ({
+        success: true,
+        value:
+          spaceId === "A"
+            ? makeRoomBox(
+                "A",
+                0,
+                4,
+                [
+                  { id: "door-ab", to: "B", placement: "leaf-ab", outline: door2m2, fill: [{ area: 2, material: null }] },
+                ],
+                "B",
+              )
+            : makeRoomBox("B", 4, 8),
+      })),
+    );
+    assert.equal(dynamicResult.success, true);
+    assert.equal(dynamicResult.value?.events.length, 3);
+    const [evShut0, evOpen1, evShut2] = dynamicResult.value!.events;
+    assert.ok(evShut0!.acousticResponse?.success && evOpen1!.acousticResponse?.success && evShut2!.acousticResponse?.success);
+    const g0 = evShut0!.acousticResponse.value.transmissionBands![1]!.gain;
+    const g1 = evOpen1!.acousticResponse.value.transmissionBands![1]!.gain;
+    const g2 = evShut2!.acousticResponse.value.transmissionBands![1]!.gain;
+    assert.ok(Math.abs(g0 - Math.sqrt(0.001)) < 1e-5, `shut t=0 gain=${g0}`);
+    assert.ok(Math.abs(g1 - 1.0) < 1e-5, `open t=0.5 gain=${g1}`);
+    assert.ok(Math.abs(g2 - Math.sqrt(0.001)) < 1e-5, `shut t=1.0 gain=${g2}`);
+    assert.notEqual(evShut0!.acousticResponse.value.inputRevision, evOpen1!.acousticResponse.value.inputRevision);
+    assert.equal(evShut0!.acousticResponse.value.inputRevision, evShut2!.acousticResponse.value.inputRevision);
+
+    // Sibling closed door control: if opening points to unmoved sibling placement, middle event stays shut!
+    const siblingResult = productionSound(
+      makeDoorProduction((_stage, spaceId) => ({
+        success: true,
+        value:
+          spaceId === "A"
+            ? makeRoomBox(
+                "A",
+                0,
+                4,
+                [
+                  { id: "door-sib", to: "B", placement: "leaf-sibling", outline: door2m2, fill: [{ area: 2, material: null }] },
+                ],
+                "B",
+              )
+            : makeRoomBox("B", 4, 8),
+      })),
+    );
+    assert.equal(siblingResult.success, true);
+    const sibMid = siblingResult.value!.events[1]!.acousticResponse;
+    assert.ok(sibMid?.success);
+    assert.ok(Math.abs(sibMid.value.transmissionBands![1]!.gain - Math.sqrt(0.001)) < 1e-5);
+
+    // Failing roomFaces query forwards error instead of silently returning null!
+    const failedFacesResult = productionSound(
+      makeDoorProduction(() => ({
+        success: false,
+        value: null,
+        errors: [
+          {
+            domain: "compiler",
+            kind: "stale",
+            severity: "error",
+            path: "$input.environment.spaces[0]",
+            value: "A",
+            expected: "Valid room faces",
+            reason: "Room faces failed to compile",
+            fix: "Fix room geometry",
+          },
+        ],
+      })),
+    );
+    assert.equal(failedFacesResult.success, false);
+    assert.ok(
+      failedFacesResult.errors.some((e) => e.reason === "Room faces failed to compile"),
+      "expected roomFaces compiler failure to be forwarded instead of discarded",
+    );
   });
 });

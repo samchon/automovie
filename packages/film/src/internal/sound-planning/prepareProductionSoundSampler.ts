@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentRoomFace,
   IAutoMovieFilmLayer,
   IAutoMovieModelPlace,
@@ -19,6 +20,20 @@ import type {
 import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { resolveSoundSource } from "./resolveSoundSource";
+
+interface ILayerIndex {
+  readonly placementsByPath: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
+  readonly placementsById: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
+  readonly affordancesByPlacement: ReadonlyMap<
+    string,
+    ReadonlyMap<string, IAutoMovieModelPlace>
+  >;
+  readonly spacesByPath: ReadonlyMap<string, IAutoMovieEnvironment.ISpace>;
+}
+
+function tupleKey(path: readonly string[]): string {
+  return JSON.stringify(path);
+}
 
 function deriveFaceNormal(
   outline: readonly IAutoMovieVector3[],
@@ -82,14 +97,99 @@ function boundsOfOutlines(
   };
 }
 
+function spaceWorldCenter(
+  space: IAutoMovieEnvironment.ISpace,
+  placements: readonly IAutoMovieEnvironment.IPlacement[],
+  roomCentersById: ReadonlyMap<string, IAutoMovieVector3>,
+): IAutoMovieVector3 | null {
+  if (space.frame !== undefined) {
+    return space.frame.position;
+  }
+  const declaredCenter = roomCentersById.get(space.id);
+  if (declaredCenter !== undefined) {
+    return declaredCenter;
+  }
+  let sx: number = 0;
+  let sy: number = 0;
+  let sz: number = 0;
+  let count: number = 0;
+  const prefixLen: number = space.path.length;
+  for (const p of placements) {
+    if (p.path.length < prefixLen) continue;
+    let matches: boolean = true;
+    for (let i: number = 0; i < prefixLen; ++i) {
+      if (p.path[i] !== space.path[i]) {
+        matches = false;
+        break;
+      }
+    }
+    if (!matches) continue;
+    const mid: IAutoMovieVector3 =
+      p.bounds !== null
+        ? {
+            x: (p.bounds.min.x + p.bounds.max.x) * 0.5,
+            y: (p.bounds.min.y + p.bounds.max.y) * 0.5,
+            z: (p.bounds.min.z + p.bounds.max.z) * 0.5,
+          }
+        : p.frame.position;
+    sx += mid.x;
+    sy += mid.y;
+    sz += mid.z;
+    ++count;
+  }
+  if (count > 0) {
+    return { x: sx / count, y: sy / count, z: sz / count };
+  }
+  return null;
+}
+
+function indexLayer(layer: IAutoMovieFilmLayer): ILayerIndex {
+  const placementsByPath: Map<string, IAutoMovieEnvironment.IPlacement> =
+    new Map();
+  const placementsById: Map<string, IAutoMovieEnvironment.IPlacement> =
+    new Map();
+  for (const p of layer.view.environment?.placements ?? []) {
+    const key: string = tupleKey(p.path);
+    if (!placementsByPath.has(key)) placementsByPath.set(key, p);
+    if (!placementsById.has(p.id)) placementsById.set(p.id, p);
+  }
+  const affordancesByPlacement: Map<string, Map<string, IAutoMovieModelPlace>> =
+    new Map();
+  for (const draw of layer.view.draws) {
+    if (!draw.model.affordances?.length) continue;
+    let map = affordancesByPlacement.get(draw.placement);
+    if (map === undefined) {
+      map = new Map();
+      affordancesByPlacement.set(draw.placement, map);
+    }
+    for (const site of draw.model.affordances) {
+      if (!map.has(site.id)) map.set(site.id, site);
+    }
+  }
+  const spacesByPath: Map<string, IAutoMovieEnvironment.ISpace> = new Map();
+  for (const s of layer.view.environment?.spaces ?? []) {
+    const key: string = tupleKey(s.path);
+    if (!spacesByPath.has(key)) spacesByPath.set(key, s);
+  }
+  return {
+    placementsByPath,
+    placementsById,
+    affordancesByPlacement,
+    spacesByPath,
+  };
+}
+
 /**
  * Prepare a real production-backed sound source sampler bound to actual staged
- * body paths, shot cameras across cuts, speaker actor sets, environment sites
- * (including riding placement deltas), and room regions during mix preparation (#8847).
+ * body paths, shot cameras across cuts, speaker actor sets, segment-exact
+ * environment sites, and active-stage regions during mix preparation (#8847).
  *
- * Works with zero sound events: every lookup reads directly from the compiled
- * production reader and caches per-(entryId, frame) reads for the lifetime of
- * the mix.
+ * Uses canonical JSON path tuples so literal `/` or `%` inside a segment never
+ * collides with multi-segment paths, returns `null` when a named affordance is
+ * missing (never silently falling back to placement center), resolves active
+ * moving regions from `layer.view.environment.spaces` at `frame` before falling
+ * back to exact declared `plan.rooms` ids (never inventing a region by leaf
+ * name), and evaluates room membership per candidate / selected point.
  */
 export function prepareProductionSoundSampler(
   props: prepareProductionSoundSampler.IProps,
@@ -98,9 +198,8 @@ export function prepareProductionSoundSampler(
   const plays = production.layout.entries.filter(
     (entry) => entry.type === "play",
   );
-  const fps: number = frameRate.numerator / frameRate.denominator;
 
-  const roomCenters: Map<string, IAutoMovieVector3> = new Map();
+  const roomCentersById: Map<string, IAutoMovieVector3> = new Map();
   const roomRegions: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] = [];
   for (const room of rooms) {
     if (!room.faces || room.faces.length === 0) continue;
@@ -127,7 +226,11 @@ export function prepareProductionSoundSampler(
       }
     }
     if (count > 0) {
-      roomCenters.set(room.id, { x: sx / count, y: sy / count, z: sz / count });
+      roomCentersById.set(room.id, {
+        x: sx / count,
+        y: sy / count,
+        z: sz / count,
+      });
     }
   }
   const roomLocator =
@@ -144,7 +247,7 @@ export function prepareProductionSoundSampler(
   }
 
   function frameToSecond(frame: number): number {
-    return frame / fps;
+    return (frame * frameRate.denominator) / frameRate.numerator;
   }
 
   /** Locate the active play span at `second` using binary search over sorted spans. */
@@ -162,7 +265,6 @@ export function prepareProductionSoundSampler(
         return span;
       }
     }
-    // Hold at the closing boundary when sampling the exact final frame.
     if (plays.length > 0) {
       const last = plays[plays.length - 1]!;
       if (second >= last.activeStart && second <= last.activeEnd) return last;
@@ -170,32 +272,31 @@ export function prepareProductionSoundSampler(
     return undefined;
   }
 
-  const cameraCache: Map<string, IAutoMovieRigidTransform> = new Map();
+  const cameraCache: Map<string, IAutoMovieRigidTransform | null> = new Map();
   const stagedCache: Map<
     string,
     ReturnType<IAutoMovieProductionReader["layerStaged"]>["value"]
   > = new Map();
-  const layerCache: Map<string, IAutoMovieFilmLayer | null> = new Map();
+  const layerCache: Map<
+    string,
+    { readonly layer: IAutoMovieFilmLayer; readonly index: ILayerIndex } | null
+  > = new Map();
 
   function readCamera(
     entryId: string,
     frame: number,
     second: number,
-  ): IAutoMovieRigidTransform {
+  ): IAutoMovieRigidTransform | null {
     const key: string = `${entryId}@${frame}`;
-    const cached = cameraCache.get(key);
-    if (cached !== undefined) return cached;
+    if (cameraCache.has(key)) return cameraCache.get(key) ?? null;
     const read = production.layerCamera(entryId, second);
-    const listener: IAutoMovieRigidTransform =
+    const listener: IAutoMovieRigidTransform | null =
       read.success && read.value !== null
         ? {
             position: read.value.camera.position,
             rotation: read.value.camera.rotation,
           }
-        : {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          };
+        : null;
     cameraCache.set(key, listener);
     return listener;
   }
@@ -217,11 +318,14 @@ export function prepareProductionSoundSampler(
     entryId: string,
     frame: number,
     second: number,
-  ): IAutoMovieFilmLayer | null {
+  ): { readonly layer: IAutoMovieFilmLayer; readonly index: ILayerIndex } | null {
     const key: string = `${entryId}@${frame}`;
     if (layerCache.has(key)) return layerCache.get(key) ?? null;
     const read = production.layer(entryId, second);
-    const value = read.success ? read.value : null;
+    const value =
+      read.success && read.value !== null
+        ? { layer: read.value, index: indexLayer(read.value) }
+        : null;
     layerCache.set(key, value);
     return value;
   }
@@ -248,41 +352,62 @@ export function prepareProductionSoundSampler(
   }
 
   function sitePosition(
-    layer: IAutoMovieFilmLayer,
+    index: ILayerIndex,
     path: readonly [string, ...string[]],
   ): IAutoMovieVector3 | null {
-    const joined: string = path.join("/");
-    const placementId: string = path[0];
-    const affordanceId: string | undefined =
-      path.length > 1 ? path[path.length - 1] : undefined;
-    const placements = layer.view.environment?.placements ?? [];
-    const placement = placements.find(
-      (p): boolean => p.id === placementId || p.id === joined,
-    );
-    if (placement === undefined) return null;
-    // `layer.view.environment.placements` is already posed in world space by `prepareShot`;
-    // never re-apply `ridingPlacementDeltas` on top of `placement.frame`.
-    const worldFrame: IAutoMovieRigidTransform = placement.frame;
-    if (affordanceId !== undefined && placement.id === placementId) {
-      const draw = layer.view.draws.find(
-        (d): boolean => d.placement === placement.id,
-      );
-      const site: IAutoMovieModelPlace | undefined =
-        draw?.model.affordances?.find((a): boolean => a.id === affordanceId);
-      if (site !== undefined) {
-        return AutoMovieGeometryRigidTransform.prepareCompose(worldFrame)({
+    // 1. Exact occurrence path match (distinguishes literal `/` and `%` in single segments).
+    const exactPlacement = index.placementsByPath.get(tupleKey(path));
+    if (exactPlacement !== undefined) {
+      return exactPlacement.frame.position;
+    }
+
+    // 2. Placement prefix + required named affordance (`[...placementPath, affordanceId]`).
+    //    Never silently fall back to placement center when the named affordance is absent.
+    if (path.length >= 2) {
+      const prefix: readonly string[] = path.slice(0, -1);
+      const affordanceId: string = path[path.length - 1]!;
+      const parent =
+        index.placementsByPath.get(tupleKey(prefix)) ??
+        (prefix.length === 1 ? index.placementsById.get(prefix[0]!) : undefined);
+      if (parent !== undefined) {
+        const site: IAutoMovieModelPlace | undefined =
+          index.affordancesByPlacement.get(parent.id)?.get(affordanceId);
+        if (site === undefined) return null;
+        return AutoMovieGeometryRigidTransform.prepareCompose(parent.frame)({
           position: site.frame.translation,
           rotation: site.frame.rotation,
         }).position;
       }
     }
-    return worldFrame.position;
+
+    // 3. Single-segment id lookup only when `path.length === 1`.
+    if (path.length === 1) {
+      const byId = index.placementsById.get(path[0]);
+      if (byId !== undefined) return byId.frame.position;
+    }
+    return null;
   }
 
-  const cutBoundaryFrames: readonly number[] = plays
-    .slice(1)
-    .map((span): number => Math.round(span.activeStart * fps))
-    .filter((frame, i, all): boolean => i === 0 || frame !== all[i - 1]);
+  const cutBoundarySet: Set<number> = new Set();
+  for (let i: number = 0; i < plays.length; ++i) {
+    const span = plays[i]!;
+    if (i > 0) {
+      cutBoundarySet.add(
+        Math.round((span.activeStart * frameRate.numerator) / frameRate.denominator),
+      );
+    }
+    if (i + 1 < plays.length) {
+      const next = plays[i + 1]!;
+      if (next.activeStart > span.activeEnd) {
+        cutBoundarySet.add(
+          Math.round((span.activeEnd * frameRate.numerator) / frameRate.denominator),
+        );
+      }
+    }
+  }
+  const cutBoundaryFrames: readonly number[] = [...cutBoundarySet].sort(
+    (a, b): number => a - b,
+  );
 
   return {
     cutFrames(startFrame: number, endFrame: number): readonly number[] {
@@ -293,15 +418,14 @@ export function prepareProductionSoundSampler(
       return inside;
     },
 
-    listenerAt(frame: number): IAutoMovieRigidTransform {
+    roomAt(point: IAutoMovieVector3): string | undefined {
+      return roomAtPoint(point);
+    },
+
+    listenerAt(frame: number): IAutoMovieRigidTransform | null {
       const second: number = frameToSecond(frame);
       const span = playAtSecond(second);
-      if (span === undefined) {
-        return {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        };
-      }
+      if (span === undefined) return null;
       return readCamera(span.entryId, frame, second);
     },
 
@@ -318,17 +442,17 @@ export function prepareProductionSoundSampler(
       const staged = readStaged(span.entryId, frame, second);
       if (staged === null) return null;
 
-      const joined: string = path.join("/");
-      const leaf: string = path[path.length - 1]!;
-      const activeBindings: readonly IAutoMovieDialogueSpeakerBinding[] = (
-        speakersByName.get(joined) ??
-        speakersByName.get(leaf) ??
-        []
-      ).filter(
-        (b): boolean =>
-          (b.startFrame === undefined || frame >= b.startFrame) &&
-          (b.endFrame === undefined || frame < b.endFrame),
-      );
+      // Exact speaker binding lookup: single-segment speaker name or exact canonical tuple.
+      const speakerBindings: readonly IAutoMovieDialogueSpeakerBinding[] =
+        path.length === 1
+          ? (speakersByName.get(path[0]) ?? [])
+          : (speakersByName.get(tupleKey(path)) ?? []);
+      const activeBindings: readonly IAutoMovieDialogueSpeakerBinding[] =
+        speakerBindings.filter(
+          (b): boolean =>
+            (b.startFrame === undefined || frame >= b.startFrame) &&
+            (b.endFrame === undefined || frame < b.endFrame),
+        );
 
       const candidates: resolveSoundSource.IActorSample[] = [];
       const seenIds: Set<string> = new Set();
@@ -338,27 +462,28 @@ export function prepareProductionSoundSampler(
           const pos = bodyPosition(staged, binding.actor);
           if (pos !== null) {
             seenIds.add(binding.actor);
-            candidates.push({ id: binding.actor, position: pos });
+            const room: string | undefined = roomAtPoint(pos);
+            candidates.push({
+              id: binding.actor,
+              position: pos,
+              ...(room === undefined ? {} : { room }),
+            });
           }
         }
-      } else {
-        const directJoined = bodyPosition(staged, joined);
-        if (directJoined !== null) {
-          candidates.push({ id: joined, position: directJoined });
-        } else if (leaf !== joined) {
-          const directLeaf = bodyPosition(staged, leaf);
-          if (directLeaf !== null) {
-            candidates.push({ id: leaf, position: directLeaf });
-          }
+      } else if (path.length === 1) {
+        const direct = bodyPosition(staged, path[0]);
+        if (direct !== null) {
+          const room: string | undefined = roomAtPoint(direct);
+          candidates.push({
+            id: path[0],
+            position: direct,
+            ...(room === undefined ? {} : { room }),
+          });
         }
       }
 
       if (candidates.length === 0) return null;
-      const room: string | undefined = roomAtPoint(candidates[0]!.position);
-      return {
-        candidates,
-        ...(room === undefined ? {} : { room }),
-      };
+      return { candidates };
     },
 
     siteAt(
@@ -368,9 +493,9 @@ export function prepareProductionSoundSampler(
       const second: number = frameToSecond(frame);
       const span = playAtSecond(second);
       if (span === undefined) return null;
-      const layer = readLayer(span.entryId, frame, second);
-      if (layer === null) return null;
-      const pos = sitePosition(layer, path);
+      const loaded = readLayer(span.entryId, frame, second);
+      if (loaded === null) return null;
+      const pos = sitePosition(loaded.index, path);
       if (pos === null) return null;
       const room: string | undefined = roomAtPoint(pos);
       return {
@@ -381,13 +506,44 @@ export function prepareProductionSoundSampler(
 
     regionAt(
       path: readonly [string, ...string[]],
+      frame: number,
     ): { readonly center: IAutoMovieVector3; readonly room?: string } | null {
-      const joined: string = path.join("/");
-      const leaf: string = path[path.length - 1]!;
-      const center = roomCenters.get(joined) ?? roomCenters.get(leaf);
-      if (center === undefined) return null;
-      const roomId: string = roomCenters.has(joined) ? joined : leaf;
-      return { center, room: roomId };
+      const second: number = frameToSecond(frame);
+      const span = playAtSecond(second);
+      // 1. Active stage space lookup at `frame` (handles moving/carried regions with zero `plan.rooms`).
+      if (span !== undefined) {
+        const loaded = readLayer(span.entryId, frame, second);
+        if (loaded !== null) {
+          const activeSpace = loaded.index.spacesByPath.get(tupleKey(path));
+          if (activeSpace !== undefined) {
+            const center = spaceWorldCenter(
+              activeSpace,
+              loaded.layer.view.environment?.placements ?? [],
+              roomCentersById,
+            );
+            if (center !== null) {
+              const room: string | undefined =
+                roomAtPoint(center) ??
+                (roomCentersById.has(activeSpace.id)
+                  ? activeSpace.id
+                  : undefined);
+              return {
+                center,
+                ...(room === undefined ? {} : { room }),
+              };
+            }
+          }
+        }
+      }
+
+      // 2. Exact declared `plan.rooms` match ONLY (never invent a region by leaf segment).
+      if (path.length === 1) {
+        const center = roomCentersById.get(path[0]);
+        if (center !== undefined) {
+          return { center, room: path[0] };
+        }
+      }
+      return null;
     },
   };
 }

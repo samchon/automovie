@@ -190,12 +190,20 @@ export function mixProductionRoomTone(
     const level: number = powBinary64(10, bed.levelDbfs / 20);
     const loopLength: number = loop.length;
     const bedPlace: IAutoMovieSoundPlace | undefined = places?.get(bed.id);
+    const spreadMeters: number | undefined =
+      bed.source?.type === "region" ? bed.source.spreadMeters : undefined;
     const placedGainsAt:
       | ReturnType<typeof preparePlacedGains>
       | undefined =
       bedPlace === undefined
         ? undefined
-        : preparePlacedGains(stage, bedPlace, startFrame, tick);
+        : preparePlacedGains(
+            stage,
+            bedPlace,
+            startFrame,
+            tick,
+            spreadMeters,
+          );
     const fadeInEnd: number = fadeIn + rise;
     const steadyStart: number = Math.min(last, Math.max(first, fadeInEnd));
     const steadyEnd: number = Math.max(steadyStart, Math.min(last, fadeOut));

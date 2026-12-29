@@ -1,11 +1,14 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryEnvironment,
   AutoMovieGeometryMath,
+  AutoMovieGeometryText,
   AutoMovieGeometryTextDigest,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentRoomFace,
   IAutoMovieProductionAcousticResponse,
   IAutoMovieVector3,
@@ -15,6 +18,7 @@ import type {
 import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 
 const { cross, length, subtract } = AutoMovieGeometryVector3;
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
  * Standard furnished-room mean surface absorption fallback when a compiled room
@@ -25,68 +29,179 @@ const DEFAULT_SURFACE_ABSORPTION: number = 0.2;
 const MIN_ABSORPTION: number = 0.02;
 const MAX_ABSORPTION: number = 0.99;
 
-/** Per-band transmission profiles `[250 Hz, 1000 Hz, 4000 Hz]` (#8846). */
-const SOLID_WALL_BANDS: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
-  Object.freeze([
-    { hz: 250, gain: 0.22 },
-    { hz: 1000, gain: 0.1 },
-    { hz: 4000, gain: 0.03 },
-  ]);
+/** Standard octave-band center frequencies (Hz) for cross-room transmission (#8846). */
+const TRANSMISSION_BANDS_HZ: readonly [number, number, number] = [250, 1000, 4000];
 
-const CLOSED_DOOR_BANDS: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
-  Object.freeze([
-    { hz: 250, gain: 0.42 },
-    { hz: 1000, gain: 0.24 },
-    { hz: 4000, gain: 0.1 },
-  ]);
+/**
+ * Default construction sound transmission loss in dB across `[250, 1000, 4000]` Hz (#8846).
+ *
+ * A 30 dB door at 1 kHz gives exact amplitude `sqrt(10^-3) ≈ 0.03162` closed,
+ * `sqrt(0.5 + 0.5 * 10^-3) = sqrt(0.5005) ≈ 0.70746` half-open, and `1.0` fully open.
+ * A solid partition is strictly more lossy at every band (`open > half > closed > wall`).
+ */
+const DEFAULT_DOOR_LOSS_DB: readonly [number, number, number] = [20, 30, 34];
+const DEFAULT_WALL_LOSS_DB: readonly [number, number, number] = [24, 35, 45];
 
-const OPEN_DOOR_BANDS: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
-  Object.freeze([
-    { hz: 250, gain: 0.72 },
-    { hz: 1000, gain: 0.65 },
-    { hz: 4000, gain: 0.55 },
-  ]);
+/** Maximum hop count for multi-room airborne transmission search. */
+const MAX_TRANSMISSION_HOPS: number = 8;
 
-interface IOpeningConnection {
-  openArea: number;
-  filledArea: number;
+/** Sentinel graph node representing outdoors (`to === null` / `behind === null`). */
+const OUTDOOR_NODE: string = "\0__outdoor__";
+
+interface IAcousticEdge {
+  readonly order: number;
+  readonly from: string;
+  readonly to: string;
+  readonly kind: "hole" | "opening" | "wall";
+  readonly faceId: string;
+  readonly opening?: IAutoMovieEnvironmentRoomFace.IOpening;
+  readonly openingArea: number;
+  readonly restFilledArea: number;
+  readonly lossDb: readonly [number, number, number];
 }
 
 interface IPreparedPlaceRoom {
   readonly spaceId: string;
+  readonly path: readonly [string, ...string[]];
+  readonly inside: readonly [string, ...string[]] | null;
+  readonly bounds: IAutoMovieWorldBounds;
+  readonly locator: AutoMovieGeometryEnvironment.IRoomLocator;
+  readonly enclosed: boolean;
   readonly volumeCubicMeters: number;
   readonly surfaceSquareMeters: number;
   readonly reverberationTimeSeconds: number;
   readonly criticalDistanceSquared: number;
-  readonly connections: ReadonlyMap<string | null, IOpeningConnection>;
 }
 
 /**
- * Prepare Geometry room acoustics and spatial containment once per compiled
+ * Prepare Geometry room acoustics and spatial containment lazily per compiled
  * environment so Film sound events take their room response directly from the
- * place (#8835 G5) and derive per-band cross-room / outdoor transmission from
- * actual wall openings (#8846 G6).
+ * place (#8835 G5) and derive exact energy-weighted, multi-room per-band
+ * cross-room / outdoor transmission from actual wall openings and live staged
+ * door apertures (#8846 G6).
  */
 export function preparePlaceAcoustics(
   environment: IAutoMovieCompiledEnvironment,
   readRoomFaces: (spaceId: string) => readonly IAutoMovieEnvironmentRoomFace[] | null,
   onRegionPrepared?: (spaceId: string) => void,
+  options?: preparePlaceAcoustics.IOptions,
 ): preparePlaceAcoustics.IHandle | null {
   if (environment.spaces.length === 0) return null;
 
+  const spacesById: Map<string, IAutoMovieEnvironment.ISpace> = new Map();
   const knownPaths: Map<string, readonly [string, ...string[]]> = new Map();
-  for (const space of environment.spaces) {
+  const spaceOrder: Map<string, number> = new Map();
+  for (let i: number = 0; i < environment.spaces.length; ++i) {
+    const space = environment.spaces[i]!;
+    spacesById.set(space.id, space);
     knownPaths.set(space.path.join("\0"), space.path);
+    spaceOrder.set(space.id, i);
   }
 
-  const regions: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] = [];
-  const rawFacesBySpace: Map<string, readonly IAutoMovieEnvironmentRoomFace[]> =
-    new Map();
+  // Derive coarse spatial bounds from optional caller bounds or placement bounds
+  // without calling `readRoomFaces`, enabling O(1) lazy room loading.
+  const coarseBounds: Map<string, IAutoMovieWorldBounds> = new Map();
+  if (options?.spaceBounds !== undefined) {
+    for (const [id, bounds] of options.spaceBounds.entries()) {
+      coarseBounds.set(id, bounds);
+    }
+  }
+  for (const p of environment.placements) {
+    if (p.bounds === null) continue;
+    for (let depth: number = p.path.length; depth >= 1; --depth) {
+      const key: string = p.path.slice(0, depth).join("\0");
+      if (!knownPaths.has(key)) continue;
+      for (const space of environment.spaces) {
+        if (space.path.join("\0") !== key) continue;
+        if (options?.spaceBounds?.has(space.id)) break;
+        const prev = coarseBounds.get(space.id);
+        coarseBounds.set(
+          space.id,
+          prev === undefined ? p.bounds : unionBounds(prev, p.bounds),
+        );
+        break;
+      }
+      break;
+    }
+  }
+
+  const unboundedSpaceIds: string[] = [];
   for (const space of environment.spaces) {
+    if (!coarseBounds.has(space.id)) {
+      unboundedSpaceIds.push(space.id);
+    }
+  }
+
+  const loadedSpaces: Set<string> = new Set();
+  const preparedRooms: Map<string, IPreparedPlaceRoom> = new Map();
+  const adjacency: Map<string, IAcousticEdge[]> = new Map();
+  let nextEdgeOrder: number = 0;
+  let allLoaded: boolean = false;
+
+  function addEdge(edge: IAcousticEdge): void {
+    let fromList = adjacency.get(edge.from);
+    if (fromList === undefined) {
+      fromList = [];
+      adjacency.set(edge.from, fromList);
+    }
+    fromList.push(edge);
+    if (edge.to !== edge.from) {
+      const reverse: IAcousticEdge = {
+        ...edge,
+        from: edge.to,
+        to: edge.from,
+      };
+      let toList = adjacency.get(edge.to);
+      if (toList === undefined) {
+        toList = [];
+        adjacency.set(edge.to, toList);
+      }
+      toList.push(reverse);
+    }
+  }
+
+  function resolveLossDb(
+    kind: "hole" | "opening" | "wall",
+    spaceId: string,
+    targetId: string | null,
+    faceId: string,
+    opening?: IAutoMovieEnvironmentRoomFace.IOpening,
+  ): readonly [number, number, number] {
+    if (kind === "hole") return [0, 0, 0];
+    const custom = options?.constructionLossDb?.({
+      kind,
+      spaceId,
+      targetId,
+      faceId,
+      opening,
+    });
+    if (custom !== undefined && custom.length >= 3) {
+      const d0 = custom[0]!;
+      const d1 = custom[1]!;
+      const d2 = custom[2]!;
+      if (
+        d0 >= 0 && d0 < Infinity &&
+        d1 >= 0 && d1 < Infinity &&
+        d2 >= 0 && d2 < Infinity
+      ) {
+        return [d0, d1, d2];
+      }
+    }
+    return kind === "opening" ? DEFAULT_DOOR_LOSS_DB : DEFAULT_WALL_LOSS_DB;
+  }
+
+  function ensureSpaceLoaded(spaceId: string): IPreparedPlaceRoom | null {
+    if (loadedSpaces.has(spaceId)) {
+      return preparedRooms.get(spaceId) ?? null;
+    }
+    loadedSpaces.add(spaceId);
+    const space = spacesById.get(spaceId);
+    if (space === undefined) return null;
+
     const faces: readonly IAutoMovieEnvironmentRoomFace[] | null =
       readRoomFaces(space.id);
-    if (faces === null || faces.length === 0) continue;
-    rawFacesBySpace.set(space.id, faces);
+    if (faces === null || faces.length === 0) return null;
+
     let inside: readonly [string, ...string[]] | null = null;
     for (let depth: number = space.path.length - 1; depth >= 1; --depth) {
       const parentKey: string = space.path.slice(0, depth).join("\0");
@@ -97,35 +212,34 @@ export function preparePlaceAcoustics(
         break;
       }
     }
-    regions.push({
+
+    const bounds: IAutoMovieWorldBounds = boundsOfFaces(faces);
+    coarseBounds.set(space.id, bounds);
+    const region: AutoMovieGeometryEnvironment.IRoomRegionDescriptor = {
       spaceId: space.id,
       path: space.path,
       inside,
-      bounds: boundsOfFaces(faces),
+      bounds,
       faces,
-    });
-  }
-  if (regions.length === 0) return null;
-
-  const locator: AutoMovieGeometryEnvironment.IRoomLocator =
-    AutoMovieGeometryEnvironment.prepareRoomLocator(regions, onRegionPrepared);
-
-  const rooms: Map<string, IPreparedPlaceRoom> = new Map();
-  for (const region of regions) {
+    };
+    const locator: AutoMovieGeometryEnvironment.IRoomLocator =
+      AutoMovieGeometryEnvironment.prepareRoomLocator(
+        [region],
+        onRegionPrepared,
+      );
     const measured: AutoMovieGeometryEnvironment.IRoomAcousticsSummary | null =
-      locator.measure(region.spaceId);
+      locator.measure(space.id);
     if (
       measured === null ||
       !measured.enclosed ||
       measured.volumeCubicMeters <= 0 ||
       measured.surfaceSquareMeters <= 0
     ) {
-      continue;
+      return null;
     }
-    const rawFaces: readonly IAutoMovieEnvironmentRoomFace[] =
-      rawFacesBySpace.get(region.spaceId) ?? measured.faces;
+
     const meanAbsorption: number = estimateMeanAbsorption(
-      rawFaces,
+      faces,
       measured.surfaceSquareMeters,
     );
     const clamped: number = Math.min(
@@ -140,179 +254,547 @@ export function preparePlaceAcoustics(
     const criticalDistanceSquared: number =
       (24 * Math.LN10 * measured.volumeCubicMeters) /
       (16 * Math.PI * SPEED_OF_SOUND * reverberationTimeSeconds);
-    const connections: Map<string | null, IOpeningConnection> = new Map();
-    for (const face of rawFaces) {
+
+    for (const face of faces) {
       for (const hole of face.holes) {
         const holeArea: number = areaOfPolygon(hole);
         if (holeArea <= 0) continue;
-        const target: string | null = face.behind ?? null;
-        const prev: IOpeningConnection = connections.get(target) ?? {
-          openArea: 0,
-          filledArea: 0,
-        };
-        prev.openArea += holeArea;
-        connections.set(target, prev);
+        const targetNode: string = face.behind ?? OUTDOOR_NODE;
+        addEdge({
+          order: nextEdgeOrder++,
+          from: space.id,
+          to: targetNode,
+          kind: "hole",
+          faceId: face.id,
+          openingArea: holeArea,
+          restFilledArea: 0,
+          lossDb: [0, 0, 0],
+        });
       }
       for (const opening of face.openings) {
         const openingArea: number = areaOfPolygon(opening.outline);
-        const filledArea: number = Math.min(
+        if (openingArea <= 0) continue;
+        const restFilledArea: number = Math.min(
           openingArea,
           opening.fill.reduce(
             (sum: number, item): number => sum + Math.max(0, item.area),
             0,
           ),
         );
-        const openArea: number = Math.max(0, openingArea - filledArea);
-        const target: string | null = opening.to;
-        const prev: IOpeningConnection = connections.get(target) ?? {
-          openArea: 0,
-          filledArea: 0,
-        };
-        prev.openArea += openArea;
-        prev.filledArea += filledArea;
-        connections.set(target, prev);
+        const targetNode: string = opening.to ?? OUTDOOR_NODE;
+        addEdge({
+          order: nextEdgeOrder++,
+          from: space.id,
+          to: targetNode,
+          kind: "opening",
+          faceId: face.id,
+          opening,
+          openingArea,
+          restFilledArea,
+          lossDb: resolveLossDb(
+            "opening",
+            space.id,
+            opening.to,
+            face.id,
+            opening,
+          ),
+        });
+      }
+      if (face.kind === "wall" && face.behind !== null) {
+        const targetNode: string = face.behind;
+        addEdge({
+          order: nextEdgeOrder++,
+          from: space.id,
+          to: targetNode,
+          kind: "wall",
+          faceId: face.id,
+          openingArea: 0,
+          restFilledArea: 0,
+          lossDb: resolveLossDb("wall", space.id, face.behind, face.id),
+        });
       }
     }
-    rooms.set(region.spaceId, {
-      spaceId: region.spaceId,
+
+    const prepared: IPreparedPlaceRoom = {
+      spaceId: space.id,
+      path: space.path,
+      inside,
+      bounds,
+      locator,
+      enclosed: true,
       volumeCubicMeters: measured.volumeCubicMeters,
       surfaceSquareMeters: measured.surfaceSquareMeters,
       reverberationTimeSeconds,
       criticalDistanceSquared,
-      connections,
-    });
+    };
+    preparedRooms.set(space.id, prepared);
+    return prepared;
   }
-  if (rooms.size === 0) return null;
 
-  const revision: string = AutoMovieGeometryTextDigest.sha256(
-    `place-eyring-v2|${environment.key}|${[...rooms.keys()].join(",")}`,
+  function ensureAllLoaded(): void {
+    if (allLoaded) return;
+    allLoaded = true;
+    for (const space of environment.spaces) {
+      ensureSpaceLoaded(space.id);
+    }
+  }
+
+  /**
+   * Locate the innermost enclosing room containing `point` while touching only
+   * candidate spaces whose known bounds contain `point` (plus any unbounded
+   * spaces loaded once on first demand).
+   */
+  function locateRoom(point: IAutoMovieVector3): IPreparedPlaceRoom | undefined {
+    const candidates: IPreparedPlaceRoom[] = [];
+    for (const space of environment.spaces) {
+      const known = coarseBounds.get(space.id);
+      if (known !== undefined) {
+        if (!pointInBounds(point, known)) continue;
+        const room = ensureSpaceLoaded(space.id);
+        if (room !== null && room.locator.at(point)?.enclosed === true) {
+          candidates.push(room);
+        }
+      }
+    }
+    if (unboundedSpaceIds.length > 0) {
+      const remaining: string[] = unboundedSpaceIds.splice(0, unboundedSpaceIds.length);
+      for (const spaceId of remaining) {
+        const room = ensureSpaceLoaded(spaceId);
+        if (
+          room !== null &&
+          pointInBounds(point, room.bounds) &&
+          room.locator.at(point)?.enclosed === true
+        ) {
+          candidates.push(room);
+        }
+      }
+    }
+    if (candidates.length === 0) return undefined;
+    if (candidates.length === 1) return candidates[0]!;
+    // Inner `inside` regions take precedence over enclosing regions; ties keep declaration order.
+    let best: IPreparedPlaceRoom = candidates[0]!;
+    for (let i: number = 1; i < candidates.length; ++i) {
+      const next = candidates[i]!;
+      if (isInside(next, best)) {
+        best = next;
+      } else if (
+        !isInside(best, next) &&
+        (spaceOrder.get(next.spaceId) ?? 0) < (spaceOrder.get(best.spaceId) ?? 0)
+      ) {
+        best = next;
+      }
+    }
+    return best;
+  }
+
+  const baseRevision: string = AutoMovieGeometryTextDigest.sha256(
+    `place-eyring-v2|${environment.key}|${environment.spaces.map((s) => s.id).join(",")}`,
   );
 
-  function transmissionBetween(
-    sourceRoom: IPreparedPlaceRoom | undefined,
-    listenerRoom: IPreparedPlaceRoom | undefined,
-  ): {
-    readonly gain: number;
-    readonly bands: readonly IAutoMovieProductionAcousticResponse.ITransmissionBand[];
-  } {
-    let openArea: number = 0;
-    let filledArea: number = 0;
-    if (sourceRoom !== undefined && listenerRoom !== undefined) {
-      const a = sourceRoom.connections.get(listenerRoom.spaceId);
-      const b = listenerRoom.connections.get(sourceRoom.spaceId);
-      openArea = Math.max(a?.openArea ?? 0, b?.openArea ?? 0);
-      filledArea = Math.max(a?.filledArea ?? 0, b?.filledArea ?? 0);
-    } else if (sourceRoom !== undefined) {
-      const out = sourceRoom.connections.get(null);
-      openArea = out?.openArea ?? 0;
-      filledArea = out?.filledArea ?? 0;
-    } else if (listenerRoom !== undefined) {
-      const out = listenerRoom.connections.get(null);
-      openArea = out?.openArea ?? 0;
-      filledArea = out?.filledArea ?? 0;
+  function edgeBandGain(
+    edge: IAcousticEdge,
+    bandIndex: number,
+    dynamicFillScale: preparePlaceAcoustics.DynamicFillScale | undefined,
+    dynamicScaleCache: Map<string, number>,
+  ): number {
+    if (edge.kind === "hole") return 1;
+    const lossDb: number = edge.lossDb[bandIndex]!;
+    const solidPower: number = powBinary64(10, -lossDb / 10);
+    if (edge.kind === "wall") {
+      return Math.sqrt(solidPower);
+    }
+    let scale: number = 1;
+    if (
+      dynamicFillScale !== undefined &&
+      edge.opening !== undefined &&
+      edge.opening.placement !== null &&
+      edge.restFilledArea > 0
+    ) {
+      const key: string = `${edge.opening.placement}|${edge.opening.id}`;
+      const cached = dynamicScaleCache.get(key);
+      if (cached !== undefined) {
+        scale = cached;
+      } else {
+        const raw: number = dynamicFillScale(
+          edge.opening.placement,
+          edge.opening,
+        );
+        scale = raw > 0 && raw < Infinity ? Math.min(1, raw) : 0;
+        dynamicScaleCache.set(key, scale);
+      }
+    }
+    const effectiveFill: number = Math.min(
+      edge.openingArea,
+      edge.restFilledArea * scale,
+    );
+    const fillFraction: number =
+      edge.openingArea > 0 ? effectiveFill / edge.openingArea : 0;
+    const power: number = (1 - fillFraction) + fillFraction * solidPower;
+    return Math.sqrt(Math.max(0, Math.min(1, power)));
+  }
+
+  function strongestPathGainForBand(
+    startNode: string,
+    goalNode: string,
+    bandIndex: number,
+    dynamicFillScale: preparePlaceAcoustics.DynamicFillScale | undefined,
+    dynamicScaleCache: Map<string, number>,
+  ): number {
+    // Fallback direct solid-wall transmission when no opening or explicit wall connects start and goal.
+    const fallbackGain: number = Math.sqrt(
+      powBinary64(10, -DEFAULT_WALL_LOSS_DB[bandIndex]! / 10),
+    );
+    const fallbackCost: number = -AutoMovieGeometryMath.log(
+      Math.max(fallbackGain, 1e-12),
+    );
+
+    interface IState {
+      readonly node: string;
+      readonly cost: number;
+      readonly hops: number;
+      readonly maxOrder: number;
     }
 
-    if (openArea > 0) {
-      // Scale smoothly between closed/cracked opening and full open doorway (2 m² reference).
-      const openness: number = Math.min(1, Math.max(0.15, openArea / 2));
-      const bands: IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
-        OPEN_DOOR_BANDS.map((openBand, idx) => {
-          const baseBand = CLOSED_DOOR_BANDS[idx]!;
-          const gain: number =
-            baseBand.gain + (openBand.gain - baseBand.gain) * openness;
-          return { hz: openBand.hz, gain };
-        });
-      return { gain: bands[1]!.gain, bands };
+    const bestByNode: Map<string, IState> = new Map();
+    const initial: IState = {
+      node: startNode,
+      cost: 0,
+      hops: 0,
+      maxOrder: -1,
+    };
+    bestByNode.set(startNode, initial);
+    const frontier: IState[] = [initial];
+
+    function isBetter(a: IState, b: IState): boolean {
+      const diff: number = a.cost - b.cost;
+      if (diff < -1e-12) return true;
+      if (diff > 1e-12) return false;
+      if (a.hops !== b.hops) return a.hops < b.hops;
+      return a.maxOrder < b.maxOrder;
     }
-    if (filledArea > 0) {
-      return { gain: CLOSED_DOOR_BANDS[1]!.gain, bands: CLOSED_DOOR_BANDS };
+
+    let bestGoal: IState = {
+      node: goalNode,
+      cost: fallbackCost,
+      hops: MAX_TRANSMISSION_HOPS + 1,
+      maxOrder: Number.MAX_SAFE_INTEGER,
+    };
+
+    while (frontier.length > 0) {
+      let bestIdx: number = 0;
+      for (let i: number = 1; i < frontier.length; ++i) {
+        if (isBetter(frontier[i]!, frontier[bestIdx]!)) {
+          bestIdx = i;
+        }
+      }
+      const current: IState = frontier[bestIdx]!;
+      frontier[bestIdx] = frontier[frontier.length - 1]!;
+      frontier.pop();
+
+      const recorded = bestByNode.get(current.node);
+      if (recorded !== undefined && isBetter(recorded, current)) continue;
+      if (current.cost > bestGoal.cost + 1e-12) break;
+
+      if (current.node === goalNode) {
+        if (isBetter(current, bestGoal)) bestGoal = current;
+        continue;
+      }
+      if (current.hops >= MAX_TRANSMISSION_HOPS) continue;
+
+      if (current.node !== OUTDOOR_NODE) {
+        ensureSpaceLoaded(current.node);
+      }
+      const edges = adjacency.get(current.node);
+      if (edges === undefined) continue;
+      for (const edge of edges) {
+        if (edge.to !== OUTDOOR_NODE) {
+          ensureSpaceLoaded(edge.to);
+        }
+        const gain: number = edgeBandGain(
+          edge,
+          bandIndex,
+          dynamicFillScale,
+          dynamicScaleCache,
+        );
+        if (gain <= 0) continue;
+        const stepCost: number =
+          gain >= 1 ? 0 : -AutoMovieGeometryMath.log(Math.max(gain, 1e-12));
+        const candidate: IState = {
+          node: edge.to,
+          cost: current.cost + stepCost,
+          hops: current.hops + 1,
+          maxOrder: Math.max(current.maxOrder, edge.order),
+        };
+        if (candidate.cost > bestGoal.cost + 1e-12) continue;
+        const existing = bestByNode.get(edge.to);
+        if (existing === undefined || isBetter(candidate, existing)) {
+          bestByNode.set(edge.to, candidate);
+          frontier.push(candidate);
+        }
+      }
     }
-    return { gain: SOLID_WALL_BANDS[1]!.gain, bands: SOLID_WALL_BANDS };
+
+    if (bestGoal.hops > MAX_TRANSMISSION_HOPS) {
+      return fallbackGain;
+    }
+    return bestGoal.cost <= 1e-12
+      ? 1
+      : AutoMovieGeometryMath.exp(-bestGoal.cost);
+  }
+
+  function resolveCore(
+    emitter: IAutoMovieVector3,
+    listener: IAutoMovieVector3,
+    distanceMeters: number,
+    referenceMeters: number,
+    dynamicFillScale: preparePlaceAcoustics.DynamicFillScale | undefined,
+    nullWhenNoRooms: boolean,
+  ): IAutoMovieProductionAcousticResponse | null {
+    const sourceRoom: IPreparedPlaceRoom | undefined = locateRoom(emitter);
+    const listenerRoom: IPreparedPlaceRoom | undefined = locateRoom(listener);
+
+    if (sourceRoom === undefined && listenerRoom === undefined) {
+      if (nullWhenNoRooms) {
+        if (preparedRooms.size === 0) return null;
+      }
+      const inputRevision: string = digestResolveInputs(
+        baseRevision,
+        "outdoor",
+        OUTDOOR_NODE,
+        OUTDOOR_NODE,
+        emitter,
+        listener,
+        distanceMeters,
+        referenceMeters,
+        undefined,
+      );
+      return {
+        success: true,
+        value: {
+          type: "available",
+          path: "outdoor",
+          profile: "place-eyring-v1",
+          inputRevision,
+          reverberationTimeSeconds: null,
+          directToDiffuseRatio: null,
+          transmissionGain: null,
+        },
+      };
+    }
+
+    if (
+      sourceRoom !== undefined &&
+      listenerRoom !== undefined &&
+      sourceRoom.spaceId === listenerRoom.spaceId
+    ) {
+      const ref: number =
+        referenceMeters > 0 && referenceMeters < Infinity ? referenceMeters : 1;
+      const effectiveDistance: number = Math.max(distanceMeters, ref, 1e-3);
+      const directToDiffuseRatio: number =
+        sourceRoom.criticalDistanceSquared /
+        (effectiveDistance * effectiveDistance);
+      const inputRevision: string = digestResolveInputs(
+        baseRevision,
+        "same-room",
+        sourceRoom.spaceId,
+        listenerRoom.spaceId,
+        emitter,
+        listener,
+        distanceMeters,
+        ref,
+        undefined,
+      );
+      return {
+        success: true,
+        value: {
+          type: "available",
+          path: "same-room",
+          profile: "place-eyring-v1",
+          inputRevision,
+          reverberationTimeSeconds: sourceRoom.reverberationTimeSeconds,
+          directToDiffuseRatio,
+          transmissionGain: null,
+          room: {
+            volumeCubicMeters: sourceRoom.volumeCubicMeters,
+            surfaceSquareMeters: sourceRoom.surfaceSquareMeters,
+          },
+        },
+      };
+    }
+
+    const startNode: string = sourceRoom?.spaceId ?? OUTDOOR_NODE;
+    const goalNode: string = listenerRoom?.spaceId ?? OUTDOOR_NODE;
+    // Load connected neighbors reachable from both endpoints up to MAX_TRANSMISSION_HOPS
+    // so one-way-declared openings work symmetrically without loading unrelated rooms.
+    const seenReach: Set<string> = new Set([startNode, goalNode]);
+    const queue: { readonly node: string; readonly depth: number }[] = [
+      { node: startNode, depth: 0 },
+      { node: goalNode, depth: 0 },
+    ];
+    for (let qIdx: number = 0; qIdx < queue.length; ++qIdx) {
+      const item = queue[qIdx]!;
+      if (item.depth >= MAX_TRANSMISSION_HOPS) continue;
+      if (item.node !== OUTDOOR_NODE) ensureSpaceLoaded(item.node);
+      for (const edge of adjacency.get(item.node) ?? []) {
+        if (seenReach.has(edge.to)) continue;
+        seenReach.add(edge.to);
+        if (edge.to !== OUTDOOR_NODE) ensureSpaceLoaded(edge.to);
+        queue.push({ node: edge.to, depth: item.depth + 1 });
+      }
+    }
+    const dynamicScaleCache: Map<string, number> = new Map();
+    const bands: IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
+      TRANSMISSION_BANDS_HZ.map((hz, bandIndex) => ({
+        hz,
+        gain: strongestPathGainForBand(
+          startNode,
+          goalNode,
+          bandIndex,
+          dynamicFillScale,
+          dynamicScaleCache,
+        ),
+      }));
+    const inputRevision: string = digestResolveInputs(
+      baseRevision,
+      "different-room",
+      startNode,
+      goalNode,
+      emitter,
+      listener,
+      distanceMeters,
+      referenceMeters,
+      dynamicScaleCache,
+    );
+    return {
+      success: true,
+      value: {
+        type: "available",
+        path: "different-room",
+        profile: "place-eyring-v1",
+        inputRevision,
+        reverberationTimeSeconds: null,
+        directToDiffuseRatio: null,
+        transmissionGain: bands[1]!.gain,
+        transmissionBands: bands,
+      },
+    };
   }
 
   return {
     get roomCount(): number {
-      return rooms.size;
+      ensureAllLoaded();
+      return preparedRooms.size;
     },
     resolve(
       emitter: IAutoMovieVector3,
       listener: IAutoMovieVector3,
       distanceMeters: number,
       referenceMeters: number = 1,
+      dynamicFillScale?: preparePlaceAcoustics.DynamicFillScale,
     ): IAutoMovieProductionAcousticResponse {
-      const sourceHit = locator.at(emitter);
-      const listenerHit = locator.at(listener);
-      const sourceRoom: IPreparedPlaceRoom | undefined =
-        sourceHit !== null && sourceHit.enclosed
-          ? rooms.get(sourceHit.spaceId)
-          : undefined;
-      const listenerRoom: IPreparedPlaceRoom | undefined =
-        listenerHit !== null && listenerHit.enclosed
-          ? rooms.get(listenerHit.spaceId)
-          : undefined;
-
-      if (sourceRoom === undefined && listenerRoom === undefined) {
-        return {
-          success: true,
-          value: {
-            type: "available",
-            path: "outdoor",
-            profile: "place-eyring-v1",
-            inputRevision: revision,
-            reverberationTimeSeconds: null,
-            directToDiffuseRatio: null,
-            transmissionGain: null,
-          },
-        };
-      }
-
-      if (
-        sourceRoom !== undefined &&
-        listenerRoom !== undefined &&
-        sourceRoom.spaceId === listenerRoom.spaceId
-      ) {
-        const effectiveDistance: number = Math.max(
-          distanceMeters,
-          referenceMeters > 0 ? referenceMeters : 1,
-          1e-3,
-        );
-        const directToDiffuseRatio: number =
-          sourceRoom.criticalDistanceSquared /
-          (effectiveDistance * effectiveDistance);
-        return {
-          success: true,
-          value: {
-            type: "available",
-            path: "same-room",
-            profile: "place-eyring-v1",
-            inputRevision: revision,
-            reverberationTimeSeconds: sourceRoom.reverberationTimeSeconds,
-            directToDiffuseRatio,
-            transmissionGain: null,
-            room: {
-              volumeCubicMeters: sourceRoom.volumeCubicMeters,
-              surfaceSquareMeters: sourceRoom.surfaceSquareMeters,
-            },
-          },
-        };
-      }
-
-      const transmitted = transmissionBetween(sourceRoom, listenerRoom);
-      return {
-        success: true,
-        value: {
-          type: "available",
-          path: "different-room",
-          profile: "place-eyring-v1",
-          inputRevision: revision,
-          reverberationTimeSeconds: null,
-          directToDiffuseRatio: null,
-          transmissionGain: transmitted.gain,
-          transmissionBands: transmitted.bands,
-        },
-      };
+      return resolveCore(
+        emitter,
+        listener,
+        distanceMeters,
+        referenceMeters,
+        dynamicFillScale,
+        false,
+      )!;
+    },
+    resolveIfEnclosed(
+      emitter: IAutoMovieVector3,
+      listener: IAutoMovieVector3,
+      distanceMeters: number,
+      referenceMeters: number = 1,
+      dynamicFillScale?: preparePlaceAcoustics.DynamicFillScale,
+    ): IAutoMovieProductionAcousticResponse | null {
+      return resolveCore(
+        emitter,
+        listener,
+        distanceMeters,
+        referenceMeters,
+        dynamicFillScale,
+        true,
+      );
     },
   };
+}
+
+function fmtNum(n: number): string {
+  return n === 0 ? "0" : String(n);
+}
+
+function fmtVec(v: IAutoMovieVector3): string {
+  return `${fmtNum(v.x)},${fmtNum(v.y)},${fmtNum(v.z)}`;
+}
+
+function digestResolveInputs(
+  baseRevision: string,
+  path: string,
+  sourceNode: string,
+  listenerNode: string,
+  emitter: IAutoMovieVector3,
+  listener: IAutoMovieVector3,
+  distanceMeters: number,
+  referenceMeters: number,
+  dynamicScaleCache: ReadonlyMap<string, number> | undefined,
+): string {
+  let dynamicSig: string = "";
+  if (dynamicScaleCache !== undefined && dynamicScaleCache.size > 0) {
+    const entries = [...dynamicScaleCache.entries()].sort((a, b) =>
+      AutoMovieGeometryText.compareCodeUnits(a[0], b[0]),
+    );
+    dynamicSig = entries
+      .map(([k, v]): string => `${k}=${fmtNum(v)}`)
+      .join(";");
+  }
+  return AutoMovieGeometryTextDigest.sha256(
+    `${baseRevision}|${path}|${sourceNode}|${listenerNode}|${fmtVec(emitter)}|${fmtVec(listener)}|${fmtNum(distanceMeters)}|${fmtNum(referenceMeters)}|${dynamicSig}`,
+  );
+}
+
+function pointInBounds(
+  point: IAutoMovieVector3,
+  bounds: IAutoMovieWorldBounds,
+): boolean {
+  return (
+    point.x >= bounds.min.x &&
+    point.x <= bounds.max.x &&
+    point.y >= bounds.min.y &&
+    point.y <= bounds.max.y &&
+    point.z >= bounds.min.z &&
+    point.z <= bounds.max.z
+  );
+}
+
+function unionBounds(
+  a: IAutoMovieWorldBounds,
+  b: IAutoMovieWorldBounds,
+): IAutoMovieWorldBounds {
+  return {
+    min: {
+      x: Math.min(a.min.x, b.min.x),
+      y: Math.min(a.min.y, b.min.y),
+      z: Math.min(a.min.z, b.min.z),
+    },
+    max: {
+      x: Math.max(a.max.x, b.max.x),
+      y: Math.max(a.max.y, b.max.y),
+      z: Math.max(a.max.z, b.max.z),
+    },
+  };
+}
+
+function isInside(
+  child: IPreparedPlaceRoom,
+  ancestor: IPreparedPlaceRoom,
+): boolean {
+  if (child.inside === null) return false;
+  if (child.inside.length !== ancestor.path.length) return false;
+  for (let i: number = 0; i < ancestor.path.length; ++i) {
+    if (child.inside[i] !== ancestor.path[i]) return false;
+  }
+  return true;
 }
 
 function areaOfPolygon(outline: readonly IAutoMovieVector3[]): number {
@@ -388,6 +870,27 @@ function boundsOfFaces(
 }
 
 export namespace preparePlaceAcoustics {
+  /**
+   * Optional dynamic aperture fill scale in `[0, 1]` for a staged placement
+   * filling an opening at an event instant (`1` = rest closed fill, `0` = fully open).
+   */
+  export type DynamicFillScale = (
+    placementId: string,
+    opening: IAutoMovieEnvironmentRoomFace.IOpening,
+  ) => number;
+
+  /** Optional construction loss override and precomputed space bounds (#8846). */
+  export interface IOptions {
+    readonly spaceBounds?: ReadonlyMap<string, IAutoMovieWorldBounds>;
+    readonly constructionLossDb?: (edge: {
+      readonly kind: "opening" | "wall";
+      readonly spaceId: string;
+      readonly targetId: string | null;
+      readonly faceId: string;
+      readonly opening?: IAutoMovieEnvironmentRoomFace.IOpening;
+    }) => readonly [number, number, number] | undefined;
+  }
+
   /** Prepared place-acoustic room locator for one compiled environment. */
   export interface IHandle {
     readonly roomCount: number;
@@ -396,6 +899,14 @@ export namespace preparePlaceAcoustics {
       listener: IAutoMovieVector3,
       distanceMeters: number,
       referenceMeters?: number,
+      dynamicFillScale?: DynamicFillScale,
     ): IAutoMovieProductionAcousticResponse;
+    resolveIfEnclosed?(
+      emitter: IAutoMovieVector3,
+      listener: IAutoMovieVector3,
+      distanceMeters: number,
+      referenceMeters?: number,
+      dynamicFillScale?: DynamicFillScale,
+    ): IAutoMovieProductionAcousticResponse | null;
   }
 }

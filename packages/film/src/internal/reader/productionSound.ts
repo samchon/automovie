@@ -1,5 +1,7 @@
 import {
   AutoMovieGeometryCounterRandomOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
@@ -11,8 +13,12 @@ import type {
   IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionSoundEvent,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
   IAutoMovieSoundPropagationProfile,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { ContactEdges } from "../contact-foley/ContactEdges";
 
@@ -29,6 +35,7 @@ import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceS
 import { clonePropagationProfile } from "../sound-planning/clonePropagationProfile";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { preparePlaceAcoustics } from "../sound-rooms/preparePlaceAcoustics";
 import { addressText } from "../staged/addressText";
 import { prepareSolidSearch } from "../staged/prepareSolidSearch";
@@ -129,10 +136,64 @@ export function productionSound(
     IAutoMovieCompiledEnvironment,
     preparePlaceAcoustics.IHandle | null
   > = new Map();
+  const reportedFaceSpaces: Map<
+    IAutoMovieCompiledEnvironment,
+    Set<string>
+  > = new Map();
+  const playPlacementBodies: Map<
+    IShotReader,
+    ReadonlyMap<
+      string,
+      { readonly bodyIndex: number; readonly restFrame: IAutoMovieRigidTransform }
+    >
+  > = new Map();
+  const playSamplesBySecond: Map<
+    IShotReader,
+    Map<number, IAutoMovieStagedSample>
+  > = new Map();
   const referenceMeters: number =
     profile?.distanceGain?.kind === "inverse-distance-v1"
       ? profile.distanceGain.referenceMeters
       : 1;
+  function placementBodiesFor(
+    play: IShotReader,
+  ): ReadonlyMap<
+    string,
+    { readonly bodyIndex: number; readonly restFrame: IAutoMovieRigidTransform }
+  > {
+    const cached = playPlacementBodies.get(play);
+    if (cached !== undefined) return cached;
+    const indexByBodyId: Map<string, number> = new Map();
+    for (let i: number = 0; i < play.staged.motion.bodies.length; ++i) {
+      indexByBodyId.set(play.staged.motion.bodies[i]!.id, i);
+    }
+    const map: Map<
+      string,
+      { readonly bodyIndex: number; readonly restFrame: IAutoMovieRigidTransform }
+    > = new Map();
+    for (const [bodyId, placement] of play.staged.placed.entries()) {
+      const bodyIndex = indexByBodyId.get(bodyId);
+      if (bodyIndex === undefined) continue;
+      map.set(placement.id, { bodyIndex, restFrame: placement.frame });
+    }
+    playPlacementBodies.set(play, map);
+    return map;
+  }
+  function stagedSampleFor(
+    play: IShotReader,
+    second: number,
+  ): IAutoMovieStagedSample {
+    let cache = playSamplesBySecond.get(play);
+    if (cache === undefined) {
+      cache = new Map();
+      playSamplesBySecond.set(play, cache);
+    }
+    const cached = cache.get(second);
+    if (cached !== undefined) return cached;
+    const sample = play.staged.read(second);
+    cache.set(second, sample);
+    return sample;
+  }
   function placeAcousticsFor(
     play: IShotReader,
   ): preparePlaceAcoustics.IHandle | null {
@@ -148,15 +209,80 @@ export function productionSound(
       return placeAcousticsCache.get(stage) ?? null;
     }
     const readFaces = production.stages.roomFaces;
+    let reported = reportedFaceSpaces.get(stage);
+    if (reported === undefined) {
+      reported = new Set();
+      reportedFaceSpaces.set(stage, reported);
+    }
+    const reportedSet: Set<string> = reported;
     const handle: preparePlaceAcoustics.IHandle | null = preparePlaceAcoustics(
       stage,
       (spaceId: string): readonly IAutoMovieEnvironmentRoomFace[] | null => {
         const res = readFaces(stage, spaceId);
-        return res !== undefined && res.success ? res.value : null;
+        if (res === undefined) return null;
+        if (!reportedSet.has(spaceId)) {
+          reportedSet.add(spaceId);
+          for (const warning of res.warnings ?? []) {
+            warnings.push({
+              ...productionSoundFinding(
+                "coverage",
+                warning.path,
+                warning.value,
+                warning.expected,
+                warning.reason,
+                warning.fix,
+              ),
+              severity: "warning",
+              ...(warning.location === undefined
+                ? {}
+                : { location: warning.location }),
+            });
+          }
+          if (!res.success) {
+            for (const err of res.errors) {
+              errors.push({
+                ...productionSoundFinding(
+                  "coverage",
+                  err.path,
+                  err.value,
+                  err.expected,
+                  err.reason,
+                  err.fix,
+                ),
+                ...(err.location === undefined ? {} : { location: err.location }),
+              });
+            }
+          }
+        }
+        return res.value ?? null;
       },
     );
     placeAcousticsCache.set(stage, handle);
     return handle;
+  }
+  function openingSpanMeters(
+    opening: IAutoMovieEnvironmentRoomFace.IOpening,
+  ): number {
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    for (const p of opening.outline) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.z < minZ) minZ = p.z;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    if (minX === Infinity) return 1;
+    const dx: number = maxX - minX;
+    const dy: number = maxY - minY;
+    const dz: number = maxZ - minZ;
+    const horiz: number = AutoMovieGeometryMath.hypot(dx, dz);
+    return horiz > 1e-6 ? horiz : Math.max(dy, 1e-6);
   }
   function derivePlaceResponse(
     play: IShotReader,
@@ -164,6 +290,7 @@ export function productionSound(
       IAutoMovieProductionSoundEvent,
       "emitter" | "listener" | "distanceMeters" | "sound" | "acousticResponse"
     >,
+    second: number,
   ): { readonly acousticResponse?: IAutoMovieProductionAcousticResponse } {
     if (
       sample.acousticResponse !== undefined ||
@@ -174,14 +301,51 @@ export function productionSound(
     const handle: preparePlaceAcoustics.IHandle | null =
       placeAcousticsFor(play);
     if (handle === null) return {};
-    return {
-      acousticResponse: handle.resolve(
-        sample.emitter,
-        sample.listener,
-        sample.distanceMeters,
-        sample.sound?.referenceMeters ?? referenceMeters,
-      ),
+    const dynamicFillScale: preparePlaceAcoustics.DynamicFillScale = (
+      placementId: string,
+      opening: IAutoMovieEnvironmentRoomFace.IOpening,
+    ): number => {
+      const bound = placementBodiesFor(play).get(placementId);
+      if (bound === undefined) return 1;
+      const staged = stagedSampleFor(play, second);
+      const bodyState: IAutoMovieStagedSampleBody | undefined =
+        staged.bodies[bound.bodyIndex];
+      if (bodyState === undefined || bodyState.type !== "present") return 0;
+      const posed: IAutoMovieRigidTransform =
+        AutoMovieKinematicsStagedSampling.linkFrame(bodyState, 0);
+      const rel: IAutoMovieRigidTransform =
+        AutoMovieGeometryRigidTransform.prepareCompose(
+          AutoMovieGeometryRigidTransform.inverse(bound.restFrame),
+        )(posed);
+      const wAbs: number = Math.min(1, Math.abs(rel.rotation.w));
+      const angle: number = 2 * AutoMovieGeometryMath.acos(wAbs);
+      const hingeScale: number = Math.max(0, AutoMovieGeometryMath.cos(angle));
+      const disp: number = AutoMovieGeometryMath.hypot(
+        rel.position.x,
+        rel.position.y,
+        rel.position.z,
+      );
+      const span: number = openingSpanMeters(opening);
+      const slideScale: number = Math.max(0, 1 - disp / span);
+      return Math.max(0, Math.min(1, hingeScale * slideScale));
     };
+    const response: IAutoMovieProductionAcousticResponse | null =
+      handle.resolveIfEnclosed !== undefined
+        ? handle.resolveIfEnclosed(
+            sample.emitter,
+            sample.listener,
+            sample.distanceMeters,
+            sample.sound?.referenceMeters ?? referenceMeters,
+            dynamicFillScale,
+          )
+        : handle.resolve(
+            sample.emitter,
+            sample.listener,
+            sample.distanceMeters,
+            sample.sound?.referenceMeters ?? referenceMeters,
+            dynamicFillScale,
+          );
+    return response === null ? {} : { acousticResponse: response };
   }
   for (const event of production.events) {
     if (event.frame === null || failures.length || !sounds(event)) continue;
@@ -254,7 +418,7 @@ export function productionSound(
       seedKey = JSON.stringify([production.sequenceId, soundId, frame]);
     }
     const play: IShotReader = production.plays.get(event.entryId)!;
-    const placeResponse = derivePlaceResponse(play, sample);
+    const placeResponse = derivePlaceResponse(play, sample, filmSecond);
     events.push({
       ...sample,
       ...placeResponse,
@@ -304,7 +468,7 @@ export function productionSound(
       const { rmsDistanceMeters: _, ...sample } = result.value;
       const { id: shot } = play.binding.shot;
       const soundId: string = `${entry}:${shot}:${id}`;
-      const placeResponse = derivePlaceResponse(play, sample);
+      const placeResponse = derivePlaceResponse(play, sample, second);
       events.push({
         ...sample,
         ...placeResponse,
