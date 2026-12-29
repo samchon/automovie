@@ -3,7 +3,6 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
 import type { IFrameShares } from "./IFrameShares";
-import type { IInfluenceLaw } from "./IInfluenceLaw";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
 import type { IPreparedPush } from "./IPreparedPush";
 import { listJumps } from "./listJumps";

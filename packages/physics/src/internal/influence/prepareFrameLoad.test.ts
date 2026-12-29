@@ -319,10 +319,16 @@ describe("A frame of a law that a rule places from others", (): void => {
       // Verify actual distributed wrench on body 0 equals exact 1 / 2^depth share of unit force.
       const reader = prepareFrameReader(chain, bodies);
       assert.equal(typeof reader, "function");
+      const posed: readonly Float64Array[] = [
+        new Float64Array(2 * FRAME),
+        new Float64Array(FRAME),
+      ];
+      writeStillFrame(still, posed[0]!, 0);
+      writeStillFrame(still, posed[1]!, 0);
       const outFrame: Float64Array = new Float64Array(FRAME);
-      const shares = (reader as Exclude<typeof reader, number>)(0, now, outFrame);
+      const shares = (reader as Exclude<typeof reader, number>)(0, posed, outFrame);
       const wrench: Float64Array = new Float64Array(6 * 2);
-      load.add(shares, now, outFrame, [1, 0, 0], [0, 0, 0], wrench);
+      load.add(shares, posed, outFrame, [1, 0, 0], [0, 0, 0], wrench);
       near(wrench[0], 1 / 2 ** depth, 1e-12, `depth=${depth} force share`);
     }
   });
