@@ -17,18 +17,23 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingRidingSupport,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
 import type { IDatabase } from "../../records/IDatabase";
 import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
+import type { IServiceHost } from "../IServiceHost";
 import type { IView } from "../IView";
 import type { IBuiltAttachments } from "./IBuiltAttachments";
 import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
-import { bindRidingRelations } from "./bindRidingRelations";
+import {
+  bindRidingSupports,
+  resolveOccurrencePathForReplacement,
+} from "./bindRidingSupports";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { compileOpeningWalls } from "./compileOpeningWalls";
@@ -50,6 +55,7 @@ export function stagePartScene(
   database: IDatabase,
   queries: IPartModelQueries,
   input: IAutoMoviePartScene,
+  withRidingSupports?: IServiceHost["withPartSceneRidingSupports"],
 ): IAutoMovieCompilerParts.PlayResult {
   const { bodies, body: target, seconds, space } = input;
   const shown: IAutoMovieStagingBody | undefined = bodies.find(({ id }) => id === target);
@@ -91,6 +97,7 @@ export function stagePartScene(
     attached: { relations: [], metadataById: new Map() },
     synthesizedCouplings: 0,
     synthesizedRides: 0,
+    ridingSupports: [],
     carrierLinksByBody: new Map(),
   };
   const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
@@ -99,7 +106,9 @@ export function stagePartScene(
   const controlLimits = collectSpaceControlLimits(space);
   const standsFor: ReadonlyMap<string, string> = new Map(
     bodies.flatMap(({ id, replaces }) =>
-      replaces === undefined ? [] : [[JSON.stringify(replaces.path), id] as const],
+      replaces === undefined
+        ? []
+        : [[JSON.stringify(resolveOccurrencePathForReplacement(replaces, space)), id] as const],
     ),
   );
   const barePose: boolean =
@@ -181,7 +190,9 @@ export function stagePartScene(
         const laid = queries.space(context, {
           space,
           replaced: bodies.flatMap(({ replaces }) =>
-            replaces === undefined ? [] : [replaces.path],
+            replaces === undefined
+              ? []
+              : [resolveOccurrencePathForReplacement(replaces, space)],
           ),
         });
         kept.placed = laid.value;
@@ -247,7 +258,7 @@ export function stagePartScene(
       const faults: IAutoMovieCompilerFinding[] = [];
       const invalid = validatePartPoseRequest(compiled, input.request);
       if (invalid.length > 0) errors.push(...invalid);
-      const standing = standForPlacement(bodies, kept.placed, faults);
+      const standing = standForPlacement(bodies, kept.placed, faults, space);
       const placementFaultCount: number = faults.length;
       const groups = input.statements;
       // Leave the author's names and references intact, including duplicate diagnostics.
@@ -293,18 +304,16 @@ export function stagePartScene(
         internalId,
         standing,
       );
-      const riding = bindRidingRelations({
+      const riding = bindRidingSupports({
         bodies: standing,
         placed: kept.placed,
+        space,
         standsFor,
         compiledByBody,
-        statements: groups,
-        attachments: input.attachments,
-        startId: start,
-        endId: end,
         internalId,
       });
-      kept.synthesizedRides = riding.relations.length;
+      kept.synthesizedRides = riding.supports.length;
+      kept.ridingSupports = riding.supports;
       kept.carrierLinksByBody = riding.carrierLinksByBody;
       if (riding.metadataById.size > 0) {
         const mergedMeta = new Map(kept.attached.metadataById);
@@ -370,7 +379,7 @@ export function stagePartScene(
         end: { type: "instant", id: end },
         bodies: standing,
         statements: [
-          ...(spaceCouplings.length > 0 || riding.relations.length > 0
+          ...(spaceCouplings.length > 0
             ? [{ type: "instant" as const, id: start, at: { type: "second" as const, second: 0 } }]
             : []),
           {
@@ -382,7 +391,6 @@ export function stagePartScene(
           ...bindings,
           ...spaceCouplings,
           ...kept.attached.relations,
-          ...riding.relations,
         ],
       };
       return errors.length > 0
@@ -428,12 +436,17 @@ export function stagePartScene(
           };
         })
       : undefined;
-  const moved = reportFree
-    ? view.staging.motion({
-        staging: stated.value,
-        ...(bareOutputs !== undefined ? { demand: { outputs: bareOutputs } } : {}),
-      })
-    : view.staging.compile({ staging: stated.value });
+  const runStaging = () =>
+    reportFree
+      ? view.staging.motion({
+          staging: stated.value!,
+          ...(bareOutputs !== undefined ? { demand: { outputs: bareOutputs } } : {}),
+        })
+      : view.staging.compile({ staging: stated.value! });
+  const moved =
+    kept.ridingSupports.length > 0 && withRidingSupports !== undefined
+      ? withRidingSupports(stated.value.id, kept.ridingSupports, runStaging)
+      : runStaging();
   if (moved.warnings) warnings.push(...moved.warnings);
   const motion =
     moved.value === null
@@ -534,6 +547,7 @@ interface IKept {
   attached: IBuiltAttachments;
   synthesizedCouplings: number;
   synthesizedRides: number;
+  ridingSupports: readonly IAutoMovieStagingRidingSupport[];
   carrierLinksByBody: ReadonlyMap<string, ReadonlySet<string>>;
 }
 

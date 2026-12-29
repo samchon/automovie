@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieDeclaration,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
@@ -75,6 +76,28 @@ export function createSession(
     }
     return productTargets.get(target)?.has(product) === true;
   };
+  const activePartSceneRidingSupports = new Map<
+    string,
+    readonly IAutoMovieStagingRidingSupport[]
+  >();
+  const withPartSceneRidingSupports = <T>(
+    stagingId: string,
+    supports: readonly IAutoMovieStagingRidingSupport[],
+    fn: () => T,
+  ): T => {
+    const previous = activePartSceneRidingSupports.get(stagingId);
+    activePartSceneRidingSupports.set(stagingId, supports);
+    try {
+      return fn();
+    } finally {
+      if (previous === undefined) activePartSceneRidingSupports.delete(stagingId);
+      else activePartSceneRidingSupports.set(stagingId, previous);
+    }
+  };
+  const readPartSceneRidingSupports = (
+    stagingId: string,
+  ): readonly IAutoMovieStagingRidingSupport[] | undefined =>
+    activePartSceneRidingSupports.get(stagingId);
   const host: IServiceHost = {
     database,
     identity,
@@ -85,6 +108,8 @@ export function createSession(
     identify,
     openPartModelQueries,
     hasModelProduct,
+    withPartSceneRidingSupports,
+    readPartSceneRidingSupports,
   };
   const names = Object.keys(services) as (keyof IAutoMovieCompilerFamilies)[];
   const installed: Map<

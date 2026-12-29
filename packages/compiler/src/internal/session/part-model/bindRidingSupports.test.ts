@@ -3,12 +3,16 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMoviePartLeaf,
   IAutoMoviePartSpace,
+  IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { createBlockRig } from "../../test/trial/createBlockRig";
 import {
   bindRidingSupports,
   buildEnvironmentRidingPlaces,
@@ -233,5 +237,215 @@ describe("bindRidingSupports (#8811)", (): void => {
     });
     assert.equal(staticCalls, 0);
     assert.deepEqual(none, []);
+  });
+
+  test("wires direct installStaging riding supports end-to-end with timed takeover and incompatible-weld diagnostics (#8811)", (): void => {
+    const unitRot = { x: 0, y: 0, z: 0, w: 1 };
+    const boxRig = (id: string, half: number): IAutoMovieRig =>
+      createBlockRig({
+        id,
+        half: { x: half, y: half, z: half },
+        mass: 1,
+        sites: [],
+      });
+
+    const space: IAutoMoviePartSpace = {
+      type: "space",
+      id: "ferry-space",
+      places: [
+        {
+          name: "ferry",
+          frame: { xyz: [0, 0, 0], xyzw: UNIT_Q },
+          use: { part: leafPart(2) },
+        },
+      ],
+      children: [
+        {
+          name: "deck",
+          ride: { part: ["ferry"] },
+          frame: { xyz: [0, 0.5, 0], xyzw: UNIT_Q },
+          space: {
+            type: "space",
+            id: "deck-space",
+            places: [
+              {
+                name: "crate",
+                frame: { xyz: [0.3, 0.2, 0], xyzw: UNIT_Q },
+                use: { part: leafPart(0.4) },
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    const envDecl: IAutoMovieEnvironmentDeclaration = {
+      type: "environment",
+      id: "harbor",
+      entries: [],
+      space,
+    };
+
+    const makeStaging = (crateStartX: number): IAutoMovieStaging => ({
+      type: "staging",
+      id: "harbor-crossing",
+      tolerance: { distance: 0.005, angle: 1, time: 0.001 },
+      gravity: { x: 0, y: 0, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "end" },
+      bodies: [
+        {
+          id: "env",
+          rig: { type: "reference", target: "environment", id: "harbor" },
+          fixed: true,
+          start: {
+            in: { type: "world" },
+            place: { position: { x: 0, y: 0, z: 0 }, rotation: unitRot },
+          },
+        },
+        {
+          id: "ferryBody",
+          rig: { type: "reference", target: "rig", id: "ferry-rig" },
+          replaces: { path: ["ferry"], iterations: [] },
+          start: {
+            in: { type: "world" },
+            place: { position: { x: 0, y: 0, z: 0 }, rotation: unitRot },
+          },
+        },
+        {
+          id: "crateBody",
+          rig: { type: "reference", target: "rig", id: "crate-rig" },
+          replaces: { path: ["deck", "crate"], iterations: [] },
+          start: {
+            in: { type: "world" },
+            place: { position: { x: crateStartX, y: 0.7, z: 0 }, rotation: unitRot },
+          },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+        { type: "instant", id: "t1", at: { type: "second", second: 1 } },
+        { type: "instant", id: "t2", at: { type: "second", second: 2 } },
+        { type: "instant", id: "end", at: { type: "second", second: 2 } },
+        // Leg 1: ferry moves smoothly from x = 0 to x = 2 over [0, 1] (zero velocity at t1).
+        {
+          type: "path",
+          id: "ferry-leg1",
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "t0" },
+            to: { type: "instant", id: "t1" },
+          },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "ferryBody" },
+            in: { type: "world" },
+            attitude: {
+              type: "keyed",
+              keys: [
+                { at: { type: "instant", id: "t0" }, rotation: unitRot },
+                { at: { type: "instant", id: "t1" }, rotation: unitRot },
+              ],
+            },
+            points: [
+              { place: { x: 0, y: 0, z: 0 } },
+              { place: { x: 2, y: 0, z: 0 } },
+            ],
+          },
+        },
+        // Leg 2: ferry continues smoothly from x = 2 to x = 4 over [1, 2].
+        {
+          type: "path",
+          id: "ferry-leg2",
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "t1" },
+            to: { type: "instant", id: "t2" },
+          },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "ferryBody" },
+            in: { type: "world" },
+            attitude: {
+              type: "keyed",
+              keys: [
+                { at: { type: "instant", id: "t1" }, rotation: unitRot },
+                { at: { type: "instant", id: "t2" }, rotation: unitRot },
+              ],
+            },
+            points: [
+              { place: { x: 2, y: 0, z: 0 } },
+              { place: { x: 4, y: 0, z: 0 } },
+            ],
+          },
+        },
+        // Future seat takeover at [t1, t2] holds crateBody on world at x = 2.3;
+        // crate must still ride the ferry during [0, 1) and never lose its initial ride.
+        {
+          type: "relation",
+          id: "dock-seat",
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "t1" },
+            to: { type: "instant", id: "t2" },
+          },
+          a: {
+            type: "offset",
+            from: { type: "world" },
+            by: { position: { x: 2.3, y: 0.7, z: 0 }, rotation: unitRot },
+          },
+          b: { type: "body", body: "crateBody" },
+          meet: "frames",
+        },
+      ],
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(
+      compiler.replace([
+        envDecl,
+        boxRig("ferry-rig", 1),
+        boxRig("crate-rig", 0.2),
+        makeStaging(0.3),
+      ]).success,
+    );
+
+    const compiled = compiler.staging.compile({ staging: "harbor-crossing" });
+    assert.ok(compiled.success, JSON.stringify(compiled.success ? null : compiled.errors));
+    const prepared = AutoMovieKinematicsMotionPlaying.prepare({
+      motion: compiled.value.motion,
+    });
+    assert.ok(prepared.success);
+    const ferryIdx = compiled.value.motion.bodies.findIndex((b) => b.id === "ferryBody");
+    const crateIdx = compiled.value.motion.bodies.findIndex((b) => b.id === "crateBody");
+    assert.ok(ferryIdx >= 0 && crateIdx >= 0);
+
+    // At t = 0.5 (before takeover at t = 1): ferry is at x = 1, crate rides at x = 1.3.
+    const mid = prepared.value.read({ second: 0.5, side: "right", rates: false });
+    const ferryMid = mid.bodies[ferryIdx];
+    const crateMid = mid.bodies[crateIdx];
+    assert.ok(ferryMid?.type === "present" && crateMid?.type === "present");
+    assert.ok(Math.abs(ferryMid.frames[0]! - 1.0) < 1e-3, `ferryMid.x=${ferryMid.frames[0]}`);
+    assert.ok(Math.abs(crateMid.frames[0]! - 1.3) < 1e-2, `crateMid.x=${crateMid.frames[0]}`);
+    assert.ok(Math.abs(crateMid.frames[1]! - 0.7) < 1e-2, `crateMid.y=${crateMid.frames[1]}`);
+
+    // At t = 1.5 (after dock-seat takeover at t = 1): ferry is at x = 3, crate stays docked at x = 2.3.
+    const late = prepared.value.read({ second: 1.5, side: "right", rates: false });
+    const ferryLate = late.bodies[ferryIdx];
+    const crateLate = late.bodies[crateIdx];
+    assert.ok(ferryLate?.type === "present" && crateLate?.type === "present");
+    assert.ok(Math.abs(ferryLate.frames[0]! - 3.0) < 1e-3, `ferryLate.x=${ferryLate.frames[0]}`);
+    assert.ok(Math.abs(crateLate.frames[0]! - 2.3) < 1e-2, `crateLate.x=${crateLate.frames[0]}`);
+
+    // Negative control: starting crate 0.5m off its riding weld without a transition emits a conflict diagnostic.
+    assert.ok(compiler.update(makeStaging(0.8)).success);
+    const badWeld = compiler.staging.compile({ staging: "harbor-crossing" });
+    assert.equal(badWeld.success, false);
+    assert.ok(
+      badWeld.errors.some((e) => e.kind === "conflict"),
+      JSON.stringify(badWeld.errors),
+    );
   });
 });

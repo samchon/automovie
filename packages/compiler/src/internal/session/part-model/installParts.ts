@@ -394,7 +394,13 @@ export function installParts(
       },
 
       scene(input: IAutoMoviePartScene) {
-        return stagePartScene(request, database, queries, input);
+        return stagePartScene(
+          request,
+          database,
+          queries,
+          input,
+          host.withPartSceneRidingSupports,
+        );
       },
 
       passage(space, path, state) {

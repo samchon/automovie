@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieStagingRidingSupport,
+} from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IDatabase } from "../records/IDatabase";
@@ -29,4 +32,16 @@ export interface IServiceHost {
 
   /** Whether any installed model provider or generator declares `product` for `target`. */
   readonly hasModelProduct: (target: string, product: string) => boolean;
+
+  /** Synchronously scope `partSpace.play` riding supports for one staging id within this session (#8811). */
+  readonly withPartSceneRidingSupports?: <T>(
+    stagingId: string,
+    supports: readonly IAutoMovieStagingRidingSupport[],
+    fn: () => T,
+  ) => T;
+
+  /** Read active `partSpace.play` riding supports for `stagingId` within this session (#8811). */
+  readonly readPartSceneRidingSupports?: (
+    stagingId: string,
+  ) => readonly IAutoMovieStagingRidingSupport[] | undefined;
 }

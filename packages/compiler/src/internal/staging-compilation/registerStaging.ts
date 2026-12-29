@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 import {
@@ -62,6 +63,10 @@ export function registerStaging(
     readonly motion: IAutoMovieStagedMotion;
     readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
   } | undefined,
+  resolveRidingSupports?: (
+    context: IAutoMovieCompilerQueryContext,
+    staging: IAutoMovieStaging,
+  ) => readonly IAutoMovieStagingRidingSupport[] | undefined,
 ): {
   readonly compile: Operation<IAutoMovieStagingCompilation>;
   readonly motion: Operation<IAutoMovieStagedMotion>;
@@ -127,6 +132,7 @@ export function registerStaging(
     readonly staging: IAutoMovieStaging;
     readonly continues: IAutoMovieStagedState | null;
     readonly demand: Compilation.IRequest["demand"];
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   }
   interface ICheckedReportContentInput {
     readonly unit: string;
@@ -167,6 +173,9 @@ export function registerStaging(
         staging: input.staging,
         continues: input.continues,
         demand: input.demand,
+        ...(input.ridingSupports !== undefined && input.ridingSupports.length > 0
+          ? { ridingSupports: input.ridingSupports }
+          : {}),
         rig: (reference, options) => props.rig(context, reference, options),
         inspect: props.inspect
           ? (seen) => props.inspect!(context, seen)
@@ -176,6 +185,20 @@ export function registerStaging(
       return answered;
     },
   });
+
+  const stripRidingSupportStatements = (
+    report: IAutoMovieStagingReport,
+    ridingSupports: readonly IAutoMovieStagingRidingSupport[] | undefined,
+  ): IAutoMovieStagingReport => {
+    if (ridingSupports === undefined || ridingSupports.length === 0) return report;
+    const ids = new Set<string>(ridingSupports.map(({ id }) => id));
+    const filtered = report.statements.filter(
+      ({ statement }) => !(statement.path.length === 1 && ids.has(statement.path[0]!)),
+    );
+    return filtered.length === report.statements.length
+      ? report
+      : { ...report, statements: filtered };
+  };
 
   const checkedReportContent = props.records.record<
     ICheckedReportContentInput,
@@ -207,7 +230,14 @@ export function registerStaging(
           ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
           : { ...reportBasis, staging },
       });
-      return { success: true, value: reported };
+      const report = stripRidingSupportStatements(
+        reported.report,
+        playedInput.ridingSupports,
+      );
+      return {
+        success: true,
+        value: report === reported.report ? reported : { ...reported, report },
+      };
     },
   });
 
@@ -269,18 +299,27 @@ export function registerStaging(
           };
         const resolvedStaging = named?.value ?? staging;
         const normalizedContinues = continues ?? null;
-        // Declaration-referenced or control-resolved stagings delegate to the content-keyed
-        // `playedContent` record so `store.beside` retains exact reverts within cache budget.
-        // Inline `{ staging }` callers (`openStagingCompilation`) already carry full content
-        // in `played`'s own version key, so `store.beside` on `played` handles reverts directly.
+        const boundRiding = resolveRidingSupports?.(context, resolvedStaging);
+        const ridingSupports =
+          boundRiding !== undefined && boundRiding.length > 0
+            ? boundRiding
+            : undefined;
+        // Declaration-referenced, control/water-resolved, or riding-support-bound stagings
+        // delegate to the content-keyed `playedContent` record so `store.beside` retains
+        // exact reverts within cache budget and keys on resolved riding supports (#8811).
+        // Inline `{ staging }` callers (`openStagingCompilation`) without riding supports
+        // already carry full content in `played`'s own version key.
         const useContentRecord: boolean =
-          "id" in request || resolvedStaging !== staging;
+          "id" in request ||
+          resolvedStaging !== staging ||
+          ridingSupports !== undefined;
         const result = useContentRecord
           ? playedContent(context, {
               unit: identity(request),
               staging: resolvedStaging,
               continues: normalizedContinues,
               demand,
+              ...(ridingSupports !== undefined ? { ridingSupports } : {}),
             })
           : AutoMovieKinematicsStagingPlaying.play({
               before,
@@ -479,7 +518,10 @@ export function registerStaging(
       : reportBasis.staging;
     if (request.demand?.report === false) {
       const staging = withAuthoredReport(baseStaging, authoredReport);
-      const report = AutoMovieKinematicsStepPlaying.untested(staging, motion);
+      const report = stripRidingSupportStatements(
+        AutoMovieKinematicsStepPlaying.untested(staging, motion),
+        readPlayedInput(drawn.value)?.ridingSupports,
+      );
       handoff.built = { report, motion };
       return drawn.success
         ? { ...drawn, value: report }

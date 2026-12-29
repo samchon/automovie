@@ -32,6 +32,7 @@ import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
 import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
+import { resolveStagingRidingSupports } from "../session/part-model/bindRidingSupports";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
 import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
 import { projectStagingReport } from "../staging-compilation/projectStagingReport";
@@ -52,7 +53,14 @@ import { recordSkins } from "../staging-skins/recordSkins";
  */
 export function installStaging(
   registry: IAutoMovieCompilerRegistry,
-  { database, identity, generators, openPartModelQueries, hasModelProduct }: IServiceHost,
+  {
+    database,
+    identity,
+    generators,
+    openPartModelQueries,
+    hasModelProduct,
+    readPartSceneRidingSupports,
+  }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
@@ -136,6 +144,20 @@ export function installStaging(
           ? { ...motionValue, environmentStates: outcome.states }
           : motionValue;
       return { motion: updatedMotion, findings: outcome.findings };
+    },
+    (context, staging) => {
+      const scoped = readPartSceneRidingSupports?.(staging.id);
+      if (scoped !== undefined) return scoped;
+      return resolveStagingRidingSupports({
+        staging,
+        readEnvironment: (envId, envScope) =>
+          readEnvironmentDecl(context, envId, envScope),
+        resolveSpace: (space) =>
+          openPartModelQueries(registry).space(context, {
+            space,
+            replaced: [],
+          }).value,
+      });
     },
   );
   // Track stagings whose standalone `motion` already ran without a compilation wrapper.

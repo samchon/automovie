@@ -1,12 +1,14 @@
 import type { IAutoMovieGeometryPartSpaceCompiled } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMoviePartSpace,
   IAutoMovieStagingBody,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
 import { rigidFrame } from "../../rig-reading/rigidFrame";
+import { resolveOccurrencePathForReplacement } from "./bindRidingSupports";
 
 /**
  * Let bodies begin where the placed parts and the opening models stand that they replace.
@@ -18,6 +20,7 @@ export function standForPlacement(
   bodies: readonly IAutoMovieStagingBody[],
   { occurrences, openings }: IAutoMovieGeometryPartSpaceCompiled,
   errors: IAutoMovieCompilerFinding[],
+  space?: IAutoMoviePartSpace,
 ): readonly IAutoMovieStagingBody[] {
   const frames: ReadonlyMap<string, IAutoMovieTransform> = new Map([
     ...occurrences.map(({ path, worldFrame }) => [JSON.stringify(path), worldFrame] as const),
@@ -27,12 +30,18 @@ export function standForPlacement(
   return bodies.map((body, i) => {
     if (body.replaces === undefined) return body;
     const { path, iterations } = body.replaces;
-    const key: string = JSON.stringify(path);
-    const name: string = path.join("/");
+    const resolvedPath =
+      iterations.length > 0 && space !== undefined
+        ? resolveOccurrencePathForReplacement(body.replaces, space)
+        : path;
+    const expandedRepeat: boolean =
+      iterations.length > 0 && resolvedPath.length > path.length;
+    const key: string = JSON.stringify(resolvedPath);
+    const name: string = resolvedPath.join("/");
     const sources = body.location ? [body.location] : [];
     const at: readonly (string | number)[] = ["bodies", i, "replaces", "path"];
     const frame: IAutoMovieTransform | undefined =
-      iterations.length === 0 ? frames.get(key) : undefined;
+      iterations.length === 0 || expandedRepeat ? frames.get(key) : undefined;
     if (frame === undefined) {
       errors.push({
         ...finding(
