@@ -663,6 +663,86 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   );
   assert.equal(cancelPrep.success, true);
   assert.throws(() => cancelPrep.value.at(0, 0, 0), RangeError);
+  // 5b. Finding 4c: Forward displacement certification rejects cancelled particle / lagrangian sums
+  //     (0 vs true -0.125 m >> 0.005 * 3 = 0.015 m) atomically without mutating sentinel buffers.
+  assert.throws(() => cancelPrep.value.particle(0, 0, 0), RangeError);
+  const cancelLag = cancelPrep.value.lagrangian([0, 0])(0);
+  const cancelSentinel = Float64Array.of(7, 8, 9);
+  assert.throws(() => cancelLag.sampleInto(0, cancelSentinel, 0, null), RangeError);
+  assert.deepEqual([...cancelSentinel], [7, 8, 9]);
+  // Float32 storage quantization exceeding 0.005 * crest fails atomically while Float64 succeeds.
+  const unitPrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [{ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: 0.5, phaseDeg: 0 }]),
+    G,
+  );
+  assert.equal(unitPrep.success, true);
+  const farLag = unitPrep.value.lagrangian([1_000_000, 0])(0);
+  const farPos64 = new Float64Array(3);
+  farLag.sampleInto(0, farPos64, 0, null);
+  assert.ok(Number.isFinite(farPos64[0]!) && Math.abs(farPos64[0]! - 1_000_000) <= 1);
+  const farSentinel32 = Float32Array.of(3, 4, 5);
+  assert.throws(() => farLag.sampleInto(0, farSentinel32, 0, null), RangeError);
+  assert.deepEqual([...farSentinel32], [3, 4, 5]);
+
+  // 5c. Finding 4a: Rounded phase (k=3, amplitude=2^52, phase=-90°, x=π/6, t=0 -> computed angle 0
+  //     while exact packed phase is -2^-53, true normal ~56.3°) must NEVER certify vertical (0, 1, 0).
+  const roundedPhasePrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [{ dx: 1, dz: 0, amplitude: 2 ** 52, length: (2 * Math.PI) / 3, steepness: 0, phaseDeg: -90 }]),
+    G,
+  );
+  assert.equal(roundedPhasePrep.success, true);
+  const piOver6: number = Math.PI / 6;
+  assert.throws(() => roundedPhasePrep.value.at(piOver6, 0, 0), RangeError);
+  assert.throws(() => roundedPhasePrep.value.frame(0)(piOver6, 0), RangeError);
+  const gRounded = roundedPhasePrep.value.ground(0);
+  assert.throws(() => gRounded.normal!(piOver6, 0), RangeError);
+  assert.throws(() => gRounded.sample!(piOver6, 0), RangeError);
+  const lagRounded = roundedPhasePrep.value.lagrangian([piOver6, 0])(0);
+  const rpPos = Float64Array.of(1, 2, 3);
+  const rpNorm = Float64Array.of(4, 5, 6);
+  assert.throws(() => lagRounded.sampleInto(0, rpPos, 0, rpNorm, 0), RangeError);
+  assert.deepEqual([...rpPos], [1, 2, 3]);
+  assert.deepEqual([...rpNorm], [4, 5, 6]);
+
+  // 5d. Finding 4b: Exact dyadic replay applies gradient exponent scaling AFTER forming exact products
+  //     so (2^1000, k=1, 0°) + (2^-100, k=2^100, 90°) certifies exact 45° normal (1/√2, 1/√2, 0).
+  const smallAmpPrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [
+      { dx: 1, dz: 0, amplitude: 2 ** 1000, length: 2 * Math.PI, steepness: 0, phaseDeg: 0 },
+      { dx: 1, dz: 0, amplitude: 2 ** -100, length: 2 * Math.PI * 2 ** -100, steepness: 0, phaseDeg: 90 },
+    ]),
+    G,
+  );
+  assert.equal(smallAmpPrep.success, true);
+  const fortyFive = { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 };
+  const angleDeg = (u: IAutoMovieVector3, v: IAutoMovieVector3): number =>
+    (Math.acos(Math.min(1, Math.max(-1, u.x * v.x + u.y * v.y + u.z * v.z))) * 180) / Math.PI;
+  assert.ok(angleDeg(smallAmpPrep.value.at(0, 0, 0).normal, fortyFive) <= 0.5);
+  assert.ok(angleDeg(smallAmpPrep.value.ground(0).normal!(0, 0)!, fortyFive) <= 0.5);
+  const smallLagPos = new Float64Array(3);
+  const smallLagNorm = new Float64Array(3);
+  smallAmpPrep.value.lagrangian([0, 0])(0).sampleInto(0, smallLagPos, 0, smallLagNorm, 0);
+  assert.ok(angleDeg({ x: smallLagNorm[0]!, y: smallLagNorm[1]!, z: smallLagNorm[2]! }, fortyFive) <= 0.5);
+
+  // 5e. Finding 4d: Inverse resumes Newton refinement when initial residual passes height target
+  //     but rest uncertainty prevents 0.5° normal certification (k=a=1, s=0.9999, phase=0, X=1e-9).
+  const steepRefinePrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [{ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: 0.9999, phaseDeg: 0 }]),
+    G,
+  );
+  assert.equal(steepRefinePrep.success, true);
+  const steepSample = steepRefinePrep.value.at(1e-9, 0, 0);
+  let rxSteep: number = 1e-5;
+  for (let iter: number = 0; iter < 16; ++iter) {
+    const f: number = rxSteep - 1e-9 - 0.9999 * Math.sin(rxSteep);
+    if (Math.abs(f) <= 1e-18) break;
+    rxSteep -= f / (1 - 0.9999 * Math.cos(rxSteep));
+  }
+  const steepNx: number = Math.sin(rxSteep);
+  const steepNy: number = 1 - 0.9999 * Math.cos(rxSteep);
+  const steepLen: number = Math.hypot(steepNx, steepNy);
+  close(steepSample.height, Math.cos(rxSteep), 5e-5);
+  assert.ok(angleDeg(steepSample.normal, { x: steepNx / steepLen, y: steepNy / steepLen, z: 0 }) <= 0.5);
 
   // 6. Finding 4: Cancelled horizontal-derivative normal control (30.9637565° hazard).
   //    e = 2^-55, four +X unit-amplitude zero-phase waves with steepnesses [e, e, e, 1 - 4e],
@@ -859,8 +939,8 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
     };
 
     const { surface: btSurface, stats: prepStats } = observePrepare(equalSpecs);
-    // Current packed layout: 22 Float64Array(M) + 4 fixed Float64Array (9 doubles) + 1 Int32Array(D).
-    const maxPrepBytes: number = 8 * (22 * count + 9) + 4 * count;
+    // Current packed layout: 21 Float64Array(M) + 5 fixed Float64Array (12 doubles) + 1 Int32Array(D).
+    const maxPrepBytes: number = 8 * (21 * count + 12) + 4 * count;
     assert.ok(
       prepStats.count > 0 && prepStats.count <= 27,
       `M=${count}: expected prepare typed buffers in (0, 27], got ${prepStats.count}`,
@@ -953,7 +1033,7 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
     // 7e. Flat sea (D = 0): prepare stays within flat byte limit, and at() runs zero inverse trials
     //     (exactly M trig pairs) with 0 typed allocations.
     const { surface: flatSurface, stats: flatPrepStats } = observePrepare(flatSpecs);
-    const maxFlatPrepBytes: number = 8 * (22 * count + 9);
+    const maxFlatPrepBytes: number = 8 * (21 * count + 12);
     assert.ok(flatPrepStats.count > 0 && flatPrepStats.count <= 27);
     assert.ok(flatPrepStats.bytes > 0 && flatPrepStats.bytes <= maxFlatPrepBytes);
     observedPairs.length = 0;
@@ -961,6 +1041,88 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
     assert.equal(observedPairs.length, count);
     assert.equal(flatRun.stats.count, 0);
     assert.equal(flatRun.stats.bytes, 0);
+
+    // 7f. Mixed-wave control (D = M/2 displaced + M/2 flat): full read uses <= D*7 + (M-D) trig pairs,
+    //     height-only ground read skips flat writeSineCosine (<= D*7 trig pairs) and normal work,
+    //     and both allocate 0 typed buffers.
+    const halfCount: number = count / 2;
+    const mixedSpecs: readonly IWaveSpec[] = equalSpecs.map((w, idx) =>
+      idx < halfCount ? { ...w, steepness: 0.95 / halfCount } : { ...w, steepness: 0 },
+    );
+    const { surface: mixedSurface } = observePrepare(mixedSpecs);
+    observedPairs.length = 0;
+    const mixedFull = observeTypedBuffers(() => mixedSurface.at(0.25, 0, 0));
+    const mixedFullPairs: number = observedPairs.length;
+    assert.equal(mixedFull.stats.count, 0);
+    assert.equal(mixedFull.stats.bytes, 0);
+    assert.ok(
+      mixedFullPairs <= halfCount * 7 + (count - halfCount),
+      `M=${count}: mixed full read trigPairs=${mixedFullPairs} exceeded D*7+(M-D)`,
+    );
+    const mixedGround = mixedSurface.ground(0);
+    observedPairs.length = 0;
+    const mixedHeight = observeTypedBuffers(() => mixedGround.height(0.25, 0));
+    assert.equal(mixedHeight.stats.count, 0);
+    assert.equal(mixedHeight.stats.bytes, 0);
+    assert.ok(
+      observedPairs.length <= halfCount * 7 && observedPairs.length < mixedFullPairs,
+      `M=${count}: mixed height-only (${observedPairs.length}) must skip flat trig pairs vs full (${mixedFullPairs})`,
+    );
+
+    // 7g. Peak storage & Lagrangian allocation limits (P = 2 rest points):
+    //     plan allocates <= 3 buffers (<= 16*P*(M+1) bytes), frame <= 2 buffers (<= 16*M bytes),
+    //     position-only sampleInto allocates 0 buffers (skipping lazy normal caches),
+    //     first normal sampleInto initializes lazy caches once (<= 7 buffers), second allocates 0.
+    const placesCount: number = 2;
+    const planBind = observeTypedBuffers(() => btSurface.lagrangian([0, 0, 0.25, 0]));
+    assert.ok(planBind.stats.count <= 3 && planBind.stats.bytes <= 16 * placesCount * (count + 1));
+    const frameBind = observeTypedBuffers(() => planBind.value(0));
+    assert.ok(frameBind.stats.count <= 2 && frameBind.stats.bytes <= 16 * count);
+    const lagPosBuf = new Float64Array(3);
+    const lagNormBuf = new Float64Array(3);
+    const posOnly0 = observeTypedBuffers(() => frameBind.value.sampleInto(0, lagPosBuf, 0, null));
+    const posOnly1 = observeTypedBuffers(() => frameBind.value.sampleInto(1, lagPosBuf, 0, null));
+    assert.equal(posOnly0.stats.count, 0);
+    assert.equal(posOnly1.stats.count, 0);
+    const normInit = observeTypedBuffers(() => frameBind.value.sampleInto(0, lagPosBuf, 0, lagNormBuf, 0));
+    assert.ok(
+      normInit.stats.count <= 7 &&
+        normInit.stats.bytes <= 8 * (2 * placesCount * count + 5 * count),
+    );
+    const normReuse = observeTypedBuffers(() => frameBind.value.sampleInto(1, lagPosBuf, 0, lagNormBuf, 0));
+    assert.equal(normReuse.stats.count, 0);
+    assert.equal(normReuse.stats.bytes, 0);
+  }
+
+  // 7h. Exact dyadic replay cost control: 31° cancelled-derivative sea certifies normal with
+  //     0 typed-buffer allocations (reusing dyadicOut) and H = 1 horizontal evaluation.
+  {
+    const replayPairs: IObservedPair[] = [];
+    let replayPendingSin: number = NaN;
+    let replayTrigBuf: Float64Array | null = null;
+    const { value: replayRes } = observeTypedBuffers(
+      () => AutoMoviePhysicsFluidWaves.prepare(toGerstner(0, cancelledSpecs), G),
+      (inst) => {
+        if (inst.length === 2 && replayTrigBuf === null) {
+          replayTrigBuf = inst;
+          return new Proxy(inst, {
+            set(t, prop, value) {
+              if (prop === "0") replayPendingSin = value as number;
+              else if (prop === "1") replayPairs.push({ sin: replayPendingSin, cos: value as number });
+              return Reflect.set(t, prop, value, t);
+            },
+          });
+        }
+        return inst;
+      },
+    );
+    assert.equal(replayRes.success, true);
+    replayPairs.length = 0;
+    const replayRun = observeTypedBuffers(() => replayRes.value.at(0, 0, 0));
+    assert.equal(replayRun.stats.count, 0);
+    assert.equal(replayRun.stats.bytes, 0);
+    assert.equal(replayPairs.length, cancelledSpecs.length);
+    assert.ok(angleErrorDeg(replayRun.value.normal, expectedNormal) <= 0.5);
   }
 
   // Verify O(1) prepare buffer count and linear O(M) byte growth between M=8 and 2M=16.
@@ -968,7 +1130,7 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   const prep16: IBufferStats = prepStatsByCount.get(16)!;
   assert.equal(prep16.count, prep8.count);
   assert.ok(
-    prep16.bytes > prep8.bytes && prep16.bytes - prep8.bytes <= (8 * 22 + 4) * 8,
+    prep16.bytes > prep8.bytes && prep16.bytes - prep8.bytes <= (8 * 21 + 4) * 8,
     `prepare bytes must scale linearly from M=8 (${prep8.bytes}) to M=16 (${prep16.bytes})`,
   );
 });

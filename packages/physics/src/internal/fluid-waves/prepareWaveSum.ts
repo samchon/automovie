@@ -6,6 +6,7 @@ import {
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import { lowerSum } from "../clearance/lowerSum";
 import { upperDiv } from "../clearance/upperDiv";
+import { upperHypot3 } from "../clearance/upperHypot3";
 import { upperProduct } from "../clearance/upperProduct";
 import { upperSum } from "../clearance/upperSum";
 import type { IFluidWave } from "./IFluidWave";
@@ -62,6 +63,7 @@ export function prepareWaveSum(
   const displacedList: number[] = [];
   let reach: number = suppliedReach ?? 0;
   let reachHi: number = 0;
+  let crestHi: number = 0;
   let displacedKMaxHi: number = 0;
   let kMaxHi: number = maximumWavenumber;
   let omegaMax: number = 0;
@@ -100,6 +102,7 @@ export function prepareWaveSum(
     riseRateArr[i] = wave.riseRate;
     travelXArr[i] = wave.travelX;
     travelZArr[i] = wave.travelZ;
+    crestHi = upperSum(crestHi, Math.abs(amp));
     const kNormHi: number = upperHypot2(kx, kz);
     if (kNormHi > kMaxHi) kMaxHi = kNormHi;
     const absOmega: number = Math.abs(freq);
@@ -138,7 +141,6 @@ export function prepareWaveSum(
     Math.max(0, Math.floor(Math.log2(rawSlopeMax)) + Math.ceil(Math.log2(Math.max(1, count)))),
   );
   const gradInvScale: number = AutoMovieGeometryMath.pow(2, -gradExp);
-  const scaledAmpArr = new Float64Array(count);
   let scaledSlopeHi: number = 0;
   let scaledHxSumHi: number = 0;
   let scaledHzSumHi: number = 0;
@@ -146,20 +148,22 @@ export function prepareWaveSum(
   let scaledHzMismatchHi: number = 0;
   let scaledGKHi: number = 0;
   for (let i: number = 0; i < count; ++i) {
-    const sAmp: number = ampArr[i]! * gradInvScale;
-    scaledAmpArr[i] = sAmp;
+    const amp: number = ampArr[i]!;
+    const kx: number = kxArr[i]!;
+    const kz: number = kzArr[i]!;
     const sSX: number = slopeXArr[i]! * gradInvScale;
     const sSZ: number = slopeZArr[i]! * gradInvScale;
-    const kNormHi: number = upperHypot2(kxArr[i]!, kzArr[i]!);
+    const kNormHi: number = upperHypot2(kx, kz);
     scaledSlopeHi = upperSum(scaledSlopeHi, upperHypot2(sSX, sSZ));
-    const akxHi: number = upperProduct(Math.abs(sAmp), Math.abs(kxArr[i]!));
-    const akzHi: number = upperProduct(Math.abs(sAmp), Math.abs(kzArr[i]!));
+    const akxHi: number = scaleProductHi(Math.abs(amp), Math.abs(kx), gradInvScale);
+    const akzHi: number = scaleProductHi(Math.abs(amp), Math.abs(kz), gradInvScale);
     scaledHxSumHi = upperSum(scaledHxSumHi, Math.max(Math.abs(sSX), akxHi));
     scaledHzSumHi = upperSum(scaledHzSumHi, Math.max(Math.abs(sSZ), akzHi));
-    // Enclose difference between stored `slope = (a * k) * d` and exact `a * (k * d)`.
-    const exactAkx: number = sAmp * kxArr[i]!;
-    const exactAkz: number = sAmp * kzArr[i]!;
-    if (sAmp !== 0) {
+    // Enclose difference between stored `slope = (a * k) * d` and exact `a * (k * d)`
+    // without pre-underflowing small amplitudes paired with large wavenumbers.
+    if (amp !== 0) {
+      const exactAkx: number = scaleProduct(amp, kx, gradInvScale);
+      const exactAkz: number = scaleProduct(amp, kz, gradInvScale);
       scaledHxMismatchHi = upperSum(
         scaledHxMismatchHi,
         upperSum(Math.abs(sSX - exactAkx), upperProduct(4 * UNIT_ROUND_HI, akxHi)),
@@ -171,7 +175,13 @@ export function prepareWaveSum(
     }
     scaledGKHi = upperSum(
       scaledGKHi,
-      upperProduct(Math.max(upperHypot2(sSX, sSZ), upperProduct(Math.abs(sAmp), kNormHi)), kNormHi),
+      upperProduct(
+        Math.max(
+          upperHypot2(sSX, sSZ),
+          scaleProductHi(Math.abs(amp), kNormHi, gradInvScale),
+        ),
+        kNormHi,
+      ),
     );
   }
 
@@ -185,6 +195,7 @@ export function prepareWaveSum(
     : kMaxHi > 0
       ? lowerDiv(1, kMaxHi)
       : 1;
+  const dispAllowance: number = lowerProduct(DISP_RATIO, seaScale);
   const tolerance: number = lowerProduct(
     least,
     Math.min(lowerProduct(PLACE_RATIO, seaScale), lowerDiv(PHASE, kMaxHi)),
@@ -210,6 +221,7 @@ export function prepareWaveSum(
   const trig = new Float64Array(2);
   const trigErr = new Float64Array(2);
   const dyadicOut = new Float64Array(2);
+  const posScratch = new Float64Array(3);
 
   const fillPhasesAt = (t: number, out: Float64Array): Float64Array => {
     for (let i: number = 0; i < count; ++i)
@@ -268,10 +280,6 @@ export function prepareWaveSum(
     return { x: ox - x, z: oz - z, xx, xz, zx, zz };
   }
 
-  let invXX: number = 1;
-  let invXZ: number = 0;
-  let invZX: number = 0;
-  let invZZ: number = 1;
   let lastResidualBound: number = 0;
   let lastDispTrigSinErr: number = 0;
   let lastDispTrigCosErr: number = 0;
@@ -362,13 +370,13 @@ export function prepareWaveSum(
     queryZ: number,
     queryTime: number,
     needCosine: boolean,
+    checkNormal?: (
+      offset: IFluidWavesPlanPoint,
+      state: IPackedHorizontal,
+    ) => boolean,
   ): IFluidWavesPlanPoint {
     let offset: IFluidWavesPlanPoint = { x: 0, z: 0 };
     if (displacedCount === 0) {
-      invXX = 1;
-      invXZ = 0;
-      invZX = 0;
-      invZZ = 1;
       lastResidualBound = 0;
       lastDispTrigSinErr = 0;
       lastDispTrigCosErr = 0;
@@ -381,6 +389,7 @@ export function prepareWaveSum(
       );
     let state: IPackedHorizontal = horizontal(offset, phases);
     let residual: number = AutoMovieGeometryMath.hypot(state.x, state.z);
+    let inverseAccepted: boolean = false;
     search: for (let iter: number = 0; iter < MAX_NEWTON && residual < Infinity; ++iter) {
       if (residual <= target) {
         const verdict = certifyCandidate(
@@ -392,13 +401,14 @@ export function prepareWaveSum(
           needCosine,
         );
         if (verdict === "accept") {
-          invXX = state.xx;
-          invXZ = state.xz;
-          invZX = state.zx;
-          invZZ = state.zz;
-          return offset;
+          inverseAccepted = true;
+          if (checkNormal === undefined || checkNormal(offset, state))
+            return offset;
+          // Coordinate uncertainty prevented normal certification; stop if no residual remains.
+          if (lastResidualBound === 0 || residual === 0) break;
+        } else if (verdict === "unresolved") {
+          break;
         }
-        if (verdict === "unresolved") break;
       }
       const determinant: number = state.xx * state.zz - state.xz * state.zx;
       if (determinant > 0) {
@@ -422,7 +432,10 @@ export function prepareWaveSum(
               candidate.x,
               candidate.z,
             );
-            if (error < (1 - scale / 4) * residual || error <= target) {
+            if (
+              error < (1 - scale / 4) * residual ||
+              (residual > target && error <= target)
+            ) {
               offset = next;
               state = candidate;
               residual = error;
@@ -434,7 +447,9 @@ export function prepareWaveSum(
       break;
     }
     throw new RangeError(
-      "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
+      inverseAccepted
+        ? "The upward fluid surface normal is unrepresentable."
+        : "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
     );
   }
 
@@ -456,6 +471,10 @@ export function prepareWaveSum(
     perWaveTrigErr: Float64Array | null,
     targetBuffer: Float64Array | Float32Array | null,
     outNormal: Float64Array,
+    restX: number,
+    restZ: number,
+    queryTime: number,
+    exactRestCoords: boolean,
   ): boolean {
     // Compute candidate delivered unit vector using power-of-two scaled gradient `shx, shz`.
     const writeCandidate = (
@@ -539,46 +558,58 @@ export function prepareWaveSum(
       return true;
 
     // Fallback: exact dyadic sum-of-products on original factors + per-wave trig uncertainties.
-    // Exact zero-angle waves contribute zero trig error so tiny cancelled derivatives resolve cleanly.
+    // Only waves whose packed phase is proved exact zero skip phase assembly uncertainty;
+    // gradient scaling `-gradExp` is applied AFTER exact dyadic multiplication to prevent underflow.
     let perXXErr: number = invJErr;
     let perXZErr: number = invJErr;
     let perZXErr: number = invJErr;
     let perZZErr: number = invJErr;
     let perSHXErr: number = invGErr;
     let perSHZErr: number = invGErr;
+    const normRest: number = upperHypot2(restX, restZ);
+    const absT: number = Math.abs(queryTime);
     for (let i: number = 0; i < count; ++i) {
       let wSinErr: number;
       let wCosErr: number;
+      const kx: number = kxArr[i]!;
+      const kz: number = kzArr[i]!;
       if (perWaveTrigErr !== null) {
         wSinErr = perWaveTrigErr[i]!;
         wCosErr = perWaveTrigErr[i]!;
       } else {
         const ang: number = perWaveAngles !== null ? perWaveAngles[i]! : evalAnglesAt[i]!;
-        if (ang === 0) {
+        if (
+          exactRestCoords &&
+          ang === 0 &&
+          isExactZeroPhase(kx, kz, restX, restZ, phaseArr[i]!, freqArr[i]!, queryTime)
+        ) {
           wSinErr = Math.abs(sines[i]!);
           wCosErr = Math.abs(cosines[i]! - 1);
         } else {
           if (!encloseTrigError(ang, sines[i]!, cosines[i]!, trigErr))
             return false;
-          wSinErr = upperSum(phaseErr, trigErr[0]!);
-          wCosErr = upperSum(phaseErr, trigErr[1]!);
+          const wPhaseErr: number = exactRestCoords
+            ? wavePhaseError(kx, kz, phaseArr[i]!, freqArr[i]!, normRest, absT)
+            : phaseErr;
+          wSinErr = upperSum(wPhaseErr, trigErr[0]!);
+          wCosErr = upperSum(wPhaseErr, trigErr[1]!);
         }
       }
       if (wCosErr > 0 && (shiftXArr[i] !== 0 || shiftZArr[i] !== 0)) {
         const capCos: number = Math.min(2, wCosErr);
-        perXXErr = upperSum(perXXErr, upperProduct(upperProduct(Math.abs(shiftXArr[i]!), Math.abs(kxArr[i]!)), capCos));
-        perXZErr = upperSum(perXZErr, upperProduct(upperProduct(Math.abs(shiftXArr[i]!), Math.abs(kzArr[i]!)), capCos));
-        perZXErr = upperSum(perZXErr, upperProduct(upperProduct(Math.abs(shiftZArr[i]!), Math.abs(kxArr[i]!)), capCos));
-        perZZErr = upperSum(perZZErr, upperProduct(upperProduct(Math.abs(shiftZArr[i]!), Math.abs(kzArr[i]!)), capCos));
+        perXXErr = upperSum(perXXErr, upperProduct(upperProduct(Math.abs(shiftXArr[i]!), Math.abs(kx)), capCos));
+        perXZErr = upperSum(perXZErr, upperProduct(upperProduct(Math.abs(shiftXArr[i]!), Math.abs(kz)), capCos));
+        perZXErr = upperSum(perZXErr, upperProduct(upperProduct(Math.abs(shiftZArr[i]!), Math.abs(kx)), capCos));
+        perZZErr = upperSum(perZZErr, upperProduct(upperProduct(Math.abs(shiftZArr[i]!), Math.abs(kz)), capCos));
       }
       if (wSinErr > 0) {
         const capSin: number = Math.min(2, wSinErr);
-        const sAmp: number = scaledAmpArr[i]!;
-        const gxMag: number = sAmp !== 0
-          ? upperProduct(Math.abs(sAmp), Math.abs(kxArr[i]!))
+        const amp: number = ampArr[i]!;
+        const gxMag: number = amp !== 0
+          ? scaleProductHi(Math.abs(amp), Math.abs(kx), gradInvScale)
           : Math.abs(slopeXArr[i]! * gradInvScale);
-        const gzMag: number = sAmp !== 0
-          ? upperProduct(Math.abs(sAmp), Math.abs(kzArr[i]!))
+        const gzMag: number = amp !== 0
+          ? scaleProductHi(Math.abs(amp), Math.abs(kz), gradInvScale)
           : Math.abs(slopeZArr[i]! * gradInvScale);
         perSHXErr = upperSum(perSHXErr, upperProduct(gxMag, capSin));
         perSHZErr = upperSum(perSHZErr, upperProduct(gzMag, capSin));
@@ -605,12 +636,12 @@ export function prepareWaveSum(
     const rZZHi: number = upperSum(dyadicOut[1]!, perZZErr);
     const rZZMid: number = dyadicOut[0]! / 2 + dyadicOut[1]! / 2;
 
-    if (!exactDyadicSum(0, count, scaledAmpArr, kxArr, sines, -1, dyadicOut)) return false;
+    if (!exactDyadicSum(0, count, ampArr, kxArr, sines, -1, dyadicOut, -gradExp)) return false;
     const rSHXLo: number = lowerSum(dyadicOut[0]!, -perSHXErr);
     const rSHXHi: number = upperSum(dyadicOut[1]!, perSHXErr);
     const rSHXMid: number = dyadicOut[0]! / 2 + dyadicOut[1]! / 2;
 
-    if (!exactDyadicSum(0, count, scaledAmpArr, kzArr, sines, -1, dyadicOut)) return false;
+    if (!exactDyadicSum(0, count, ampArr, kzArr, sines, -1, dyadicOut, -gradExp)) return false;
     const rSHZLo: number = lowerSum(dyadicOut[0]!, -perSHZErr);
     const rSHZHi: number = upperSum(dyadicOut[1]!, perSHZErr);
     const rSHZMid: number = dyadicOut[0]! / 2 + dyadicOut[1]! / 2;
@@ -630,6 +661,132 @@ export function prepareWaveSum(
         outNormal[2]!,
       )
     );
+  }
+
+  /**
+   * Certify forward local displacement `(dx, dy, dz)` and final stored position within
+   * `dispAllowance = 0.005 * seaScale`. Uses an O(1) bound first and replays exact dyadic
+   * displacement sums only on ambiguity. Writes final `(px, py, pz)` into `outPos[0..2]`
+   * without touching caller buffers on failure.
+   */
+  function certifyForwardDisplacement(
+    rx: number,
+    rz: number,
+    queryTime: number,
+    dx: number,
+    dy: number,
+    dz: number,
+    phaseErr: number,
+    sinTrigErr: number,
+    cosTrigErr: number,
+    sines: Float64Array,
+    cosines: Float64Array,
+    perWaveAngles: Float64Array | null,
+    perWaveTrigErr: Float64Array | null,
+    targetPos: Float64Array | Float32Array | null,
+    outPos: Float64Array,
+  ): boolean {
+    const checkStored = (
+      cx: number, cy: number, cz: number,
+      ex: number, ey: number, ez: number,
+    ): boolean => {
+      const px: number = rx + cx;
+      const py: number = level + cy;
+      const pz: number = rz + cz;
+      const hx: number = targetPos !== null ? asHeld(targetPos, px) : px;
+      const hy: number = targetPos !== null ? asHeld(targetPos, py) : py;
+      const hz: number = targetPos !== null ? asHeld(targetPos, pz) : pz;
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(hx) ||
+        AutoMovieGeometryMath.overflowsBinary64(hy) ||
+        AutoMovieGeometryMath.overflowsBinary64(hz)
+      )
+        return false;
+      const sx: number = targetPos instanceof Float32Array ? Math.abs(hx - px) : 0;
+      const sy: number = targetPos instanceof Float32Array ? Math.abs(hy - py) : 0;
+      const sz: number = targetPos instanceof Float32Array ? Math.abs(hz - pz) : 0;
+      const totErr: number = upperHypot3(
+        upperSum(ex, sx),
+        upperSum(ey, sy),
+        upperSum(ez, sz),
+      );
+      if (!(totErr <= dispAllowance)) return false;
+      outPos[0] = px;
+      outPos[1] = py;
+      outPos[2] = pz;
+      return true;
+    };
+
+    const commonSin: number = Math.min(2, upperSum(phaseErr, sinTrigErr));
+    const commonCos: number = Math.min(2, upperSum(phaseErr, cosTrigErr));
+    const fastDXErr: number =
+      displacedCount === 0
+        ? 0
+        : upperSum(
+            upperSum(upperProduct(gammaDispHi, reachHi), sumUnderflowDispHi),
+            upperProduct(reachHi, commonSin),
+          );
+    const fastDYErr: number = upperSum(
+      upperSum(upperProduct(gammaAllHi, crestHi), sumUnderflowAllHi),
+      upperProduct(crestHi, commonCos),
+    );
+    if (checkStored(dx, dy, dz, fastDXErr, fastDYErr, fastDXErr)) return true;
+
+    // Fallback: exact dyadic replay of displacement sums + per-wave phase/trig uncertainties.
+    const normRest: number = upperHypot2(rx, rz);
+    const absT: number = Math.abs(queryTime);
+    let perDXErr: number = 0;
+    let perDYErr: number = 0;
+    let perDZErr: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      let wSinErr: number;
+      let wCosErr: number;
+      const kx: number = kxArr[i]!;
+      const kz: number = kzArr[i]!;
+      if (perWaveTrigErr !== null) {
+        wSinErr = perWaveTrigErr[i]!;
+        wCosErr = perWaveTrigErr[i]!;
+      } else {
+        const ang: number = perWaveAngles !== null ? perWaveAngles[i]! : evalAnglesAt[i]!;
+        if (
+          ang === 0 &&
+          isExactZeroPhase(kx, kz, rx, rz, phaseArr[i]!, freqArr[i]!, queryTime)
+        ) {
+          wSinErr = Math.abs(sines[i]!);
+          wCosErr = Math.abs(cosines[i]! - 1);
+        } else {
+          if (!encloseTrigError(ang, sines[i]!, cosines[i]!, trigErr))
+            return false;
+          const wPhaseErr: number = wavePhaseError(
+            kx, kz, phaseArr[i]!, freqArr[i]!, normRest, absT,
+          );
+          wSinErr = upperSum(wPhaseErr, trigErr[0]!);
+          wCosErr = upperSum(wPhaseErr, trigErr[1]!);
+        }
+      }
+      if (wSinErr > 0) {
+        const capSin: number = Math.min(2, wSinErr);
+        perDXErr = upperSum(perDXErr, upperProduct(Math.abs(shiftXArr[i]!), capSin));
+        perDZErr = upperSum(perDZErr, upperProduct(Math.abs(shiftZArr[i]!), capSin));
+      }
+      if (wCosErr > 0) {
+        const capCos: number = Math.min(2, wCosErr);
+        perDYErr = upperSum(perDYErr, upperProduct(Math.abs(ampArr[i]!), capCos));
+      }
+    }
+    if (!exactDyadicSum(0, count, shiftXArr, null, sines, -1, dyadicOut)) return false;
+    const rDXMid: number = dyadicOut[0]! / 2 + dyadicOut[1]! / 2;
+    const rDXErr: number = upperSum(perDXErr, upperSum(dyadicOut[1]!, -dyadicOut[0]!) / 2);
+
+    if (!exactDyadicSum(0, count, shiftZArr, null, sines, -1, dyadicOut)) return false;
+    const rDZMid: number = dyadicOut[0]! / 2 + dyadicOut[1]! / 2;
+    const rDZErr: number = upperSum(perDZErr, upperSum(dyadicOut[1]!, -dyadicOut[0]!) / 2);
+
+    if (!exactDyadicSum(0, count, ampArr, null, cosines, 1, dyadicOut)) return false;
+    const rDYMid: number = dyadicOut[0]! / 2 + dyadicOut[1]! / 2;
+    const rDYErr: number = upperSum(perDYErr, upperSum(dyadicOut[1]!, -dyadicOut[0]!) / 2);
+
+    return checkStored(rDXMid, rDYMid, rDZMid, rDXErr, rDYErr, rDZErr);
   }
 
   const normalScratch = new Float64Array(3);
@@ -660,7 +817,10 @@ export function prepareWaveSum(
       const cosine: number = trig[1]!;
       sineAt[i] = sine;
       cosineAt[i] = cosine;
-      if (angle !== 0) {
+      if (
+        angle !== 0 ||
+        !isExactZeroPhase(kxArr[i]!, kzArr[i]!, x, z, phaseArr[i]!, freqArr[i]!, t)
+      ) {
         allExactZero = false;
         if (!encloseTrigError(angle, sine, null, trigErr))
           throw new RangeError("The upward fluid surface normal is unrepresentable.");
@@ -702,6 +862,10 @@ export function prepareWaveSum(
         null,
         null,
         normalScratch,
+        x,
+        z,
+        t,
+        true,
       )
     )
       throw new RangeError("The upward fluid surface normal is unrepresentable.");
@@ -723,86 +887,65 @@ export function prepareWaveSum(
     if (displacedCount === 0)
       return sampleFlat(x, z, t, timePhases, withVelocity, withHeight);
     const phases: Float64Array = phasesOver(x, z, timePhases);
-    const offset: IFluidWavesPlanPoint = invert(phases, x, z, t, true);
-    let height: number = level;
-    let shx: number = 0;
-    let shz: number = 0;
-    const xx: number = invXX;
-    const xz: number = invXZ;
-    const zx: number = invZX;
-    const zz: number = invZZ;
-    let vx: number = 0;
-    let vy: number = 0;
-    let vz: number = 0;
-    let maxSinErr: number = lastDispTrigSinErr;
-    let allFlatZero: boolean = true;
-    if (displacedCount === count) {
-      for (let i: number = 0; i < count; ++i) {
-        const sine: number = sineAt[i]!;
-        const cosine: number = cosineAt[i]!;
-        if (withHeight) height += ampArr[i]! * cosine;
-        shx -= (slopeXArr[i]! * gradInvScale) * sine;
-        shz -= (slopeZArr[i]! * gradInvScale) * sine;
-        if (withVelocity) {
-          vx += travelXArr[i]! * cosine;
-          vy += riseRateArr[i]! * sine;
-          vz += travelZArr[i]! * cosine;
-        }
-      }
-    } else {
-      for (let i: number = 0; i < count; ++i) {
-        let sine: number;
-        let cosine: number;
-        if (shiftXArr[i] === 0 && shiftZArr[i] === 0) {
-          const angle: number = checkedWavePhase(
-            phases[i]! + kxArr[i]! * offset.x + kzArr[i]! * offset.z,
-          );
-          evalAnglesAt[i] = angle;
-          writeSineCosine(angle, trig, 0);
-          sine = trig[0]!;
-          cosine = trig[1]!;
-          sineAt[i] = sine;
-          cosineAt[i] = cosine;
-          if (angle !== 0) {
-            allFlatZero = false;
-            if (!encloseTrigError(angle, sine, null, trigErr))
-              throw new RangeError("The upward fluid surface normal is unrepresentable.");
-            if (trigErr[0]! > maxSinErr) maxSinErr = trigErr[0]!;
-          }
-        } else {
-          sine = sineAt[i]!;
-          cosine = cosineAt[i]!;
-        }
-        if (withHeight) height += ampArr[i]! * cosine;
-        shx -= (slopeXArr[i]! * gradInvScale) * sine;
-        shz -= (slopeZArr[i]! * gradInvScale) * sine;
-        if (withVelocity) {
-          vx += travelXArr[i]! * cosine;
-          vy += riseRateArr[i]! * sine;
-          vz += travelZArr[i]! * cosine;
-        }
-      }
-    }
-    const exactAllZero: boolean = lastExactZeroOrigin && allFlatZero;
     const normX: number = upperHypot2(x, z);
-    const normO: number = upperHypot2(offset.x, offset.z);
-    const phaseErr: number = exactAllZero
-      ? 0
-      : upperSum(
-          upperProduct(
-            GAMMA_10_HI,
-            upperSum(
-              upperSum(allPhaseMax, upperProduct(allOmegaMax, Math.abs(t))),
-              upperProduct(kMaxHi, upperSum(normX, normO)),
+    invert(phases, x, z, t, true, (offset, state): boolean => {
+      let shx: number = 0;
+      let shz: number = 0;
+      let maxSinErr: number = lastDispTrigSinErr;
+      let allFlatZero: boolean = true;
+      const zeroOffset: boolean = offset.x === 0 && offset.z === 0;
+      if (displacedCount === count) {
+        for (let i: number = 0; i < count; ++i) {
+          const sine: number = sineAt[i]!;
+          shx -= (slopeXArr[i]! * gradInvScale) * sine;
+          shz -= (slopeZArr[i]! * gradInvScale) * sine;
+        }
+      } else {
+        for (let i: number = 0; i < count; ++i) {
+          let sine: number;
+          if (shiftXArr[i] === 0 && shiftZArr[i] === 0) {
+            const angle: number = checkedWavePhase(
+              phases[i]! + kxArr[i]! * offset.x + kzArr[i]! * offset.z,
+            );
+            evalAnglesAt[i] = angle;
+            writeSineCosine(angle, trig, 0);
+            sine = trig[0]!;
+            sineAt[i] = sine;
+            cosineAt[i] = trig[1]!;
+            if (
+              angle !== 0 ||
+              !zeroOffset ||
+              !isExactZeroPhase(kxArr[i]!, kzArr[i]!, x, z, phaseArr[i]!, freqArr[i]!, t)
+            ) {
+              allFlatZero = false;
+              if (!encloseTrigError(angle, sine, null, trigErr)) return false;
+              if (trigErr[0]! > maxSinErr) maxSinErr = trigErr[0]!;
+            }
+          } else {
+            sine = sineAt[i]!;
+          }
+          shx -= (slopeXArr[i]! * gradInvScale) * sine;
+          shz -= (slopeZArr[i]! * gradInvScale) * sine;
+        }
+      }
+      const exactAllZero: boolean = lastExactZeroOrigin && allFlatZero;
+      const normO: number = upperHypot2(offset.x, offset.z);
+      const phaseErr: number = exactAllZero
+        ? 0
+        : upperSum(
+            upperProduct(
+              GAMMA_10_HI,
+              upperSum(
+                upperSum(allPhaseMax, upperProduct(allOmegaMax, Math.abs(t))),
+                upperProduct(kMaxHi, upperSum(normX, normO)),
+              ),
             ),
-          ),
-          PHASE_UNDERFLOW_HI,
-        );
-    const coordErr: number =
-      lastResidualBound === 0 ? 0 : upperDiv(lastResidualBound, least);
-    if (
-      !resolveCertifiedNormal(
-        xx, xz, zx, zz,
+            PHASE_UNDERFLOW_HI,
+          );
+      const coordErr: number =
+        lastResidualBound === 0 ? 0 : upperDiv(lastResidualBound, least);
+      return resolveCertifiedNormal(
+        state.xx, state.xz, state.zx, state.zz,
         shx, shz,
         phaseErr,
         coordErr,
@@ -814,9 +957,28 @@ export function prepareWaveSum(
         null,
         null,
         normalScratch,
-      )
-    )
-      throw new RangeError("The upward fluid surface normal is unrepresentable.");
+        x + offset.x,
+        z + offset.z,
+        t,
+        zeroOffset,
+      );
+    });
+    let height: number = level;
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    if (withHeight || withVelocity) {
+      for (let i: number = 0; i < count; ++i) {
+        const sine: number = sineAt[i]!;
+        const cosine: number = cosineAt[i]!;
+        if (withHeight) height += ampArr[i]! * cosine;
+        if (withVelocity) {
+          vx += travelXArr[i]! * cosine;
+          vy += riseRateArr[i]! * sine;
+          vz += travelZArr[i]! * cosine;
+        }
+      }
+    }
     return {
       height,
       normal: { x: normalScratch[0]!, y: normalScratch[1]!, z: normalScratch[2]! },
@@ -837,6 +999,7 @@ export function prepareWaveSum(
       const places: number = Math.floor(rest.length / 2);
       const restSine = new Float64Array(places * count);
       const restCosine = new Float64Array(places * count);
+      let maxRestTrigErr: number = 0;
       for (let place: number = 0; place < places; ++place)
         for (let i: number = 0; i < count; ++i) {
           const angle: number = checkedWavePhase(
@@ -844,8 +1007,18 @@ export function prepareWaveSum(
               phaseArr[i]!,
           );
           writeSineCosine(angle, trig, 0);
-          restSine[place * count + i] = trig[0]!;
-          restCosine[place * count + i] = trig[1]!;
+          const s: number = trig[0]!;
+          const c: number = trig[1]!;
+          restSine[place * count + i] = s;
+          restCosine[place * count + i] = c;
+          if (maxRestTrigErr < Infinity) {
+            if (!encloseTrigError(angle, s, c, trigErr))
+              maxRestTrigErr = Infinity;
+            else {
+              const e: number = Math.max(trigErr[0]!, trigErr[1]!);
+              if (e > maxRestTrigErr) maxRestTrigErr = e;
+            }
+          }
         }
       // Lazily certified per-place rest trig errors (allocated only when normal !== null).
       let restErrCache: Float64Array | null = null;
@@ -876,11 +1049,22 @@ export function prepareWaveSum(
       return (t) => {
         const timeSine = new Float64Array(count);
         const timeCosine = new Float64Array(count);
+        let maxTimeTrigErr: number = 0;
         for (let i: number = 0; i < count; ++i) {
           const angle: number = checkedWavePhase(freqArr[i]! * t);
           writeSineCosine(angle, trig, 0);
-          timeSine[i] = trig[0]!;
-          timeCosine[i] = trig[1]!;
+          const s: number = trig[0]!;
+          const c: number = trig[1]!;
+          timeSine[i] = s;
+          timeCosine[i] = c;
+          if (maxTimeTrigErr < Infinity) {
+            if (!encloseTrigError(angle, s, c, trigErr))
+              maxTimeTrigErr = Infinity;
+            else {
+              const e: number = Math.max(trigErr[0]!, trigErr[1]!);
+              if (e > maxTimeTrigErr) maxTimeTrigErr = e;
+            }
+          }
         }
         // Lazily certified per-frame time trig errors (allocated only when normal !== null).
         let timeErrCache: Float64Array | null = null;
@@ -917,32 +1101,10 @@ export function prepareWaveSum(
             normal: Float64Array | Float32Array | null = null,
             normalOffset: number = 0,
           ): void => {
-            let px: number = rest[2 * place]!;
-            let py: number = level;
-            let pz: number = rest[2 * place + 1]!;
+            const rx: number = rest[2 * place]!;
+            const rz: number = rest[2 * place + 1]!;
             const base: number = place * count;
-            if (normal === null) {
-              for (let i: number = 0; i < count; ++i) {
-                const s: number = restSine[base + i]!;
-                const c: number = restCosine[base + i]!;
-                const sine: number = s * timeCosine[i]! - c * timeSine[i]!;
-                px -= shiftXArr[i]! * sine;
-                py += ampArr[i]! * (c * timeCosine[i]! + s * timeSine[i]!);
-                pz -= shiftZArr[i]! * sine;
-              }
-              writePosition(position, positionOffset, px, py, pz);
-              return;
-            }
-            ensureRestErr();
-            ensureTimeErr();
-            let shx: number = 0;
-            let shz: number = 0;
-            let xx: number = 1;
-            let xz: number = 0;
-            let zx: number = 0;
-            let zz: number = 1;
-            let maxCombErr: number = 0;
-            const normRest: number = upperHypot2(rest[2 * place]!, rest[2 * place + 1]!);
+            const normRest: number = upperHypot2(rx, rz);
             const lagPhaseErr: number = upperSum(
               upperProduct(
                 GAMMA_10_HI,
@@ -953,7 +1115,63 @@ export function prepareWaveSum(
               ),
               PHASE_UNDERFLOW_HI,
             );
+            if (normal === null) {
+              let dx: number = 0;
+              let dy: number = 0;
+              let dz: number = 0;
+              for (let i: number = 0; i < count; ++i) {
+                const s: number = restSine[base + i]!;
+                const c: number = restCosine[base + i]!;
+                const ts: number = timeSine[i]!;
+                const tc: number = timeCosine[i]!;
+                const sine: number = s * tc - c * ts;
+                const cosine: number = c * tc + s * ts;
+                sineAt[i] = sine;
+                cosineAt[i] = cosine;
+                evalAnglesAt[i] = kxArr[i]! * rx + kzArr[i]! * rz + phaseArr[i]! - freqArr[i]! * t;
+                dx -= shiftXArr[i]! * sine;
+                dy += ampArr[i]! * cosine;
+                dz -= shiftZArr[i]! * sine;
+              }
+              const b: number = Math.max(maxRestTrigErr, maxTimeTrigErr);
+              const combErr: number = b < Infinity ? combineTrigError(b) : Infinity;
+              if (
+                !certifyForwardDisplacement(
+                  rx, rz, t,
+                  dx, dy, dz,
+                  lagPhaseErr,
+                  combErr,
+                  combErr,
+                  sineAt,
+                  cosineAt,
+                  evalAnglesAt,
+                  null,
+                  position,
+                  posScratch,
+                )
+              )
+                throw new RangeError(
+                  "The fluid particle position is unrepresentable.",
+                );
+              position[positionOffset] = posScratch[0]!;
+              position[positionOffset + 1] = posScratch[1]!;
+              position[positionOffset + 2] = posScratch[2]!;
+              return;
+            }
+            ensureRestErr();
+            ensureTimeErr();
+            let dx: number = 0;
+            let dy: number = 0;
+            let dz: number = 0;
+            let shx: number = 0;
+            let shz: number = 0;
+            let xx: number = 1;
+            let xz: number = 0;
+            let zx: number = 0;
+            let zz: number = 1;
+            let maxCombErr: number = 0;
             let allExactZero: boolean = true;
+            const absT: number = Math.abs(t);
             for (let i: number = 0; i < count; ++i) {
               const s: number = restSine[base + i]!;
               const c: number = restCosine[base + i]!;
@@ -963,30 +1181,50 @@ export function prepareWaveSum(
               const cosine: number = c * tc + s * ts;
               lagSineScratch![i] = sine;
               lagCosineScratch![i] = cosine;
-              px -= shiftXArr[i]! * sine;
-              py += ampArr[i]! * cosine;
-              pz -= shiftZArr[i]! * sine;
+              dx -= shiftXArr[i]! * sine;
+              dy += ampArr[i]! * cosine;
+              dz -= shiftZArr[i]! * sine;
               shx -= (slopeXArr[i]! * gradInvScale) * sine;
               shz -= (slopeZArr[i]! * gradInvScale) * sine;
               xx -= jxxArr[i]! * cosine;
               xz -= jxzArr[i]! * cosine;
               zx -= jzxArr[i]! * cosine;
               zz -= jzzArr[i]! * cosine;
-              if (restAngleCache![base + i] === 0 && timeAngleCache![i] === 0) {
+              if (
+                restAngleCache![base + i] === 0 &&
+                timeAngleCache![i] === 0 &&
+                isExactZeroPhase(kxArr[i]!, kzArr[i]!, rx, rz, phaseArr[i]!, freqArr[i]!, t)
+              ) {
                 lagWaveErrScratch![i] = 0;
               } else {
                 allExactZero = false;
                 const b: number = Math.max(restErrCache![base + i]!, timeErrCache![i]!);
-                const onePlusB: number = upperSum(1, b);
-                const combErr: number = upperSum(
-                  upperSum(upperProduct(4, b), upperProduct(2, upperProduct(b, b))),
-                  upperProduct(2 * GAMMA_2_HI, upperProduct(onePlusB, onePlusB)),
+                const combErr: number = b < Infinity ? combineTrigError(b) : Infinity;
+                const wPhaseErr: number = wavePhaseError(
+                  kxArr[i]!, kzArr[i]!, phaseArr[i]!, freqArr[i]!, normRest, absT,
                 );
-                const waveErr: number = upperSum(lagPhaseErr, combErr);
-                lagWaveErrScratch![i] = waveErr;
+                lagWaveErrScratch![i] = upperSum(wPhaseErr, combErr);
                 if (combErr > maxCombErr) maxCombErr = combErr;
               }
             }
+            if (
+              !certifyForwardDisplacement(
+                rx, rz, t,
+                dx, dy, dz,
+                allExactZero ? 0 : lagPhaseErr,
+                maxCombErr,
+                maxCombErr,
+                lagSineScratch!,
+                lagCosineScratch!,
+                null,
+                lagWaveErrScratch!,
+                position,
+                posScratch,
+              )
+            )
+              throw new RangeError(
+                "The fluid particle position is unrepresentable.",
+              );
             if (
               !(maxCombErr < Infinity) ||
               !resolveCertifiedNormal(
@@ -1002,12 +1240,18 @@ export function prepareWaveSum(
                 lagWaveErrScratch!,
                 normal,
                 normalScratch,
+                rx,
+                rz,
+                t,
+                true,
               )
             )
               throw new RangeError(
                 "The upward fluid surface normal is unrepresentable.",
               );
-            writePosition(position, positionOffset, px, py, pz);
+            position[positionOffset] = posScratch[0]!;
+            position[positionOffset + 1] = posScratch[1]!;
+            position[positionOffset + 2] = posScratch[2]!;
             normal[normalOffset] = normalScratch[0]!;
             normal[normalOffset + 1] = normalScratch[1]!;
             normal[normalOffset + 2] = normalScratch[2]!;
@@ -1021,22 +1265,67 @@ export function prepareWaveSum(
         z,
         fillPhasesAt(t, timePhasesAt),
       );
-      let px: number = x;
-      let py: number = level;
-      let pz: number = z;
+      let dx: number = 0;
+      let dy: number = 0;
+      let dz: number = 0;
+      let maxSinErr: number = 0;
+      let maxCosErr: number = 0;
+      let allExactZero: boolean = true;
       for (let i: number = 0; i < count; ++i) {
-        writeSineCosine(phases[i]!, trig, 0);
+        const angle: number = phases[i]!;
+        evalAnglesAt[i] = angle;
+        writeSineCosine(angle, trig, 0);
         const sine: number = trig[0]!;
-        px -= shiftXArr[i]! * sine;
-        py += ampArr[i]! * trig[1]!;
-        pz -= shiftZArr[i]! * sine;
+        const cosine: number = trig[1]!;
+        sineAt[i] = sine;
+        cosineAt[i] = cosine;
+        dx -= shiftXArr[i]! * sine;
+        dy += ampArr[i]! * cosine;
+        dz -= shiftZArr[i]! * sine;
+        if (
+          angle !== 0 ||
+          !isExactZeroPhase(kxArr[i]!, kzArr[i]!, x, z, phaseArr[i]!, freqArr[i]!, t)
+        ) {
+          allExactZero = false;
+          if (!encloseTrigError(angle, sine, cosine, trigErr)) {
+            maxSinErr = Infinity;
+            maxCosErr = Infinity;
+          } else {
+            if (trigErr[0]! > maxSinErr) maxSinErr = trigErr[0]!;
+            if (trigErr[1]! > maxCosErr) maxCosErr = trigErr[1]!;
+          }
+        }
       }
+      const normX: number = upperHypot2(x, z);
+      const phaseErr: number = allExactZero
+        ? 0
+        : upperSum(
+            upperProduct(
+              GAMMA_10_HI,
+              upperSum(
+                upperSum(allPhaseMax, upperProduct(allOmegaMax, Math.abs(t))),
+                upperProduct(kMaxHi, normX),
+              ),
+            ),
+            PHASE_UNDERFLOW_HI,
+          );
       if (
-        AutoMovieGeometryMath.overflowsBinary64(px) ||
-        AutoMovieGeometryMath.overflowsBinary64(pz)
+        !certifyForwardDisplacement(
+          x, z, t,
+          dx, dy, dz,
+          phaseErr,
+          maxSinErr,
+          maxCosErr,
+          sineAt,
+          cosineAt,
+          evalAnglesAt,
+          null,
+          null,
+          posScratch,
+        )
       )
         throw new RangeError("The fluid particle position is unrepresentable.");
-      return { x: px, y: py, z: pz };
+      return { x: posScratch[0]!, y: posScratch[1]!, z: posScratch[2]! };
     },
     ground: (t) => {
       const phases: Float64Array = phasesAt(t);
@@ -1095,24 +1384,74 @@ function asHeld(buffer: Float64Array | Float32Array, value: number): number {
   return buffer instanceof Float32Array ? Math.fround(value) : value;
 }
 
-function writePosition(
-  position: Float64Array | Float32Array,
-  offset: number,
-  x: number,
-  y: number,
-  z: number,
-): void {
+function combineTrigError(b: number): number {
+  const onePlusB: number = upperSum(1, b);
+  return upperSum(
+    upperSum(upperProduct(4, b), upperProduct(2, upperProduct(b, b))),
+    upperProduct(2 * GAMMA_2_HI, upperProduct(onePlusB, onePlusB)),
+  );
+}
+
+function scaleProduct(a: number, b: number, invScale: number): number {
+  if (a === 0 || b === 0) return 0;
+  return Math.abs(a) >= Math.abs(b)
+    ? (a * invScale) * b
+    : a * (b * invScale);
+}
+
+function scaleProductHi(absA: number, absB: number, invScale: number): number {
+  if (absA === 0 || absB === 0) return 0;
+  return absA >= absB
+    ? upperProduct(upperProduct(absA, invScale), absB)
+    : upperProduct(absA, upperProduct(absB, invScale));
+}
+
+function wavePhaseError(
+  kx: number,
+  kz: number,
+  phase: number,
+  freq: number,
+  normRest: number,
+  absT: number,
+): number {
+  return upperSum(
+    upperProduct(
+      GAMMA_10_HI,
+      upperSum(
+        upperSum(Math.abs(phase), upperProduct(Math.abs(freq), absT)),
+        upperProduct(upperHypot2(kx, kz), normRest),
+      ),
+    ),
+    PHASE_UNDERFLOW_HI,
+  );
+}
+
+function isExactZeroPhase(
+  kx: number,
+  kz: number,
+  rx: number,
+  rz: number,
+  phase: number,
+  freq: number,
+  t: number,
+): boolean {
   if (
-    AutoMovieGeometryMath.overflowsBinary64(asHeld(position, x)) ||
-    AutoMovieGeometryMath.overflowsBinary64(asHeld(position, y)) ||
-    AutoMovieGeometryMath.overflowsBinary64(asHeld(position, z))
+    (kx === 0 || rx === 0) &&
+    (kz === 0 || rz === 0) &&
+    phase === 0 &&
+    (freq === 0 || t === 0)
   )
-    throw new RangeError("The fluid particle position is unrepresentable.");
-  position[offset] = x;
-  position[offset + 1] = y;
-  position[offset + 2] = z;
+    return true;
+  const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+    [kx, rx],
+    [kz, rz],
+    [phase, 1],
+    [-freq, t],
+  ]);
+  return sign === 0;
 }
 
 const PLACE_RATIO: number = 1e-3;
 const PHASE: number = Math.PI / 360;
 const SURFACE_RATIO: number = 5e-5;
+const DISP_RATIO: number = 0.005;

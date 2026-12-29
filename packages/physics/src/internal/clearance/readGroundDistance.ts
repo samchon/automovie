@@ -30,16 +30,28 @@ export function readGroundDistance(
   out: IClearanceReadout,
 ): boolean {
   const { count, vertices, radius, reach, centre } = corners;
-  const bounds: Float64Array = way; // reuse workspace 3-slot buffer for [lo, hi] during plane checks
+  const origX: number = places[atA]!;
+  const origY: number = places[atA + 1]!;
+  const origZ: number = places[atA + 2]!;
+  const bounds: Float64Array = way; // reuse workspace 3-slot buffer for [lo, hi, rotErr]
   planeOffset(ground, places, atA, centre[0]!, centre[1]!, centre[2]!, point, bounds);
-  const ballHeightLo: number = lowerSum(bounds[0]!, -reach);
-  const ballHeightHi: number = bounds[1]!;
+  const ballOffLo: number = bounds[0]!;
+  const ballOffHi: number = bounds[1]!;
+  const ballRotErr: number = bounds[2]!;
+  const ballOffX: number = point[0]!;
+  const ballOffY: number = point[1]!;
+  const ballOffZ: number = point[2]!;
+  const ballHeightLo: number = lowerSum(ballOffLo, -reach);
   if (ballHeightLo >= within) {
     out.near = ballHeightLo;
     return false;
   }
   let lowLo: number = Infinity;
   let lowHi: number = Infinity;
+  let lowRotErr: number = 0;
+  let lowOffX: number = 0;
+  let lowOffY: number = 0;
+  let lowOffZ: number = 0;
   let lowest: number = 0;
   for (let at: number = 0; at < 3 * count; at += 3) {
     planeOffset(
@@ -56,6 +68,10 @@ export function readGroundDistance(
     if (hLo >= lowLo) continue;
     lowLo = hLo;
     lowHi = bounds[1]!;
+    lowRotErr = bounds[2]!;
+    lowOffX = point[0]!;
+    lowOffY = point[1]!;
+    lowOffZ = point[2]!;
     lowest = at;
   }
   const planeLo: number = lowerSum(lowLo, -radius);
@@ -63,36 +79,50 @@ export function readGroundDistance(
     out.near = planeLo;
     return false;
   }
-  placePoint(places, atA, vertices, lowest, point);
   out.far = Infinity;
-  const lowestSpot: number = readGroundSpot(
+  readGroundSpot(
     ground,
-    point[0]!,
-    point[1]!,
-    point[2]!,
+    lowOffX,
+    lowOffY,
+    lowOffZ,
     spot,
+    lowLo,
     lowHi,
+    origX,
+    origY,
+    origZ,
+    lowRotErr,
+    bounds,
   );
-  if (lowestSpot === lowHi) {
+  const lowestLo: number = bounds[0]!;
+  const lowestHi: number = bounds[1]!;
+  if (lowLo >= 0 && lowestLo === lowLo && lowestHi === lowHi) {
+    placePoint(places, atA, vertices, lowest, point);
     const farDist: number = upperSum(lowHi, -radius);
     take(farDist);
     out.near = planeLo;
     return true;
   }
-  placePoint(places, atA, centre, 0, point);
-  const ballSpot: number = readGroundSpot(
+  readGroundSpot(
     ground,
-    point[0]!,
-    point[1]!,
-    point[2]!,
+    ballOffX,
+    ballOffY,
+    ballOffZ,
     spot,
-    ballHeightHi,
+    ballOffLo,
+    ballOffHi,
+    origX,
+    origY,
+    origZ,
+    ballRotErr,
+    bounds,
   );
-  const ballLo: number = lowerSum(ballSpot, -reach);
+  const ballLo: number = lowerSum(bounds[0]!, -reach);
   if (ballLo >= within) {
     out.near = Math.max(planeLo, ballLo);
     return false;
   }
+  let minCornerLo: number = Infinity;
   for (let at: number = 0; at < 3 * count; at += 3) {
     planeOffset(
       ground,
@@ -104,22 +134,34 @@ export function readGroundDistance(
       point,
       bounds,
     );
+    const cornerLo: number = bounds[0]!;
     const cornerHi: number = bounds[1]!;
-    placePoint(places, atA, vertices, at, point);
-    const spotDist: number = readGroundSpot(
+    const cornerRotErr: number = bounds[2]!;
+    readGroundSpot(
       ground,
       point[0]!,
       point[1]!,
       point[2]!,
       spot,
+      cornerLo,
       cornerHi,
+      origX,
+      origY,
+      origZ,
+      cornerRotErr,
+      bounds,
     );
-    const distHi: number = upperSum(spotDist, -radius);
-    if (upperSum(distHi, spread) < out.far) take(distHi);
+    const distLo: number = lowerSum(bounds[0]!, -radius);
+    const distHi: number = upperSum(bounds[1]!, -radius);
+    if (distLo < minCornerLo) minCornerLo = distLo;
+    if (upperSum(distHi, spread) < out.far) {
+      placePoint(places, atA, vertices, at, point);
+      take(distHi);
+    }
   }
   out.near =
     count === 1
-      ? lowerSum(out.far, -spread)
+      ? lowerSum(minCornerLo, -spread)
       : Math.min(out.far, Math.max(planeLo, ballLo));
   return out.near < within;
 

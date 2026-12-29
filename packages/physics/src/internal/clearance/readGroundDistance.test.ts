@@ -92,7 +92,7 @@ function nearestCorner(places: Float64Array): number {
 
 test("a box has the distance of its nearest corner over the face, over a rim, over the hole and beside the ground", (): void => {
   const work = createClearanceWorkspace([BOX]);
-  let exact: number = 0;
+  let tightFace: number = 0;
   for (const [x, z] of [[1.2, 1.2], [0.6, 0], [0, 0], [2.1, 0], [3, 1]] as const)
     for (const y of [0.2, 0.5, 1.5])
       for (const turn of [0, 40, 130]) {
@@ -102,11 +102,51 @@ test("a box has the distance of its nearest corner over the face, over a rim, ov
         const { far, near } = work.trial;
         assert.ok(Math.abs(far - least) < 1e-12, `${far} is not ${least} at ${x}, ${y}, ${z}, ${turn}`);
         assert.ok(near <= far);
-        exact += Number(near === far);
+        assert.ok(near <= least + 1e-12 && far >= least - 1e-12);
+        tightFace += Number(far - near <= 1e-12);
         for (const within of [near - 0.01, near + 0.01])
           assert.equal(readGroundDistance(corners, 0, 0, GROUND, places, within, work, work.trial), near < within);
       }
-  assert.ok(exact > 0);
+  assert.ok(tightFace > 0);
+
+  // Level ground with identity orientation keeps exact dyadic near === far.
+  const levelGround = gather({
+    kind: "terrain", id: "level", material: "soil",
+    ground: { boundary: square(2), holes: [], rule: { kind: "plane", originHeight: 0.25, slopeX: 0, slopeZ: 0 } },
+  } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+  assert.ok(readGroundDistance(corners, 0, 0, levelGround, Float64Array.of(0, 1, 0, 0, 0, 0, 1), Infinity, work, work.trial));
+  assert.equal(work.trial.near, work.trial.far);
+
+  // Finite terrain rim at Y = 2^54: sphere radius 1/8, link origin (1, 2^54, 0), local centre (0, -1, 0),
+  // horizontal patch ending at x = 0 with height 2^54 - 2 -> true rim clearance sqrt(2) - 1/8 ≈ 1.2892 m
+  // (rounded world Y would give sqrt(5) - 1/8 ≈ 2.111 m and falsely clear a 1.5 m gap).
+  const baseY: number = 2 ** 54;
+  const highPatch = gather({
+    kind: "terrain", id: "high-rim", material: "soil",
+    ground: {
+      boundary: [{ x: -4, z: -2 }, { x: 0, z: -2 }, { x: 0, z: 2 }, { x: -4, z: 2 }],
+      holes: [],
+      rule: { kind: "plane", originHeight: baseY - 2, slopeX: 0, slopeZ: 0 },
+    },
+  } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+  const offsetBall = gather({
+    kind: "sphere", id: "rim-ball", material: "wood", radius: 0.125,
+    transform: { position: { x: 0, y: -1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  assert.ok(offsetBall.type === "convex");
+  const rimWork = createClearanceWorkspace([offsetBall]);
+  const rimPlaces = Float64Array.of(1, baseY, 0, 0, 0, 0, 1);
+  const trueRimDist: number = Math.SQRT2 - 0.125;
+  assert.equal(
+    readGroundDistance(offsetBall.corners, 0, 0, highPatch, rimPlaces, 1.5, rimWork, rimWork.trial),
+    true,
+  );
+  assert.ok(rimWork.trial.near <= trueRimDist && rimWork.trial.far >= trueRimDist);
+  assert.ok(rimWork.trial.far - rimWork.trial.near < 1e-11);
+  assert.equal(
+    readGroundDistance(offsetBall.corners, 0, 0, highPatch, rimPlaces, 1.0, rimWork, rimWork.trial),
+    false,
+  );
 });
 
 test("the rims are read for one corner where the ground lies below it, and for all where a rim passes under the box", (): void => {

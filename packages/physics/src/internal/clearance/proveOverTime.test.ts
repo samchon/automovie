@@ -1007,39 +1007,48 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     ],
   });
   assert.ok(exactSpinPrep.success);
-  // Both link 0 (rounded cross tie) and link 1 (vertical capsule at 2^54 on diagonal) must retain spin (poses > 2).
-  for (const [linkIdx, obsPos] of [
-    [0, [1.5 + 0.25, 1.5, 0]] as const,
-    [1, [2 ** 54 + 0.25, 2 ** 54, 0]] as const,
+  // Both link 0 (rounded cross tie) and link 1 (vertical capsule at 2^54 on diagonal) must retain spin
+  // under genuine rotation about diag with representable geometry, clearing cleanly with finite least > gap
+  // and poses > 2 (proving turnsInItself did not falsely omit spin).
+  for (const [linkIdx, obsPos, gap] of [
+    [0, [1.5 + 0.25, 1.5, 0], 0.02] as const,
+    [1, [2 ** 54 + 4, 2 ** 54, 0], 3.5] as const,
   ]) {
     let spinPoses: number = 0;
     const spinRes = Proof.prove({
       bodies: exactSpinPrep.value,
-      pairs: [{ type: "apart", a: linkIdx, b: 2, gap: 0.02 }],
+      pairs: [{ type: "apart", a: linkIdx, b: 2, gap }],
       domain: [{ from: 0, to: 1 }],
       slack: SLACK,
       resolution: Float64Array.of(RESOLUTION),
       until: "each",
-      most: 32,
-      place: (_at, out) => {
+      most: 64,
+      place: ([t], out) => {
         ++spinPoses;
+        const half: number = 0.25 * t!; // theta(t) = 0.5 * t about diag
+        const s: number = Math.sin(half);
+        const c: number = Math.cos(half);
+        const qx: number = diag.x * s;
+        const qy: number = diag.y * s;
         out.set([
-          0, 0, 0, 0, 0, 0, 1,
-          0, 0, 0, 0, 0, 0, 1,
+          0, 0, 0, linkIdx === 0 ? qx : 0, linkIdx === 0 ? qy : 0, 0, linkIdx === 0 ? c : 1,
+          0, 0, 0, linkIdx === 1 ? qx : 0, linkIdx === 1 ? qy : 0, 0, linkIdx === 1 ? c : 1,
           obsPos[0], obsPos[1], obsPos[2], 0, 0, 0, 1,
         ]);
       },
       vary: ([a], [b], out) => {
         out.fill(0);
-        out[3 * linkIdx + 1] = b! - a!;
+        out[3 * linkIdx + 1] = 0.5 * (b! - a!);
       },
     });
     assert.ok(spinRes.success);
+    assert.equal(spinRes.value[0]!.type, "clear", `exact dyadic spin link=${linkIdx} must certify clear`);
+    assert.ok(Number.isFinite(spinRes.value[0]!.least) && spinRes.value[0]!.least > gap);
     assert.ok(spinPoses > 2, `exact dyadic spin control link=${linkIdx} must retain spin (poses=${spinPoses})`);
   }
 
-  // 9. Finding 3: Relative plane offset at Y = 2^54 (local Y = -1, ground h = Y - 2, radius = 1/8 -> true gap 0.875 m)
-  //    breaches at gap 1.5 and clears at gap 0.5, both at Y = 0 and Y = 2^54, including zero-bend horizontal slide width.
+  // 9. Finding 3: Relative plane offset AND finite rim at Y = 2^54 (local Y = -1, ground h = Y - 2,
+  //    radius = 1/8 -> interior gap 0.875 m, rim at x = 0 from origin x = 1 -> sqrt(2) - 1/8 ≈ 1.2892 m).
   for (const baseY of [0, 2 ** 54]) {
     const planeHeight: number = baseY - 2;
     const farGroundPrep = Preparing.prepare({
@@ -1053,7 +1062,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
               id: "high-plane",
               material: "wood",
               ground: {
-                boundary: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
+                boundary: [{ x: -10, z: -10 }, { x: 0, z: -10 }, { x: 0, z: 10 }, { x: -10, z: 10 }],
                 holes: [],
                 rule: { kind: "plane", originHeight: planeHeight, slopeX: 0, slopeZ: 0 },
               },
@@ -1068,7 +1077,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
       ],
     });
     assert.ok(farGroundPrep.success);
-    const runFarGround = (gap: number) =>
+    const runFarGround = (gap: number, originX: number, slide: number) =>
       Proof.prove({
         bodies: farGroundPrep.value,
         pairs: [{ type: "apart", a: 0, b: 1, gap }],
@@ -1078,22 +1087,31 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
         until: "each",
         most: 100,
         place: ([t], out) => {
-          out.set([0, 0, 0, 0, 0, 0, 1, 2 * t!, baseY, 0, 0, 0, 0, 1]);
+          out.set([0, 0, 0, 0, 0, 0, 1, originX + slide * t!, baseY, 0, 0, 0, 0, 1]);
         },
         vary: ([a], [b], out) => {
           out.fill(0);
-          out[3] = 2 * (b! - a!);
+          out[3] = Math.abs(slide) * (b! - a!);
         },
         bend: (_a, _b, out) => {
           out.fill(0);
-          out[4] = 2;
+          out[4] = Math.abs(slide);
         },
       });
-    const farBreach = runFarGround(1.5);
+    // Interior over patch [-10, 0]: true clearance 0.875 m breaches at 1.5 and clears at 0.5.
+    const farBreach = runFarGround(1.5, -5, 2);
     assert.ok(farBreach.success);
-    assert.equal(farBreach.value[0]!.type, "below", `baseY=${baseY} must catch true 0.875 m clearance < 1.5 m`);
-    const farClear = runFarGround(0.5);
+    assert.equal(farBreach.value[0]!.type, "below", `baseY=${baseY} interior must catch 0.875 m < 1.5 m`);
+    const farClear = runFarGround(0.5, -5, 2);
     assert.ok(farClear.success);
-    assert.equal(farClear.value[0]!.type, "clear", `baseY=${baseY} must clear true 0.875 m clearance > 0.5 m`);
+    assert.equal(farClear.value[0]!.type, "clear", `baseY=${baseY} interior must clear 0.875 m > 0.5 m`);
+    // Beyond rim at x = 1: true rim clearance sqrt(2) - 0.125 ≈ 1.2892 m breaches at 1.5 and clears at 1.0.
+    const rimBreach = runFarGround(1.5, 1, 0);
+    assert.ok(rimBreach.success);
+    assert.equal(rimBreach.value[0]!.type, "below", `baseY=${baseY} rim must catch 1.2892 m < 1.5 m`);
+    assert.ok(Math.abs(rimBreach.value[0]!.spans[0]!.worst!.distance - (Math.SQRT2 - 0.125)) < 1e-9);
+    const rimClear = runFarGround(1.0, 1, 0);
+    assert.ok(rimClear.success);
+    assert.equal(rimClear.value[0]!.type, "clear", `baseY=${baseY} rim must clear 1.2892 m > 1.0 m`);
   }
 });

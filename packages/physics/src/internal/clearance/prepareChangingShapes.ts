@@ -151,6 +151,51 @@ export function prepareChangingShapes(
     return -1;
   }
 
+  let orthFrom: Float64Array = new Float64Array(0);
+  let orthTo: Float64Array = new Float64Array(0);
+  const varyingAxes: number[] = [];
+
+  function readBoxChange(
+    link: number,
+    centre: Float64Array,
+    from: Float64Array,
+    to: Float64Array,
+  ): number {
+    const dim: number = from.length;
+    varyingAxes.length = 0;
+    for (let k: number = 0; k < dim; ++k) {
+      if (from[k]! < to[k]!) varyingAxes.push(k);
+    }
+    const varying: number = varyingAxes.length;
+    if (varying === 0 || varying > 4) return readChange(link, from, to);
+    if (orthFrom.length !== dim) {
+      orthFrom = new Float64Array(dim);
+      orthTo = new Float64Array(dim);
+    }
+    orthFrom.set(from);
+    orthTo.set(to);
+    // Cover all 2^varying orthants anchored at `centre` so mixed corners are enclosed at half-box width.
+    let best: number = 0;
+    const totalMasks: number = 1 << varying;
+    for (let mask: number = 0; mask < totalMasks; ++mask) {
+      for (let j: number = 0; j < varying; ++j) {
+        const k: number = varyingAxes[j]!;
+        if ((mask & (1 << j)) === 0) {
+          orthFrom[k] = from[k]!;
+          orthTo[k] = centre[k]!;
+        } else {
+          orthFrom[k] = centre[k]!;
+          orthTo[k] = to[k]!;
+        }
+      }
+      const delta: number = readChange(link, orthFrom, orthTo);
+      if (delta < 0) return -1;
+      if (delta === Infinity) return Infinity;
+      if (delta > best) best = delta;
+    }
+    return best;
+  }
+
   function growBall(ball: Float64Array, pad: number): Float64Array {
     return Float64Array.of(
       ball[0]!,
@@ -268,8 +313,8 @@ export function prepareChangingShapes(
       scratch: Float64Array,
       turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
     ): number {
-      // Bound shape change across the entire multidimensional box [from, to], not diagonal sub-boxes.
-      const change: number = readChange(part.link, from, to);
+      // Bound shape change across all 2^varying orthants anchored at pose.at (whole-box fallback for dim > 4).
+      const change: number = readBoxChange(part.link, pose.at, from, to);
       if (change < 0) return -1;
       if (change === Infinity) return Infinity;
       const current: IResolvedLink = resolveLink(part.link, pose, part);

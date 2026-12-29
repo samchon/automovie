@@ -45,6 +45,9 @@ export interface IFindingReport {
    */
   readonly once: (key: string) => boolean;
 
+  /** Mark a statement as not met without duplicating an existing finding. */
+  readonly leave: (statement: number) => void;
+
   /** Begin an empty one, for a trial whose findings may be dropped. */
   readonly open: () => IFindingReport;
 

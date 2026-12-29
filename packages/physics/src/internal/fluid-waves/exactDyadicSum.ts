@@ -5,20 +5,22 @@ import {
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
 /**
- * Exactly sum `initial + Σ_k (sign * a_k * b_k * c_k)` in dyadic integers and write
- * its tightest directed binary64 enclosure `[lo, hi]` into `out[0..1]`.
+ * Exactly sum `2^shiftExp * (initial + Σ_k (sign * a_k * (b_k ?? 1) * c_k))` in dyadic
+ * integers and write its tightest directed binary64 enclosure `[lo, hi]` into `out[0..1]`.
  *
- * Only called on the rare derivative-cancellation fallback when the O(1) normal cone check
- * is inconclusive. Returns `false` if any factor is non-finite.
+ * Applies `shiftExp` after forming the exact dyadic product so tiny amplitudes paired with
+ * large wavenumbers (e.g. `2^-100 * 2^100` under `2^-1001` gradient scaling) never underflow
+ * before multiplication. Returns `false` if any factor is non-finite.
  */
 export function exactDyadicSum(
   initial: number,
   count: number,
   a: Float64Array,
-  b: Float64Array,
+  b: Float64Array | null,
   c: Float64Array,
   sign: 1 | -1,
   out: Float64Array,
+  shiftExp: number = 0,
 ): boolean {
   if (!Number.isFinite(initial)) return false;
   let sumM: bigint = 0n;
@@ -46,20 +48,27 @@ export function exactDyadicSum(
   }
   for (let i: number = 0; i < count; ++i) {
     const va: number = a[i]!;
-    const vb: number = b[i]!;
     const vc: number = c[i]!;
-    if (va === 0 || vb === 0 || vc === 0) continue;
-    if (!Number.isFinite(va) || !Number.isFinite(vb) || !Number.isFinite(vc))
-      return false;
+    if (va === 0 || vc === 0) continue;
+    if (!Number.isFinite(va) || !Number.isFinite(vc)) return false;
     const da: IAutoMovieBinary64Dyadic =
       AutoMovieGeometryMath.decomposeFiniteBinary64(va);
-    const db: IAutoMovieBinary64Dyadic =
-      AutoMovieGeometryMath.decomposeFiniteBinary64(vb);
     const dc: IAutoMovieBinary64Dyadic =
       AutoMovieGeometryMath.decomposeFiniteBinary64(vc);
-    const prodM: bigint =
-      (sign === -1 ? -1n : 1n) * da.significand * db.significand * dc.significand;
-    addDyadic(prodM, da.exponent + db.exponent + dc.exponent);
+    if (b === null) {
+      const prodM: bigint =
+        (sign === -1 ? -1n : 1n) * da.significand * dc.significand;
+      addDyadic(prodM, da.exponent + dc.exponent);
+    } else {
+      const vb: number = b[i]!;
+      if (vb === 0) continue;
+      if (!Number.isFinite(vb)) return false;
+      const db: IAutoMovieBinary64Dyadic =
+        AutoMovieGeometryMath.decomposeFiniteBinary64(vb);
+      const prodM: bigint =
+        (sign === -1 ? -1n : 1n) * da.significand * db.significand * dc.significand;
+      addDyadic(prodM, da.exponent + db.exponent + dc.exponent);
+    }
   }
 
   if (sumM === 0n) {
@@ -69,8 +78,9 @@ export function exactDyadicSum(
   }
   const neg: boolean = sumM < 0n;
   const absM: bigint = neg ? -sumM : sumM;
+  const scaledE: number = sumE + shiftExp;
   const mag: number = Binary.roundDyadicQuotient(
-    { significand: absM, exponent: sumE },
+    { significand: absM, exponent: scaledE },
     { significand: 1n, exponent: 0 },
   );
   if (mag === Infinity) {
@@ -93,19 +103,19 @@ export function exactDyadicSum(
     }
     return true;
   }
-  // Compare `mag` against exact `absM * 2^sumE` to get exact directed [lo, hi].
+  // Compare `mag` against exact `absM * 2^scaledE` to get exact directed [lo, hi].
   const dm: IAutoMovieBinary64Dyadic =
     AutoMovieGeometryMath.decomposeFiniteBinary64(mag);
   const cmp: number =
-    dm.exponent >= sumE
-      ? (dm.significand << BigInt(dm.exponent - sumE)) < absM
+    dm.exponent >= scaledE
+      ? (dm.significand << BigInt(dm.exponent - scaledE)) < absM
         ? -1
-        : (dm.significand << BigInt(dm.exponent - sumE)) > absM
+        : (dm.significand << BigInt(dm.exponent - scaledE)) > absM
           ? 1
           : 0
-      : dm.significand < (absM << BigInt(sumE - dm.exponent))
+      : dm.significand < (absM << BigInt(scaledE - dm.exponent))
         ? -1
-        : dm.significand > (absM << BigInt(sumE - dm.exponent))
+        : dm.significand > (absM << BigInt(scaledE - dm.exponent))
           ? 1
           : 0;
   let magLo: number = mag;

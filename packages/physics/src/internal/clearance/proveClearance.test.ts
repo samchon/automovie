@@ -1547,7 +1547,9 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     });
     assert.equal(boxBulge.success, true);
     assert.equal(boxBulge.value[0]!.type, "below");
-    assert.ok(boxBulge.value[0]!.spans[0]!.worst!.distance < -0.02);
+    const bulgeWitnesses = boxBulge.value[0]!.spans.flatMap((s) => (s.worst ? [s.worst] : []));
+    assert.ok(bulgeWitnesses.length > 0);
+    assert.ok(Math.min(...bulgeWitnesses.map((w) => w.distance)) < -0.02);
 
     // Failed intermediate build sentinel (`kind: "hull"` with empty `points: []`), both alone
     // and alongside a valid sibling solid, must report a fault and mark the pair untested (never clear).

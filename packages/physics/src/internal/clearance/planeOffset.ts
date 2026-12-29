@@ -36,15 +36,28 @@ export function planeOffset(
   let oz: number = 0;
   let rotErr: number = 0;
   if (lx !== 0 || ly !== 0 || lz !== 0) {
-    turnDirection(places, at, 1, lx, ly, lz, scratch);
-    ox = scratch[0]!;
-    oy = scratch[1]!;
-    oz = scratch[2]!;
-    const localScale: number = Math.abs(lx) + Math.abs(ly) + Math.abs(lz);
-    rotErr = upperSum(
-      upperProduct(16 * Number.EPSILON, localScale),
-      16 * Number.MIN_VALUE,
-    );
+    const qx: number = places[at + 3]!;
+    const qy: number = places[at + 4]!;
+    const qz: number = places[at + 5]!;
+    const qw: number = places[at + 6]!;
+    if (qx === 0 && qy === 0 && qz === 0 && (qw === 1 || qw === -1)) {
+      ox = lx;
+      oy = ly;
+      oz = lz;
+      scratch[0] = ox;
+      scratch[1] = oy;
+      scratch[2] = oz;
+    } else {
+      turnDirection(places, at, 1, lx, ly, lz, scratch);
+      ox = scratch[0]!;
+      oy = scratch[1]!;
+      oz = scratch[2]!;
+      const localScale: number = Math.abs(lx) + Math.abs(ly) + Math.abs(lz);
+      rotErr = upperSum(
+        upperProduct(16 * Number.EPSILON, localScale),
+        16 * Number.MIN_VALUE,
+      );
+    }
   } else {
     scratch[0] = 0;
     scratch[1] = 0;
@@ -83,6 +96,7 @@ export function planeOffset(
 
   const numLo: number = lowerSum(baseLo, locLo);
   const numHi: number = upperSum(baseHi, locHi);
+  out[2] = rotErr;
 
   if (sx === 0 && sz === 0) {
     out[0] = numLo;

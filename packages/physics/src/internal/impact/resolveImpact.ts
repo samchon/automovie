@@ -298,11 +298,17 @@ export function resolveImpact(
       }
       const pre: number = residual.preProjection ?? residual.max;
       const post: number = residual.postProjection ?? residual.max;
+      const metricLabel: string =
+        residual.source === "touch-bracket"
+          ? "touch-bracket impulse residual"
+          : residual.source === "compression-input"
+            ? "compression-input contact residual"
+            : "post-projection contact residual";
       const phaseDetail: string =
         `phase ${residual.phase ?? "compression"} round ${residual.round ?? 0} ${residual.source ?? "post-projection"} pre ${pre.toPrecision(4)} post ${post.toPrecision(4)}`;
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", residual.max, "Contact pushes converged within solver tolerance",
-        `The coupled contact solve around body ${repBody}${timeTag} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL} (${phaseDetail}; ${rowDetail}). The impulses of the last step are returned.`,
+        `The coupled contact solve around body ${repBody}${timeTag} reached its step cap with ${metricLabel} ${residual.max.toPrecision(4)} still above ${STILL} (${phaseDetail}; ${rowDetail}). The impulses of the last step are returned.`,
         "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
     }

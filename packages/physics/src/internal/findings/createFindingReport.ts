@@ -49,6 +49,9 @@ export function createFindingReport(
       keys.add(key);
       return true;
     },
+    leave: (statement): void => {
+      left.add(statement);
+    },
     open: () => createFindingReport(producer, report),
     join: (other): void => {
       add(other.findings);

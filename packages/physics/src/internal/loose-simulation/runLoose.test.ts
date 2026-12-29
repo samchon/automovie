@@ -692,7 +692,7 @@ describe("what was found at rest before the play", (): void => {
     }
   });
 
-  test("prepareLoose propagates successful wind-limiting sea warnings with warning severity and statement provenance without marking left", (): void => {
+  test("prepareLoose propagates successful wind-limiting sea warnings on moving point matter and deduplicates mixed-body findings", (): void => {
     const ball = { kind: "sphere", id: "float", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
     const flatCurve = (kind: IAutoMovieStagedCurve["kind"], vals: readonly number[]): IAutoMovieStagedCurve =>
       curve(kind, [0, 2], [vals.map((v) => [v, 0] as const)]);
@@ -700,21 +700,72 @@ describe("what was found at rest before the play", (): void => {
       type: "moves" as const,
       move: { place: flatCurve("place", [0, 0, 0]), attitude: flatCurve("attitude", [0, 0, 0, 1]) },
     };
+    const cordBody = (bodyId: number): AutoMoviePhysicsLooseSimulation.IProps["bodies"][number] => ({
+      body: bodyId,
+      loose: [0],
+      pieces: {
+        body: bodyId,
+        interval: { start: 0, end: 2 },
+        place: flatCurve("place", [0, 0, 0]),
+        attitude: flatCurve("attitude", [0, 0, 0, 1]),
+        holder: -1,
+        coordinates: [],
+        still: new Float64Array(0),
+      },
+      shape: [],
+      rig: {
+        rig: {
+          type: "rig",
+          id: `cord-${bodyId}`,
+          materials: [{ id: "hemp" }],
+          links: [{ id: "root", mass: null, solids: [] }],
+          loose: [{
+            id: "rope",
+            type: "cord",
+            closed: false,
+            radius: 0.01,
+            density: 100,
+            stretch: null,
+            bend: 0,
+            twist: 0,
+            damping: 0,
+            material: "hemp",
+            rest: Float64Array.of(0, 1, 0, 0, 0.5, 0),
+            fixed: [{ link: "root", points: Uint32Array.of(0) }],
+          }],
+        },
+        digest: `cord-${bodyId}`,
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      },
+    });
+    const rigidBody = (bodyId: number): AutoMoviePhysicsLooseSimulation.IProps["bodies"][number] => ({
+      body: bodyId,
+      loose: [],
+      pieces: null,
+      shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }],
+      rig: {
+        rig: {
+          type: "rig",
+          id: `rigid-${bodyId}`,
+          materials: [],
+          links: [{
+            id: "root",
+            solids: [ball],
+            mass: { mass: 2, centre: zero, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: zero },
+            flow: { drag: 0.5, settles: 0.5 },
+          }],
+        },
+        digest: `rigid-${bodyId}`,
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      },
+    });
     const makeProps = (
+      bodies: AutoMoviePhysicsLooseSimulation.IProps["bodies"],
       laws: AutoMoviePhysicsLooseSimulation.IProps["laws"],
     ): AutoMoviePhysicsLooseSimulation.IProps => ({
-      bodies: [{
-        body: 0,
-        loose: [],
-        pieces: null,
-        shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }],
-        rig: {
-          rig: { type: "rig", id: "b", materials: [], links: [{ id: "root", solids: [ball], mass: { mass: 2, centre: zero, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: zero } }] },
-          digest: "b",
-          links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
-          coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
-        },
-      }],
+      bodies,
       led: [],
       holds: [],
       contacts: [],
@@ -748,38 +799,71 @@ describe("what was found at rest before the play", (): void => {
       },
     });
 
-    // 1. Two wind-limited statements: both produce distinct severity:"warning" findings naming
-    //    their statement, neither marks report.left, and both keep active wave frames.
+    // 1. Isolated moving point-matter path (zero free rigids -> exercises prepareLoose.ts directly):
+    //    two wind-limited statements produce two distinct prepareLoose severity:"warning" findings,
+    //    leave report.left untouched, and bind active wave frames on both point-matter laws.
     const rLimited = createFindingReport("prepareLoose");
-    const cLimited = prepareLoose(rLimited, makeProps([seaLaw(7, 1), seaLaw(11, 1)]));
+    const cLimited = prepareLoose(rLimited, makeProps([cordBody(0)], [seaLaw(7, 1), seaLaw(11, 1)]));
+    assert.equal(cLimited.rigids.length, 0);
+    assert.equal(cLimited.laws.length, 2);
+    assert.ok(cLimited.laws.every((l) => l.wave !== null));
     const windWarnings = rLimited.findings.filter(
-      (f) => f.severity === "warning" && f.kind === "range" && f.reason.includes("fold over"),
+      (f) => f.producer === "prepareLoose" && f.severity === "warning" && f.kind === "range" && f.reason.includes("fold over"),
     );
     assert.equal(windWarnings.length, 2);
     assert.ok(windWarnings.some((f) => f.reason.includes("Statement 7")));
     assert.ok(windWarnings.some((f) => f.reason.includes("Statement 11")));
     assert.equal(rLimited.left.has(7), false);
     assert.equal(rLimited.left.has(11), false);
-    assert.ok(cLimited.laws.every((l) => l.wave !== null));
 
-    // 2. Positive no-fold control (choppiness: 0.01) produces zero wind-limiting warnings.
+    // 2. Positive no-fold control (choppiness: 0.01) binds an active wave with zero fold warnings.
     const rCalm = createFindingReport("prepareLoose");
-    prepareLoose(rCalm, makeProps([seaLaw(7, 0.01)]));
+    const cCalm = prepareLoose(rCalm, makeProps([cordBody(0)], [seaLaw(7, 0.01)]));
+    assert.equal(cCalm.laws.length, 1);
+    assert.ok(cCalm.laws[0]!.wave !== null);
     assert.equal(
       rCalm.findings.filter((f) => f.reason.includes("fold over")).length,
       0,
     );
 
-    // 3. Unreachable fluid law (on: [99]) emits zero wave warnings.
+    // 3. Unreachable fluid law (on: [99]) binds no law and emits zero wave warnings.
     const rUnreach = createFindingReport("prepareLoose");
-    prepareLoose(rUnreach, makeProps([seaLaw(7, 1, [99])]));
+    const cUnreach = prepareLoose(rUnreach, makeProps([cordBody(0)], [seaLaw(7, 1, [99])]));
+    assert.equal(cUnreach.laws.length, 0);
     assert.equal(rUnreach.findings.length, 0);
 
-    // 4. Invalid/refused sea (choppiness: 2 > 1) emits an error finding and marks report.left.
+    // 4. Invalid/refused sea (choppiness: 2 > 1) emits a prepareLoose error, marks report.left,
+    //    and leaves the point-matter law with wave === null.
     const rRefused = createFindingReport("prepareLoose");
-    const cRefused = prepareLoose(rRefused, makeProps([seaLaw(9, 2)]));
-    assert.ok(rRefused.findings.some((f) => f.severity === "error" && f.kind === "range"));
+    const cRefused = prepareLoose(rRefused, makeProps([cordBody(0)], [seaLaw(9, 2)]));
+    assert.equal(cRefused.laws.length, 1);
+    assert.equal(cRefused.laws[0]!.wave, null);
+    assert.ok(
+      rRefused.findings.some((f) => f.producer === "prepareLoose" && f.severity === "error" && f.kind === "range"),
+    );
     assert.equal(rRefused.left.has(9), true);
-    assert.equal(cRefused.laws[0]?.wave, null);
+
+    // 5. Mixed-body control (free rigid body 0 + moving point-matter cord body 1 under the same
+    //    fluid statement): deduplicates warnings and refused errors across prepareInfluences and prepareLoose.
+    const rMixed = createFindingReport("prepareLoose");
+    const cMixed = prepareLoose(rMixed, makeProps([rigidBody(0), cordBody(1)], [seaLaw(7, 1, [0, 1])]));
+    assert.equal(cMixed.rigids.length, 1);
+    assert.equal(cMixed.laws.length, 1);
+    assert.ok(cMixed.laws[0]!.wave !== null);
+    assert.equal(
+      rMixed.findings.filter((f) => f.severity === "warning" && f.kind === "range" && f.reason.includes("Statement 7")).length,
+      1,
+    );
+    assert.equal(rMixed.left.has(7), false);
+
+    const rMixedRefused = createFindingReport("prepareLoose");
+    const cMixedRefused = prepareLoose(rMixedRefused, makeProps([rigidBody(0), cordBody(1)], [seaLaw(9, 2, [0, 1])]));
+    assert.equal(cMixedRefused.laws.length, 1);
+    assert.equal(cMixedRefused.laws[0]!.wave, null);
+    assert.equal(
+      rMixedRefused.findings.filter((f) => f.severity === "error" && f.kind === "range" && f.reason.includes("statement 9")).length,
+      1,
+    );
+    assert.equal(rMixedRefused.left.has(9), true);
   });
 });

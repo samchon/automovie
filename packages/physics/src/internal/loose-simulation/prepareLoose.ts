@@ -198,11 +198,18 @@ export function prepareLoose(
     const wave = law.type === "fluid" && law.waves
       ? prepareWaveFrame(law.waves, props.gravity, (warnings) => {
           for (const warning of warnings) {
+            const reason: string = `Statement ${law.statement}: ${warning.reason}`;
+            if (
+              report.findings.some(
+                (f) => f.severity === "warning" && f.kind === "range" && f.reason === reason,
+              )
+            )
+              continue;
             report.tell(
               "range",
               [law.statement, warning.value],
               "a choppiness whose waves do not fold over",
-              `Statement ${law.statement}: ${warning.reason}`,
+              reason,
               warning.fix,
               undefined,
               "warning",
@@ -210,8 +217,25 @@ export function prepareLoose(
           }
         })
       : null;
-    if (wave && typeof wave !== "function")
-      report.tell("range", [law.statement, wave.value], "waves that a surface can have", `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix, [law.statement]);
+    if (wave && typeof wave !== "function") {
+      const reason: string = `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`;
+      if (
+        report.findings.some(
+          (f) => f.severity === "error" && f.kind === "range" && f.reason === reason,
+        )
+      ) {
+        report.leave(law.statement);
+      } else {
+        report.tell(
+          "range",
+          [law.statement, wave.value],
+          "waves that a surface can have",
+          reason,
+          wave.fix,
+          [law.statement],
+        );
+      }
+    }
     laws.push({
       law,
       frame: seat,
