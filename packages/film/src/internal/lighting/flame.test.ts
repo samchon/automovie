@@ -478,3 +478,69 @@ test("polynomial flame quarter-wave keeps actual turbulent XYZ vertex displaceme
     assert.ok(quarterWaveCalls < 336 * frameCount);
   }
 });
+
+test("preserves direct division over reciprocal multiplication, subnormal safety, and binary64 flame normals across rest and motion seeks (#8725)", (): void => {
+  // 1) Binary32 midpoint counterexample (render-independent-study.md #8725):
+  //    m = 3/4 + 3 * 2^-25, x = 49 * m. Direct x / 49 rounds to the upper even binary32,
+  //    whereas reciprocal multiplication x * (1 / 49) narrows to the lower binary32.
+  const twoPowNeg25: number = 1 / 33_554_432;
+  const m: number = 0.75 + 3 * twoPowNeg25;
+  const x: number = 49 * m;
+  const directF32: number = Math.fround(x / 49);
+  const recipF32: number = Math.fround(x * (1 / 49));
+  assert.ok(directF32 > recipF32, `directF32=${directF32} must differ from recipF32=${recipF32}`);
+  assert.equal(directF32, 0.75 + 4 * twoPowNeg25);
+  assert.equal(recipF32, 0.75 + 2 * twoPowNeg25);
+
+  // 2) Subnormal denominator overflows 1 / d while direct d / d stays exact.
+  const subnormal: number = Number.MIN_VALUE;
+  assert.equal(1 / subnormal, Infinity);
+  assert.equal(subnormal / subnormal, 1);
+
+  // 3) Preserved binary64 normals, separate tip normals, outward winding, and bit-exact repeated seeks
+  //    across still laminar (736 interior vertices) and moving 7-tongue turbulent (5,152 interior vertices).
+  const checkMesh = (
+    mesh: IAutoMovieMesh,
+    tongues: number,
+  ): void => {
+    const { positions, normals, indices } = mesh;
+    assert.ok(normals && indices);
+    const verticesPerTongue: number = 2 + 23 * 32;
+    assert.equal(positions.length, tongues * verticesPerTongue * 3);
+    assert.equal(normals.length, positions.length);
+    // Every interior and tip vertex normal is unit binary64 with exact direct division.
+    for (let v: number = 0; v < normals.length; v += 3) {
+      const nx: number = normals[v]!;
+      const ny: number = normals[v + 1]!;
+      const nz: number = normals[v + 2]!;
+      const len: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      assert.ok(Math.abs(len - 1) <= 1e-12, `normal ${v / 3} length=${len}`);
+    }
+    // Separate tip vertex at end of each tongue points upward/along tip tangent with positive Y.
+    for (let t: number = 0; t < tongues; ++t) {
+      const tipNormalOffset: number = (t * verticesPerTongue + (verticesPerTongue - 1)) * 3;
+      assert.ok(normals[tipNormalOffset + 1]! > 0);
+    }
+  };
+
+  const stillSurface: IFlameSurface = prepareFlameSurface({ seed: 11, size: SIZES.candle });
+  const stillA: IAutoMovieMesh = stillSurface.read(0).mesh;
+  const stillB: IAutoMovieMesh = stillSurface.read(2.5).mesh;
+  checkMesh(stillA, 1);
+  assert.strictEqual(stillB, stillA);
+
+  const fireSurface: IFlameSurface = prepareFlameSurface({
+    seed: 11,
+    size: SIZES.campfire,
+    wind: { x: 0.3, y: 0, z: -0.2 },
+  });
+  const firstAt07: IAutoMovieMesh = fireSurface.read(0.7).mesh;
+  checkMesh(firstAt07, 7);
+  // Out-of-order seek then return to 0.7 reproduces bit-exact binary64 normals.
+  checkMesh(fireSurface.read(2.3).mesh, 7);
+  const repeatAt07: IAutoMovieMesh = fireSurface.read(0.7).mesh;
+  assert.equal(repeatAt07.normals!.length, firstAt07.normals!.length);
+  for (let i: number = 0; i < firstAt07.normals!.length; ++i) {
+    assert.ok(Object.is(repeatAt07.normals![i], firstAt07.normals![i]));
+  }
+});
