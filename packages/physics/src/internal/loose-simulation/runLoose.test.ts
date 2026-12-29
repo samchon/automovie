@@ -133,6 +133,235 @@ describe("what was found at rest before the play", (): void => {
     assert.equal(play({ end: 0.5, goes }).stepped, 1 + 15);
   });
 
+  test("wakes proven rest immediately on joint drive, lateral field, or fluid level disturbance (#8096, #8829)", (): void => {
+    // 1. Joint drive disturbance: hinged arm rests at 0 deg on [0, 0.25] (1 stepped picture),
+    // then a joint drive ramps wanted angle to 30 deg on [0.25, 0.50] and wakes immediately.
+    const makeJointCase = (end: number, targetDeg: number): ReturnType<typeof prepareLoose> => {
+      const moments = { x: 0.02, y: 0.02, z: 0.02 };
+      return prepareLoose(createFindingReport("runLoose"), {
+        bodies: [{
+          body: 0,
+          loose: [0],
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 10 },
+            place: curve("place", [0, 10], [[[0, 0], [0, 0], [0, 0]]]),
+            attitude: curve("attitude", [0, 10], [[[0, 0], [0, 0], [0, 0], [1, 0]]]),
+            holder: -1,
+            coordinates: [null],
+            still: Float64Array.of(0),
+          },
+          shape: [],
+          rig: {
+            rig: {
+              type: "rig",
+              id: "hinged",
+              materials: [],
+              links: [
+                { id: "base", mass: null, solids: [] },
+                { id: "arm", solids: [], mass: { mass: 1, centre: { x: 0, y: -0.2, z: 0 }, moments, products: zero } },
+              ],
+              joints: [{
+                id: "hinge",
+                parent: "base",
+                child: "arm",
+                frame: { position: zero, rotation: still },
+                motion: {
+                  type: "axes",
+                  axes: [{
+                    id: "swing",
+                    motion: "turn",
+                    direction: { x: 0, y: 0, z: 1 },
+                    range: { least: -90, most: 90 },
+                    rest: 0,
+                    stiffness: 0,
+                    damping: 0,
+                    friction: 0,
+                  }],
+                },
+              }],
+              loose: [{ id: "swing", type: "joints", joints: ["hinge"] }],
+            },
+            digest: "hinged",
+            links: [
+              { id: "base", parent: -1, last: 1, joint: -1, first: -1, count: 0 },
+              { id: "arm", parent: 0, last: 1, joint: 0, first: 0, count: 1 },
+            ],
+            coordinates: [{ of: "hinge", axis: "swing", link: 1, motion: "turn", unit: "deg", least: -90, most: 90, rest: 0, by: null }],
+            sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+          },
+        }],
+        led: [{
+          body: 0,
+          link: 0,
+          solid: null,
+          material: null,
+          move: {
+            place: curve("place", [0, 10], [[[0, 0], [0, 0], [0, 0]]]),
+            attitude: curve("attitude", [0, 10], [[[0, 0], [0, 0], [0, 0], [1, 0]]]),
+          },
+        }],
+        holds: [],
+        contacts: [],
+        changes: [],
+        drives: [{
+          body: 0,
+          coordinate: 0,
+          during: { start: 0, end: 10 },
+          wanted: curve("scalar", [0, 0.25, 0.5, 10], [[[0, 0]], [[0, targetDeg / 0.25]], [[targetDeg, 0]]]),
+          raising: 20,
+          lowering: 20,
+          yields: null,
+        }],
+        laws: [],
+        gravity: { x: 0, y: -G, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end },
+        start: "settled",
+        most: 1e9,
+      });
+    };
+    const jointBefore = makeJointCase(0.25, 30);
+    const budgetJ1: { left: number } = { left: 1e9 };
+    const settledJ1 = settleLoose(jointBefore, budgetJ1);
+    assert.ok(settledJ1.rests);
+    const framesJ1 = runLoose(jointBefore, settledJ1.state, false, budgetJ1, undefined, settledJ1.rests).spans.flat();
+    assert.equal(new Set(framesJ1.map(({ steps }) => steps)).size, 1, "joint at proven rest reuses 1 stepped frame while drive is flat");
+
+    const jointAfter = makeJointCase(0.5, 30);
+    const budgetJ2: { left: number } = { left: 1e9 };
+    const settledJ2 = settleLoose(jointAfter, budgetJ2);
+    assert.ok(settledJ2.rests);
+    const framesJ2 = runLoose(jointAfter, settledJ2.state, false, budgetJ2, undefined, settledJ2.rests).spans.flat();
+    assert.ok(new Set(framesJ2.map(({ steps }) => steps)).size > 1, "joint drive ramp wakes proven rest immediately");
+    const lastArmZ: number = framesJ2.at(-1)!.states.at(-1)!.turns[0]!;
+    assert.ok(Math.abs(lastArmZ) > 0.1, `expected awakened joint to turn toward 30 deg, got ${lastArmZ} rad`);
+
+    // 2. Force disturbance & fluid level disturbance on a loose hanging cord:
+    // Cord hangs at proven rest under gravity on [0, 0.25] (1 stepped frame), then wakes when
+    // either a lateral field starts at 0.25 s OR a fluid's level curve rises at 0.25 s (#8829).
+    const makeCordCase = (
+      end: number,
+      laws: readonly AutoMoviePhysicsLooseSimulation.IProps["laws"][number][],
+    ): ReturnType<typeof prepareLoose> =>
+      prepareLoose(createFindingReport("runLoose"), {
+        bodies: [{
+          body: 0,
+          loose: [0],
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 10 },
+            place: curve("place", [0, 10], [[[0, 0], [0, 0], [0, 0]]]),
+            attitude: curve("attitude", [0, 10], [[[0, 0], [0, 0], [0, 0], [1, 0]]]),
+            holder: -1,
+            coordinates: [],
+            still: new Float64Array(0),
+          },
+          shape: [],
+          rig: {
+            rig: {
+              type: "rig",
+              id: "string",
+              materials: [{ id: "hemp" }],
+              links: [{ id: "root", mass: null, solids: [] }],
+              loose: [{
+                id: "cord",
+                type: "cord",
+                closed: false,
+                radius: 0.005,
+                density: 0.1,
+                stretch: null,
+                bend: 0,
+                twist: 0,
+                damping: 0,
+                material: "hemp",
+                rest: Float64Array.of(0, 1, 0, 0, 0.75, 0, 0, 0.5, 0),
+                fixed: [{ link: "root", points: Uint32Array.of(0) }],
+              }],
+            },
+            digest: "string",
+            links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+            coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+          },
+        }],
+        led: [{
+          body: 0,
+          link: 0,
+          solid: null,
+          material: null,
+          move: {
+            place: curve("place", [0, 10], [[[0, 0], [0, 0], [0, 0]]]),
+            attitude: curve("attitude", [0, 10], [[[0, 0], [0, 0], [0, 0], [1, 0]]]),
+          },
+        }],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws,
+        gravity: { x: 0, y: -G, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end },
+        start: "settled",
+        most: 1e9,
+      });
+
+    const fieldLaw: AutoMoviePhysicsLooseSimulation.IProps["laws"][number] = {
+      type: "field",
+      statement: 11,
+      on: [0],
+      during: { start: 0.25, end: 1 },
+      size: null,
+      in: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+      even: { x: 8, y: 0, z: 0 },
+      central: 0,
+    };
+    const cordQuiet = makeCordCase(0.25, [fieldLaw]);
+    const budgetC1: { left: number } = { left: 1e9 };
+    const settledC1 = settleLoose(cordQuiet, budgetC1);
+    assert.ok(settledC1.rests);
+    const framesC1 = runLoose(cordQuiet, settledC1.state, false, budgetC1, undefined, settledC1.rests).spans.flat();
+    assert.equal(new Set(framesC1.map(({ steps }) => steps)).size, 1, "cord reuses proven rest before field starts");
+
+    const cordWoken = makeCordCase(0.5, [fieldLaw]);
+    const budgetC2: { left: number } = { left: 1e9 };
+    const settledC2 = settleLoose(cordWoken, budgetC2);
+    assert.ok(settledC2.rests);
+    const framesC2 = runLoose(cordWoken, settledC2.state, false, budgetC2, undefined, settledC2.rests).spans.flat();
+    assert.ok(new Set(framesC2.map(({ steps }) => steps)).size > 1, "lateral field wakes proven rest at 0.25 s");
+    const tipX: number = framesC2.at(-1)!.states.at(-1)!.places[6]!;
+    assert.ok(tipX > 0.02, `expected awakened cord tip to deflect along +X, got ${tipX} m`);
+
+    // 3. Time-varying fluid level wakes a resting loose cord when level rises past the tip (#8829 + #8096).
+    const risingWater: AutoMoviePhysicsLooseSimulation.IProps["laws"][number] = {
+      type: "fluid",
+      statement: 12,
+      on: [0],
+      during: { start: 0, end: 1 },
+      size: null,
+      surface: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+      level: curve("scalar", [0, 0.25, 0.5, 1], [[[0, 0]], [[0, 3.2]], [[0.8, 0]]]),
+      bounded: true,
+      density: 1200,
+      viscosity: 0.001,
+      flow: { x: 2, y: 0, z: 0 },
+    };
+    const cordWaterQuiet = makeCordCase(0.25, [risingWater]);
+    const budgetW1: { left: number } = { left: 1e9 };
+    const settledW1 = settleLoose(cordWaterQuiet, budgetW1);
+    assert.ok(settledW1.rests);
+    const framesW1 = runLoose(cordWaterQuiet, settledW1.state, false, budgetW1, undefined, settledW1.rests).spans.flat();
+    assert.equal(new Set(framesW1.map(({ steps }) => steps)).size, 1, "cord stays at proven rest while water level is constant");
+
+    const cordWaterWoken = makeCordCase(0.5, [risingWater]);
+    const budgetW2: { left: number } = { left: 1e9 };
+    const settledW2 = settleLoose(cordWaterWoken, budgetW2);
+    assert.ok(settledW2.rests);
+    const framesW2 = runLoose(cordWaterWoken, settledW2.state, false, budgetW2, undefined, settledW2.rests).spans.flat();
+    assert.ok(new Set(framesW2.map(({ steps }) => steps)).size > 1, "rising fluid level wakes proven rest");
+    const waterTipX: number = framesW2.at(-1)!.states.at(-1)!.places[6]!;
+    assert.ok(waterTipX > 0.01, `expected rising stream to wake and push cord tip along +X, got ${waterTipX} m`);
+  });
+
   test("Collect loose touch events in one pass over numeric pair groups", (): void => {
     // Verify N=8 and 2N=16 distinct solid pairs with repeated touches (4 per pair), unstated
     // assumed rules, reversed solid pairs (A,B) vs (B,A), coincident contacts, and N/2N lap
