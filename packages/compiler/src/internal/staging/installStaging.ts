@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerOwner,
@@ -8,8 +9,6 @@ import type {
   IAutoMovieCompilerStaging,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieStagedMotion,
-  IAutoMovieStagedState,
-  IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
 } from "@automovie/interface";
@@ -43,7 +42,6 @@ import { tellWorn } from "../staging-compilation/tellWorn";
 import { withReport } from "../staging-compilation/withReport";
 import type { SkinModel } from "../staging-skins/SkinModel";
 import { recordSkins } from "../staging-skins/recordSkins";
-import { readStaging } from "./readStaging";
 
 /**
  * Register the compilation of stagings and bind it to the requests of a session. The
@@ -57,6 +55,22 @@ export function installStaging(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
+  // Transient active request environment bound synchronously around staging calls so cached
+  // `played` evaluation can compile D2 switched environment layouts with zero extra reads on
+  // warm hits or stagings without `set` changes.
+  let activeEnvironment: IAutoMovieCompilerRequest["environment"] | undefined;
+  const withActiveEnvironment = <T>(
+    environment: IAutoMovieCompilerRequest["environment"],
+    fn: () => T,
+  ): T => {
+    const previous = activeEnvironment;
+    activeEnvironment = environment;
+    try {
+      return fn();
+    } finally {
+      activeEnvironment = previous;
+    }
+  };
   const { compile, motion, report, loads, prepareLoads } = registerStaging(
     {
       records,
@@ -83,6 +97,22 @@ export function installStaging(
     passes,
     (context, staging) => resolveStagedControls(context, staging, () => openPartModelQueries(registry)),
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
+    (context, staging, motionValue, continuesState) => {
+      const env = activeEnvironment;
+      if (!env) return undefined;
+      const outcome = evaluateEnvironmentAxisChanges({
+        staging,
+        motion: motionValue,
+        continues: continuesState,
+        readEnvironment: (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
+        compileEnvironment: (decl) => env.compile(decl),
+      });
+      const updatedMotion: IAutoMovieStagedMotion =
+        outcome.states !== undefined
+          ? { ...motionValue, environmentStates: outcome.states }
+          : motionValue;
+      return { motion: updatedMotion, findings: outcome.findings };
+    },
   );
   // Track stagings whose standalone `motion` already ran without a compilation wrapper.
   // When `staging.report` follows `staging.motion`, reuse the warm `played` record and
@@ -183,97 +213,33 @@ export function installStaging(
         told: findings,
       };
     };
-    /** Evaluate D2 staged environment axis changes when declared or continued; zero work otherwise. */
-    const applyEnvironmentAxes = (
-      bound: IAutoMovieCompilerRequest,
-      context: IAutoMovieCompilerQueryContext,
-      selection: IAutoMovieCompilerSelection<"staging">,
-      stagingInput: IAutoMovieCompilerStaging.IRequest["staging"],
-      motionValue: IAutoMovieStagedMotion,
-      continuesState: IAutoMovieStagedState | null | undefined,
-    ): {
-      readonly motion: IAutoMovieStagedMotion;
-      readonly findings: ReturnType<typeof evaluateEnvironmentAxisChanges>["findings"];
-    } => {
-      let stagingDecl: IAutoMovieStaging | undefined;
-      if (typeof stagingInput === "object" && "type" in stagingInput) {
-        stagingDecl = stagingInput;
-      } else {
-        const member = context.member("staging", selection.id, selection.scope);
-        if (member) stagingDecl = readStaging(member, false);
-      }
-      if (!stagingDecl) return { motion: motionValue, findings: [] };
-      const hasSets: boolean = stagingDecl.statements.some((s) => s.type === "set");
-      const hasInherited: boolean =
-        continuesState?.environmentStates !== undefined &&
-        Object.keys(continuesState.environmentStates).length > 0;
-      if (!hasSets && !hasInherited) return { motion: motionValue, findings: [] };
-      const outcome = evaluateEnvironmentAxisChanges({
-        staging: stagingDecl,
-        motion: motionValue,
-        continues: continuesState,
-        readEnvironment: (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
-        compileEnvironment: (decl) => bound.environment.compile(decl).value,
-      });
-      const updatedMotion: IAutoMovieStagedMotion =
-        outcome.states !== undefined
-          ? { ...motionValue, environmentStates: outcome.states }
-          : motionValue;
-      return { motion: updatedMotion, findings: outcome.findings };
-    };
     return {
       compile(props) {
         const bound = lay(props);
-        const selection = select(props.staging);
-        const answer = bound.run({ selection }, (
-          context,
-        ) => {
-          const { input, told } = open(context, props);
-          const base = tellBeside(
-            askLocated(context, input.demand?.report === false ? input : withReport(input)),
-            told,
-          );
-          if (!base.value) return base;
-          const axes = applyEnvironmentAxes(
-            bound,
+        const answer = withActiveEnvironment(bound.environment, () =>
+          bound.run({ selection: select(props.staging) }, (
             context,
-            selection,
-            props.staging,
-            base.value.motion,
-            input.continues,
-          );
-          const value: IAutoMovieStagingCompilation =
-            axes.motion === base.value.motion
-              ? base.value
-              : { ...base.value, motion: axes.motion };
-          return axes.findings.length > 0
-            ? tellBeside({ ...base, value }, [...axes.findings])
-            : { ...base, value };
-        });
+          ) => {
+            const { input, told } = open(context, props);
+            return tellBeside(
+              askLocated(context, input.demand?.report === false ? input : withReport(input)),
+              told,
+            );
+          }),
+        );
         if (!answer.value || !props.continues) return answer;
         return { ...answer, value: continuedCompilation(answer.value, props.continues) };
       },
       motion(props) {
         const bound = lay(props);
-        const selection = select(props.staging);
-        const answer = bound.run({ selection }, (
-          context,
-        ) => {
-          const { input, told } = open(context, props);
-          const base = tellBeside(askMotion(context, withReport(input)), told);
-          if (!base.value) return base;
-          const axes = applyEnvironmentAxes(
-            bound,
+        const answer = withActiveEnvironment(bound.environment, () =>
+          bound.run({ selection: select(props.staging) }, (
             context,
-            selection,
-            props.staging,
-            base.value,
-            input.continues,
-          );
-          return axes.findings.length > 0
-            ? tellBeside({ ...base, value: axes.motion }, [...axes.findings])
-            : { ...base, value: axes.motion };
-        });
+          ) => {
+            const { input, told } = open(context, props);
+            return tellBeside(askMotion(context, withReport(input)), told);
+          }),
+        );
         if (!answer.value || !props.continues) return answer;
         return { ...answer, value: continuedMotion(answer.value, props.continues) };
       },
@@ -283,30 +249,36 @@ export function installStaging(
           REPORT_PLAN !== undefined && "withPlan" in bound.run
             ? (bound.run as IBinding).withPlan(REPORT_PLAN)
             : bound.run;
-        return run({ selection: select(props.staging) }, (
-          context,
-        ) => {
-          const { input, told } = open(context, props);
-          return tellBeside(askLocatedReport(context, withReport(input)), told);
-        });
+        return withActiveEnvironment(bound.environment, () =>
+          run({ selection: select(props.staging) }, (
+            context,
+          ) => {
+            const { input, told } = open(context, props);
+            return tellBeside(askLocatedReport(context, withReport(input)), told);
+          }),
+        );
       },
       prepareLoads(props) {
-        return lay(props).run({ selection: select(props.staging) }, (
-          context,
-        ) => {
-          const { input, told } = open(context, props);
-          return tellBeside(prepareLoads(context, input), told);
-        });
+        const bound = lay(props);
+        return withActiveEnvironment(bound.environment, () =>
+          bound.run({ selection: select(props.staging) }, (
+            context,
+          ) => {
+            const { input, told } = open(context, props);
+            return tellBeside(prepareLoads(context, input), told);
+          }),
+        );
       },
       async keep(props, storage) {
+        const bound = lay(props);
         const { id, scope = [] } = select(props.staging);
         const answer = await keepCompilation({
           database,
           identity,
-          request: lay(props),
+          request: bound,
           staging: { id, scope },
           open: (context) => open(context, props),
-          compile: ask,
+          compile: (context, input) => withActiveEnvironment(bound.environment, () => ask(context, input)),
           storage,
         });
         if (!answer.value || !props.continues) return answer;
@@ -314,13 +286,16 @@ export function installStaging(
         return { ...answer, value: { ...answer.value, compilation } };
       },
       loads(props) {
+        const bound = lay(props);
         const { second, side } = props;
-        return lay(props).run({ selection: select(props.staging) }, (
-          context,
-        ) => {
-          const { input, told } = open(context, props);
-          return tellBeside(loads(context, { ...input, second, side }), told);
-        });
+        return withActiveEnvironment(bound.environment, () =>
+          bound.run({ selection: select(props.staging) }, (
+            context,
+          ) => {
+            const { input, told } = open(context, props);
+            return tellBeside(loads(context, { ...input, second, side }), told);
+          }),
+        );
       },
       skins(props) {
         const { body, model, interval } = props;
@@ -328,15 +303,18 @@ export function installStaging(
         const local = typeof model === "object" && "type" in model
           ? model
           : undefined;
-        return (local ? laid.with(local) : laid).run(
-          { selection: select(props.staging) },
-          (context) => {
-            const { input: staging, told } = open(context, props);
-            return tellBeside(
-              solve(context, { staging: withReport(staging), body, model: nameModel(model), interval }),
-              told,
-            );
-          },
+        const bound = local ? laid.with(local) : laid;
+        return withActiveEnvironment(bound.environment, () =>
+          bound.run(
+            { selection: select(props.staging) },
+            (context) => {
+              const { input: staging, told } = open(context, props);
+              return tellBeside(
+                solve(context, { staging: withReport(staging), body, model: nameModel(model), interval }),
+                told,
+              );
+            },
+          ),
         );
       },
     };
@@ -380,6 +358,13 @@ function nameModel(
   return { target, id, ...(scope && { scope }) } as SkinModel;
 }
 
+function detachEnvironmentData(
+  input: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>,
+): IAutoMovieEnvironmentDeclaration;
+function detachEnvironmentData(input: unknown): unknown {
+  return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
+}
+
 function readEnvironmentDecl(
   context: IAutoMovieCompilerQueryContext,
   id: string,
@@ -398,7 +383,7 @@ function readEnvironmentDecl(
   const space = node.field("space")?.value;
   const controlLimits = node.field("controlLimits")?.value;
   const sights = node.field("sights")?.value;
-  return {
+  const data: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
     type: "environment",
     id: node.id,
     entries,
@@ -411,7 +396,8 @@ function readEnvironmentDecl(
     ...(space ? { space } : {}),
     ...(controlLimits ? { controlLimits } : {}),
     ...(sights ? { sights } : {}),
-  } as unknown as IAutoMovieEnvironmentDeclaration;
+  };
+  return detachEnvironmentData(data);
 }
 
 function select(

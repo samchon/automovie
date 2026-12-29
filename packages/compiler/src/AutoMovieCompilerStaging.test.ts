@@ -3,6 +3,8 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
   IAutoMovieRig,
+  IAutoMovieSequence,
+  IAutoMovieShot,
   IAutoMovieStagedLoad,
   IAutoMovieStaging,
   IAutoMovieSuppliedModel,
@@ -1392,6 +1394,317 @@ describe("What a staging wants to have reported", (): void => {
         "wrecked",
         "Continuing scene must inherit ending axis state",
       );
+
+      // 7. Actual Film reader switches environment across left / exact / right / return with 0
+      //    environment.layout executions during frame sampling, keeping untouched lamp id & frame.
+      const makeShot = (
+        shotId: string,
+        stagingId: string,
+        envId: string,
+        endSec: number,
+      ): IAutoMovieShot => ({
+        type: "shot",
+        id: shotId,
+        name: null,
+        scene: {
+          type: "scene",
+          id: `scene-${shotId}`,
+          name: null,
+          staging: { type: "reference", target: "staging", id: stagingId },
+          environment: { type: "reference", target: "environment", id: envId },
+        },
+        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: endSec } },
+        subjects: [],
+        placement: {
+          type: "fixed",
+          frame: { position: { x: 0, y: 2, z: 8 }, rotation: still },
+        },
+        solve: { type: "track" },
+        lens: { focalLength: 35, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+        focus: { type: "distance", metres: 8 },
+        exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+        clearance: { type: "refuse", radius: 0.1 },
+        lightSet: null,
+      });
+      const marketFilmStaging = makeMarketStaging("market-film-staging", 1.0, [
+        { type: "set", id: "wreck", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+        { type: "set", id: "storm", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
+        { type: "set", id: "rebuild", occurrence: ["market"], axis: "stall", to: "open", at: { type: "instant", id: "restore" } },
+        { type: "set", id: "clear", occurrence: ["market"], axis: "weather", to: "dry", at: { type: "instant", id: "restore" } },
+      ]);
+      const marketSeq: IAutoMovieSequence = {
+        type: "sequence",
+        id: "market-film",
+        name: "Market",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "play-market", shot: makeShot("shot-market", "market-film-staging", "market", 3.0), playbackRate: 1, trim: null, transition: null },
+        ],
+      };
+      assert.ok(compiler.add(marketFilmStaging).success && compiler.add(marketSeq).success);
+      const preparedFilm = compiler.film.prepare("market-film");
+      assert.ok(preparedFilm.success, JSON.stringify(preparedFilm.success ? null : preparedFilm.errors));
+      executed.splice(0);
+      const filmBefore = preparedFilm.value.read(0.5);
+      const filmAt = preparedFilm.value.read(1.0);
+      const filmAfter = preparedFilm.value.read(1.5);
+      const filmRestored = preparedFilm.value.read(2.2);
+      assert.ok(filmBefore.success && filmAt.success && filmAfter.success && filmRestored.success);
+      assert.equal(
+        executed.filter((n) => n === "environment.layout").length,
+        0,
+        "Sampling Film views across axis transitions must execute 0 environment.layout queries",
+      );
+      const envIdsOf = (frame: typeof filmBefore): readonly string[] => {
+        assert.ok(frame.success && frame.value.picture.type === "play");
+        const env = frame.value.picture.view.environment;
+        assert.ok(env !== null);
+        return env.placements.map((p) => p.path[0]!).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      };
+      assert.deepEqual(envIdsOf(filmBefore), ["bench", "lamp", "stall_open"]);
+      assert.deepEqual(envIdsOf(filmAt), ["lamp", "puddle", "stall_rubble"]);
+      assert.deepEqual(envIdsOf(filmAfter), ["lamp", "puddle", "stall_rubble"]);
+      assert.deepEqual(envIdsOf(filmRestored), ["bench", "lamp", "stall_open"]);
+      assert.ok(filmBefore.value.picture.type === "play" && filmAfter.value.picture.type === "play");
+      const lampFilmBefore = filmBefore.value.picture.view.environment!.placements.find((p) => p.path[0] === "lamp")!;
+      const lampFilmAfter = filmAfter.value.picture.view.environment!.placements.find((p) => p.path[0] === "lamp")!;
+      assert.equal(lampFilmAfter.id, lampFilmBefore.id);
+      assert.deepEqual(lampFilmAfter.frame, lampFilmBefore.frame);
+
+      // 8. Two occurrences (`stallA`, `stallB`) in BOTH declaration orderings through Film view:
+      //    changing `stallA` must never bleed into `stallB`, regardless of body order.
+      const stallADecl: IAutoMovieEnvironmentDeclaration = { ...stallDecl, id: "stallA" };
+      const stallBDecl: IAutoMovieEnvironmentDeclaration = { ...stallDecl, id: "stallB" };
+      assert.ok(compiler.add(stallADecl).success && compiler.add(stallBDecl).success);
+      for (const order of [["stallA", "stallB"], ["stallB", "stallA"]] as const) {
+        const pairStagingId = `pair-${order[0]}-${order[1]}`;
+        const pairStaging: IAutoMovieStaging = {
+          type: "staging",
+          id: pairStagingId,
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.81, z: 0 },
+          clearance: null,
+          end: { type: "instant", id: "stop" },
+          bodies: order.map((id, idx) => ({
+            id,
+            rig: { type: "reference" as const, target: "environment" as const, id },
+            fixed: true,
+            start: { in: { type: "world" as const }, place: { position: { x: idx * 10, y: 0, z: 0 }, rotation: still } },
+          })),
+          statements: [
+            { type: "instant", id: "hit", at: { type: "second", second: 0.5 } },
+            { type: "instant", id: "stop", at: { type: "second", second: 1.0 } },
+            { type: "set", id: "wreckA", occurrence: ["stallA"], axis: "stall", to: "wrecked", at: { type: "instant", id: "hit" } },
+          ],
+        };
+        const pairSeq: IAutoMovieSequence = {
+          type: "sequence",
+          id: `film-${pairStagingId}`,
+          name: pairStagingId,
+          rate: { numerator: 24, denominator: 1 },
+          entries: [
+            { type: "play", id: "play-b", shot: makeShot(`shot-b-${pairStagingId}`, pairStagingId, "stallB", 1.0), playbackRate: 1, trim: null, transition: null },
+            { type: "play", id: "play-a", shot: makeShot(`shot-a-${pairStagingId}`, pairStagingId, "stallA", 1.0), playbackRate: 1, trim: null, transition: null },
+          ],
+        };
+        assert.ok(compiler.add(pairStaging).success && compiler.add(pairSeq).success);
+        const prep = compiler.film.prepare(`film-${pairStagingId}`);
+        assert.ok(prep.success, JSON.stringify(prep.success ? null : prep.errors));
+        // Play B is [0, 1.0), Play A is [1.0, 2.0):
+        const bBefore = prep.value.read(0.2);
+        const bAfter = prep.value.read(0.8);
+        const aBefore = prep.value.read(1.2);
+        const aAfter = prep.value.read(1.8);
+        assert.ok(bBefore.success && bAfter.success && aBefore.success && aAfter.success);
+        // Untouched stallB keeps canopy + frame + lighting identical before and after hit in BOTH orderings.
+        assert.deepEqual(envIdsOf(bBefore), ["canopy", "frame"]);
+        assert.deepEqual(envIdsOf(bAfter), ["canopy", "frame"]);
+        assert.ok(bBefore.value.picture.type === "play" && bAfter.value.picture.type === "play");
+        assert.deepEqual(bAfter.value.picture.view.lighting, bBefore.value.picture.view.lighting);
+        // Targeted stallA drops canopy after hit in BOTH orderings.
+        assert.deepEqual(envIdsOf(aBefore), ["canopy", "frame"]);
+        assert.deepEqual(envIdsOf(aAfter), ["frame"]);
+      }
+
+      // 9. Real route (`type: "path"`) whose actual compiled remainder is blocked by newly added
+      //    matter (`puddle` at (2, 0, 2) or `stall_rubble` at (0, 0, 0)) vs clear route control.
+      const routeBlocked = makeMarketStaging(
+        "route-blocked",
+        1.0,
+        [
+          { type: "set", id: "stormBlock", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
+          {
+            type: "path",
+            id: "walkAcross",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+            course: {
+              type: "points",
+              frame: { type: "body", body: "walker" },
+              in: { type: "world" },
+              points: [
+                { place: { x: 0, y: 0.02, z: 2 } },
+                { place: { x: 4, y: 0.02, z: 2 } },
+              ],
+              attitude: { type: "free" },
+            },
+            pace: { type: "even", ramp: 0.1 },
+          },
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        ],
+        [
+          {
+            id: "walker",
+            rig: { type: "reference", target: "rig", id: "ball" },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0.02, z: 2 }, rotation: still } },
+          },
+        ],
+      );
+      const routeClear = makeMarketStaging(
+        "route-clear",
+        1.0,
+        [
+          { type: "set", id: "stormClear", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
+          {
+            type: "path",
+            id: "walkClear",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+            course: {
+              type: "points",
+              frame: { type: "body", body: "walker" },
+              in: { type: "world" },
+              points: [
+                { place: { x: 0, y: 0.02, z: 6 } },
+                { place: { x: 4, y: 0.02, z: 6 } },
+              ],
+              attitude: { type: "free" },
+            },
+            pace: { type: "even", ramp: 0.1 },
+          },
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        ],
+        [
+          {
+            id: "walker",
+            rig: { type: "reference", target: "rig", id: "ball" },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0.02, z: 6 }, rotation: still } },
+          },
+        ],
+      );
+      assert.ok(compiler.add(routeBlocked).success && compiler.add(routeClear).success);
+      const blockedRes = compiler.staging.compile({ staging: "route-blocked" });
+      assert.equal(blockedRes.success, false, "Blocked route remainder must fail");
+      assert.ok(
+        blockedRes.errors.some((e) => e.kind === "missed" && e.reason.includes("walkAcross") && e.reason.includes("puddle")),
+        JSON.stringify(blockedRes.errors),
+      );
+      const clearRes = compiler.staging.compile({ staging: "route-clear" });
+      assert.ok(clearRes.success, JSON.stringify(clearRes.success ? null : clearRes.errors));
+
+      // 10. Support-loss negative controls: open-y relation and relation to removed bench still
+      //     report support loss; surviving world support suppresses it.
+      const makeSupportCase = (
+        id: string,
+        replacement: IAutoMovieStaging["statements"][number],
+      ): IAutoMovieStaging =>
+        makeMarketStaging(
+          id,
+          1.0,
+          [
+            { type: "set", id: "wreckBench", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+            replacement,
+          ],
+          [
+            {
+              id: "sitter",
+              rig: { type: "reference", target: "rig", id: "ball" },
+              start: { in: { type: "world" }, place: { position: { x: -3, y: 0.5, z: 0 }, rotation: still } },
+            },
+          ],
+        );
+      const openYCase = makeSupportCase("support-open-y", {
+        type: "relation",
+        id: "openHold",
+        during: { type: "interval", from: { type: "instant", id: "crash" }, to: { type: "instant", id: "stop" } },
+        a: { type: "body", body: "sitter" },
+        b: { type: "world" },
+        meet: "frames",
+        hold: { y: { type: "open" } },
+      });
+      const removedTargetCase = makeSupportCase("support-removed-target", {
+        type: "relation",
+        id: "deadHold",
+        during: { type: "interval", from: { type: "instant", id: "crash" }, to: { type: "instant", id: "stop" } },
+        a: { type: "body", body: "sitter" },
+        b: { type: "body", body: "market", frame: "bench" },
+        meet: "frames",
+      });
+      const survivingWorldCase = makeSupportCase("support-surviving-world", {
+        type: "relation",
+        id: "worldHold",
+        during: { type: "interval", from: { type: "instant", id: "crash" }, to: { type: "instant", id: "stop" } },
+        a: { type: "body", body: "sitter" },
+        b: { type: "world" },
+        meet: "frames",
+      });
+      assert.ok(
+        compiler.add(openYCase).success &&
+        compiler.add(removedTargetCase).success &&
+        compiler.add(survivingWorldCase).success,
+      );
+      const openYRes = compiler.staging.compile({ staging: "support-open-y" });
+      assert.equal(openYRes.success, false, "Open-y relation must NOT satisfy vertical support");
+      assert.ok(openYRes.errors.some((e) => e.reason.includes("bench")), JSON.stringify(openYRes.errors));
+      const removedTargetRes = compiler.staging.compile({ staging: "support-removed-target" });
+      assert.equal(removedTargetRes.success, false, "Relation to removed bench must NOT satisfy support");
+      assert.ok(removedTargetRes.errors.some((e) => e.reason.includes("bench")), JSON.stringify(removedTargetRes.errors));
+      const survivingRes = compiler.staging.compile({ staging: "support-surviving-world" });
+      assert.ok(
+        !(!survivingRes.success && survivingRes.errors.some((e) => e.reason.includes("loses support"))),
+        JSON.stringify(survivingRes.success ? null : survivingRes.errors),
+      );
+
+      // 11. Unknown subpath reports `reference`; switched-state compile fault propagates.
+      const unknownSub = makeMarketStaging("unknown-sub", 1.0, [
+        { type: "set", id: "badSub", occurrence: ["market", "no-such-stall"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+      ]);
+      const faultyEnv: IAutoMovieEnvironmentDeclaration = {
+        type: "environment",
+        id: "faulty-market",
+        axes: { mode: ["clean", "broken"] },
+        choices: { mode: "clean" },
+        entries: [
+          {
+            type: "place",
+            id: "broken_obj",
+            when: { axis: "mode", option: "broken" },
+            place: { offset: { x: 0, y: 0, z: 0 } },
+            content: { type: "object", model: { type: "reference", target: "model", id: "missing-model-d2" } },
+          },
+        ],
+      };
+      const faultStaging: IAutoMovieStaging = {
+        type: "staging",
+        id: "fault-propagates",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "stop" },
+        bodies: [
+          { id: "faulty", rig: { type: "reference", target: "environment", id: "faulty-market" }, fixed: true, start: { in: { type: "world" }, place: origin } },
+        ],
+        statements: [
+          { type: "instant", id: "boom", at: { type: "second", second: 0.5 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 1.0 } },
+          { type: "set", id: "triggerFault", occurrence: ["faulty"], axis: "mode", to: "broken", at: { type: "instant", id: "boom" } },
+        ],
+      };
+      assert.ok(compiler.add(unknownSub).success && compiler.add(faultyEnv).success && compiler.add(faultStaging).success);
+      const unknownSubRes = compiler.staging.compile({ staging: "unknown-sub" });
+      assert.equal(unknownSubRes.success, false);
+      assert.ok(unknownSubRes.errors.some((e) => e.kind === "reference"), JSON.stringify(unknownSubRes.errors));
+      const faultRes = compiler.staging.compile({ staging: "fault-propagates" });
+      assert.equal(faultRes.success, false, "Compile fault in switched environment state must propagate");
+      assert.ok(faultRes.errors.some((e) => e.reason.includes("faulty-market")), JSON.stringify(faultRes.errors));
     } finally {
       compiler.close();
     }

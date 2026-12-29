@@ -1,9 +1,11 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerStaging,
   IAutoMovieStagedLoad,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingReport,
@@ -50,6 +52,15 @@ export function registerStaging(
   ) => {
     readonly requests: NonNullable<IAutoMovieStaging["report"]>;
     restore(answer: AutoMovieKinematicsStagingPlaying.IReported): AutoMovieKinematicsStagingPlaying.IReported;
+  } | undefined,
+  resolveEnvironmentAxes?: (
+    context: IAutoMovieCompilerQueryContext,
+    staging: IAutoMovieStaging,
+    motion: IAutoMovieStagedMotion,
+    continues: IAutoMovieStagedState | null | undefined,
+  ) => {
+    readonly motion: IAutoMovieStagedMotion;
+    readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
   } | undefined,
 ): {
   readonly compile: Operation<IAutoMovieStagingCompilation>;
@@ -147,18 +158,44 @@ export function registerStaging(
             ? (played) => props.inspect!(context, played)
             : undefined,
         });
-        if (!named || named.success) return result;
+        let finalValue = result.value;
+        let axisFindings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+        if (finalValue !== null && resolveEnvironmentAxes) {
+          const resolvedStaging = named?.value ?? staging;
+          const hasSets: boolean = resolvedStaging.statements.some((s) => s.type === "set");
+          const hasInherited: boolean =
+            continues?.environmentStates !== undefined &&
+            Object.keys(continues.environmentStates).length > 0;
+          if (hasSets || hasInherited) {
+            const axes = resolveEnvironmentAxes(context, resolvedStaging, finalValue.motion, continues);
+            if (axes) {
+              if (axes.motion !== finalValue.motion) {
+                finalValue = { ...finalValue, motion: axes.motion };
+              }
+              axisFindings = axes.findings;
+            }
+          }
+        }
+        const axisErrors = axisFindings.filter((f) => f.severity === "error");
+        const axisWarnings = axisFindings.filter((f) => f.severity !== "error");
         const warnings = [
-          ...(named.warnings ?? []),
+          ...(named?.warnings ?? []),
           ...(result.warnings ?? []),
+          ...axisWarnings,
         ];
         const errors = [
-          ...named.errors,
+          ...(named && !named.success ? named.errors : []),
           ...(result.success ? [] : result.errors),
+          ...axisErrors,
         ];
+        if (errors.length === 0 && finalValue !== null) {
+          return warnings.length > 0
+            ? { success: true, value: finalValue, warnings }
+            : { success: true, value: finalValue };
+        }
         return {
           success: false,
-          value: result.value,
+          value: finalValue,
           errors,
           ...(warnings.length > 0 ? { warnings } : {}),
         };

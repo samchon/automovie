@@ -1,9 +1,11 @@
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionWorld,
@@ -11,6 +13,7 @@ import type {
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieModelPlace,
+  IAutoMoviePartSpace,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
@@ -353,7 +356,9 @@ export function prepareShot(
     prepareCarriedLights(draws, stage?.placements ?? []);
 
   // Precompile distinct timed environment layouts once when D2 `environmentStates` are active
-  // (0 work when absent; 0 layouts compiled during frame sampling).
+  // (0 work when absent; 0 layouts compiled during frame sampling). Matches ONLY occurrence paths
+  // belonging to this shot's environment (never falling back to an unrelated first key or applying
+  // child-space choices to root), and preserves compile/display/instances findings through `take`.
   interface IStateVisual {
     readonly stage: IAutoMovieCompiledEnvironment;
     readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
@@ -362,7 +367,76 @@ export function prepareShot(
   const envTimeline: readonly IAutoMovieStagedMotion.IEnvironmentState[] | undefined =
     played.motion.environmentStates;
   const timedVisuals = new Map<string, IStateVisual>();
-  let timedOccurrenceKey: string | null = null;
+  const allowedEnvRoots = new Set<string>();
+  if (environment !== null) {
+    allowedEnvRoots.add(environment.id);
+    if (staging && staging.grounds.size === 1) {
+      for (const g of staging.grounds) allowedEnvRoots.add(g);
+    }
+  }
+  const matchingEntriesOf = (
+    snapChoices: Readonly<Record<string, Readonly<Record<string, string>>>>,
+  ): readonly { readonly subPath: readonly string[]; readonly choices: Readonly<Record<string, string>> }[] => {
+    const matched: { readonly subPath: readonly string[]; readonly choices: Readonly<Record<string, string>> }[] = [];
+    for (const occKey of Object.keys(snapChoices).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+      try {
+        const parsed: unknown = JSON.parse(occKey);
+        if (!Array.isArray(parsed) || parsed.length === 0) continue;
+        const segments: string[] = [];
+        let valid: boolean = true;
+        for (const item of parsed) {
+          if (typeof item !== "string") {
+            valid = false;
+            break;
+          }
+          segments.push(item);
+        }
+        if (!valid || segments.length === 0) continue;
+        const rootId: string = segments[0]!;
+        if (!allowedEnvRoots.has(rootId)) continue;
+        matched.push({ subPath: segments.slice(1), choices: snapChoices[occKey]! });
+      } catch {
+        continue;
+      }
+    }
+    return matched;
+  };
+  const applySubPathChoices = (
+    decl: IAutoMovieEnvironmentDeclaration,
+    subPath: readonly string[],
+    choices: Readonly<Record<string, string>>,
+  ): IAutoMovieEnvironmentDeclaration => {
+    if (subPath.length === 0) return { ...decl, choices: { ...decl.choices, ...choices } };
+    if (!decl.space) return decl;
+    const updateSpace = (
+      space: IAutoMoviePartSpace,
+      remaining: readonly string[],
+    ): IAutoMoviePartSpace => {
+      if (remaining.length === 0) {
+        return space.layout
+          ? { ...space, layout: { ...space.layout, choices: { ...space.layout.choices, ...choices } } }
+          : space;
+      }
+      if (!space.children?.length) return space;
+      const [head, ...tail] = remaining;
+      let changed: boolean = false;
+      const nextChildren = space.children.map((child) => {
+        if (child.name !== head) return child;
+        const updated = updateSpace(child.space, tail);
+        if (updated === child.space) return child;
+        changed = true;
+        return { ...child, space: updated };
+      });
+      return changed ? { ...space, children: nextChildren } : space;
+    };
+    return { ...decl, space: updateSpace(decl.space, subPath) };
+  };
+  function detachEnvironmentData(
+    input: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>,
+  ): IAutoMovieEnvironmentDeclaration;
+  function detachEnvironmentData(input: unknown): unknown {
+    return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
+  }
   if (envTimeline && envTimeline.length > 0 && environment !== null && stage !== null) {
     const baseDecl: IAutoMovieEnvironmentDeclaration | null =
       typeof request.run === "function"
@@ -379,8 +453,8 @@ export function prepareShot(
             const space = node.field("space")?.value;
             const controlLimits = node.field("controlLimits")?.value;
             const sights = node.field("sights")?.value;
-            const value = {
-              type: "environment" as const,
+            const data: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
+              type: "environment",
               id: node.id,
               entries,
               ...(axes ? { axes } : {}),
@@ -392,32 +466,40 @@ export function prepareShot(
               ...(space ? { space } : {}),
               ...(controlLimits ? { controlLimits } : {}),
               ...(sights ? { sights } : {}),
-            } as unknown as IAutoMovieEnvironmentDeclaration;
-            return { success: true as const, value };
+            };
+            return { success: true as const, value: detachEnvironmentData(data) };
           }).value
         : null;
     if (baseDecl !== null) {
-      const candidateKey = JSON.stringify([environment.id]);
       for (const snap of envTimeline) {
-        if (timedOccurrenceKey === null) {
-          if (Object.hasOwn(snap.choices, candidateKey)) {
-            timedOccurrenceKey = candidateKey;
-          } else {
-            const firstKey = Object.keys(snap.choices)[0];
-            if (firstKey) timedOccurrenceKey = firstKey;
-          }
-        }
-        if (timedOccurrenceKey === null) continue;
-        const choices = snap.choices[timedOccurrenceKey];
-        if (!choices) continue;
-        const comboKey = JSON.stringify(choices);
+        const matched = matchingEntriesOf(snap.choices);
+        if (matched.length === 0) continue;
+        const comboKey = JSON.stringify(matched);
         if (timedVisuals.has(comboKey)) continue;
-        const compiled = request.environment.compile({ ...baseDecl, choices }).value;
+        let declForState: IAutoMovieEnvironmentDeclaration = baseDecl;
+        for (const item of matched) {
+          declForState = applySubPathChoices(declForState, item.subPath, item.choices);
+        }
+        const compiled = take(
+          "scene",
+          "The environment state layout is unavailable.",
+          request.environment.compile(declForState),
+        );
         if (!compiled) continue;
-        const stateDraws = display ? (stages.display(compiled).value ?? []) : [];
+        const stateDraws = display
+          ? (take(
+              "scene",
+              "The environment state is drawn without its surfaces.",
+              stages.display(compiled),
+            ) ?? [])
+          : [];
         const stateInstances =
           display && typeof request.environment.instances === "function"
-            ? (stages.instances(compiled).value ?? [])
+            ? (take(
+                "scene",
+                "The environment state is drawn without its instanced sets.",
+                stages.instances(compiled),
+              ) ?? [])
             : [];
         timedVisuals.set(comboKey, {
           stage: compiled,
@@ -435,7 +517,7 @@ export function prepareShot(
     readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
   } => {
-    if (!envTimeline || timedOccurrenceKey === null || timedVisuals.size === 0) {
+    if (!envTimeline || timedVisuals.size === 0) {
       return { stage, draws, instances };
     }
     let chosen = envTimeline[0]!;
@@ -449,8 +531,9 @@ export function prepareShot(
         else break;
       }
     }
-    const choices = chosen.choices[timedOccurrenceKey];
-    const hit = choices ? timedVisuals.get(JSON.stringify(choices)) : undefined;
+    const matched = matchingEntriesOf(chosen.choices);
+    if (matched.length === 0) return { stage, draws, instances };
+    const hit = timedVisuals.get(JSON.stringify(matched));
     return hit ?? { stage, draws, instances };
   };
   function anchor(
