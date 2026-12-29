@@ -328,11 +328,18 @@ export namespace AutoMovieMotionPassage {
       readonly id: string;
 
       /**
-       * The positions in order of their shares. What the one before it leads too passes on from
-       * there without a stop, and anything else sets out where that one is left. The first one
-       * sets out where the last one of the pass before is left, so there the body comes to rest.
+       * The positions in order of their shares. The first sets out from rest where the
+       * preceding pass left off. Each later position sets out where the preceding one is left,
+       * except where the two lead the same coordinates and overlap.
        */
       readonly positions: readonly IRepeat.IPosition[];
+
+      /**
+       * Share of each later approach that may precede the previous arrival on shared
+       * coordinates, from 0 to one half. Omit for the continuous pass (one fifth).
+       * Give 0 to stop at each position. Holds and reversals still come to rest.
+       */
+      readonly overlap?: IAutoMovieStagingNumber;
 
       /** What touches in every pass alone, such as a foot that steps out, or that stays from one pass into the next. What stays all the time is stated beside the act. */
       readonly contacts: readonly AutoMovieMotionReach.IRepeat.ITouch[];
@@ -746,7 +753,7 @@ export namespace AutoMovieMotionPassage {
 
   /** One part of a pass that repeats. */
   function taken(
-    { id, positions, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
+    { id, positions, overlap = 0.2, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
     const left = (index: number): string => `${id}Left${index}`;
     const shareIn = (
@@ -764,11 +771,10 @@ export namespace AutoMovieMotionPassage {
         const reached = byName ? at(name) : arrival;
         const leaves = until === undefined ? reached : shareIn(until, of);
         const when = until === undefined ? reached : during(reached, leaves);
-        // The first one sets out from the last one of the pass before, which in the first pass is the begin
-        // of the act. A joint that the position before leads too passes on from there without a stop.
+        // The overlap is within one pass. The first departure uses the preceding pass's end.
         const approach: IAutoMovieStagingApproach = index === 0
           ? { from: { ...at(left(positions.length - 1)), later: -1 } }
-          : { from: at(left(index - 1)), overlap: OVERLAP };
+          : { from: at(left(index - 1)), overlap };
         return [
           after(name, arrival, 0), after(left(index), leaves, 0),
           ...(root === null ? [] : [{ ...settled(`root${name}`, when, root), approach }]),
@@ -796,12 +802,6 @@ export namespace AutoMovieMotionPassage {
       ...joints.map((limb: ISteps.ILimb, index: number): StatementDraft => swung(`${id}${index}`, limb)),
     ];
   }
-
-  /**
-   * The share of its time by which a position is approached before the one before it is reached: that of
-   * a wish that states no begin. Chosen, not measured.
-   */
-  const OVERLAP: number = 0.2;
 
   function standing(
     end: string,

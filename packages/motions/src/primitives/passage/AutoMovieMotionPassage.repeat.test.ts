@@ -99,6 +99,25 @@ test("two pass numbers that spell the same alias are reported by the compiler in
   assert.ok(read.errors.some(({ reason, path }) => reason.includes("low11") || path.includes("low11")), JSON.stringify(read.errors));
 });
 
+test("overlap belongs to one part and only to joins within its pass", () => {
+  const share = sum(0.05, 0.1);
+  const part = (id: string, overlap: number | typeof share) => ({
+    id, phase: 0, contacts: [], joints: [], overlap,
+    positions: [0.25, 0.5, 1].map((at, i) => ({
+      name: id + i, share: at, root: null, named: [],
+      bends: [{ coordinate: { body: id, of: "bend" }, value: -20 }],
+    })),
+  });
+  const act = AutoMovieMotionPassage.repeat({ ...common, parts: [part("arm", share), part("other", 0)] });
+  const { members } = findStatement(act, "way/pass", "cycle");
+  for (const [index, member] of members.entries()) {
+    const goals = member.statements.filter((s) => s.type === "goal");
+    assert.equal(goals.length, 3);
+    assert.equal(goals[0]!.approach?.overlap, undefined);
+    for (const goal of goals.slice(1)) assert.deepEqual(goal.approach?.overlap, index === 0 ? share : 0);
+  }
+});
+
 test.each([1, 32, 64])("every wish of a position sets out where the one before is left, and %i written axes are never compared", (count) => {
   let reads = 0;
   const bends = Array.from({ length: count }, (_, i) => ({

@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -255,6 +256,36 @@ describe("A body that goes from place to place", (): void => {
     assertNear(speeds[0]!, speeds[1]!, "continuous speed", 1e-8);
     const covered = played.value("arm", "bend", 0.55) - played.value("arm", "bend", 0.45);
     assert.ok(covered > 60 * 0.1 / 4, `${covered} degrees between 0.45 and 0.55 s`);
+  });
+
+  test("a part can stop at its middle position or carry speed through it by an authored share", (): void => {
+    const position = (name: string, share: number, value: number) => ({
+      name, share, root: null, named: [], bends: [{ coordinate: { body: "arm", of: "bend" }, value }],
+    });
+    for (const overlap of [0, sum(0.05, 0.1)]) {
+      const played = playActs({
+        seconds: 1, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+        statements: [AutoMovieMotionPassage.repeat({
+          id: "unfolds", from: STAGE_START, period: { least: 1, most: 1 }, count: 1,
+          parts: [{
+            id: "arm", phase: 0, overlap, contacts: [], joints: [],
+            positions: [position("half", 0.5, -50), position("open", 1, -20)],
+          }],
+        })],
+      });
+      const second = played.second("unfolds/way/half0");
+      assertNear(second, 0.5, "authored arrival", 1e-6);
+      assertNear(played.value("arm", "bend", second), -50, "middle position", 0.5);
+      const bend = played.motion.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === "bend");
+      const rates = (["left", "right"] as const).map((side) => {
+        const sample = played.reader.read({ second, side, rates: true }).bodies[0]!;
+        assert.ok(sample.type === "present" && sample.rates);
+        return sample.rates[bend]!;
+      });
+      assertNear(rates[0]!, rates[1]!, "joined rate", 1e-8);
+      if (overlap === 0) assertNear(rates[0]!, 0, "authored stop", 1e-8);
+      else assert.ok(rates[0]! > 1e-8, "authored overlap");
+    }
   });
 
   test("parts go through their positions and touches in every pass, each from its own phase", (): void => {
