@@ -23,7 +23,12 @@ import { InspectorSlider } from "./InspectorSlider";
 export function InspectorTimeReadout(
   props: IInspectorTimeReadoutProps,
 ): JSX.Element {
-  const { playhead, fps, dispatch }: IInspectorTimeReadoutProps = props;
+  const {
+    playhead,
+    fps,
+    dispatch,
+    prepareSecond = prepareInspectorSecond,
+  }: IInspectorTimeReadoutProps = props;
   const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot =
     useSyncExternalStore(
       playhead.subscribe,
@@ -62,12 +67,12 @@ export function InspectorTimeReadout(
   }
   // A number format is slow to open, so the clock keeps its own while it runs.
   const say: (seconds: number) => string = useMemo(
-    (): ((seconds: number) => string) => prepareInspectorSecond(fps),
-    [fps],
+    (): ((seconds: number) => string) => prepareSecond(fps),
+    [prepareSecond, fps],
   );
   const show: (seconds: number) => string = useMemo(
-    (): ((seconds: number) => string) => prepareInspectorSecond(fps, true),
-    [fps],
+    (): ((seconds: number) => string) => prepareSecond(fps, true),
+    [prepareSecond, fps],
   );
   const durationLabel: string = useMemo(
     (): string => show(durationSeconds),
@@ -130,4 +135,10 @@ interface IInspectorTimeReadoutProps {
    * Where the sought second goes.
    */
   dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+
+  /**
+   * Optional second formatter factory for internal verification without
+   * wrapping global `Intl.NumberFormat`.
+   */
+  prepareSecond?: typeof prepareInspectorSecond;
 }

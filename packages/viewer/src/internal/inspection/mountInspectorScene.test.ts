@@ -33,6 +33,7 @@ import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererF
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 
 import { InspectorTimeReadout } from "../inspection-ui/InspectorTimeReadout";
+import { prepareInspectorSecond } from "./prepareInspectorSecond";
 import { describeInspectorPicks } from "./describeInspectorPicks";
 import { findInspectorPass } from "./findInspectorPass";
 import { formatInspectorSecond } from "./formatInspectorSecond";
@@ -2466,6 +2467,7 @@ describe("InspectorTimeReadout", (): void => {
               fps,
               ticks: null,
               dispatch: (): void => {},
+              prepareSecond: countingPrepareSecond,
             });
           } finally {
             internals.H = previous;
@@ -2477,93 +2479,84 @@ describe("InspectorTimeReadout", (): void => {
     const durationCalls: number[] = [];
     const secondCalls: number[] = [];
     const formattedValues: number[] = [];
-    const RealNumberFormat = Intl.NumberFormat;
-    const formatSpy = vi
-      .spyOn(Intl, "NumberFormat")
-      .mockImplementation(function (
-        this: Intl.NumberFormat,
-        ...args: ConstructorParameters<typeof Intl.NumberFormat>
-      ): Intl.NumberFormat {
-        const instance: Intl.NumberFormat = new RealNumberFormat(...args);
-        const bound = instance.format.bind(instance);
-        return {
-          format: (value: number): string => {
-            formattedValues.push(value);
-            return bound(value);
-          },
-        } as unknown as Intl.NumberFormat;
-      });
-    try {
-      for (const renders of [8, 16]) {
-        const playhead = new AutoMovieViewerInspectorPlayhead();
-        playhead.setDuration(12.5);
-        const harness = createHarness();
-        formattedValues.length = 0;
-        let lastDurationCount: number = 0;
-        let lastSecondCount: number = 0;
-        for (let i: number = 0; i < renders; ++i) {
-          const at: number = (i * 0.5) % 10;
-          playhead.seek(at);
-          const element = harness.render(playhead, 24);
-          assert.ok(element !== null);
-        }
-        for (const value of formattedValues) {
-          if (value === 12.5) ++lastDurationCount;
-          else ++lastSecondCount;
-        }
-        durationCalls.push(lastDurationCount);
-        // Each render formats live seconds twice (slider `say` + clock `show`).
-        secondCalls.push(lastSecondCount);
-        assert.equal(lastSecondCount, renders * 2);
+    const countingPrepareSecond = (
+      fps: number | null,
+      fixed?: boolean,
+    ): ((seconds: number) => string) => {
+      const format = prepareInspectorSecond(fps, fixed);
+      return (value: number): string => {
+        formattedValues.push(value);
+        return format(value);
+      };
+    };
 
-        // Edit duration, edit fps, then undo back to original values.
-        formattedValues.length = 0;
-        playhead.setDuration(20);
-        harness.render(playhead, 24);
-        const afterDurationEdit: number = formattedValues.filter(
-          (value) => value === 20,
-        ).length;
-        assert.equal(afterDurationEdit, 1);
-
-        formattedValues.length = 0;
-        harness.render(playhead, 30);
-        const afterFpsEdit: number = formattedValues.filter(
-          (value) => value === 20,
-        ).length;
-        assert.equal(afterFpsEdit, 1);
-
-        formattedValues.length = 0;
-        playhead.setDuration(12.5);
-        harness.render(playhead, 24);
-        const afterUndo: number = formattedValues.filter(
-          (value) => value === 12.5,
-        ).length;
-        assert.equal(afterUndo, 1);
-      }
-      assert.deepEqual(durationCalls, [1, 1]);
-      assert.deepEqual(secondCalls, [16, 32]);
-
-      // Verify rendered clock output matches independent formatInspectorSecond.
+    for (const renders of [8, 16]) {
       const playhead = new AutoMovieViewerInspectorPlayhead();
       playhead.setDuration(12.5);
-      playhead.seek(3.25);
-      const markup: string = renderToStaticMarkup(
-        createElement(InspectorTimeReadout, {
-          playhead,
-          fps: 24,
-          ticks: null,
-          dispatch: (): void => {},
-        }),
-      ).replaceAll("<!-- -->", "");
-      assert.match(
-        markup,
-        new RegExp(
-          `${formatInspectorSecond(3.25, 24, true)} / ${formatInspectorSecond(12.5, 24, true)} s`,
-          "u",
-        ),
-      );
-    } finally {
-      formatSpy.mockRestore();
+      const harness = createHarness();
+      formattedValues.length = 0;
+      let lastDurationCount: number = 0;
+      let lastSecondCount: number = 0;
+      for (let i: number = 0; i < renders; ++i) {
+        const at: number = (i * 0.5) % 10;
+        playhead.seek(at);
+        const element = harness.render(playhead, 24);
+        assert.ok(element !== null);
+      }
+      for (const value of formattedValues) {
+        if (value === 12.5) ++lastDurationCount;
+        else ++lastSecondCount;
+      }
+      durationCalls.push(lastDurationCount);
+      // Each render formats live seconds twice (slider `say` + clock `show`).
+      secondCalls.push(lastSecondCount);
+      assert.equal(lastSecondCount, renders * 2);
+
+      // Edit duration, edit fps, then undo back to original values.
+      formattedValues.length = 0;
+      playhead.setDuration(20);
+      harness.render(playhead, 24);
+      const afterDurationEdit: number = formattedValues.filter(
+        (value) => value === 20,
+      ).length;
+      assert.equal(afterDurationEdit, 1);
+
+      formattedValues.length = 0;
+      harness.render(playhead, 30);
+      const afterFpsEdit: number = formattedValues.filter(
+        (value) => value === 20,
+      ).length;
+      assert.equal(afterFpsEdit, 1);
+
+      formattedValues.length = 0;
+      playhead.setDuration(12.5);
+      harness.render(playhead, 24);
+      const afterUndo: number = formattedValues.filter(
+        (value) => value === 12.5,
+      ).length;
+      assert.equal(afterUndo, 1);
     }
+    assert.deepEqual(durationCalls, [1, 1]);
+    assert.deepEqual(secondCalls, [16, 32]);
+
+    // Verify rendered clock output matches independent formatInspectorSecond.
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    playhead.setDuration(12.5);
+    playhead.seek(3.25);
+    const markup: string = renderToStaticMarkup(
+      createElement(InspectorTimeReadout, {
+        playhead,
+        fps: 24,
+        ticks: null,
+        dispatch: (): void => {},
+      }),
+    ).replaceAll("<!-- -->", "");
+    assert.match(
+      markup,
+      new RegExp(
+        `${formatInspectorSecond(3.25, 24, true)} / ${formatInspectorSecond(12.5, 24, true)} s`,
+        "u",
+      ),
+    );
   });
 });
