@@ -9,6 +9,7 @@ import type {
   IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieHeightRule,
@@ -59,6 +60,8 @@ export interface IEnvironmentState {
   readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
   /** Compiled enclosed or partially open region records for spatial containment, overlap and acoustic queries. */
   readonly regions?: IEnvironmentRegionRecord[];
+  /** Declared inter-space traversal links retained for instant moving-port and control-range route queries (#8813). */
+  readonly spaceLinks?: IAutoMovieEnvironmentSpaceLink[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
   readonly mechanism: IEnvironmentState.IMechanism;

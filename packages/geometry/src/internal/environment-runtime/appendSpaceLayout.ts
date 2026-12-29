@@ -72,6 +72,17 @@ export function appendSpaceLayout(
   state.rooms.push(...child.rooms);
   if (child.regions?.length && state.regions)
     state.regions.push(...child.regions);
+  if (child.spaceLinks?.length && state.spaceLinks) {
+    for (const link of child.spaceLinks) {
+      state.spaceLinks.push({
+        ...link,
+        id: prefix.length ? `${prefix.join("/")}/${link.id}` : link.id,
+        from: at(link.from),
+        to: at(link.to),
+        ...(link.control ? { control: at(link.control) } : {}),
+      });
+    }
+  }
   state.mounts.push(...child.mounts);
 
   function include<T>(root: IPathTree<string, T>, local: IPathTree<string, T>): void {

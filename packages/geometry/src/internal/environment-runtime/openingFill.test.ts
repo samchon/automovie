@@ -922,7 +922,8 @@ describe("openingFill", () => {
       assert.ok(n > cut.hostsTested);
     }
 
-    // End-to-end production path: IAutoMovieEnvironmentDeclaration.openings executes through environmentLayout.
+    // End-to-end production path: IAutoMovieEnvironmentDeclaration.openings and enclosed.openings
+    // resolve ID-only `hostId` references against real mass slabs, enclosed faces and building walls.
     const envFaults: { readonly message: string }[] = [];
     const envState = environmentLayout(
       {
@@ -934,6 +935,17 @@ describe("openingFill", () => {
           entries: [
             {
               type: "place",
+              id: "deck",
+              place: { offset: { x: 0, y: 0, z: 0 } },
+              content: {
+                type: "mass",
+                height: 0.2,
+                outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+                finish: { color: "#888888", material: "steel" },
+              },
+            },
+            {
+              type: "place",
               id: "hold",
               place: {},
               content: {
@@ -942,36 +954,68 @@ describe("openingFill", () => {
                   outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 6 },
                   height: 3,
                 },
+                openings: [
+                  {
+                    id: "region-skylight",
+                    kind: "skylight",
+                    hostId: "hold/ceiling",
+                    from: ["hold"],
+                    to: null,
+                    fill: { type: "void", width: 1, height: 1 },
+                    sightOnly: true,
+                  },
+                ],
+              },
+            },
+            {
+              type: "place",
+              id: "house",
+              place: { offset: { x: 20, y: 0, z: 0 } },
+              content: {
+                type: "building",
+                wallThickness: 0.2,
+                slabThickness: 0.1,
+                finish: { color: "#cccccc", material: "stone" },
+                levels: [
+                  {
+                    id: "low",
+                    height: 3,
+                    rooms: [
+                      {
+                        id: "room",
+                        outline: { type: "rectangle", x: 0, z: 0, width: 5, depth: 5 },
+                      },
+                    ],
+                  },
+                ],
               },
             },
           ],
           openings: [
             {
-              id: "deck-entry",
+              id: "mass-hatch",
               kind: "hatch",
-              host: {
-                type: "slab",
-                frame: environmentFrame({ x: 3, y: 3, z: 3 }),
-                thickness: 0.2,
-                outline: slabOutline,
-              },
+              hostId: "deck",
               from: ["hold"],
+              to: null,
+              fill: { type: "void", width: 1, height: 1 },
+            },
+            {
+              id: "wall-pass",
+              kind: "hatch",
+              hostId: "house/low/walls/0",
+              from: ["house", "low", "room"],
               to: null,
               fill: { type: "void", width: 1, height: 1 },
             },
             {
               id: "blind-cut",
               kind: "hatch",
-              host: {
-                type: "slab",
-                frame: environmentFrame({ x: 3, y: 3, z: 3 }),
-                thickness: 0.25,
-                outline: slabOutline,
-              },
+              hostId: "deck",
               from: ["hold"],
               to: null,
               fill: { type: "void", width: 1, height: 1 },
-              cutDepth: 0.1,
+              cutDepth: 0.05,
             },
           ],
         },
@@ -981,7 +1025,9 @@ describe("openingFill", () => {
         envFaults.push(f);
       },
     );
-    assert.ok(envState.portals.some((p) => p.id === "vessel/openings/deck-entry"));
+    assert.ok(envState.portals.some((p) => p.id === "vessel/hold/openings/region-skylight"));
+    assert.ok(envState.portals.some((p) => p.id === "vessel/openings/mass-hatch"));
+    assert.ok(envState.portals.some((p) => p.id === "vessel/openings/wall-pass"));
     assert.equal(envFaults.length, 1);
     assert.ok(envFaults[0]!.message.includes("0.15 m"));
   });

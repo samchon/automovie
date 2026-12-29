@@ -10,7 +10,8 @@ import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { materialId } from "../physical-material/materialId";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
-import { environmentKind } from "./environmentKind";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
+import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 
 /**
  * Warn of each roughness that neither a finish nor its material states. Finishes in one
@@ -18,6 +19,7 @@ import { environmentKind } from "./environmentKind";
  */
 export function environmentLooks(
   { entries }: IEnvironmentInput["source"],
+  kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] {
   type Finish = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish>;
   type Path = readonly (string | number)[];
@@ -25,7 +27,7 @@ export function environmentLooks(
   for (const { id, content } of entries) {
     for (
       const { finish, path } of
-      environmentKind(content.type).finishes?.(content) ??
+      resolveEnvironmentKind(content.type, kinds)?.finishes?.(content) ??
       []
     )
       check(finish, id, path);

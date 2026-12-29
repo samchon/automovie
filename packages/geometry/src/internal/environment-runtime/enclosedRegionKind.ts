@@ -8,9 +8,11 @@ import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
+import { collectRegionHosts } from "./collectRegionHosts";
 import { cutHostOpening } from "./cutHostOpening";
 import { environmentFrame } from "./environmentFrame";
 import { environmentPatch } from "./environmentPatch";
+import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
 
 /**
  * Environment content kind for standalone enclosed or partially open regions (#8812).
@@ -117,15 +119,30 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
           declarationIndex: state.regions.length,
         });
       }
-      for (const opening of body.openings ?? []) {
-        const res = cutHostOpening({
-          builder,
-          entryId: id,
-          opening,
-          hosts: [],
-          basePath: ["entries", id, "content", "openings", opening.id],
-        });
-        for (const fault of res.faults) report(fault);
+      if (body.openings?.length) {
+        const regionHosts = collectRegionHosts(regionRecord);
+        const regionHostIndex = prepareHostMatterIndex(regionHosts);
+        for (const opening of body.openings) {
+          const res = cutHostOpening({
+            builder,
+            entryId: id,
+            opening,
+            hosts: regionHosts,
+            hostIndex: regionHostIndex,
+            basePath: ["entries", id, "content", "openings", opening.id],
+          });
+          for (const fault of res.faults) report(fault);
+          if (res.applied && res.frame) {
+            state.portals.push({
+              id: `${spaceId}/openings/${opening.id}`,
+              spaceId,
+              kind: "opening",
+              frame: res.frame,
+              width: res.width,
+              height: res.height,
+            });
+          }
+        }
       }
     };
   },

@@ -2,9 +2,11 @@ import type { IAutoMovieEnvironmentRouteGraph } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentSpaceGraph } from "./IEnvironmentSpaceGraph";
 import type { IInterSpaceLinkSpec } from "./IInterSpaceLinkSpec";
 import { environmentFrame } from "./environmentFrame";
+import { environmentLayout } from "./environmentLayout";
 import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
 import { routeJoinedSpaces } from "./routeJoinedSpaces";
 
@@ -274,5 +276,90 @@ describe("environmentLinks", () => {
       assert.ok(joined.graph.links.length > routed.edgesRead);
     }
     assert.equal(counts[0], counts[1]);
+
+    // 6. Real environmentLayout production path: IAutoMovieEnvironmentDeclaration.links joins
+    //    declared anchors into state.links/state.portals and retains state.spaceLinks.
+    const layoutState = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        source: {
+          type: "environment",
+          id: "station",
+          entries: [
+            {
+              type: "place",
+              id: "car",
+              place: { offset: { x: 2, y: 0, z: 0 } },
+              content: {
+                type: "enclosed",
+                extrude: { outline: { type: "rectangle", x: -2, z: 0, width: 2, depth: 2 }, height: 2.4 },
+              },
+            },
+            {
+              type: "place",
+              id: "platform",
+              place: { offset: { x: 2.1, y: 0, z: 0 } },
+              content: {
+                type: "enclosed",
+                extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 2 }, height: 3 },
+              },
+            },
+          ],
+          links: [
+            { id: "board", from: ["car"], to: ["platform"], reach: 0.15, direction: "both" },
+            { id: "too-far", from: ["car"], to: ["platform"], reach: 0.05, direction: "both" },
+          ],
+        },
+      },
+      digestTestContent,
+      (f) => assert.fail(f),
+    );
+    assert.equal(layoutState.spaceLinks?.length, 2);
+    assert.ok(layoutState.links.some((l) => l.connectorId === "board"));
+    assert.equal(layoutState.links.some((l) => l.connectorId === "too-far"), false);
+
+    // 7. No-portal-width reconciliation: when neither portal nor link states a width,
+    //    admission and publication use the exact same 1 m clearance (never admitted as
+    //    unbounded while published at 1 m).
+    const noWidthSpecs: IInterSpaceLinkSpec[] = [
+      {
+        id: "open-bridge",
+        fromOccurrence: "car",
+        fromPortal: "door",
+        toOccurrence: "platform",
+        toPortal: "edge",
+        reach: 0.2,
+      },
+    ];
+    const noWidthFrames = new Map([
+      ["car/door", environmentFrame({ x: 0, y: 0, z: 0 })],
+      ["platform/edge", environmentFrame({ x: 0.1, y: 0, z: 0 })],
+    ]);
+    const noWidthState = {
+      portFrame: (occ: string, port: string) => noWidthFrames.get(`${occ}/${port}`),
+    };
+    const refusedWide = joinEnvironmentLinks({
+      spaces: [],
+      links: noWidthSpecs,
+      state: noWidthState,
+      body: { width: 1.5, height: 1.8 },
+    });
+    assert.equal(refusedWide.graph.links.length, 0);
+    assert.equal(refusedWide.refusals.length, 1);
+    assert.equal(refusedWide.refusals[0]!.kind, "width");
+    assert.equal(refusedWide.refusals[0]!.measured, 1);
+    assert.equal(refusedWide.refusals[0]!.limit, 1.5);
+
+    const admittedNarrow = joinEnvironmentLinks({
+      spaces: [],
+      links: noWidthSpecs,
+      state: noWidthState,
+      body: { width: 0.8, height: 1.8 },
+    });
+    assert.equal(admittedNarrow.refusals.length, 0);
+    assert.equal(admittedNarrow.graph.links.length, 2);
+    assert.equal(admittedNarrow.graph.links[0]!.sections[0]!.width, 1);
+    assert.equal(admittedNarrow.graph.portals.every((p) => p.width === 1), true);
   });
 });

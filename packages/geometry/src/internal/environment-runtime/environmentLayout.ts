@@ -8,6 +8,7 @@ import type {
   IAutoMovieEnvironmentHostOpening,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieModel,
   IAutoMoviePhysicalShape,
   IAutoMoviePropSpec,
@@ -35,6 +36,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
+import { collectLayoutHosts } from "./collectLayoutHosts";
 import { cutHostOpening } from "./cutHostOpening";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
@@ -44,8 +46,10 @@ import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { isUprightFrame } from "./isUprightFrame";
+import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
 import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
+import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
 import { prepareModelBoxes } from "./prepareModelBoxes";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 
@@ -63,7 +67,7 @@ import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
  * frames before their poses
  */
 export function environmentLayout(
-  { source, scope, models, unavailable, layouts, parts, ways, kinds }: IEnvironmentInput, digest: (
+  { source, scope, models, unavailable, layouts, parts, ways, spaceLinks, kinds }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
   tell: (fault: EnvironmentFault) => void,
@@ -104,6 +108,7 @@ export function environmentLayout(
     layers: [],
     rooms: [],
     regions: [],
+    spaceLinks: [],
     mounts: [],
     sweeps: { leaves: [], obstacles: [] },
     mechanism: { joints: [], laws: [], slides: [], ways: [] },
@@ -247,13 +252,16 @@ export function environmentLayout(
     for (const fault of overlapCheck.faults) report(fault);
   }
   if (source.openings?.length) {
+    const layoutHosts = collectLayoutHosts(state, entries, frames);
+    const layoutHostIndex = prepareHostMatterIndex(layoutHosts);
     for (const rawOpening of source.openings) {
       const opening = detachModelData<IAutoMovieEnvironmentHostOpening>(rawOpening);
       const cut = cutHostOpening({
         builder,
         entryId: source.id,
         opening,
-        hosts: [],
+        hosts: layoutHosts,
+        hostIndex: layoutHostIndex,
         basePath: ["openings", opening.id],
       });
       for (const fault of cut.faults) report(fault);
@@ -271,6 +279,49 @@ export function environmentLayout(
           });
         }
       }
+    }
+  }
+  const declaredSpaceLinks: IAutoMovieEnvironmentSpaceLink[] = [
+    ...(source.links ?? []).map((link) =>
+      detachModelData<IAutoMovieEnvironmentSpaceLink>(link),
+    ),
+    ...(spaceLinks ?? []),
+  ];
+  if (declaredSpaceLinks.length > 0) {
+    state.spaceLinks?.push(...declaredSpaceLinks);
+    const anchorByKey = new Map<string, Frame>();
+    for (const a of state.anchors) anchorByKey.set(a.path.join("/"), a.frame);
+    const joined = joinEnvironmentLinks({
+      spaces: [],
+      links: declaredSpaceLinks.map((link) => ({
+        id: link.id,
+        fromOccurrence: source.id,
+        fromPortal: link.from.join("/"),
+        toOccurrence: source.id,
+        toPortal: link.to.join("/"),
+        ...(link.reach !== undefined ? { reach: link.reach } : {}),
+        ...(link.width !== undefined ? { width: link.width } : {}),
+        ...(link.height !== undefined ? { height: link.height } : {}),
+        direction:
+          link.direction === "forward"
+            ? "from-to"
+            : link.direction === "backward"
+              ? "to-from"
+              : "both",
+      })),
+      state: {
+        portFrame: (_occ, portalKey) => anchorByKey.get(portalKey),
+      },
+    });
+    const existingPortals = new Set(state.portals.map((p) => p.id));
+    for (const portal of joined.graph.portals) {
+      if (!existingPortals.has(portal.id)) {
+        state.portals.push(portal);
+        existingPortals.add(portal.id);
+      }
+    }
+    for (const edge of joined.graph.links) {
+      state.links.push(edge);
     }
   }
   const worldKey: string = digest(state.collisions);

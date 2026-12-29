@@ -13,6 +13,7 @@ import type { IJoinedRouteBody } from "./IJoinedRouteBody";
 import type { IJoinedRouteGraph } from "./IJoinedRouteGraph";
 
 const EPS: number = 1e-12;
+const DEFAULT_LINK_WIDTH: number = 1;
 
 /**
  * Join route graphs of separately declared used space occurrences at one instant (#8813).
@@ -144,12 +145,13 @@ export function joinEnvironmentLinks(props: {
     }
 
     // Physical body limits: width, height, sill, and horizontal gap.
-    const clearWidth: number =
-      spec.width ??
-      Math.min(
-        fromPortal?.width ?? Infinity,
-        toPortal?.width ?? Infinity,
-      );
+    // Reconcile the published link width before admission so an unstated portal/link width
+    // is tested against the same 1 m clearance that synthesized portals and sections publish.
+    const portalWidth: number | undefined =
+      fromPortal?.width !== undefined && toPortal?.width !== undefined
+        ? Math.min(fromPortal.width, toPortal.width)
+        : (fromPortal?.width ?? toPortal?.width);
+    const clearWidth: number = spec.width ?? portalWidth ?? DEFAULT_LINK_WIDTH;
     const clearHeight: number | null =
       spec.height !== undefined
         ? spec.height
@@ -213,7 +215,7 @@ export function joinEnvironmentLinks(props: {
         spaceId: spec.fromOccurrence,
         kind: "stop",
         frame: fromFrame,
-        width: Number.isFinite(clearWidth) ? clearWidth : 1,
+        width: clearWidth,
         height: clearHeight,
       };
       portals.push(p);
@@ -225,7 +227,7 @@ export function joinEnvironmentLinks(props: {
         spaceId: spec.toOccurrence,
         kind: "stop",
         frame: toFrame,
-        width: Number.isFinite(clearWidth) ? clearWidth : 1,
+        width: clearWidth,
         height: clearHeight,
       };
       portals.push(p);
@@ -233,7 +235,7 @@ export function joinEnvironmentLinks(props: {
     }
 
     const dir = spec.direction ?? "both";
-    const sectionWidth: number = Number.isFinite(clearWidth) ? clearWidth : 1;
+    const sectionWidth: number = clearWidth;
     const forwardSection: IAutoMovieEnvironmentRouteGraph.ISection = {
       kind: sillStep <= EPS ? "level" : "grade",
       points: [fromFrame.position, toFrame.position],

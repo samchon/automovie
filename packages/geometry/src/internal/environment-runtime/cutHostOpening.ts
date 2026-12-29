@@ -137,7 +137,7 @@ export function cutHostOpening(props: {
     faults.push(
       new EnvironmentFault(
         [...basePath, "cutDepth"],
-        `Opening "${props.opening.id}" does not pass through ${host.type} "${host.id}"; missing ${missingDepth} m`,
+        `Opening "${props.opening.id}" does not pass through ${host.type} "${host.id}"; missing ${Number(missingDepth.toFixed(6))} m`,
       ),
     );
     return {

@@ -4,6 +4,7 @@ import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentSight,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
@@ -31,6 +32,8 @@ export interface IEnvironmentInput {
   readonly ways?: IAutoMovieGeometryPartSpaceCompiled["ways"];
   /** Demanded sight relations declared on the environment's space hierarchy. */
   readonly spaceSights?: readonly IEnvironmentInput.ISpaceSight[];
+  /** Occurrence-scoped inter-space traversal links forwarded from the environment's space hierarchy (#8813). */
+  readonly spaceLinks?: readonly IAutoMovieEnvironmentSpaceLink[];
   /** Optional open registry of additional environment content kinds resolved in O(1) per entry (#8827). */
   readonly kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>;
 }
