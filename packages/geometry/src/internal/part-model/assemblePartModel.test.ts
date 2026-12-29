@@ -7077,3 +7077,89 @@ test("integrates uniform scale across resolvePartSpace, evaluatePartOpeningPassa
   assert.equal(scoped.value.occurrences[0]!.scale, 0.5);
   assert.deepEqual(scoped.value.occurrences[0]!.path, ["mini/box"]);
 });
+
+test("part-model hollow tube leaf form discharges cleanly to exact-empty core while keeping inner bore fixed and composing with uniform scale (#7995)", () => {
+  const core: number = 0.038;
+  const roll: number = 0.06;
+  const width: number = 0.05;
+  const rollShape = (outer: number): IAutoMoviePartLeaf.Shape => ({
+    type: "tube",
+    segments: 24,
+    stations: [
+      { y: -width / 2, outer, inner: core },
+      { y: width / 2, outer, inner: core },
+    ],
+  });
+  const makeRollLeaf = (): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: rollShape(roll),
+      weight: { type: "density", kgPerM3: 1100 },
+      color: "#d9c29c",
+      roughness: 0.4,
+    },
+    ports: { center: port(0, 0, 0) },
+    form: {
+      control: "winding",
+      rows: [
+        { at: 0 },
+        { at: 1 - core / roll, shape: rollShape(core) },
+      ],
+    },
+  });
+
+  for (const s of [1, 1 / 87]) {
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: `tape-roll-${s}`,
+      root: { part: makeRollLeaf(), ...(s !== 1 ? { scale: s } : {}) },
+    });
+    assert.ok(compiled.success, JSON.stringify(compiled));
+    assert.equal(compiled.warnings, undefined);
+    assert.equal(compiled.value.scene.parts.length, 24);
+    let minRestR: number = Infinity;
+    let maxRestR: number = 0;
+    let minEmptyR: number = Infinity;
+    let maxEmptyR: number = 0;
+    for (const part of compiled.value.scene.parts) {
+      assert.equal(part.geometry.type, "mesh");
+      const { mesh } = part.geometry;
+      const target = mesh.targets?.find(({ name }) => name === "winding#1");
+      assert.ok(target !== undefined, "expected winding#1 target on every sector");
+      for (let i: number = 0; i < mesh.positions.length; i += 3) {
+        const rx: number = mesh.positions[i]!;
+        const rz: number = mesh.positions[i + 2]!;
+        const rRest: number = hypotBinary64(rx, rz);
+        if (rRest < minRestR) minRestR = rRest;
+        if (rRest > maxRestR) maxRestR = rRest;
+        const ex: number = rx + target.positions[i]!;
+        const ez: number = rz + target.positions[i + 2]!;
+        const rEmpty: number = hypotBinary64(ex, ez);
+        if (rEmpty < minEmptyR) minEmptyR = rEmpty;
+        if (rEmpty > maxEmptyR) maxEmptyR = rEmpty;
+      }
+    }
+    assert.ok(nclose(minRestR, core * s, 1e-12));
+    assert.ok(nclose(maxRestR, roll * s, 1e-12));
+    assert.ok(nclose(minEmptyR, core * s, 1e-12));
+    assert.ok(nclose(maxEmptyR, core * s, 1e-12));
+  }
+
+  // Standalone ordinary leaf with inner === outer === core must still fail/warn (never admitted).
+  const emptyOrdinary = AutoMovieGeometryModel.assemblePart({
+    id: "empty-ordinary-tube",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: rollShape(core),
+          weight: { type: "density", kgPerM3: 1100 },
+          color: "#d9c29c",
+          roughness: 0.4,
+        },
+        ports: {},
+      },
+    },
+  });
+  assert.ok(!emptyOrdinary.success || (emptyOrdinary.warnings?.length ?? 0) > 0);
+  assert.equal(emptyOrdinary.value?.scene.parts.length ?? 0, 0);
+});

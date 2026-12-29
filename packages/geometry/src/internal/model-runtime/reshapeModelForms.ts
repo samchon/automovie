@@ -2,6 +2,7 @@ import type { IAutoMovieModelForming, IAutoMovieModelShape } from "@automovie/in
 
 import type { IModelForm } from "../model-form/IModelForm";
 import type { ModelIssues } from "./ModelIssues";
+import { formedEmptyTube } from "./formedEmptyTube";
 import { formedExtrusion } from "./formedExtrusion";
 import { formedForms } from "./formedForms";
 import { formingTarget } from "./formingTarget";
@@ -67,6 +68,10 @@ export function reshapeModelForms(
   }
   const shapes = resolved.flatMap(({ row, name, shape }) => {
     const at: Path = [...path, "rows", row, "shape"];
+    if (own.type === "tube" && shape.type === "tube") {
+      const emptyTube = formedEmptyTube(own, forms, shape);
+      if (emptyTube !== null) return [{ name, forms: emptyTube }];
+    }
     const other = issues.attempt("model.assembly", at, () =>
       build(shape, at),
     );

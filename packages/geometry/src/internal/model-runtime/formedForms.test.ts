@@ -701,4 +701,173 @@ describe("formedForms and formMesh", (): void => {
     }
     assert.ok(Math.abs(minBottomR - 0.1) < 1e-12);
   });
+
+  test("terminal formed hollow tube collapses cleanly to inner === outer === core without admitting invalid ordinary solids (#7995)", (): void => {
+    const core: number = 0.038;
+    const roll: number = 0.06;
+    const width: number = 0.05;
+    const annulus = (outer: number, inner: number = core, segments?: number): IAutoMovieModelShape => ({
+      type: "tube",
+      ...(segments !== undefined ? { segments } : {}),
+      stations: [
+        { y: 0, outer, inner },
+        { y: width, outer, inner },
+      ],
+    });
+
+    // 1. Standalone ordinary solid with inner === outer MUST still be refused (zero volume + warning).
+    const standalone = modelForms({ shape: annulus(core, core, 24), physical: true });
+    assert.equal(standalone.value.length, 0);
+    assert.ok(
+      (standalone.warnings ?? []).some((w) => w.reason.includes("no volume")),
+      JSON.stringify(standalone),
+    );
+
+    // 2. Formed hollow tube with exact-empty terminal row (inner === outer === core) succeeds cleanly
+    //    both with explicit segments and omitted segments, keeping inner radius fixed at core until
+    //    exact disappearance at full discharge.
+    for (const segments of [24, undefined] as const) {
+      const issues: ModelIssues = new ModelIssues();
+      const record: IModelRecord = assembleModel(
+        {
+          ...PLAIN,
+          parts: [{ id: "roll", shape: annulus(roll, core, segments) }],
+          formings: [
+            {
+              id: "winding",
+              part: "roll",
+              by: { of: "thinned" },
+              rows: [
+                { at: 0 },
+                { at: 1 - core / roll, shape: annulus(core, core, segments) },
+              ],
+            },
+          ],
+        },
+        (shape, physical, index) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      );
+      assert.equal(issues.errors.length, 0, JSON.stringify(issues.errors));
+      assert.equal(issues.warnings.length, 0, JSON.stringify(issues.warnings));
+      assert.ok(record.model.parts.length >= 24);
+
+      const measureAtWeight = (w: number): {
+        readonly minR: number;
+        readonly maxR: number;
+        readonly signedVol: number;
+      } => {
+        let minR: number = Infinity;
+        let maxR: number = 0;
+        let vol6: number = 0;
+        for (const part of record.model.parts) {
+          assert.equal(part.geometry.type, "mesh");
+          const { mesh } = part.geometry;
+          const target = mesh.targets?.find(({ name }) => name === "winding#1");
+          assert.ok(target, "missing winding#1 morph target");
+          const pos: number[] = Array.from(
+            mesh.positions,
+            (v: number, i: number): number => v + w * target.positions[i]!,
+          );
+          if (mesh.normals !== null && target.normals !== null) {
+            for (let i: number = 0; i + 2 < mesh.normals.length; i += 3) {
+              const nx: number = mesh.normals[i]! + w * target.normals[i]!;
+              const ny: number = mesh.normals[i + 1]! + w * target.normals[i + 1]!;
+              const nz: number = mesh.normals[i + 2]! + w * target.normals[i + 2]!;
+              const nLen: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+              assert.ok(Math.abs(nLen - 1) < 1e-12, `expected unit normal, got ${nLen}`);
+            }
+          }
+          for (let i: number = 0; i < pos.length; i += 3) {
+            const r: number = hypotBinary64(pos[i]!, pos[i + 2]!);
+            if (r < minR) minR = r;
+            if (r > maxR) maxR = r;
+          }
+          const idx = mesh.indices!;
+          for (let i: number = 0; i < idx.length; i += 3) {
+            const i0: number = idx[i]! * 3;
+            const i1: number = idx[i + 1]! * 3;
+            const i2: number = idx[i + 2]! * 3;
+            vol6 +=
+              pos[i0]! * (pos[i1 + 1]! * pos[i2 + 2]! - pos[i1 + 2]! * pos[i2 + 1]!) +
+              pos[i0 + 1]! * (pos[i1 + 2]! * pos[i2]! - pos[i1]! * pos[i2 + 2]!) +
+              pos[i0 + 2]! * (pos[i1]! * pos[i2 + 1]! - pos[i1 + 1]! * pos[i2]!);
+          }
+        }
+        return { minR, maxR, signedVol: vol6 / 6 };
+      };
+
+      const fullState = measureAtWeight(0);
+      assert.ok(Math.abs(fullState.minR - core) < 1e-12);
+      assert.ok(Math.abs(fullState.maxR - roll) < 1e-12);
+      assert.ok(fullState.signedVol > 0);
+
+      // Exact area-conserving mid unwind (unwound = 0.3).
+      const unwound: number = 0.3;
+      const midR: number = Math.sqrt(roll * roll - unwound * (roll * roll - core * core));
+      const midW: number = (roll - midR) / (roll - core);
+      const midState = measureAtWeight(midW);
+      assert.ok(Math.abs(midState.minR - core) < 1e-12, `inner shrank to ${midState.minR}`);
+      assert.ok(Math.abs(midState.maxR - midR) < 1e-12, `outer ${midState.maxR} vs ${midR}`);
+      assert.ok(
+        Math.abs(midState.signedVol - (1 - unwound) * fullState.signedVol) <= 1e-12,
+        `mid volume ${midState.signedVol} vs ${(1 - unwound) * fullState.signedVol}`,
+      );
+
+      // Exact full discharge (unwound = 1, w = 1): inner === outer === core and zero volume.
+      const emptyState = measureAtWeight(1);
+      assert.ok(Math.abs(emptyState.minR - core) < 1e-12);
+      assert.ok(Math.abs(emptyState.maxR - core) < 1e-12);
+      assert.ok(Math.abs(emptyState.signedVol) < 1e-15);
+    }
+
+    // 3. Adverse invalid targets MUST still be rejected: inverted wall (outer < inner),
+    //    zero-radius core (0 === 0), solid rest tube collapsing to empty, and segment mismatch.
+    const adverseCases: readonly {
+      readonly label: string;
+      readonly rest: IAutoMovieModelShape;
+      readonly target: IAutoMovieModelShape;
+    }[] = [
+      { label: "inverted-wall", rest: annulus(roll, core, 24), target: annulus(core * 0.8, core, 24) },
+      { label: "zero-core", rest: annulus(roll, core, 24), target: annulus(0, 0, 24) },
+      {
+        label: "solid-to-empty",
+        rest: { type: "tube", segments: 24, stations: [{ y: 0, outer: roll }, { y: width, outer: roll }] },
+        target: annulus(core, core, 24),
+      },
+      { label: "segment-mismatch", rest: annulus(roll, core, 24), target: annulus(core, core, 12) },
+    ];
+    for (const { label, rest, target } of adverseCases) {
+      const issues: ModelIssues = new ModelIssues();
+      const rec: IModelRecord = assembleModel(
+        {
+          ...PLAIN,
+          parts: [{ id: "bad", shape: rest }],
+          formings: [
+            {
+              id: "winding",
+              part: "bad",
+              by: { of: "thinned" },
+              rows: [{ at: 0 }, { at: 1, shape: target }],
+            },
+          ],
+        },
+        (shape, physical, index) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      );
+      assert.ok(
+        issues.errors.length > 0 || issues.warnings.length > 0,
+        `${label} must be diagnosed`,
+      );
+      for (const part of rec.model.parts) {
+        assert.equal(part.geometry.type, "mesh");
+        assert.equal(
+          part.geometry.mesh.targets?.length ?? 0,
+          0,
+          `${label} must not attach morph target`,
+        );
+      }
+    }
+  });
 });

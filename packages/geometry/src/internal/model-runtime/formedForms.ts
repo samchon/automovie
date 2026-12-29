@@ -114,12 +114,35 @@ function way(
   return {
     name,
     positions: difference(moved.positions, mesh.positions),
-    normals: moved.normals && mesh.normals && difference(moved.normals, mesh.normals),
+    normals:
+      moved.normals &&
+      mesh.normals &&
+      normalDifference(moved.normals, mesh.normals),
   };
 }
 
 function difference(to: ArrayLike<number>, from: ArrayLike<number>): number[] {
   return Array.from(to, (value: number, i: number): number => value - from[i]!);
+}
+
+/** Keep rest normals constant on faces whose target geometry collapses to zero area. */
+function normalDifference(to: ArrayLike<number>, from: ArrayLike<number>): number[] {
+  const out: number[] = new Array(to.length);
+  for (let i: number = 0; i + 2 < to.length; i += 3) {
+    const tx: number = to[i]!;
+    const ty: number = to[i + 1]!;
+    const tz: number = to[i + 2]!;
+    if (tx === 0 && ty === 0 && tz === 0) {
+      out[i] = 0;
+      out[i + 1] = 0;
+      out[i + 2] = 0;
+    } else {
+      out[i] = tx - from[i]!;
+      out[i + 1] = ty - from[i + 1]!;
+      out[i + 2] = tz - from[i + 2]!;
+    }
+  }
+  return out;
 }
 
 function isCollapsedSection(
