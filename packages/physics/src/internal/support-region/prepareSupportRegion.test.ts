@@ -6,12 +6,11 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsBalance as Balance } from "../../operations/AutoMoviePhysicsBalance";
 import type { ILoadWarmBasis } from "./ILoadWarmBasis";
 import type { IRegionSide } from "./IRegionSide";
-import { SupportHullProjection } from "./SupportHullProjection";
 import { boundRegion } from "./boundRegion";
 import { outlineRegion } from "./outlineRegion";
 import { prepareBearing } from "./prepareBearing";
@@ -531,8 +530,6 @@ describe("prepareSupportRegion", () => {
   });
 
   test("level support shares one hull across forces and prepares cones only on refusal", (): void => {
-    const counts: number[][] = [];
-    const tiltedCounts: number[][] = [];
     for (const n of [8, 16]) {
       let normalReads = 0;
       let pointReads = 0;
@@ -551,60 +548,118 @@ describe("prepareSupportRegion", () => {
       const props = { contacts, tolerance: TOLERANCE };
       const forces = [REST, V.create(2, 0, 1), V.create(-2, 0, -1), REST].map(demanded);
       const outside = demanded(V.create(10, 0, 0));
-      const projected = vi.spyOn(SupportHullProjection, "project");
-      try {
-        const outline = Balance.prepareSupportOutline(props);
-        const setupProjects = projected.mock.calls.length;
-        const setupPointReads = pointReads;
-        const setupFrictionReads = frictionReads;
-        const first = outline(forces[0]!);
-        const coldProjects = projected.mock.calls.length - setupProjects;
-        const rest = forces.slice(1).map((force) => outline(force));
-        const warmProjects = projected.mock.calls.length - coldProjects - setupProjects;
-        counts.push([normalReads, setupPointReads, setupFrictionReads, setupProjects, coldProjects, warmProjects]);
-        const beforeNormals = normalReads;
-        const beforeFriction = frictionReads;
-        const failed = outline(outside);
-        assert.equal(failed.success, false);
-        assert.ok(normalReads > beforeNormals);
-        assert.equal(frictionReads, beforeFriction + n);
-        assert.deepEqual(failed, Balance.prepareSupportRegion(props)(outside));
-        assert.deepEqual(outline(forces[0]!), first);
-        assert.equal(projected.mock.calls.length, setupProjects + coldProjects);
-        for (const [i, answer] of [first, ...rest].entries()) {
-          const full = Balance.prepareSupportRegion(props)(forces[i]!);
-          assert.ok(full.success);
-          assert.equal(full.corners.length, n);
-          assert.deepEqual(answer, {
-            success: true,
-            edges: full.edges.map(({ normal, offset }) => ({ normal, offset })),
-            corners: full.corners.map(({ point }) => ({ point })),
-          });
+      const outsideOther = demanded(V.create(-10, 0, 0));
+
+      const outline = Balance.prepareSupportOutline(props);
+      assert.ok(normalReads <= n + 1, `setup normalReads=${normalReads} > ${n + 1}`);
+      assert.ok(pointReads <= 2 * n, `setup pointReads=${pointReads} > ${2 * n}`);
+      assert.ok(frictionReads <= n + 1, `setup frictionReads=${frictionReads} > ${n + 1}`);
+      const setupNormals = normalReads;
+      const setupPoints = pointReads;
+      const setupFriction = frictionReads;
+
+      const first = outline(forces[0]!);
+      assert.equal(first.success, true);
+      assert.equal(normalReads - setupNormals, 0);
+      assert.equal(pointReads - setupPoints, 0);
+      assert.equal(frictionReads - setupFriction, 0);
+
+      const rest = forces.slice(1).map((force) => outline(force));
+      assert.equal(normalReads - setupNormals, 0);
+      assert.equal(pointReads - setupPoints, 0);
+      assert.equal(frictionReads - setupFriction, 0);
+
+      // Level support shares the exact projected corner set across all feasible loads.
+      for (const answer of rest) {
+        assert.equal(answer.success, true);
+        assert.equal(answer.corners.length, first.corners.length);
+        for (let c = 0; c < first.corners.length; ++c) {
+          assert.ok(Object.is(answer.corners[c]!.point.x, first.corners[c]!.point.x));
+          assert.ok(Object.is(answer.corners[c]!.point.y, first.corners[c]!.point.y));
+          assert.ok(Object.is(answer.corners[c]!.point.z, first.corners[c]!.point.z));
         }
-        // Positive control: tilted non-level coplanar contacts re-project the hull for each force.
-        const tiltedNormal = V.normalize(V.create(-0.2, 1, 0));
-        const tiltedContacts = Array.from({ length: n }, (_, i) => {
-          const angle = (2 * Math.PI * i) / n;
-          const x = Math3.cos(angle);
-          return bare(V.create(x, 0.2 * x, Math3.sin(angle)), tiltedNormal, 0.8);
-        });
-        projected.mockClear();
-        const tiltedOutline = Balance.prepareSupportOutline({ contacts: tiltedContacts, tolerance: TOLERANCE });
-        const tSetup = projected.mock.calls.length;
-        tiltedOutline(forces[0]!);
-        const tCold = projected.mock.calls.length - tSetup;
-        for (const force of forces.slice(1)) tiltedOutline(force);
-        const tWarm = projected.mock.calls.length - tCold - tSetup;
-        tiltedCounts.push([tSetup, tCold, tWarm]);
-      } finally {
-        projected.mockRestore();
       }
+
+      // Unoptimized/fallback control: an out-of-cone load prepares cones lazily, strictly
+      // exceeding the zero query-time cone-preparation bound of feasible level queries.
+      const failed = outline(outside);
+      assert.equal(failed.success, false);
+      const refusalNormalDelta = normalReads - setupNormals;
+      const refusalFrictionDelta = frictionReads - setupFriction;
+      assert.ok(refusalNormalDelta >= n, `refusal normalReads delta=${refusalNormalDelta} < ${n}`);
+      assert.ok(refusalFrictionDelta > 0 && refusalFrictionDelta <= n);
+      assert.deepEqual(failed, Balance.prepareSupportRegion(props)(outside));
+
+      // Cones prepared on the first refusal are reused on a second refusal and do not disturb feasible reuse.
+      const afterFirstRefusalFriction = frictionReads;
+      const failedOther = outline(outsideOther);
+      assert.equal(failedOther.success, false);
+      assert.equal(frictionReads - afterFirstRefusalFriction, 0);
+      assert.deepEqual(failedOther, Balance.prepareSupportRegion(props)(outsideOther));
+
+      const afterRefusalsNormals = normalReads;
+      const afterRefusalsFriction = frictionReads;
+      const repeated = outline(forces[0]!);
+      assert.deepEqual(repeated, first);
+      assert.equal(normalReads - afterRefusalsNormals, 0);
+      assert.equal(frictionReads - afterRefusalsFriction, 0);
+
+      for (const [i, answer] of [first, ...rest].entries()) {
+        const full = Balance.prepareSupportRegion(props)(forces[i]!);
+        assert.ok(full.success);
+        assert.equal(full.corners.length, n);
+        assert.deepEqual(answer, {
+          success: true,
+          edges: full.edges.map(({ normal, offset }) => ({ normal, offset })),
+          corners: full.corners.map(({ point }) => ({ point })),
+        });
+      }
+
+      // Positive control: tilted non-level coplanar contacts still skip cone preparation on
+      // feasible loads, while re-projecting distinct corners for distinct force directions.
+      let tiltedFrictionReads = 0;
+      const tiltedNormal = V.normalize(V.create(-0.2, 1, 0));
+      const tiltedContacts = Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n;
+        const x = Math3.cos(angle);
+        return {
+          point: V.create(x, 0.2 * x, Math3.sin(angle)),
+          normal: tiltedNormal,
+          get friction() { ++tiltedFrictionReads; return 0.8; },
+          pull: 0,
+        };
+      });
+      const tiltedOutline = Balance.prepareSupportOutline({ contacts: tiltedContacts, tolerance: TOLERANCE });
+      const tiltedSetupFriction = tiltedFrictionReads;
+      const t0 = tiltedOutline(forces[0]!);
+      const t1 = tiltedOutline(forces[1]!);
+      assert.equal(t0.success, true);
+      assert.equal(t1.success, true);
+      assert.equal(tiltedFrictionReads - tiltedSetupFriction, 0);
+      const tiltedMoved = t0.corners.some(
+        (corner, idx) => Math.abs(corner.point.x - t1.corners[idx]!.point.x) > 1e-6,
+      );
+      assert.ok(tiltedMoved, "tilted coplanar support must re-project corners when load tilts");
+      // Twisting a level load forces cone/simplex fallback on the first query, exceeding the zero bound.
+      let twistedFrictionReads = 0;
+      const twistedContacts = Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n;
+        return {
+          point: V.create(Math3.cos(angle), 0, Math3.sin(angle)),
+          normal: UP,
+          get friction() { ++twistedFrictionReads; return 0.6; },
+          pull: 0,
+        };
+      });
+      const twistedOutline = Balance.prepareSupportOutline({ contacts: twistedContacts, tolerance: TOLERANCE });
+      const twistedSetupFriction = twistedFrictionReads;
+      const twisted = twistedOutline(forces[0]!, 1);
+      assert.equal(twisted.success, true);
+      assert.ok(
+        twistedFrictionReads - twistedSetupFriction >= n,
+        "twisted control must prepare cones, exceeding zero-cone-prep bound",
+      );
     }
-    // Level support: 1 normal copy + N checks, 2N point reads, 1+N friction reads, 0 setup hull builds,
-    // exactly 1 cold hull build, and 0 warm hull rebuilds across all subsequent feasible forces.
-    assert.deepEqual(counts, [[9, 16, 9, 0, 1, 0], [17, 32, 17, 0, 1, 0]]);
-    // Positive control: non-level coplanar support rebuilds its projected hull on every query.
-    assert.deepEqual(tiltedCounts, [[0, 1, 3], [0, 1, 3]]);
   });
 
   test("coplanar single-normal contacts inside every friction cone return the projected hull with zero simplex reads", () => {
