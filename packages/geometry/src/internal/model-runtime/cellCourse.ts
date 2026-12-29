@@ -24,7 +24,7 @@ export function cellCourse(
   if (ends) {
     const [a, b] = ends;
     const size: number = length(subtract(b.centre, a.centre));
-    if (!(size > 0))
+    if (size <= 0)
       throw new RangeError("A part bends along sections that lie apart");
     const between = (
       p: IAutoMovieVector3,

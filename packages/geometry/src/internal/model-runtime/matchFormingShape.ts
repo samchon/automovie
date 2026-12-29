@@ -161,7 +161,7 @@ function ownCornerSegments(
 ): number | null {
   const station: IAutoMovieModelShapeTube.IStation = stations[i]!;
   const round = station.round;
-  if (!round || !(round.radius > 0)) return null;
+  if (!round || round.radius <= 0) return null;
   if (round.segments !== undefined) return round.segments;
   const at: IAutoMovieVector2 = { x: station.outer, y: station.y };
   const prev: IAutoMovieVector2 =
@@ -174,14 +174,14 @@ function ownCornerSegments(
       : { x: stations[i + 1]!.outer, y: stations[i + 1]!.y };
   const backLen: number = hypotBinary64(prev.x - at.x, prev.y - at.y);
   const onLen: number = hypotBinary64(next.x - at.x, next.y - at.y);
-  if (!(backLen > 0) || !(onLen > 0)) return null;
+  if (backLen <= 0 || onLen <= 0) return null;
   const bx: number = (prev.x - at.x) / backLen;
   const by: number = (prev.y - at.y) / backLen;
   const ox: number = (next.x - at.x) / onLen;
   const oy: number = (next.y - at.y) / onLen;
   const sine: number = Math.abs(bx * oy - by * ox);
   const cosine: number = bx * ox + by * oy;
-  if (!(sine > 0)) return null;
+  if (sine <= 0) return null;
   const turn: number = atan2Binary64(sine, -cosine);
   return roundSegments(round.radius, turn * (180 / Math.PI));
 }

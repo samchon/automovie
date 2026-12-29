@@ -56,7 +56,7 @@ export function bendRate(
       activeWeight = weight;
     }
   }
-  if (!(total > 0))
+  if (total <= 0)
     throw new RangeError("A part of one link does not sag: state shorter links or more halvings");
 
   const anchor: number = held === "both"
@@ -303,7 +303,7 @@ export function bendRate(
     for (let i: number = anchor; i < count; ++i)
       rightLip += Math.abs(cum[i]! - stillW) * length(links[i]!);
     speed = Math.max(leftLip, rightLip) * (Math.PI / 180) * (1 + 1e-12);
-    if (!(speed > 0))
+    if (speed <= 0)
       throw new RangeError("The part is too short to go that far aside");
   }
   const minSubSpan: number = Math.max(4 * Number.EPSILON * Math.max(1, last), Number.MIN_VALUE);

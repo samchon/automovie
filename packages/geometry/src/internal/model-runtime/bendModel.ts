@@ -80,7 +80,7 @@ export function bendModel(
     : identity();
   const axis: IAutoMovieVector3 = normalize(rotateVector(base, spec.about));
   // Own bend axis norm can overflow binary64 on huge components.
-  if (!(norm(axis) > 0) ||
+  if (norm(axis) <= 0 ||
     !courses.some(({ from, to }) => norm(cross(axis, normalize(subtract(to, from)))) > weldDistance(1)))
     throw new RangeError("The bend axis must be independent of the bar");
 
@@ -238,10 +238,16 @@ export function bendModel(
         : share(link.start / length) * (links[i - 1]!.bends + link.bends) / 2,
     );
     // Turning angle is integrated curvature. Each pin stands for the length around it.
+    const totalWeight: number =
+      turn !== undefined
+        ? weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
+        : 0;
     const rate: number = shortest !== undefined
       ? pinnedElasticaCurvature(preparePinnedElasticaParameter()(shortest), length) * (180 / Math.PI)
       : turn !== undefined
-        ? turn / weights.reduce((sum, weight) => sum + Math.abs(weight), 0)
+        ? totalWeight > 0
+          ? turn / totalWeight
+          : Infinity
         : bendRate(
             points,
             weights.map((weight) => 0 - weight),
@@ -250,7 +256,7 @@ export function bendModel(
             sag!,
           );
     // Own curvature integration product can overflow binary64.
-    if (links.length > 1 && !(rate > 0 && rate < Infinity))
+    if (links.length > 1 && (rate <= 0 || rate === Infinity))
       throw new RangeError("Unrepresentable hinge travel");
     angles = weights.map((weight) => weight * rate);
   }

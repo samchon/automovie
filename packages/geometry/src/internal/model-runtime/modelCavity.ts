@@ -69,11 +69,17 @@ export function modelCavity(
     issues.attempt("model.cavity", ["load", "shapes", i], () => admitModelSolid(shape)) ?? []);
   const room = { width: Infinity, height: Infinity, depth: Infinity };
   let floor: number = Infinity;
+  let maxAbsX: number = width;
+  let maxAbsY: number = height;
+  let maxAbsZ: number = depth;
   for (const shape of shapes) {
     const project = preparePhysicalShapeSpan(shape);
     const [x0, x1] = project(pose, { x: 1, y: 0, z: 0 });
     const [z0, z1] = project(pose, { x: 0, y: 0, z: 1 });
     const [y0, y1] = project(pose, { x: 0, y: 1, z: 0 });
+    maxAbsX = Math.max(maxAbsX, Math.abs(x0), Math.abs(x1));
+    maxAbsY = Math.max(maxAbsY, Math.abs(y0), Math.abs(y1));
+    maxAbsZ = Math.max(maxAbsZ, Math.abs(z0), Math.abs(z1));
     room.width = Math.min(room.width, width / 2 + x0, width / 2 - x1);
     room.depth = Math.min(room.depth, depth / 2 + z0, depth / 2 - z1);
     room.height = Math.min(room.height, height - y1);
@@ -84,6 +90,14 @@ export function modelCavity(
     [room.width, room.depth, room.height].some((value) => Math.abs(value) === Infinity)
   )
     throw new RangeError(`No shape of ${load.id} could be measured in ${id}`);
+  // Distinguish binary64 decimal/span rounding from genuine cavity excess.
+  const tolW: number = 16 * Number.EPSILON * maxAbsX;
+  const tolD: number = 16 * Number.EPSILON * maxAbsZ;
+  const tolH: number = 16 * Number.EPSILON * maxAbsY;
+  if (room.width < 0 && room.width >= -tolW) room.width = 0;
+  if (room.depth < 0 && room.depth >= -tolD) room.depth = 0;
+  if (room.height < 0 && room.height >= -tolH) room.height = 0;
+  if (floor < 0 && floor >= -tolH) floor = 0;
   for (const key of ["width", "depth", "height"] as const)
     if (
       key === "height" ? floor < 0 || (closed && room.height < 0) : room[key] < 0

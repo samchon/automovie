@@ -79,7 +79,7 @@ export function statedPoseCouplings(
 function isRisingLeader(rows: readonly IJointLaw.IRow[]): boolean {
   if (rows.length < 2) return false;
   for (let i: number = 1; i < rows.length; ++i)
-    if (!(rows[i]!.leader > rows[i - 1]!.leader)) return false;
+    if (rows[i]!.leader <= rows[i - 1]!.leader) return false;
   return true;
 }
 
@@ -90,7 +90,7 @@ function readPushSum(
   found: ReadonlyMap<string, IStatedPoseCoupling>,
 ): IStatedPoseCoupling | null {
   if (coupling.oneWay || coupling.terms.length !== 2) return null;
-  if (coupling.range.least !== 0 || !(coupling.range.most > 0)) return null;
+  if (coupling.range.least !== 0 || coupling.range.most <= 0) return null;
   const first = coupling.terms[0]!;
   const second = coupling.terms[1]!;
   if (
@@ -133,7 +133,7 @@ function readPushSum(
   const sign: number = Math.sign(firstRows[1]!.value - firstRows[0]!.value);
   if (sign === 0) return null;
   for (let i: number = 1; i < firstRows.length; ++i) {
-    if (!(firstRows[i]!.at > firstRows[i - 1]!.at)) return null;
+    if (firstRows[i]!.at <= firstRows[i - 1]!.at) return null;
     if (sign * (firstRows[i]!.value - firstRows[i - 1]!.value) <= 0)
       return null;
   }

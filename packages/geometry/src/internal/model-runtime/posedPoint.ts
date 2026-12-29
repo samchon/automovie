@@ -53,6 +53,7 @@ export function posedPoint(
     if (!record.joints.length) return properties.centerOfMass;
     let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let mass: number = 0;
+    let count: number = 0;
     for (const [i, part] of posed.parts.entries()) {
       if (!Object.hasOwn(record.moments, part.id)) continue;
       const row = record.moments[part.id]!;
@@ -66,8 +67,11 @@ export function posedPoint(
       });
       first = add(first, scale(at(row.centerOfMass), row.mass));
       mass += row.mass;
+      ++count;
     }
-    if (mass <= 0 || mass !== properties.mass)
+    const massTol: number =
+      (count + 2) * 4 * Number.EPSILON * Math.max(mass, properties.mass);
+    if (mass <= 0 || Math.abs(mass - properties.mass) > massTol)
       throw new RangeError("Incomplete posed mass table");
     return scale(first, 1 / mass);
   }

@@ -35,7 +35,7 @@ export function readCourseLine(
         return of({ x: on.x, y: 0, z: on.z }, about(turns ? on.heading : 0));
       },
     };
-  if (!(link > 0 && link < way))
+  if (link <= 0 || link >= way)
     throw new RangeError(`A copy on a path of ${way} m is longer than 0 and shorter than the path`);
   const chordLength: number = link;
   const half: number = chordLength / 2;
@@ -117,9 +117,9 @@ export function readCourseLine(
               (near.front.z - near.back.z) * (near.back.cosine + near.front.cosine)) /
             near.distance
           : 0;
-      if (!(growth > 0)) break;
+      if (growth <= 0) break;
       reach += (chordLength - near.distance) / growth;
-      if (!(reach >= half && reach <= half + fineStep)) break;
+      if (reach < half || reach > half + fineStep) break;
       near = pair(reach);
       if (Math.abs(near.distance - chordLength) <= chordTolerance) return near;
     }

@@ -61,7 +61,9 @@ export function modelImpact(
     angularVelocity = { x: turn[0], y: turn[1], z: turn[2] };
     energy += dot(moment, angularVelocity) / 2;
   }
-  if (energy < 0 || energy > hit.energy)
+  const energyTol: number =
+    (16 + 4 * pieces.length) * Number.EPSILON * Math.max(hit.energy, energy);
+  if (energy < 0 || energy > hit.energy + energyTol)
     throw new RangeError("Momentum exceeds available impact energy");
   return { velocity, angularVelocity };
 }

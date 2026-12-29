@@ -34,6 +34,9 @@ import { modelKey } from "./modelKey";
 import { assembleModel } from "./assembleModel";
 import { ModelIssues } from "./ModelIssues";
 import { modelForms } from "../model-form/modelForms";
+import { modelImpact } from "./modelImpact";
+import { modelSurfaceFrame } from "./modelSurfaceFrame";
+import { posedPoint } from "./posedPoint";
 import { providerTablesForDemand } from "./providerTablesForDemand";
 import { resolveModelProperties } from "./resolveModelProperties";
 
@@ -1508,5 +1511,224 @@ describe("installModel products, findings, isolation, and caching", () => {
     const extremeJoints = baseHarness.view.product("extreme", { type: "joints" });
     assert.equal(extremeJoints.success, false);
     assert.ok(extremeJoints.errors.some((e) => e.reason.includes("Invalid mass tensor")));
+  });
+
+  test("Distinguish rounding from genuine violations on supplied and older model paths", () => {
+    // 1. modelCavity: box 0.1 wide at x = 0.1 in a room 0.3 wide (0.1 + 0.05 = 0.15000000000000002)
+    // fits at the decimal boundary, while a genuine excess is reported.
+    const boxHarness = createCachedModelHarness();
+    boxHarness.set({
+      type: "model",
+      id: "cavity-box",
+      name: "Cavity Box",
+      draw: { family: "box", units: {} },
+      physics: { mass: 1, material: "steel" },
+      parts: [{ id: "shell", shape: { type: "box", width: 0.3, height: 0.3, depth: 0.3 } }],
+      sites: [
+        {
+          id: "bay",
+          at: { part: "shell", offset: { x: 0, y: -0.15, z: 0 } },
+          width: 0.3,
+          height: 0.3,
+          depth: 0.3,
+        },
+      ],
+    });
+    const preparedBox = boxHarness.view.prepare("cavity-box", { tables: ["cavity"], sites: ["bay"] });
+    assert.ok(preparedBox.success, JSON.stringify(preparedBox));
+    const exactFit = preparedBox.value.read({
+      type: "cavity",
+      id: "bay",
+      state: {},
+      transfer: null,
+      load: {
+        id: "block",
+        pose: { position: { x: 0.1, y: 0.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        shapes: [
+          {
+            kind: "box",
+            id: "block",
+            material: "steel",
+            halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        ],
+      },
+    });
+    assert.ok(exactFit.success, JSON.stringify(exactFit));
+    assert.equal(exactFit.value.type, "cavity");
+    assert.ok(exactFit.value.room.width >= 0);
+
+    const overFit = preparedBox.value.read({
+      type: "cavity",
+      id: "bay",
+      state: {},
+      transfer: null,
+      load: {
+        id: "block",
+        pose: { position: { x: 0.1 + 1e-4, y: 0.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        shapes: [
+          {
+            kind: "box",
+            id: "block",
+            material: "steel",
+            halfExtents: { x: 0.05, y: 0.05, z: 0.05 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        ],
+      },
+    });
+    assert.equal(overFit.success, false);
+    assert.ok(overFit.errors.some((e) => e.reason.includes("exceeds the width")));
+
+    // 2. modelImpact: 0.1 + 0.7 kg with momentum 0.8 and energy 0.4 succeeds despite 0.4000000000000001 rounding;
+    // genuine excess energy still refuses.
+    const piece = (m: number) => ({
+      mass: m,
+      centerOfMass: { x: 0, y: 0, z: 0 },
+      inertia: { xx: 1, yy: 1, zz: 1, xy: 0, yz: 0, xz: 0 },
+    });
+    const exactHit = modelImpact([piece(0.1), piece(0.7)], {
+      momentum: { x: 0.8, y: 0, z: 0 },
+      energy: 0.4,
+    });
+    assert.ok(Math.abs(exactHit.velocity.x - 1) <= 1e-15);
+    assert.throws(
+      () => modelImpact([piece(0.1), piece(0.7)], { momentum: { x: 0.801, y: 0, z: 0 }, energy: 0.4 }),
+      /Momentum exceeds available impact energy/,
+    );
+
+    // 3. modelSurfaceFrame: normal 1e-17 off +Y uses +X fallback instead of noisy cross product.
+    const boxForm = modelForms({
+      shape: { type: "box", width: 1, height: 1, depth: 1 },
+      physical: true,
+    });
+    assert.ok(boxForm.success);
+    const tiltedBox = {
+      ...boxForm.value[0]!,
+      frame: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 5e-18, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+    const surf = modelSurfaceFrame([tiltedBox], identity(), { x: 0, y: 2, z: 0 }, { x: 0, y: -1, z: 0 });
+    // With +X fallback, facing(point, +Y, +X) maps local +Z to world +Z (not noisy +/-X from 1e-17 cross).
+    const localZ = {
+      x: 2 * (surf.rotation.x * surf.rotation.z + surf.rotation.w * surf.rotation.y),
+      y: 2 * (surf.rotation.y * surf.rotation.z - surf.rotation.w * surf.rotation.x),
+      z: 1 - 2 * (surf.rotation.x * surf.rotation.x + surf.rotation.y * surf.rotation.y),
+    };
+    assert.ok(Math.abs(Math.abs(localZ.z) - 1) < 1e-9, `noisy surface tangent: ${JSON.stringify(localZ)}`);
+
+    // 4. modelMass: 0.3 - (0.1 + 0.2) rounding residual (-5.55e-17) does not report "No mass-bearing material".
+    const massHarness = createCachedModelHarness();
+    massHarness.set({
+      type: "model",
+      id: "mass-rounding",
+      name: "Mass Rounding",
+      draw: { family: "box", units: {} },
+      physics: { mass: 0.3, material: "steel" },
+      parts: [
+        { id: "a", mass: 0.1, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        { id: "b", mass: 0.2, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        { id: "c", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+      ],
+    });
+    const massResult = massHarness.view.product("mass-rounding", { type: "properties" });
+    assert.ok(massResult.success, JSON.stringify(massResult));
+
+    massHarness.set({
+      type: "model",
+      id: "mass-over",
+      name: "Mass Over",
+      draw: { family: "box", units: {} },
+      physics: { mass: 0.3, material: "steel" },
+      parts: [
+        { id: "a", mass: 0.1, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        { id: "b", mass: 0.25, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+        { id: "c", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+      ],
+    });
+    const overMass = massHarness.view.product("mass-over", { type: "properties" });
+    assert.equal(overMass.success, false);
+    assert.ok(overMass.errors.some((e) => e.reason.includes("No mass-bearing material")));
+
+    // 5. splitModel: a remainder containing only massless drawings does not throw.
+    const splitHarness = createCachedModelHarness();
+    splitHarness.set({
+      type: "model",
+      id: "massless-remainder",
+      name: "Massless Remainder",
+      draw: { family: "box", units: {} },
+      physics: {
+        mass: 1,
+        material: "steel",
+        outcome: { fracture: 0.1 },
+      },
+      fragments: [{ id: "body", parts: ["solid"] }],
+      parts: [
+        { id: "solid", shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 } },
+        {
+          id: "label",
+          drawn: true,
+          color: "#808080",
+          roughness: 0.5,
+          shape: {
+            type: "sheet",
+            outline: [{ x: 0, y: 0 }, { x: 0.05, y: 0 }, { x: 0.05, y: 0.05 }, { x: 0, y: 0.05 }],
+          },
+        },
+      ],
+    });
+    const preparedSplit = splitHarness.view.prepare("massless-remainder", { tables: ["broken"], sites: [] });
+    assert.ok(preparedSplit.success, JSON.stringify(preparedSplit));
+    const broken = preparedSplit.value.read({
+      type: "broken",
+      state: {},
+      hit: { momentum: { x: 0.2, y: 0, z: 0 }, energy: 0.5 },
+    });
+    assert.ok(broken.success, JSON.stringify(broken));
+    assert.equal(broken.value.type, "broken");
+    assert.ok(broken.value.split !== null);
+    assert.equal(broken.value.split.remainder, null);
+    assert.equal(broken.value.split.fragments.length, 1);
+
+    // 6. posedPoint: centreOfMass distinguishes summation rounding (0.1 + 0.2 + 0.3 vs 0.6) from genuine missing mass.
+    const parts = ["a", "b", "c"].map((id) => ({
+      id,
+      name: id,
+      geometry: { type: "primitive" as const, shape: { type: "box" as const, width: 0.1, height: 0.1, depth: 0.1 } },
+      material: null,
+      attachedBone: null,
+      transform: identity(),
+    }));
+    const baseRecord = {
+      joints: [{ id: "j", kind: "slider" as const, parent: null, rest: identity(), parts: ["a", "b", "c"], axes: [] }],
+      moments: {
+        a: { mass: 0.1, centerOfMass: { x: 0, y: 0, z: 0 }, inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: { x: 0, y: 0, z: 0, w: 1 } },
+        b: { mass: 0.2, centerOfMass: { x: 1, y: 0, z: 0 }, inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: { x: 0, y: 0, z: 0, w: 1 } },
+        c: { mass: 0.3, centerOfMass: { x: 2, y: 0, z: 0 }, inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      model: {
+        properties: { mass: 0.6, centerOfMass: { x: 0, y: 0, z: 0 }, inertia: { xx: 1, yy: 1, zz: 1, xy: 0, yz: 0, xz: 0 } },
+        parts,
+      },
+    } as unknown as IModelRecord;
+    const com = posedPoint(
+      baseRecord,
+      { parts, affordances: [] } as never,
+      new Set(),
+      { centreOfMass: true },
+    );
+    assert.ok(Math.abs(com.x - (0.2 + 0.6) / 0.6) < 1e-12);
+    const missingRecord: IModelRecord = {
+      ...baseRecord,
+      moments: { a: baseRecord.moments.a!, b: baseRecord.moments.b! },
+    };
+    assert.throws(
+      () => posedPoint(missingRecord, { parts, affordances: [] } as never, new Set(), { centreOfMass: true }),
+      /Incomplete posed mass table/,
+    );
   });
 });

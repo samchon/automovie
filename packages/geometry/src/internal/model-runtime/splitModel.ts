@@ -79,7 +79,8 @@ export function splitModel(
     }
   }
   const measures: IAutoMovieCompiledModel.IMassProperties[] = [];
-  const remainder = groups[0]!.parts.length ? piece(0) : null;
+  // A remainder holding only massless drawings has no loose rigid body; leave it null.
+  const remainder = groups[0]!.rows.length ? piece(0) : null;
   const fragments = model.fractures.map(({ id }, i) => ({
     id,
     model: piece(i + 1),

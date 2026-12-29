@@ -14,7 +14,19 @@ export function makeBends(
   { input, layout, issues, owners, add }: IJointMaking,
   pieces: readonly IModelPiece[],
 ): void {
-  for (const bend of input.bends ?? []) {
+  const bends = input.bends;
+  if (!bends?.length) return;
+  const piecesByElement: Map<string, IModelPiece[]> = new Map();
+  for (const piece of pieces) {
+    const id: string = piece.element.id;
+    let list: IModelPiece[] | undefined = piecesByElement.get(id);
+    if (!list) {
+      list = [];
+      piecesByElement.set(id, list);
+    }
+    list.push(piece);
+  }
+  for (const bend of bends) {
     const { part } = bend;
     const path: IMadeJoint["path"] = layout.path(bend);
     const placed: IModelPlacement = layout.placed.get(part)!;
@@ -31,9 +43,7 @@ export function makeBends(
       ...(by && { follows: { by, rows: hinge.rows } }),
       path,
     })), path)) continue;
-    const own: readonly IModelPiece[] = pieces.filter(
-      ({ element }) => element.id === part,
-    );
+    const own: readonly IModelPiece[] = piecesByElement.get(part) ?? [];
     for (const [i, owner] of moved.entries())
       if (owner !== null) owners.set(own[i]!.part.id, owner);
     for (const [i, name] of (bend.carries ?? []).entries()) {

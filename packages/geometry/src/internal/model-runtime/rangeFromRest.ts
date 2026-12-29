@@ -27,7 +27,7 @@ export function rangeFromRest(
   bone: Readonly<IAutoMovieVector3>,
   from: Readonly<IAutoMovieVector3>,
 ): IAutoMovieRigRange {
-  if (!(limit.least <= limit.most))
+  if (limit.least > limit.most)
     throw new RangeError(`The range from ${limit.least} to ${limit.most} is none`);
   const about: IAutoMovieVector3 = normalize(lateral);
   const [r, u]: IAutoMovieVector3[] = [square(from), square(bone)];
@@ -52,7 +52,7 @@ export function rangeFromRest(
   function square(direction: Readonly<IAutoMovieVector3>): IAutoMovieVector3 {
     const unit: IAutoMovieVector3 = normalize(direction);
     const across: IAutoMovieVector3 = addScaled(unit, about, -dot(unit, about));
-    if (!(length(across) > weldDistance(1)))
+    if (length(across) <= weldDistance(1))
       throw new RangeError("The angle about an axis needs directions beside it");
     return across;
   }

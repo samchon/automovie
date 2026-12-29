@@ -44,7 +44,7 @@ export function prepareFormBoundary(
     // Include subtraction, multiplication and accumulation roundoff.
     const error = 16 * (Number.EPSILON * scale + Number.MIN_VALUE);
     const pad = weldDistance(reach + error) + 2 * error;
-    if (!(depth > pad) || reach === Infinity) return false;
+    if (depth <= pad || reach === Infinity) return false;
 
     const raw = [error, pad];
     for (const points of [a, b])

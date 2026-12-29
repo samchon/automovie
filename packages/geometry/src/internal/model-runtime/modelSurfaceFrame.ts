@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePhysicalShapeNearest } from "../physical-shape-reads/preparePhysicalShapeNearest";
 import { preparePhysicalShapeFrame } from "../physical-shape/frame/preparePhysicalShapeFrame";
 import { compose, facing } from "../rigid-transforms/transform";
@@ -60,7 +61,7 @@ export function modelSurfaceFrame(
   return facing(
     point,
     normal,
-    length(cross(along, normal)) > 0
+    length(cross(along, normal)) > weldDistance(length(normal))
       ? along
       : rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }),
   );

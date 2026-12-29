@@ -33,14 +33,19 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
+import { arcStation } from "./arcStation";
+import { intersectInsetPlanes } from "./intersectInsetPlanes";
+import { makeBends } from "./makeBends";
 import { modelAttempt } from "./modelAttempt";
 import { modelKey } from "./modelKey";
 import { modelProduct } from "./modelProduct";
 import { modelResult } from "./modelResult";
 import { mountFrame } from "./mountFrame";
 import { modelReader } from "./modelReader";
+import { prepareInsetPlanes } from "./prepareInsetPlanes";
 import { suppliedJoint } from "./suppliedJoint";
 import { suppliedModel } from "./suppliedModel";
+import { convexCell } from "../model-form/convexCell";
 
 const panel: IModelInput = {
   id: "panel", family: "door", name: "door", stands: false, dimensions: {},
@@ -3340,4 +3345,144 @@ test("merging multiple nested rigged assemblies and applying root mount transfor
   assert.ok(conflict.value !== null);
   assert.equal(conflict.value.scene.parts[0]!.attachedBone, null);
   assert.ok(conflict.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "parts.0.attachedBone"));
+});
+
+test("Preserve authored arc ends and bound repeated bend and inset searches", (): void => {
+  // 1. arcStation preserves authored end angles like 30.1 deg, negative and wrapped equivalents,
+  // and refuses angles just outside the interval.
+  const arcShape = {
+    type: "path" as const,
+    points: [
+      {
+        center: { x: 0, y: 0 },
+        radii: { x: 1, y: 1 },
+        from: 0,
+        to: 30.1,
+      },
+    ],
+    width: 0.1,
+    thickness: 0.05,
+  };
+  const endDirect = arcStation(arcShape, { arc: 0, angle: 30.1 });
+  const endNeg = arcStation(arcShape, { arc: 0, angle: 30.1 - 360 });
+  const endWrap = arcStation(arcShape, { arc: 0, angle: 30.1 + 360 });
+  const startDirect = arcStation(arcShape, { arc: 0, angle: 0 });
+  assert.ok(vclose(endDirect.translation, endNeg.translation, 1e-12));
+  assert.ok(vclose(endDirect.translation, endWrap.translation, 1e-12));
+  assert.ok(vclose(startDirect.translation, { x: 1, y: 0, z: 0 }, 1e-12));
+  assert.throws(() => arcStation(arcShape, { arc: 0, angle: 30.1001 }), /outside the selected arc/);
+  assert.throws(() => arcStation(arcShape, { arc: 0, angle: -0.001 }), /outside the selected arc/);
+
+  // 2. makeBends indexes pieces once instead of filtering all pieces for every bend (N=8 and 2N=16).
+  const measureBends = (count: number): number => {
+    let elementReads: number = 0;
+    const pieces = Array.from({ length: count }, (_, i) => {
+      const id: string = `bar-${i}`;
+      return {
+        get element() {
+          ++elementReads;
+          return { id };
+        },
+        part: { id: `${id}-0` },
+      };
+    });
+    const placed = new Map(
+      Array.from({ length: count }, (_, i) => [
+        `bar-${i}`,
+        {
+          frame: identity(),
+          bend: {
+            hinges: [
+              {
+                id: `h-${i}`,
+                parent: null,
+                frame: identity(),
+                travel: 15,
+                rows: [{ leader: 0, follower: 0 }],
+              },
+            ],
+            owners: [`h-${i}`],
+          },
+        },
+      ]),
+    );
+    const owners: Map<string, string> = new Map();
+    const bends = Array.from({ length: count }, (_, i) => ({ part: `bar-${i}` }));
+    makeBends(
+      {
+        input: { bends } as unknown as IModelInput,
+        layout: { placed, path: () => ["bends"] } as never,
+        issues: { tell: () => {} } as never,
+        owners,
+        riders: new Map(),
+        carrier: () => null,
+        add: () => true,
+      },
+      pieces as never,
+    );
+    assert.equal(owners.size, count);
+    return elementReads;
+  };
+  const reads8: number = measureBends(8);
+  const reads16: number = measureBends(16);
+  // Old O(B*P) scanned 64 and 256 times; single pass scans exactly 8 and 16 times.
+  assert.equal(reads8, 8, `makeBends piece reads at 8: ${reads8}`);
+  assert.equal(reads16, 16, `makeBends piece reads at 16: ${reads16}`);
+
+  // Zero work when there are no bends.
+  let unusedReads: number = 0;
+  makeBends(
+    {
+      input: {} as unknown as IModelInput,
+      layout: { placed: new Map(), path: () => [] } as never,
+      issues: { tell: () => {} } as never,
+      owners: new Map(),
+      riders: new Map(),
+      carrier: () => null,
+      add: () => true,
+    },
+    [
+      {
+        get element() {
+          ++unusedReads;
+          return { id: "x" };
+        },
+        part: { id: "x-0" },
+      },
+    ] as never,
+  );
+  assert.equal(unusedReads, 0);
+
+  // 3. intersectInsetPlanes bounds non-adjacent plane searches with a sound normal-offset hierarchy
+  // while preserving parallel planes, reversed piece order, and exact inset faces.
+  const measureInsetDrum = (sides: number): { readonly faceCount: number; readonly heightCalls: number } => {
+    const pts = [];
+    for (let i: number = 0; i < sides; ++i) {
+      const a: number = (2 * Math.PI * i) / sides;
+      const x: number = Math.cos(a);
+      const z: number = Math.sin(a);
+      pts.push({ x, y: -0.5, z }, { x, y: 0.5, z });
+    }
+    const cell = convexCell(pts);
+    assert.ok(cell?.cell);
+    const hull = cell.cell.hull;
+    const prepared = prepareInsetPlanes(hull, 0.05);
+    let heightCalls: number = 0;
+    const countedPlanes = new Proxy(prepared.planes, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop) && Number(prop) % 4 === 0)
+          ++heightCalls;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const out = intersectInsetPlanes(hull, { ...prepared, planes: countedPlanes });
+    assert.ok(out !== null);
+    assert.equal(out.faces.length, hull.faces.length);
+    return { faceCount: out.faces.length, heightCalls };
+  };
+  const inset8 = measureInsetDrum(8);
+  const inset16 = measureInsetDrum(16);
+  // 16-sided drum has 18 faces -> all-pairs would probe ~18*17 = 306 plane tests; bounded search prunes far faces.
+  assert.ok(inset8.heightCalls < 90, `inset plane reads at 8 sides: ${inset8.heightCalls}`);
+  assert.ok(inset16.heightCalls < 210, `inset plane reads at 16 sides: ${inset16.heightCalls}`);
 });

@@ -232,7 +232,7 @@ export function modelCouplings(
     leader: string,
     [least, greatest]: readonly number[],
   ): readonly [number, number] {
-    if (least === undefined || greatest === undefined || !(least < greatest))
+    if (least === undefined || greatest === undefined || least >= greatest)
       throw new RangeError(`${leader} leads by a formula and must be a joint or a channel with a range`);
     return [least, greatest];
   }

@@ -456,15 +456,17 @@ export function modelMass(
       balance(physics.balance, total, remaining, allocated)
     )
       return;
-    const rest: number = total - allocated;
+    const rawRest: number = total - allocated;
+    const rounding: number = (masses.size + 1) * Number.EPSILON * total;
+    const rest: number =
+      rawRest < 0 && rawRest >= -rounding ? 0 : rawRest;
     if (remaining.length)
       distribute(remaining, rest, ["physics", rate ? "massPer" : "mass"]);
     // Parts that are left out or without a mass explain the difference.
     else if (
       !issues.blocked.size &&
       !open.size &&
-      Math.abs(rest) > (masses.size +
-      1) * Number.EPSILON * total
+      Math.abs(rawRest) > rounding
     )
       tell("range", ["physics", rate ? "massPer" : "mass"], "Part masses do not equal the declared total", total);
   }

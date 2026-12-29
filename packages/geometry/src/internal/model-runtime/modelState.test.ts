@@ -1,8 +1,14 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "vitest";
 
+import { bendModel } from "./bendModel";
 import { modelState } from "./modelState";
+import { prepareCourseLine } from "./prepareCourseLine";
+import { rangeFromRest } from "./rangeFromRest";
+import { readCourseLine } from "./readCourseLine";
 
 test("modelState avoids formatting diagnostic strings on in-range checks and resolves deep chains", (): void => {
   let channelReads: number = 0;
@@ -108,4 +114,123 @@ test("modelState evaluates repeating and one-way stated couplings accurately", (
   const low = read({ lead: [-0.5] });
   assert.equal(low.pos![0], 0);
   assert.equal(low.neg![0], -1);
+});
+
+test("Align runtime model guards with the stated numeric preconditions", (): void => {
+  // 1. Source guard check across the runtime files named in #8252:
+  // no defensive Number.isFinite or negated relational comparisons !(a > b) on stated finite domains.
+  const dir: string = __dirname;
+  const files: readonly string[] = [
+    "modelCourse.ts",
+    "prepareFillRoom.ts",
+    "bendModel.ts",
+    "bendRate.ts",
+    "cellCourse.ts",
+    "matchFormingShape.ts",
+    "mechanismRows.ts",
+    "modelCouplings.ts",
+    "prepareCourseLine.ts",
+    "prepareFormBoundary.ts",
+    "rangeFromRest.ts",
+    "readCourseLine.ts",
+    "statedPoseCouplings.ts",
+  ];
+  const negatedRelational: RegExp = /!\([^()\n]*(?:<=|>=|<|>)[^()\n]*\)/;
+  const violations: string[] = [];
+  for (const name of files) {
+    const text: string = readFileSync(join(dir, name), "utf8");
+    if (text.includes("Number.isFinite")) violations.push(`${name}: Number.isFinite`);
+    const match: RegExpExecArray | null = negatedRelational.exec(text);
+    if (match) violations.push(`${name}: ${match[0]}`);
+  }
+  assert.deepEqual(violations, [], `unexpected defensive numeric guards: ${violations.join("; ")}`);
+
+  // 2. Independent behavior cases for zero, negatives, missing limits, and out-of-domain numbers.
+  assert.throws(
+    () => prepareCourseLine({ type: "path", pieces: [{ length: 0 }] }),
+    /needs a length/,
+  );
+  assert.throws(
+    () => prepareCourseLine({ type: "path", pieces: [{ length: -1 }] }),
+    /needs a length/,
+  );
+  const line = prepareCourseLine({ type: "path", pieces: [{ length: 2 }] });
+  assert.throws(() => readCourseLine(line, 0), /longer than 0 and shorter than the path/);
+  assert.throws(() => readCourseLine(line, -0.5), /longer than 0 and shorter than the path/);
+  assert.throws(() => readCourseLine(line, 2), /longer than 0 and shorter than the path/);
+  assert.equal(readCourseLine(line, 0.5).length, 2);
+
+  assert.throws(
+    () =>
+      rangeFromRest(
+        { least: 10, most: -10 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    /is none/,
+  );
+  assert.throws(
+    () =>
+      rangeFromRest(
+        { least: -10, most: 10 },
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    /needs directions beside it/,
+  );
+
+  // statedPoseCouplings (via modelState) ignores non-positive range.most and non-rising leader rows.
+  const guardedJoints = [
+    { id: "a", axes: [{ channel: "x", direction: { x: 1, y: 0, z: 0 }, unit: "m" as const, range: null }] },
+    { id: "b", axes: [{ channel: "x", direction: { x: 1, y: 0, z: 0 }, unit: "m" as const, range: null }] },
+  ];
+  const guardedRead = modelState({
+    joints: guardedJoints,
+    statedRig: {
+      couplings: [
+        {
+          type: "sum",
+          id: "zero-most",
+          range: { least: 0, most: 0 },
+          terms: [
+            { coordinate: { of: "a" }, factor: 1 },
+            { coordinate: { of: "b" }, factor: -1 },
+          ],
+        },
+        {
+          type: "table",
+          id: "non-rising",
+          leader: { of: "b" },
+          follower: { of: "a" },
+          rows: [
+            { leader: 1, follower: 0 },
+            { leader: 1, follower: 1 },
+          ],
+        },
+      ],
+    },
+  });
+  assert.equal(guardedRead({ b: [1] }).a![0], 0);
+
+  // bendModel rejects zero axis cleanly.
+  assert.throws(
+    () =>
+      bendModel(
+        { id: "b", part: "bar", longest: 0.5, halvings: 1, turn: 30, about: { x: 0, y: 0, z: 0 } },
+        { type: "box", width: 0.1, height: 1, depth: 0.1 },
+        [
+          {
+            frame: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+            geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 1, depth: 0.1 } },
+            volume: 0.01,
+            centroid: { x: 0, y: 0, z: 0 },
+            unit: { x: 1, y: 1, z: 1 },
+            inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        ],
+      ),
+    /bend axis must be independent/,
+  );
 });

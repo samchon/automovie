@@ -113,7 +113,7 @@ export function mechanismRows(
   ).length;
   const rest: number = drawn(0, 0);
   const slack: number = reach - Math.abs((line.length ?? rest) - rest);
-  if (!(rest > 0) || !(slack > 0))
+  if (rest <= 0 || slack <= 0)
     throw new RangeError("A line that drives a joint must be tight at rest");
   return follow(
     (lead, follow) => drawn(lead, follow) - rest,
