@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { closeAfterCaptureFailure } from "../capture/closeAfterCaptureFailure";
+import { closeOnAbort } from "./closeOnAbort";
 import type { IHostCommand } from "./IHostCommand";
 import type { IHostCommandContext } from "./IHostCommandContext";
 import { formatHostCommandHelp } from "./formatHostCommandHelp";
@@ -37,6 +39,56 @@ test("runs the named command once with its tokens in order, even after a refusal
     ],
   );
 });
+
+test.each(["startup", "work", "cleanup"] as const)(
+  "Keep command cancellation and playback policy consistent across command boundaries (%s)",
+  async (phase) => {
+    const events: string[] = [];
+    const work = new Error("capture failed");
+    const browser = new Error("browser failed");
+    const server = new Error("server failed");
+    const prior = process.rawListeners("SIGTERM");
+    const interrupt = (): void => {
+      const added = process.rawListeners("SIGTERM").filter((listener) => !prior.includes(listener));
+      assert.equal(added.length, 1);
+      added[0]!.call(process, "SIGTERM");
+      assert.deepEqual(process.rawListeners("SIGTERM"), prior);
+    };
+    const command: IHostCommand = {
+      name: "capture", summary: "Capture a frame.", forms: ["capture"], options: [],
+      async run({ signal }) {
+        assert.ok(signal);
+        if (phase === "startup") interrupt();
+        const close = closeOnAbort(async () => {
+          events.push("browser");
+          if (phase === "cleanup") interrupt();
+          await Promise.resolve();
+          throw browser;
+        }, signal);
+        if (phase === "work") interrupt();
+        return closeAfterCaptureFailure(work, { close }, {
+          async close() {
+            events.push("server");
+            assert.ok(signal?.aborted);
+            throw server;
+          },
+        });
+      },
+    };
+    await assert.rejects(
+      runHostCommand([command], ["node", "automovie", "capture"], "film", "bin"),
+      (error: unknown): boolean => {
+        assert.ok(error instanceof Error);
+        assert.match(error.message, /Interrupted by SIGTERM/u);
+        assert.ok(error.cause instanceof AggregateError);
+        assert.deepEqual(error.cause.errors, [work, browser, server]);
+        return true;
+      },
+    );
+    assert.deepEqual(events, ["browser", "server"]);
+    assert.deepEqual(process.rawListeners("SIGTERM"), prior);
+  },
+);
 
 test.each(["SIGINT", "SIGTERM"] as const)(
   "aborts the command signal on the first %s, leaves a repeat to Node, and cleans up listeners",
