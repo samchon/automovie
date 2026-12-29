@@ -1,4 +1,5 @@
-import { plain, sameContent } from "./sameContent.ts";
+import { plain } from "./plain.ts";
+import { sameContent } from "./sameContent.ts";
 
 /** Show only differing fields on otherwise identical lines, in input order. */
 export function findingLines(

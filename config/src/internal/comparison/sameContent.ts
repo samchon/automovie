@@ -1,3 +1,5 @@
+import { plain } from "./plain.ts";
+
 /** Compare lists and plain records by content and other objects by identity. */
 export function sameContent(left: unknown, right: unknown): boolean {
   const pairs = new Map<object, object>();
@@ -19,11 +21,4 @@ export function sameContent(left: unknown, right: unknown): boolean {
     // Distinct findings with unreadable fields cannot be shown equal.
     return false;
   }
-}
-
-/** The records and lists whose own fields describe their contents. */
-export function plain(value: unknown): value is Readonly<Record<string, unknown>> {
-  if (typeof value !== "object" || value === null) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null || prototype === Array.prototype;
 }
