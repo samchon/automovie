@@ -27,13 +27,15 @@ export function prepareHumanHairGuides(
   parts: readonly (readonly AutoMovieVector3Tuple[])[],
   length: number,
 ): IHumanHairGuide[] {
+  const ties: Map<string, number> = new Map();
+  design.ties.forEach(({ name }, index: number): void => {
+    if (!ties.has(name)) ties.set(name, index);
+  });
   const place = (
     lock: IAutoMovieHumanHairLock,
     mirror: 1 | -1,
   ): IHumanHairGuide => {
-    const tie: number = design.ties.findIndex(
-      ({ name }: IAutoMovieHumanHairTie): boolean => name === lock.tie,
-    );
+    const tie: number = lock.tie === null ? -1 : ties.get(lock.tie) ?? -1;
     const root: AutoMovieVector3Tuple = aimHumanScalpPoint(lock.root, mirror);
     const points: { readonly at: AutoMovieVector3Tuple; readonly off: number }[] = [
       { at: root, off: 0 },
@@ -93,9 +95,9 @@ function sample(
     );
   }
   const ways: Float64Array = new Float64Array(4 * WAYS);
+  let i: number = 1;
   for (let k: number = 0; k < WAYS; ++k) {
     const arc: number = arcs[last]! * k / (WAYS - 1);
-    let i: number = 1;
     while (i < last && arcs[i]! < arc) ++i;
     const t: number = last === 0
       ? 0

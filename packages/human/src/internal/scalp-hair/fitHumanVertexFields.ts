@@ -26,7 +26,7 @@ export function fitHumanVertexFields(
     out: Float64Array,
   ) => void,
   bounds?: readonly (readonly [number, number, number, number, number, number] | undefined)[],
-): readonly Float64Array[] {
+): readonly IFit[] {
   const vertices: number = positions.length / 3;
   const triangles: number = indices.length / 3;
   const loads: Float64Array[] = Array.from({ length: count }, (): Float64Array => new Float64Array(vertices));
@@ -165,49 +165,44 @@ export function fitHumanVertexFields(
     }
   }
 
-  return Array.from({ length: count }, (_: unknown, f: number): Float64Array =>
-    solveField(positions, indices, vertices, triangles, triArea, loads[f]!, frees[f]!, mosts[f]!),
-  );
-}
-
-function solveField(
-  positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
-  vertices: number,
-  triangles: number,
-  triArea: (t: number) => number,
-  load: Float64Array,
-  free: Uint8Array,
-  most: number,
-): Float64Array {
-  let left: number = dot(load, load);
-  if (left === 0) return new Float64Array(vertices);
-
-  // Only triangles at a fitted vertex enter the system.
+  // A field holds the whole fan around each free vertex. Number the union in
+  // mesh order so both matrix products keep their original addition order.
   const kept: number[] = [];
-  for (let t: number = 0; t < triangles; ++t)
-    if (
-      (free[indices[3 * t]!] || free[indices[3 * t + 1]!] || free[indices[3 * t + 2]!]) &&
-      triArea(t) > 0
-    )
-      kept.push(t);
-
+  const held: number[][] = Array.from({ length: count }, (): number[] => []);
+  const pairs: number[][] = Array.from({ length: count }, (): number[] => []);
+  for (let t: number = 0; t < triangles; ++t) {
+    const a: number = indices[3 * t]!;
+    const b: number = indices[3 * t + 1]!;
+    const c: number = indices[3 * t + 2]!;
+    let used: boolean = false;
+    for (let f: number = 0; f < count; ++f) {
+      const free: Uint8Array = frees[f]!;
+      if (!(free[a] || free[b] || free[c]) || !(triArea(t) > 0)) continue;
+      held[f]!.push(kept.length);
+      used = true;
+    }
+    if (used) kept.push(t);
+  }
   const keptCount: number = kept.length;
   const keptA: Uint32Array = new Uint32Array(keptCount);
   const keptB: Uint32Array = new Uint32Array(keptCount);
   const keptC: Uint32Array = new Uint32Array(keptCount);
   const keptArea: Float64Array = new Float64Array(keptCount);
   const hats: Float64Array = new Float64Array(9 * keptCount);
-  const diag: Float64Array = new Float64Array(vertices);
   const beside: Map<number, number> = new Map();
-  const pairs: number[] = [];
+  const owners: number[] = [];
   const edge = (from: number, to: number): [number, number, number] => [
     positions[3 * to]! - positions[3 * from]!,
     positions[3 * to + 1]! - positions[3 * from + 1]!,
     positions[3 * to + 2]! - positions[3 * from + 2]!,
   ];
 
+  const cursor: Uint32Array = new Uint32Array(count);
   for (let k: number = 0; k < keptCount; ++k) {
+    for (let f: number = 0; f < count; ++f) {
+      active[f] = held[f]![cursor[f]!] === k;
+      if (active[f]) ++cursor[f]!;
+    }
     const t: number = kept[k]!;
     const a: number = indices[3 * t]!;
     const b: number = indices[3 * t + 1]!;
@@ -217,10 +212,6 @@ function solveField(
     keptB[k] = b;
     keptC[k] = c;
     keptArea[k] = area;
-    const massDiag: number = area / 6;
-    diag[a]! += massDiag;
-    diag[b]! += massDiag;
-    diag[c]! += massDiag;
     const corners: readonly [number, number, number] = [a, b, c];
     const normal: [number, number, number] = V.cross(edge(a, b), edge(a, c));
     const scale: number = Math.sqrt(area) / (4 * area * area);
@@ -233,10 +224,58 @@ function solveField(
       hats[base + 1] = scale * rise[1];
       hats[base + 2] = scale * rise[2];
       const key: number = Math.min(from, to) * vertices + Math.max(from, to);
-      const other: number | undefined = beside.get(key);
-      if (other === undefined) beside.set(key, k);
-      else pairs.push(other, k);
+      // Retain the first incident triangle per field, even on a non-manifold edge.
+      let slot: number | undefined = beside.get(key);
+      if (slot === undefined) {
+        slot = owners.length;
+        beside.set(key, slot);
+        for (let f: number = 0; f < count; ++f) owners.push(-1);
+      }
+      for (let f: number = 0; f < count; ++f) {
+        if (!active[f]) continue;
+        const other: number = owners[slot + f]!;
+        if (other < 0) owners[slot + f] = k;
+        else pairs[f]!.push(other, k);
+      }
     }
+  }
+  const mesh: IPrepared = { keptA, keptB, keptC, keptArea, hats };
+  return loads.map((load: Float64Array, f: number): IFit =>
+    solveField(mesh, held[f]!, pairs[f]!, load, frees[f]!, mosts[f]!));
+}
+
+interface IPrepared {
+  readonly keptA: Uint32Array;
+  readonly keptB: Uint32Array;
+  readonly keptC: Uint32Array;
+  readonly keptArea: Float64Array;
+  readonly hats: Float64Array;
+}
+
+interface IFit {
+  readonly values: Float64Array;
+  /** Norm of the remaining load divided by the initial norm, null on convergence. */
+  readonly residual: number | null;
+}
+
+function solveField(
+  { keptA, keptB, keptC, keptArea, hats }: IPrepared,
+  held: readonly number[],
+  pairs: readonly number[],
+  load: Float64Array,
+  free: Uint8Array,
+  most: number,
+): IFit {
+  const vertices: number = load.length;
+  const initial: number = dot(load, load);
+  if (initial === 0) return { values: new Float64Array(vertices), residual: null };
+  let left: number = initial;
+  const diag: Float64Array = new Float64Array(vertices);
+  for (const k of held) {
+    const mass: number = keptArea[k]! / 6;
+    diag[keptA[k]!]! += mass;
+    diag[keptB[k]!]! += mass;
+    diag[keptC[k]!]! += mass;
   }
 
   // Add exact diagonal smoothness terms for Jacobi preconditioning.
@@ -284,13 +323,13 @@ function solveField(
   for (let v: number = 0; v < vertices; ++v)
     if (free[v] !== 0 && diag[v]! > 0) invDiag[v] = 1 / diag[v]!;
 
-  const slopes: Float64Array = new Float64Array(3 * keptCount);
-  const pushes: Float64Array = new Float64Array(3 * keptCount);
+  const slopes: Float64Array = new Float64Array(3 * keptArea.length);
+  const pushes: Float64Array = new Float64Array(3 * keptArea.length);
   /** Multiply by the matrix of the system. */
   function apply(x: Float64Array, out: Float64Array): void {
     out.fill(0);
     pushes.fill(0);
-    for (let k: number = 0; k < keptCount; ++k) {
+    for (const k of held) {
       const a: number = keptA[k]!;
       const b: number = keptB[k]!;
       const c: number = keptC[k]!;
@@ -324,7 +363,7 @@ function solveField(
       pushes[sl + 1]! -= p1;
       pushes[sl + 2]! -= p2;
     }
-    for (let k: number = 0; k < keptCount; ++k) {
+    for (const k of held) {
       const a: number = keptA[k]!;
       const b: number = keptB[k]!;
       const c: number = keptC[k]!;
@@ -374,7 +413,10 @@ function solveField(
       p[v] = z[v]! + beta * p[v]!;
     rz = nextRz;
   }
-  return x.map((value: number): number => Math.min(most, Math.max(0, value)));
+  return {
+    values: x.map((value: number): number => Math.min(most, Math.max(0, value))),
+    residual: left <= enough ? null : Math.sqrt(left / initial),
+  };
 }
 
 function dot(a: Float64Array, b: Float64Array): number {

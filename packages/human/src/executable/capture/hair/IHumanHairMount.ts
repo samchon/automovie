@@ -8,7 +8,7 @@ export interface IHumanHairMount {
   /**
    * Prepare the draw of a cut without changing the scene.
    *
-   * A colour edit reuses the cut's cards. A new cut indexes the cranial wall
+   * A colour edit keeps the growth and rebuilds buffers only for a different blend. A new cut indexes the cranial wall
    * once and releases the previously staged cut if it was never shown.
    *
    * @param seed The person's seed. Omitted, the one of the skin.

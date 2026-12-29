@@ -1,3 +1,6 @@
+import { humanHairAxisFactor } from "./humanHairAxisFactor";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import { prepareHumanHairHem } from "./prepareHumanHairHem";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -53,4 +56,60 @@ test("the chart of a core runs once around the head and down without a step", ()
   assert.ok(around[0]! < 0.01 && around[100]! > 0.99);
   const [above, below]: number[] = [1e-9, -1e-9].map((y: number): number => chartHumanHairCore(0.1, y, 0)[1]);
   assert.ok(Math.abs(above! - below!) < 1e-6);
+});
+
+test("Factor hair grid weights and stop hem searches at the current level", (): void => {
+  for (const count of [8, 16]) {
+    let writes: number = 0;
+    for (let vertex: number = 0; vertex < count; ++vertex) {
+      const factors = new Float64Array(33);
+      const axis = new Proxy(factors, {
+        set(target, key, value): boolean {
+          ++writes;
+          return Reflect.set(target, key, value);
+        },
+      });
+      let total: number = 0;
+      let sum: number = 0;
+      let directTotal: number = 0;
+      let directSum: number = 0;
+      for (let z: number = 0; z < 11; ++z)
+        for (let y: number = 0; y < 11; ++y)
+          for (let x: number = 0; x < 11; ++x) {
+            const a: number = (x - 5.25) * 0.0035 * 0.6;
+            const b: number = (y - 4.75) * 0.0035 * 0.64;
+            const c: number = (z - 5) * 0.0035 * 0.48;
+            const out: number = a + b + c;
+            if (Math.abs(out) > 0.015) continue;
+            const density: number = 1 + (x + 2 * y + vertex) % 7;
+            const weight: number = density * humanHairAxisFactor(axis, x, a, 0.005) *
+              humanHairAxisFactor(axis, 11 + y, b, 0.005) * humanHairAxisFactor(axis, 22 + z, c, 0.005);
+            const direct: number = density * AutoMovieGeometryMath.exp(out / 0.005);
+            assert.ok(Math.abs(weight - direct) < direct * 1e-13);
+            total += weight;
+            sum += weight * out;
+            directTotal += direct;
+            directSum += direct * out;
+          }
+      assert.ok(Math.abs(sum / total - directSum / directTotal) < 2e-14);
+    }
+    assert.equal(writes, 33 * count);
+    let reads: number = 0;
+    const places = Array.from({ length: count }, (_, i): AutoMovieVector3Tuple => {
+      const point: AutoMovieVector3Tuple = [0, -0.3 + 0.01 * (count - i), 0];
+      return new Proxy(point, {
+        get(target, key) {
+          if (key === "1") ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+    });
+    const hem = prepareHumanHairHem(places);
+    reads = 0;
+    const values = places.map((_, i) => hem(i, 0, 0.3));
+    assert.ok(reads <= 3 * count, String(reads));
+    const low = places[count - 1]!;
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(values[i], prepareHumanHairHem([low, places[i]!])(1, 0, 0.3));
+  }
 });

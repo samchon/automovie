@@ -129,7 +129,7 @@ export function prepareHumanAppearanceModel(
     readonly prepared: IHumanScalpHair | null;
 
     /** The dressed body in the colour and the light that the cut leaves it. */
-    readonly body: { readonly color: HumanHairColor; readonly part: IAutoMovieModelPart } | null;
+    readonly body: ReturnType<typeof shade> | null;
   } | undefined;
   const bindings: Map<string, IBoundHair> = new Map();
   // The skin fixes these measurements for this reader. A supplied cut may
@@ -151,7 +151,7 @@ export function prepareHumanAppearanceModel(
       );
       hair = cut(settled.hair, appearance.skin?.seed, selected?.scalp,
         appearance.attachments?.find(({ region, factory }) => region === "scalp" && factories?.attachments?.[factory] === selected?.scalp));
-      findings.push(...settled.findings, ...scalp!.findings);
+      findings.push(...settled.findings, ...scalp!.findings, ...(scalp!.body?.findings ?? []));
     }
     const sets = selected
       ? selected.brows(brows)
@@ -337,7 +337,7 @@ export function prepareHumanAppearanceModel(
       // Another colour of the same strands changes only the skin between them.
       if (scalp.prepared !== null && scalp.body?.color !== hair.color)
         scalp =
-          { ...scalp, body: { color: hair.color, part: shade(scalp.prepared, hair.color) } };
+          { ...scalp, body: shade(scalp.prepared, hair.color) };
       return scalp.worn;
     }
     function anatomical(
@@ -463,7 +463,7 @@ export function prepareHumanAppearanceModel(
       worn,
       findings: [...notices, ...prepared?.findings ?? []],
       prepared,
-      body: prepared === null ? null : { color: hair.color, part: shade(prepared, hair.color) },
+      body: prepared === null ? null : shade(prepared, hair.color),
     };
     return worn;
   }
@@ -472,7 +472,8 @@ export function prepareHumanAppearanceModel(
   function shade(
     { shade: { reach }, strands }: IHumanScalpHair,
     color: HumanHairColor,
-  ): IAutoMovieModelPart {
+  ): { readonly color: HumanHairColor; readonly part: IAutoMovieModelPart; readonly findings: readonly IHumanAppearanceFinding[] } {
+    const findings: IHumanAppearanceFinding[] = [];
     const part: IAutoMovieModelPart = dressed.model.parts.find(
       ({ id }: IAutoMovieModelPart): boolean => id === "body",
     )!;
@@ -485,7 +486,7 @@ export function prepareHumanAppearanceModel(
     )!.baseColor;
     const tint: IAutoMovieColor = averageHumanHair(color);
     centre ??= surface?.centre ?? prepareHumanHairCranium(skin).centre;
-    return {
+    const shaded: IAutoMovieModelPart = {
       ...part,
       geometry: {
         type: "mesh",
@@ -493,10 +494,11 @@ export function prepareHumanAppearanceModel(
           colors: shadeHumanScalp(mesh, reach, rideHumanBone(skin, "head"), {
             cover: coverHumanScalp(strands, centre),
             factors: [tint.r / base.r, tint.g / base.g, tint.b / base.b],
-          }),
+          }, findings),
         }),
       },
     };
+    return { color, part: shaded, findings };
   }
 }
 

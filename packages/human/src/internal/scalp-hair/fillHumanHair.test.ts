@@ -132,3 +132,18 @@ test("roots at a hairline are followed as seldom as the scalp there is to be cov
   const near = (low: number, high: number): number => added.filter((z: number): boolean => z >= low && z < high).length;
   assert.ok(near(0, 0.002) < 0.25 * near(0.004, 0.006), `${near(0, 0.002)} of ${near(0.004, 0.006)}`);
 });
+
+test("Skip empty hair growth passes and unused tie frames", (): void => {
+  for (const count of [16, 32]) {
+    let reads: number = 0;
+    let passes: number = 0;
+    const cut: IHumanHairStrands = fillHumanHair(plant(count), count, () => 1, [0, 0, 0], 0.01, (picked) => {
+      ++passes;
+      const first: IHumanHairStrands = comb(picked);
+      return { ...first, get positions(): Float64Array { ++reads; return first.positions; } };
+    });
+    assert.equal(cut.count, Math.ceil(0.65 * count));
+    assert.equal(passes, 1);
+    assert.equal(reads, 0);
+  }
+});

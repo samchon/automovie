@@ -56,6 +56,8 @@ export function fillHumanHair(
   const main: number = Math.min(roots.count, surfaced);
   const first: IHumanPickedHairRoots = pickHumanHairRoots(roots, main, shown);
   const surface: IHumanHairStrands = grow(first);
+  const extra: number = Math.round(part * (count - surfaced));
+  if (extra === 0 || main === 0) return surface;
   const { points, positions, radii }: IHumanHairStrands = surface;
   const chart: IHumanHairChart = chartHumanHairCover(centre);
   const cover: Float32Array = chart.field();
@@ -98,12 +100,13 @@ export function fillHumanHair(
   );
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
-  const extra: number = Math.round(part * (count - surfaced));
   const chosen: Uint32Array = new Uint32Array(extra);
   const weights: Float64Array = new Float64Array(extra);
   const ladder: Float64Array = new Float64Array(main);
   let at: number = 0;
-  for (let round: number = 1; round <= ROUNDS; ++round) {
+  for (let round: number = 1; round <= ROUNDS && at < extra; ++round) {
+    const end: number = Math.round(extra * round / ROUNDS);
+    if (end === at) continue;
     const smooth: Float32Array = blurHumanHairField(cover, chart.width, 1);
     let missing: number = 0;
     for (let cell: number = 0; cell < demand.length; ++cell)
@@ -133,9 +136,7 @@ export function fillHumanHair(
       WIDEST,
       Math.max(1, part * missing * total / (filled * (extra - at))),
     );
-    for (const end: number = Math.round(
-      extra * round / ROUNDS,
-    ); at < end; ++at) {
+    for (; at < end; ++at) {
       const hair: number = find(ladder, total * random.next());
       chosen[at] = hair;
       weights[at] = weight;

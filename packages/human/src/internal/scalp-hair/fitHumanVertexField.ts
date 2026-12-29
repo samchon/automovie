@@ -21,14 +21,14 @@ import { fitHumanVertexFields } from "./fitHumanVertexFields";
  * @param indices Corners of the triangles, one number to every place.
  * @param spacing Greatest distance between two samples of a triangle, metres.
  * @param field Reads the field, from zero to one, at barycentric weights of a triangle.
- * @returns One value per vertex, from zero to the field's greatest.
+ * @returns Values from zero to the field's greatest and the residual if unresolved.
  */
 export function fitHumanVertexField(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   spacing: number,
   field: (triangle: number, a: number, b: number, c: number) => number,
-): Float64Array {
+): ReturnType<typeof fitHumanVertexFields>[number] {
   return fitHumanVertexFields(
     positions,
     indices,

@@ -19,6 +19,7 @@ import { emitHumanHairCards } from "./emitHumanHairCards";
 import { emitHumanHairRibbons } from "./emitHumanHairRibbons";
 import { groupHumanHair } from "./groupHumanHair";
 import { layHumanHairCards } from "./layHumanHairCards";
+import { prepareHumanHairColour } from "./prepareHumanHairColour";
 import { strokeHumanHair } from "./strokeHumanHair";
 
 /**
@@ -75,7 +76,8 @@ export function coverHumanHair(
     ? undefined
     : (x: number, y: number, z: number): number =>
       (shell.radius(x * scale, y * scale, z * scale) + CORE_CLEAR) / scale;
-  const colours: Float32Array = colourHumanHair(strands, sky, blend);
+  const palette: ReturnType<typeof prepareHumanHairColour> = prepareHumanHairColour(strands, blend);
+  const colours: Float32Array = colourHumanHair(strands, sky, blend, palette);
   const every: number[] = Array.from(
     { length: strands.count },
     (_: unknown, i: number): number => i,
@@ -89,7 +91,7 @@ export function coverHumanHair(
         (x: number, y: number, z: number): number =>
           shade.open(place(x, 0), place(y, 1), place(z, 2)),
         centre,
-        blend,
+        palette,
         floor,
       );
   const strays: Set<number> = new Set(mass === null ? [] : every.filter((
@@ -143,6 +145,7 @@ export function coverHumanHair(
     centre,
     cards,
     blend,
+    palette,
   );
   const mesh: ReturnType<typeof emitHumanHairCards> = emitHumanHairCards(
     cards,

@@ -7,6 +7,8 @@ import type { IHumanHairLayer } from "./IHumanHairLayer";
 export interface IHumanHairCut {
   /** Style, length, curl, hairline and mixture, the fields that shape the buffer. */
   readonly key: string;
+  /** Identity of the growth, shared by covers with different pigments. */
+  readonly growth: string;
   readonly crop: IHumanScalpHair;
 
   /** Single hairs. */

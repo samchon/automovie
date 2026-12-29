@@ -11,7 +11,8 @@ import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairTile } from "./IHumanHairTile";
-import { dyeHumanHair } from "./dyeHumanHair";
+import { humanHairOpacityByte } from "./humanHairOpacityByte";
+import type { prepareHumanHairColour } from "./prepareHumanHairColour";
 import { halveHumanHairTurn } from "./halveHumanHairTurn";
 
 /**
@@ -39,6 +40,7 @@ import { halveHumanHairTurn } from "./halveHumanHairTurn";
  * @param centre Middle of the head, figure metres.
  * @param cards Strips that carry it.
  * @param blend Colours of the hairs, null where they are all alike.
+ * @param palette Tones and pigments shared with the other layers.
  * @returns Pictures whose fourth channel of `flow` is the light that reaches the hair.
  */
 export function bakeHumanHairLocks(
@@ -47,6 +49,7 @@ export function bakeHumanHairLocks(
   centre: AutoMovieVector3Tuple,
   cards: readonly IHumanHairLockCard[],
   blend: IHumanHairBlend | null,
+  palette: ReturnType<typeof prepareHumanHairColour>,
 ): Omit<IHumanHairAtlas, "cutoff"> {
   const { count, points, positions, keys }: IHumanHairStrands = strands;
   const { pad, tiles }: ReturnType<typeof arrange> = arrange(cards.length);
@@ -106,7 +109,7 @@ export function bakeHumanHairLocks(
         const cosine: number = (down * down - over * over) * norm;
         const sine: number = 2 * over * down * norm;
         const point: number = points * member + j;
-        const dye: readonly number[] = dyeHumanHair(key, blend, j / (points - 1));
+        const dye: readonly number[] = palette.dye(member, j);
         const breadth: number = strength * w / (2 * wing);
         const spread: number = Math.min(0.32, 0.0008 / wing) * w / 2;
         for (let row: number = first; row < last; ++row) {
@@ -196,10 +199,7 @@ export function bakeHumanHairLocks(
           1,
           places[column]! / Math.max(1.5, 0.095 * w),
         );
-        const cover: number = Math.min(
-          254 / 255,
-          1 - AutoMovieGeometryMath.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))),
-        );
+        const depth: number = mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass));
         const tone: number = Math.min(
           1,
           Math.max(
@@ -214,15 +214,8 @@ export function bakeHumanHairLocks(
         for (let c: number = 0; c < 3; ++c)
           shade[to +
           c] = encodeHumanSrgb(shine * (cells[at + 7 + c]! / mass));
-        const thinned: number = AutoMovieGeometryMath.exp(
-          -2 * ((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST),
-        );
-        const opacity: number = MOST * (1 - thinned) / (1 + thinned);
         const inside: number = U.smoothstepBetween(0, rim, places[column]! / w);
-        const shown: number = opacity * inside * entered * left;
-        shade[to +
-          3] =
-          Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[column]!));
+        shade[to + 3] = humanHairOpacityByte(depth, inside, entered, left, grain[column]!);
         const cosine: number = cells[at + 3]! / mass;
         const sine: number = cells[at + 4]! / mass;
         const length: number = Math.sqrt(cosine * cosine + sine * sine);
@@ -425,12 +418,6 @@ const DIAMETER: number = 0.000155;
 /** Hairs of the source's fullest cut, for which that width stands. */
 const FULL: number = 20_000;
 
-/** Greatest opacity of one strip. */
-const MOST: number = 0.62;
-
 /** Share of a strip over which it comes in at its root, and that way on the source's long hair, metres. */
 const ENTRY: number = 0.047;
 const ROOT: number = 0.0141;
-
-/** Optical depth of a strip over its coverage at a full cut. */
-const DEPTH: number = 0.55 + 0.83;

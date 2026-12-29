@@ -9,6 +9,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanHairstyles } from "../../hair/AutoMovieHumanHairstyles";
 import type { IHumanHairLook } from "../hair-catalogue/IHumanHairLook";
+import { strokeHumanHair } from "../scalp-hair/strokeHumanHair";
 import { resolveHumanHairHelix } from "../scalp-hair/resolveHumanHairHelix";
 import type { IHumanHairHelix } from "../scalp-hair/IHumanHairHelix";
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
@@ -292,6 +293,46 @@ test("hair gathered on two sides never crosses its part", (): void => {
         if (radii[points * hair + k]! > 0) assert.ok(Math.sign(root) * at > -0.005, `hair ${hair} point ${k}: ${root} ${at}`);
       }
     }
+  }
+});
+
+test("Skip unused tie frames", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.longStraight;
+  const tie = AutoMovieHumanHairstyles.highPonytail.style.ties[0]!;
+  for (const count of [16, 32]) {
+    let reads: number = 0;
+    const ties = Array.from({ length: count }, (_, i) => ({
+      ...tie, name: String(i),
+      get place() { ++reads; return tie.place; },
+    }));
+    const cut = grow({ ...look, style: { ...look.style, ties } }, count);
+    assert.equal(reads, 0);
+    assert.deepEqual(cut, grow(look, count));
+  }
+});
+
+test("Reject unused hair candidates before bucket walks and stroke scoring", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.longStraight;
+  for (const count of [16, 32]) {
+    const hair: IHumanHairStrands = grow(look, count);
+    const { points }: IHumanHairStrands = hair;
+    let reads: number = 0;
+    const cards = Array.from({ length: count }, (_, i) => ({
+      group: { members: [i], leader: i }, deep: false, crossed: false, columns: 2,
+      rails: new Float64Array(6 * points), along: new Float64Array(points), rows: [0, points - 1],
+      halves: new Float64Array(2 * points), length: 0.1,
+      get paths(): Float64Array { ++reads; return new Float64Array(3 * points); },
+    }));
+    const draw = (budget: number) => strokeHumanHair(hair, new Float32Array(count * points),
+      new Float32Array(3 * count * points), cards, CENTRE, budget);
+    for (let budget: number = 0; budget < 4; ++budget) assert.equal(draw(budget).positions.length, 0);
+    assert.equal(reads, 0);
+    draw(4);
+    assert.equal(reads, count);
+    const clipped = grow({ ...look, length: 0.1 }, count);
+    assert.ok(clipped.radii.every((radius: number): boolean => radius === 0));
+    for (let i: number = 0; i < clipped.positions.length; ++i)
+      assert.equal(clipped.positions[i], clipped.positions[3 * clipped.points * Math.floor(i / (3 * clipped.points)) + i % 3]);
   }
 });
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { coverHumanScalp } from "./coverHumanScalp";
 import { fitHumanVertexFields } from "./fitHumanVertexFields";
@@ -25,6 +26,7 @@ import { fitHumanVertexFields } from "./fitHumanVertexFields";
  * @param rides Share of a vertex that moves with the hair, zero to one.
  * @param dye Share of the skin that hair covers and three factors of its colour, or
  *   omitted to leave the colour of the skin.
+ * @param findings Receives the relative residual of each unresolved field.
  * @returns Three factors per vertex.
  */
 export function shadeHumanScalp(
@@ -32,6 +34,7 @@ export function shadeHumanScalp(
   reach: IHumanHairShade["reach"],
   rides: (vertex: number) => number,
   dye?: { readonly cover: ReturnType<typeof coverHumanScalp>; readonly factors: readonly [number, number, number] },
+  findings?: IHumanAppearanceFinding[],
 ): number[] {
   const { colors, positions }: typeof mesh = mesh;
   const count: number = positions.length / 3;
@@ -61,7 +64,7 @@ export function shadeHumanScalp(
   );
   const point: AutoMovieVector3Tuple = [0, 0, 0];
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
-  const fitted: readonly Float64Array[] = fitHumanVertexFields(
+  const fitted: ReturnType<typeof fitHumanVertexFields> = fitHumanVertexFields(
     positions,
     merged,
     SPACING,
@@ -94,8 +97,14 @@ export function shadeHumanScalp(
     },
     dye === undefined ? [reach.bounds] : [reach.bounds, dye.cover.bounds],
   );
-  const rawDark: Float64Array = fitted[0]!;
-  const rawDyed: Float64Array | null = dye === undefined ? null : fitted[1]!;
+  fitted.forEach(({ residual }, field: number): void => {
+    if (residual !== null) findings?.push({
+      path: field === 0 ? "hair.shadow" : "hair.dye",
+      reason: `The scalp fit stopped with relative residual ${residual}. The last fitted values are used.`,
+    });
+  });
+  const rawDark: Float64Array = fitted[0]!.values;
+  const rawDyed: Float64Array | null = dye === undefined ? null : fitted[1]!.values;
   const neighbours: readonly (readonly number[])[] | null = rawDyed === null
     ? null
     : buildNeighbours(count, merged);

@@ -41,20 +41,32 @@ export function blendHumanHairGuides(
     guide.sides.every(
       (side: number, i: number): boolean => side * sides[i]! >= 0,
     );
-  const reachable: readonly IHumanHairGuide[] = guides.some(beside)
-    ? guides.filter(beside)
-    : guides;
-  const near: { readonly guide: IHumanHairGuide; readonly distance: number }[] = reachable
-    .map((guide: IHumanHairGuide) => ({ guide, distance: measureHumanHairWay(guide, at).distance }))
-    .sort((a, b): number => a.distance - b.distance);
-  const first: IHumanHairGuide = near[0]!.guide;
+  const side: readonly IHumanHairGuide[] = guides.filter(beside);
+  const reachable: readonly IHumanHairGuide[] = side.length > 0 ? side : guides;
+  const distances: Float64Array = new Float64Array(reachable.length);
+  let closest: number = 0;
+  for (let i: number = 0; i < reachable.length; ++i) {
+    distances[i] = measureHumanHairWay(reachable[i]!, at).distance;
+    if (distances[i]! < distances[closest]!) closest = i;
+  }
+  const first: IHumanHairGuide = reachable[closest]!;
   if (first.row) return first;
-  const same: typeof near = near.filter(({ guide }): boolean =>
-    guide.tie === first.tie && guide.rope === first.rope && !guide.row);
+  // Strict comparison leaves equally distant guides in their authored order.
+  const same: { readonly guide: IHumanHairGuide; readonly distance: number }[] = [];
+  for (let i: number = 0; i < reachable.length; ++i) {
+    const guide: IHumanHairGuide = reachable[i]!;
+    if (guide.tie !== first.tie || guide.rope !== first.rope || guide.row) continue;
+    const distance: number = distances[i]!;
+    let slot: number = same.length;
+    while (slot > 0 && distance < same[slot - 1]!.distance) --slot;
+    if (slot === 4) continue;
+    same.splice(slot, 0, { guide, distance });
+    if (same.length > 4) same.pop();
+  }
   const reach: number = same.length > 3
     ? same[3]!.distance
     : 1.5 * same[same.length - 1]!.distance;
-  const used: typeof near = same.slice(0, 3);
+  const used: typeof same = same.slice(0, 3);
   const weights: number[] = used.map(({ distance }): number => {
     const d: number = Math.max(1e-3, distance);
     const weight: number = Math.max(1e-9, (Math.max(reach, 1.001 * d) - d) / d);
@@ -89,6 +101,8 @@ export function blendHumanHairGuides(
       0,
     );
 
+  const offset: number[] = [0, 1, 2].map((axis: number): number =>
+    at[axis]! - mix((guide: IHumanHairGuide): number => guide.root[axis]!));
   const ways: Float64Array = new Float64Array(4 * WAYS);
   for (let k: number = 0; k < WAYS; ++k) {
     // Beside the locks all the way, and at the tie with them.
@@ -97,9 +111,7 @@ export function blendHumanHairGuides(
     for (let axis: number = 0; axis < 4; ++axis)
       ways[4 * k +
         axis] = mix((guide: IHumanHairGuide): number => guide.ways[4 * k + axis]!) +
-        (axis === 3 ? 0 : apart * (at[axis]! - mix((
-          guide: IHumanHairGuide,
-        ): number => guide.root[axis]!)));
+        (axis === 3 ? 0 : apart * offset[axis]!);
     const size: number = AutoMovieGeometryMath.hypot(ways[4 * k]!, ways[4 * k + 1]!, ways[4 * k + 2]!) ||
       1;
     for (let axis: number = 0; axis < 3; ++axis) ways[4 * k + axis]! /= size;

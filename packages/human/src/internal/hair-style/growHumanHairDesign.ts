@@ -203,27 +203,25 @@ export function growHumanHairDesign(
     );
   }
 
-  const tails: readonly (ITail | null)[] = design.ties.flatMap(
-    (tie: IAutoMovieHumanHairTie): ITail[] =>
-      ([1, -1] as const).map((mirror: 1 | -1): ITail => {
-        const aim: AutoMovieVector3Tuple = aimHumanScalpPoint(
-          { ...tie.place, bearing: Math.abs(tie.place.bearing) },
-          mirror,
-        );
-        const reach: number = tie.rope === null && tie.bun === null
-          ? reachHumanHair(length, helix)
-          : length;
-        const line: Float64Array = layHumanHairTail(
-          tie,
-          aim,
-          reach,
-          shell,
-          body,
-          2 * LINE,
-        );
-        return { line, frames: frameHumanHair(line), length: reach };
-      }),
-  );
+  const tails: Map<number, ITail> = new Map();
+  function tailOf(lead: IHumanHairLead): ITail {
+    const side: 0 | 1 = mirrorOf(lead);
+    const key: number = 2 * lead.tie + side;
+    const known: ITail | undefined = tails.get(key);
+    if (known !== undefined) return known;
+    const tie: IAutoMovieHumanHairTie = design.ties[lead.tie]!;
+    const aim: AutoMovieVector3Tuple = aimHumanScalpPoint(
+      { ...tie.place, bearing: Math.abs(tie.place.bearing) },
+      side === 0 ? 1 : -1,
+    );
+    const reach: number = tie.rope === null && tie.bun === null
+      ? reachHumanHair(length, helix)
+      : length;
+    const line: Float64Array = layHumanHairTail(tie, aim, reach, shell, body, 2 * LINE);
+    const tail: ITail = { line, frames: frameHumanHair(line), length: reach };
+    tails.set(key, tail);
+    return tail;
+  }
 
   const positions: Float64Array = new Float64Array(3 * points * count);
   const radii: Float32Array = new Float32Array(points * count);
@@ -337,6 +335,19 @@ export function growHumanHairDesign(
           side,
           chanceOf(i),
         );
+    const path: Float64Array = positions.subarray(
+      3 * points * i,
+      3 * points * (i + 1),
+    );
+    sides[i] = sides instanceof Int8Array ? sumOf(side) : side.join("/");
+    tones[i] = 0.72 + 0.56 * own.next();
+    const kept: boolean = own.next() < lead.weight;
+    const collapse = (): void => {
+      for (let j: number = 0; j < path.length; ++j)
+        path[j] = roots.positions[3 * i + j % 3]!;
+      singles[i] = 1;
+    };
+    if (!kept || lead.length < SHAVED) return collapse();
     const near: { readonly lock: ILock; readonly index: number; readonly distance: number; readonly along: number }[] = [];
     let least: number = Infinity;
     let leastIndex: number = Infinity;
@@ -433,25 +444,12 @@ export function growHumanHairDesign(
         }
       }
     }
-    const path: Float64Array = positions.subarray(
-      3 * points * i,
-      3 * points * (i + 1),
-    );
-    sides[i] = sides instanceof Int8Array ? sumOf(side) : side.join("/");
-    tones[i] = 0.72 + 0.56 * own.next();
-    const kept: boolean = own.next() < lead.weight;
+    if (near.length === 0) return collapse();
     // The hair under a level cut is clipped short.
     const under: boolean = design.hem !== null &&
       lead.tie === -1 &&
       starts[3 * i +
       1]! < levelHumanHairHem(design.hem, head.height, length, at[0]!, at[2]!) + 0.006;
-    if (!kept || lead.length < SHAVED || near.length === 0) {
-      for (let at3: number = 0; at3 < path.length; ++at3)
-        path[at3] = roots.positions[3 * i +
-        at3 % 3]!;
-      singles[i] = 1;
-      return;
-    }
     const { lock, index, along }: (typeof near)[number] = near[0]!;
     of[i] = index;
     const rope: IAutoMovieHumanHairRope | null = lead.rope;
@@ -539,7 +537,7 @@ export function growHumanHairDesign(
     const layer: number = own.signed();
     const tail: ITail | null = lead.tie === -1
       ? null
-      : tails[2 * lead.tie + mirrorOf(lead)]!;
+      : tailOf(lead);
     const joined: number = joinOf(lead, lock, along);
     if (
       tie !== null &&

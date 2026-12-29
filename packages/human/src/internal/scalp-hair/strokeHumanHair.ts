@@ -42,6 +42,7 @@ export function strokeHumanHair(
   centre: AutoMovieVector3Tuple,
   vertices: number,
 ): IAutoMovieMesh {
+  if (vertices < 4) return { positions: [], indices: [], normals: [], uvs: [], colors: [], skin: null };
   const { points, positions: way }: IHumanHairStrands = strands;
   const end: number = points - 1;
   const block: number = Math.max(1, Math.ceil(end / PIECES));
@@ -110,6 +111,7 @@ export function strokeHumanHair(
           const rim: number = Math.min(1.4, Math.max(
             Math.abs(paths[3 * (points * m + j)]!), Math.abs(paths[3 * (points * m + j) + 1]!),
           ));
+          // coverHumanHair already scales every offset to HUMAN_HAIR_SOURCE_HEIGHT.
           const part: boolean = piece === 0 && up > 0.047 && aside < 0.024;
           const temple: boolean = ahead > 0.018 && Math.abs(aside - 0.076) < 0.026 && up > -0.11 && up < 0.03;
           const cheek: boolean = ahead > 0.057 && up > -0.145 && up < 0.034 && aside < 0.127;
