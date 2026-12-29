@@ -17,6 +17,7 @@ import { prepareChangingShapes } from "./prepareChangingShapes";
 import { proofFault } from "./proofFault";
 import { proveOverBox } from "./proveOverBox";
 import { proveOverTime } from "./proveOverTime";
+import { lowerSum } from "./lowerSum";
 import { walkToCommonLink } from "./walkToCommonLink";
 
 /**
@@ -261,6 +262,11 @@ export function proveClearance(
     balls[5] = bb[1]!;
     balls[6] = bb[2]!;
     balls[7] = bb[3]!;
+    // Terrain solids are evaluated in world coordinates regardless of their link pose,
+    // so common ancestor motion never cancels against a terrain solid.
+    const worldFixed: boolean =
+      pair.type !== "measured" &&
+      (hasWorldTerrain(a) || hasWorldTerrain(b));
     return {
       number,
       type: pair.type,
@@ -268,9 +274,21 @@ export function proveClearance(
       b,
       gap: pair.gap,
       balls,
-      common: walkToCommonLink(parents, pair.a, pair.b),
+      common: worldFixed ? -1 : walkToCommonLink(parents, pair.a, pair.b),
       read: pair.type === "measured" ? pair.read : null,
     };
+  }
+
+  function hasWorldTerrain(part: IClearancePart): boolean {
+    for (let i: number = 0; i < part.solids.length; ++i) {
+      const solid = part.solids[i]!;
+      if (
+        solid.type === "ground" ||
+        (solid.type === "surface" && solid.solid.kind === "terrain")
+      )
+        return true;
+    }
+    return false;
   }
 
   function around(
@@ -309,7 +327,7 @@ export function proveClearance(
     return {
       pair: number,
       type,
-      least: least + gap,
+      least: lowerSum(least, gap),
       spans: domain.length === 1 ? joinUnproven(spans) : spans,
       reason: reasonOf(type, whole),
     };

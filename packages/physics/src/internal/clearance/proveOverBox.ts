@@ -10,9 +10,11 @@ import { boundBoxWidth } from "./boundBoxWidth";
 import { boundPartTravel } from "./boundPartTravel";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
+import { lowerSum } from "./lowerSum";
 import { readClearanceEnd } from "./readClearanceEnd";
 import { readClosedDistance } from "./readClosedDistance";
 import { turnsInItself } from "./turnsInItself";
+import { upperSum } from "./upperSum";
 import type { IClearancePart } from "./IClearancePart";
 
 /**
@@ -352,7 +354,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       activePair,
       pose,
       travel,
-      slack + open,
+      slack,
+      open,
       work,
     );
     // A distance can overflow, and an infinite one bounds nothing around the centre.
@@ -372,7 +375,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     }
     let { breach } = reading;
     // At the last a place that misses the gap is moved until it is admitted.
-    if (fine && breach === null && reading.far < finding.deepest - slack) {
+    if (fine && breach === null && reading.far < upperSum(finding.deepest, -slack)) {
       const near: IClearancePose | null = nearest(read);
       if (near !== null) {
         let nearPair = basePair;
@@ -390,45 +393,49 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
           nearPair,
           near,
           0,
-          slack + open,
+          slack,
+          open,
           work,
         );
         breach = there.breach;
       }
     }
-    if (
-      breach !== null &&
-      breach.distance - pairs[index]!.gap < finding.deepest
-    ) {
-      finding.deepest = breach.distance - pairs[index]!.gap;
-      worst[index] = breach;
+    if (breach !== null) {
+      const breachExcess: number = upperSum(breach.distance, -pairs[index]!.gap);
+      if (breachExcess < finding.deepest) {
+        finding.deepest = breachExcess;
+        worst[index] = breach;
+      }
     }
-    let low: number = reading.near - travel;
+    let low: number = lowerSum(reading.near, -travel);
+    const deepFloor: number = finding.deepest < 0 ? upperSum(finding.deepest, -slack) : 0;
     // Once a breach is known, only a deeper one is looked for.
-    rooms[index] =
-      reading.near - Math.min(-slack, finding.deepest < 0 ? finding.deepest - slack : 0);
+    rooms[index] = lowerSum(reading.near, -Math.min(-slack, deepFloor));
     if (!fine && travel > rooms[index]!) {
       const pair = pairs[index]!;
       if (pair.type !== "apart") return false;
       if (shapes !== undefined && shapes.isDynamicInBox(pair, pose, from, to))
         return false;
-      const width: number = boundBoxWidth(
-        links,
-        pair,
-        pose.places,
-        reading.normal,
-        moves[0]!,
-        scratch,
-      ) - pair.gap;
+      const width: number = lowerSum(
+        boundBoxWidth(
+          links,
+          pair,
+          pose.places,
+          reading.normal,
+          moves[0]!,
+          scratch,
+        ),
+        -pair.gap,
+      );
       const threshold: number = finding.deepest < 0
-        ? finding.deepest - slack
+        ? upperSum(finding.deepest, -slack)
         : -slack;
       if (width >= threshold) low = width;
       else return false;
     }
     finding.least = Math.min(finding.least, low);
     if (low >= -slack) return true;
-    finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });
+    finding.spans.push({ from, to, least: lowerSum(low, pairs[index]!.gap), worst: witness(index, from, to) ?? breach, missed: UNREAD });
     return true;
   }
 

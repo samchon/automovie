@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearancePair } from "./IClearancePair";
@@ -7,6 +10,7 @@ import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { readBallDistance } from "./readBallDistance";
 import { readLinkDistance } from "./readLinkDistance";
+import { lowerSum } from "./lowerSum";
 import type { sweptApart } from "./sweptApart";
 import { upperSum } from "./upperSum";
 
@@ -14,13 +18,15 @@ import { upperSum } from "./upperSum";
  * Read one pair at one place of the domain.
  *
  * @param enough Metres above the gap beyond which a lower bound will do.
- * @param short Metres below the gap beyond which it is a breach.
+ * @param slack Metres of clearance slack below the gap.
+ * @param open Metres of loop-opening margin below the gap.
  */
 export function readClearanceEnd(
   { type, a, b, gap, read, balls }: IClearancePair,
   { at, places, counts }: IClearancePose,
   enough: number,
-  short: number,
+  slack: number,
+  open: number,
   work: IClearanceWorkspace,
   excludes?: ReturnType<typeof sweptApart>,
 ): IClearanceEnd {
@@ -42,7 +48,7 @@ export function readClearanceEnd(
       ? -Infinity
       : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial, false);
     if (between >= cutoff)
-      return { near: between - gap, far: Infinity, normal: directionOf(trial), breach: null };
+      return { near: lowerSum(between, -gap), far: Infinity, normal: directionOf(trial), breach: null };
     const singlePair: boolean =
       type === "apart" && a.solids.length === 1 && b.solids.length === 1;
     trial.near = -Infinity;
@@ -60,19 +66,24 @@ export function readClearanceEnd(
         singlePair,
       )
     ) {
+      const betweenExcess: number = lowerSum(between, -gap);
       const prunedNear: number = singlePair
-        ? Math.max(enough, between - gap, trial.near - gap)
-        : Math.max(enough, between - gap);
+        ? Math.max(enough, betweenExcess, lowerSum(trial.near, -gap))
+        : Math.max(enough, betweenExcess);
       return { near: prunedNear, far: Infinity, normal: directionOf(trial), breach: null };
     }
   }
   const { near, far, pointA, pointB } = best;
   const normal: Float64Array = directionOf(best);
+  const nearExcess: number = lowerSum(near, -gap);
+  const farExcess: number = upperSum(far, -gap);
+  const breached: boolean =
+    counts && isStrictBreach(far, gap, slack, open, farExcess);
   return {
-    near: near - gap,
-    far: far - gap,
+    near: nearExcess,
+    far: farExcess,
     normal,
-    breach: counts && far - gap < -short
+    breach: breached
       ? {
           at,
           distance: far,
@@ -88,4 +99,33 @@ export function readClearanceEnd(
   ): Float64Array {
     return Float64Array.of(x, y, z);
   }
+}
+
+/**
+ * Exact strict breach predicate `far - gap + slack + open < 0` on original unrounded terms,
+ * using directed fast bounds and falling back to exact dyadic sign only in the 1-ulp band.
+ */
+function isStrictBreach(
+  far: number,
+  gap: number,
+  slack: number,
+  open: number,
+  farExcessHi: number,
+): boolean {
+  if (far === Infinity) return false;
+  if (far === -Infinity) return gap < Infinity;
+  if (gap === Infinity) return true;
+  if (gap === -Infinity) return false;
+  const shortHi: number = upperSum(slack, open);
+  if (upperSum(farExcessHi, shortHi) < 0) return true;
+  const shortLo: number = lowerSum(slack, open);
+  if (lowerSum(lowerSum(far, -gap), shortLo) >= 0) return false;
+  return (
+    AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+      [far],
+      [-gap],
+      [slack],
+      [open],
+    ]) === -1
+  );
 }

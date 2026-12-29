@@ -18,6 +18,7 @@ export function readWayPair(
     { at: places, places, counts: false, loops: [] },
     enough,
     slack,
+    0,
     work,
   );
 }

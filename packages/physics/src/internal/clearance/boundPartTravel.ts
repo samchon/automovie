@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePart } from "./IClearancePart";
-import { placePoint } from "./placePoint";
 import { readLever } from "./readLever";
+import { turnDirection } from "./turnDirection";
 import { turnsInItself } from "./turnsInItself";
+import { upperHalf } from "./upperHalf";
+import { upperProduct } from "./upperProduct";
 import { upperSum } from "./upperSum";
 
 /**
@@ -35,17 +35,18 @@ export function boundPartTravel(
   turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
 ): number {
   const { link: outer, ball } = part;
+  const bx: number = ball[0]!;
+  const by: number = ball[1]!;
+  const bz: number = ball[2]!;
   let placed: boolean = false;
   let x0: number = 0, y0: number = 0, z0: number = 0;
   let x1: number = 0, y1: number = 0, z1: number = 0;
-  const share: number = first === last ? 1 : 0.5;
   let inner: number = 0;
   let turns: number = 0;
   for (let link: number = outer; link !== common; link = links[link]!.parent) {
-    const slide: number = moves[3 *
-      link]!, turn: number = moves[3 * link +
-      1]!, offset: number = moves[3 * link +
-      2]!;
+    const slide: number = moves[3 * link]!;
+    const turn: number = moves[3 * link + 1]!;
+    const offset: number = moves[3 * link + 2]!;
     if (slide >= 0 && turn >= 0 && offset >= 0) {
       // Without a bound anywhere there is none of the whole way.
       if (slide === Infinity || turn === Infinity || offset === Infinity)
@@ -55,8 +56,8 @@ export function boundPartTravel(
       inner = upperSum(inner, slide);
       continue;
     }
-    if (!placed) {
-      placePoint(first, 7 * outer, ball, 0, scratch);
+    if (link !== outer && !placed) {
+      turnDirection(first, 7 * outer, 1, bx, by, bz, scratch);
       x0 = scratch[0]!;
       y0 = scratch[1]!;
       z0 = scratch[2]!;
@@ -65,19 +66,21 @@ export function boundPartTravel(
         y1 = y0;
         z1 = z0;
       } else {
-        placePoint(last, 7 * outer, ball, 0, scratch);
+        turnDirection(last, 7 * outer, 1, bx, by, bz, scratch);
         x1 = scratch[0]!;
         y1 = scratch[1]!;
         z1 = scratch[2]!;
       }
       placed = true;
     }
-    const avgLever: number = upperSum(
-      readLever(links[link]!, link, first, x0, y0, z0, scratch) / 2,
-      readLever(links[link]!, link, last, x1, y1, z1, scratch) / 2,
-    );
+    const avgLever: number = first === last || link === outer
+      ? readLever(links[link]!, link, outer, first, x0, y0, z0, scratch, bx, by, bz)
+      : upperSum(
+          upperHalf(readLever(links[link]!, link, outer, first, x0, y0, z0, scratch, bx, by, bz)),
+          upperHalf(readLever(links[link]!, link, outer, last, x1, y1, z1, scratch, bx, by, bz)),
+        );
     const lever: number = upperSum(
-      upperSum(avgLever, share * inner),
+      upperSum(avgLever, first === last ? inner : upperHalf(inner)),
       offset,
     );
     // Up to here nothing has moved the part against this link, so its shape may stay.
@@ -91,20 +94,12 @@ export function boundPartTravel(
           : turnsInItself(links, link, part, first, scratch))
     )
       turns = upperSum(turns, turn);
-    const arcRaw: number = lever * turn;
-    const arc: number =
-      arcRaw === 0 || arcRaw === Infinity
-        ? arcRaw
-        : AutoMovieGeometryMath.adjacentFloat64(arcRaw, true);
+    const arc: number = upperProduct(lever, turn);
     inner = upperSum(inner, upperSum(slide, arc));
   }
   // A ground has no end and never turns.
   if (turns === 0) return inner >= 0 ? inner : -1;
-  const spinRaw: number = ball[3]! * turns;
-  const spin: number =
-    spinRaw === 0 || spinRaw === Infinity
-      ? spinRaw
-      : AutoMovieGeometryMath.adjacentFloat64(spinRaw, true);
+  const spin: number = upperProduct(ball[3]!, turns);
   const total: number = upperSum(inner, spin);
   return total >= 0 ? total : -1;
 }

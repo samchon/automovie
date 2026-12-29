@@ -6,6 +6,8 @@ import type { IClearanceSolid } from "./IClearanceSolid";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { findOwnAxes } from "./findOwnAxes";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
+import { upperHypot3 } from "./upperHypot3";
+import { upperSum } from "./upperSum";
 
 /**
  * Take the solids of one link for a proof.
@@ -69,12 +71,31 @@ export function prepareClearancePart(
     axes: findOwnAxes(solids),
   };
 
-  /** Greatest distance of the points from a place in the list on. */
+  /** Outward-rounded greatest distance of the hull points from the ball centre. */
   function furthest(from: number): number {
     let most: number = 0;
-    for (let at: number = from; at < hull.length; at += 4)
-      most =
-        Math.max(most, AutoMovieGeometryMath.hypot(hull[at]! - ball[0]!, hull[at + 1]! - ball[1]!, hull[at + 2]! - ball[2]!));
+    const bx: number = ball[0]!;
+    const by: number = ball[1]!;
+    const bz: number = ball[2]!;
+    const absBx: number = Math.abs(bx);
+    const absBy: number = Math.abs(by);
+    const absBz: number = Math.abs(bz);
+    for (let at: number = from; at < hull.length; at += 4) {
+      const hx: number = hull[at]!;
+      const hy: number = hull[at + 1]!;
+      const hz: number = hull[at + 2]!;
+      const dx: number = hx - bx;
+      const dy: number = hy - by;
+      const dz: number = hz - bz;
+      if (dx === 0 && dy === 0 && dz === 0) continue;
+      const scale: number =
+        Math.abs(hx) + absBx + Math.abs(hy) + absBy + Math.abs(hz) + absBz;
+      const dist: number = upperSum(
+        upperHypot3(dx, dy, dz),
+        8 * (Number.EPSILON * scale + Number.MIN_VALUE),
+      );
+      if (dist > most) most = dist;
+    }
     return most;
   }
 }

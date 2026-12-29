@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -496,32 +497,333 @@ test("certifies relative clearance over common carriers with outward-rounded bou
   assert.equal(relativeOnlyCalls, 2);
   assert.ok(placeCalls > relativeOnlyCalls);
 
-  // 2. Outward-rounded travel sum: sub-ulp travel added to exact distance cannot falsely overestimate `low`.
+  // 2. Outward-rounded directed controls (measured endpoints, independent links, 2-pose budget).
   const eps: number = Number.EPSILON;
-  const tight = Proof.prove({
-    bodies: prep.value,
-    pairs: [{ type: "apart", a: 1, b: 2, gap: 0 }],
+  const ball0 = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+  const measuredProof = (
+    gap: number,
+    distance: number,
+    slack: number,
+    slideA: number,
+    slideB: number,
+  ) =>
+    Proof.prove({
+      bodies: prep.value,
+      pairs: [
+        {
+          type: "measured",
+          a: 0,
+          b: 3,
+          gap,
+          ballA: ball0,
+          ballB: ball0,
+          read: () => distance,
+        },
+      ],
+      domain: [{ from: 0, to: 1 }],
+      slack,
+      resolution: Float64Array.of(0.25),
+      until: "each",
+      most: 2,
+      place: (_at, out) => {
+        out.set([
+          0, 0, 0, 0, 0, 0, 1,
+          0, 0, 0, 0, 0, 0, 1,
+          0, 1.2, 0, 0, 0, 0, 1,
+          5, 0, 0, 0, 0, 0, 1,
+        ]);
+      },
+      vary: (_a, _b, out) => {
+        out.fill(0);
+        out[0] = slideA;
+        out[9] = slideB;
+      },
+    });
+
+  // 2a. Gap 0, distance 1, slides 2 and 2^-53, slack 2^-52 -> clear with finite least <= -2^-54
+  //     (exact low = -2^-54; nearest-only gives 0; previous test also allowed -Infinity).
+  const tight = measuredProof(0, 1, eps, 2, eps / 2);
+  assert.ok(tight.success);
+  assert.equal(tight.value[0]!.type, "clear");
+  assert.ok(Number.isFinite(tight.value[0]!.least), `expected finite least, got ${tight.value[0]!.least}`);
+  assert.ok(tight.value[0]!.least <= -eps / 4, `expected outward-rounded least <= ${-eps / 4}, got ${tight.value[0]!.least}`);
+
+  // 2b. Gap 1, slack 1/2, zero travel: distance 1/2 - 2^-54 breaches strictly while 1/2 clears (tie preserved).
+  const halfMinus = measuredProof(1, 0.5 - eps / 4, 0.5, 0, 0);
+  assert.ok(halfMinus.success);
+  assert.equal(halfMinus.value[0]!.type, "below");
+  assert.ok(halfMinus.value[0]!.spans.length === 1 && halfMinus.value[0]!.spans[0]!.worst !== null);
+  const halfTie = measuredProof(1, 0.5, 0.5, 0, 0);
+  assert.ok(halfTie.success);
+  assert.equal(halfTie.value[0]!.type, "clear");
+
+  // 2c. Gap 1, ends d = 2, travel 2^-53: downward low = 1 - 2^-53 plus gap rounds back up to 2 naively;
+  //     directed lowerSum(low, gap) keeps published least strictly below 2.
+  const gapCarry = measuredProof(1, 2, 0.001, eps / 2, 0);
+  assert.ok(gapCarry.success);
+  assert.equal(gapCarry.value[0]!.type, "clear");
+  assert.ok(Number.isFinite(gapCarry.value[0]!.least) && gapCarry.value[0]!.least < 2, `expected least < 2, got ${gapCarry.value[0]!.least}`);
+});
+
+test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain out of common motion, and preserves 2^54 relative levers and exact turnsInItself", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+
+  // 1. Finding 1: V-shaped rate jump crossing ground with bend emitting Infinity must refine and catch breach,
+  //    never collapsing Infinity * 0 -> NaN -> sag = 0.
+  const jumpPrep = Preparing.prepare({
+    links: [
+      {
+        parent: -1,
+        line: null,
+        solids: [
+          {
+            kind: "terrain",
+            id: "floor",
+            material: "wood",
+            ground: {
+              boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }],
+              holes: [],
+              rule: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+            },
+          } as unknown as IAutoMovieRigSolid,
+        ],
+      },
+      {
+        parent: -1,
+        line: null,
+        solids: [{ kind: "sphere", id: "jumper", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(jumpPrep.success);
+  for (const allInfinite of [false, true]) {
+    const res = Proof.prove({
+      bodies: jumpPrep.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap: 0.01 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 400,
+      place: ([t], out) => {
+        const y: number = 0.05 + 0.5 * Math.abs(t! - 0.5); // 0.30 at ends, 0.05 at t=0.5 -> penetration -0.05 m
+        out.set([0, 0, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1]);
+      },
+      vary: ([a], [b], out) => {
+        out.fill(0);
+        out[3] = 0.5 * (b! - a!);
+      },
+      bend: (a, b, out) => {
+        if (allInfinite) {
+          out.fill(Infinity);
+          return;
+        }
+        out.fill(0);
+        out[4] = 0.5;
+        // Straddling the kink at t = 0.5 has infinite acceleration (matches Kinematics placeUnits).
+        out[5] = a < 0.5 && b > 0.5 ? Infinity : 0;
+      },
+    });
+    assert.ok(res.success);
+    assert.equal(res.value[0]!.type, "below", `allInfinite=${allInfinite} must catch V-kink breach`);
+    assert.ok(res.value[0]!.spans[0]?.worst !== null);
+    assert.ok(Math.abs(res.value[0]!.spans[0]!.worst!.at[0]! - 0.5) <= 0.01);
+  }
+
+  // 2. Finding 2: World-fixed terrain sharing a descending parent link must NOT cancel world motion.
+  const terrainParentPrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: null, solids: [] },
+      {
+        parent: 0,
+        line: null,
+        solids: [
+          {
+            kind: "terrain",
+            id: "world-ground",
+            material: "wood",
+            ground: {
+              boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }],
+              holes: [],
+              rule: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+            },
+          } as unknown as IAutoMovieRigSolid,
+        ],
+      },
+      {
+        parent: 0,
+        line: null,
+        solids: [{ kind: "sphere", id: "rider", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(terrainParentPrep.success);
+  const terrainRes = Proof.prove({
+    bodies: terrainParentPrep.value,
+    pairs: [{ type: "apart", a: 1, b: 2, gap: 0.01 }],
     domain: [{ from: 0, to: 1 }],
-    slack: eps / 4,
-    resolution: Float64Array.of(0.25),
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
     until: "each",
-    most: 16,
-    place: (_at, out) => {
-      out.set([
-        0, 0, 0, 0, 0, 0, 1,
-        0, 0, 0, 0, 0, 0, 1,
-        0, 1.2, 0, 0, 0, 0, 1,
-        5, 0, 0, 0, 0, 0, 1,
-      ]);
+    most: 400,
+    place: ([t], out) => {
+      const y: number = 0.25 - 0.5 * t!; // starts clear (+0.15 m), ends penetrating (-0.35 m)
+      out.set([0, y, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1]);
     },
-    vary: (_a, _b, out) => {
+    vary: ([a], [b], out) => {
       out.fill(0);
-      // Two tiny slides summing to 2 + eps/2 (rounds down to 2 in float64 unless outward-rounded).
-      out[3] = 2;
-      out[6] = eps / 2;
+      out[0] = 0.5 * (b! - a!); // motion on shared parent link 0 only
     },
   });
-  assert.ok(tight.success);
-  // True excess at ends is 1.0, travel is 2 + eps/2, so true low = -eps/4; outward rounding keeps least <= -eps/4.
-  assert.ok(tight.value[0]!.least <= -eps / 4, `expected outward-rounded least <= ${-eps / 4}, got ${tight.value[0]!.least}`);
+  assert.ok(terrainRes.success);
+  assert.equal(terrainRes.value[0]!.type, "below");
+  assert.ok(terrainRes.value[0]!.spans[0]?.worst !== null);
+
+  // 3. Finding 3: 2^54 world translation cannot erase a 1 m local lever on a rotating sphere
+  //    (tested at X = 0 and X = 2^54, with and without bend bounds).
+  const leverPrep = Preparing.prepare({
+    links: [
+      {
+        parent: -1,
+        line: { x: 0, y: 0, z: 1 },
+        solids: [{ kind: "sphere", id: "arm", material: "wood", radius: 1 / 16, transform: { position: { x: 1, y: 0, z: 0 }, rotation: still } }],
+      },
+      {
+        parent: -1,
+        line: null,
+        solids: [{ kind: "sphere", id: "target", material: "wood", radius: 1 / 16, transform: { position: { x: 0, y: 1, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(leverPrep.success);
+  for (const worldX of [0, 2 ** 54]) {
+    for (const withBend of [false, true]) {
+      const res = Proof.prove({
+        bodies: leverPrep.value,
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0.01 }],
+        domain: [{ from: 0, to: 1 }],
+        slack: SLACK,
+        resolution: Float64Array.of(RESOLUTION),
+        until: "each",
+        most: 400,
+        place: ([t], out) => {
+          const halfAngle: number = 0.5 * Math.PI * t!; // full angle = pi * t (centres coincide at t = 0.5)
+          out.set([
+            worldX, 0, 0, 0, 0, Math.sin(halfAngle), Math.cos(halfAngle),
+            worldX, 0, 0, 0, 0, 0, 1,
+          ]);
+        },
+        vary: ([a], [b], out) => {
+          out.fill(0);
+          out[1] = Math.PI * (b! - a!);
+        },
+        ...(withBend
+          ? {
+              bend: (_a: number, _b: number, out: Float64Array) => {
+                out.fill(0);
+                out[2] = Math.PI;
+              },
+            }
+          : {}),
+      });
+      assert.ok(res.success);
+      assert.equal(res.value[0]!.type, "below", `worldX=${worldX} withBend=${withBend} must catch midpoint collision`);
+      assert.ok(res.value[0]!.spans[0]?.worst !== null);
+      assert.ok(Math.abs(res.value[0]!.spans[0]!.worst!.at[0]! - 0.5) <= 0.01);
+    }
+  }
+
+  // 4. Finding 3: turnsInItself omits spin only for certified axial symmetry, never a slightly tilted long capsule.
+  const tiltAngle: number = 1e-10;
+  const capsulePrep = Preparing.prepare({
+    links: [
+      { parent: -1, line: { x: 0, y: 1, z: 0 }, solids: [] },
+      {
+        parent: 0,
+        line: null,
+        solids: [{ kind: "capsule", id: "axial", material: "wood", radius: 0.1, halfLength: 50, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+      {
+        parent: 0,
+        line: null,
+        solids: [
+          {
+            kind: "capsule",
+            id: "tilted",
+            material: "wood",
+            radius: 0.1,
+            halfLength: 50,
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: Math.sin(tiltAngle / 2), w: Math.cos(tiltAngle / 2) },
+            },
+          },
+        ],
+      },
+      {
+        parent: -1,
+        line: null,
+        solids: [{ kind: "sphere", id: "probe", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(capsulePrep.success);
+  // Probe stands 0.25 m from Y axis (distance 0.05 m from capsule surface, gap 0.02 m -> excess +0.03 m).
+  // Spinning 1 rad about Y gives 0 travel for the exact axial capsule (2 poses), while the 1e-10 rad tilted
+  // capsule MUST NOT omit spin (travel = 50.1 * 1 > 0.03 -> subdivides beyond 2 poses).
+  let axialPoses: number = 0;
+  const axialRes = Proof.prove({
+    bodies: capsulePrep.value,
+    pairs: [{ type: "apart", a: 1, b: 3, gap: 0.02 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 100,
+    place: ([t], out) => {
+      ++axialPoses;
+      const sy: number = Math.sin(0.5 * t!);
+      const cy: number = Math.cos(0.5 * t!);
+      out.set([
+        0, 0, 0, 0, sy, 0, cy,
+        0, 0, 0, 0, sy, 0, cy,
+        0, 0, 0, 0, sy, 0, cy,
+        0.25, 0, 0, 0, 0, 0, 1,
+      ]);
+    },
+    vary: ([a], [b], out) => {
+      out.fill(0);
+      out[1] = b! - a!;
+    },
+  });
+  assert.ok(axialRes.success && axialRes.value[0]!.type === "clear");
+  assert.equal(axialPoses, 2);
+
+  let tiltedPoses: number = 0;
+  const tiltedRes = Proof.prove({
+    bodies: capsulePrep.value,
+    pairs: [{ type: "apart", a: 2, b: 3, gap: 0.02 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 100,
+    place: ([t], out) => {
+      ++tiltedPoses;
+      const sy: number = Math.sin(0.5 * t!);
+      const cy: number = Math.cos(0.5 * t!);
+      out.set([
+        0, 0, 0, 0, sy, 0, cy,
+        0, 0, 0, 0, sy, 0, cy,
+        0, 0, 0, 0, sy, 0, cy,
+        0.25, 0, 0, 0, 0, 0, 1,
+      ]);
+    },
+    vary: ([a], [b], out) => {
+      out.fill(0);
+      out[1] = b! - a!;
+    },
+  });
+  assert.ok(tiltedRes.success);
+  assert.ok(tiltedPoses > 2, `slightly tilted long capsule must not omit spin (poses=${tiltedPoses})`);
 });

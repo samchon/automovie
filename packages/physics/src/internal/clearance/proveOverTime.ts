@@ -23,6 +23,10 @@ import { readClearanceEnd } from "./readClearanceEnd";
 import { readClosedDistance } from "./readClosedDistance";
 import { sweptApart } from "./sweptApart";
 import { turnsInItself } from "./turnsInItself";
+import { lowerHalf } from "./lowerHalf";
+import { lowerSum } from "./lowerSum";
+import { upperHalf } from "./upperHalf";
+import { upperProduct } from "./upperProduct";
 import { upperSum } from "./upperSum";
 
 /**
@@ -190,17 +194,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           first.breach === null &&
           first.near >= -slack &&
           (shapes === undefined || !shapes.isDynamic(pair, start, end));
-        const endEnough: number =
-          first.near > 0 && enough < Infinity
-            ? Math.max(0, upperSum(enough, -first.near))
-            : enough;
         return {
           index,
           first,
           last:
             end === start || invariantClear
               ? first
-              : read(index, end, endEnough),
+              : read(index, end, enough),
         };
       }),
     },
@@ -255,16 +255,10 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         break;
       }
       const between: IClearancePose = place(middle);
-      // What reaches beyond the remaining travel after the nearer end clears both halves.
-      const readings: readonly IClearanceEnd[] = kept.map(({ index, first, last }) => {
-        const travel: number = travels.of(index);
-        const floorNear: number = Math.min(first.near, last.near);
-        const midEnough: number =
-          floorNear > 0 && travel < Infinity
-            ? Math.max(0, upperSum(travel, -floorNear))
-            : travel;
-        return read(index, between, midEnough);
-      });
+      // What reaches beyond the travel of the whole span clears both halves.
+      const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
+        read(index, between, travels.of(index)),
+      );
       const earlier: ISpan = {
         from: span.from,
         to: between,
@@ -412,22 +406,31 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.done = true;
       return true;
     }
-    const midNear: number = -upperSum(-(first.near / 2), -(second.near / 2));
-    let low: number = -upperSum(-midNear, travel / 2);
+    const midNear: number = lowerSum(
+      lowerHalf(first.near),
+      lowerHalf(second.near),
+    );
+    let low: number = lowerSum(midNear, -upperHalf(travel));
     if (low < -slack) {
       const widened: number = straight(index, first, second, span, bends);
       if (widened > low) low = widened;
     }
     if (low >= -slack) return admit(finding, low);
     const breached: boolean = first.breach !== null || second.breach !== null;
-    const below: boolean = first.far / 2 + second.far / 2 + travel / 2 <
-      -slack;
+    const below: boolean =
+      upperSum(
+        upperSum(upperHalf(first.far), upperHalf(second.far)),
+        upperHalf(travel),
+      ) < -slack;
     // The deepest place is looked for only where it can be deeper by more than the slack.
-    const deepest: boolean = until === "first" ||
-      low >= finding.deepest - slack;
+    const deepestLimit: number = upperSum(finding.deepest, -slack);
+    const deepest: boolean = until === "first" || low >= deepestLimit;
     // Where only the lower bound of a reading is short, a finer step helps no more.
     const vague: boolean = fine &&
-      first.far / 2 + second.far / 2 - travel / 2 >= Math.min(finding.deepest - slack, -slack - gape);
+      lowerSum(
+        lowerSum(lowerHalf(first.far), lowerHalf(second.far)),
+        -upperHalf(travel),
+      ) >= Math.min(deepestLimit, upperSum(-slack, -gape));
     if (!last && !vague && !(breached &&
       deepest &&
       (fine ||
@@ -436,7 +439,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const part: AutoMoviePhysicsClearanceProof.ISpan = {
       from: span.from.at,
       to: span.to.at,
-      least: low + pairs[index]!.gap,
+      least: lowerSum(low, pairs[index]!.gap),
       worst: deeperBreach(first.breach, second.breach),
       missed: { from: first.breach, to: second.breach },
     };
@@ -482,15 +485,17 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         (first.normal[0] === second.normal[0] &&
           first.normal[1] === second.normal[1] &&
           first.normal[2] === second.normal[2]));
-    const width: number =
-      (singleNormal
+    const width: number = lowerSum(
+      singleNormal
         ? boundPairWidth(pair, first.normal, one, other, scratch)
         : Math.max(
             boundPairWidth(pair, first.normal, one, other, scratch),
             boundPairWidth(pair, second.normal, other, one, scratch),
-          )) - pair.gap;
+          ),
+      -pair.gap,
+    );
     const short: boolean = width <
-      (until === "first" ? -slack : finding.deepest - slack);
+      (until === "first" ? -slack : upperSum(finding.deepest, -slack));
     if (short && (pair.a.hull === null ||
       pair.b.hull === null))
       return -Infinity;
@@ -514,21 +519,16 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
     const acceleration: number = accelerations.of(index);
-    const time: number = span.to.at[0]! - span.from.at[0]!;
+    // Require a proven finite nonnegative acceleration bound; reject NaN, negative, or infinite
+    // bend bounds (such as rate discontinuities) rather than collapsing sag to zero.
+    if (!(acceleration >= 0) || acceleration === Infinity) return -Infinity;
+    const time: number = upperSum(span.to.at[0]!, -span.from.at[0]!);
     let sag: number = 0;
     if (time > 0 && acceleration > 0) {
-      const t2Raw: number = time * time;
-      const t2Hi: number =
-        t2Raw === Infinity
-          ? Infinity
-          : AutoMovieGeometryMath.adjacentFloat64(t2Raw, true);
-      const sagRaw: number = (t2Hi * acceleration) / 8;
-      sag =
-        sagRaw === Infinity
-          ? Infinity
-          : AutoMovieGeometryMath.adjacentFloat64(sagRaw, true);
+      const t2Hi: number = upperProduct(time, time);
+      sag = upperHalf(upperHalf(upperHalf(upperProduct(t2Hi, acceleration))));
     }
-    const along: number = -upperSum(-width, sag);
+    const along: number = lowerSum(width, -sag);
     // Try a separating axis once for the entire sweep. A rotating hull
     // may have constant reach even where its bending bound is large.
     if (along < 0 && span.from === start && span.to.at[0] === to &&
@@ -539,15 +539,17 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (short) {
       if (acceleration !== 0) return -Infinity;
       passing ??= new Float64Array(3);
-      const across: number = boundPassingWidth(pair, one, other, passing, scratch) -
-        pair.gap;
+      const across: number = lowerSum(
+        boundPassingWidth(pair, one, other, passing, scratch),
+        -pair.gap,
+      );
       if (across >= -slack || first.near < -slack || second.near < -slack)
         return across;
       return boxesStayApart(
         pair,
         one,
         other,
-        pair.gap - slack,
+        lowerSum(pair.gap, -slack),
         passing,
         scratch,
       )
@@ -595,7 +597,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       activePair,
       pose,
       enough,
-      slack + gape,
+      slack,
+      gape,
       work,
       activePair === basePair ? excludes : undefined,
     );
@@ -607,14 +610,15 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function checkLoops({ from: one, to: other }: ISpan): "unbound" | "open" | "closed" {
     let anyOpen: boolean = false;
     for (let index: number = 0; index < closed.length; ++index) {
-      const apart: number =
-        Math.abs(readClosedDistance(closed, one, index)) / 2 +
-        Math.abs(readClosedDistance(closed, other, index)) / 2;
+      const apart: number = lowerSum(
+        lowerHalf(Math.abs(readClosedDistance(closed, one, index))),
+        lowerHalf(Math.abs(readClosedDistance(closed, other, index))),
+      );
       const travel: number = travels.of(pairs.length + index);
       // A measured distance can overflow, and an infinite one proves no opening.
       if (travel < 0 || AutoMovieGeometryMath.overflowsBinary64(apart))
         return "unbound";
-      if (apart - travel / 2 > gape) anyOpen = true;
+      if (lowerSum(apart, -upperHalf(travel)) > gape) anyOpen = true;
     }
     return anyOpen ? "open" : "closed";
   }
