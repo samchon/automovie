@@ -276,4 +276,77 @@ test("cross-edition beside clearances reuse unchanged intervals across a fresh s
   const moved = measure(movedBound, movedNear);
   assert.deepEqual(proofs, [1, 1]);
   assert.deepEqual(moved, measure(bindClearances(passes), movedNear));
+
+  // Regression: when a named cross-edition search exists from an earlier edition (`near` moved),
+  // an intra-play search proved in step 1 must beat stale cross-edition history on the final
+  // all-body pass even after intervening box-only steps.
+  const multi = (nearIndex: number): IMovement => {
+    const { staging, schedule, motion } = playStated({
+      end: 1,
+      clearance: { margin: 0.1 },
+      statements: [],
+      bodies: [0, 1, 2, 3].map((i) => ({
+        id: `box${i}`,
+        rig: cube(`box${i}`, 0.1),
+        place: [i === nearIndex ? 0.25 : 4 * i, 0, 0],
+      })),
+    });
+    const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({
+      rigs: staging.bodies.map(({ rig }) => rig),
+    }));
+    return { staging, schedule, prepared, pieces: viewPieces(staging, motion) };
+  };
+  const runMulti = (
+    movement: IMovement,
+    beside?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>,
+  ) => {
+    const stepProofs: number[] = [];
+    const bound = bindClearances(
+      {
+        readClearances: passes.readClearances,
+        measureClearances(unit, props) {
+          const ground = props.ground!;
+          ground.open(props.pieces);
+          const pairs = ground.pairs;
+          return passes.measureClearances(unit, {
+            ...props,
+            ground: {
+              ...ground,
+              pairs: {
+                ...pairs,
+                shapes: {
+                  ...pairs.shapes,
+                  proveOver(bodies) {
+                    const prove = pairs.shapes.proveOver(bodies);
+                    return (asked) => {
+                      stepProofs.push(asked.pairs.length);
+                      return prove(asked);
+                    };
+                  },
+                },
+              },
+            },
+          });
+        },
+      },
+      beside,
+    );
+    let last: AutoMovieKinematicsClearanceMeasuring.ILast | null = null;
+    for (const [idx, bodies] of ([[0], [1], [2], [3], [0, 1, 2, 3]] as const).entries()) {
+      bound.enterClearance(idx === 4 ? "final" : `first/${idx}`);
+      const input = {
+        ...movement,
+        prepared: { ...movement.prepared, rules: movement.prepared.rules.map((r) => [...r]) },
+        moving: bodies.map((body) => ({ body, interval: WHOLE })),
+        later: [],
+      };
+      const measured: AutoMovieKinematicsClearanceMeasuring.IMeasurements = acceptStaged(bound.measureClearances("look", { ...input, last }));
+      last = { ...input, measured };
+    }
+    return { stepProofs, clearances: bound.clearances };
+  };
+  const prevRun = runMulti(multi(3));
+  assert.deepEqual(prevRun.stepProofs, [1]);
+  const nextRun = runMulti(multi(1), prevRun.clearances);
+  assert.deepEqual(nextRun.stepProofs, [1]);
 });

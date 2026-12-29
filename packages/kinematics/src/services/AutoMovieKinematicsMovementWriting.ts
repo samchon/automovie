@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -37,6 +38,7 @@ export namespace AutoMovieKinematicsMovementWriting {
       readonly name: string | null;
       readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
       readonly end?: number;
+      readonly point?: IAutoMovieStagingDemand.IPoint;
       readonly ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[];
     },
   ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {

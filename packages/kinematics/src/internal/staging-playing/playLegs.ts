@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedBody,
   IAutoMovieStagedMotion,
   IAutoMovieStagedState,
+  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -90,6 +91,7 @@ export function playLegs(props: {
     loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[],
     end?: number,
     ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[],
+    point?: IAutoMovieStagingDemand.IPoint,
   ) => Written;
   readonly draft: (
     timed: AutoMovieKinematicsStepPlaying.ITimed,
@@ -98,8 +100,12 @@ export function playLegs(props: {
     end?: number,
   ) => Written;
   readonly horizon?: number;
+  readonly point?: IAutoMovieStagingDemand.IPoint | null;
+  readonly pointOnly?: boolean;
 }): IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed> {
-  const { passes, write, horizon = Infinity } = props;
+  const { passes, write, horizon = Infinity, point = null, pointOnly = false } = props;
+  const wantsRightAtHorizon: boolean =
+    point !== null && point.side !== "left" && point.second === horizon;
   const draft = keepDraft(props.draft);
   // What a decision tells is never decided again, so no later leg takes it back.
   const settled: AutoMovieKinematicsStepPlaying.IFinding[] = [];
@@ -326,7 +332,11 @@ export function playLegs(props: {
       ties,
       openedOf(staging, last?.declared.state ?? null),
     );
-    const horizonPlan = preparePlannedHorizon({ staging, leg, keys, horizon });
+    const solveHorizon: number =
+      wantsRightAtHorizon && horizon < Infinity
+        ? horizon + staging.staging.tolerance.time
+        : horizon;
+    const horizonPlan = preparePlannedHorizon({ staging, leg, keys, horizon: solveHorizon });
     /** The second up to which a draft is read before the plan decides something. Absent, up to its end. */
     const endOfDraft = (
       { schedule: { seconds } }: AutoMovieKinematicsStepPlaying.ITimed,
@@ -497,9 +507,11 @@ export function playLegs(props: {
     )
       ? lastFound.answer
       : decide(timed, loose, done, motion, Math.min(horizon, met ?? Infinity));
+    const lastSecond: number = timed.schedule.seconds[1]!;
+    const rightAtHorizon: boolean = wantsRightAtHorizon && horizon < lastSecond;
     // Where bodies meet before anything is decided, the movement behind that second is not the one that is played.
     const isMet: boolean = met !== null &&
-      met < horizon &&
+      (rightAtHorizon ? met <= horizon : met < horizon) &&
       met < (planning.value?.second ??
       Infinity);
     const found: ReturnType<typeof nextDecision> = isMet
@@ -516,14 +528,21 @@ export function playLegs(props: {
           until: Math.min(found.value?.second ?? Infinity, planned),
         });
     if (other !== null) return { leg: { ...begun, ties: other }, before: last };
-    const ending: number = found.value !== null && found.value.second < horizon
+    const ending: number = found.value !== null &&
+      (rightAtHorizon ? found.value.second <= horizon : found.value.second < horizon)
       ? found.value.second
       : Infinity;
     // Which work is left out hangs on the end, so what a leg with another end has given is not the same.
     if (behind !== null && known!.end !== ending) return withoutEdition();
+    const writeEnd: number | undefined = horizon < lastSecond
+      ? (rightAtHorizon
+          ? Math.min(lastSecond, horizon + timed.staging.staging.tolerance.time)
+          : horizon)
+      : undefined;
+    const effectiveEnd: number = writeEnd ?? horizon;
     // Keep only accepted legs. A replay while the initial pose is being found has no history.
     if (timed.demand)
-      unread.push(...unreadParts(timed, leg.second, Math.min(ending, horizon)));
+      unread.push(...unreadParts(timed, leg.second, Math.min(ending, effectiveEnd)));
     if (ties)
       for (const { id, from, to } of staging.bodies) {
         const states = ties.states.get(id);
@@ -575,12 +594,13 @@ export function playLegs(props: {
       ? found.value
       : null;
     if (decision === null) {
-      const writeEnd: number | undefined = horizon < timed.schedule.seconds[1]!
-        ? horizon
-        : undefined;
       const written: Written = write(
-        timed, whole.movement, runs, writeEnd,
+        timed,
+        whole.movement,
+        runs,
+        writeEnd,
         remembered.size ? staging.bodies.map(({ id }) => remembered.get(id) ?? []) : undefined,
+        pointOnly && point !== null ? point : undefined,
       );
       if (written.value === null)
         return fail(

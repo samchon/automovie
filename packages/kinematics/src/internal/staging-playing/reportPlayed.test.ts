@@ -42,7 +42,7 @@ test("each checked hinge supplies every eased piece to the final report without 
       passes: { ...passes, reportStaging: () => assert.fail("Reporting is deferred.") },
       staging, continues: null, rig: () => assert.fail("The rig is inline."),
     });
-    assert.ok(compiled.success);
+    assert.ok(compiled.success, compiled.success ? "" : JSON.stringify(compiled.errors));
     const basis = compiled.value.reportBasis;
     assert.ok(basis.type === "played");
     const ranges = basis.played.checked.ranges!;
@@ -226,4 +226,83 @@ test("only the requested simulation survives in the report when a cord changes h
       ? [{ body: "post", part: "line", interval: { start: 0, end: 1 } }]
       : undefined);
   }
+});
+
+test("point conditions honor explicit left and right moment sides without shifting time (#8546)", (): void => {
+  const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+  const speedX = {
+    type: "rate" as const,
+    of: {
+      type: "distance" as const,
+      from: { type: "world" as const },
+      to: { type: "body" as const, body: "mover" },
+      along: { x: 1, y: 0, z: 0 },
+    },
+  };
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING,
+    id: "sided-moment",
+    end: atMoment("end"),
+    bodies: [placeBody("mover", rig, {}, true)],
+    statements: [
+      momentAt("start", 0),
+      momentAt("mid", 1),
+      momentAt("end", 2),
+      {
+        type: "path",
+        id: "launch",
+        during: spanOf(atMoment("mid"), atMoment("end")),
+        pace: { type: "even", ramp: 0 },
+        course: {
+          type: "points",
+          frame: { type: "body", body: "mover" },
+          in: { type: "world" },
+          attitude: { type: "free" },
+          points: [
+            { place: { x: 0, y: 0, z: 0 }, velocity: { x: 2, y: 0, z: 0 } },
+            { place: { x: 2, y: 0, z: 0 }, velocity: { x: 2, y: 0, z: 0 } },
+          ],
+        },
+      },
+      {
+        type: "condition",
+        id: "default-side",
+        when: { type: "moment", at: atMoment("mid") },
+        that: { type: "within", measure: speedX, within: { least: -0.1, most: 0.1 } },
+      },
+      {
+        type: "condition",
+        id: "explicit-left",
+        when: { type: "moment", at: atMoment("mid"), side: "left" },
+        that: { type: "within", measure: speedX, within: { least: -0.1, most: 0.1 } },
+      },
+      {
+        type: "condition",
+        id: "explicit-right",
+        when: { type: "moment", at: atMoment("mid"), side: "right" },
+        that: { type: "within", measure: speedX, within: { least: 1.9, most: 2.1 } },
+      },
+      {
+        type: "condition",
+        id: "wrong-right",
+        when: { type: "moment", at: atMoment("mid"), side: "right" },
+        that: { type: "within", measure: speedX, within: { least: -0.1, most: 0.1 } },
+      },
+    ],
+  };
+  const passes = bindPasses();
+  const compiled = compileStagingMotion({
+    passes,
+    staging,
+    continues: null,
+    rig: () => assert.fail("All rigs are inline."),
+  });
+  assert.ok(compiled.success, compiled.success ? "" : JSON.stringify(compiled.errors));
+  const { report } = reportPlayed(passes, compiled.value);
+  const outcomeOf = (id: string) =>
+    report.statements.find(({ statement }) => statement.path[0] === id)?.answers[0]?.outcome.type;
+  assert.equal(outcomeOf("default-side"), "met");
+  assert.equal(outcomeOf("explicit-left"), "met");
+  assert.equal(outcomeOf("explicit-right"), "met");
+  assert.equal(outcomeOf("wrong-right"), "nearest");
 });

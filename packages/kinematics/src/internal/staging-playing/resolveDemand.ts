@@ -15,7 +15,21 @@ import { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinemat
 export function resolveDemand(
   demand?: IAutoMovieStagingDemand,
 ): resolveDemand.IResolved {
-  const horizon: number = Math.max(0, demand?.horizon ?? Infinity);
+  const point: IAutoMovieStagingDemand.IPoint | null =
+    demand?.point === undefined
+      ? null
+      : {
+          second: Math.max(0, demand.point.second),
+          ...(demand.point.side === undefined ? {} : { side: demand.point.side }),
+        };
+  const horizon: number =
+    demand?.horizon !== undefined
+      ? Math.max(0, demand.horizon, point?.second ?? 0)
+      : point !== null
+        ? point.second
+        : Infinity;
+  const pointOnly: boolean =
+    point !== null && demand?.horizon === undefined && demand?.report !== true;
 
   function applyToStaging(staging: IAutoMovieStaging): IAutoMovieStaging {
     const requested: Partial<IAutoMovieTolerance> | undefined = demand?.tolerance;
@@ -94,7 +108,7 @@ export function resolveDemand(
     }).value;
   }
 
-  return { horizon, applyToStaging, trace };
+  return { horizon, point, pointOnly, applyToStaging, trace };
 }
 
 /** The result of {@link resolveDemand}. */
@@ -103,6 +117,12 @@ export declare namespace resolveDemand {
   export interface IResolved {
     /** The second up to which it is read. */
     readonly horizon: number;
+
+    /** Single sided point demand when requested, or `null`. */
+    readonly point: IAutoMovieStagingDemand.IPoint | null;
+
+    /** True when only a single sided point (without prefix horizon or report) is demanded. */
+    readonly pointOnly: boolean;
 
     /** Take coarser spatial tolerances into the staging, preserving its declared clock. */
     readonly applyToStaging: (staging: IAutoMovieStaging) => IAutoMovieStaging;

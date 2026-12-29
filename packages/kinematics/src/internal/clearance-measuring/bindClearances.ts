@@ -98,11 +98,9 @@ export function bindClearances(
             : { ...entry, staging: undefined }
           : undefined;
       const candidate: AutoMovieKinematicsClearanceMeasuring.ILast | undefined =
-        usableNamed !== undefined
-          ? pick(usableNamed) ?? (search && search.measured !== last?.measured ? search : undefined)
-          : search && search.measured !== last?.measured
-            ? search
-            : pick(fallback);
+        search && search.measured !== last?.measured
+          ? search
+          : pick(fallback);
       const result = measureClearances(
         unit,
         candidate ? { ...input, lastSearch: candidate } : input,

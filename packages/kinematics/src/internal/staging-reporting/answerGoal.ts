@@ -33,7 +33,9 @@ export function answerGoal(
   number: number,
 ): readonly IAutoMovieStagingAnswer[] {
   const resolved: IAutoMovieResolvedStatement = context.staging.statements[number]!;
-  const { aim } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
+  const { aim, when } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
+  const explicitSide: AutoMovieCompilerSide | undefined =
+    when.type === "moment" ? when.side : undefined;
   const time = askedTime(context, resolved);
   if (typeof time === "string")
     return [untestedAnswer(context.motion.interval, null, time)];
@@ -132,7 +134,7 @@ export function answerGoal(
       load === null && free.start <= interval.start && interval.start < free.end && moved.some((
         body,
       ) => bodies.includes(body)));
-    const seen: AutoMovieCompilerSide = leaves ? "right" : side;
+    const seen: AutoMovieCompilerSide = explicitSide ?? (leaves ? "right" : side);
     return askMeasures(
       context,
       part,

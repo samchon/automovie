@@ -593,4 +593,53 @@ describe("A staging that is played from one decision to the next", (): void => {
     assert.equal(matchingErrors.length, 1);
     assert.equal(matchingWarnings.length, 1);
   });
+
+  test("decides a choice on the incoming side without solving the untaken group (#8560)", (): void => {
+    const movePath = (id: string, body: string, fromX: number, toX: number): IAutoMovieStagingStatement => ({
+      type: "path",
+      id,
+      during: spanOf(atMoment("half"), atMoment("end")),
+      pace: { type: "eased" },
+      course: {
+        type: "points",
+        frame: onBody(body),
+        in: TRIAL_WORLD,
+        attitude: { type: "free" },
+        points: [
+          { place: { x: fromX, y: 0, z: 0 } },
+          { place: { x: toX, y: 0, z: 0 } },
+        ],
+      },
+    });
+    const choice: IAutoMovieStagingStatement = {
+      type: "choice",
+      id: "chooses",
+      at: atMoment("half"),
+      groups: [
+        { id: "far", when: beyond(1), statements: [movePath("taken-path", "box", 1, 2)] },
+        { id: "near", statements: [movePath("untaken-path", "other", -1, -3)] },
+      ],
+    };
+    const laidUnits: string[] = [];
+    const basePasses = bindPasses();
+    const compiled = compileStagingMotion({
+      staging: stage([choice]),
+      continues: null,
+      rig: () => assert.fail("All rigs are inline."),
+      passes: {
+        ...basePasses,
+        layWay(unit, props) {
+          laidUnits.push(unit);
+          return basePasses.layWay(unit, props);
+        },
+      },
+    });
+    assert.ok(compiled.success, compiled.success ? "" : JSON.stringify(compiled.errors));
+    assert.ok(laidUnits.some((u) => u.includes("taken-path")), `chosen group path must be laid, saw ${JSON.stringify(laidUnits)}`);
+    assert.equal(
+      laidUnits.some((u) => u.includes("untaken-path")),
+      false,
+      `untaken group path must never be laid, saw ${JSON.stringify(laidUnits)}`,
+    );
+  });
 });

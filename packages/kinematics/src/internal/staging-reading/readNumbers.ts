@@ -108,13 +108,27 @@ export function readNumbers(
         case "window":
         case "interval": {
           const window = value as IAutoMovieStagingWindow;
-          return window.type === "moment"
-            ? { ...window, at: readMoment(window.at, [...segments, "at"], read) }
-            : {
-                ...window,
-                from: readMoment(window.from, [...segments, "from"], read),
-                to: window.to && readMoment(window.to, [...segments, "to"], read),
-              };
+          if (window.type === "moment") {
+            if (
+              window.side !== undefined &&
+              window.side !== "left" &&
+              window.side !== "right"
+            )
+              Reading.addFinding(report, {
+                kind: "range",
+                segments: [...segments, "side"],
+                value: window.side,
+                expected: '"left" or "right"',
+                reason: `A moment side must be "left" or "right", not "${String(window.side)}".`,
+                fix: 'Use "left" before a jump or "right" after it, or omit side.',
+              });
+            return { ...window, at: readMoment(window.at, [...segments, "at"], read) };
+          }
+          return {
+            ...window,
+            from: readMoment(window.from, [...segments, "from"], read),
+            to: window.to && readMoment(window.to, [...segments, "to"], read),
+          };
         }
         case "body":
         case "bounds":

@@ -33,7 +33,7 @@ export function playStagingMotion(
     AutoMovieKinematicsStepPlaying.ILegRead,
     AutoMovieKinematicsStepPlaying.ILegRead | null
   >,
-  resolved: Pick<resolveDemand.IResolved, "horizon" | "trace">,
+  resolved: Pick<resolveDemand.IResolved, "horizon" | "point" | "pointOnly" | "trace">,
   edition: readonly IEditionLeg[],
 ): IAutoMovieStagingResult<
   IPlayedStaging,
@@ -52,6 +52,8 @@ export function playStagingMotion(
     read,
     edition,
     horizon: resolved.horizon,
+    point: resolved.point,
+    pointOnly: resolved.pointOnly,
     play: (asked, seen) => {
       const demand: AutoMovieKinematicsMotionDemand.IDemand | null = resolved.trace(
         asked.staging,
@@ -59,12 +61,13 @@ export function playStagingMotion(
       );
       return playLeg(demand === null ? asked : { ...asked, demand }, seen);
     },
-    write: (timed, movement, loose, end, ties) =>
+    write: (timed, movement, loose, end, ties, point) =>
       AutoMovieKinematicsMovementWriting.write(timed, movement, {
         name: timed.staging.staging.id,
         ...(ties && { ties }),
         loose,
         ...(end === undefined ? {} : { end }),
+        ...(point === undefined ? {} : { point }),
       }),
     draft: (timed, movement, loose, end) =>
       AutoMovieKinematicsMovementWriting.write(timed, movement, {

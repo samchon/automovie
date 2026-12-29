@@ -144,6 +144,169 @@ describe("What a consumer asks of a staging", (): void => {
     }
     assert.equal(resolveDemand({}).trace(opened.staging, opened.reads), null);
   });
+
+  test("point demand caps horizon, preserves right-side limit across an interior choice, and trims prefix pieces (#8545)", (): void => {
+    assert.equal(resolveDemand({ point: { second: 1.5 } }).horizon, 1.5);
+    assert.equal(resolveDemand({ point: { second: 1.5 } }).pointOnly, true);
+    assert.equal(resolveDemand({ point: { second: 1.5 }, horizon: 2 }).horizon, 2);
+    assert.equal(resolveDemand({ point: { second: 1.5 }, horizon: 2 }).pointOnly, false);
+    assert.equal(resolveDemand({ point: { second: 1.5 }, report: true }).pointOnly, false);
+
+    // Build a 4-second staging with a choice at t = 2 that accelerates `box` to x = 2 at t = 3,
+    // plus an earlier beat [0, 1] and a later beat [3, 4].
+    const base = createDrive([
+      momentAt("one", 1),
+      momentAt("three", 3),
+      {
+        type: "choice",
+        id: "chooses",
+        at: atMoment("half"),
+        groups: [
+          {
+            id: "moves",
+            when: {
+              type: "within",
+              within: { least: 1 },
+              measure: {
+                type: "distance",
+                from: { type: "world" },
+                to: { type: "body", body: "cart" },
+                along: { x: 0, y: 0, z: 1 },
+              },
+            },
+            statements: [
+              {
+                type: "path",
+                id: "launch",
+                during: spanOf(atMoment("half"), atMoment("three")),
+                pace: { type: "even", ramp: 0 },
+                course: {
+                  type: "points",
+                  frame: { type: "body", body: "box" },
+                  in: { type: "world" },
+                  attitude: { type: "free" },
+                  points: [
+                    { place: { x: 1, y: 0, z: 0 }, velocity: { x: 2, y: 0, z: 0 } },
+                    { place: { x: 3, y: 0, z: 0 }, velocity: { x: 2, y: 0, z: 0 } },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: "path",
+        id: "late",
+        during: spanOf(atMoment("three"), atMoment("end")),
+        pace: { type: "even", ramp: 0 },
+        course: {
+          type: "points",
+          frame: { type: "body", body: "box" },
+          in: { type: "world" },
+          attitude: { type: "free" },
+          points: [
+            { place: { x: 3, y: 0, z: 0 }, velocity: { x: 1, y: 0, z: 0 } },
+            { place: { x: 4, y: 0, z: 0 }, velocity: { x: 1, y: 0, z: 0 } },
+          ],
+        },
+      },
+    ]);
+    const staging = {
+      ...base,
+      bodies: base.bodies.filter(({ id }) => id !== "crate"),
+    };
+    const passes = bindPasses();
+    const rig = (): never => assert.fail("All rigs are inline.");
+    const full = compileStagingMotion({ passes, staging, rig, continues: null });
+    assert.ok(full.success, full.success ? "" : JSON.stringify(full.errors));
+    const fullReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: full.value.motion }).value;
+    const expectedRight = fullReader.read({ second: 2, side: "right", rates: true });
+    const expectedLeft = fullReader.read({ second: 2, side: "left", rates: true });
+    const boxIndex = full.value.motion.bodies.findIndex(({ id }) => id === "box");
+    const fullRightBody = expectedRight.bodies[boxIndex]!;
+    const fullLeftBody = expectedLeft.bodies[boxIndex]!;
+    assert.ok(fullRightBody.type === "present" && fullLeftBody.type === "present");
+    // Confirm actual velocity jump across t = 2: 0 m/s on left, +2 m/s on right.
+    assert.ok(Math.abs(fullLeftBody.velocities![0]!) < 1e-6);
+    assert.ok(Math.abs(fullRightBody.velocities![0]! - 2) < 1e-3);
+
+    // 1. Right-sided point demand at t = 2: preserves post-choice velocity (+2 m/s) AND trims prefix before 2.0!
+    const rightPoint = compileStagingMotion({
+      passes,
+      staging,
+      rig,
+      continues: null,
+      demand: { point: { second: 2, side: "right" } },
+    });
+    assert.ok(rightPoint.success);
+    assert.equal(rightPoint.value.motion.interval.start, 2);
+    assert.ok(rightPoint.value.motion.interval.end > 2 && rightPoint.value.motion.interval.end <= 2 + staging.tolerance.time + 1e-12);
+    const rightSample = AutoMovieKinematicsMotionPlaying.prepare({ motion: rightPoint.value.motion })
+      .value.read({ second: 2, side: "right", rates: true });
+    assert.deepEqual(rightSample.bodies[boxIndex], fullRightBody);
+
+    // 2. Left-sided point demand at t = 2: preserves pre-choice velocity (0 m/s), trims prefix before 2 - tol, and skips post-choice leg!
+    const leftPoint = compileStagingMotion({
+      passes,
+      staging,
+      rig,
+      continues: null,
+      demand: { point: { second: 2, side: "left" } },
+    });
+    assert.ok(leftPoint.success);
+    assert.ok(leftPoint.value.motion.interval.start > 0 && leftPoint.value.motion.interval.start < 2);
+    assert.equal(leftPoint.value.motion.interval.end, 2);
+    const leftSample = AutoMovieKinematicsMotionPlaying.prepare({ motion: leftPoint.value.motion })
+      .value.read({ second: 2, side: "left", rates: true });
+    assert.deepEqual(leftSample.bodies[boxIndex], fullLeftBody);
+  });
+
+  test("demand attributes work to a required goal on an unrequested body and omits it when optional (#8561)", (): void => {
+    const withGoal = (required: boolean) => {
+      const base = createDrive([
+        {
+          type: "goal",
+          id: "must-reach",
+          required,
+          when: { type: "moment", at: atMoment("end") },
+          aim: {
+            type: "frame",
+            in: { type: "world" },
+            frame: { type: "body", body: "box" },
+            hold: {
+              x: { type: "held", value: 2 },
+              y: { type: "held", value: 0 },
+              z: { type: "held", value: 0 },
+            },
+          },
+        },
+      ]);
+      const staging = { ...base, bodies: base.bodies.filter(({ id }) => id !== "crate") };
+      const opened = AutoMovieKinematicsStagingOpening.read({
+        passes: bindPasses(),
+        staging,
+        rig: () => assert.fail("All rigs are inline."),
+      });
+      assert.ok(opened.success);
+      const traced = resolveDemand({ outputs: [{ body: "cart" }] }).trace(
+        opened.value.staging,
+        opened.value.reads,
+      );
+      assert.ok(traced !== null);
+      return {
+        bodies: new Set(traced.unknowns.map(({ unknown }) => opened.value.staging.bodies[unknown.body]!.id)),
+        statements: new Set(Array.from(traced.statements, (i) => opened.value.staging.statements[i]!.statement.id)),
+      };
+    };
+    const requiredDemand = withGoal(true);
+    assert.equal(requiredDemand.bodies.has("box"), true);
+    assert.equal(requiredDemand.statements.has("must-reach"), true);
+
+    const optionalDemand = withGoal(false);
+    assert.equal(optionalDemand.bodies.has("box"), false);
+    assert.equal(optionalDemand.statements.has("must-reach"), false);
+  });
 });
 
 function open(): NonNullable<ReturnType<typeof AutoMovieKinematicsStagingOpening.read>["value"]> {

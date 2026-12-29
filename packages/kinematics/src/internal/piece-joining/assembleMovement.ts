@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -16,6 +17,7 @@ import { stiffLoose } from "../loose-running/stiffLoose";
 import { impactsOfRuns } from "../strike-resolving/impactsOfRuns";
 import { cutPieces } from "./cutPieces";
 import { listLeftStarts } from "./listLeftStarts";
+import { trimPrefixForPoint } from "./trimPrefixForPoint";
 
 /**
  * Write a movement as the motion that is played.
@@ -40,6 +42,7 @@ export function assembleMovement(
     readonly name: string | null;
     readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
     readonly end?: number;
+    readonly point?: IAutoMovieStagingDemand.IPoint;
     readonly ties?: AutoMovieKinematicsMotionWriting.IProps["ties"];
   },
   impacts?: (
@@ -90,13 +93,27 @@ export function assembleMovement(
   const cut = cutAtImpacts(whole, events);
   const starts: ReturnType<typeof listLeftStarts> = listLeftStarts(timed, cut);
   if (!starts.success) return { ...starts, value: null };
+  const trimmed =
+    props.point === undefined
+      ? null
+      : trimPrefixForPoint(
+          timed,
+          cut,
+          loose,
+          events,
+          opened,
+          starts.value,
+          props.ties,
+          props.point,
+          props.end ?? schedule.seconds[1]!,
+        );
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
-    schedule,
-    pieces: cut,
+    schedule: trimmed?.schedule ?? schedule,
+    pieces: trimmed?.pieces ?? cut,
     ...(props.ties && { ties: props.ties }),
     loose,
-    events,
+    events: trimmed?.events ?? events,
     ...(opened.length === 0 ? {} : { opened }),
     ...(starts.value.length === 0 ? {} : { starts: starts.value }),
     ...(props.end === undefined ? {} : { end: props.end }),

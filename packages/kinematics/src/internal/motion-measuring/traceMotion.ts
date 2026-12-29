@@ -14,8 +14,11 @@ import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
+import type { ITrack } from "./ITrack";
 import { createContext } from "./createContext";
+import { memoizeTrack } from "./memoizeTrack";
 import { nameStatement } from "./nameStatement";
+import { prepareTrack } from "./prepareTrack";
 import { resolveDirection } from "./resolveDirection";
 import { resolveMeasures } from "./resolveMeasures";
 import { sourceMeasure } from "./sourceMeasure";
@@ -91,12 +94,31 @@ export function traceMotion(
       reason: `The statement "${nameStatement(resolved.address)}" has no such measure.`,
       fix: "Count the measures of the statement from 0 in the order of its declaration, or name a direction of a relation or of a goal of place.",
     });
+  const wantsRate: boolean = hasRate(reader);
+  let sharedTrack: ITrack | undefined;
+  if (wantsRate) {
+    let base: IMeasureReader = reader;
+    while (base.type === "rate") base = base.of;
+    if (
+      base.type === "distance" ||
+      base.type === "angle" ||
+      base.type === "speed" ||
+      (base.type === "direction" && base.surfaces < 0)
+    ) {
+      sharedTrack = memoizeTrack(
+        base.type === "direction" && base.track
+          ? base.track
+          : prepareTrack(context, base.from, base.to, interval),
+      );
+    }
+  }
   const read = (one: IMeasureReader): IMeasureSource | null => sourceMeasure(
     context,
     one,
     interval,
     null,
     tolerance,
+    sharedTrack,
   );
   const source: IMeasureSource | null = read(reader);
   if (!source)
@@ -106,7 +128,7 @@ export function traceMotion(
       fix: "Ask for the measure itself or for its first or second rate.",
     });
 
-  const rateSource: IMeasureSource | null = hasRate(reader)
+  const rateSource: IMeasureSource | null = wantsRate
     ? read({ type: "rate", of: reader })
     : null;
   const { curve, error, open } = traceSource(
