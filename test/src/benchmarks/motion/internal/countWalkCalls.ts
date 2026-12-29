@@ -89,7 +89,7 @@ export function countWalkCalls(clock: () => number = () => performance.now()) {
       const now = clock();
       if (now < next) return;
       next = now + 10000;
-      partial(snapshot(), new Error().stack ?? "");
+      partial(snapshot(), new Error("Walk audit checkpoint").stack ?? "");
     };
     try {
       return { value: run(), calls: snapshot() };
