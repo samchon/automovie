@@ -20,6 +20,23 @@ describe("Solids that are asked for distances", (): void => {
     return Math.hypot(x - cx, y - cy, z - cz) <= radius + 1e-12;
   };
 
+  test("restores the original hierarchy after replacing one immutable selection", () => {
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const mesh = surface(CORNERS, SIDES, true);
+    const links = alone(mesh);
+    const first = select({ links });
+    assert.ok(first.success);
+    for (const changed of [surface(CORNERS, [0, 1, 9], true), mesh]) {
+      const result = select({ links: alone(changed) });
+      assert.deepEqual(result, prepare(alone(structuredClone(changed))));
+      assert.equal(result.success, changed === mesh);
+      if (changed === mesh) {
+        assert.deepEqual(result, first);
+        assert.equal(result.value.trees[0]![0], first.value.trees[0]![0]);
+      }
+    }
+  });
+
   test("refreshes a reused list before evicting the least recent selection", () => {
     const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
     const mesh = surface(CORNERS, SIDES, true);

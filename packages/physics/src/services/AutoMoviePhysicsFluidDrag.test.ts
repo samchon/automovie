@@ -50,6 +50,46 @@ const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map([
 ]);
 
 describe("Fluid drag area measurement and whole-body drag normalization", (): void => {
+  test("reports failed projections in order and restores normalized drag after frame edits", () => {
+    const links = [link("board", plate), link("leaf", knob)];
+    const poses = new Map(frames);
+    const out = { x: 0, y: 1, z: 0 };
+    const findings: unknown[] = [];
+    const input: AutoMoviePhysicsFluidDrag.INormalizeProps = {
+      links, frames: poses, drag: { coefficient: 1, area: 0.5, out },
+      report: (finding) => findings.push(finding),
+    };
+    const first = AutoMoviePhysicsFluidDrag.normalizeLinks(input);
+    assert.notEqual(first, links);
+    assert.deepEqual(findings, []);
+    for (const step of ["missing", "direction", "restore"]) {
+      findings.length = 0;
+      if (step === "missing") poses.clear();
+      else for (const [key, value] of frames) poses.set(key, value);
+      out.y = step === "direction" ? 0 : 1;
+      const result = AutoMoviePhysicsFluidDrag.normalizeLinks(input);
+      const fresh = AutoMoviePhysicsFluidDrag.measureArea({
+        links, frames: new Map(poses), out: { ...out }, flow: { drag: 1 },
+      });
+      assert.equal(fresh.success, step === "restore");
+      if (fresh.success) {
+        assert.deepEqual(result, first);
+        assert.deepEqual(findings, []);
+      } else {
+        assert.equal(result, links);
+        assert.deepEqual(findings, fresh.errors);
+        assert.deepEqual(fresh.errors.map(({ kind }) => kind),
+          step === "missing" ? ["reference", "reference"] : ["range"]);
+      }
+    }
+  });
+
+  test("a direction of subnormal length shows the same area and emits no extra findings", () => {
+    const input = { links: [link("board", plate)], frames, flow: { drag: 1 } };
+    const measure = (y: number) => AutoMoviePhysicsFluidDrag.measureArea({ ...input, out: { x: 0, y, z: 0 } });
+    assert.deepEqual(measure(Number.MIN_VALUE), measure(1));
+  });
+
   test("matches whole-body measured drag from both directions along the measurement axis", (): void => {
     for (const links of [
       [link("board", plate)],
@@ -234,6 +274,26 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
     assert.deepEqual(told(withUnframed.errors), [["reference", 1]]);
     // One without a solid shows nothing wherever it lies.
     assert.equal(shown({ links: [link("unframed")], frames, out: up, flow: null }), 0);
+  });
+
+  test.each([8, 16])("reads %i unframed links once and refuses partial normalization", (count) => {
+    let reads = 0;
+    const links = Array.from({ length: count }, (_, index) => ({
+      ...link(String(index), knob),
+      get id() { ++reads; return String(index); },
+    }));
+    const out = { x: 0, y: 1, z: 0 };
+    const measured = AutoMoviePhysicsFluidDrag.measureArea({ links, frames, out, flow: { drag: 1 } });
+    assert.ok(!measured.success);
+    assert.deepEqual(measured.errors.map(({ value }) => value), links.map((_, i) => i));
+    assert.equal(reads, count);
+    const partial = [link("board", plate), ...links];
+    const drag = { area: 1, coefficient: 1, out };
+    assert.equal(AutoMoviePhysicsFluidDrag.normalizeLinks({ links: partial, frames, drag }), partial);
+    const board = [partial[0]!];
+    assert.equal(AutoMoviePhysicsFluidDrag.normalizeLinks({
+      links: board, frames, drag: { ...drag, coefficient: Number.MAX_VALUE },
+    }), board);
   });
 
   test("a drag that nobody states is that of an equal number, and is told once for all links", (): void => {

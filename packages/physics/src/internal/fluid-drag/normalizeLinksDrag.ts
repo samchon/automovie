@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRigLink,
   IAutoMovieVector3,
@@ -26,14 +27,21 @@ export function normalizeLinksDrag(
   const out: IAutoMovieVector3 | undefined =
     drag.out ?? (soleSphereRadius(links) === null ? undefined : ANY_DIRECTION);
   if (out === undefined) return links;
-  const { value: shown }: { readonly value: number } = measureLinksDragArea({
+  const measured = measureLinksDragArea({
     links,
     frames,
     out,
     flow: { drag: 1 },
   });
-  if (shown <= 0) return links;
+  if (props.report) {
+    if (!measured.success) for (const error of measured.errors) props.report(error);
+    if (measured.warnings) for (const warning of measured.warnings) props.report(warning);
+  }
+  if (!measured.success || measured.value <= 0) return links;
+  const shown: number = measured.value;
   const own: number = (drag.coefficient * drag.area) / shown;
+  // A projected area too small for the requested load can overflow the multiplier.
+  if (AutoMovieGeometryMath.overflowsBinary64(own)) return links;
   return links.map((link: IAutoMovieRigLink): IAutoMovieRigLink =>
     link.solids.length === 0
       ? link

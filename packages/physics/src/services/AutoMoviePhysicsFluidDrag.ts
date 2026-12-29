@@ -1,4 +1,6 @@
 import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
   IAutoMovieRigFlow,
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
@@ -51,6 +53,9 @@ export namespace AutoMoviePhysicsFluidDrag {
 
   /** Inputs for normalizing a whole-body measured drag onto link `flow` fields. */
   export interface INormalizeProps {
+    /** Receive the measurement findings when deriving the per-link drag. */
+    readonly report?: (finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>) => void;
+
     /** Measured whole-body drag, or `null` when none is stated. */
     readonly drag: IMeasuredDrag | null;
 

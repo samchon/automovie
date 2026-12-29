@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieRigLink,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -48,59 +47,62 @@ export function measureLinksDragArea(
     );
     return answerWith(0, report.findings);
   }
-  const unitOut: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-    out,
-    1 / outLength,
-  );
-  const solid: readonly Pick<IAutoMovieRigLink, "id" | "solids">[] =
-    links.filter(({ solids }) => solids.length > 0);
-  if (solid.length > 0 && flow?.drag === undefined)
-    report.tell(
-      "missing",
-      DRAG,
-      "how strongly a stream pushes the links",
-      `Nobody states how strongly the stream pushes the links. ${DRAG} times the area that is shown is taken.`,
-      "State the `drag` of the links.",
-    );
-
+  // A subnormal length loses direction precision and its reciprocal can overflow.
+  const unitOut: IAutoMovieVector3 = outLength < 2 ** -1022
+    ? normalizeSmallDirection(out)
+    : AutoMovieGeometryVector3.scale(out, 1 / outLength);
   const drag: number = flow?.drag ?? DRAG;
-  const area: number = solid.reduce(
-    (
-      sum: number,
-      { id, solids }: Pick<IAutoMovieRigLink, "id" | "solids">,
-    ): number => {
-      const frame: IAutoMovieRigidTransform | undefined = frames.get(id);
-      if (frame === undefined) {
-        report.tell(
-          "reference",
-          links.findIndex((link) => link.id === id),
-          "a frame of every link with a solid",
-          `No frame tells where link ${id} lies, so the area that it shows is not known. It counts as 0 square metres.`,
-          "Give its frame at rest, or leave the link out.",
-        );
-        return sum;
-      }
-      const from: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-        AutoMovieGeometryQuaternion.inverse(frame.rotation),
-        unitOut,
+  let area: number = 0;
+  let told: boolean = false;
+  for (let index = 0; index < links.length; ++index) {
+    const { id, solids } = links[index]!;
+    if (solids.length === 0) continue;
+    if (!told && flow?.drag === undefined) {
+      told = true;
+      report.tell(
+        "missing",
+        DRAG,
+        "how strongly a stream pushes the links",
+        `Nobody states how strongly the stream pushes the links. ${DRAG} times the area that is shown is taken.`,
+        "State the `drag` of the links.",
       );
-      const fx: number = from.x;
-      const fy: number = from.y;
-      const fz: number = from.z;
-      let linkArea: number = 0;
-      for (let i: number = 0; i < solids.length; ++i) {
-        const prepared = prepareFlowSolid(solids[i]!, 0);
-        if (prepared === null) continue;
-        const [a0, a1, a2] = prepared.axes;
-        const [s0, s1, s2] = prepared.shown;
-        const p0: number = s0 * (a0.x * fx + a0.y * fy + a0.z * fz);
-        const p1: number = s1 * (a1.x * fx + a1.y * fy + a1.z * fz);
-        const p2: number = s2 * (a2.x * fx + a2.y * fy + a2.z * fz);
-        linkArea += drag * Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2);
-      }
-      return sum + linkArea;
-    },
-    0,
-  );
+    }
+    const frame: IAutoMovieRigidTransform | undefined = frames.get(id);
+    if (frame === undefined) {
+      report.tell(
+        "reference",
+        index,
+        "a frame of every link with a solid",
+        `No frame tells where link ${id} lies, so the area that it shows is not known. It counts as 0 square metres.`,
+        "Give its frame at rest, or leave the link out.",
+      );
+      continue;
+    }
+    const from: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(frame.rotation),
+      unitOut,
+    );
+    const fx: number = from.x;
+    const fy: number = from.y;
+    const fz: number = from.z;
+    let linkArea: number = 0;
+    for (let i: number = 0; i < solids.length; ++i) {
+      const prepared = prepareFlowSolid(solids[i]!, 0);
+      if (prepared === null) continue;
+      const [a0, a1, a2] = prepared.axes;
+      const [s0, s1, s2] = prepared.shown;
+      const p0: number = s0 * (a0.x * fx + a0.y * fy + a0.z * fz);
+      const p1: number = s1 * (a1.x * fx + a1.y * fy + a1.z * fz);
+      const p2: number = s2 * (a2.x * fx + a2.y * fy + a2.z * fz);
+      linkArea += drag * Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2);
+    }
+    area += linkArea;
+  }
   return answerWith(area, report.findings);
+}
+
+function normalizeSmallDirection({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
+  const largest = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  const scaled = { x: x / largest, y: y / largest, z: z / largest };
+  return AutoMovieGeometryVector3.scale(scaled, 1 / AutoMovieGeometryMath.hypot(scaled.x, scaled.y, scaled.z));
 }

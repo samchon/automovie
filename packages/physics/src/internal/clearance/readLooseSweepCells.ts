@@ -13,6 +13,8 @@ export function readLooseSweepCells(
   readonly radius: number;
 } | null {
   if (loose.type === "joints") return null;
+  if (loose.rest.length % 3 !== 0)
+    throw new RangeError("A swept loose part needs three coordinates per rest point.");
   if (loose.type === "sheet")
     return { corners: 3, cells: loose.triangles, radius: loose.thickness / 2 };
   if (loose.type === "volume")

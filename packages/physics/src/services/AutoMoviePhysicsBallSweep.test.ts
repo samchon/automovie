@@ -498,6 +498,72 @@ test("a parallel diagonal sweep certifies the entire segment beyond a sloping sh
   assert.deepEqual(work, [18, 18]);
 });
 
+test("readLooseCells refuses partial vertices and restores cord topology with one index buffer", () => {
+  for (const n of [8, 16]) {
+    const cord = {
+      type: "cord" as const, id: "cord", rest: new Float64Array(3 * n), closed: false,
+      radius: 0.01, fixed: [], material: "rope", density: 1, stretch: null, bend: 0, twist: 0,
+    };
+    const first = AutoMoviePhysicsBallSweep.readLooseCells(cord);
+    for (const closed of [true, false]) {
+      cord.closed = closed;
+      const original = Uint32Array;
+      let entries = 0;
+      globalThis.Uint32Array = new Proxy(original, {
+        construct(target, args) {
+          const buffer: Uint32Array = Reflect.construct(target, args);
+          entries += buffer.length;
+          return buffer;
+        },
+      });
+      let result: ReturnType<typeof AutoMoviePhysicsBallSweep.readLooseCells>;
+      try {
+        result = AutoMoviePhysicsBallSweep.readLooseCells(cord);
+      } finally {
+        globalThis.Uint32Array = original;
+      }
+      assert.ok(result);
+      assert.equal(entries, 2 * (closed ? n : n - 1));
+      assert.equal(result.cells.at(-1), closed ? 0 : n - 1);
+      assert.deepEqual(result, AutoMoviePhysicsBallSweep.readLooseCells(structuredClone(cord)));
+      if (!closed) assert.deepEqual(result, first);
+    }
+    for (const extra of [1, 2])
+      assert.throws(() => AutoMoviePhysicsBallSweep.readLooseCells({
+        ...cord, rest: new Float64Array(3 * n + extra),
+      }), RangeError);
+  }
+});
+
+test("swept ball restores the hit after seeking to an unrelated line", () => {
+  const build = () => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphereSolid("probe", 0.1), boxSolid("block", 0.25)].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    assert.ok(bodies.success);
+    return AutoMoviePhysicsBallSweep.prepare({
+      distances: AutoMoviePhysicsClearance.prepare({
+        bodies: bodies.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      }),
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1),
+      slack: 0.001, solids: [{ id: "block", body: 0, active: true }], loose: [],
+    });
+  };
+  const sweep = build();
+  const line = { from: { x: 0, y: 0, z: 0 }, to: { x: 2, y: 0, z: 0 },
+    probe: { link: 0, pairOffset: 0, radius: 0.1 } };
+  const first = sweep(line);
+  for (const y of [2, 0]) {
+    line.from.y = line.to.y = y;
+    const found = sweep(line);
+    assert.equal(found.type, y === 2 ? "clear" : "hit");
+    assert.deepEqual(found, build()(structuredClone(line)));
+    if (y === 0) assert.deepEqual(found, first);
+  }
+});
+
 test("requires positive progress and never connects a lone cord vertex to itself", () => {
   for (const slack of [0, -1])
     assert.throws(() => AutoMoviePhysicsBallSweep.prepare({
