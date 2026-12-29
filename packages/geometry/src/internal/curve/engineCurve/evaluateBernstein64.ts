@@ -199,8 +199,10 @@ function evaluate(
   ): IBernsteinSample {
     // A hybrid's axis can have a higher degree than the numerator.
     if (len > work.length) {
-      work = scratch.work = new Float64Array(len);
-      norm = scratch.norm = new Float64Array(len);
+      work = new Float64Array(len);
+      norm = new Float64Array(len);
+      scratch.work = work;
+      scratch.norm = norm;
     }
     const direct: IBernsteinSample | undefined = singlePass(coefficients, len);
     if (direct !== undefined) return direct;

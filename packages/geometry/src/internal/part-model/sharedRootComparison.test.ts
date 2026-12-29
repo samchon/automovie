@@ -608,11 +608,114 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
   const angleDeg = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
     (atan2Binary64(length(cross(a, b)), dot(a, b)) * 180) / Math.PI;
 
+  const oneSided4 = (
+    p0: IAutoMovieVector3,
+    p1: IAutoMovieVector3,
+    p2: IAutoMovieVector3,
+    p3: IAutoMovieVector3,
+    sign: 1 | -1,
+  ): IAutoMovieVector3 => ({
+    x: sign * (-11 * p0.x + 18 * p1.x - 9 * p2.x + 2 * p3.x),
+    y: sign * (-11 * p0.y + 18 * p1.y - 9 * p2.y + 2 * p3.y),
+    z: sign * (-11 * p0.z + 18 * p1.z - 9 * p2.z + 2 * p3.z),
+  });
+
+  // A regular patch uses the tensor product of the cubic B-spline knot
+  // weights (1,4,1)/6. Sample each side separately at quarter knots of
+  // its first span. Four values there differentiate a cubic exactly.
+  function limitSamples(
+    source: readonly number[][],
+    quads: readonly number[][],
+    owners: readonly ("trunk" | "limb")[],
+    curves: readonly number[][],
+  ) {
+    const points = source.slice();
+    const creases = curves.map((curve) => curve.slice());
+    const pinned = new Set(creases.flat());
+    const owner = new Uint8Array(source.length);
+    for (const [i, q] of quads.entries())
+      for (const id of q) owner[id] = owner[id]! | (owners[i] === "trunk" ? 1 : 2);
+    // Retain the complete one-rings of the seam and its immediate neighbours.
+    const adjacent = new Set<number>();
+    for (const q of quads)
+      if (q.some((id) => owner[id] === 3)) for (const id of q) adjacent.add(id);
+    let faces = quads.filter((q) => q.some((id) => adjacent.has(id)));
+    function halve() {
+      const stride = points.length;
+      const key = (a: number, b: number) => Math.min(a, b) * stride + Math.max(a, b);
+      const halves = new Map<number, number>();
+      const children = refinePatchNetwork(points, faces, creases);
+      for (const [i, q] of faces.entries())
+        for (let k = 0; k < 4; ++k)
+          halves.set(key(q[k]!, q[(k + 1) % 4]!), children[4 * i + k]![1]!);
+      faces = children;
+      return (a: number, b: number): number => halves.get(key(a, b))!;
+    }
+    const half = halve();
+    const quarter = halve();
+    const incident: number[][][] = Array.from({ length: points.length }, () => []);
+    for (const q of faces) for (const id of q) incident[id]!.push(q);
+    const limit = (id: number): IAutoMovieVector3 => {
+      const around = incident[id]!;
+      assert.equal(around.length, 4);
+      const at = (axis: number): number => {
+        const centre = points[id]![axis]!;
+        if (pinned.has(id)) return centre;
+        let value = 16 * centre;
+        for (const q of around) {
+          const k = q.indexOf(id);
+          value += 4 * points[q[(k + 1) % 4]!]![axis]! + points[q[(k + 2) % 4]!]![axis]!;
+        }
+        return value / 36;
+      };
+      return { x: at(0), y: at(1), z: at(2) };
+    };
+    return {
+      limit,
+      across(u: number, v: number): [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] {
+        const mid = half(u, v);
+        return [limit(quarter(u, mid)), limit(mid), limit(quarter(mid, v))];
+      },
+    };
+  }
+
+  // Only controls three rows from the seam have nonzero height. Both
+  // incident uniform cubic spans are therefore planar. Differentiating
+  // controls instead of limit samples invents a bend of 2 atan(1/48).
+  {
+    const h = 1 / 16;
+    const points: number[][] = [];
+    const faces: number[][] = [];
+    const owners: ("trunk" | "limb")[] = [];
+    const index = (i: number, j: number) => (i + 5) * 11 + j + 5;
+    for (let i = -5; i <= 5; ++i)
+      for (let j = -5; j <= 5; ++j) {
+        points.push([i * h, j * h, Math.abs(i) === 3 ? h / 16 : 0]);
+        if (i === 5 || j === 5) continue;
+        faces.push([index(i, j), index(i + 1, j), index(i + 1, j + 1), index(i, j + 1)]);
+        owners.push(i < 0 ? "trunk" : "limb");
+      }
+    const samples = limitSamples(points, faces, owners, []);
+    const u = index(0, 0);
+    const p = (i: number) => ({ x: i * h, y: 0, z: points[index(i, 0)]![2]! });
+    const raw = (sign: 1 | -1) => oneSided4(p(0), p(sign), p(2 * sign), p(3 * sign), sign);
+    assert.ok(angleDeg(raw(1), raw(-1)) > 0.5);
+    for (const sign of [1, -1] as const) {
+      const tangent = oneSided4(samples.limit(u), ...samples.across(u, index(sign, 0)), sign);
+      assert.ok(tangent.z === 0);
+      assert.equal(tangent.x, 6 * h / 4);
+    }
+  }
+
   const measureOneSidedRootJumpDeg = (
     pts: readonly number[][],
     quads: readonly number[][],
     owners: readonly ("trunk" | "limb")[],
-  ): { readonly checked: number; readonly worstDeg: number } => {
+    curves?: readonly number[][],
+  ) => {
+    const samples = curves && limitSamples(pts, quads, owners, curves);
+    const witnesses = new Set<string>();
+    let worstEdge = "";
     const edgeToFaces = new Map<string, number[]>();
     const vertFaces: number[][] = Array.from({ length: pts.length }, () => []);
     for (let f: number = 0; f < quads.length; ++f) {
@@ -661,18 +764,6 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
       y: pts[id]![1]!,
       z: pts[id]![2]!,
     });
-    const oneSided4 = (
-      p0: IAutoMovieVector3,
-      p1: IAutoMovieVector3,
-      p2: IAutoMovieVector3,
-      p3: IAutoMovieVector3,
-      sign: 1 | -1,
-    ): IAutoMovieVector3 => ({
-      x: sign * (-11 * p0.x + 18 * p1.x - 9 * p2.x + 2 * p3.x),
-      y: sign * (-11 * p0.y + 18 * p1.y - 9 * p2.y + 2 * p3.y),
-      z: sign * (-11 * p0.z + 18 * p1.z - 9 * p2.z + 2 * p3.z),
-    });
-
     let checked: number = 0;
     let worstDeg: number = 0;
     for (const [edgeKey, pair] of edgeToFaces) {
@@ -700,26 +791,72 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
       const l2: number | null = stepOpposite(u, l1, "limb");
       const l3: number | null = l2 !== null ? stepOpposite(l1, l2, "limb") : null;
       if (t2 === null || t3 === null || l2 === null || l3 === null) continue;
-      const pu = pVec(u);
-      const tSeam: IAutoMovieVector3 = subtract(pVec(v), pu);
-      // Trunk stencil uses only trunk vertices {u, t1, t2, t3}; limb stencil uses only limb vertices {u, l1, l2, l3}.
-      const tAcrossTrunk: IAutoMovieVector3 = oneSided4(pu, pVec(t1), pVec(t2), pVec(t3), -1);
-      const tAcrossLimb: IAutoMovieVector3 = oneSided4(pu, pVec(l1), pVec(l2), pVec(l3), 1);
-      const nTrunk: IAutoMovieVector3 = normalize(
-        tNextIsV ? cross(tAcrossTrunk, tSeam) : cross(tSeam, tAcrossTrunk),
-      );
-      const nLimb: IAutoMovieVector3 = normalize(
-        tNextIsV ? cross(tAcrossLimb, tSeam) : cross(tSeam, tAcrossLimb),
-      );
-      worstDeg = Math.max(worstDeg, angleDeg(nTrunk, nLimb));
+      witnesses.add(edgeKey);
+      const pu = samples ? samples.limit(u) : pVec(u);
+      const tSeam = samples
+        ? oneSided4(pu, ...samples.across(u, v), 1)
+        : subtract(pVec(v), pu);
+      const tAcrossTrunk = samples
+        ? oneSided4(pu, ...samples.across(u, t1), -1)
+        : oneSided4(pu, pVec(t1), pVec(t2), pVec(t3), -1);
+      const tAcrossLimb = samples
+        ? oneSided4(pu, ...samples.across(u, l1), 1)
+        : oneSided4(pu, pVec(l1), pVec(l2), pVec(l3), 1);
+      const normal = (t: IAutoMovieVector3): IAutoMovieVector3 => {
+        const n = tNextIsV ? cross(t, tSeam) : cross(tSeam, t);
+        assert.ok(length(n) > 0, edgeKey);
+        return normalize(n);
+      };
+      const nTrunk = normal(tAcrossTrunk);
+      const nLimb = normal(tAcrossLimb);
+      if (curves?.length === 0) {
+        // Independent derivative of the regular limit patch at the d4
+        // knot. Each row is weighted 1:4:1 along the other coordinate.
+        const row = (neighbour: number) => {
+          const p = pVec(neighbour);
+          const sum = { x: 4 * p.x, y: 4 * p.y, z: 4 * p.z };
+          for (const f of vertFaces[u]!) {
+            const q = quads[f]!;
+            if (!q.includes(neighbour)) continue;
+            const corner = pVec(q[(q.indexOf(u) + 2) % 4]!);
+            sum.x += corner.x;
+            sum.y += corner.y;
+            sum.z += corner.z;
+          }
+          return sum;
+        };
+        const other = vertFaces[u]!.map((f) => {
+          const q = quads[f]!;
+          return q[(q.indexOf(u) + 1) % 4]!;
+        }).find((id) => id !== v && id !== l1 && id !== t1);
+        assert.ok(other !== undefined);
+        const along = subtract(row(v), row(other));
+        assert.ok(length(along) > 0 && length(tSeam) > 0, edgeKey);
+        assert.ok(angleDeg(along, tSeam) < 1e-6, edgeKey);
+        const centred = subtract(row(l1), row(t1));
+        assert.ok(length(centred) > 0 && length(tAcrossTrunk) > 0 && length(tAcrossLimb) > 0);
+        assert.ok(angleDeg(centred, tAcrossTrunk) < 1e-6, edgeKey);
+        assert.ok(angleDeg(centred, tAcrossLimb) < 1e-6, edgeKey);
+      }
+      const jump = angleDeg(nTrunk, nLimb);
+      assert.ok(Number.isFinite(jump), edgeKey);
+      if (jump > worstDeg) {
+        worstDeg = jump;
+        worstEdge = edgeKey;
+      }
       ++checked;
     }
-    return { checked, worstDeg };
+    return { checked, worstDeg, worstEdge, witnesses };
   };
 
   // On d=4 (h=1/16), the 4-point one-sided truncation error across the 90 deg smooth root bend
   // is bounded analytically by ~(h^2/6)*|Delta S'''|/|S'| <= 0.19 deg, well within inclusive 0.5 deg.
-  const smoothOneSided = measureOneSidedRootJumpDeg(pointsLevel4, facesLevel4, ownersLevel4);
+  // The planar counterexample disproves that estimate for control rows.
+  const raw = measureOneSidedRootJumpDeg(pointsLevel4, facesLevel4, ownersLevel4);
+  assert.ok(Math.abs(raw.worstDeg - 0.5451302087439811) < 1e-10, raw.worstEdge);
+  assert.equal(raw.checked, 16 * 14);
+  const smoothOneSided = measureOneSidedRootJumpDeg(pointsLevel4, facesLevel4, ownersLevel4, []);
+  assert.deepEqual(smoothOneSided.witnesses, raw.witnesses);
   assert.ok(
     smoothOneSided.checked >= 128,
     `expected >= 128 regular smooth root edges at d=4, got ${smoothOneSided.checked}`,
@@ -739,7 +876,10 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
     facesAdverse = refinePatchNetwork(pointsAdverse, facesAdverse, rootCreases);
     ownersAdverse = ownersAdverse.flatMap((owner) => [owner, owner, owner, owner]);
   }
-  const adverseOneSided = measureOneSidedRootJumpDeg(pointsAdverse, facesAdverse, ownersAdverse);
+  const rawAdverse = measureOneSidedRootJumpDeg(pointsAdverse, facesAdverse, ownersAdverse);
+  assert.ok(rawAdverse.worstDeg > 45);
+  const adverseOneSided = measureOneSidedRootJumpDeg(pointsAdverse, facesAdverse, ownersAdverse, rootCreases);
+  assert.deepEqual(adverseOneSided.witnesses, raw.witnesses);
   assert.ok(adverseOneSided.checked >= 128);
   assert.ok(
     adverseOneSided.worstDeg > 45,
