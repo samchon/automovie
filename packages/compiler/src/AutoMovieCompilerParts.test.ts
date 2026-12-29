@@ -1572,4 +1572,58 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
       assert.equal(runs.filter((name) => name === "partModel.compile").length, count === 8 ? 3 : 0);
     }
   });
+
+  test("AST-UT-07 · Select model transforms by requested ports while retaining control validation (#8563)", (): void => {
+    const runCase = (ports: readonly string[]) => {
+      const executed: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        observe: ({ type, name }) => {
+          if (type === "execute") executed.push(name);
+        },
+      });
+      const rev1 = compiler.parts.replace([makeIndicatorPanel()]);
+      assert.ok(rev1.success && rev1.value === 1);
+      const prepared = compiler.parts.prepare("instrument", {
+        ports,
+        controls: ["lhs", "rhs"],
+      });
+      assert.ok(prepared.success);
+      const reader = prepared.value;
+      try {
+        const rest = reader.pose({});
+        const quarter = reader.pose({ lhs: 90, rhs: 90 });
+        const restAgain = reader.pose({});
+        const unknown = reader.pose({ lhs: 90, rhs: 90, nonexistent: 15 });
+        assert.ok(rest.success && quarter.success && restAgain.success);
+        assert.equal(quarter.value.values.lhs, 90);
+        assert.equal(quarter.value.values.rhs, 90);
+        assert.ok(nclose(quarter.value.ports.leftMark!.xyz[0], -0.15, 1e-9));
+        assert.ok(nclose(quarter.value.ports.leftMark!.xyz[1], 0.08, 1e-9));
+        assert.ok(nclose(quarter.value.ports.leftMark!.xyz[2], -0.05, 1e-9));
+        if (ports.includes("rightMark")) {
+          assert.ok(nclose(quarter.value.ports.rightMark!.xyz[0], 0.15, 1e-9));
+          assert.ok(nclose(quarter.value.ports.rightMark!.xyz[1], 0.08, 1e-9));
+          assert.ok(nclose(quarter.value.ports.rightMark!.xyz[2], -0.05, 1e-9));
+        } else {
+          assert.equal("rightMark" in quarter.value.ports, false);
+        }
+        assert.equal(unknown.success, false);
+        assert.equal(unknown.errors[0]?.kind, "reference");
+        assert.ok(unknown.value !== null && unknown.value.values.lhs === 90 && unknown.value.values.rhs === 90);
+        // Zero mass/properties aggregation queries executed on direct parts.prepare path.
+        assert.equal(executed.some((n) => n.includes("properties") || n.includes("mass")), false);
+
+        // Interleave a new revision on the compiler: retained rev1 reader stays isolated.
+        assert.ok(compiler.parts.replace([]).success);
+        const afterEdit = reader.pose({ lhs: 90, rhs: 90 });
+        assert.ok(afterEdit.success);
+        assert.deepEqual(afterEdit.value, quarter.value);
+      } finally {
+        reader.close();
+      }
+    };
+
+    runCase(["leftMark"]);
+    runCase(["leftMark", "rightMark"]);
+  });
 });

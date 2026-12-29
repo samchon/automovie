@@ -2406,4 +2406,236 @@ describe("stagePartScene request validation without discarded pose-reader builds
       play.close();
     }
   });
+
+  test("one saddle keeps its gap on two backs (#8824)", () => {
+    const saddle: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "saddle",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: 0.4, height: 0.1, depth: 0.5 },
+            weight: { type: "measured", kg: 4 },
+            color: "#6b4423",
+            roughness: 0.7,
+          },
+          ports: {
+            underside: {
+              frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+              accepts: "base",
+            },
+          },
+        },
+      },
+    };
+    const makeMountBody = (id: string, backHeight: number, halfWidth: number, x: number) => ({
+      id,
+      fixed: true,
+      rig: {
+        type: "rig" as const,
+        id: `${id}-rig`,
+        links: [
+          {
+            id: "torso",
+            mass: {
+              mass: 400,
+              centre: { x: 0, y: backHeight * 0.5, z: 0 },
+              moments: { x: 20, y: 20, z: 20 },
+              products: { x: 0, y: 0, z: 0 },
+            },
+            solids: [
+              {
+                kind: "box" as const,
+                id: "back-solid",
+                material: "hide",
+                halfExtents: { x: halfWidth, y: backHeight * 0.5, z: 0.7 },
+                transform: {
+                  position: { x: 0, y: backHeight * 0.5, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+            ],
+          },
+        ],
+        joints: [],
+        materials: [{ id: "hide", friction: 0.5 }],
+        sites: [
+          {
+            id: "back",
+            on: {
+              type: "link" as const,
+              id: "torso",
+              frame: {
+                position: { x: 0, y: backHeight, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            surface: { type: "point" as const },
+          },
+        ],
+      },
+      start: {
+        in: { type: "world" as const },
+        place: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    });
+
+    const executed: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe: ({ type, name }) => {
+        if (type === "execute") executed.push(name);
+      },
+    });
+    assert.ok(compiler.replace([saddle]).success);
+
+    const mountOn = (mountId: string, backHeight: number, halfWidth: number, gap: number) =>
+      compiler.parts.scene({
+        space: { type: "space", id: `paddock-${mountId}`, places: [] },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: 0, z: 0 },
+        bodies: [
+          makeMountBody(mountId, backHeight, halfWidth, 0),
+          {
+            id: "saddleBody",
+            rig: { type: "reference", target: "part-model", id: "saddle" },
+            start: {
+              in: { type: "world" },
+              place: { position: { x: 0, y: backHeight + gap, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          },
+        ],
+        body: "saddleBody",
+        seconds: 1,
+        bindings: [],
+        attachments: [
+          {
+            during: {
+              type: "interval",
+              from: { type: "instant", id: "hold/t0" },
+              to: { type: "instant", id: "hold/t1" },
+            },
+            support: { body: mountId, port: "back", site: "back" },
+            base: { body: "saddleBody", port: "underside" },
+            mount: { gap, solids: ["back-solid"] },
+          },
+        ],
+        statements: [
+          {
+            type: "group",
+            id: "hold",
+            statements: [
+              { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+              { type: "instant", id: "t1", at: { type: "second", second: 1 } },
+            ],
+          },
+        ],
+        request: { ports: ["underside"], controls: [] },
+      });
+
+    const onHorse = mountOn("horse", 1.2, 0.25, 0.05);
+    const onDragon = mountOn("dragon", 1.8, 0.6, 0.05);
+    assert.ok(onHorse.success, JSON.stringify(onHorse.success ? null : onHorse.errors));
+    assert.ok(onDragon.success, JSON.stringify(onDragon.success ? null : onDragon.errors));
+    try {
+      const wHorse = onHorse.value.world("saddleBody", 0.5);
+      const wDragon = onDragon.value.world("saddleBody", 0.5);
+      assert.ok(wHorse.success && wDragon.success);
+      assert.ok(nclose(wHorse.value.frame.xyz[1], 1.25, 1e-4), JSON.stringify(wHorse.value.frame.xyz));
+      assert.ok(nclose(wDragon.value.frame.xyz[1], 1.85, 1e-4), JSON.stringify(wDragon.value.frame.xyz));
+      assert.equal(wHorse.value.support, "horse");
+      assert.equal(wDragon.value.support, "dragon");
+      // Two bodies reuse ONE compiled saddle part-model!
+      assert.equal(executed.filter((n) => n === "partModel.compile").length, 1);
+    } finally {
+      onHorse.value.close();
+      onDragon.value.close();
+    }
+  });
+
+  test("reports a body without the carrying site (#8824)", () => {
+    const pack: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "pack",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: 0.3, height: 0.4, depth: 0.2 },
+            weight: { type: "measured", kg: 2 },
+          },
+          ports: {
+            straps: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" },
+          },
+        },
+      },
+    };
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.replace([pack]).success);
+    const missingSite = compiler.parts.scene({
+      space: { type: "space", id: "yard", places: [] },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: 0, z: 0 },
+      bodies: [
+        {
+          id: "stand",
+          fixed: true,
+          rig: {
+            type: "rig",
+            id: "stand-rig",
+            links: [
+              {
+                id: "post",
+                mass: {
+                  mass: 10,
+                  centre: { x: 0, y: 0.5, z: 0 },
+                  moments: { x: 1, y: 1, z: 1 },
+                  products: { x: 0, y: 0, z: 0 },
+                },
+                solids: [],
+              },
+            ],
+            joints: [],
+          },
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        },
+        {
+          id: "packBody",
+          rig: { type: "reference", target: "part-model", id: "pack" },
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        },
+      ],
+      body: "packBody",
+      seconds: 1,
+      bindings: [],
+      attachments: [
+        {
+          during: {
+            type: "interval",
+            from: { type: "instant", id: "t0" },
+            to: { type: "instant", id: "t1" },
+          },
+          support: { body: "stand", port: "back", site: "back" },
+          base: { body: "packBody", port: "straps" },
+          mount: { gap: 0.02 },
+        },
+      ],
+      statements: [
+        {
+          type: "group",
+          id: "hold",
+          statements: [
+            { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+            { type: "instant", id: "t1", at: { type: "second", second: 1 } },
+          ],
+        },
+      ],
+      request: { ports: ["straps"], controls: [] },
+    });
+    assert.equal(missingSite.success, false);
+    assert.ok(
+      missingSite.errors.some((e) => e.kind === "reference" && e.value === "back"),
+      JSON.stringify(missingSite.errors),
+    );
+  });
 });

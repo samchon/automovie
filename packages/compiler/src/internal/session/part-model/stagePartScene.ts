@@ -286,7 +286,13 @@ export function stagePartScene(
           ),
         );
       }
-      kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults, internalId);
+      kept.attached = buildAttachmentRelations(
+        input.attachments,
+        compiledByBody,
+        faults,
+        internalId,
+        standing,
+      );
       const riding = bindRidingRelations({
         bodies: standing,
         placed: kept.placed,

@@ -227,6 +227,31 @@ export function registerStaging(
     identity,
     compute: (context, request, before) => {
       const { continues, demand, reportSeeds } = request;
+      if (
+        demand?.point !== undefined &&
+        (!Number.isFinite(demand.point.second) || demand.point.second < 0)
+      ) {
+        return {
+          success: false,
+          value: null,
+          errors: [
+            {
+              domain: "compiler",
+              kind: "range",
+              severity: "error",
+              producer: "staging.motion",
+              path: "",
+              segments: ["demand", "point", "second"],
+              sources: [],
+              iterations: [],
+              value: demand.point.second,
+              expected: "A finite nonnegative point second",
+              reason: `Point demand second ${demand.point.second} must be finite and nonnegative.`,
+              fix: "Request a nonnegative second within the staging duration.",
+            },
+          ],
+        };
+      }
       let staging: IAutoMovieStaging;
       if ("id" in request) {
         const found = findStaging(context, request, "staging.motion");
