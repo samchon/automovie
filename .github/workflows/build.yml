@@ -53,7 +53,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Private Host imports passed" }
           $lines = foreach ($diagnostic in $result) {
             if ($diagnostic -notmatch 'error TS\d+:') { continue }
-            if ($diagnostic -notmatch 'fixtures/boundaries/refused\.ts(?:\(|:)([1-5])(?:,|:)\d+\)?:?\s*(?:- )?error TS\d+: \[no-restricted-imports\]') {
+            if ($diagnostic -notmatch 'fixtures/boundaries/PrivateInputs\.ts(?:\(|:)([1-5])(?:,|:)\d+\)?:?\s*(?:- )?error TS\d+: \[no-restricted-imports\]') {
               throw "Unexpected diagnostic: $diagnostic"
             }
             $Matches[1]

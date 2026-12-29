@@ -11,5 +11,5 @@
       "automovie/lib/*": ["../cli/lib/*"]
     }
   },
-  "include": ["fixtures/boundaries/accepted.ts"]
+  "include": ["fixtures/boundaries/PublicInputs.ts"]
 }
