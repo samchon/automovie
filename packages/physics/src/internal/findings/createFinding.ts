@@ -17,12 +17,13 @@ export function createFinding(
   expected: string,
   reason: string,
   fix: string,
+  severity: IFinding["severity"] = kind === "missing" ? "warning" : "error",
 ): IFinding {
   return {
     domain: "compiler",
     producer,
     kind,
-    severity: kind === "missing" ? "warning" : "error",
+    severity,
     segments: [],
     path: "",
     sources: [],

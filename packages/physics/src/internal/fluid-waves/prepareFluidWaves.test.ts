@@ -381,4 +381,24 @@ test("#8152: admits near-unit dyadic steepness prefixes below one and refuses th
     // Zero ambiguous replay reads: wave.steepness is read strictly once per wave (count reads).
     assert.equal(steepnessReads, count);
   }
+
+  // Finding 4: separate authored dyadic admission from packed contraction margin (k=3 vs k=1).
+  // Authored sum is 1 - 2^-55 < 1 (valid), while exact packed sum for k=3 is
+  // 3 * round((1 - 2^-53)/3) + 3 * 2^-55 = 1 + 2^-55 > 1 -> prepare succeeds and forward particle
+  // works, while Eulerian inverse readers fail closed with RangeError before accepting even zero residual.
+  const k3Unresolved = AutoMoviePhysicsFluidWaves.prepare(
+    gerstner([
+      { direction: { x: 1, y: 0, z: 0 }, amplitude: 1, length: (2 * Math.PI) / 3, steepness: base, phase: 0 },
+      unitWave(step),
+      unitWave(step),
+      unitWave(step),
+    ]),
+    9.80665,
+  );
+  assert.equal(k3Unresolved.success, true);
+  assert.equal(k3Unresolved.warnings, undefined);
+  assert.deepEqual(k3Unresolved.value.particle(0, 0, 0), { x: 0, y: 6, z: 0 });
+  assert.throws(() => k3Unresolved.value.at(0, 0, 0), RangeError);
+  assert.throws(() => k3Unresolved.value.frame(0)(0, 0), RangeError);
+  assert.throws(() => k3Unresolved.value.ground(0).height(0, 0), RangeError);
 });

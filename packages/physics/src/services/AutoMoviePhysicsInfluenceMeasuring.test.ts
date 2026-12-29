@@ -497,4 +497,48 @@ describe("Forces along a known movement", (): void => {
     assert.ok(prepJump.success);
     assert.ok(prepJump.value.jumps.includes(1), `expected jump at t=1, got [${prepJump.value.jumps.join(", ")}]`);
   });
+
+  test("propagates successful wind-limiting sea warnings from prepareWaveFrame into measured warnings", (): void => {
+    const ball = { kind: "sphere", id: "float", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
+    const askSea = (choppiness: number) =>
+      AutoMoviePhysicsInfluenceMeasuring.measure({
+        bodies: [{ body: 0, links: [{ mass: 2, centre: zero, solids: [ball], flow: null, moves: null }] }],
+        roots: [{ place: curve("place", [0, 0, 0]), attitude }],
+        laws: [{
+          ...base,
+          type: "fluid",
+          on: [0],
+          surface: world,
+          bounded: true,
+          density: 1000,
+          viscosity: 0.001,
+          flow: zero,
+          waves: {
+            type: "sea",
+            seed: "wind-warn",
+            level: 0,
+            wind: { x: 0, y: 0, z: 12 },
+            shortest: 0.3,
+            count: 16,
+            choppiness,
+          },
+        }],
+        gravity: { x: 0, y: -9.80665, z: 0 },
+        interval,
+        tolerance: 0.001,
+      });
+    const limited = askSea(1);
+    assert.equal(limited.success, true);
+    const windWarnings = (limited.warnings ?? []).filter(
+      (w) => w.severity === "warning" && w.reason.includes("Statement 7") && w.reason.includes("fold over"),
+    );
+    assert.equal(windWarnings.length, 1);
+    const calm = askSea(0);
+    assert.equal(calm.success, true);
+    const calmWindWarnings = (calm.warnings ?? []).filter(
+      (w) => w.severity === "warning" && w.reason.includes("fold over"),
+    );
+    assert.equal(calmWindWarnings.length, 0);
+    assert.equal(limited.warnings!.length, (calm.warnings?.length ?? 0) + 1);
+  });
 });

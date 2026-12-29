@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
   AutoMovieGeometrySpectralField,
   type IAutoMovieGeometryKernelError,
@@ -10,12 +11,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
+import { lowerSum } from "../clearance/lowerSum";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../validation-shared/describeKernelRefusal";
+import type { IExactSteepness } from "./IExactSteepness";
 import type { IFluidWave } from "./IFluidWave";
-import { createExactSteepness, type IExactSteepness } from "./exactSteepnessPrefix";
+import { createExactSteepness } from "./exactSteepnessPrefix";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { refuseFluidWaves } from "./refuseFluidWaves";
+import { upperHypot2 } from "./upperHypot2";
 
 /**
  * Greatest sum of the steepnesses of a drawn sea, a ratio without a unit. The
@@ -308,23 +314,11 @@ export function prepareFluidWaves(
     const kx: number = k * dx;
     const kz: number = k * dz;
     if ((shiftX !== 0 || shiftZ !== 0) && packedUpper < 1) {
-      const shiftNormHi: number = AutoMovieGeometryMath.adjacentFloat64(
-        AutoMovieGeometryMath.hypot(shiftX, shiftZ),
-        true,
-      );
-      const kNormHi: number = AutoMovieGeometryMath.adjacentFloat64(
-        AutoMovieGeometryMath.hypot(kx, kz),
-        true,
-      );
-      const termHi: number = AutoMovieGeometryMath.adjacentFloat64(
-        shiftNormHi * kNormHi,
-        true,
-      );
-      const rawPacked: number = packedUpper + termHi;
-      packedUpper =
-        rawPacked >= 1
-          ? 1
-          : AutoMovieGeometryMath.adjacentFloat64(rawPacked, true);
+      const shiftNormHi: number = upperHypot2(shiftX, shiftZ);
+      const kNormHi: number = upperHypot2(kx, kz);
+      const termHi: number = upperProduct(shiftNormHi, kNormHi);
+      const rawPacked: number = upperSum(packedUpper, termHi);
+      packedUpper = rawPacked >= 1 ? 1 : rawPacked;
     }
     waves.push({
       amplitude: wave.amplitude,
@@ -344,25 +338,41 @@ export function prepareFluidWaves(
       zz: s * dz * dz,
     });
   }
-  // Conservative positive contraction margin `m <= 1 - exactSum` (never zero for admitted waves),
-  // further tightened by the packed coefficient bound when that bound stays strictly below one.
+  // Conservative positive authored deficit `m_auth <= 1 - exactSum` (always > 0 for admitted waves).
   const authoredMargin: number =
     exactSteepness !== null
       ? exactSteepness.deficitDown()
       : steepnessUpper === 0
         ? 1
-        : steepnessUpper >= 0.5
-          ? 1 - steepnessUpper
-          : AutoMovieGeometryMath.adjacentFloat64(1 - steepnessUpper, false);
-  const minimumMargin: number =
-    packedUpper > 0 && packedUpper < 1
-      ? Math.min(
-          authoredMargin,
-          packedUpper >= 0.5
-            ? 1 - packedUpper
-            : AutoMovieGeometryMath.adjacentFloat64(1 - packedUpper, false),
-        )
-      : authoredMargin;
+        : lowerSum(1, -steepnessUpper);
+  // Separate certified packed contraction margin `m_pack <= 1 - Σ ||h_i|| ||k_i||` from authored
+  // admission: if the fast outward sum stays below 1, use its downward deficit; otherwise verify
+  // per-wave `(hx^2 + hz^2)(kx^2 + kz^2) <= s^2` via exact quartic sign so the authored deficit
+  // transfers rigorously (passing aligned k=1 while leaving non-contractive k=3 unresolved for
+  // Eulerian inversion without rejecting valid authored admission or forward particle reads).
+  let minimumMargin: number;
+  if (packedUpper < 1) {
+    minimumMargin = packedUpper === 0 ? 1 : lowerSum(1, -packedUpper);
+  } else {
+    let everyPackedWithinAuthored: boolean = true;
+    for (let i: number = 0; i < waves.length; ++i) {
+      const w: IFluidWave = waves[i]!;
+      if (w.shiftX === 0 && w.shiftZ === 0) continue;
+      const s: number = sea.waves[i]!.steepness;
+      const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+        [w.shiftX, w.shiftX, w.kx, w.kx],
+        [w.shiftX, w.shiftX, w.kz, w.kz],
+        [w.shiftZ, w.shiftZ, w.kx, w.kx],
+        [w.shiftZ, w.shiftZ, w.kz, w.kz],
+        [-s, s],
+      ]);
+      if (sign === undefined || sign > 0) {
+        everyPackedWithinAuthored = false;
+        break;
+      }
+    }
+    minimumMargin = everyPackedWithinAuthored ? authoredMargin : 0;
+  }
   return {
     success: true,
     value: prepareWaveSum(

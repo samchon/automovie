@@ -207,7 +207,19 @@ export function prepareInfluences(
           })()
         : baseRead;
     const wave: ReturnType<typeof prepareWaveFrame> | null = read && law.waves
-      ? prepareWaveFrame(law.waves, gravity)
+      ? prepareWaveFrame(law.waves, gravity, (warnings) => {
+          for (const warning of warnings) {
+            told.push(createFinding(
+              producer,
+              "range",
+              [law.statement, warning.value],
+              "a choppiness whose waves do not fold over",
+              `Statement ${law.statement}: ${warning.reason}`,
+              warning.fix,
+              "warning",
+            ));
+          }
+        })
       : null;
     if (wave && typeof wave !== "function")
       told.push(createFinding(

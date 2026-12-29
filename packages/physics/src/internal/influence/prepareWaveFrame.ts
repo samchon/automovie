@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type IAutoMovieGeometryKernelError,
+} from "@automovie/geometry";
 import type {
   IAutoMovieStagingInfluenceFluid,
   IAutoMovieVector3,
@@ -26,12 +29,17 @@ import { turnVector } from "./turnVector";
 export function prepareWaveFrame(
   waves: NonNullable<IAutoMovieStagingInfluenceFluid["waves"]>,
   gravity: IAutoMovieVector3,
+  onWarnings?: (
+    warnings: readonly IAutoMovieGeometryKernelError<AutoMoviePhysicsFluidWaves.RefusalKind>[],
+  ) => void,
 ): IWaveFrame | IKernelRefusal {
   const prepared = prepareFluidWaves(
     waves,
     AutoMovieGeometryMath.hypot(gravity.x, gravity.y, gravity.z),
   );
   if (!prepared.success) return prepared;
+  if (prepared.warnings !== undefined && prepared.warnings.length > 0)
+    onWarnings?.(prepared.warnings);
   let known: number | undefined;
   let read: ReturnType<AutoMoviePhysicsFluidWaves.IPrepared["frame"]>;
   return (second, place, frame): void => {

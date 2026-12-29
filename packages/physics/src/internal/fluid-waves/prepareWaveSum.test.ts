@@ -5,6 +5,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IFluidWave } from "./IFluidWave";
+import type { IWaveWorkCounters } from "./IWaveWorkCounters";
 import { prepareWaveSum } from "./prepareWaveSum";
 
 function wave(partial: Partial<IFluidWave>): IFluidWave {
@@ -648,4 +649,148 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   assert.equal(dyadic4.errors[0]!.axis, "waves[4].steepness");
   assert.equal(dyadic5.success, false);
   assert.equal(dyadic5.errors[0]!.axis, "waves[4].steepness");
+
+  // 5. Finding 4: Catastrophic cancellation control with healthy packed margin (S = 5/8, margin = 3/8).
+  //    Three +X unit-amplitude waves, wavenumbers (2^-58, 1, 2^-58), steepnesses (1/4, 1/8, 1/4),
+  //    phases (+90°, +90°, -90°). Binary64 sum 2^56 + 1/8 - 2^56 rounds to 0, yet true residual is 1/8
+  //    and true rest miss exceeds 0.076 m >> 0.003 m. Must never accept rounded zero.
+  const cancelPrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [
+      { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI * 2 ** 58, steepness: 0.25, phaseDeg: 90 },
+      { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: 0.125, phaseDeg: 90 },
+      { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI * 2 ** 58, steepness: 0.25, phaseDeg: -90 },
+    ]),
+    G,
+  );
+  assert.equal(cancelPrep.success, true);
+  assert.throws(() => cancelPrep.value.at(0, 0, 0), RangeError);
+
+  // 6. Finding 6: Counted-work proofs at M=8 and 2M=16 without spying on workspace modules.
+  const packWave = (spec: IWaveSpec, gravity: number): IFluidWave => {
+    const k: number = (2 * Math.PI) / spec.length;
+    const len: number = AutoMovieGeometryMath.hypot(spec.dx, spec.dz);
+    const dx: number = spec.dx / len;
+    const dz: number = spec.dz / len;
+    const freq: number = Math.sqrt(gravity * k);
+    const reach: number = spec.steepness / k;
+    const slope: number = spec.amplitude * k;
+    const travel: number = reach * freq;
+    return wave({
+      amplitude: spec.amplitude,
+      kx: k * dx,
+      kz: k * dz,
+      phase: (((spec.phaseDeg ?? 0) % 360) * Math.PI) / 180,
+      frequency: freq,
+      shiftX: reach * dx,
+      shiftZ: reach * dz,
+      slopeX: slope * dx,
+      slopeZ: slope * dz,
+      riseRate: spec.amplitude * freq,
+      travelX: travel * dx,
+      travelZ: travel * dz,
+      xx: spec.steepness * dx * dx,
+      xz: spec.steepness * dx * dz,
+      zz: spec.steepness * dz * dz,
+    });
+  };
+  const zeroCounters = (): IWaveWorkCounters => ({
+    horizontalEvaluations: 0,
+    backtracks: 0,
+    jacobians: 0,
+    trigPairs: 0,
+    acceptanceChecks: 0,
+    certifiedTrigChecks: 0,
+    unresolvedInversions: 0,
+  });
+  for (const count of [8, 16]) {
+    const displaced: number = count / 2;
+    const mixedSpecs: IWaveSpec[] = Array.from({ length: count }, (_, i) => ({
+      dx: Math.cos(0.4 * i + 0.1),
+      dz: Math.sin(0.4 * i + 0.1),
+      amplitude: 0.04,
+      length: 6 + 0.7 * i,
+      steepness: i < displaced ? 0.35 / displaced : 0,
+      phaseDeg: 17 * i,
+    }));
+    const counters = zeroCounters();
+    const mixed = prepareWaveSum(
+      0,
+      count * 0.04,
+      0.35,
+      (2 * Math.PI) / 6,
+      mixedSpecs.map((w) => packWave(w, G)),
+      undefined,
+      0.6,
+      counters,
+    );
+    const sample = mixed.at(1.3, -0.8, 0.4);
+    assert.ok(Number.isFinite(sample.height) && sample.normal.y > 0);
+    // Exact reuse invariant: DH + (M - D) trig pairs, single acceptance check, D certified trig checks.
+    assert.ok(counters.horizontalEvaluations >= 1 && counters.horizontalEvaluations <= 12);
+    assert.equal(counters.jacobians, counters.horizontalEvaluations);
+    assert.equal(
+      counters.trigPairs,
+      displaced * counters.horizontalEvaluations + (count - displaced),
+    );
+    assert.equal(counters.acceptanceChecks, 1);
+    assert.equal(counters.certifiedTrigChecks, displaced);
+    assert.equal(counters.unresolvedInversions, 0);
+
+    // Forward particle read performs zero inverse trials and M trig pairs.
+    const fwdCounters = zeroCounters();
+    const fwd = prepareWaveSum(
+      0,
+      count * 0.04,
+      0.35,
+      (2 * Math.PI) / 6,
+      mixedSpecs.map((w) => packWave(w, G)),
+      undefined,
+      0.6,
+      fwdCounters,
+    );
+    fwd.particle(1.3, -0.8, 0.4);
+    assert.equal(fwdCounters.horizontalEvaluations, 0);
+    assert.equal(fwdCounters.jacobians, 0);
+    assert.equal(fwdCounters.acceptanceChecks, 0);
+    assert.equal(fwdCounters.trigPairs, count);
+
+    // Flat sea (D = 0) performs zero inverse trials and M trig pairs.
+    const flatCounters = zeroCounters();
+    const flat = prepareWaveSum(
+      0,
+      count * 0.04,
+      0,
+      (2 * Math.PI) / 6,
+      mixedSpecs.map((w) => packWave({ ...w, steepness: 0 }, G)),
+      undefined,
+      1,
+      flatCounters,
+    );
+    flat.at(1.3, -0.8, 0.4);
+    assert.equal(flatCounters.horizontalEvaluations, 0);
+    assert.equal(flatCounters.acceptanceChecks, 0);
+    assert.equal(flatCounters.trigPairs, count);
+  }
+
+  // Exact zero-phase displaced crest: H = 1, 0 backtracks, 0 extra interval trig checks.
+  const crestCounters = zeroCounters();
+  const crestWaves = [
+    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearBase, phaseDeg: 0 }, G),
+    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearStep, phaseDeg: 0 }, G),
+    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearStep, phaseDeg: 0 }, G),
+    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearStep, phaseDeg: 0 }, G),
+  ];
+  const crestPrepared = prepareWaveSum(0, 4, 1, 1, crestWaves, undefined, nearStep, crestCounters);
+  assert.equal(crestPrepared.at(0, 0, 0).height, 4);
+  assert.equal(crestCounters.horizontalEvaluations, 1);
+  assert.equal(crestCounters.backtracks, 0);
+  assert.equal(crestCounters.certifiedTrigChecks, 0);
+  assert.equal(crestCounters.trigPairs, 4);
+
+  // Unresolved packed margin (least = 0) fails closed before any horizontal evaluation.
+  const unresCounters = zeroCounters();
+  const unresPrepared = prepareWaveSum(0, 4, 1, 3, crestWaves, undefined, 0, unresCounters);
+  assert.throws(() => unresPrepared.at(0, 0, 0), RangeError);
+  assert.equal(unresCounters.horizontalEvaluations, 0);
+  assert.equal(unresCounters.unresolvedInversions, 1);
 });
