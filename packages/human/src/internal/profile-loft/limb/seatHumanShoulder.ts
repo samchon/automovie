@@ -65,15 +65,26 @@ export function seatHumanShoulder(
         if (!facing && !cover) continue;
         const weight = skin.weight(point, at.above);
         const out = weight ? own + weight * Math.max(0, skin.taut(point, sign) - own) : own;
-        // The wall can already have ended under the cap. Dive from the
-        // outer envelope so crossing the seam changes neither position
-        // nor slope, even where the wall is wholly inside the arm.
+        // Pulling a flank onto the taut skin can carry it across the
+        // oblique seam. The seam is a plane, so its deepest crossing
+        // along this travel is at one of the ends. Keep the original
+        // dive if the pull takes this flank away from the trunk.
+        const lift = sign * facing * at.share * (out - own);
+        const buried = lift === 0 ? past
+          : Math.min(past, skin.seam([point[0], point[1], point[2] + lift]));
         let depth = out;
-        if (past < 0) {
+        if (buried < 0) {
           trunk ??= skin.over(columns);
-          const under = Math.max(out, trunk(point, sign)) - Math.min(DEEP * half, skin.dive(-past));
+          const dive = Math.min(DEEP * half, skin.dive(-buried));
+          const gap = trunk(point, sign) - out;
+          // Where the wall falls short, take the full quadratic dive.
+          // Ease out across twice that depth as the wall overtakes the
+          // arm. The cubic's steepest slope is 3/4, so clearance never
+          // decreases and the arm already far under the wall stays put.
+          const retreat = gap <= 0 ? dive : gap >= 2 * dive ? 0
+            : dive * U.smoothstepBetween(2 * dive, 0, gap);
           const kept = centre + KEPT * (own - centre);
-          depth = Math.min(out, Math.max(under, kept));
+          depth = Math.min(out, Math.max(out - retreat, kept));
         }
         const [x, y, z] = next[i]![k]!;
         // The outward move already carries the ridge weight through skin.weight.
