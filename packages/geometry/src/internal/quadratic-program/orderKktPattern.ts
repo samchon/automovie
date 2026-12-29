@@ -12,7 +12,10 @@ import type { IQuadraticEdge } from "./IQuadraticEdge";
  * degrees and breaking ties by original ordinal so the returned elimination
  * permutation is bit-for-bit identical to explicit-clique minimum degree.
  */
-export function orderKktPattern(data: IQuadraticData): Int32Array {
+export function orderKktPattern(
+  data: IQuadraticData,
+  onDegreeScan?: (directNeighbors: number) => void,
+): Int32Array {
   const n: number = data.n;
   const m: number = data.m;
   const size: number = n + m;
@@ -287,6 +290,19 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
 
     if (pAdjCount === 0 && pElemCount === 0) continue;
 
+    // A leaf creates no fill. Only its neighbor loses a degree. Leave the
+    // dead edge for the next traversal instead of scanning the row now and
+    // adding a singleton element that every later pivot would have to visit.
+    if (!mayHaveDuplicateEdges && pAdjCount === 1 && pElemCount === 0) {
+      const neighbor: number = adjNodes[pStart]!;
+      const pos: number = positions[neighbor]!;
+      const degree: number = degrees[neighbor]! - 1;
+      degrees[neighbor] = degree;
+      heapKey[pos] = degree * size + neighbor;
+      repairHeap(pos, true);
+      continue;
+    }
+
     // Simplicial mass-elimination fast path: pivot belongs only to one live
     // element `e` and has no extra direct edges, so eliminating it adds zero
     // fill edges.
@@ -370,6 +386,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       // Prune eliminated vertices and edges already covered by element `id`.
       const uStart: number = adjStart[u]!;
       const uEnd: number = uStart + adjLen[u]!;
+      onDegreeScan?.(uEnd - uStart);
       let uWrite: number = uStart;
       for (let j: number = uStart; j < uEnd; j++) {
         const x: number = adjNodes[j]!;

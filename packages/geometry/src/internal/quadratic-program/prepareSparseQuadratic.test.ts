@@ -4,9 +4,58 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareKktFactor } from "./prepareKktFactor";
 import { prepareSparseQuadratic } from "./prepareSparseQuadratic";
 
 describe("sparse quadratic program", () => {
+  test("orders only changed conic slots and refreshes numeric signs, sources and equality diagonals", () => {
+    // Rows 0 and 1 touch x, row 2 touches y. Swapping the first two
+    // changes the coefficient source but leaves the conic CSC unchanged.
+    const a = [1, 2, 1];
+    const pattern = {
+      hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [2, 0.25, 3] },
+      constraints: { rows: 3, columns: 2, start: [0, 2, 3], index: [0, 1, 2], value: a },
+    };
+    let symbolic = 0;
+    let numeric = 0;
+    const solver = prepareSparseQuadratic(pattern, (data) => {
+      ++symbolic;
+      const bind = prepareKktFactor(data);
+      return (coefficients) => {
+        ++numeric;
+        return bind(coefficients);
+      };
+    });
+    const counts: number[][] = [];
+    const free = [-Infinity, Infinity] as const;
+    const upper = [-Infinity, 1] as const;
+    const lower = [2, Infinity] as const;
+    const fixed = [1, 1] as const;
+    const box = [-1, 2] as const;
+    for (const [first, second, third, value] of [
+      [upper, free, free, 1], [lower, free, free, 1], [fixed, free, free, 1],
+      [free, fixed, free, 1], [free, fixed, free, 2], [free, fixed, free, 2],
+      [free, free, fixed, 1], [fixed, free, free, 1],
+      [upper, free, fixed, 1], [fixed, free, upper, 1],
+      [box, free, free, 1], [upper, free, free, 1],
+    ] as const) {
+      a[1] = value * 2;
+      const bounds = [first, second, third];
+      const problem = {
+        ...pattern, linear: [-4, -1],
+        lower: bounds.map(([lo]) => lo), upper: bounds.map(([, hi]) => hi),
+      };
+      const got = solver.solve(problem);
+      assert.deepEqual(got, prepareSparseQuadratic(pattern).solve(problem));
+      assert.ok(got.success);
+      counts.push([symbolic, numeric]);
+    }
+    assert.deepEqual(counts, [
+      [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 5],
+      [2, 6], [3, 7], [4, 8], [5, 9], [6, 10], [7, 11],
+    ]);
+  });
+
   test("ignores free coefficients until a new equality selects their row", () => {
     // Clarabel.rs b6aa042, tests/data_updating.rs compares a changed
     // matrix with a fresh solve. Here the row swap preserves both counts.
