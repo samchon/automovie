@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryRigidT
 import type { AutoMovieCompilerSide, IAutoMovieStagedSamplePresent } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
+import { stageWork } from "./stageWork";
 
 /**
  * Compare what bears a strike on the two sides of its first missed demand.
@@ -23,7 +24,10 @@ export function traceBearings(
       : []),
   ].sort((a, b) => a.interval.start - b.interval.start);
   // An undecided support interval can precede the first measured miss.
-  const first = missed.find(({ worst }) => worst !== null) ?? missed[0];
+  const transfer = loads && missed.find(({ name, interval }) =>
+    name === "support" && interval.end > interval.start)?.interval;
+  const first = missed.find(({ interval }) => interval === transfer)
+    ?? missed.find(({ worst }) => worst !== null) ?? missed[0];
   const index = motion.bodies.findIndex(({ id }) => id === body);
   const atMiss = first?.worst ?? first?.interval.start;
   const containing = motion.relations.flatMap(({ statement, interval: { start, end } }) =>
@@ -42,7 +46,6 @@ export function traceBearings(
   }
   // A held root can be still while the individual links move the centre of mass.
   const rig = motion.bodies[index]?.rig;
-  const transfer = first?.name === "support" && first.interval.end > first.interval.start ? first.interval : undefined;
   const masses = transfer && rig ? new Map(rig.rig.links.map(({ id, mass }) => [id, mass])) : undefined;
   const parts = masses && rig ? rig.links.flatMap(({ id }, link) => {
     const mass = masses.get(id);
@@ -89,12 +92,11 @@ export function traceBearings(
     if (transfer && (((second === transfer.start || second === midpoint) && side === "right") || (second === transfer.end && side === "left")))
       weighed.set(second, weigh(found));
     const at = pose(body, sample);
-    return {
+    const point = {
       second, side, root: at(null).position, velocity: found.velocities?.slice(0, 6),
       ...(transfer && {
         acceleration: acceleration(second, side),
         present: Array.from(sample.relations, (i) => motion.relations[i]!.statement.path),
-        loads: loads?.(second, side),
       }),
       values: Array.from(found.values),
       rates: found.rates && Array.from(found.rates),
@@ -104,6 +106,13 @@ export function traceBearings(
         (side === "left" ? start < second && second <= end : start <= second && second < end)
           ? [statement.path.join("/")] : []),
     };
+    if (!transfer) return point;
+    // A load query can itself be interrupted. Save the pose and the exact
+    // active set before preparing it, independently of Vitest's error limit.
+    stageWork.current()?.mark("support pose", point);
+    const forces = loads?.(second, side);
+    stageWork.current()?.mark("support loads", { second, side, forces });
+    return { ...point, loads: forces };
   }));
   const pressure = () => {
     if (!transfer || !parts.length) return undefined;
@@ -123,7 +132,7 @@ export function traceBearings(
   };
   // Compare a local reversal with the whole supporting movement. Sample
   // only the requested joints and reuse the same compiled reader.
-  const support = containing.find(({ path }) => path === first?.name);
+  const support = transfer ?? containing.find(({ path }) => path === first?.name);
   const axes = motion.bodies[index]?.rig.coordinates.flatMap(({ of, axis }, i) =>
     follow.includes(of) ? [{ of, axis, i }] : []) ?? [];
   // Contrast the final curve boundaries with the named instants. The public
@@ -139,6 +148,11 @@ export function traceBearings(
       ? [{ name: "root", times: knots(part.place) }, { name: "attitude", times: knots(part.attitude) }] : []),
     ...axes.map(({ of, axis, i }) => ({ name: of, axis, times: knots(subject.coordinates[i]!) })),
   ];
+  const measured = pressure();
+  if (transfer) stageWork.current()?.mark("support interval", {
+    body, first, containing, changesOfPose, pressure: measured,
+    clock: motion.instants.filter(({ second }) => second !== null && transfer.start <= second && second <= transfer.end),
+  });
   // Check both sides of the actual knots from just before a slip until
   // the next return, including every site on the same rigid support.
   const boundaries = [...new Set(changesOfPose.flatMap((part) => part.times))].sort((a, b) => a - b);
@@ -176,7 +190,7 @@ export function traceBearings(
   const changes = report.corrections?.filter((one) => one.body === body && first &&
     one.interval.start <= first.interval.end && first.interval.start <= one.interval.end);
   return JSON.stringify({
-    earliest: missed[0], first, pressure: pressure(), containing, changesOfPose, axes, sides, travel,
+    earliest: missed[0], first, pressure: measured, containing, changesOfPose, axes, sides, travel,
     coordinates: motion.bodies[index]?.rig.coordinates.map(({ of, axis }) => [of, axis]),
     samples,
     clock: motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),

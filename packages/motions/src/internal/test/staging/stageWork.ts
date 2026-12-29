@@ -3,7 +3,7 @@ import type { AutoMovieCompiler, IAutoMovieCompilerExecution } from "@automovie/
 import type { IPlayedActs } from "./IPlayedActs";
 
 /** One test or suite hook. A repeated request has its own ordinal within the attempt. */
-export function stageWork(write: (record: stageWork.IRecord) => void) {
+export function stageWork(write: (record: stageWork.IRecord) => void, now = () => performance.now()) {
   let request = 0;
   const counts = new Map<string, number>();
   const count = (key: string) => {
@@ -11,33 +11,36 @@ export function stageWork(write: (record: stageWork.IRecord) => void) {
     counts.set(key, n);
     return n;
   };
+  const active: string[] = [];
+  let last = now();
   const mark = (phase: string, detail?: unknown) => {
     if (phase === "setup") ++request;
-    write({ request, phase, detail });
+    last = now();
+    write({ request, phase, detail, counts: Object.fromEntries(counts), active: active.slice() });
   };
-  // Keep the first six requests, then logarithmic checkpoints. Record exact
-  // totals at each return to assertions and at the end of the case.
-  const checkpoint = (n: number) => n <= 6 || Number.isInteger(Math.log2(n));
-  const active: string[] = [];
+  // A synchronous solve can block timers. Keep a sparse trace of fast repeats
+  // and the next observed operation after a second without a checkpoint.
+  const checkpoint = (n: number) => n <= 6 || Number.isInteger(Math.log2(n)) || now() - last >= 1000;
   const observe: IAutoMovieCompilerExecution.Observe = (event, close) => {
     if (!event.name.startsWith("stagingCompilation.")) return;
     const n = count(event.type + " " + event.name);
-    if (!checkpoint(n)) return;
-    mark(event.name, { ...event, n, parent: active.at(-1) });
+    const logged = checkpoint(n);
+    if (logged) mark(event.name, { ...event, n, parent: active.at(-1) });
     if (close) {
       active.push(event.name);
       close(() => {
         active.pop();
-        mark("returned", { name: event.name, n, parent: active.at(-1) });
+        if (logged || now() - last >= 1000) mark("returned", { name: event.name, n, parent: active.at(-1) });
       });
     }
   };
   const reader = (source: Required<IPlayedActs>["reader"]): Required<IPlayedActs>["reader"] => ({
     read(at) {
       const n = count("sample");
-      if (checkpoint(n)) mark("sample", { n, second: at.second, side: at.side ?? "right", rates: at.rates ?? false });
+      const logged = checkpoint(n);
+      if (logged) mark("sample", { n, second: at.second, side: at.side ?? "right", rates: at.rates ?? false });
       const sample = source.read(at);
-      if (checkpoint(n)) mark("sampled", { n });
+      if (logged || now() - last >= 1000) mark("sampled", { n });
       return sample;
     },
     batch(at) {
@@ -54,6 +57,8 @@ export function stageWork(write: (record: stageWork.IRecord) => void) {
 export namespace stageWork {
   /** A synchronous checkpoint, relative to its case. */
   export interface IRecord {
+    readonly counts: Readonly<Record<string, number>>;
+    readonly active: readonly string[];
     readonly phase: string;
     readonly request: number;
     readonly detail?: unknown;

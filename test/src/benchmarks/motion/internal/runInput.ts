@@ -18,6 +18,7 @@ export async function runInput<Source>(
   fault: (error: Error, label?: string) => void,
   progress?: IMotionWorkload.ITrial["progress"],
   checkpoint?: (phase: string, totals?: Readonly<Record<string, number>>) => void,
+  now = () => performance.now(),
 ): Promise<Readonly<Record<string, number>> | undefined> {
   const counter = counts && countWork();
   let ranges: ReturnType<typeof rangeQuestions> | undefined;
@@ -25,11 +26,20 @@ export async function runInput<Source>(
   const totals = () => ranges ? { ...counter!.read(), ...ranges.totals() } : counter?.read();
   let phase = "setup";
   let published = 0;
-  let last = checkpoint ? performance.now() : 0;
+  let last = 0;
+  let saved = 0;
   function mark(name: string): void {
     if (name !== phase) ++interval;
     phase = name;
+    last = now();
+    saved = published;
     checkpoint!(phase, totals());
+  }
+  // Compiler-only phases can run without publishing any owner probes. At
+  // busy sites sample the clock sparsely once the first few events pass.
+  function pulse(): void {
+    const pending = ++published - saved;
+    if ((pending <= 8 || pending % 1024 === 0) && now() - last >= 1000) mark(phase);
   }
   const reportedCases = new Set<string | undefined>();
   const rows: IMotionRow[] = [];
@@ -47,11 +57,7 @@ export async function runInput<Source>(
       ranges ??= rangeQuestions();
       ranges.record(message as rangeQuestions.IRequest, interval);
     }
-    // Sample the clock sparsely and publish cumulative counts during long synchronous solves.
-    if (checkpoint && ++published % 1024 === 0 && performance.now() - last >= 1000) {
-      last = performance.now();
-      mark(phase);
-    }
+    if (checkpoint) pulse();
   };
   if (counter) probe.subscribe(receive);
   try {
@@ -59,7 +65,10 @@ export async function runInput<Source>(
       input,
       seed,
       ...(checkpoint ? { progress: mark } : progress && { progress }),
-      observe: counter?.observe,
+      observe: counter && checkpoint ? (event) => {
+        counter.observe(event);
+        pulse();
+      } : counter?.observe,
       workSinceLast: counter?.workSinceLast,
       enter(label) {
         if (label === null) {
@@ -96,6 +105,7 @@ export async function runInput<Source>(
       throw new Error(`Missing cases ${labels.slice(reportedCases.size).join(", ")}`);
     if (checkpoint) mark("report");
   } catch (error: unknown) {
+    if (checkpoint && saved !== published) mark(phase);
     throw new InputFailure(error, {
       phase: cursor.phase,
       case: cursor.phase === "request" ? reached.at(-1) : undefined,

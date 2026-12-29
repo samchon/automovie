@@ -32,6 +32,27 @@ import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovi
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 const executions = new Map<string, number>();
+test.each([8, 16])("keeps counts inside a stalled nested solve after %i calls", (count) => {
+  let clock = 0;
+  const rows: stageWork.IRecord[] = [];
+  const work = stageWork((row) => rows.push(row), () => clock);
+  const event = { type: "service", name: "stagingCompilation.solve", entry: "acts", revision: 1 } as const;
+  for (let i = 0; i < count; ++i) work.observe(event);
+  const before = rows.at(-1)!;
+  const returns: (() => void)[] = [];
+  work.observe(event, (close) => returns.push(close));
+  assert.equal(rows.at(-1), before);
+  clock += 1000;
+  work.observe(event);
+  assert.equal(rows.at(-1)!.counts["service stagingCompilation.solve"], count + 2);
+  assert.deepEqual(rows.at(-1)!.active, [event.name]);
+  returns.pop()!();
+  assert.equal(before.counts["service stagingCompilation.solve"], count);
+  assert.deepEqual(rows.at(-1)!.active, [event.name]);
+  work.mark("assertions");
+  assert.deepEqual(rows.at(-1)!.active, []);
+});
+
 test("Identify the last executed phase of each unfinished motion request", () => {
   const rows: stageWork.IRecord[] = [];
   const work = stageWork((row) => rows.push(row));

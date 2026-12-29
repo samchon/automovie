@@ -235,6 +235,27 @@ const query: IMotionWorkload = {
   },
 };
 
+test("an interrupted compiler-only phase saves counts before and after a synchronous stall", async () => {
+  let clock = 0;
+  const checkpoints: unknown[] = [];
+  await assert.rejects(runInput({
+    ...query,
+    async run(_, { progress, observe }) {
+      progress?.("edit.compile");
+      observe?.({ ...event, type: "execute" });
+      clock += 1000;
+      observe?.({ ...event, type: "reuse" });
+      assert.deepEqual(checkpoints.at(-1), ["edit.compile", { "pose.execute": 1, "pose.reuse": 1 }]);
+      observe?.({ ...event, type: "reuse" });
+      throw new Error("interrupted");
+    },
+  }, undefined, planInputs(query, [])[0]!, 307, [], () => assert.fail(),
+  (error) => assert.fail(error), undefined, (phase, totals) => checkpoints.push([phase, totals]), () => clock),
+  /interrupted/u);
+  assert.equal(checkpoints.length, 3);
+  assert.deepEqual(checkpoints.at(-1), ["edit.compile", { "pose.execute": 1, "pose.reuse": 2 }]);
+});
+
 test("a cast checkpoint survives an interrupted request without publishing a final row", async () => {
   const checkpoints: unknown[] = [];
   const rows: IMotionRow[] = [];
