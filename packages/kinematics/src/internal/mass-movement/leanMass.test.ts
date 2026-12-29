@@ -970,4 +970,54 @@ describe("leanMass analytical load parabola", (): void => {
       );
     }
   });
+
+  test("tightenTurning samples inner knots without inflating pressure checks on dense lift cuts", (): void => {
+    const peak = 3 / 16;
+    const span = 1 / 64;
+    const torque = 77;
+    const coefficients = new Float64Array(36);
+    coefficients[13] = torque;
+    coefficients[14] = -torque / (2 * span);
+    coefficients[24] = (torque * span) / 2;
+    const base = makeCourse({
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(0, peak, peak + span, 1),
+      coefficients,
+    });
+    const stretch = base.stretches[0]!;
+    const friction = 0.08;
+    const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+    const world = makeWorld();
+    const run = (extraRisingKnots: number): { readonly calls: number; readonly acc: number } => {
+      let calls = 0;
+      const extra = Array.from({ length: extraRisingKnots }, (_, i) => (i + 1) / (extraRisingKnots + 1));
+      const [way] = leanMass(
+        { ...base, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }] },
+        world,
+        () => {
+          ++calls;
+          return [];
+        },
+        {
+          seconds: [0, ...extra, 1],
+          read: (second) => ({
+            place: { x: 0, y: 1 + 0.1 * second * (1 - second), z: 0 },
+            rate: { x: 0, y: 0.1 * (1 - 2 * second), z: 0 },
+          }),
+        },
+      );
+      assert.ok(way);
+      const dt = 1e-6;
+      const before = way.read(peak, "right").rate;
+      const after = way.read(peak + dt, "right").rate;
+      const ax = (after.x - before.x) / dt;
+      const az = (after.z - before.z) / dt;
+      return { calls, acc: Math.sqrt(ax * ax + az * az) };
+    };
+    const coarse = run(0);
+    const dense = run(64);
+    assert.equal(dense.calls, coarse.calls, "extra rising knots must not inflate tightenTurning burden probes");
+    assert.ok(dense.acc <= friction * world.fall + 1e-3, String(dense.acc));
+  });
 });

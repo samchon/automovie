@@ -34,6 +34,7 @@ import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
 import { readMassWay as readWay } from "./readMassWay";
 import { shiftLoads } from "./shiftLoads";
+import { solveLeanGains } from "./solveLeanGains";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
 
@@ -84,11 +85,6 @@ const SAME: number = 1e-6;
 /** The two level axes, and all three of them. */
 const LEVEL: readonly Vector[] = [
   { x: 1, y: 0, z: 0 },
-  { x: 0, y: 0, z: 1 },
-];
-const AXES: readonly Vector[] = [
-  { x: 1, y: 0, z: 0 },
-  { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
 ];
 
@@ -377,7 +373,11 @@ export function leanMass(
         const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
         const nodes = current.get(index)!;
         const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
-        let cut = 1;
+        // A limb can change its torque between pressure nodes at the knots of `inner`.
+        const innerKnots: readonly number[] = inner
+          ? sortSeconds(listCurveKnots(inner, sBegin + near, sEnd - near), near)
+          : [];
+        let cut = 0;
         for (let i = 0; i < nodes.length; ++i) {
           const [t, p] = nodes[i]!;
           samples.push({ second: t, node: p, existing: true });
@@ -389,10 +389,8 @@ export function leanMass(
             const node = V.addScaled(p, V.subtract(pNext, p), (second - t) / (tNext - t));
             samples.push({ second, node, existing: false });
           };
-          // A limb can change its torque between pressure nodes. The solved
-          // load already splits at those changes, in chronological order.
-          while (inner && cut < mine.length && mine[cut]!.begin < tNext - near) {
-            const second = mine[cut++]!.begin;
+          while (cut < innerKnots.length && innerKnots[cut]! < tNext - near) {
+            const second = innerKnots[cut++]!;
             if (second <= t + near) continue;
             if (midpoint && mid < second - near) insert(mid);
             if (mid <= second + near) midpoint = false;
@@ -1063,82 +1061,41 @@ export function leanMass(
     const prepared = prepareLean(own, refined);
     const baseline: IWay = rising ? followLoads(own, refined, prepared) : way;
     let span: number = 0;
-    const intervals = prepared.owners.map(({ begin }, index) => {
+    const intervals: solveLeanGains.IInterval[] = prepared.owners.map(({ begin }, index) => {
       const piece = prepared.pieces[index]!;
       const middle: number = begin + piece.seconds / 2;
       while (span + 1 < spans.length && spans[span + 1]!.begin <= middle)
         ++span;
+      const ownSpan = spans[span]!;
       return {
         begin,
-        piece,
-        span: spans[span]!,
+        seconds: piece.seconds,
+        speed: piece.speed,
+        kept: piece.kept,
+        hasLoad: piece.load !== null,
+        spanBegin: ownSpan.begin,
+        spanSeconds: ownSpan.seconds,
+        node0: ownSpan.nodes[0],
+        node1: ownSpan.nodes[1],
+        from: ownSpan.from,
+        to: ownSpan.to,
         changes: prepared.lifts[index]?.changes,
       };
     });
-    const gains: readonly number[][] = wished.map(() => []);
-    // The mass follows each axis alone and all of them alike, so one way shows what three nodes do.
-    let lower = 0;
-    let upper = 0;
-    for (let node: number = 0; node < moving.length; node += AXES.length) {
-      const unit = (one: number): Vector => (one < node
-        ? NONE
-        : (AXES[one - node] ?? NONE));
-      const farthest: number = moving[Math.min(node + AXES.length, moving.length) -
-        1]!.phase;
-      // Phase never retreats, even across a flight where it stands still.
-      while (lower < intervals.length && intervals[lower]!.span.to < moving[node]!.phase - FELT)
-        ++lower;
-      while (upper < intervals.length && intervals[upper]!.span.from <= farthest + FELT)
-        ++upper;
-      const felt = intervals.slice(lower, upper);
-      const begins: number = felt[0]!.begin;
-      const last = felt[felt.length - 1]!;
-      const ends: number = last.begin + last.piece.seconds;
-      const lifts: (ILift | null)[] = [];
-      const pieces = felt.map(
-        (
-          { begin, piece, span, changes },
-        ): Parameters<typeof solveMassLean>[0][number] => {
-          const { seconds, speed, kept } = piece;
-          if (!piece.load) {
-            lifts.push(null);
-            return { seconds, speed, kept, shift: NONE, load: null };
-          }
-          const [one, other] = span.nodes;
-          const rate: Vector = V.scale(
-            V.subtract(unit(other), unit(one)),
-            1 / span.seconds,
-          );
-          const place: Vector = V.addScaled(unit(one), rate, begin - span.begin);
-          lifts.push(changes ? { node: [place, rate], changes } : null);
-          return {
-            seconds,
-            speed,
-            kept,
-            shift: NONE,
-            load: [place, rate, NONE],
-          };
-        },
-      );
-      const terminal = closes && ends >= over - near ? unit(last.span.nodes[1]) : NONE;
-      const { written } = followPieces(pieces, lifts, NONE, terminal);
-      const led: Parameters<typeof readWay>[0] = written.map((read, index) => ({
-        stretch: felt[index]!.span.stretch,
-        begin: felt[index]!.begin,
-        read,
-      }));
-      for (const [row, { second }] of wished.entries()) {
-        const at: number = second ?? since;
-        const { x, y, z }: Vector = at < begins || at > ends + near
-          ? NONE
-          : second === null
-            ? V.scale(led[0]!.read(0).rate, 1 / pace)
-            : readWay(led, second, "left").place;
-        gains[row]!.push(
-          ...[x, y, z].slice(0, moving.length - node).map((gain) => (Math.abs(gain) < FAINT ? 0 : gain)),
-        );
-      }
-    }
+    const gains: readonly number[][] = solveLeanGains({
+      intervals,
+      moving,
+      wished,
+      since,
+      over,
+      pace,
+      near,
+      close,
+      closes,
+      felt: FELT,
+      again: AGAIN,
+      faint: FAINT,
+    });
     const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
     const offset = (second: number | null): Vector => baseline === way
       ? NONE

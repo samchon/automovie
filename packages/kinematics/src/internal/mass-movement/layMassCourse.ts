@@ -78,7 +78,12 @@ export function layMassCourse(
         );
       })
     ) {
-      leans = follow(eased);
+      const combinedCount: number = level.seconds.length + height.seconds.length +
+        leans.reduce((sum, lean) => sum + (lean?.seconds.length ?? 0), 0);
+      leans = follow({
+        seconds: [...height.seconds, ...eased.seconds.slice(combinedCount)],
+        read: eased.read,
+      });
       level = layTrack(null, leans);
       height = layTrack(level, leans);
       eased = combine(level, height, leans);
