@@ -1,12 +1,10 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
   IAutoMoviePartRef,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
 import { builtCount } from "../authored-measures/builtCount";
 import { statedCounts } from "../part-templates/statedCounts";
 import { difference } from "../authored-measures/difference";
@@ -158,27 +156,29 @@ export function declareFishPart(input: {
   });
 
   const negBeat = scaled(-1, finBeat);
-  const uses: Record<string, IAutoMoviePartUse> = {
-    anchor: A.use(anchor),
-    body: A.use(bodyChain),
-    caudal: A.use(caudalFin),
-    dorsal: A.use(dorsalFin),
-    leftPectoral: A.use(makePectoral(1)),
-    rightPectoral: A.use(makePectoral(-1)),
-  };
-
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    bodyMount: A.fixed(A.ref("anchor", "bodyMount"), A.ref("body", "base")),
-    caudalMount: A.fixed(A.ref("body", "tail"), A.ref("caudal", "base")),
-    dorsalMount: A.fixed(A.ref("body", "dorsalMount"), A.ref("dorsal", "base")),
-    leftPectoral: A.hinge(A.ref("body", "leftPectoralRoot"), A.ref("leftPectoral", "root"), [negBeat, finBeat]),
-    rightPectoral: A.hinge(A.ref("body", "rightPectoralRoot"), A.ref("rightPectoral", "root"), [negBeat, finBeat]),
-  };
-
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    leftPectoral: { joint: "leftPectoral" },
-    rightPectoral: { joint: "rightPectoral" },
-  };
+  const growth = Chain.growth({ base: "anchor", body: anchor }, {
+    body: {
+      part: bodyChain, at: A.ref("anchor", "bodyMount"),
+      demand: { mount: "base" }, joinName: "bodyMount",
+    },
+    caudal: {
+      part: caudalFin, at: A.ref("body", "tail"),
+      demand: { mount: "base" }, joinName: "caudalMount",
+    },
+    dorsal: {
+      part: dorsalFin, at: A.ref("body", "dorsalMount"),
+      demand: { mount: "base" }, joinName: "dorsalMount",
+    },
+    leftPectoral: {
+      part: makePectoral(1), at: A.ref("body", "leftPectoralRoot"),
+      demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
+    },
+    rightPectoral: {
+      part: makePectoral(-1), at: A.ref("body", "rightPectoralRoot"),
+      demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
+    },
+  });
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = { ...growth.controls };
   for (let i: number = 1; i < count; i += 1) {
     const seg: string = `segment${i}`;
     controls[seg] = A.ref("body", seg);
@@ -189,9 +189,7 @@ export function declareFishPart(input: {
   };
 
   return A.assemble({
-    base: "anchor",
-    uses,
-    joins,
+    ...growth,
     ports: {
       base: A.ref("anchor", "base"),
       leftPectoralTip: A.ref("leftPectoral", "tip"),

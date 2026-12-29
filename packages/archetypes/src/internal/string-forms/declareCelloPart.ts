@@ -85,6 +85,7 @@ export function declareCelloPart(
   const halfway: Measure = plus(up(1), times(0.5, neckLength));
   return declareObjectPart({
     kg,
+    panels: bowed.panels,
     pieces: {
       ...bowed.pieces,
       endpin: rodBetween(spaces(build.endpin.thick / 2), [0, 0, 0], [0, up(build.endpinTuck), 0], {

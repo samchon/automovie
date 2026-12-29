@@ -293,6 +293,7 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
     sites[`${id}Bow`] = run.pointAt(plus(bridgeY, times(0.5, less(sounding, boardLength))));
   }
   return {
+    panels: ["body", "back", "belly"],
     pieces: dressPieces(pieces, [
       ...STRINGED_CELLS,
       [/^string\dPeg$/, STRINGED_DRESS.peg],
@@ -386,6 +387,7 @@ interface IBowedPieces {
 }
 
 interface IBowedResult {
+  readonly panels: readonly string[];
   readonly pieces: Record<string, IObjectPart.IPiece>;
   readonly moves: Record<string, IObjectPart.IMove>;
   readonly sites: Record<string, IObjectPart.ISite>;

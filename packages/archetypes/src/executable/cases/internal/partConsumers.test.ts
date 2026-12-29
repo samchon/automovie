@@ -3,8 +3,13 @@ import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieArchetypeDoor as Door } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeElevator as Elevator } from "../../../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeGate as Gate } from "../../../models/architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeMovingWalkway as Walkway } from "../../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeStairs as Stairs } from "../../../models/architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeWindow as Window } from "../../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeRamp as Ramp } from "../../../models/architecture/structure/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeSandbag as Sandbag } from "../../../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeComb as Comb } from "../../../models/props/household/AutoMovieArchetypeComb";
@@ -162,6 +167,49 @@ test("an author can still find a measurement stated for an absent fitting", () =
       kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
     }]);
     assert.deepEqual(unread(name, fitted), []);
+  }
+});
+
+test("building variants report only the stated sizes of absent fittings and motion", () => {
+  const rail = { railHeight: 0.9, railDiameter: 0.04 };
+  const plate = { panelPlate: 0.006, panelMargin: 0.02 };
+  const panel = { floors: 3, lowest: 0.9, pitch: 0.1, button: 0.03, travel: 0.003 };
+  const lever = { hardwareHeight: 1, grip: 0.12, projection: 0.06, latchTurn: 60 };
+  const deadbolt = {
+    rise: 0.14, cylinderDiameter: 0.032, cylinderProjection: 0.012, thumbturnLength: 0.045, turn: 90,
+  };
+  const arm = { reach: 0.416, arm: 0.032 };
+  const sash = { handleHeight: 1.1, swing: 85 };
+  for (const [id, bare, stated, fitted, names] of [
+    ["stairs", Stairs.part({ rail: "none" }), Stairs.part({ rail: "none", ...rail }),
+      Stairs.part({ rail: "left", ...rail }), ["railHeight", "railDiameter"]],
+    ["ramp", Ramp.part({ rail: "none" }), Ramp.part({ rail: "none", ...rail }),
+      Ramp.part({ rail: "both", ...rail }), ["railHeight", "railDiameter"]],
+    ["elevator", Elevator.part(), Elevator.part(plate), Elevator.part({ panel, ...plate }),
+      ["panelPlate", "panelMargin"]],
+    ["plate", Door.part({ hardware: "plate" }), Door.part({ hardware: "plate", ...lever }),
+      Door.part({ hardware: "lever", ...lever }), ["hardwareHeight", "grip", "projection", "latchTurn"]],
+    ["sliding-door", Door.part({ kind: "sliding" }), Door.part({ kind: "sliding", swing: 90, deadbolt }),
+      Door.part({ kind: "hinged", swing: 90, deadbolt }), [
+        "swing", "deadboltRise", "deadboltCylinderDiameter", "deadboltCylinderProjection",
+        "deadboltThumbturnLength", "deadboltTurn",
+      ]],
+    ["speed-gate", Gate.part({ kind: "speedGate" }), Gate.part({ kind: "speedGate", ...arm }),
+      Gate.part({ kind: "turnstile", ...arm }), ["reach", "arm"]],
+    ["turnstile", Gate.part({ kind: "turnstile" }), Gate.part({ kind: "turnstile", wing: 0.025 }),
+      Gate.part({ kind: "speedGate", wing: 0.025 }), ["wing"]],
+    ["hung", Window.part({ kind: "hung", sillHeight: 0.9 }),
+      Window.part({ kind: "hung", sillHeight: 0.9, ...sash }),
+      Window.part({ kind: "casement", sillHeight: 0.9, ...sash }), ["handleHeight", "swing"]],
+    ["casement", Window.part({ kind: "casement" }), Window.part({ kind: "casement", travel: 0.3 }),
+      Window.part({ kind: "sliding", travel: 0.3 }), ["travel"]],
+  ] as const) {
+    assert.deepEqual(unread(id, bare), [], id);
+    assert.deepEqual(unread(id, stated), names.map((name) => ({
+      kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
+    })), id);
+    assert.deepEqual(stated.uses.drawn?.part, bare.uses.drawn?.part, id);
+    assert.deepEqual(unread(id, fitted), [], id);
   }
 });
 

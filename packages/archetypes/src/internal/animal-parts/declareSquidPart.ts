@@ -1,12 +1,11 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
   IAutoMoviePartRef,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
+import type { IMountedPart } from "../templates/IMountedPart";
 import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
@@ -162,29 +161,29 @@ export function declareSquidPart(input: {
       },
     });
 
-  const uses: Record<string, IAutoMoviePartUse> = {
-    root: A.use(root),
-    mantle: A.use(mantle),
-    head: A.use(head),
-    leftFin: A.use(makeFin()),
-    rightFin: A.use(makeFin()),
-    leftTentacle: A.use(makeLimb(tentacleLength, scaled(0.12, mantleDiameter), 0.04)),
-    rightTentacle: A.use(makeLimb(tentacleLength, scaled(0.12, mantleDiameter), 0.04)),
-  };
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    mantleMount: A.fixed(A.ref("root", "mantleAxis"), A.ref("mantle", "opening")),
-    headMount: A.fixed(A.ref("root", "headMount"), A.ref("head", "front")),
-    leftFin: A.hinge(A.ref("mantle", "leftFinRoot"), A.ref("leftFin", "root"), [negBeat, finBeat]),
-    rightFin: A.hinge(A.ref("mantle", "rightFinRoot"), A.ref("rightFin", "root"), [negBeat, finBeat]),
-    leftTentacle: A.hinge(A.ref("head", "leftTentacleRoot"), A.ref("leftTentacle", "root"), "endless"),
-    rightTentacle: A.hinge(A.ref("head", "rightTentacleRoot"), A.ref("rightTentacle", "root"), "endless"),
-  };
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    contraction: A.ref("mantle", "contraction"),
-    leftFin: { joint: "leftFin" },
-    rightFin: { joint: "rightFin" },
-    leftTentacle: { joint: "leftTentacle" },
-    rightTentacle: { joint: "rightTentacle" },
+  const limb = (name: string, length: PartMeasure, radius: PartMeasure, share: number): IMountedPart => ({
+    part: makeLimb(length, radius, share), at: A.ref("head", name + "Root"),
+    demand: { mount: "root" }, joint: { type: "hinge", range: "endless" },
+  });
+  const branches: Record<string, IMountedPart> = {
+    mantle: {
+      part: mantle, at: A.ref("root", "mantleAxis"),
+      demand: { mount: "opening" }, joinName: "mantleMount",
+    },
+    head: {
+      part: head, at: A.ref("root", "headMount"),
+      demand: { mount: "front" }, joinName: "headMount",
+    },
+    leftFin: {
+      part: makeFin(), at: A.ref("mantle", "leftFinRoot"),
+      demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
+    },
+    rightFin: {
+      part: makeFin(), at: A.ref("mantle", "rightFinRoot"),
+      demand: { mount: "root" }, joint: { type: "hinge", range: [negBeat, finBeat] },
+    },
+    leftTentacle: limb("leftTentacle", tentacleLength, scaled(0.12, mantleDiameter), 0.04),
+    rightTentacle: limb("rightTentacle", tentacleLength, scaled(0.12, mantleDiameter), 0.04),
   };
 
   const ports: Record<string, IAutoMoviePartRef> = {
@@ -202,21 +201,18 @@ export function declareSquidPart(input: {
   let paired = true;
   for (let i: number = 1; i <= armCount; i += 1) {
     const key: string = `arm${i}`;
-    uses[key] = A.use(makeLimb(armLength, scaled(0.14, mantleDiameter), 0.16 / armCount));
-    joins[key] = A.hinge(A.ref("head", `${key}Root`), A.ref(key, "root"), "endless");
-    controls[key] = { joint: key };
+    branches[key] = limb(key, armLength, scaled(0.14, mantleDiameter), 0.16 / armCount);
     ports[`${key}Tip`] = A.ref(key, "tip");
     const [across] = armRing[(i - 1) % armRing.length]!;
     if (across < 0) pairs.push([`arm${i - 1}`, key]);
     else if (across > 0 && i === armCount) paired = false;
   }
 
+  const growth = Chain.growth({ base: "root", body: root }, branches);
   const assembly: IAutoMoviePartAssembly = A.assemble({
-    base: "root",
-    uses,
-    joins,
+    ...growth,
     ports,
-    controls,
+    controls: { contraction: A.ref("mantle", "contraction"), ...growth.controls },
     totalKg: massKg,
     ...(paired ? { rig: { symmetries: [declareMirrorSymmetry(pairs)] } } : {}),
   });

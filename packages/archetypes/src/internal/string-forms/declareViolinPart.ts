@@ -80,6 +80,7 @@ export function declareViolinPart(
   const [radius, out, tuck] = build.endButton;
   return declareObjectPart({
     kg,
+    panels: bowed.panels,
     pieces: {
       ...bowed.pieces,
       endButton: rodBetween(

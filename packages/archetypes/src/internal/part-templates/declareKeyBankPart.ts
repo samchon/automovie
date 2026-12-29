@@ -1,14 +1,14 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartCopy,
   IAutoMoviePartFixed,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeKeyBank } from "../../models/music/AutoMovieArchetypeKeyBank";
+import { AutoMovieArchetypeKeyField as Field } from "../../templates/AutoMovieArchetypeKeyField";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { partPort } from "./partPort";
@@ -22,80 +22,44 @@ export function declareKeyBankPart(
   const bedPorts: Record<string, IAutoMoviePartPort> = {
     base: partPort([0, 0, 0], "base"),
   };
-  const copies: IAutoMoviePartCopy[] = [];
+  const copies: Field.ICopy[] = params.keys.map(({ x, y = 0, z = 0, ...copy }) => {
+    const slot = `slot:${copy.key}`;
+    bedPorts[slot] = partPort([x, y, z], "support");
+    return { ...copy, at: A.ref("bed", slot) };
+  });
+  const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartFixed> = {};
   const controls: Record<string, IAutoMoviePartRef> = {};
   const sites: Record<string, IAutoMoviePartRef> = {};
-
-  for (const entry of params.keys) {
-    const slotPort: string = `slot:${entry.key}`;
-    bedPorts[slotPort] = partPort(
-      [entry.x, entry.y ?? 0, entry.z ?? 0],
-      "support",
-      PART_FRAMES.IDENTITY,
-    );
-    // Structural copies omit copy.frame and are placed solely by their explicit join.
-    copies.push({
-      key: entry.key,
-      ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
-      ...(entry.seed !== undefined ? { seed: entry.seed } : {}),
-      ...(entry.values !== undefined ? { values: entry.values } : {}),
-    });
-    joins[`key:${entry.key}`] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref("bed", slotPort),
-      AutoMovieArchetypePart.ref("keys", "base", entry.key),
-    );
-    controls[entry.key] = AutoMovieArchetypePart.ref("keys", "press", entry.key);
-    sites[entry.key] = AutoMovieArchetypePart.ref("keys", "face", entry.key);
+  for (const { name, x, y, z, part } of params.pedals ?? []) {
+    const mount = `pedalMount:${name}`;
+    bedPorts[mount] = partPort([x, y, z], "support");
+    uses[name] = asPartUse(part);
+    joins[`pedal:${name}`] = A.fixed(A.ref("bed", mount), A.ref(name, "base"));
+    controls[name] = A.ref(name, "depress");
+    sites[name] = A.ref(name, "push");
   }
-
-  for (const pedal of params.pedals ?? []) {
-    const mountPort: string = `pedalMount:${pedal.name}`;
-    bedPorts[mountPort] = partPort(
-      [pedal.x, pedal.y, pedal.z],
-      "support",
-      PART_FRAMES.IDENTITY,
-    );
-  }
-
-  const uses: Record<string, IAutoMoviePartUse> = {
-    bed: AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.frame(bedPorts, {
-        keybed: {
-          frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
-          surface: {
-            type: "rectangle",
-            width: params.bedWidth,
-            depth: params.bedDepth,
-          },
-        },
-      }),
-    ),
-    keys: AutoMovieArchetypePart.repeat(asPartUse(params.keyPart), copies),
-  };
-
-  sites["keybed"] = AutoMovieArchetypePart.ref("bed", "keybed");
-
-  for (const pedal of params.pedals ?? []) {
-    const mountPort: string = `pedalMount:${pedal.name}`;
-    uses[pedal.name] = asPartUse(pedal.part);
-    joins[`pedal:${pedal.name}`] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref("bed", mountPort),
-      AutoMovieArchetypePart.ref(pedal.name, "base"),
-    );
-    controls[pedal.name] = AutoMovieArchetypePart.ref(pedal.name, "depress");
-    sites[pedal.name] = AutoMovieArchetypePart.ref(pedal.name, "push");
-  }
-
-  return AutoMovieArchetypePart.assemble({
+  const field = Field.part({
     base: "bed",
-    uses,
-    joins,
-    ports: {
-      base: AutoMovieArchetypePart.ref("bed", "base"),
+    body: A.frame(bedPorts, {
+      keybed: {
+        frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+        surface: { type: "rectangle", width: params.bedWidth, depth: params.bedDepth },
+      },
+    }),
+    keys: { keys: { type: "pressed", part: params.keyPart, copies } },
+    publish: {
+      ports: { base: A.ref("bed", "base") },
+      sites: { keybed: A.ref("bed", "keybed") },
+      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
     },
-    controls,
-    sites,
-    ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
+  });
+  if (!params.pedals?.length) return field;
+  return A.assemble({
+    ...field,
+    uses: { ...field.uses, ...uses },
+    joins: { ...field.joins, ...joins },
+    controls: { ...field.controls, ...controls },
+    sites: { ...field.sites, ...sites },
   });
 }

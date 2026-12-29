@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -58,9 +56,6 @@ export function declareDoorPart(
   const colors = { ...DOOR_COLORS, ...params.colors };
   const turns: boolean = hardware === "lever" || hardware === "knob";
   const kit: keyof typeof DOOR_BANDS = sliding ? "sliding" : hardware!;
-  const stockBands = DOOR_BANDS[kit] as Readonly<
-    Partial<Record<DoorDrawDimension, IAutoMovieModelBand | IAutoMovieModelValue>>
-  >;
   const leverFigures = DOOR_SIZES.lever[params.lever ?? "ATH"].figures;
   const sign: 1 | -1 = hinge === "right" ? 1 : -1;
 
@@ -70,41 +65,6 @@ export function declareDoorPart(
     thumbturnDepth: THUMBTURN_DEPTH,
     ...bolt
   } = build.deadbolt;
-
-  const units: Partial<Record<DoorDrawDimension, typeof DOOR_DRAW_UNITS[DoorDrawDimension]>> = {
-    width: DOOR_DRAW_UNITS.width,
-    height: DOOR_DRAW_UNITS.height,
-    thickness: DOOR_DRAW_UNITS.thickness,
-    backset: DOOR_DRAW_UNITS.backset,
-    mass: DOOR_DRAW_UNITS.mass,
-    force: DOOR_DRAW_UNITS.force,
-    ...(sliding ? {} : { swing: DOOR_DRAW_UNITS.swing }),
-    ...(hardware === "plate"
-      ? {}
-      : { hardwareHeight: DOOR_DRAW_UNITS.hardwareHeight }),
-    ...(turns
-      ? {
-          grip: DOOR_DRAW_UNITS.grip,
-          projection: DOOR_DRAW_UNITS.projection,
-          latchTurn: DOOR_DRAW_UNITS.latchTurn,
-        }
-      : {}),
-    ...(deadbolt === undefined
-      ? {}
-      : {
-          deadboltRise: DOOR_DRAW_UNITS.deadboltRise,
-          deadboltCylinderDiameter: DOOR_DRAW_UNITS.deadboltCylinderDiameter,
-          deadboltCylinderProjection: DOOR_DRAW_UNITS.deadboltCylinderProjection,
-          deadboltThumbturnLength: DOOR_DRAW_UNITS.deadboltThumbturnLength,
-          deadboltTurn: DOOR_DRAW_UNITS.deadboltTurn,
-        }),
-  };
-
-  const activeBands = Object.fromEntries(
-    Object.entries(stockBands).filter(([key]) => key in units),
-  ) as Readonly<
-    Partial<Record<DoorDrawDimension, IAutoMovieModelBand | IAutoMovieModelValue>>
-  >;
 
   const sizes: Partial<Record<DoorDrawDimension, PartMeasure>> = {
     width:
@@ -121,33 +81,25 @@ export function declareDoorPart(
         : DOOR_SIZES.backset[params.latchBackset ?? "2-3/4in"].figures.backset),
     mass: params.mass,
     force: params.force,
-    ...(sliding ? {} : { swing: params.swing }),
-    ...(hardware === "plate" ? {} : { hardwareHeight: params.hardwareHeight }),
-    ...(turns
-      ? {
-          grip: params.grip ?? (hardware === "lever" ? leverFigures.grip : 0.055),
-          projection:
-            params.projection ??
-            (hardware === "lever" ? leverFigures.projection : 0.06),
-          latchTurn: params.latchTurn ?? (hardware === "knob" ? 45 : undefined),
-        }
-      : {}),
-    ...(deadbolt === undefined
-      ? {}
-      : {
-          deadboltRise: deadbolt.rise,
-          deadboltCylinderDiameter: deadbolt.cylinderDiameter,
-          deadboltCylinderProjection: deadbolt.cylinderProjection,
-          deadboltThumbturnLength: deadbolt.thumbturnLength,
-          deadboltTurn: deadbolt.turn,
-        }),
+    swing: params.swing,
+    hardwareHeight: params.hardwareHeight,
+    grip: params.grip ?? (hardware === "lever" ? leverFigures.grip : hardware === "knob" ? 0.055 : undefined),
+    projection:
+      params.projection ??
+      (hardware === "lever" ? leverFigures.projection : hardware === "knob" ? 0.06 : undefined),
+    latchTurn: params.latchTurn ?? (hardware === "knob" ? 45 : undefined),
+    deadboltRise: params.deadbolt?.rise,
+    deadboltCylinderDiameter: params.deadbolt?.cylinderDiameter,
+    deadboltCylinderProjection: params.deadbolt?.cylinderProjection,
+    deadboltThumbturnLength: params.deadbolt?.thumbturnLength,
+    deadboltTurn: params.deadbolt?.turn,
   };
 
   const assembled = declareDrawnPart<DoorDrawDimension>(
     {
       family: "door",
-      units: units as Readonly<Record<DoorDrawDimension, typeof DOOR_DRAW_UNITS[DoorDrawDimension]>>,
-      bands: activeBands,
+      units: DOOR_DRAW_UNITS,
+      bands: DOOR_BANDS[kit],
       limits: {
         width: {
           minimum: sliding ? build.rest : 0,
@@ -746,7 +698,7 @@ export function declareDoorPart(
         bodies,
         joints,
         ...(couplings.length > 0 ? { rig: { couplings } } : {}),
-      });
+      }, { leaf: "leaf" });
     },
   );
 

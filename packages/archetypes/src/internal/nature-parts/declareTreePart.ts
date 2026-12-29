@@ -253,5 +253,5 @@ export function declareTreePart(
       branches: { count: stated, least: 0, reason: "A tree can have a bare trunk." },
     },
     base: "trunk", bodies, joints,
-  });
+  }, "growth");
 }

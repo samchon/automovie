@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { declareRotorPart } from "../templates/declareRotorPart";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { WHEEL_DRESS } from "../vehicle-detail/WHEEL_DRESS";
@@ -114,31 +115,26 @@ export function declareWheelHubPart(
     drawing: EASED_ROD,
   });
 
-  return A.assemble({
+  return declareRotorPart({
     base: "carrier",
-    uses: {
-      carrier: A.use(carrier),
-      flange: A.use(flange),
-      pilot: A.use(pilot),
+    body: carrier,
+    hub: {
+      part: flange, at: A.ref("carrier", "bearing"),
+      demand: { mount: "pivot" }, joinName: "spin",
     },
-    joins: {
-      spin: A.hinge(
-        A.ref("carrier", "bearing"),
-        A.ref("flange", "pivot"),
-        "endless",
-      ),
-      pilotJoin: A.fixed(A.ref("flange", "pilotSeat"), A.ref("pilot", "root")),
+    members: {
+      pilot: {
+        part: pilot, socket: "pilotSeat",
+        demand: { mount: "root" }, joinName: "pilotJoin",
+      },
     },
-    ports: {
-      base: A.ref("carrier", "foot"),
-      mount: A.ref("flange", "face"),
-      fastenerMount: A.ref("pilot", "tip"),
+    publish: {
+      ports: {
+        base: A.ref("carrier", "foot"),
+        mount: A.ref("flange", "face"),
+        fastenerMount: A.ref("pilot", "tip"),
+      },
+      sites: { liftMount: A.ref("carrier", "liftMount") },
     },
-    sites: {
-      liftMount: A.ref("carrier", "liftMount"),
-    },
-    controls: {
-      spin: { joint: "spin" },
-    },
-  });
+  }, "flange");
 }

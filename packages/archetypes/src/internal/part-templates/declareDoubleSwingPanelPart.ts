@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
+import { declareLeavesPart } from "../templates/declareLeavesPart";
 import { asPartUse } from "./asPartUse";
 import { declarePanelLeafPart } from "./declarePanelLeafPart";
 import { partFrame } from "./partFrame";
@@ -114,24 +115,25 @@ export function declareDoubleSwingPanelPart(
           }),
         );
 
-  return A.assemble({
-    base: "install",
-    uses: {
-      install: A.use(installFrame),
-      leftLeaf: leftLeafUse,
-      rightLeaf: rightLeafUse,
+  const pair = declareLeavesPart({
+    base: "install", body: installFrame,
+    leaves: {
+      leftLeaf: {
+        part: leftLeafUse, at: A.ref("install", "leftJamb"), joinName: "leftSwing",
+        demand: { mount: "hinge" }, swing: [negSwing, swing],
+      },
+      rightLeaf: {
+        part: rightLeafUse, at: A.ref("install", "rightJamb"), joinName: "rightSwing",
+        demand: { mount: "hinge" }, swing: [negSwing, swing],
+      },
     },
-    joins: {
-      leftSwing: A.hinge(
-        A.ref("install", "leftJamb"),
-        A.ref("leftLeaf", "hinge"),
-        [negSwing, swing],
-      ),
-      rightSwing: A.hinge(
-        A.ref("install", "rightJamb"),
-        A.ref("rightLeaf", "hinge"),
-        [negSwing, swing],
-      ),
+  });
+  return {
+    ...pair,
+    uses: {
+      ...pair.uses,
+      ...(params.leftLeaf === undefined ? {} : { leftLeaf: leftLeafUse }),
+      ...(params.rightLeaf === undefined ? {} : { rightLeaf: rightLeafUse }),
     },
     ports: {
       mount: A.ref("install", "mount"),
@@ -140,10 +142,6 @@ export function declareDoubleSwingPanelPart(
       leftPush: A.ref("leftLeaf", "push"),
       rightPush: A.ref("rightLeaf", "push"),
       passage: A.ref("install", "passage"),
-    },
-    controls: {
-      leftSwing: { joint: "leftSwing" },
-      rightSwing: { joint: "rightSwing" },
     },
     ...(params.spring !== undefined
       ? {
@@ -172,5 +170,5 @@ export function declareDoubleSwingPanelPart(
           },
         }
       : {}),
-  });
+  };
 }

@@ -5,9 +5,57 @@ import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeKeyBank } from "./AutoMovieArchetypeKeyBank";
+
+test("KeyField keeps keyed overrides when cap width, spacing and order change", () => {
+  const session = new AutoMovieCompiler();
+  const make = (width: AutoMovieArchetypeKeyBank.Measure, x: number, reverse: boolean) => {
+    const keys = [
+      { key: "left", x: -0.018, y: 0.005, values: { dip: 0.008 }, seed: 11 },
+      { key: "right", x, z: 0.025, values: { dip: 0.012 }, seed: 22 },
+    ];
+    const bank = AutoMovieArchetypeKeyBank.create({
+      bedDepth: 0.15, bedWidth: 0.1, keys: reverse ? keys.reverse() : keys,
+      keyPart: A.use(AutoMovieArchetypeKeyBank.key({
+        height: 0.014, length: 0.1, width, stroke: { dimension: "dip" }, kg: 0.04,
+      }), { draw: { family: "key", units: { dip: "m" } } }),
+    });
+    assert.deepEqual(bank.uses.keys?.copies, keys.map(({ key, seed, values }) => ({ key, seed, values })));
+    return portSites(bank);
+  };
+  try {
+    for (const [width, x, reverse] of [
+      [0.02, 0.018, false], [0.022, 0.018, false], [0.022, 0.025, false],
+      [0.022, 0.025, true], [0.02, 0.018, false],
+    ] as const) {
+      const bank = make(width, x, reverse);
+      const result = readPartProducts(session, bank, { left: 0.008 });
+      assert.deepEqual(result.errors, []);
+      assert.deepEqual(result.controls, { left: 0.008, right: 0 });
+      assertTriple(result.ports!["site:left"]!.xyz, [-0.018, 0.011, 0], "pressed");
+      assertTriple(result.ports!["site:right"]!.xyz, [x, 0.014, 0.025], "neighbor");
+      assert.ok(Math.abs(result.bounds!.size.x - (0.018 + x + width)) < 1e-9);
+      assert.ok(Math.abs(result.weight!.mass - 0.08) < 1e-9);
+    }
+    const bank = make(0.02, 0.018, false);
+    const rejected = readPartProducts(session, AutoMovieArchetypeKeyBank.create({
+      bedDepth: 0.15, bedWidth: 0.1,
+      keyPart: AutoMovieArchetypeKeyBank.key({ height: 0.014, length: 0.1, width: 0.02, stroke: 0.01, kg: 0.04 }),
+      keys: [{ key: "left", x: -0.02 }, { key: "right", x: 0.02 }, { key: "left", x: 0 }],
+    }));
+    assert.ok(rejected.errors.some((error) => error.kind === "duplicate" && error.value === "left"));
+    const restored = readPartProducts(session, bank, { right: 0.012 });
+    assert.deepEqual(restored.errors, []);
+    assertTriple(restored.ports!["site:right"]!.xyz, [0.018, 0.002, 0.025], "restored key");
+    assertTriple(restored.ports!["site:left"]!.xyz, [-0.018, 0.019, 0], "restored sibling");
+  } finally {
+    session.close();
+  }
+});
 
 test("moves one keyed control without its neighbor", () => {
   const session: AutoMovieCompiler = new AutoMovieCompiler();

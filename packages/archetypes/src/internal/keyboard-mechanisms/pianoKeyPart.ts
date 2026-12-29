@@ -40,9 +40,18 @@ export function pianoKeyPart(
     height: Measure,
     from: Measure,
     to: Measure,
+    inset?: Measure,
   ): IObjectPart.ISite => ({
     at: [0, height, scaled<string>(0.5, sum<string>(from, to))],
-    surface: { type: "rectangle", width, depth: difference<string>(to, from) },
+    // Keep the playing point fixed. On a cut key only the nose has full width,
+    // so leave the gap at both ends of the patch about that point.
+    surface: {
+      type: "rectangle",
+      width,
+      depth: inset === undefined
+        ? difference<string>(to, from)
+        : difference<string>(difference<string>(to, from), scaled<string>(2, inset)),
+    },
     matter: "plastic",
     on: "press",
   });
@@ -77,7 +86,7 @@ export function pianoKeyPart(
       face:
         cut === null
           ? face(blackWidth, tall, 0, blackLength)
-          : face(full, white, blackLength, keyLength),
+          : face(full, white, blackLength, keyLength, cuts ? gap : undefined),
     },
   });
 }

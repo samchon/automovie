@@ -2,8 +2,10 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeTube,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -12,8 +14,28 @@ import { describe, test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { comparePartProducts } from "../../../internal/test/part-changes/comparePartProducts";
+import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCello as Cello } from "../../../models/music/AutoMovieArchetypeCello";
+import { AutoMovieArchetypeDoor as Door } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeFish as Fish } from "../../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeFlower as Flower } from "../../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeJellyfish as Jellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypePanel as Panel } from "../../../models/architecture/building/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeRowingMachine as RowingMachine } from "../../../models/gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeShrub as Shrub } from "../../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeSquid as Squid } from "../../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeTent as Tent } from "../../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree as Tree } from "../../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeUmbrella as Umbrella } from "../../../models/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeViolin as Violin } from "../../../models/music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeWheelModule as WheelModule } from "../../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWindow as Window } from "../../../models/architecture/building/AutoMovieArchetypeWindow";
 import { AutoMovieArchetypePart as Part } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeKeyBank as Bank } from "../../../models/music/AutoMovieArchetypeKeyBank";
+import { AutoMovieArchetypeUprightPiano as Piano } from "../../../models/music/AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeRickshaw as Rickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";
 import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
@@ -362,6 +384,90 @@ describe("archetype catalog migration coverage", (): void => {
     }]);
     assert.equal(detail.differing, 0);
     assert.ok(detail.findings.some((finding) => finding.key === "lost-detail" && finding.kind === "equal-detail"));
+  });
+
+  test("keeps the public surface of KeyField presets", () => {
+    const routes = subjectRoutes(readArchetypeMigration().inventory).filter((row) => row.template === "KeyField");
+    assert.deepEqual(routes.map(({ calls }) => [...calls].sort()), [["create", "key", "pedal"], ["create", "part"]]);
+    const compiler = new AutoMovieCompiler();
+    // Independent structural reference: one fixed connection per copy, with no parent axis.
+    const fixedBank = (bank: IAutoMoviePartAssembly) => {
+      const { copies, part } = bank.uses.keys!;
+      assert.ok(copies);
+      const names = (role: string) => Object.fromEntries(
+        copies.map(({ key }) => [key, Part.ref("keys", role, key)]),
+      );
+      return Part.assemble({
+        base: "bed", uses: { bed: bank.uses.bed!, keys: Part.repeat(Part.use(part), copies) },
+        joins: Object.fromEntries(copies.map(({ key }) => [
+          "key:" + key, Part.fixed(Part.ref("bed", "slot:" + key), Part.ref("keys", "base", key)),
+        ])),
+        ports: { base: Part.ref("bed", "base") },
+        sites: { ...names("face"), keybed: Part.ref("bed", "keybed") },
+        controls: names("press"),
+      });
+    };
+    const compare = (preset: IAutoMoviePartAssembly, replacement: IAutoMoviePartAssembly, name: string) => {
+      for (const stroke of [0.01, 0.011]) {
+        const state = { [name]: stroke };
+        const original = readPartProducts(compiler, preset, state);
+        const next = readPartProducts(compiler, replacement, state);
+        for (const [product, changes] of Object.entries(comparePartProducts(original, next)))
+          assert.deepEqual(changes, [], product);
+        if (stroke === 0.01) assert.deepEqual(next.errors, []);
+        else {
+          assert.equal(next.errors.length, 1);
+          const [finding] = next.errors;
+          assert.equal(finding!.kind, "range");
+          assert.equal(finding!.value, stroke);
+          // The reader locates a rejected pose in values/<control>, independently of the source file.
+          readPart(replacement, (part) => part.refuses(state));
+        }
+      }
+    };
+    try {
+      const bank = Bank.create({
+        bedWidth: 0.12, bedDepth: 0.14,
+        keyPart: Bank.key({ width: 0.02, length: 0.1, height: 0.014, stroke: 0.01, kg: 0.04 }),
+        keys: [{ key: "A0", x: -0.015, seed: 23 }, { key: "B0", x: 0.015, seed: 29 }],
+      });
+      compare(fixedBank(bank), bank, "A0");
+
+      const build = { keys: 3, pedals: 1 } as const;
+      const piano = Piano.part({ build, kg: 228 });
+      const uses = { ...piano.uses };
+      for (const name of ["whiteKeyRight", "blackKey", "whiteKeyLeft"]) {
+        const row = uses[name]!;
+        assert.ok(row.part.type === "assembly");
+        uses[name] = { ...row, part: fixedBank(row.part) };
+      }
+      compare({ ...piano, uses }, piano, "key1");
+
+      // The drawn piano publishes its sliders as joints. The part forwards the child controls.
+      const { mass, ...sizes } = Piano.REFERENCE;
+      for (const [keys, lowest, pedals] of [[61, 36, 1], [88, 21, 3]] as const) {
+        const setup = { ...sizes, build: { keys, lowest, pedals } };
+        const drawn = readPartProducts(compiler, Piano.create({ ...setup, mass }, 23));
+        const assembled = readPartProducts(compiler, Piano.part({ ...setup, kg: mass }));
+        const names = [
+          ...Array.from({ length: keys }, (_, i) => "key" + (i + 1)),
+          "lid", "topLid", "damperPedalHinge",
+          ...(pedals === 3 ? ["middlePedalHinge", "softPedalHinge"] : []),
+        ].sort();
+        for (const product of [drawn, assembled]) {
+          assert.deepEqual(product.errors, []);
+          assert.ok(Math.abs(product.weight!.mass - 228) < 1e-8);
+          assert.deepEqual(Object.keys(product.controls!).sort(), names);
+          const axes = product.joints!.flatMap((joint) => joint.axes);
+          assert.equal(axes.length, names.length);
+          const slides = axes.filter(({ unit }) => unit === "m");
+          assert.equal(slides.length, keys);
+          for (const axis of slides) assert.deepEqual(axis.range, [0, 0.01]);
+        }
+      }
+    } finally {
+      compiler.close();
+    }
   });
 
   test("keeps the public surface of runners", () => {
@@ -1066,6 +1172,519 @@ describe("archetype catalog migration coverage", (): void => {
           );
         }
       }
+    } finally {
+      compiler.close();
+    }
+  });
+});
+
+// Rebuild the direct joins from the stock mounting addresses. Leave the original
+// pieces, their drawings and all unrelated mechanisms in both compilations.
+function directMounts(
+  preset: IAutoMoviePartAssembly,
+  edges: readonly (readonly [joint: string, parent: string, socket: string, child: string, mount: string])[],
+): IAutoMoviePartAssembly {
+  const uses = { ...preset.uses };
+  const joins = { ...preset.joins };
+  for (const [id, parent, socket, child, mount] of edges) {
+    const { slot, ...use } = uses[child]!;
+    assert.deepEqual(slot?.demand, { mount }, id);
+    uses[child] = use;
+    const from = Part.ref(parent, socket);
+    const to = Part.ref(child, mount);
+    const axis = joins[id]!;
+    assert.ok(axis.type === "fixed" || axis.type === "hinge", id);
+    joins[id] = axis.type === "fixed" ? Part.fixed(from, to)
+      : Part.hinge(from, to, axis.range, { drive: axis.drive, home: axis.home });
+  }
+  return { ...preset, uses, joins };
+}
+
+function directChild(
+  part: IAutoMoviePartAssembly,
+  name: string,
+  edges: Parameters<typeof directMounts>[1],
+): IAutoMoviePartAssembly {
+  const use = part.uses[name]!;
+  assert.ok(use.part.type === "assembly");
+  return { ...part, uses: { ...part.uses, [name]: { ...use, part: directMounts(use.part, edges) } } };
+}
+
+function compareAt(
+  compiler: AutoMovieCompiler,
+  preset: IAutoMoviePartAssembly,
+  before: IAutoMoviePartAssembly,
+  state: Readonly<Record<string, number>> = {},
+) {
+  const original = readPartProducts(compiler, Part.use(before, { seed: 23 }), state);
+  const next = readPartProducts(compiler, Part.use(preset, { seed: 23 }), state);
+  for (const [product, changes] of Object.entries(comparePartProducts(original, next)))
+    assert.deepEqual(changes, [], product);
+  return next;
+}
+
+function comparePreset(
+  preset: IAutoMoviePartAssembly,
+  before: IAutoMoviePartAssembly,
+  state: Readonly<Record<string, number>>,
+  refused?: Readonly<Record<string, number>>,
+) {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const valid = compareAt(compiler, preset, before, state);
+    assert.deepEqual(valid.errors, []);
+    assert.ok(valid.weight && valid.weight.mass > 0 && valid.solids && valid.ports);
+    for (const [id, value] of Object.entries(state)) assert.equal(valid.controls?.[id], value, id);
+    if (refused) {
+      const bad = compareAt(compiler, preset, before, refused);
+      assert.ok(bad.errors.some((error) => error.kind === "range" &&
+        Object.values(refused).some((value) => value === error.value)), JSON.stringify(bad.errors));
+      assert.deepEqual(bad.solids, valid.solids);
+      readPart(Part.use(preset, { seed: 23 }), (thing) => thing.refuses(refused));
+    }
+    return valid;
+  } finally {
+    compiler.close();
+  }
+}
+
+function stockGroup(group: string, subjects: readonly string[], issue: number): void {
+  const { inventory } = readArchetypeMigration();
+  const rows = subjectRoutes(inventory).filter((row) => row.template === group);
+  assert.deepEqual(rows.map((row) => row.id.split("#")[1]).sort(),
+    subjects.map((name) => "AutoMovieArchetype" + name).sort());
+  for (const row of rows) {
+    assert.ok(row.sizes.length && row.consumers.length && row.findings.includes(issue), row.id);
+    const calls = row.id.endsWith("#AutoMovieArchetypePanel")
+      ? ["cutProfile", "doubleSwing", "leaf", "pivot", "slide"]
+      : row.id.endsWith("#AutoMovieArchetypeWheelModule")
+        ? ["caster", "compose", "helm", "hub", "pairedAxle", "spokedRing", "tyre"]
+        : ["create", "part"];
+    assert.deepEqual([...row.calls].sort(), calls, row.id);
+  }
+}
+
+describe("keeps the public surface of Drive presets", () => {
+  test("Umbrella moves each pair through the same arc", () => {
+    stockGroup("Drive", ["Umbrella", "Bicycle", "RowingMachine"], 9015);
+    for (const open of [false, true]) {
+      const part = Umbrella.part({ open, build: { ribs: 6 }, kg: 0.66 });
+      const product = comparePreset(part, directFollowers(part), { runner: 0.05 }, { runner: -0.01 });
+      assert.ok(Math.abs(product.weight!.mass - 0.66) < 1e-8);
+      for (const row of ["rib", "stretcher"])
+        for (let i = 1; i < 6; ++i)
+          assert.equal(product.controls?.[row + i], product.controls?.[row + "0"]);
+      assert.ok(open ? product.controls!.rib0! < 0 : product.controls!.rib0! > 0);
+      // Classic triangle, 0.588 m horizontal run at 75 degrees. Approach the
+      // straight linkage from inside the stop, leaving 10 micrometres of travel.
+      const stroke = 0.22892768091344018;
+      readPart(part, (frame) => {
+        assert.equal(frame.sites().includes("canopy"), open);
+        for (const travel of [0, stroke / 2, stroke - 0.00001, stroke / 2]) {
+          const rib = frame.follows("rib0", "runner", travel);
+          assert.ok(Math.abs(frame.follows("rib5", "runner", travel) - rib) < 1e-8);
+          if (travel === stroke / 2)
+            assert.ok(Math.abs(rib - (open ? -25.7448898787 : 49.2551101213)) < 1e-6);
+        }
+        frame.refuses({ runner: stroke + 0.001 });
+      });
+    }
+  });
+
+  test("Bicycle pedals counter the crank in either direction", () => {
+    const part = Bicycle.part({ steeringLock: 25, spokes: 8, gears: [{ chainring: 40, sprocket: 20 }] });
+    const product = comparePreset(part, directFollowers(part), { crank: 90, steering: 25 }, { steering: 26 });
+    assert.equal(product.controls?.leftSpindle, -90);
+    readPart(part, (ride) => {
+      for (const [angle, rise, run] of [
+        [0, 0, 0], [90, -0.1725, 0.1725], [180, -0.345, 0], [-90, -0.1725, -0.1725],
+      ] as const) {
+        ride.shifts("leftPedal", { crank: angle }, [0, rise, run]);
+        ride.shifts("rightPedal", { crank: angle }, [0, -rise, -run]);
+        for (const pedal of ["leftPedal", "rightPedal"])
+          assertTriple(ride.port(pedal, { crank: angle }).out, [0, 1, 0], pedal);
+        assert.equal(ride.follows("leftSpindle", "crank", angle), -angle || 0);
+        assert.equal(ride.follows("rightSpindle", "crank", angle), -angle || 0);
+      }
+    });
+  });
+
+  test("RowingMachine leaves the handle, seat and optional fan independent", () => {
+    const part = RowingMachine.part({ fan: RowingMachine.REFERENCE.fan });
+    assert.deepEqual(part.rig?.couplings ?? [], []);
+    const chain = part.webs!.chain!;
+    const lines = chain.lines.map(([handle, outlet]) => [
+      { at: Part.ref("handle", "web"), offset: handle!.offset },
+      { at: Part.ref("frame", "web"), offset: outlet!.offset },
+    ]);
+    comparePreset(part, { ...part, webs: { chain: { ...chain, lines } } },
+      { handleTravel: 0.55, seatTravel: 0.8, fan: 90 }, { seatTravel: 0.81 });
+    readPart(part, (machine) => {
+      for (const pull of [0, 0.55, 1.1, 0.55]) {
+        machine.shifts("handle", { handleTravel: pull }, [0, 0, -pull]);
+        machine.shifts("seat", { handleTravel: pull, fan: 90 }, [0, 0, 0]);
+      }
+      machine.refuses({ handleTravel: 1.2 });
+    });
+    readPart(RowingMachine.part(), (machine) => machine.omits("fan"));
+  });
+});
+
+function directFollowers(part: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
+  const couplings = part.rig!.couplings!.map((law) => {
+    if (law.type !== "sum" || !law.id.endsWith("Follows")) return law;
+    const follower = law.id.slice(0, -"Follows".length);
+    const leader = follower.startsWith("rib") ? "rib0" :
+      follower.startsWith("stretcher") ? "stretcher0" : "crank";
+    return {
+      type: "sum" as const, id: law.id,
+      terms: [
+        { coordinate: { of: follower }, factor: 1 },
+        { coordinate: { of: leader }, factor: follower.endsWith("Spindle") ? 1 : -1 },
+      ],
+      range: { least: 0, most: 0 },
+    };
+  });
+  return { ...part, rig: { ...part.rig, couplings } };
+}
+
+describe("keeps the public surface of Skin presets", () => {
+  test("Shrub binds four meridians per sector without moving the adjacent stem", () => {
+    stockGroup("Skin", ["Shrub", "Tent"], 9016);
+    for (const width of [1, 1.4]) {
+      const part = Shrub.part({ width, height: 1, form: { stems: 4 }, massKg: 7 });
+      const crown = part.webs!.crown!;
+      assert.equal(crown.lines.length, 16);
+      assert.ok(crown.closed && crown.smooth && crown.lines.every((line) => line.length === 7));
+      for (const [index, line] of crown.lines.entries())
+        for (const point of line) assert.deepEqual(point.at, Part.ref("stem" + Math.floor(index / 4), "web"));
+      const lines = crown.lines.map((line, i) => line.map(({ offset }) => ({
+        at: Part.ref("stem" + Math.floor(i / 4), "web"), offset,
+      })));
+      const next = comparePreset(part, { ...part, webs: { crown: { ...crown, lines } } },
+        { stem0: 45 }, { stem0: 91 });
+      assert.ok(Math.abs(next.weight!.mass - 7) < 1e-8);
+      const compiler = new AutoMovieCompiler();
+      try {
+        const { webs, ...bare } = part;
+        const rigid = readPartProducts(compiler, bare);
+        assert.deepEqual(rigid.solids, next.solids);
+        assert.deepEqual(rigid.weight, next.weight);
+        requireArchetypeFixture(compiler.parts.replace([Part.model("shrub", Part.use({ ...bare, webs }))]));
+        const reader = requireArchetypeFixture(compiler.parts.prepare("shrub", { ports: [], controls: ["stem0"] }));
+        try {
+          assert.ok(reader.webs);
+          for (const stem0 of [0, 90, 0]) {
+            const { positions } = requireArchetypeFixture(reader.webs({ stem0 })).crown!;
+            const at = (i: number) => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!] as const;
+            // The meridian starts at the lower pole and ends at the upper one.
+            // A quarter turn around the foot carries height into +Z.
+            const footZ = 0.03 * width * Math.SQRT1_2;
+            for (const [index, height] of [[0, 0.08], [6, 1]] as const)
+              assertTriple(at(index), stem0 ? [0, footZ, footZ + height] : [0, height, 0], "pole");
+            const [x, y, z] = at(3);
+            assert.ok(Math.abs(Math.hypot(x, stem0 ? footZ - y : z) - width / 2) < 1e-6);
+            assert.ok(Math.abs((stem0 ? z - footZ : y) - 0.54) < 1e-6);
+          }
+        } finally {
+          reader.close();
+        }
+      } finally {
+        compiler.close();
+      }
+      readPart(part, (bush) => {
+        bush.shifts("stem1Heart", { stem0: 45 }, [0, 0, 0]);
+        assert.notDeepEqual(bush.port("stem0Heart", { stem0: 45 }).at, bush.port("stem0Heart").at);
+      });
+    }
+  });
+  test("Shrub reports the incompatible meridian while retaining its sectors", () => {
+    const part = Shrub.part({ form: { stems: 4 }, massKg: 7 });
+    const crown = part.webs!.crown!;
+    const lines = crown.lines.map((line, i) => i === 1 ? line.slice(1) : line);
+    const compiler = new AutoMovieCompiler();
+    try {
+      const valid = readPartProducts(compiler, part);
+      const bad = readPartProducts(compiler, { ...part, webs: { crown: { ...crown, lines } } });
+      assert.ok(bad.errors.some((error) => error.kind === "range" && error.value === 6 &&
+        error.path.includes("crown") && error.path.endsWith("lines[1]")), JSON.stringify(bad.errors));
+      assert.deepEqual(bad.solids, valid.solids);
+    } finally {
+      compiler.close();
+    }
+  });
+  test("Tent keeps rigid, colliding flaps independent of drawn and yielding skins", () => {
+    const tent = Tent.part({ massKg: 4 });
+    assert.equal(tent.webs, undefined);
+    const joins = { ...tent.joins };
+    for (const flap of ["frontLeftFlap", "frontRightFlap", "backLeftFlap", "backRightFlap"]) {
+      const port = "joint/" + flap;
+      joins[flap] = Part.hinge(Part.ref("tent", port), Part.ref(flap, port), [0, 90]);
+    }
+    comparePreset(tent, { ...tent, joins }, { frontLeftFlap: 90 }, { frontLeftFlap: 91 });
+    readPart(tent, (camp) => {
+      assert.ok(Math.abs(camp.weigh().mass - 4) < 1e-8);
+      assert.notDeepEqual(camp.port("frontLeftFlapEdge", { frontLeftFlap: 90 }).at,
+        camp.port("frontLeftFlapEdge").at);
+      camp.shifts("frontRightFlapEdge", { frontLeftFlap: 90 }, [0, 0, 0]);
+    });
+  });
+});
+
+describe("keeps the public surface of Growth presets", () => {
+  test("Tree attaches an ordered row to the trunk and permits a bare trunk", () => {
+    stockGroup("Growth", ["Tree", "Flower", "Fish", "Squid", "Jellyfish"], 9017);
+    assert.deepEqual(Tree.part({ branches: 0 }).controls, {});
+    for (const branches of [1, 3]) {
+      const part = Tree.part({ branches, dbh: 0.4, branchLength: 2, branchBend: 18 });
+      const edges = Array.from({ length: branches }, (_, i) => {
+        const id = "branch" + i + "Bend";
+        return [id, "trunk", "joint/" + id, "branch" + i, "joint/" + id] as const;
+      });
+      assert.deepEqual(Object.keys(part.controls!), edges.map(([id]) => id));
+      readPart(part, (tree) => tree.stands("branch0Tip", [0, 2.2, 2.2]));
+      comparePreset(part, directMounts(part, edges), { branch0Bend: 18 }, { branch0Bend: 19 });
+    }
+  });
+  test("Flower carries the bow through three equal links", () => {
+    const part = Flower.part({ height: 0.5 });
+    const edges = ["stem", "stemBend", "stemBend2", "stemBend3"].map((id, i) =>
+      [id, i ? "stem" + (i - 1) : "ground", "joint/" + id, "stem" + i, "joint/" + id] as const);
+    const product = comparePreset(part, directMounts(part, edges), { stemBend: 30 }, { stemBend: 31 });
+    assert.equal(product.controls?.stemBend3, 30);
+    assert.ok(Math.abs(product.weight!.mass - 0.00213) < 1e-8);
+  });
+  test("Fish keeps the fixed fins and both signed pectoral roots", () => {
+    const fish = Fish.part({ finBeat: 25, pectoralLength: 0.05 });
+    const before = directMounts(fish, [
+      ["bodyMount", "anchor", "bodyMount", "body", "base"],
+      ["caudalMount", "body", "tail", "caudal", "base"],
+      ["dorsalMount", "body", "dorsalMount", "dorsal", "base"],
+      ["leftPectoral", "body", "leftPectoralRoot", "leftPectoral", "root"],
+      ["rightPectoral", "body", "rightPectoralRoot", "rightPectoral", "root"],
+    ]);
+    const product = comparePreset(fish, before, { leftPectoral: 25 }, { leftPectoral: 26 });
+    assert.ok(Math.abs(product.weight!.mass - 0.22) < 1e-8);
+  });
+  test("Squid keeps independent fin and limb roots as the count changes", () => {
+    for (const arms of [0, 4]) {
+      const squid = Squid.part({ arms });
+      const limbs = ["leftTentacle", "rightTentacle", ...Array.from({ length: arms }, (_, i) => "arm" + (i + 1))];
+      const before = directMounts(squid, [
+        ["mantleMount", "root", "mantleAxis", "mantle", "opening"],
+        ["headMount", "root", "headMount", "head", "front"],
+        ["leftFin", "mantle", "leftFinRoot", "leftFin", "root"],
+        ["rightFin", "mantle", "rightFinRoot", "rightFin", "root"],
+        ...limbs.map((name) => [name, "head", name + "Root", name, "root"] as const),
+      ]);
+      const product = comparePreset(squid, before, { leftFin: -35 }, { leftFin: -36 });
+      assert.equal(Object.keys(squid.controls!).filter((id) => id.startsWith("arm")).length, arms);
+      assert.ok(Math.abs(product.weight!.mass - 0.45) < 1e-8);
+    }
+  });
+  test("rejects a fractional branch or arm count and keeps independent bodies", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const [field, part] of [
+        ["branches", Tree.part({ branches: 1.5 })],
+        ["arms", Squid.part({ arms: 1.5 })],
+        ["tentacleLinks", Jellyfish.part({ tentacleLinks: 1.5 })],
+      ] as const) {
+        const bad = readPartProducts(compiler, part);
+        assert.ok(bad.errors.some((error) => error.kind === "range" &&
+          error.value === 1.5 && error.path.endsWith("." + field)), JSON.stringify(bad.errors));
+        assert.ok(Object.keys(bad.solids ?? {}).length > 0, field);
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+  test("Jellyfish keeps the bell and a keyed strand as its length changes", () => {
+    type Tube = IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube, string>;
+    for (const tentacleLinks of [1, 3]) {
+      const part = Jellyfish.part({ tentacles: 1, arms: 0, tentacleLinks });
+      readPart(part, (animal) => {
+        animal.stands("tentacle1Root", [0.094, 0, 0]);
+        animal.stands("tentacle1Tip", [0.094, 0, -0.45]);
+      });
+      const tentacle = part.uses.tentacle1!.part;
+      assert.ok(tentacle.type === "assembly");
+      for (let i = 1; i <= tentacleLinks; ++i) {
+        const link: IAutoMoviePartUse["part"] = tentacle.uses["link" + i]!.part;
+        assert.ok(link.type === "leaf" && link.element.shape.type === "tube");
+        const [root, tip]: Tube["stations"] = link.element.shape.stations;
+        assert.deepEqual(root!.outer, { operator: "*", left: 0.25, right: 0.012 });
+        assert.deepEqual(tip!.outer, { operator: "*", left: 0.85, right: root!.outer });
+      }
+      const strand = directChild(part, "tentacle1", Array.from({ length: tentacleLinks }, (_, i) => [
+        i ? "tentacle1Link" + (i + 1) : "tentacle1",
+        i ? "link" + i : "root", i ? "end" : "pivot", "link" + (i + 1), "top",
+      ] as const));
+      const before = directMounts(strand, [
+        ["bellMount", "centre", "axis", "bell", "base"],
+        ["tentacle1Mount", "bell", "tentacle1Root", "tentacle1", "base"],
+      ]);
+      const product = comparePreset(part, before, { contraction: 1 }, { contraction: 1.1 });
+      assert.equal(Object.keys(part.controls!).filter((id) => id.startsWith("tentacle")).length, tentacleLinks);
+      assert.ok(Math.abs(product.weight!.mass - 0.35) < 1e-8);
+    }
+  });
+});
+
+describe("keeps the public surface of Shell presets", () => {
+  const panels = ["body", "back", "belly"].map((id) =>
+    [id + "Mount", "object", "piece:" + id, id, "base"] as const);
+  for (const name of ["Cello", "Violin"] as const)
+    test(name + " carries a hollow rib and two openings on the belly alone", () => {
+      stockGroup("Shell", ["Cello", "Violin"], 9018);
+      const kg = name === "Cello" ? 4 : 0.45;
+      const waist = name === "Cello" ? 0.24 : 0.11;
+      const make = (across: number, depth: number) => {
+        const build = { plate: 0.05, soundHole: { across, width: 0.04, length: 0.17 } };
+        return name === "Cello" ? Cello.part({ kind: "cello", bodyDepth: depth, waist, build, kg })
+          : Violin.part({ rib: 0.9 * depth, waist, build, kg });
+      };
+      const base = name === "Cello" ? 0.11 : 0.034;
+      for (const [across, depth] of [[0.32, base], [0.32, base + 0.002], [0.28, base + 0.002]] as const) {
+        const part = make(across, depth);
+        for (const [key, count] of [["body", 1], ["back", 0], ["belly", 2]] as const) {
+          const leaf = part.uses[key]!.part;
+          assert.ok(leaf.type === "leaf" && leaf.element.shape.type === "extrusion");
+          const { holes, depth: thickness } = leaf.element.shape;
+          assert.equal(holes?.length ?? 0, count);
+          const expected = (key === "body" ? 0.9 : 0.05) * depth;
+          assert.ok(typeof thickness === "number" && Math.abs(thickness - expected) < 1e-9, key);
+          if (key === "belly")
+            for (const [i, sign] of [1, -1].entries())
+              assert.partialDeepStrictEqual(holes![i]![0], {
+                center: { x: { operator: "+", left: sign * across * waist } },
+              });
+        }
+        const product = comparePreset(part, directMounts(part, panels), {});
+        assert.ok(Math.abs(product.weight!.mass - kg) < 1e-8);
+      }
+      const compiler = new AutoMovieCompiler();
+      try {
+        const outside = make(1.5, base);
+        const bad = compareAt(compiler, outside, directMounts(outside, panels));
+        assert.ok(bad.errors.some((error) => error.path.includes("belly")), JSON.stringify(bad.errors));
+        assert.ok(Object.keys(bad.solids ?? {}).some((id) => id.includes("back")));
+      } finally {
+        compiler.close();
+      }
+    });
+});
+
+describe("keeps the public surface of Leaves presets", () => {
+  test("Panel keeps the chosen jamb and independent opposite swings", () => {
+    stockGroup("Leaves", ["Panel", "Window", "Door"], 9019);
+    for (const [hingeSide, openingWidth, pivotX] of [
+      ["left", 1, 0.478], ["left", 1.2, 0.578], ["right", 1.2, -0.578],
+    ] as const) {
+      const panel = Panel.pivot({ openingWidth, hingeSide });
+      const before = directMounts(panel, [["swing", "frame", "jamb", "leaf", "hinge"]]);
+      const product = comparePreset(panel, before, { swing: 110 }, { swing: 111 });
+      const { x, y, z } = product.bounds!.size;
+      assertTriple([x, y, z], [openingWidth, 2.09, 0.044], "closed panel");
+      const probe = { ...panel, ports: { ...panel.ports, pivot: Part.ref("leaf", "hinge") } };
+      readPart(probe, (p) => {
+        assert.ok(p.sites().includes("push"));
+        p.stands("pivot", [pivotX, 0.428, 0]);
+        p.shifts("pivot", { swing: 90 }, [0, 0, 0]);
+      });
+    }
+    const pair = Panel.doubleSwing({ swing: 80 });
+    comparePreset(pair, directMounts(pair, [
+      ["leftSwing", "install", "leftJamb", "leftLeaf", "hinge"],
+      ["rightSwing", "install", "rightJamb", "rightLeaf", "hinge"],
+    ]), { leftSwing: 80, rightSwing: -80 }, { rightSwing: -81 });
+    const supplied = Part.use(Panel.leaf(), { slot: { demand: { mount: "guide" } } });
+    assert.deepEqual(Panel.pivot({ leaf: supplied }).uses.leaf, supplied);
+    assert.deepEqual(Panel.doubleSwing({ leftLeaf: supplied }).uses.leftLeaf, supplied);
+    assert.equal(Panel.slide().joins.open?.type, "slide");
+  });
+  test("Door preserves the leaf and the slide alternative", () => {
+    const part = Door.part({ hardware: "plate", swing: 80, hinge: "left" });
+    comparePreset(part, directChild(part, "drawn", [
+      ["hinge", "frame", "joint/hinge", "leaf", "joint/hinge"],
+    ]), { hinge: 80 }, { hinge: 81 });
+    assert.ok(Door.part({ kind: "sliding" }).controls?.slide);
+  });
+  test("rejects a negative door width and a sash travelling past the wall", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const [part, field] of [
+        [Door.part({ width: -0.5 }), "width"],
+        [Window.part({ kind: "casement", swing: 250 }), "swing"],
+      ] as const) {
+        const bad = readPartProducts(compiler, part);
+        assert.ok(bad.errors.some((error) => error.path.includes(field)), JSON.stringify(bad.errors));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+  test("Window keeps a casement hinge and a sliding sash", () => {
+    const part = Window.part({ kind: "casement", swing: 80 });
+    comparePreset(part, directChild(part, "drawn", [
+      ["sash", "frame", "joint/sash", "sash", "joint/sash"],
+    ]), { sash: 80 }, { sash: 81 });
+    const slide = Window.part({ kind: "sliding" }).uses.drawn!.part;
+    assert.ok(slide.type === "assembly" && slide.joins.sash?.type === "slide");
+  });
+});
+
+describe("keeps the public surface of Rotor presets", () => {
+  const mounts = [
+    ["spin", "carrier", "bearing", "flange", "pivot"],
+    ["pilotJoin", "flange", "pilotSeat", "pilot", "root"],
+  ] as const;
+  test("WheelModule keeps one axle as the ring and keyed spokes change", () => {
+    stockGroup("Rotor", ["WheelModule"], 9020);
+    const masses: number[] = [];
+    for (const [spokes, outerRadius] of [[4, 0.35], [8, 0.35], [8, 0.4]] as const) {
+      const wheel = WheelModule.spokedRing({ spokes, outerRadius });
+      const ring = wheel.uses.spokeRing!.part;
+      assert.ok(ring.type === "assembly");
+      assert.equal(ring.uses.spokes!.copies?.length, spokes);
+      const ports = Object.fromEntries(Array.from({ length: spokes }, (_, i) => [
+        "radial" + i, Part.ref("anchor", "spoke-" + i),
+      ]));
+      readPart({ ...ring, ports }, (rows) => {
+        for (let i = 0; i < spokes; ++i) {
+          const angle = 2 * Math.PI * i / spokes;
+          assertTriple(rows.port("radial" + i).along,
+            [Math.cos(angle), 0, -Math.sin(angle)], "spoke " + i);
+        }
+      });
+      const part = WheelModule.compose({ wheel, band: null });
+      const before = directChild(part, "hub", mounts);
+      const product = comparePreset(part, before, { spin: 90 });
+      assert.equal(product.joints?.length, 1);
+      masses.push(product.weight!.mass);
+      assert.ok(Math.abs(product.bounds!.size.x - 2 * outerRadius) < 1e-8);
+      readPart(part, (module) => {
+        module.stands("mark", [outerRadius, 0.05, 0]);
+        assertTriple(module.port("mark", { spin: 90 }).at, [0, 0.05, -outerRadius], "positive spin");
+      });
+    }
+    // The same hub stays on the axle. Only four wooden spokes, then an annulus, are added.
+    assert.ok(Math.abs(masses[1]! - masses[0]! - 4 * 0.26 * 0.02 ** 2 * 700) < 1e-8);
+    assert.ok(Math.abs(masses[2]! - masses[1]! - Math.PI * (0.4 ** 2 - 0.35 ** 2) * 0.04 * 700) < 1e-8);
+  });
+  test("WheelModule reports a bore past the pilot clearance", () => {
+    const fit = { spec: "iso-hub-40", clearance: [0, 0.0005] as const };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const read = (boreRadius: number) => {
+        const part = WheelModule.compose({
+          hub: WheelModule.hub({ fit }), wheel: WheelModule.tyre({ boreRadius, fit }),
+        });
+        return compareAt(compiler, part, directChild(part, "hub", mounts));
+      };
+      assert.deepEqual(read(0.0204).errors, []);
+      const bad = read(0.0206);
+      assert.ok(bad.errors.some((error) => error.kind === "range" && error.path.length), JSON.stringify(bad.errors));
     } finally {
       compiler.close();
     }

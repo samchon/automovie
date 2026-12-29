@@ -14,7 +14,7 @@ import { barSolid } from "../mechanism/barSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { following } from "../mechanism/following";
+import { AutoMovieArchetypeDrive as Drive } from "../../../templates/AutoMovieArchetypeDrive";
 import { gripContact } from "../mechanism/gripContact";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -310,9 +310,11 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
         }),
     couplings: [
       // Each pedal stays level as the crank turns.
-      following("leftSpindle", "crank", -1),
-      following("rightSpindle", "crank", -1),
-      ...(chain === undefined ? [] : [following("chainDrive", "crank", 1)]),
+      Drive.follow({ id: "leftSpindleFollows", follower: "leftSpindle", leader: "crank" }, -1),
+      Drive.follow({ id: "rightSpindleFollows", follower: "rightSpindle", leader: "crank" }, -1),
+      ...(chain === undefined ? [] : [
+        Drive.follow({ id: "chainDriveFollows", follower: "chainDrive", leader: "crank" }),
+      ]),
       ...gears.map((gear, place) => freewheel(gear, place, gears.length)),
     ],
     opposed: ["steering"],

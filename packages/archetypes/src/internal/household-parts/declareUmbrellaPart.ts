@@ -6,6 +6,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDrive as Drive } from "../../templates/AutoMovieArchetypeDrive";
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { builtCount } from "../authored-measures/builtCount";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -247,7 +248,11 @@ export function declareUmbrellaPart(
       at: joint,
       turn: composedTurn(yaw, OBJECT_TURNS.Y_TO_POS_X_ROLL),
     };
-    if (index > 0) couplings.push(alike(ribMove, "rib0"), alike(stretcherMove, "stretcher0"));
+    if (index > 0)
+      couplings.push(
+        Drive.follow({ id: `${ribMove}Follows`, follower: ribMove, leader: "rib0" }),
+        Drive.follow({ id: `${stretcherMove}Follows`, follower: stretcherMove, leader: "stretcher0" }),
+      );
   }
   const cloth = clothOf({
     cover: hub + side,
@@ -292,19 +297,6 @@ export function declareUmbrellaPart(
       outputs: cloth.outputs,
     }),
   });
-}
-
-/** Turns one joint as far as another one. */
-function alike(follower: string, leader: string): Coupling {
-  return {
-    type: "sum",
-    id: `${follower}Follows`,
-    terms: [
-      { coordinate: { of: follower }, factor: 1 },
-      { coordinate: { of: leader }, factor: -1 },
-    ],
-    range: { least: 0, most: 0 },
-  };
 }
 
 /**

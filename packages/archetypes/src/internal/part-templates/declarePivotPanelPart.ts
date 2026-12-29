@@ -5,6 +5,7 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { declareLeavesPart } from "../templates/declareLeavesPart";
 import { asPartUse } from "./asPartUse";
 import { declarePanelLeafPart } from "./declarePanelLeafPart";
 import { partFrame } from "./partFrame";
@@ -71,15 +72,19 @@ export function declarePivotPanelPart(
 
   const guideGap = params.guideGap === undefined ? 0.001 : params.guideGap;
 
-  return A.assemble({
-    base: "frame",
-    uses: {
-      frame: frameUse,
-      leaf: leafUse,
+  const pivot = declareLeavesPart({
+    base: "frame", body: frameUse,
+    leaves: {
+      leaf: {
+        part: leafUse, at: A.ref("frame", "jamb"), joinName: "swing",
+        demand: { mount: "hinge" }, swing: range,
+      },
     },
-    joins: {
-      swing: A.hinge(A.ref("frame", "jamb"), A.ref("leaf", "hinge"), range),
-    },
+  });
+  return {
+    ...pivot,
+    // A supplied leaf already states its own names and fit checks.
+    ...(params.leaf === undefined ? {} : { uses: { ...pivot.uses, leaf: leafUse } }),
     ...(guideGap !== null
       ? {
           guides: [
@@ -98,9 +103,6 @@ export function declarePivotPanelPart(
       push: A.ref("leaf", "push"),
       passage: A.ref("frame", "passage"),
     },
-    controls: {
-      swing: { joint: "swing" },
-    },
     ...(params.spring !== undefined
       ? {
           rig: {
@@ -116,5 +118,5 @@ export function declarePivotPanelPart(
           },
         }
       : {}),
-  });
+  };
 }

@@ -51,26 +51,10 @@ export function declareStairsPart(
   const defaultWidth: number =
     STAIRS_OCCUPANCIES[params.occupancy ?? "over50"].figures.width!;
 
-  const units: Partial<Record<Dimension, typeof STAIRS_UNITS[Dimension]>> = {
-    steps: STAIRS_UNITS.steps,
-    riser: STAIRS_UNITS.riser,
-    tread: STAIRS_UNITS.tread,
-    width: STAIRS_UNITS.width,
-    landing: STAIRS_UNITS.landing,
-    mass: STAIRS_UNITS.mass,
-    ...(hasRails
-      ? {
-          slant: STAIRS_UNITS.slant,
-          railHeight: STAIRS_UNITS.railHeight,
-          railDiameter: STAIRS_UNITS.railDiameter,
-        }
-      : {}),
-  };
-
   return declareDrawnPart<Dimension>(
     {
       family: "stairs",
-      units: units as Readonly<Record<Dimension, typeof STAIRS_UNITS[Dimension]>>,
+      units: STAIRS_UNITS,
       bands: hasRails ? STAIRS_BANDS : { riser: STAIRS_BANDS.riser },
       limits: {
         steps: countLimit(2, "A flight has at least one step below its landing.", MOST_COPIES),
@@ -115,12 +99,8 @@ export function declareStairsPart(
       width: params.width ?? defaultWidth,
       landing: params.landing,
       mass: params.mass ?? 40,
-      ...(hasRails
-        ? {
-            railHeight: params.railHeight,
-            railDiameter: params.railDiameter,
-          }
-        : {}),
+      railHeight: params.railHeight,
+      railDiameter: params.railDiameter,
     },
     (q) => {
       const { steps, riser, tread, slant, width, landing, mass } = q;

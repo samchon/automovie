@@ -9,7 +9,9 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeShell as Shell } from "../../templates/AutoMovieArchetypeShell";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { IMountedPart } from "../templates/IMountedPart";
 import { asPartUse } from "../part-templates/asPartUse";
 import { statedCounts } from "../part-templates/statedCounts";
 import type { IObjectPart } from "./IObjectPart";
@@ -57,15 +59,19 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     };
     controls[name] = { joint: name };
   }
+  const panels: Record<string, IMountedPart> = {};
+  const attachments: typeof joins = input.panels === undefined ? joins : {};
   for (const [name, piece] of Object.entries(input.pieces)) {
     uses[name] = AutoMovieArchetypePart.use(pieceLeaf(piece, input.kg !== undefined), piece.sizing);
     // The least key places a limp piece, so its pins come after its mount.
-    joins[`${name}Mount`] = AutoMovieArchetypePart.fixed(
-      carry(`piece:${name}`, piece),
-      AutoMovieArchetypePart.ref(name, "base"),
-    );
+    const at = carry(`piece:${name}`, piece);
+    const joinName = `${name}Mount`;
+    if (input.panels?.includes(name))
+      panels[name] = { part: uses[name]!, at, demand: { mount: "base" }, joinName };
+    else
+      attachments[joinName] = AutoMovieArchetypePart.fixed(at, AutoMovieArchetypePart.ref(name, "base"));
     for (const [pin, { at }] of Object.entries(piece.pins ?? {}))
-      joins[`${name}Mount:${pin}`] = AutoMovieArchetypePart.fixed(
+      attachments[`${name}Mount:${pin}`] = AutoMovieArchetypePart.fixed(
         carry(`pin:${name}:${pin}`, { ...piece, at }),
         AutoMovieArchetypePart.ref(name, pin),
       );
@@ -76,7 +82,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
   }
   for (const [name, component] of Object.entries(input.components ?? {})) {
     uses[name] = asPartUse(component.part);
-    joins[`${name}Mount`] = AutoMovieArchetypePart.fixed(
+    attachments[`${name}Mount`] = AutoMovieArchetypePart.fixed(
       carry(`component:${name}`, component),
       AutoMovieArchetypePart.ref(name, "base"),
     );
@@ -112,6 +118,12 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     uses[name] = AutoMovieArchetypePart.use(
       AutoMovieArchetypePart.frame(frame.ports, frame.sites),
     );
+
+  if (input.panels !== undefined) {
+    const shell = Shell.part({ base: OBJECT, body: uses[OBJECT]!, panels });
+    Object.assign(uses, shell.uses);
+    Object.assign(joins, shell.joins, attachments);
+  }
 
   const assembly: IAutoMoviePartAssembly = AutoMovieArchetypePart.assemble({
     base: OBJECT,

@@ -24,6 +24,9 @@ export interface IObjectPart {
   /** The solids and drawn pieces. */
   readonly pieces: Readonly<Record<string, IObjectPart.IPiece>>;
 
+  /** Pieces that enclose a cavity, mounted together before the fittings. */
+  readonly panels?: readonly string[];
+
   /** What moves on it, by the name of its joint and its control. */
   readonly moves?: Readonly<Record<string, IObjectPart.IMove>>;
 

@@ -1,11 +1,10 @@
 import type {
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeChain as Chain } from "../../templates/AutoMovieArchetypeChain";
+import type { IMountedPart } from "../templates/IMountedPart";
 import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -135,23 +134,16 @@ export function declareJellyfishPart(input: {
     share: number,
     color: string,
   ): IAutoMoviePartAssembly => {
-    const sUses: Record<string, IAutoMoviePartUse> = {
-      root: A.use(
-        A.frame({
-          base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-          pivot: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
-        }),
-      ),
-    };
-    const sJoins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
-    const sControls: Record<string, IAutoMoviePartAssembly.Control> = {};
-    let prevUse: string = "root";
-    let prevPort: string = "pivot";
+    const root = A.frame({
+      base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+      pivot: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X),
+    });
+    const chain: Record<string, Chain.IArm["links"][string]> = {};
     for (let k: number = 1; k <= links; k += 1) {
       const lKey: string = `link${k}`;
       const jName: string = k === 1 ? prefix : `${prefix}Link${k}`;
-      sUses[lKey] = A.use(
-        A.leaf({
+      chain[lKey] = {
+        part: A.leaf({
           element: {
             shape: {
               type: "tube",
@@ -170,32 +162,24 @@ export function declareJellyfishPart(input: {
           },
           drawing: strandDrawing,
         }),
-      );
-      sJoins[jName] = A.hinge(A.ref(prevUse, prevPort), A.ref(lKey, "top"), "endless");
-      sControls[jName] = { joint: jName };
+        demand: { mount: "top" },
+        joint: { type: "hinge", range: "endless" },
+        joinName: jName,
+        tip: "end",
+      };
       controls[jName] = A.ref(prefix, jName);
-      prevUse = lKey;
-      prevPort = "end";
     }
-    return A.assemble({
-      base: "root",
-      uses: sUses,
-      joins: sJoins,
-      ports: { base: A.ref("root", "base"), tip: A.ref(prevUse, "end") },
-      controls: sControls,
-    });
+    const strand = Chain.arm({ base: "root", body: root, socket: "pivot", links: chain });
+    return { ...strand, ports: { base: A.ref("root", "base"), ...strand.ports } };
   };
 
   // The dome is authored about local +Y. The animal swims toward +Z.
-  const uses: Record<string, IAutoMoviePartUse> = {
-    centre: A.use(A.frame({
-      base: partPort([0, 0, 0], "base"),
-      axis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
-    })),
-    bell: A.use(bell),
-  };
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
-    bellMount: A.fixed(A.ref("centre", "axis"), A.ref("bell", "base")),
+  const centre = A.frame({
+    base: partPort([0, 0, 0], "base"),
+    axis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+  });
+  const branches: Record<string, IMountedPart> = {
+    bell: { part: bell, at: A.ref("centre", "axis"), demand: { mount: "base" }, joinName: "bellMount" },
   };
   const ports: Record<string, ReturnType<typeof A.ref>> = {
     base: A.ref("centre", "base"),
@@ -204,22 +188,24 @@ export function declareJellyfishPart(input: {
   };
   for (let i: number = 1; i <= tentacles; i += 1) {
     const key: string = `tentacle${i}`;
-    uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / (tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
+    branches[key] = {
+      part: makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / (tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles),
+      at: A.ref("bell", `${key}Root`), demand: { mount: "base" }, joinName: `${key}Mount`,
+    };
     ports[`${key}Root`] = A.ref(key, "base");
-    joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
     ports[`${key}Tip`] = A.ref(key, "tip");
   }
   for (let i: number = 1; i <= arms; i += 1) {
     const key: string = `arm${i}`;
-    uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / (arms * armLinks), JELLYFISH_COLORS.arms));
-    joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
+    branches[key] = {
+      part: makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / (arms * armLinks), JELLYFISH_COLORS.arms),
+      at: A.ref("bell", `${key}Root`), demand: { mount: "base" }, joinName: `${key}Mount`,
+    };
     ports[`${key}Tip`] = A.ref(key, "tip");
   }
 
   const assembly: IAutoMoviePartAssembly = A.assemble({
-    base: "centre",
-    uses,
-    joins,
+    ...Chain.growth({ base: "centre", body: centre }, branches),
     ports,
     controls,
     totalKg: massKg,

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeKeyBank } from "../../models/music/AutoMovieArchetypeKeyBank";
+import { AutoMovieArchetypeKeyField } from "../../templates/AutoMovieArchetypeKeyField";
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { partPort } from "./partPort";
@@ -40,27 +41,19 @@ export function declareKeyPart(
     ...(params.drawing !== undefined ? { drawing: params.drawing } : {}),
   });
 
-  return AutoMovieArchetypePart.assemble({
+  return AutoMovieArchetypeKeyField.part({
     base: "slot",
-    uses: {
-      slot: AutoMovieArchetypePart.use(slot),
-      cap: AutoMovieArchetypePart.use(cap),
+    body: slot,
+    keys: {
+      cap: {
+        part: cap,
+        at: AutoMovieArchetypePart.ref("slot", "track"),
+        demand: { mount: "mount", sites: { face: {} } },
+        joinName: "press",
+        stroke: params.stroke,
+        publish: { sites: { face: "face" } },
+      },
     },
-    joins: {
-      press: AutoMovieArchetypePart.slide(
-        AutoMovieArchetypePart.ref("slot", "track"),
-        AutoMovieArchetypePart.ref("cap", "mount"),
-        [0, params.stroke],
-      ),
-    },
-    ports: {
-      base: AutoMovieArchetypePart.ref("slot", "base"),
-    },
-    controls: {
-      press: { joint: "press" },
-    },
-    sites: {
-      face: AutoMovieArchetypePart.ref("cap", "face"),
-    },
+    publish: { ports: { base: AutoMovieArchetypePart.ref("slot", "base") } },
   });
 }

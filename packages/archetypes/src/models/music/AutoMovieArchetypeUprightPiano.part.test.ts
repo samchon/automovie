@@ -1,10 +1,15 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pianoKeyPart } from "../../internal/keyboard-mechanisms/pianoKeyPart";
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
+import { portSites } from "../../internal/test/parts/portSites";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeUprightPiano as Piano } from "./AutoMovieArchetypeUprightPiano";
 
@@ -13,6 +18,86 @@ const STEP: number = 0.165 / 7;
 
 /** Front of the case, behind the keys. */
 const CASE: number = 0.46;
+
+test("KeyField varies gap, thickness and octave independently on either side of a black key", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [octave, gap, white] of [
+      [0.168, 0.001, 0.02], [0.168, 0.002, 0.02], [0.168, 0.001, 0.018], [0.175, 0.001, 0.02],
+    ] as const) {
+      const setup = {
+        build: { keys: 3, pedals: 1 } as const, keyHeight: 0.71, blackWidth: 0.013, octave, gap, white,
+      };
+      const piano = Piano.part({ ...setup, kg: 228 });
+      const product = readPartProducts(compiler, portSites(piano));
+      assert.deepEqual(product.errors, []);
+      const halfStep = octave / 14;
+      const width = 2 * halfStep - gap;
+      const shoulder = 0.095 + gap;
+      // Read each complete extrusion in model space. The articulated keyboard
+      // instead builds each white key from two boxes meeting at the shoulder.
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(Piano.create({ ...Piano.REFERENCE, ...setup }, 23)),
+      );
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+        tables: ["extent"], sites: [],
+      }));
+      for (const [name, centre] of [["whiteKeyRight1", -halfStep], ["whiteKeyLeft3", halfStep]] as const) {
+        const x = archetypeExtent(reader, "x", [name]);
+        const y = archetypeExtent(reader, "y", [name]);
+        const z = archetypeExtent(reader, "z", [name]);
+        assertTriple([x.size, y.size, z.size], [width, white, 0.15], name);
+        assert.ok(Math.abs((x.low + x.high) / 2 - centre) < 1e-9, name);
+        const pressed = archetypeExtent(reader, "y", [name], { key1: [0.01] });
+        assert.ok(Math.abs(pressed.high - (centre < 0 ? 0.70 : 0.71)) < 1e-9, name);
+      }
+      const boxes = Object.values(product.solids!).flat().filter((solid) => solid.kind === "box");
+      const count = (x: number, y: number, z: number) => boxes.filter(({ halfExtents: h }) =>
+        Math.abs(2 * h.x - x) < 1e-9 && Math.abs(2 * h.y - y) < 1e-9 && Math.abs(2 * h.z - z) < 1e-9,
+      ).length;
+      assert.equal(count(width, white, 0.15 - shoulder), 2, "fronts");
+      assert.equal(count(width - (0.013 + gap) / 2, white, shoulder), 2, "tails");
+      assert.equal(count(0.013, white + 0.0127, 0.095), 1, "black key");
+      assertTriple(product.ports!["site:key1"]!.xyz, [-halfStep, 0.71, 0.5825], "A0");
+      assertTriple(product.ports!["site:key2"]!.xyz, [0, 0.7227, 0.5075], "A sharp");
+      assertTriple(product.ports!["site:key3"]!.xyz, [halfStep, 0.71, 0.5825], "B0");
+      for (const id of ["key1", "key2", "key3"]) {
+        const site = product.sites!.find((entry) => entry.id === id);
+        assert.ok(site?.surface?.type === "patch", id);
+        const { outline } = site.surface;
+        assert.equal(outline.length, 4);
+        const black = id === "key2";
+        const back = CASE + (black ? 0 : shoulder);
+        const front = CASE + (black ? 0.095 : 0.15 - gap);
+        const z = product.ports!["site:" + id]!.xyz[2];
+        for (const corner of outline) {
+          assert.ok(Math.abs(Math.abs(corner.x) * 2 - (black ? 0.013 : width)) < 1e-9);
+          assert.ok(Math.abs(z + corner.z - (corner.z < 0 ? back : front)) < 1e-9, id);
+        }
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("KeyField keeps the staged piano contacts independent of the pedal through release", () => {
+  const { mass, pedal, ...sizes } = Piano.REFERENCE;
+  const piano = Piano.part({ ...sizes, keyHeight: 0.711, kg: mass, pedal: { ...pedal, travel: 7.25 } });
+  readObjects({ piano }, ({ site }) => {
+    for (const key42 of [0, 0.005, 0.01, 0]) {
+      const state = { key42, damperPedalHinge: key42 === 0 ? 0 : 7.25 };
+      for (const [key, x] of [[40, -2.5], [41, -2], [42, -1.5], [43, -1], [44, -0.5]] as const) {
+        const black = key === 41 || key === 43;
+        assertTriple(site("piano", "key" + key, state).at, [
+          x * STEP, (black ? 0.7237 : 0.711) - (key === 42 ? key42 : 0), black ? 0.5075 : 0.5825,
+        ], "key" + key);
+      }
+      const y = site("piano", "damperPedal", state).at[1];
+      assert.ok(key42 === 0 ? Math.abs(y - 0.067) < 1e-9 : y < 0.056);
+    }
+  });
+});
 
 test("moves both lids and all three pedals of an upright piano to their stops", () =>
   // The pedals reach 2.5 mm in front of the keyboard.

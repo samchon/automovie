@@ -39,25 +39,10 @@ export function declareRampPart(
   };
   const colors = { ...RAMP_COLORS, ...params.colors };
 
-  const units: Partial<Record<Dimension, typeof RAMP_UNITS[Dimension]>> = {
-    run: RAMP_UNITS.run,
-    length: RAMP_UNITS.length,
-    slope: RAMP_UNITS.slope,
-    rise: RAMP_UNITS.rise,
-    width: RAMP_UNITS.width,
-    mass: RAMP_UNITS.mass,
-    ...(hasRails
-      ? {
-          railHeight: RAMP_UNITS.railHeight,
-          railDiameter: RAMP_UNITS.railDiameter,
-        }
-      : {}),
-  };
-
   return declareDrawnPart<Dimension>(
     {
       family: "ramp",
-      units: units as Readonly<Record<Dimension, typeof RAMP_UNITS[Dimension]>>,
+      units: RAMP_UNITS,
       bands: {
         ...RAMP_BANDS,
         ...(hasRails
@@ -91,12 +76,8 @@ export function declareRampPart(
       rise: params.rise,
       width: params.width ?? 1,
       mass: params.mass ?? 300,
-      ...(hasRails
-        ? {
-            railHeight: params.railHeight,
-            railDiameter: params.railDiameter,
-          }
-        : {}),
+      railHeight: params.railHeight,
+      railDiameter: params.railDiameter,
     },
     (q) => {
       const { run, length, rise, width, mass } = q;

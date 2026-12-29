@@ -163,5 +163,5 @@ export function declareFlowerPart(
         followingJoint(`stemBend${k + 2}`, "stemBend", 1),
       ),
     },
-  });
+  }, "growth");
 }

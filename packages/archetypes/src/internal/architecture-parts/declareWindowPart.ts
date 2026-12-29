@@ -44,26 +44,11 @@ export function declareWindowPart(
   const railsW: number = (shared === "width" ? 3 : 2) * rail;
   const railsH: number = (shared === "height" ? 3 : 2) * rail;
 
-  const units: Partial<Record<Dimension, typeof WINDOW_UNITS[Dimension]>> = {
-    width: WINDOW_UNITS.width,
-    height: WINDOW_UNITS.height,
-    mass: WINDOW_UNITS.mass,
-    ...(walled ? { sillHeight: WINDOW_UNITS.sillHeight } : {}),
-    ...(rises ? {} : { handleHeight: WINDOW_UNITS.handleHeight }),
-    ...(paired ? { travel: WINDOW_UNITS.travel } : { swing: WINDOW_UNITS.swing }),
-  };
-
-  const activeBands = walled
-    ? Object.fromEntries(
-        Object.entries(WINDOW_BANDS[kind]).filter(([key]) => key in units),
-      )
-    : {};
-
   const assembled = declareDrawnPart<Dimension>(
     {
       family: "window",
-      units: units as Readonly<Record<Dimension, typeof WINDOW_UNITS[Dimension]>>,
-      bands: activeBands,
+      units: WINDOW_UNITS,
+      bands: walled ? WINDOW_BANDS[kind] : {},
       limits: {
         width: {
           minimum: railsW,
@@ -133,11 +118,10 @@ export function declareWindowPart(
       width: params.width ?? 0.9,
       height: params.height ?? 1.05,
       mass: params.mass ?? 40,
-      ...(walled ? { sillHeight: params.sillHeight } : {}),
-      ...(rises ? {} : { handleHeight: params.handleHeight }),
-      ...(paired
-        ? { travel: params.travel ?? (rises ? 0.4 : 0.25) }
-        : { swing: params.swing ?? 90 }),
+      sillHeight: params.sillHeight,
+      handleHeight: params.handleHeight,
+      travel: params.travel ?? (paired ? (rises ? 0.4 : 0.25) : undefined),
+      swing: params.swing ?? (paired ? undefined : 90),
     },
     (q) => {
       const { width, height, mass } = q;
@@ -362,7 +346,7 @@ export function declareWindowPart(
                 range: [0, q.travel],
               },
         },
-      });
+      }, { leaf: "sash" });
       return breaks
         ? { ...assembly, fragments: [{ id: SHARDS, uses: ["sash/pane"] }] }
         : assembly;

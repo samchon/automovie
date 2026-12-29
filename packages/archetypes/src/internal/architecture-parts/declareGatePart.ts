@@ -72,30 +72,11 @@ export function declareGatePart(
       : defaultLane;
   const defaultPassage: number = laneTable[laneKey]!.figures.passage!;
 
-  const units: Partial<Record<Dimension, typeof GATE_UNITS[Dimension]>> = {
-    passage: GATE_UNITS.passage,
-    width: GATE_UNITS.width,
-    height: GATE_UNITS.height,
-    length: GATE_UNITS.length,
-    barrier: GATE_UNITS.barrier,
-    mass: GATE_UNITS.mass,
-    ...(armed
-      ? { reach: GATE_UNITS.reach, arm: GATE_UNITS.arm }
-      : { wing: GATE_UNITS.wing }),
-  };
-
-  const stockBands = GATE_BANDS[kind];
-  const activeBands = specimen
-    ? {}
-    : Object.fromEntries(
-        Object.entries(stockBands).filter(([key]) => key in units),
-      );
-
   return declareDrawnPart<Dimension>(
     {
       family: "gate",
-      units: units as Readonly<Record<Dimension, typeof GATE_UNITS[Dimension]>>,
-      bands: activeBands,
+      units: GATE_UNITS,
+      bands: specimen ? {} : GATE_BANDS[kind],
       limits: {
         passage: {
           minimum: 0,
@@ -174,9 +155,9 @@ export function declareGatePart(
       length: params.length,
       barrier: params.barrier,
       mass: params.mass ?? (armed ? 60 : 150),
-      ...(armed
-        ? { reach: params.reach, arm: params.arm }
-        : { wing: params.wing ?? 0.02 }),
+      reach: params.reach,
+      arm: params.arm,
+      wing: params.wing ?? (armed ? undefined : 0.02),
     },
     (q) => {
       const { passage, width, height, length, barrier, mass } = q;
