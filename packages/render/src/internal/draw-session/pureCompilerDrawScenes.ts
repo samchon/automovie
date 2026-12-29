@@ -10,5 +10,5 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
  * certified here, and downgrades all other scenes to `complete: false` so Host
  * falls back to broad invalidation (#8001).
  */
-export const PURE_COMPILER_DRAW_SCENES: WeakSet<IAutoMovieRenderDrawScene> =
+export const pureCompilerDrawScenes: WeakSet<IAutoMovieRenderDrawScene> =
   new WeakSet();

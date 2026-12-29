@@ -19,7 +19,7 @@ import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessComp
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
-import { PURE_COMPILER_DRAW_SCENES } from "../draw-session/pureCompilerDrawScenes";
+import { pureCompilerDrawScenes } from "../draw-session/pureCompilerDrawScenes";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
@@ -476,7 +476,7 @@ export function selectFilmSubject(
           production.placedSteps.length === 0) &&
         (production.events === undefined || production.events.length === 0)
       ) {
-        PURE_COMPILER_DRAW_SCENES.add(mounted);
+        pureCompilerDrawScenes.add(mounted);
       }
       return mounted;
     },

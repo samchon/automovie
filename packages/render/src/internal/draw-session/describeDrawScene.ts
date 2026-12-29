@@ -18,7 +18,7 @@ import { readInspectionIdentities } from "../inspection-identity/readInspectionI
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { drawLabelFont } from "../raster-processing/drawLabelFont";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
-import { PURE_COMPILER_DRAW_SCENES } from "./pureCompilerDrawScenes";
+import { pureCompilerDrawScenes } from "./pureCompilerDrawScenes";
 
 /**
  * Describe a created subject as a capture plans against it, from the scene as
@@ -85,7 +85,7 @@ export function describeDrawScene(
       scene.production,
     );
     const pureCompilerScene: boolean =
-      PURE_COMPILER_DRAW_SCENES.has(scene) &&
+      pureCompilerDrawScenes.has(scene) &&
       scene.beforeDraw === undefined &&
       scene.views === undefined &&
       scene.labelFont === undefined &&
