@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFilm,
-  IAutoMovieDeliveryCrop,
   IAutoMovieFilmLayer,
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePoseKeypoint,
@@ -13,6 +12,7 @@ import type {
   IAutoMoviePoseKeypointMiss,
   IAutoMoviePoseKeypointPlay,
   IAutoMoviePoseKeypointSidecar,
+  IAutoMovieQuaternion,
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,8 +28,8 @@ import { collectPoseMisses } from "./collectPoseMisses";
  * Read every play that each frame mixes, with its weight. What has no key points is left out
  * of its frame and named beside the frames.
  *
- * Validates the delivery crop once and projects every present actor of a compiled
- * view in a single traversal with one camera projection inverse per view (#8251).
+ * Validates the delivery crop once on first demand and projects every present actor of a
+ * compiled view in a single traversal with one camera projection inverse per populated view.
  */
 export function planPoseKeypointSidecar(
   props: IAutoMoviePlanPoseKeypointSidecarProps,
@@ -37,32 +37,28 @@ export function planPoseKeypointSidecar(
   const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
     props.production,
   );
-  const checkedCrop: ReturnType<IAutoMovieCompilerFilm["crop"]> =
-    statelessFilm().crop(props.crop);
-  const resolvedCrop: IAutoMovieDeliveryCrop | null = checkedCrop.success
-    ? checkedCrop.value.crop
-    : null;
+  let checkedCrop: ReturnType<IAutoMovieCompilerFilm["crop"]> | undefined;
   const misses: IAutoMoviePoseKeypointMiss[] = [];
   const miss = collectPoseMisses(misses);
   const frames: IAutoMoviePoseKeypointFrame[] = schedule.frames.map(
     ({ index: frame }): IAutoMoviePoseKeypointFrame => {
-      const read: ReturnType<typeof props.production.frame> = props.production.frame(
-        frame,
-      );
+      const read: ReturnType<typeof props.production.frame> =
+        props.production.frame(frame);
       if (!read.success) miss(null, frame, read.errors);
       if (read.warnings?.length) miss(null, frame, read.warnings);
       return {
         frame,
-        plays: read.value === null
-          ? []
-          : weighLayers(read.value.picture).map(
-              ({ layer, weight }): IAutoMoviePoseKeypointPlay => ({
-                entry: layer.entryId,
-                beat: shotBeat(layer.view.shotId),
-                weight,
-                actors: readActors(layer, frame),
-              }),
-            ),
+        plays:
+          read.value === null
+            ? []
+            : weighLayers(read.value.picture).map(
+                ({ layer, weight }): IAutoMoviePoseKeypointPlay => ({
+                  entry: layer.entryId,
+                  beat: shotBeat(layer.view.shotId),
+                  weight,
+                  actors: readActors(layer, frame),
+                }),
+              ),
       };
     },
   );
@@ -72,38 +68,37 @@ export function planPoseKeypointSidecar(
   ): IAutoMoviePoseKeypointActor[] {
     const actors: IAutoMoviePoseKeypointActor[] = [];
     const { bodies } = view.staged.motion;
-    const sampleBodies = view.staged.sample.bodies;
-    if (resolvedCrop === null) {
-      for (let body: number = 0; body < bodies.length; ++body) {
-        if (sampleBodies[body]!.type === "absent") continue;
-        const node: string = bodies[body]!.id;
-        miss(node, frame, checkedCrop.errors!);
-        if (checkedCrop.warnings?.length) miss(node, frame, checkedCrop.warnings);
-      }
-      return actors;
-    }
-
+    const sampleBodies: readonly IAutoMovieStagedSampleBody[] =
+      view.staged.sample.bodies;
     const { camera, projection: p } = view;
-    const invRotation = AutoMovieGeometryQuaternion.inverse(camera.rotation);
-    const { left, right, bottom, top } = resolvedCrop;
     const width: number = p.right - p.left;
     const height: number = p.top - p.bottom;
-    const cropWidth: number = right - left;
-    const cropHeight: number = bottom - top;
+    let invRotation: IAutoMovieQuaternion | undefined;
 
     for (let body: number = 0; body < bodies.length; ++body) {
       const state: IAutoMovieStagedSampleBody = sampleBodies[body]!;
       if (state.type !== "present") continue;
+      checkedCrop ??= statelessFilm().crop(props.crop);
       const { id: node, rig } = bodies[body]!;
-      const links = rig.links;
-      const keypoints: IAutoMoviePoseKeypoint[] = new Array(links.length);
-      for (let i: number = 0; i < links.length; ++i) {
+      if (!checkedCrop.success) {
+        miss(node, frame, checkedCrop.errors);
+        if (checkedCrop.warnings?.length)
+          miss(node, frame, checkedCrop.warnings);
+        continue;
+      }
+      const { left, right, bottom, top } = checkedCrop.value.crop;
+      const cropWidth: number = right - left;
+      const cropHeight: number = bottom - top;
+      invRotation ??= AutoMovieGeometryQuaternion.inverse(camera.rotation);
+      const keypoints: IAutoMoviePoseKeypoint[] = new Array(rig.links.length);
+      for (let i: number = 0; i < rig.links.length; ++i) {
         const position: IAutoMovieVector3 =
           AutoMovieKinematicsStagedSampling.linkFrame(state, i).position;
-        const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-          invRotation,
-          AutoMovieGeometryVector3.subtract(position, camera.position),
-        );
+        const local: IAutoMovieVector3 =
+          AutoMovieGeometryQuaternion.rotateVector(
+            invRotation,
+            AutoMovieGeometryVector3.subtract(position, camera.position),
+          );
         const depth: number = -local.z;
         const x: number =
           depth > 0
@@ -114,7 +109,7 @@ export function planPoseKeypointSidecar(
             ? ((p.top - local.y * (p.near / depth)) / height - top) / cropHeight
             : NaN;
         keypoints[i] = {
-          joint: links[i]!.id,
+          joint: rig.links[i]!.id,
           x,
           y,
           inFrame:
@@ -127,7 +122,8 @@ export function planPoseKeypointSidecar(
         };
       }
       actors.push({ node, keypoints });
-      if (checkedCrop.warnings?.length) miss(node, frame, checkedCrop.warnings);
+      if (checkedCrop.warnings?.length)
+        miss(node, frame, checkedCrop.warnings);
     }
     return actors;
   }
