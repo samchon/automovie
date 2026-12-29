@@ -65,7 +65,8 @@ export function projectPartUseStructure(
 
 function projectPartStructure(part: IAutoMoviePart): IAutoMoviePart {
   if (part.type === "leaf") return projectLeafStructure(part);
-  return projectAssemblyStructure(part);
+  if (part.type === "assembly") return projectAssemblyStructure(part);
+  return part;
 }
 
 function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
@@ -230,6 +231,7 @@ export function extractPartLookMap(
       }
       return;
     }
+    if (part.type !== "assembly") return;
 
     for (const [childKey, childUse] of Object.entries(part.uses)) {
       if (childUse.copies !== undefined) {
@@ -277,10 +279,13 @@ export function applyPartLookMap(
   const baseMaterialById = new Map<string, IAutoMovieMaterial>();
   for (const mat of model.materials) baseMaterialById.set(mat.id, mat);
 
-  // Collect material IDs already isolated by driven look outputs so sibling cloning is preserved.
-  const drivenMaterialIds = new Set<string>();
-  for (const out of model.rig?.outputs ?? []) {
-    if (out.to.type === "material") drivenMaterialIds.add(out.to.material);
+  // Track how many parts share each base material id: a material owned exclusively by one
+  // part (such as a look-output driven slot) retains its exact id when recoloured in place.
+  const materialUseCount = new Map<string, number>();
+  for (const part of model.parts) {
+    if (part.material !== null) {
+      materialUseCount.set(part.material, (materialUseCount.get(part.material) ?? 0) + 1);
+    }
   }
 
   let anyChanged: boolean = false;
@@ -306,7 +311,10 @@ export function applyPartLookMap(
     let decal = look.decal;
     if (look.layers !== undefined) {
       const wholeCoats = look.layers
-        .filter((l) => l.type === "coat" && (l.faces === undefined || l.faces.length === 0))
+        .filter(
+          (l): l is IAutoMoviePartLayer.ICoat =>
+            l.type === "coat" && (l.faces === undefined || l.faces.length === 0),
+        )
         .sort((a, b) => a.order - b.order);
       for (const coat of wholeCoats) {
         if (coat.color !== undefined) color = coat.color;
@@ -347,8 +355,8 @@ export function applyPartLookMap(
     }
 
     anyChanged = true;
-    // Driven material slots keep their exact material id so rig outputs target the updated material.
-    const nextId: string = drivenMaterialIds.has(baseMat.id)
+    const soleOwner: boolean = materialUseCount.get(baseMat.id) === 1;
+    const nextId: string = soleOwner
       ? baseMat.id
       : JSON.stringify([
           look.material ?? null,

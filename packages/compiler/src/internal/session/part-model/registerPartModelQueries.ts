@@ -238,31 +238,50 @@ export function registerPartModelQueries(
       const boundRes = bindQuery(context, { input });
       if (boundRes.value === null) return { success: true, value: [] };
       const record = boundRes.value;
+      const copiesMap = new Map<string, IAutoMoviePartUse>(record.copies);
+      const refsMap = new Map<string, IBoundPartReference>(record.references);
       const entries = new Map<string, IPartLookEntry>(
-        extractPartLookMap(input.id, record.root, new Map(record.copies)),
+        extractPartLookMap(input.id, record.root, copiesMap),
       );
       // Merge visual look overlays from referenced child part models under their occurrence prefixes.
-      for (const [pathKey, ref] of record.references) {
-        if (ref.id === input.id) continue;
-        const path = JSON.parse(pathKey) as readonly string[];
-        const refLook = lookQuery(context, {
-          input: {
-            id: ref.id,
-            ...(input.scope !== undefined && { scope: input.scope }),
-            ...(ref.given !== undefined && { given: ref.given }),
-          },
-        }).value;
-        const prefix = path.length <= 1 ? "" : path.slice(1).join(":");
-        for (const [childPartId, lookEntry] of refLook) {
-          const qualified =
-            childPartId === ref.id
-              ? prefix || ref.id
-              : prefix
-                ? `${prefix}:${childPartId}`
-                : childPartId;
-          entries.set(qualified, lookEntry);
+      const visitRefs = (use: IAutoMoviePartUse, path: readonly string[]): void => {
+        if (use.part.type === "reference") {
+          const refId: string = use.part.id;
+          if (refId === input.id) return;
+          const refInfo = refsMap.get(JSON.stringify(path));
+          const refScope = use.part.scope ?? input.scope;
+          const refLook = lookQuery(context, {
+            input: {
+              id: refId,
+              ...(refScope !== undefined && { scope: refScope }),
+              ...(refInfo?.given !== undefined && { given: refInfo.given }),
+            },
+          }).value ?? [];
+          const prefix = path.length <= 1 ? "" : path.slice(1).join(":");
+          for (const [childPartId, lookEntry] of refLook) {
+            const qualified =
+              childPartId === refId
+                ? prefix || refId
+                : prefix
+                  ? `${prefix}:${childPartId}`
+                  : childPartId;
+            entries.set(qualified, lookEntry);
+          }
+          return;
         }
-      }
+        if (use.part.type !== "assembly") return;
+        for (const [childKey, childUse] of Object.entries(use.part.uses)) {
+          if (childUse.copies !== undefined) {
+            for (const copy of childUse.copies) {
+              const copyPath = [...path, `${childKey}[${copy.key}]`];
+              visitRefs(copiesMap.get(JSON.stringify(copyPath)) ?? childUse, copyPath);
+            }
+          } else {
+            visitRefs(childUse, [...path, childKey]);
+          }
+        }
+      };
+      visitRefs(record.root, [input.id]);
       return { success: true, value: [...entries.entries()] };
     },
   });
