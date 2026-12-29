@@ -149,6 +149,7 @@ jobs:
             "## Human construction and walking at $($run.revision)"
             "[Job durations and logs]($($run.run)). Each case starts a fresh Node process. Compare runner settings before comparing timings."
             "Only human-first and wall runs supply baseline timings. Human-stacks and people sample the CPU. Audit counts and stacks are diagnostic. Partial counts are cumulative within a request."
+            "Audit compile phases include reader preparation. Read phases verify playback. Work counters retain the actor or pair responsible for each count."
             "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Verification includes hashing. Package self time, nearest operation and nearest motion pass describe the same samples."
             $firstMesh = $null
             foreach ($case in $cases | Sort-Object) {
@@ -239,28 +240,38 @@ jobs:
               $records = Join-Path $folder.FullName 'observations.jsonl'
               $audited = $false
               if (Test-Path -LiteralPath $records) {
-                $partial = $null
+                $last = $phases[-1]
+                $previous = $partial = $null
                 foreach ($row in Read-ProfileRows $records) {
                   $v = $row.value
-                  if ($row.phase.EndsWith('.partial.observed')) { $partial = $row }
+                  if ($row.phase -eq "$($last.phase).partial.observed") {
+                    $previous = $partial
+                    $partial = $v
+                  }
+                  if ($row.phase -eq "$($last.phase).observed") { $partial = $null }
                   if ($row.phase.EndsWith('.findings')) { "$($row.phase) — $($v.Count) findings." }
                   if ($row.phase.EndsWith('.compile.observed')) {
-                    "$($row.phase) — $($v.findings.errors.Count) errors, $($v.findings.warnings.Count) warnings."
+                    "- $($row.phase) — $($v.findings.errors.Count) errors, $($v.findings.warnings.Count) warnings, $($v.findings.reader.Count) reader errors."
+                  }
+                  if ($row.phase.EndsWith('.read.observed') -and $v.misses.Count) {
+                    "- $($row.phase) — $($v.misses.Count) misses."
                   }
                   if ($row.phase -eq 'complete.observed') {
                     $audited = $true
+                    ''
                     "Audit discrepancies: $($v.parity.Count)."
+                    foreach ($group in $v.parity | Group-Object { ($_ -split ' ', 2)[1] } | Sort-Object Name) {
+                      $reason = if ($group.Name -eq 'failed') { 'compilation or reader preparation failed' } else { $group.Name }
+                      "- $($group.Count) × $reason"
+                    }
                     if ($v.parity.Count) { $failed.Add("$case audit discrepancies") }
                   }
                   if ($row.phase -match '\.(compile|read)\.observed$') {
-                    $work = @{}
-                    foreach ($key in $v.work.Keys) {
-                      if ($key -match '^walk\.(poseSearch|poseCheck|reserveProbe|pairProof)\.') {
-                        $work[$Matches[1]] += $v.work[$key]
+                    $probes = foreach ($key in $v.work.Keys | Sort-Object) {
+                      if ($key -match '^walk\.(poseSearch|poseCheck|reserveProbe|pairProof|opaqueRevisit)(\.|$)' -or
+                          $key -match '^stagingCompilation\.pose\.(execute|reuse)$') {
+                        "$key × $($v.work[$key])"
                       }
-                    }
-                    $probes = foreach ($entry in $work.GetEnumerator() | Sort-Object Key) {
-                      "$($entry.Key) × $($entry.Value)"
                     }
                     $top = $v.calls.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 3
                     $counts = foreach ($call in $top) { "$($call.Key) × $($call.Value)" }
@@ -268,10 +279,22 @@ jobs:
                     if ($counts) { "- $($row.phase) most frequent entries — $($counts -join ', ')" }
                   }
                 }
-                if ($partial -and $phases.Count -and $partial.phase -eq "$($phases[-1].phase).partial.observed") {
-                  "Incomplete request. Most frequent observed entries at the last checkpoint:"
-                  foreach ($call in $partial.value.calls.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8) {
-                    "- $($call.Key) — $($call.Value)"
+                if ($partial) {
+                  $wall = ($partial.atUs - $last.atUs) / 1000
+                  $cpu = ($partial.cpuUs.user + $partial.cpuUs.system - $last.cpuUs.user - $last.cpuUs.system) / 1000
+                  ''
+                  "**$($last.phase) incomplete.** Last checkpoint at $wall ms wall and $cpu ms process CPU into the phase, $(($partial.atUs - $phases[0].atUs) / 1000) ms after the first boundary."
+                  'The stack shows one instant. Time after this checkpoint is unobserved.'
+                  if ($partial.stack) {
+                    '~~~text'
+                    $partial.stack
+                    '~~~'
+                  }
+                  'Most frequent entries since the phase began.'
+                  if ($previous) { "Changes in parentheses cover the last $(($partial.atUs - $previous.atUs) / 1000) ms between checkpoints." }
+                  foreach ($call in $partial.calls.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8) {
+                    $change = if ($previous) { " (+$($call.Value - $previous.calls[$call.Key]))" }
+                    "- $($call.Key) — $($call.Value)$change"
                   }
                 }
               }
