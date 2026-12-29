@@ -211,7 +211,8 @@ test("a short connecting rod is reported before playback", () => {
     assert.equal(staged.value, null);
     assert.ok(
       staged.errors.some((error) => error.domain === "compiler" &&
-        error.kind === "range" && error.segments.at(-1) === "rod" && error.value === 0.03),
+        error.kind === "range" && error.segments.at(-1) === "rod" && error.value === 0.03 &&
+        error.reason.includes("plunger") && error.reason.includes("wheel")),
       JSON.stringify(staged.errors),
     );
   } finally {
