@@ -7,6 +7,8 @@ import { buildFourierTwiddles } from "./buildFourierTwiddles";
 import { filterMinimumPhase } from "./filterMinimumPhase";
 import { prepareFourier } from "./prepareFourier";
 import { prepareMinimumPhaseFilter } from "./prepareMinimumPhaseFilter";
+import { prepareMinimumPhaseSpectrum } from "./prepareMinimumPhaseSpectrum";
+import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import { buildHannWindow } from "../sound-rasters/buildHannWindow";
 import { soundSpectrogram } from "../sound-rasters/soundSpectrogram";
 
@@ -361,4 +363,103 @@ test("counts Fourier twiddle and Hann window trig work separately from setup/sto
       `threshold-adjacent RGBA amp=${amp}`,
     );
   }
+});
+
+test("checks inclusive Nyquist spectrum endpoint independently of work counts (#8370) and verifies shared Fourier tables and near-unity absorption transforms (#7979, #8724)", (): void => {
+  // 1) #8370: Inclusive Nyquist endpoint k = size / 2 (hz = sampleRate / 2) is evaluated and
+  //    alters both the half-spectrum endpoint and the finalized minimum-phase impulse response.
+  const sampleRate: number = 48_000;
+  const fourier: IFourier = prepareFourier(64);
+  const half: number = fourier.size / 2;
+  const flat = prepareMinimumPhaseSpectrum(() => 0, sampleRate, fourier);
+  assert.equal(flat.logMag.length, half + 1);
+  assert.equal(flat.minPhase.length, half + 1);
+  assert.ok(Math.abs(flat.logMag[half]!) < 1e-12);
+
+  const nyquistAttenuated = prepareMinimumPhaseSpectrum(
+    (hz: number): number => (hz === sampleRate / 2 ? -12 : 0),
+    sampleRate,
+    fourier,
+  );
+  assert.equal(nyquistAttenuated.logMag.length, half + 1);
+  // Real log-magnitude at inclusive Nyquist bin k = half equals (-12 * ln(10) / 20).
+  const expectedNyquistLog: number = (-12 * Math.LN10) / 20;
+  assert.ok(
+    Math.abs(nyquistAttenuated.logMag[half]! - expectedNyquistLog) < 1e-12,
+    `nyquist=${nyquistAttenuated.logMag[half]} expected=${expectedNyquistLog}`,
+  );
+  // Finalized filter output for an alternating Nyquist impulse (+1, -1, +1, -1) attenuates strictly vs flat.
+  const nyquistSignal = Float64Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? 1 : -1));
+  const flatOut = prepareMinimumPhaseFilter(() => 0, sampleRate).apply(nyquistSignal);
+  const notchOut = prepareMinimumPhaseFilter(
+    (hz: number): number => (hz === sampleRate / 2 ? -12 : 0),
+    sampleRate,
+  ).apply(nyquistSignal);
+  let maxDiff: number = 0;
+  for (let i: number = 0; i < flatOut.length; ++i) {
+    maxDiff = Math.max(maxDiff, Math.abs(flatOut[i]! - notchOut[i]!));
+  }
+  assert.ok(maxDiff > 1e-4, `inclusive Nyquist endpoint must alter filter output (maxDiff=${maxDiff})`);
+
+  // 2) #7979: Repeated prepareFourier calls of the same power-of-two size preserve Object.is parity.
+  const fA: IFourier = prepareFourier(13);
+  const fB: IFourier = prepareFourier(16);
+  const reA = Float64Array.from({ length: 16 }, (_, i) => (i + 1) * 0.125);
+  const imA = Float64Array.from({ length: 16 }, (_, i) => -(i % 3) * 0.25);
+  const reB = reA.slice();
+  const imB = imA.slice();
+  fA.forward(reA, imA);
+  fB.forward(reB, imB);
+  for (let i: number = 0; i < 16; ++i) {
+    assert.ok(Object.is(reA[i], reB[i]), `re[${i}]`);
+    assert.ok(Object.is(imA[i], imB[i]), `im[${i}]`);
+  }
+
+  // 3) #8724: Near-unity absorption perturbation (|ratio - 1| <= 1e-12) rebuilds with 2 extra FFTs
+  //    for exact parity, whereas a distinct proportional distance scales the base spectrum in 2 FFTs.
+  const baseFft: IFourier = prepareFourier(2 * MINIMUM_PHASE_RING);
+  let fftCalls: number = 0;
+  const countedFft: IFourier = {
+    size: baseFft.size,
+    forward(re, im) {
+      ++fftCalls;
+      baseFft.forward(re, im);
+    },
+    inverse(re, im) {
+      ++fftCalls;
+      baseFft.inverse(re, im);
+    },
+  };
+  const absorb = prepareSoundAbsorption(countedFft);
+  const impulse = Float64Array.of(1, 0, 0, 0);
+  const makeProp = (g1: number, g2: number) => ({
+    profile: "air",
+    arrivalFrame: 0,
+    arrivalTimeSeconds: 0,
+    boundary: "carried-across-cut" as const,
+    distanceGain: 1,
+    highFrequencyGain: null,
+    bandGains: [
+      { hz: 1000, gain: g1 },
+      { hz: 4000, gain: g2 },
+    ],
+  });
+
+  // First call builds base spectrum + filter (4 FFTs + 2 overlap-add FFTs = 6 FFTs).
+  absorb(impulse, makeProp(0.8, 0.5), sampleRate);
+  const afterFirst = fftCalls;
+  // Exact-match key reuses kernel (only 2 overlap-add FFTs, 0 kernel build FFTs).
+  absorb(impulse, makeProp(0.8, 0.5), sampleRate);
+  const exactDelta = fftCalls - afterFirst;
+  assert.equal(exactDelta, 2);
+  // Distinct proportional distance (squared gains -> 2x dB) scales cached base spectrum (2 finalize + 2 apply = 4 FFTs).
+  const beforeScaled = fftCalls;
+  absorb(impulse, makeProp(0.64, 0.25), sampleRate);
+  const scaledDelta = fftCalls - beforeScaled;
+  assert.equal(scaledDelta, 4);
+  // Near-unity perturbation (1e-13 shift) misses exact key and falls back to full rebuild (+2 extra FFTs = 6 FFTs).
+  const beforeNearUnity = fftCalls;
+  absorb(impulse, makeProp(0.8 * (1 + 1e-13), 0.5 * (1 + 1e-13)), sampleRate);
+  const nearUnityDelta = fftCalls - beforeNearUnity;
+  assert.equal(nearUnityDelta, scaledDelta + 2);
 });

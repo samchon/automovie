@@ -28,25 +28,47 @@ export function resolveShotFlames(
 ): resolveShotFlames.IResult {
   const drawsByPlacement: Map<string, IAutoMovieCompilerEnvironment.IDraw[]> =
     new Map();
-  for (const draw of draws) {
-    const key: string = draw.placement;
-    const existing = drawsByPlacement.get(key);
-    if (existing === undefined) drawsByPlacement.set(key, [draw]);
-    else existing.push(draw);
+  let drawsIndexed: boolean = false;
+  function ensureDraws(): Map<string, IAutoMovieCompilerEnvironment.IDraw[]> {
+    if (!drawsIndexed) {
+      drawsIndexed = true;
+      for (const draw of draws) {
+        const key: string = draw.placement;
+        const existing = drawsByPlacement.get(key);
+        if (existing === undefined) drawsByPlacement.set(key, [draw]);
+        else existing.push(draw);
+      }
+    }
+    return drawsByPlacement;
   }
   const placementsById: Map<string, IAutoMovieEnvironment.IPlacement> =
     new Map();
-  for (const placement of placements) {
-    const id: string = placement.id;
-    if (!placementsById.has(id)) placementsById.set(id, placement);
+  let placementsIndexed: boolean = false;
+  function ensurePlacements(): Map<string, IAutoMovieEnvironment.IPlacement> {
+    if (!placementsIndexed) {
+      placementsIndexed = true;
+      for (const placement of placements) {
+        const id: string = placement.id;
+        if (!placementsById.has(id)) placementsById.set(id, placement);
+      }
+    }
+    return placementsById;
   }
   const lightsById: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> =
     new Map();
-  if (lighting !== null) {
-    for (const item of lighting.lights) {
-      const id: string = item.light.id;
-      if (!lightsById.has(id)) lightsById.set(id, item);
+  let lightsIndexed: boolean = false;
+  function ensureLights(): Map<string, IAutoMovieEnvironmentLightSet.IEmitter> {
+    if (!lightsIndexed) {
+      lightsIndexed = true;
+      if (lighting !== null && lighting.lights !== undefined) {
+        for (const item of lighting.lights) {
+          const id: string | undefined = item?.light?.id;
+          if (id !== undefined && !lightsById.has(id))
+            lightsById.set(id, item);
+        }
+      }
     }
+    return lightsById;
   }
   const affordancesByDraw: WeakMap<
     IAutoMovieCompilerEnvironment.IDraw,
@@ -70,6 +92,21 @@ export function resolveShotFlames(
 
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const burning: resolveShotFlames.IResolvedCue[] = [];
+  if (cues.length === 0) {
+    return {
+      errors,
+      burning,
+      get drawsByPlacement() {
+        return ensureDraws();
+      },
+      get placementsById() {
+        return ensurePlacements();
+      },
+      affordancesFor,
+    };
+  }
+  const drawIndex = ensureDraws();
+  const placementIndex = ensurePlacements();
   const ids: Set<string> = new Set();
   const lights: Set<string> = new Set();
   for (const [i, cue] of cues.entries()) {
@@ -97,7 +134,7 @@ export function resolveShotFlames(
       fault(["id"], id, "A unique shot-local cue id", "Another flame uses this id.");
     ids.add(id);
     const selected: readonly IAutoMovieCompilerEnvironment.IDraw[] =
-      drawsByPlacement.get(node) ?? [];
+      drawIndex.get(node) ?? [];
     let resolvedDraw: IAutoMovieCompilerEnvironment.IDraw | undefined;
     let resolvedSite: IAutoMovieModelPlace | undefined;
     if (selected.length !== 1)
@@ -129,7 +166,7 @@ export function resolveShotFlames(
       null;
     if (light !== undefined) {
       const source: IAutoMovieEnvironmentLightSet.IEmitter | undefined =
-        lightsById.get(light);
+        ensureLights().get(light);
       const binding: IAutoMovieEnvironmentLightSet.IPractical | null | undefined = source?.practical;
       if (binding?.entryId !== node || binding.affordanceId !== emitter)
         fault(["light"], light, "A selected practical at this emitter", "Missing or mismatched practical light.");
@@ -159,15 +196,15 @@ export function resolveShotFlames(
         draw: resolvedDraw,
         site: resolvedSite,
         light: resolvedLight,
-        placement: placementsById.get(node),
+        placement: placementIndex.get(node),
       });
     }
   }
   return {
     errors,
     burning,
-    drawsByPlacement,
-    placementsById,
+    drawsByPlacement: drawIndex,
+    placementsById: placementIndex,
     affordancesFor,
   };
 }

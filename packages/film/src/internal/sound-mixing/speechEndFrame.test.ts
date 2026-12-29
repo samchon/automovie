@@ -53,9 +53,19 @@ describe("speechEndFrame", (): void => {
       "half second later",
     );
     assert.equal(
-      throwsError(() => speechEndFrame(clock, 0, 0)),
+      throwsError(() => speechEndFrame(clock, 0, 0), "positive whole sample count"),
       true,
       "empty",
+    );
+    assert.equal(
+      throwsError(
+        () => {
+          throw new TypeError("unrelated failure");
+        },
+        "positive whole sample count",
+      ),
+      false,
+      "unrelated TypeError must not satisfy the refusal check",
     );
   });
 });

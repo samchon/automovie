@@ -1,19 +1,19 @@
 import type { IFourier } from "./IFourier";
 import { buildFourierTwiddles } from "./buildFourierTwiddles";
 
-/**
- * Prepare the iterative radix-2 decimation-in-time Fast Fourier Transform of
- * the smallest power of two that holds `length`.
- *
- * @reference [Cooley and Tukey (1965), "An Algorithm for the Machine Calculation of Complex Fourier Series"](https://doi.org/10.1090/S0025-5718-1965-0178586-1):
- *   radix-2 decimation-in-time FFT with bit-reversal permutation
- */
-export function prepareFourier(length: number): IFourier {
-  let size: number = 2;
-  while (size < length) size *= 2;
+interface IFourierTables {
+  readonly cosine: Float64Array;
+  readonly sine: Float64Array;
+  readonly swapPairs: Uint32Array;
+}
+
+const MAX_SHARED_FOURIER_SIZE: number = 65_536;
+const SHARED_FOURIER_TABLES: Map<number, IFourierTables> = new Map();
+
+function buildFourierTables(size: number): IFourierTables {
   const { cosine, sine } = buildFourierTwiddles(size);
-  // Precompute bit-reversal index pairs so each forward call runs scalar swaps
-  // with zero temporary array allocations.
+  // Precompute bit-reversal index pairs once per power-of-two size so each
+  // forward call runs scalar swaps with zero temporary allocations (#7979).
   const rawSwaps: Uint32Array = new Uint32Array(size);
   let swapLength: number = 0;
   for (let i: number = 1, j: number = 0; i < size; ++i) {
@@ -24,7 +24,38 @@ export function prepareFourier(length: number): IFourier {
     rawSwaps[swapLength++] = i;
     rawSwaps[swapLength++] = j;
   }
-  const swapPairs: Uint32Array = rawSwaps.subarray(0, swapLength);
+  return {
+    cosine,
+    sine,
+    swapPairs: rawSwaps.slice(0, swapLength),
+  };
+}
+
+/**
+ * Prepare the iterative radix-2 decimation-in-time Fast Fourier Transform of
+ * the smallest power of two that holds `length`.
+ *
+ * Immutable mathematical twiddle and bit-reversal tables are shared per
+ * power-of-two size up to `65536` so repeated transforms of the same size do
+ * not reallocate reversal pairs or recompute twiddles (#7979).
+ *
+ * @reference [Cooley and Tukey (1965), "An Algorithm for the Machine Calculation of Complex Fourier Series"](https://doi.org/10.1090/S0025-5718-1965-0178586-1):
+ *   radix-2 decimation-in-time FFT with bit-reversal permutation
+ */
+export function prepareFourier(length: number): IFourier {
+  let size: number = 2;
+  while (size < length) size *= 2;
+  let tables: IFourierTables | undefined =
+    size <= MAX_SHARED_FOURIER_SIZE
+      ? SHARED_FOURIER_TABLES.get(size)
+      : undefined;
+  if (tables === undefined) {
+    tables = buildFourierTables(size);
+    if (size <= MAX_SHARED_FOURIER_SIZE)
+      SHARED_FOURIER_TABLES.set(size, tables);
+  }
+  const { cosine, sine, swapPairs } = tables;
+  const swapLength: number = swapPairs.length;
   // `size` is a power of two, so `1 / size` is exact in binary64 and
   // multiplying by `invSize` is bit-identical to dividing by `size`.
   const invSize: number = 1 / size;

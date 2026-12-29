@@ -87,8 +87,14 @@ test("prepareProduction shares environment display across plays with real placem
       id: "court-b",
       placements: [{ path: ["prop", "bench"], iterations: [], transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
     } as unknown as IAutoMovieEnvironment;
-    const dayLights: IAutoMovieEnvironmentLightSet = { id: "day", lights: [{ id: "sun" }] } as unknown as IAutoMovieEnvironmentLightSet;
-    const nightLights: IAutoMovieEnvironmentLightSet = { id: "night", lights: [{ id: "moon" }, { id: "lamp" }] } as unknown as IAutoMovieEnvironmentLightSet;
+    const dayLights: IAutoMovieEnvironmentLightSet = {
+      id: "day",
+      lights: [{ light: { id: "sun" } }],
+    } as unknown as IAutoMovieEnvironmentLightSet;
+    const nightLights: IAutoMovieEnvironmentLightSet = {
+      id: "night",
+      lights: [{ light: { id: "moon" } }, { light: { id: "lamp" } }],
+    } as unknown as IAutoMovieEnvironmentLightSet;
     const request = {
       environment: {
         compile: (sel: IAutoMovieCompilerSelection<"environment">) => ({
