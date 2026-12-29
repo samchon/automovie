@@ -4,7 +4,7 @@ Investigate blocked, unclear or unresolved technical, mathematical or design pro
 
 ## Activation
 
-Researcher mode is inactive by default in multi-agent sessions. Start a researcher only when the user explicitly mentions or authorizes research subagents. A researcher takes no slot under [slots](slots.md) and owns no implementation outcome.
+Start a researcher only when the user explicitly mentions or authorizes research subagents. A researcher takes no [owner slot](slots.md) and owns no implementation outcome.
 
 ## Investigation
 

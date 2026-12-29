@@ -7,14 +7,15 @@ description: Reviews AutoMovie changes, including self-reviews.
 
 ## Review rules
 
-Each round, read the entire declared scope in the current checkout, including completed features. Trace consumers, tests and generated output. For document- or skill-only changes, review only the diff.
+For document- or skill-only changes, review only the diff. Otherwise, read the entire declared scope in the current checkout each round, including completed features. Trace consumers, tests and generated output.
 
 - Trace [demand](../optimization/work.md#demand) and [judge each optimization](../optimization/measurement.md#judge-the-change). Reject unjustified tolerances.
 - Check package layering, public entry-point imports, single-export files, generality and determinism under [conventions](../development/convention.md) and [implementation](../development/implementation.md).
-- Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute. Reject physical acceptance verdicts or widened penetration allowances driven by display or GPU rounding or by mesh-vs-solid draw excess.
+- Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute.
+- Reject physical acceptance decisions or increases in allowed penetration based on display rounding, GPU rounding or how far the drawn mesh extends beyond the solid.
 - For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.
 
-Include pre-existing defects in scope. Report those outside it. Fix findings under the [workflow](../development/workflow.md#rounds) until a round finds none. Give reviewers the decisions settled in prior rounds.
+Include pre-existing defects within scope and report defects outside it. Fix in-scope findings under the [workflow](../development/workflow.md#rounds) until a round finds none. Give reviewers the decisions settled in prior rounds.
 
 ## Overall self-review
 

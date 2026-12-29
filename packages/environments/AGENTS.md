@@ -1,9 +1,9 @@
 # Environments
 
-`@automovie/environments` declares places, such as ground, buildings, rooms, passages and routes, from reusable primitives and templates. The caller supplies every thing that stands in them, and the compiler derives every result.
+`@automovie/environments` declares places, such as ground, buildings, rooms, passages and routes, from reusable primitives and templates. Callers supply the objects in each place. The compiler derives the results.
 
 | Task | Skill |
 | --- | --- |
 | Decide what belongs in this package, write or replace a primitive or template, take things from the caller, or place and repeat contents | [Place design](.agents/skills/place-design/SKILL.md) |
-| Test the promise of a primitive or template and state its verdict | [Environment contracts](.agents/skills/contracts/SKILL.md) |
-| Check a declaration under changed names, sizes, counts and contents, or with a faulty value | [Verification](.agents/skills/verification/SKILL.md) |
+| Check API composition for the evidence graph | [Environment contracts](.agents/skills/contracts/SKILL.md) |
+| Verify compiled places after edits, faults or reuse and choose inspections | [Verification](.agents/skills/verification/SKILL.md) |

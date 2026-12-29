@@ -9,21 +9,27 @@ Run commissions in [automovie-examples](https://github.com/samchon/automovie-exa
 
 ## Scaffold wiring
 
-Clone `examples/` at the AutoMovie root if absent. On fresh checkout or scaffold changes, run `pnpm --filter automovie prepare`, then refresh with this checkout's `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to members from `examples/` with this checkout's CLI, never the examples wrapper.
-
-Align selected members with the current public SDK and the `packages/cli` starter manifest. Keep `resolve: { dedupe: ["three"] }` in each `vite.config.ts`. Report unauthorized migrations before running affected cases.
-
-Then run `pnpm install` in `examples/` and check in each member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
+1. Clone the examples repository into `examples/` at the AutoMovie root if absent.
+2. On a fresh checkout or after scaffold changes, run `pnpm --filter automovie prepare`, then `pnpm automovie create examples --workspace --name automovie-examples --force` from the AutoMovie root.
+3. From `examples/`, add missing scaffold files to members with this checkout's CLI. Never use the examples wrapper.
+4. Align selected members with the current public SDK and the `packages/cli` starter manifest. Keep `resolve: { dedupe: ["three"] }` in each `vite.config.ts`. Report unauthorized migrations before running affected cases.
+5. Run `pnpm install` in `examples/`. In each member, verify that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
 ## Runs
 
-Start one director per production as its main agent from its directory with the commissioned run configuration. Films under one brief share a director. Allow workspace writes and subagent dispatch. Require structured console events and monitor them through handoff.
+Direct each production from its directory under the commissioned run configuration with workspace writes enabled.
 
-Record run facts, including session ID, only in the run record defined by the production's `production` skill. Relay director questions to the user and resume the same session with each answer.
+Work alone unless the user explicitly orders subagents. With that authorization, start one director per production as its main agent and enable subagent dispatch. Films under one brief share a director.
+
+Require structured console events and monitor them through handoff.
+
+Keep each run's facts only in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md#actual-state) defined by the production's installed `production` skill. Include the session ID, task, expected result, SDK and scaffold revisions, and observed artifact or console output.
+
+Relay director questions to the user and resume the same session with each answer.
 
 ## Findings
 
-Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
+Compare runs on the same inputs and conditions.
 
 Propose each lesson as a change to its [owning rule](../prompting/structure.md#rule-ownership).
 

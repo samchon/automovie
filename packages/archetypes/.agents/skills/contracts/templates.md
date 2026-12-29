@@ -2,4 +2,4 @@
 
 ## No hidden calculation
 
-Trace the APIs this operation composes. Identify any domain algorithm implemented locally and mark it `satisfied: false`.
+Apply the [API composition check](models.md#no-hidden-calculation) through the primitives and templates the declaration composes.

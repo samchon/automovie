@@ -12,6 +12,6 @@ description: Coordinates supervisors, coordinators, workers, auditors and opt-in
 | [Coordinator](coordinator.md) | Assign work, verify it and push |
 | [Worker](worker.md) | Deliver an assignment |
 | [Auditor](auditor.md) | Find violations |
-| [Researcher](researcher.md) | Run an independent read-only investigation when the user explicitly mentions or authorizes research subagents |
+| [Researcher](researcher.md) | Check authorization for a researcher or investigate independently in read-only mode |
 | [Slots](slots.md) | Limit concurrent owners |
 | [Continuing](continuing.md) | As supervisor, resume an agent stopped by its context limit |

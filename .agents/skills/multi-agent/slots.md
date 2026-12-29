@@ -1,6 +1,6 @@
 # Slots
 
-Each owner implements, verifies and repairs a whole outcome and takes one slot. The cap is eight unless the user sets another.
+Each owner implements, verifies and repairs a whole outcome and takes one slot. Limit concurrent owners to eight unless the user sets another cap.
 
 The supervisor, coordinator, auditor, researchers and single-task agents such as document editors take no slot until they take over an outcome.
 
@@ -15,9 +15,9 @@ The coordinator asks the supervisor to start an owner as soon as all four condit
 
 Assign work to an existing owner that holds the outcome or shares its cause, contract or files. If that owner is idle, the coordinator asks the supervisor to resume that owner when a slot is free.
 
-Never split an outcome, backfill automatically or start an agent only to fill a slot. Treat the cap as a ceiling and keep only independent ready work active.
+Keep only independent ready work active. Never split an outcome, fill a vacancy automatically or start an agent only to fill a slot.
 
-If the user orders another owner when all slots are taken, the supervisor asks which order holds.
+If the user orders another owner when all slots are taken, the supervisor asks the user which order takes precedence.
 
 ## Counting
 

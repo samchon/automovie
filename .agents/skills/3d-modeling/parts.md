@@ -3,13 +3,14 @@
 ## Parts
 
 - Give each moving part its own node at its real pivot.
-- Declare each gear or chain a view or action shows as an `IAutoMovieModelCoupling` between its joints.
+- For each gear or chain shown in a view or action, declare an `IAutoMovieModelCoupling` between its joints.
 
 ## Level of detail
 
 <!-- @reference Coarse forms, Image scale. Visual debugging, Comparison. -->
 
-- Drop relief only below two pixels in the closest view. Preserve it in a normal map or roughness. Check matched views at rest and in motion for visible changes in silhouette or shading.
+- Remove geometric relief only when it projects to less than two pixels in the closest view. Preserve the detail in a normal map or roughness.
+- Compare [matched views](../visual-debugging/comparison.md#matched-cells) at rest and in motion for visible changes in silhouette or shading.
 - Never drop a moving part, pivot, support, contact surface or clearance.
 
 ## Materials

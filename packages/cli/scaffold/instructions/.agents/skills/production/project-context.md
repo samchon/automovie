@@ -20,7 +20,7 @@ Record only commissioned topics. Link to creative instructions, canon and review
 
 ### Commissioned scope
 
-Record the commissioned output, boundary, authorized slices, deferred work and exclusions. Fill missing required inputs within delegation and refer deliverable changes to the user.
+Record the output, scope, authorized portions, deferred work and exclusions. Supply missing required inputs within your authority. Refer deliverable changes to the user.
 
 ### Authority and open choices
 
@@ -30,7 +30,7 @@ Record fixed user decisions, delegated decisions with reasons, open choices and 
 
 <!-- @reference [YouTube upload encoding](https://support.google.com/youtube/answer/1722171) gives one platform's scan, color and audio requirements. -->
 
-Record these details per delivered video.
+Include these details for each delivered video.
 
 - dimensions, scan, duration and exact fractional frame rate
 - container, codec, color primaries, transfer, matrix and range
@@ -38,4 +38,6 @@ Record these details per delivered video.
 - caption tracks, format and style guide
 - required generated-video disclosures
 
-For standalone audio, record format, sample rate and loudness targets. Control-channel renders follow their receiver's input contract instead. Correct the profile when it conflicts with the commission.
+For standalone audio, record format, sample rate and loudness targets. For control-channel renders, follow the receiver's input contract instead.
+
+Correct the profile if it conflicts with the commission.

@@ -2,7 +2,9 @@
 
 <!-- @reference Every linked page was opened on 2026-12-23. -->
 
-Follow [model choice](../production/model-choice.md) and check rights under [source choice](acquisition.md#source-choice). Model facts were checked on 2026-12-23. Verify languages, inputs, controls, normalization, limits, formats and seeds in the exact checkpoint or endpoint guide.
+Follow [model choice](../production/model-choice.md) and [check rights](acquisition.md#source-choice). Verify languages, inputs, controls, normalization, limits, formats and seeds in the exact checkpoint or endpoint guide.
+
+The comparisons below date from 2026-12-23 unless marked otherwise.
 
 ## Speech
 
@@ -69,4 +71,4 @@ Follow [model choice](../production/model-choice.md) and check rights under [sou
 
 Codex native audio (checked on 2026-12-26) generates and layers stereo effects, ambience or room tone, instrumental music and synthetic speech or narration from a supplied script. It supports timeline cues and conversational mix changes.
 
-Before choosing this tool, verify the Codex or ChatGPT UI offers it and check limits in its current guide. This UI-only tool disallows voice cloning, singing, lyrics, artist imitation and uploading or editing existing audio files. Follow [take adoption](acquisition.md#take-adoption) for exports.
+Before choosing this tool, check availability in the Codex or ChatGPT UI and verify limits in the current guide. The UI-only tool disallows voice cloning, singing, lyrics, artist imitation and uploading or editing existing audio files. Follow [take adoption](acquisition.md#take-adoption) for exports.

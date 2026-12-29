@@ -9,7 +9,7 @@ Declare forms in the modeling SDK for the compiler to calculate. Report missing 
 - [Loft](lofting.md) limbs and bodies.
 - Use metaballs only for rounded masses that blend into one rigid part.
 - Approximate curves with the fewest segments that meet all limits. Keep deviation within 1 mm and turns between adjacent segments within 20°. Check the final form against the [spatial error limits](../../optimization/spatial-error.md), including between vertices.
-- Use one model for every shot. Specify a count to match real sides or target a side in an action. Otherwise omit it if the default meets all limits, including those for views and contacts.
+- Use one model for every shot. Specify a segment count to match real sides or target a side in an action. Otherwise omit the count if the default meets all limits, including those for views and contacts.
 - Take placements, weights, UVs and measurements from the definition that generates a part, never from its display mesh.
 - Define shared boundaries once for both parts to read.
 - Size surface features in physical units, never chart parameters.
@@ -17,4 +17,4 @@ Declare forms in the modeling SDK for the compiler to calculate. Report missing 
 
 ## Tests
 
-A band bounds a seeded dimension, never an explicit value. Test its center and both ends one dimension at a time.
+Use a range (band) only for a seeded dimension. Never apply it to an explicit value. Test the midpoint and both ends of each band, varying one dimension at a time.

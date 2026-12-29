@@ -1,65 +1,67 @@
 # Declarations
 
-Declare what the user controls, including dimensions, parts, connections, joints, materials, mass inputs, contact sites, seams, authored frames, placement relations and required clearances. The compiler derives the rest. These rules hold in this package and in a production, including for a declaration that fails a check.
+Declare only what the picture or an intended use requires. State the dimensions, parts, connections, joints, materials, mass inputs, sites, seams, frames, placement relations and clearances the author controls.
 
-- Every public function returns declarations only, anywhere in its call path, and works without any one preset.
-- Declare only what the picture or a use of the thing needs: the joint, fixed path or contact site. Leave out the mechanism that drives it and every physical value that no use reads.
+In this package and in productions, keep every public builder independent of any one preset. Return only declarations, including when an input fails a check.
 
 ## What belongs here
 
-Give general capability in this package. Finished content stays in productions. Of ornate decoration, only the geometry is in scope, such as profiles, sweeps and booleans.
+Publish reusable capabilities. Compose finished content in the production. For ornament, declare only geometry such as profiles, sweeps and Boolean operations.
 
-| Owner | What belongs to it instead |
+| Owner | Responsibility |
 | --- | --- |
-| `@automovie/motions` | Actions and their timing |
-| `@automovie/human` | People |
-| `@automovie/environments` | Primitives and templates of places, such as rooms, routes and ride tracks |
-| `@automovie/interface` | The authoring types and shared data contracts |
-| `@automovie/compiler` and its engine packages | Geometry, placement, fit, mass, physics, checks and optimization |
-
-In shipped source, import only `@automovie/interface`. No product package depends on this one.
+| Motions | Actions and timing |
+| Human | Human figures |
+| Place declaration package | Places, openings and routes |
+| Interface | Authoring types and shared data contracts |
+| Compiler and engines | Deriving geometry, placement, fit, mass and physics, checking results and optimizing calculations |
 
 ### Things and places
 
-Tell a thing from a place by what a shot does with it, never by its size. A thing moves as one body with joints and a pose. The contents of a place keep separate identities among its floors, routes and openings. For a subject that is both, such as a railway carriage and its compartments, write two declarations and never one type.
+Choose by the shot's use, regardless of size. A thing moves as one body with joints and a pose. A place keeps its contents distinct among floors, routes and openings.
+
+If a subject serves both roles, give each its own declaration and type. A railway carriage can move as a vehicle and contain compartments as a place.
 
 ## Recognize a bypass
 
-Never write solver logic or work around a geometry, physics or compiler defect in a declaration or preset. No declaring function calculates a mass, support, clearance, fit or placement, repairs a mesh or distorts an input to hide an engine bug. Declare the dimension, relation, connection or constraint, and fix the defect in the package that owns it.
+Trace builders and presets through helpers, callbacks and data tables. Declare relations between inputs, such as two equal panels each taking half the total width. Leave evaluation to the compiler.
 
-Judge a doubtful expression by what it decides. Declare arithmetic between authored dimensions as a relation, such as half the total width for each of two equal panels. Leave evaluation to the compiler. A formula for mass, center of mass, support or clearance belongs to the compiler even when it uses one operator.
+Reject any local domain algorithm, including a single expression that determines geometry, placement, fit, mass, center of mass, support or clearance. Remove the entire workaround and declare the relation it tried to solve.
 
-Keep solved placements, overlap depths, verdicts, float tolerances, singularity offsets, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables. Delete a bypass whole and declare the relation it computed.
+Keep solved placements, overlap depths, verdicts, numerical tolerances, singularity offsets, heuristics, fallbacks and stores out of declarations.
 
-State one fact once. Where a frame and a relation could both place a piece, give only one of them.
+Fix mesh errors and engine defects at their owner. Never repair or distort an input to conceal a defect.
+
+State each fact once. Use either a frame or a relation to place a piece.
 
 ## Faulty values
 
-Pass each authored value, including a count, unchanged to the limit that checks it. The compiler then draws the rest beside the finding and names the nearest valid value. A count raised or an angle clamped beforehand leaves nothing to report.
+Pass each input unchanged to the compiler for checking against its limits. Let the compiler return the usable result with the finding and nearest valid value. Leave strict refusal to the caller at admission.
 
-- Never throw for an authored value, and never drop, move or replace a piece to hide a fault.
-- Leave a thing absent only when a missing or invalid input makes it impossible, and name that input in the finding.
-- Let an invalid count build none of its group. Never round or raise it.
-- Leave a strict refusal to the caller, who states it at admission.
+- Never throw for an authored value or hide a fault by moving, replacing or dropping a piece.
+- Omit only what a missing or invalid input makes impossible. Identify the input in the finding.
+- An invalid count must produce no members of that group. Never round or raise the count.
 
 ## No motion
 
-Declare what the object permits: rest frames, axes, limits, coupling relations and the fixed path of a part within it, such as a curtain rail. A track or route that the whole thing travels on belongs to the place. Keep action names, timing, playback functions and sampled poses out.
+Declare rest frames, axes, limits, couplings and fixed paths within a thing, such as a curtain rail. Leave out the driving mechanism, action names, timing, playback functions and sampled poses.
+
+A route traveled by the whole thing belongs to its place.
 
 ## Replace a declaration
 
-Choose the clearer contract, also when it breaks a public name or signature.
+Prefer a clearer contract even if a public name or signature changes. Preserve each use or explain its retirement.
 
-- Keep the older form of a family until its replacement has passed a public comparison with one case that holds and one that is reported. Then delete the older form.
-- Switch every caller, test and page in the change that deletes it. Leave no alias, second entry or adapter for an older caller.
-- Keep each use of the older form, or retire it with a reason.
+Keep the original until the replacement passes a [public comparison](../verification/comparison.md).
+
+Then remove the original and switch all callers, tests and pages together. Leave no alias, second entry or adapter.
 
 ## Missing capabilities
 
-Never ask the compiler, an engine package or `@automovie/interface` for a feature, type or option made for one model, such as a solver for one hinge or a cut for one skirt. Report the law that the model lacks to the compiler owner as a general capability.
+Report a missing law to the compiler owner. Request a general capability, never a feature, type or option specific to one model.
 
-1. Specify its inputs without naming a family, body part or action.
-2. Attach the declaration and a second one from an unrelated family that needs the same law. If none exists, generalize the description.
+1. Describe the inputs without naming a family, body part or action.
+2. Attach the declaration and an unrelated family's declaration that needs the same law. If no second example exists, generalize the description.
 3. Accept the law only when a third family written afterward compiles from its declaration alone.
 
-Until that law exists, keep the declaration as it should be. The compiler builds the nearest form and names what it misses. Never calculate the missing result in the declaration, even temporarily, or substitute a provisional value for a missing law or coefficient.
+Until then, keep the intended declaration. Let the compiler build the nearest form and report what it misses. Never supply a local solution or a provisional value for a missing law or coefficient.

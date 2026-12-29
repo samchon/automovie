@@ -2,7 +2,7 @@
 
 `@automovie/exchange` converts media in memory and reports losses. Callers handle files and URLs.
 
-Use only the caller's mapping to bind nodes to joints.
+Use only the [caller's mapping](.agents/skills/ingest/binding.md) to bind nodes to joints.
 
 | Skill | Use when |
 | --- | --- |

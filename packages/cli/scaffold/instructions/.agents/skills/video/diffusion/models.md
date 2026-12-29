@@ -2,15 +2,17 @@
 
 <!-- @reference Every linked page was opened on 2026-12-23 except the ModelArk and Kling 4.0 pages, whose text needs a browser. -->
 
-Follow [model choice](../../production/model-choice.md). Verify which input roles combine in the required edit, extension or generation mode. Check audio input separately from sound generation. Model facts were checked on 2026-12-23 except Seedance and Kling 4.0 Omni.
+Follow [model choice](../../production/model-choice.md). Verify which input roles the required edit, extension or generation mode accepts together. Check audio input separately from sound generation.
+
+The comparisons date from 2026-12-23. The ModelArk and Kling 4.0 Omni pages required a browser and remain unverified.
 
 ## Editing and reference generation
 
 Editing changes the submitted video. Reference generation uses its character, camera path or action in a new video. For precisely timed changes, look for timed keyframes.
 
 - [Runway Aleph 2.0](https://docs.dev.runwayml.com/guides/models/) edits a source video using [targeted instructions](https://help.runwayml.com/hc/en-us/articles/52150503729171-Aleph-2-0-Prompting-Guide) and timed keyframes. Read the API's [input requirements](https://docs.dev.runwayml.com/assets/inputs/) before rendering the source.
-- [Seedance 2.5 on ModelArk](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) uses task type and prompt to distinguish reference generation, editing and extension. Identify the edited or extended video separately from a video reference. Its [prompt guide](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5-prompt-guide) uses numbered references by media type in request order. Check the separate [audio switch](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) against the soundtrack plan.
-- [Kling 4.0 Omni](https://kling.ai/document-api/api/usage-guide/kling-4-0) has a distinct input type for video to edit. Other references can supply a character, camera path or action. The dedicated image-to-video endpoint uses frame anchors, and its stand-alone keyframe mode takes images without the extra media roles of Omni Reference.
+- For [Seedance 2.5 on ModelArk](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5), verify how task type and prompt distinguish reference generation, editing and extension. Identify the edited or extended video separately from a video reference. Check the [prompt guide](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5-prompt-guide) for reference numbering by media type and request order. Verify the [audio switch](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) against the soundtrack plan.
+- For [Kling 4.0 Omni](https://kling.ai/document-api/api/usage-guide/kling-4-0), check whether a distinct input type separates the edit source from character, camera path or action references. Verify whether image-to-video uses frame anchors and whether standalone keyframe mode accepts images alone or also the other media roles of Omni Reference.
 - [Gemini Omni](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/edit-videos) edits a source video from a prompt. Select a version that accepts any image references your edit needs. For [extension](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-videos), check how much of the source appears in the returned clip.
 - [Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) derives edit controls from the source clip. For manual overrides, the schema exposes pose precision, depth blur and a face-identity toggle.
 
@@ -24,7 +26,8 @@ Editing changes the submitted video. Reference generation uses its character, ca
 | A base image checkpoint | A video model that accepts it with its adapters |
 | Geometry, material and lighting channels | A model whose full channel contract the render meets |
 
-- [LTX Layout to Render](https://docs.ltx.io/open-source-model/vfx-post-production/layout-to-render) takes a gray RGB layout and an art-directed first frame. Other [IC-LoRA adapters](https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra/) guide the result with depth, edges, pose or tracks. Supported workflows adjust influence with `attention_strength` and spatial or spatiotemporal masks. The documented layout graph for ComfyUI is silent, while the native pipeline generates new audio.
+- [LTX Layout to Render](https://docs.ltx.io/open-source-model/vfx-post-production/layout-to-render) takes a gray RGB layout and an art-directed first frame. The documented layout graph for ComfyUI is silent, while the native pipeline generates new audio.
+- Other [IC-LoRA adapters](https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra/) guide the result with depth, edges, pose or tracks. Supported workflows adjust influence with `attention_strength` and spatial or spatiotemporal masks.
 - [MiniMax H3 Max 3D-to-video on fal](https://fal.ai/models/minimax/h3-max/3d-to-video/api) takes a previs video for shot layout, camera and timing, with optional appearance references. Its documented schema takes no separate frame anchor or continuation clip.
 - [Wan VACE](https://github.com/ali-vilab/VACE/blob/main/UserGuide.md) offers control tasks such as depth, pose, scribble and layout guidance. Its frame extension recipe uses selected frames and a temporal mask.
 - [Cosmos Transfer](https://github.com/nvidia-cosmos/cosmos-transfer2.5/blob/main/docs/inference.md) gives each supported signal its own weight and optional region mask. Check the checkpoint and backend before combining signals.

@@ -1,6 +1,7 @@
 # Environments
 
-- Use installed declarations such as archetypes, place templates or terrain for pieces defined by numbers or rules. For pieces defined by appearance, adopt an asset before [building](crafting/SKILL.md) one.
+- Use installed declarations such as archetypes, place templates or terrain for pieces defined by numbers or rules.
+- For pieces defined by appearance, adopt an asset before [building](crafting/SKILL.md) one.
 - Place pieces by relations such as resting on another piece. Enter coordinates only when no relation expresses the intent.
 - Finish one room, stand or group before repeating it by declaration.
 - Resolve support and clearance findings first. If no correction preserves intent, change heading, count or space dimensions.
@@ -8,8 +9,8 @@
 
 ## Support
 
-- Give unsupported pieces a support or a flight note.
-- Name a support that the report does not measure, such as a rope or water, and [measure](inspection.md#measures) its contact.
+- Give each unsupported piece a support or document its flight.
+- Name each support the report does not measure, such as a rope or water, and [measure](inspection.md#measures) its contact.
 
 ## Clearance
 

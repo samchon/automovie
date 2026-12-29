@@ -14,7 +14,7 @@ Give each section one purpose and a short, distinct sentence-case heading. Group
 
 ## Entry files
 
-<!-- @reference [Claude Code memory](https://code.claude.com/docs/en/memory) advises a target under 200 lines for an instruction file, because longer files consume more context and reduce adherence. -->
+<!-- @reference [Claude Code memory](https://code.claude.com/docs/en/memory) recommends fewer than 200 lines per CLAUDE.md file to limit context use and improve adherence. -->
 
 - Use only `AGENTS.md` as the entry to agent instructions. Keep agent rules out of READMEs, which introduce projects to people.
 - Put the most consequential points first, one per line, and open each group with a lead sentence.
@@ -33,7 +33,7 @@ Keep the root `AGENTS.md` under 200 lines. Include rules needed across sessions 
 
 ### Root and folder skills
 
-Root `.agents/skills/` pages state cross-workspace principles of architecture, boundaries, optimization, craft and verification.
+Use root `.agents/skills/` pages for cross-workspace principles of architecture, boundaries, optimization, craft and verification.
 
 Write each folder's `AGENTS.md` and `.agents/skills/` from the module's enduring purpose, boundaries, rules and contracts. Even on shared topics, never copy root rules, list temporary tasks or describe one-off fixtures.
 

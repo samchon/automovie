@@ -4,11 +4,17 @@ Stay within authorized budget, take limits, media rights and submission permissi
 
 ## First path
 
-For each unproven cue, test planned inputs on one representative [request](requests.md). Decode and verify cue, identity and action. [Listen](../../audio/listening.md) to native sound with picture. Fix source, input or model failures before preparing more requests. Apply the checks below before adopting a trial take.
+Test each unproven cue on one representative [request](requests.md) with the planned inputs. Decode the result and verify cue, identity and action. [Listen](../../audio/listening.md) to native sound with picture.
+
+Fix source, input or model failures before preparing more requests. Apply the same [adoption checks](#inspection-and-choice) to trial takes.
 
 ## Submission
 
-Run the [pre-submission check](prompts.md#pre-submission-check). Log exact input bytes and source revision. Verify content policy, refusal billing and account limits. For refused beats, ask the user for an allowed alternative. Check existing jobs before retrying.
+1. Run the [pre-submission check](prompts.md#pre-submission-check).
+2. Log exact input bytes and source revision.
+3. Verify content policy, refusal billing and account limits.
+
+For refused beats, ask the user for an allowed alternative. Check existing jobs before retrying.
 
 ## Inspection and choice
 
@@ -16,7 +22,9 @@ Run the [pre-submission check](prompts.md#pre-submission-check). Log exact input
 
 Halt a batch on repeated failure from a shared input or setting. Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion (including crops, zooms and recentering).
 
-Before adoption, decode under [capture timing](../../visual-debugging/capture.md#times), watch continuously and get missing listening or playback observations from the designated reviewer. [Prove causes](../../visual-debugging/correction-rounds.md#proving-causes) of repeated flaws with the same seed or, if unseeded, repeated pairs within budget.
+Before adoption, decode under [capture timing](../../visual-debugging/capture.md#times) and watch continuously. Obtain any missing listening or playback observations from the designated reviewer before accepting the take.
+
+[Prove causes](../../visual-debugging/correction-rounds.md#proving-causes) of repeated flaws with the same seed or, if unseeded, repeated pairs within budget.
 
 | Flaw | Repair |
 | --- | --- |
@@ -27,4 +35,6 @@ Before adoption, decode under [capture timing](../../visual-debugging/capture.md
 
 ## Placement in time
 
-Place takes by decoded timestamps and time base. Distinguish trims, retimes and rebases. Use only new footage when extensions prepend input. Select and record in/out frames from consecutive frames. Recheck trims and speed changes against neighbors with picture and sound synced.
+Place takes by decoded timestamps and time base. Distinguish trims, retimes and rebases. Use only new footage when extensions prepend input.
+
+Inspect consecutive frames to choose and record the in and out frames. Recheck trims and speed changes against neighboring takes with picture and sound synchronized.

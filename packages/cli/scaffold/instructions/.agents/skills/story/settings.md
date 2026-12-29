@@ -2,6 +2,8 @@
 
 Limit [canon records](#canon-records) to facets planned scenes use. Document facts, baseline states, support and uncertainty. Keep dimensions and timing in studies unless they constrain story or design.
 
+## Domains
+
 | Domain | Facets scenes may need |
 | --- | --- |
 | `world` | World rules, practices, tone and default time of day, weather and season |
@@ -32,8 +34,12 @@ Give each subject one file (H1 subject, H2 facet group, anchored H3 per fact) ci
 
 ## Settings
 
-On the long route, state in settings what the commissioned [representation](../production/project-context.md#what-to-record) cannot show. List domains as H2s and files as H3s in reading order in `outline/index.md`, anchored by settings-relative path without `.md` (`/` -> `--`). Have each record cite its entry.
+On the long route, state in settings what the commissioned [representation](../production/project-context.md#what-to-record) cannot show.
+
+In `outline/index.md`, list domains as H2s and files as H3s in reading order. For each anchor, take the settings-relative path without `.md` and replace `/` with `--`. Have each record cite its entry.
 
 ## Brief
 
-One brief may serve several shorts. Before writing the short-route screenplay, record every named character, location, recurring or plot-driving prop, subject with commissioned appearance references and crowd. Settle premise-critical rules, group roles, layouts and prop behavior. Leave events to the screenplay.
+Before the short-route screenplay, record every named character, location, recurring or plot-driving prop, subject with commissioned appearance references and crowd. One brief may serve several shorts.
+
+Settle premise-critical rules, group roles, layouts and prop behavior. Leave events to the screenplay.

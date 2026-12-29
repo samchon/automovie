@@ -17,7 +17,9 @@ Commit redistributable images and generation requests. Keep audio and video igno
 | `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
 | `media/manifest.json` | Record for every gitignored media file |
 
-`<domain>` matches the subject's [record](../story/settings.md), with `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar. If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Always keep media and records outside `cache`, which may disappear at any time.
+Match `<domain>` to the subject's [record](../story/settings.md), using `cast` for every performer. Keep each frozen 3D form or motion clip beside its sidecar.
+
+If `automovie.layout` in `package.json` moves these paths, update `.gitignore` and `package.json` scripts. Keep media and records outside `cache`, which may disappear at any time.
 
 ## Records
 
@@ -31,7 +33,8 @@ Preserve original bytes. Record these details for each request and media file, o
 
 <!-- @reference `IAutoMovieFontSource` and `IAutoMovieSurfaceGraphicLayerImage` in `@automovie/interface`, with the asset ledger's `IAutoMovieAssetProvenance`. -->
 
-Record a production-synthesized font as an `"embedded"` font source with `origin` naming its source file and builder function. Record licensed font files and each still shown by a surface graphic as project assets with provenance `license`. For fonts, use `"font"` under the font source's id. Commit font files only with that record.
+- For a production-synthesized font, use an `"embedded"` font source. Name its source file and builder function in `origin`.
+- Record licensed font files and each surface graphic still as project assets with provenance `license`. For fonts, use `"font"` under the font source's ID. Commit font files only with that record.
 
 ## Render reports
 
@@ -45,4 +48,4 @@ Failed runs can leave stale videos and guide passes. Before using any output, ve
 
 Inspect audit `findings` in `render-report.json` and repair reported defects before accepting delivery.
 
-`cut` lists each entry's output `liveFrames` as `[first, endExclusive)`, starting at its transition's first frame (where a dissolve still favors the prior shot or a fade is still fading out).
+Read each entry's output `liveFrames` in `cut` as `[first, endExclusive)`. Count from the first transition frame, even when a dissolve still favors the prior shot or a fade is still fading out.

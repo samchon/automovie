@@ -2,12 +2,20 @@
 
 ## Declaration and composition coverage
 
-Trace the public exports and family tables to their declarations, choices, references and consumers. Reconcile them with the selected addresses. Include aliases, callable fields, factories returned by builders and forwarded code even where the checker assigns no separate function address. Identify missing, stale or ambiguous routes. A missing family, empty inventory or untested choice leaves the catalog open.
+Trace public exports and family tables to declarations, choices, references and callers. Compare them with the function addresses the checker selects.
 
-Group by the promise shared by the operations. For each group name the reusable parts, relations and the assemblies or whole models that use them. Include each role that a single operation offers. Follow a shared declaration into independent compositions and test the finished use of each composition. A component test alone cannot prove a composition.
+Include aliases, callable fields, factories returned by builders and forwarded code even without a separate address. Report missing, stale and ambiguous entries. An empty inventory, missing family or untested choice leaves coverage incomplete.
+
+Group operations by the behavior they promise. Include every role of each operation. Identify the reusable parts and relations and the assemblies or models that use them.
+
+Follow each shared declaration into independent compositions. Test the finished use of each composition. Component tests alone cannot establish coverage.
 
 ## Variation and cost
 
-Map each published dimension, option, seed and supported override to the use it changes and those it preserves. Name the public tests that distinguish them, including a control that fails when a choice is ignored, a required relation is lost or an impossible request is silently accepted. Explain any fixed or absent control from the declared role.
+Map each dimension, option, seed and supported override to the uses it changes and preserves. Explain fixed or absent controls by their declared roles.
 
-Show where authors state dimensions, repetition and symmetry once. At N and 2N occurrences, count stored declarations and work separately from output size. Require zero work exclusive to omitted detail or occurrences and a control that exceeds the bound. Check results and ordered findings against an independent construction.
+Name public tests that detect ignored choices, lost relations and silent acceptance of impossible inputs. Compare results and ordered findings with an independent construction.
+
+Show where authors state dimensions, repetition and symmetry once.
+
+At N and 2N occurrences, count stored declarations and work separately from output size. Require zero work exclusive to omitted detail or occurrences. Include a control that exceeds the work bound.

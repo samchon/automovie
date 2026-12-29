@@ -1,6 +1,8 @@
 # Sources
 
-Prefer an installed model when its appearance and controls fit. Otherwise, choose an asset under [Conditioning](conditioning.md). First open the item's own page. Check form, scale and controls against the use. Check its terms for required credit and permission to put the file in a public repository. Item and collection terms can differ.
+Prefer an installed model if its appearance and controls fit. Otherwise choose an asset under [conditioning](conditioning.md). First check its form, scale and controls against the intended use on the item's own page.
+
+Check the item's terms for credit and permission to publish the file in a public repository. Collection terms may differ.
 
 Choose a motion clip whose joints map to the target rig and whose rest pose, units and frame times are known. If none fits, declare the motion.
 
@@ -22,9 +24,15 @@ Choose a motion clip whose joints map to the target rig and whose rest pose, uni
 
 <!-- @reference [NVIDIA's search and download guide](https://huggingface.co/spaces/nvidia/simready-central/blob/main/README.md), the NVIDIA mug and pliers manifests, licenses and OmniPBR notices, the CodePawl conversion notes and [CC BY 4.0 section 3](https://creativecommons.org/licenses/by/4.0/legalcode.en). -->
 
-Search [SimReady Central](https://huggingface.co/spaces/nvidia/simready-central) by object or task. Confirm the result belongs to the public `nvidia/simready-assets` dataset. Compare preview and dimensions with the shot. Search CodePawl by the same name, such as `dishware_mug_coffee_a01` or `handTool_pliers_circlip_a01`. A missing GLB in this subset leaves the original USD package to check.
+1. Search [SimReady Central](https://huggingface.co/spaces/nvidia/simready-central) by object or task. Confirm the item belongs to the public `nvidia/simready-assets` dataset.
+2. Compare the preview and dimensions with the shot.
+3. Search CodePawl by the same name, such as `dishware_mug_coffee_a01` or `handTool_pliers_circlip_a01`. For a missing GLB in this subset, check the original USD package.
 
-Check the selected revision's `com.nvidia.simready.packaging.json` and `.metadata/LICENSE.txt`. Where applicable, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) allows commercial use, adaptation and redistribution. When sharing, credit NVIDIA and other named parties, link source and license, retain supplied notices and identify changes including prior conversions. Check separate terms before publishing source files. The mug's `OmniPBR.mdl`, for example, requires its own copyright, conditions and disclaimer.
+Check the revision's `com.nvidia.simready.packaging.json` and `.metadata/LICENSE.txt`. Where applicable, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) allows commercial use, adaptation and redistribution.
+
+When sharing, credit NVIDIA and other named parties. Link the source and license, retain supplied notices and identify changes including prior conversions.
+
+Check separate terms before publishing source files. The mug's `OmniPBR.mdl`, for example, requires its own copyright, conditions and disclaimer.
 
 Record the downloaded revision and any supplied package ID with the [frozen source](conditioning.md#frozen-source).
 

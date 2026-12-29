@@ -13,11 +13,17 @@ Unless commissioned or specified otherwise, show one performer per image in cano
 - side full-body view for bodies longer than wide
 - any three-quarter, profile or back views shots require
 
-For location plates, show empty sets in target light. Save views separately and respect the model's per-shot reference limits. If the model bars real human faces or minors, ask the user how to establish identity and record the answer in [project context](../production/project-context.md). Match the [shared description](../video/diffusion/prompts.md#shared-description)'s medium or style, adding renders only as [control images](render-control.md#control-images).
+For location plates, show empty sets in target light.
+
+Match all views to the medium or style in the [shared description](../video/diffusion/prompts.md#shared-description). Add renders only as [control images](render-control.md#control-images).
+
+Save views separately within the model's per-shot reference limits. If the model bars real human faces or minors, ask the user how to establish identity and record the answer in [project context](../production/project-context.md).
 
 ## Accepted and derived images
 
-Store accepted originals with content credentials under [media records](../production/media-records.md). Derive every story-day wardrobe, makeup, wound, view, shot frame and variant from accepted references and freeze each accepted state. Check every still against its record for identity, wardrobe, limb and digit counts, scale against known objects, light direction and lettering.
+Store accepted originals with content credentials under [media records](../production/media-records.md). Derive every story-day wardrobe, makeup, wound, view, shot frame and variant from accepted references and freeze each accepted state.
+
+Check every still against its record for identity, wardrobe, limb and digit counts, scale against known objects, light direction and lettering.
 
 ## Turnaround views
 

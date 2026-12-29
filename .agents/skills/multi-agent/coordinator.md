@@ -8,8 +8,8 @@ Record every user order and correct instructions that omit or alter any part.
 
 - Give each owner a whole outcome to deliver and verify.
 - Keep a shared cause, contract or file with one owner.
-- Send the supervisor a brief for each peer to start or resume. Apply [slots](slots.md#filling) to owners.
-- Request a [researcher](researcher.md) for a blocked, unclear or unresolved problem only when the user explicitly mentions or authorizes research subagents.
+- Send the supervisor a brief for each peer to start or resume. Apply the [slot rules](slots.md) to owners.
+- Request a researcher only for a blocked, unclear or unresolved problem, subject to the [activation rule](researcher.md#activation).
 - Name agents by subject without prefixes.
 
 ## Briefs
@@ -29,7 +29,7 @@ Check each final report against commits, checks and logs. Return findings to own
 
 ## Status
 
-Keep one status ready to post in the user's language. Include the [slot count](slots.md#counting) and each agent's completed, remaining, blocked or unverified work with its commit or run.
+Keep a status report ready in the user's language. Include the slot count and each agent's completed, remaining, blocked or unverified work with its commit or run.
 
 ## Pushing
 

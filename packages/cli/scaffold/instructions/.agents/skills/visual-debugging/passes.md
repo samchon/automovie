@@ -30,6 +30,10 @@ Follow [comparison](comparison.md). Run configured `pnpm run check` targets befo
 
 ## Drawing cost
 
-At target resolution, asset count and motion load, measure startup, motion evaluation, transform updates, drawing, capture and encoding separately. Separate deforming and rigid geometry. Compare on identical inputs and hardware. Claim gains only above run-to-run variance. Report failures and timeouts separately from successes.
+Measure startup, motion evaluation, transform updates, drawing, capture and encoding separately at target resolution, asset count and motion load. Separate deforming and rigid geometry.
 
-Test the lowest-spec supported host (or report it untested) and record accepted compromises in `PROJECT.md`. Run `pnpm exec automovie doctor --subject <name>` for per-action preparation times, and [prepare slow stagings](../motion/playback.md#before-capture).
+Compare on identical inputs and hardware. Claim gains only above run-to-run variance. Report failures and timeouts separately from successes.
+
+Test the lowest-spec supported host or report it untested. Record accepted compromises in `PROJECT.md`.
+
+Run `pnpm exec automovie doctor --subject <name>` for per-action preparation times. [Prepare slow stagings](../motion/playback.md#before-capture).

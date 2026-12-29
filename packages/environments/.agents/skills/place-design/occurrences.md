@@ -1,21 +1,24 @@
 # Occurrences
 
-A definition states what a thing or place is. An occurrence is one use of it at one position under one name. Refer to a registered definition when several occurrences share it, so that an edit reaches all of them.
+An occurrence is one named placement of a thing or place. Use one registered definition when edits should reach all its occurrences.
 
 ## Identity
 
-- Identify an occurrence by the path of authored names and keys that leads to it, never by its position in a list.
-- Adding, removing or reordering one key must leave the names, contents and draws of the others unchanged. Derive variation from the seed and the key, never from an index.
-- Address the controls and state of one occurrence by its path. Opening a door on one floor leaves the same door closed on another.
-- Replace the contents of one occurrence at its key. Never copy the definition to change one member.
+- Identify each occurrence by its path of authored names and keys. A list index cannot identify it.
+- Derive variation from the seed and key. Adding, removing or reordering a key must preserve the names, contents and draws of the others.
+- Address controls and state by occurrence path so opening a door on one floor leaves its counterpart closed.
+- Replace one occurrence's contents by key without copying the definition.
 
 ## Repetition
 
-- State repetition once by its keys, or by a count or spacing along a line or path, and leave the expansion to the compiler. State the spacing when the length determines the number.
-- Accept a count of zero as an empty row where the place can lack the row. Give the count a least value above zero only where the place needs a member.
-- When the contract cannot repeat a subject, name each occurrence by its own key and report the [missing capability](principle.md#when-a-capability-is-missing).
-- Declare a surface pattern whose members no shot addresses, such as brickwork, as a finish. A brick that an actor pulls out is a separate occurrence.
+Declare the keys, count or spacing once and let the compiler expand the group. Supply spacing along the line or path when length determines the count.
+
+When designing a row, allow zero unless the place needs a member. To declare an empty row whose counted form requires a positive count, use the keyed form if it permits an empty list.
+
+If the contract cannot repeat the subject, give each occurrence its own key and [report the missing capability](principle.md#when-a-capability-is-missing).
+
+Use a finish for a pattern whose members no shot addresses. Declare a brick that an actor removes as a separate occurrence.
 
 ## Placement and instancing
 
-Placement gives an occurrence its identity and frame. Instancing is the renderer's way to draw equal meshes together and changes neither. Never declare batches or draw order, and never merge occurrences that a shot can address, to make drawing cheaper.
+Keep each addressable occurrence's identity and frame independent of how the renderer groups equal meshes. Leave batching and draw order to the renderer.

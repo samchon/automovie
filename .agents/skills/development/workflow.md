@@ -12,7 +12,8 @@ Before development, establish all of the following from sources, measurements or
 
 - All requirements, plus every defect found by inspecting the whole scope, reported or not
 - Each defect's cause, confirmed by a [check that could disprove it](repair.md#before-editing)
-- Established methods read at their sources, never recalled from memory, and why the chosen method fits unless [prescribed](#prescribed-methods)
+- Established methods studied at their sources, never recalled from memory
+- Why the chosen method fits, unless [prescribed](#prescribed-methods)
 - All consumers, conflicts and prior attempts
 
 Never develop on a guess.
@@ -23,7 +24,7 @@ A round is one complete pass, such as a type check with tests, renders and logs,
 
 Once all causes are confirmed, fix them and their effects across the scope in one batch. Never fix symptoms individually. Check the batch in the next round.
 
-If the next round reveals a failure the batch caused or a cause it claimed to fix, investigate that cause again.
+Investigate the cause again if the next round exposes a failure the batch introduced or a cause it was meant to correct.
 
 ## Prescribed methods
 

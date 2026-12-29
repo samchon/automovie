@@ -8,7 +8,9 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Layout
 
-- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them, and none of them imports `@automovie/human` or `@automovie/compiler`. `@automovie/motions`, `@automovie/archetypes` and `@automovie/environments` import only `@automovie/interface`. `@automovie/archetypes` and `@automovie/environments` never name each other, in a type, test, example or manifest either.
+- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them. None of these five packages may import `@automovie/human` or `@automovie/compiler`.
+- In `@automovie/motions`, `@automovie/archetypes` and `@automovie/environments`, import only `@automovie/interface`.
+- Never name `@automovie/archetypes` in `@automovie/environments` or vice versa, even in types, tests, examples or manifests.
 - Import other workspace packages only at public entry points, never via `src/internal/` or subpaths. Promote helpers needed by higher layers to the lower package's public API.
 - Export all SDK operations and their types at the package entry point. Group public declarations by topic under `src/` and operations in classes or namespaces, one block per owner.
 - Keep one exported declaration per non-test file. A public operation only delegates to package-private functions, which hold all its logic.
@@ -22,11 +24,18 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.
 - Discriminate success and failure by a `success` boolean and other unions by `type`. Also tag variants sharing a `success` value with `type`.
 - Refer to an exported type by its own declaration, and write a string-literal union plainly, never derived from a tuple.
-- Place default parameters last, merge duplicate imports from one module, and parenthesize a non-null assertion before `===` or `==`.
+- Place default parameters last.
+- Merge duplicate imports from one module.
+- Parenthesize a non-null assertion before `===` or `==`.
 
 ## Results and errors
 
-Return findings with the result and draw even imperfect results with them. Report missed targets or limits with measured errors. Withhold a result only when none exists, such as for missing input, or when the author requires strictness. Expose missing design choices as authored parameters. Propagate upstream errors and warnings whenever an operation composes or caches another, and report refused or damaged stored entries instead of rebuilding in silence.
+- Return findings with the result. Draw even imperfect results with their findings.
+- Report missed targets or limits with measured errors.
+- Withhold a result only when none exists, such as for missing input, or when the author requires strictness.
+- Expose missing design choices as authored parameters.
+- Propagate upstream errors and warnings whenever an operation composes or caches another.
+- Report refused or damaged stored entries even when rebuilding them.
 
 Return [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) unless the contract requires a structure it cannot express. Reserve `null` for absent values and exceptions for unrecoverable structural failures. Put shared results and errors in `packages/interface/src/errors/` and operation-specific payload types in the operation's namespace.
 

@@ -12,7 +12,12 @@ Test new and affected production logic with small typed inputs. Derive expectati
 
 ## Motion checks
 
-Test unmeetable-input findings, timing, custody, contact continuity, reach, clearance and camera coverage. For custom actions, assert timing, contacts and outcomes on stored or synthetic prepared bodies. For installed actions, test production usage. Judge silhouette, framing, technique and timing in the scene or catalog case. Keep unobserved checks pending.
+Check findings for impossible inputs. Test timing, custody, contact continuity, reach, clearance and camera coverage.
+
+- For custom actions, assert timing, contacts and outcomes on stored or synthetic prepared bodies.
+- For installed actions, test how the production uses them.
+
+Judge silhouette, framing, technique and timing in the scene or catalog case. Keep unobserved checks pending.
 
 ## Files and runs
 

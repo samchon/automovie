@@ -1,12 +1,14 @@
 # Stage a passage
 
-Start with simple animation using a path, cycle, constraint or base motion with an overlaid target. Request calculations such as [simulation](#physical-response) only when none shows the required action.
+Start with a path, cycle, constraint or base motion with an overlaid target. Request further calculations such as [simulation](#physical-response) only if none shows the required action.
 
 ## Stage the beat
 
 <!-- @reference Production director, first programming assignment. Story planning, performance study. -->
 
-Name the change the audience must see and its cue. In the registered shot, play one actor alone from the pre-beat pose through its consequence, with the supports and [props](../3d-modeling/archetypes.md) they touch. Then add the partner before judging shared contacts.
+1. Name the change the audience must see and its cue.
+2. In the registered shot, play one actor alone from the pre-beat pose through the consequence. Include the supports and [props](../3d-modeling/archetypes.md) they touch.
+3. Add the partner before judging shared contacts.
 
 ## Choose an action
 
@@ -33,10 +35,11 @@ Copy the closest staged beat from `src/examples/` and its imported helpers into 
 | `socialDuet.ts` | Two people hug, whisper and walk on hand in hand |
 | `dialogueShot.ts` | Two people talk in a film shot |
 
-Put all passage performers and props in one staging. Compile it with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler). Declare the action and let the compiler solve it.
+Declare the action and let the compiler solve it. Compile all performers and props in one staging with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler).
 
 - Name both meeting sites, such as palm and handle or mouth and lip. Never substitute hand coordinates.
-- Start each act at a named instant of another act or line, such as `picks/lifts`. Never compute its start second. Start a reaction only when its performer can perceive the cue.
+- Anchor opening acts to `start`. For dependent acts, name the moment in another act or line, such as `picks/lifts`. Never compute start times.
+- Start a reaction only when its performer can perceive the cue.
 - Place face, gaze, posture or gesture acts alongside an act on joints it leaves free.
 - Write a shared interaction as one act naming a site on each participant.
 - Layer breath and unrest over acts with `AutoMovieMotionPosture.layOver`.

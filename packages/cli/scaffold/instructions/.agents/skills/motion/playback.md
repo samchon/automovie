@@ -6,21 +6,29 @@
 
 Inspect compiler warnings and resolve errors before reading playback. Sample actors and props at the same displayed instant through the compiled timeline, including across cuts.
 
-Read each cue's staging-clock time in seconds from the compiled motion's `instants` or `events` by statement address. Measure only during that statement. A truncated action lacks later events. An edit can omit an event. An attempt never proves success.
+Look up each cue by statement address in the compiled motion's `instants` or `events`. Use staging-clock seconds and measure only during that statement.
+
+An attempt alone never proves success. Check its played outcome. Truncation removes later events and an edit can omit an event.
 
 ## Before capture
 
 <!-- @reference CLI doctor command and production src/subjects.ts. The notes of `automovie render --help` on the directive "use prepared", and the forms of `automovie motion-take`. -->
 
-Run `pnpm exec automovie doctor --subject <name>` on the registered film. Unrun checks and omitted frames prove nothing. For a missed reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck affected joins.
+Run `pnpm exec automovie doctor --subject <name>` on the registered film. Leave unrun checks and omitted frames unverified.
 
-When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`. Save an exact edit instant or branch a continuation with `pnpm run motion:take`. When reopening a take, inspect warnings about changed inputs and recheck the current motion.
+For a missed reach, use the reported range to move a free mark or add a step toward a fixed one. Recheck affected joins.
+
+When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`.
+
+Save an exact edit instant or branch a continuation with `pnpm run motion:take`. When reopening a take, inspect warnings about changed inputs and recheck the current motion.
 
 ## Passage review
 
 <!-- @reference Installed playback and contact readers. Production motion audit. -->
 
-Seek to the outcome first, scrub back through contact, then replay at delivery speed and compare identical instants after seeking. Check support slip, grip drift, penetration throughout contact and hold events against the carrier.
+1. Seek to the outcome and scrub back through contact.
+2. Replay at delivery speed and compare identical instants after seeking.
+3. Check for support slip, grip drift and penetration throughout contact. Verify hold events against the carrier.
 
 Watch the cut without overlays to confirm clear cause and reaction, and compare anticipation, effort and recovery with the studied performance. Fix defects in [correction rounds](../visual-debugging/correction-rounds.md), and recheck lead-in and aftermath after adding the ensemble.
 

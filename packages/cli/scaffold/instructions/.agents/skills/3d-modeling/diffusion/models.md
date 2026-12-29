@@ -1,6 +1,6 @@
 # 3D models
 
-Checked on 2026-12-23.
+Use [model choice](../../production/model-choice.md) to verify the requirements and terms for the exact version. The comparisons below date from 2026-12-23.
 
 ## Generators
 
@@ -10,7 +10,7 @@ Checked on 2026-12-23.
 | Tripo (hosted), [quick start](https://developers.tripo3d.com/en/docs/quick-start) | Text and a negative prompt, one image, keyed views with the front required, or a mesh to texture | Parts, retopology, seeds, size estimates and [rigging](https://developers.tripo3d.com/en/docs/animations-rig) of humanoids and, by model version, four-, six- and eight-legged, winged, snake-like and aquatic bodies. A rig check names the type that fits. |
 | Rodin (hosted), [Gen-2.5](https://docs.hyper3d.ai/en/api-specification/rodin-gen2-5) | Text or up to five images, with materials from the first | Rest pose, symmetry, quality tiers and [rigging](https://docs.hyper3d.ai/en/api-specification/rigging.md) with human, quadruped, bird, dragon and kaiju presets or a custom bone hierarchy |
 | Hunyuan3D (open weights), [2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1), [2mv](https://huggingface.co/tencent/Hunyuan3D-2mv), [Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) | One image, or front, left, back and right views in 2mv | Material channels. Omni adds shape conditions, and Paint textures a given mesh. |
-| [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), open weights under MIT | An image or a mesh to texture | Materials with opacity. Enable it after export. |
+| [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), open weights under MIT | An image or a mesh to texture | Materials with opacity. Enable opacity after export. |
 
 ## Shape techniques
 

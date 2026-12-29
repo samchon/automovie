@@ -2,7 +2,7 @@
 
 `@automovie/human` builds the realistic figure and the polygon man from [each person's measurements](.agents/skills/construction/figure.md). Kinematics poses both and Render draws them.
 
-For every change that can affect the picture, [inspect](.agents/skills/inspection/SKILL.md) the face and whole figure together and [verify the change](.agents/skills/verification/SKILL.md#accept-a-change). This includes defaults, shared geometry and optimizations.
+For every change that can affect the picture, [inspect](.agents/skills/inspection/screening.md) the face and whole figure together and [verify the change](.agents/skills/verification/acceptance.md). This includes defaults, shared geometry and optimizations.
 
 | Skill | Use when |
 | --- | --- |

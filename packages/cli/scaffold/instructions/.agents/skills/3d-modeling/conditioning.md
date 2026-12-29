@@ -24,11 +24,14 @@ Before adopting a rigged body, check its skin follows a staged action. See [rigg
 
 <!-- @reference [NVIDIA interchange guidance](https://docs.omniverse.nvidia.com/simready/latest/exchange-simready-assets.html), [OpenUSD units](https://openusd.org/release/api/group___usd_geom_linear_units__group.html) and [axes](https://openusd.org/release/api/group___usd_geom_up_axis__group.html), the SimReady coffee mug's material bindings, circlip pliers' physics layer and [CodePawl conversion losses](https://huggingface.co/datasets/codepawl/simready-glb). -->
 
-Open the root layer in a USD tool. SimReady lists it in `.metadata/com.nvidia.simready.root_usds.json`. Resolve references, payloads and textures for the selected variant. Read the composed stage's `metersPerUnit`, `upAxis` and transforms. Export visible parts to GLB without drawing collision helpers.
+1. Open the root layer in a USD tool. SimReady lists it in `.metadata/com.nvidia.simready.root_usds.json`.
+2. Resolve references, payloads and textures for the selected variant.
+3. Read the composed stage's `metersPerUnit`, `upAxis` and transforms.
+4. Export visible parts to GLB without drawing collision helpers.
 
 Compare GLB and stage under identical lighting. Check UVs, base color, normals, roughness and metalness against material bindings. Bake or rebuild required MDL shading lost in export.
 
-Treat physics layers and GLB extras as references. Declare the action's joints and proxies in AutoMovie. For example, move both plier handles through their declared range and check the tips at both limits.
+Use physics layers and GLB extras only as references. Declare the action's joints and proxies in AutoMovie. For example, move both plier handles through their declared range and check the tips at both limits.
 
 ## Cleanup
 
@@ -47,8 +50,8 @@ Treat physics layers and GLB extras as references. Declare the action's joints a
 
 ## Reduction
 
-- Reduce triangles for the closest view while keeping seams and visible [detail](parts.md#level-of-detail), before skin binding.
-- Reduce other costs only when [measurement](../visual-debugging/passes.md#drawing-cost) shows they limit rendering. Reduce joints and influences under [rigging](rigging.md#binding).
+- Before skin binding, reduce the triangle count while preserving seams and [detail](parts.md#level-of-detail) visible in the closest view.
+- Reduce other costs only when [measurement](../visual-debugging/passes.md#drawing-cost) shows they limit rendering. For fewer joints or influences, follow [rigging](rigging.md#binding).
 - Use flat cards only for distant views without depth or contact.
 
 ## Variation
@@ -59,7 +62,7 @@ Treat physics layers and GLB extras as references. Declare the action's joints a
 | Whole or part size or placement | Transform it |
 | Rigged body proportions | Change bone lengths under [rigging](rigging.md) |
 | Smooth bulk or bend | Deform with a coarse lattice |
-| A few fixed variants | Find or generate each as its own source |
+| A limited set of fixed variants | Find or generate each as its own source |
 | Part count or one independent dimension | [Craft](crafting/SKILL.md) the form or [recover](crafting/lofting.md#recovery-from-a-mesh) it from the mesh |
 
 ## Final check

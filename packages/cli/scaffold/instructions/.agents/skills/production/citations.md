@@ -2,11 +2,13 @@
 
 <!-- @reference `@wrtnlabs/evidence` 0.13.0, README sections 1.3, 3.1, 3.3, 4 and 5.1: claims, coverage, states, configuration and recording satisfaction. The starter's table was run with that version's checker on a film with parts and episodes, on a short and on a new production. -->
 
-Citation checks verify that every subject, event and screenplay scene is cited by its consumer with an explicit satisfaction verdict. A human or reviewer judges each reason.
+Citation checks verify that every subject, event and screenplay scene is cited by its consumer with an explicit satisfaction verdict. Have a human or reviewer judge each reason.
 
 ## The table of relations
 
-`evidence.config.ts` belongs to the production. New scaffolds enable `requireSatisfied: true` across their generated story, screenplay and code claims; reinstalling keeps an existing `evidence.config.ts` unchanged. `layers` lists what each story layer must cite. `sources` does the same for code. Files match at any depth under each layer's folder.
+The production owns `evidence.config.ts`. Check it before relying on the starter defaults. A new scaffold sets `requireSatisfied: true` for story, screenplay and code claims. Reinstallation leaves an existing `evidence.config.ts` unchanged.
+
+Use `layers` for what each story layer must cite and `sources` for what code must cite. Files match at any depth under each layer's folder.
 
 - Add entries for custom layers such as storyboards, and remove entries the production does not use.
 - Set `exclusion: false` when every item in the cited layer must be cited.
@@ -17,7 +19,17 @@ A relation stays inactive until both sides have files. After folder changes, com
 
 ## Writing a citation
 
-Write the production-relative path, heading anchor, reason and satisfaction marker: in Markdown as an HTML comment under the dependent heading, and in code in the exported declaration's doc comment. End each inline `@evidence` tag with `(satisfied: true)` only after verifying the whole requirement, or `(satisfied: false)` naming the gap and repair. For an H2, H3 or H4 `## @evidence` section or a separate evidence file, put `- satisfied: true` or `- satisfied: false` on the last nonblank line.
+Give the production-relative path, any heading anchor, the reason and a satisfaction marker.
+
+- In Markdown, put the citation in an HTML comment under the dependent heading.
+- For code, use the exported declaration's doc comment.
+
+| Citation | Last item |
+| --- | --- |
+| Inline `@evidence` tag | `(satisfied: true)` or `(satisfied: false)` |
+| H2, H3 or H4 evidence section (such as `## @evidence`) or separate evidence file | `- satisfied: true` or `- satisfied: false` on the last nonblank line |
+
+Mark a requirement true only after verifying it in full. For false, name the gap and repair.
 
 ```md
 ## The crane lifts Mira {#e010-lift}
@@ -33,8 +45,16 @@ Write the production-relative path, heading anchor, reason and satisfaction mark
  */
 ```
 
-For ordinary layer and code coverage, citing a file or grouped heading covers all of its headings, so keep broad units such as one scene file instead of splitting citations per line. For checklist contracts (`principles/` or `upstream/`), cite each selected H2 item individually on every host because checklists reject aggregate file citations. For an intentionally unused fact, write `@evidenceExclude` with the reason unless `exclusion: false` forbids it; exclusions and reviews need no satisfaction marker. Keep every heading anchor unique within its file.
+### Coverage
+
+Keep every heading anchor unique within its file.
+
+- For ordinary layer and code coverage, cite a file or grouped heading to cover all its headings. Prefer one citation per scene file to one per line.
+- For checklist contracts (`principles/` or `upstream/`), cite each selected H2 item individually on every host. A file citation cannot satisfy a checklist.
+- For an intentionally unused fact, write `@evidenceExclude` with the reason unless `exclusion: false` forbids it. Exclusions and reviews need no satisfaction marker.
 
 ## Running the check
 
-Run `pnpm run evidence` when a layer finishes and before handoff. Cite or exclude story files and keep notes or old drafts outside layer folders. Repair the text or code an error names; never add a citation, change a verdict to true or edit the table merely to silence one.
+Run `pnpm run evidence` when a layer finishes and before handoff. Cite or exclude story files. Keep notes and old drafts outside layer folders.
+
+Repair the text or code an error names. Never add a citation, change a verdict to true or edit the table merely to silence an error.

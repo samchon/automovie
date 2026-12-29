@@ -2,13 +2,13 @@
 
 ## Decide
 
-- Lend frozen data while valid. Give writers separate copies. Before storage, copy buffers another owner can change.
+- Share read-only access to frozen data while valid. Give writers separate copies. Before storage, copy buffers another owner can change.
 - Compare a single traversal, an index with constant-time lookups and a prepared query, including construction and storage. Discard local indexes at the end of the call or request.
 - Store a result only when repeated inputs save more work than keying, comparing, copying and maintaining the entry.
 - Move repeated preparation to the stage that owns its inputs and demand. Never cache misplaced work.
-- Only an `@automovie/compiler` session may cache calculation results across requests. Give each store one owner and a release. Size the store for alternating inputs within the memory budget.
+- Cache calculation results across requests only in an `@automovie/compiler` session. Give each store one owner and a way to release it. Size the store for alternating inputs within the memory budget.
 - Never store in a module-level cache, a `WeakMap`, a property of an input or a cache passed as a parameter.
-- Keep a scratch buffer across calls only if no call reads what another left, no reference escapes and a nested call gets its own.
+- Reuse a scratch buffer across calls only if no call reads another call's data, no reference escapes and each nested call gets its own buffer.
 
 ## Key
 

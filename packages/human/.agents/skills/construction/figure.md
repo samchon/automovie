@@ -1,33 +1,38 @@
 # One body for every use
 
-Resolve each person's measurements and appearance parameters once. Use the same body, skeleton and joint table for realistic skin, the polygon man, motion and garment fitting. The realistic face and body must look like the same real person from every angle.
+Resolve measurements and appearance parameters once per person. Use one body, skeleton and joint table for realistic skin, the polygon man, motion and garment fitting.
 
-Supply parameters, measurements, form, joint limits, strengths, masses, contact sites, face channels, skin, binding, color, hair and garment-wearer queries. Leave photographic likeness and photographed skin textures out of the generator.
-
-- Correct the law, join or binding for everyone. Never store coordinates, poses or tables in place of a law or adjust it for one person, pose or garment. Limit presets and capture lists to public inputs.
-- [Limit calculation](../../../../../.agents/skills/optimization/work.md#method) to the requested features, measurements and checks. Shape muscles and folds from measures and joint angles. Lay hair once at rest. Simulate neither tissue nor moving strands.
-- Solve a fit, infer a joint center or select a contact only in a registered query with every input explicit.
-- Join parts under [Regions and seams](regions.md) to form a closed manifold.
-- Use request data alone. Keep no module cache, mutable registry or `WeakMap`. Read no randomness and use clocks only to measure cost. Use `AutoMovieGeometryMath` for functions without exact rounding.
-- Report unmet requests, substitutions, clamps and omissions alongside the available results. Refuse only a damaged archive or a request that describes no person.
+Make the realistic face and body look like the same real person from every angle. Exclude photographic likeness and photographed skin textures.
 
 ## Package boundaries
 
+Supply parameters, measurements, form, joint limits, strengths, masses, contact sites, face channels, skin, binding, color, hair and queries about the garment wearer.
+
 In shipped source, import workspace code only from the public roots of `@automovie/geometry` and `@automovie/interface`. Import neither `node:` modules nor `three`.
+
+Leave these operations to their owners. Report local substitutes to the owner and never depend on them. Request only laws or data applicable across bodies, never a rule specific to one human part.
 
 | Owner | Work |
 | --- | --- |
 | Geometry | Lofting, solids, garment cuts, implicit skinning, joint ranges and mass properties |
 | Physics | Contact mechanics and cloth on the wearer at rest and in a pose |
 | Kinematics | Pose solves, motion, balance and timing |
-| Render | Drawing, shading and cartoon style for any subject, including the polygon man |
+| Render | Drawing, shading and cartoon style, including the polygon man |
 | Film | Cameras, lighting and lip-sync |
 | Recovery | Parameters from photographs |
 
-Never implement another package's work here. Report any substitute to its owner and build nothing on it. Request only a general law or a datum any body can supply. Never request a rule for a particular human part.
+## Queries
+
+- Solve fits, infer joint centers and select contacts only in registered queries with explicit inputs.
+- [Limit calculation](../../../../../.agents/skills/optimization/work.md#demand) to requested features, measurements and checks.
+- Derive muscles and folds from measurements and joint angles. Simulate neither tissue nor moving strands.
+- Use only request data. Keep no module cache, mutable registry or `WeakMap`.
+- Never use randomness. Read clocks only to measure cost.
+- Use `AutoMovieGeometryMath` under the [deterministic math rules](../../../../../.agents/skills/development/implementation.md#determinism).
+- Return available results with unmet requests, substitutions, clamps and omissions. Refuse only damaged archives or requests that describe no person.
 
 ## Polygon man
 
-Declare the rigid model for motion verification and diffusion hints here alone. Supply a complete model that other packages read like any other. Define the shapes, positions and limits of its face marks and the channels they follow as data.
+Declare the complete rigid model only in Human for motion verification and diffusion hints. Other packages must read it like any other model.
 
-Correct radii, lengths and frames from measurements. Only the user changes the primitives, segment count or style.
+Define the shapes, positions, limits and channels of facial marks as data. Derive radii, lengths and frames from measurements. Only the user may change the primitives, segment count or style.

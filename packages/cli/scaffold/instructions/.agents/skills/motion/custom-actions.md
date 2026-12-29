@@ -6,7 +6,9 @@ Write a custom action only when no combination of installed actions expresses th
 
 <!-- @reference Published @automovie/motions package guide and action design skill. -->
 
-Read `node_modules/@automovie/motions/AGENTS.md` first. Declare goals, contacts, paths, cycles, constraints and dependencies in primitives. Templates may combine primitive and template declarations. Join actions at their named moments. Keep calculations and algorithms out of the entire motion declaration, including helpers.
+Read `node_modules/@automovie/motions/AGENTS.md` first. Keep calculations and algorithms out of the entire motion declaration, including helpers.
+
+Declare goals, contacts, paths, cycles, constraints and dependencies in primitives. Templates may combine primitives and other templates. Join actions at named moments.
 
 ## Order of work
 

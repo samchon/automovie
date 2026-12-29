@@ -22,7 +22,7 @@ Use threads, tool calls, diffs, commits, logs and timings.
 
 While subagents run, inspect every 10 minutes on a schedule in your own thread. Include these checks.
 
-1. Account for all starts, resumptions and stops since the last check. Verify that every subagent is a direct child of the main supervisor and only the supervisor started or resumed it.
+1. Account for all starts, resumptions and stops since the last check. Verify parentage and authority to start or resume each agent under [every role](every-role.md).
 2. Verify that each stopped agent met its acceptance criteria.
 3. Compare running owners with ordered outcomes under [slots](slots.md).
 4. Recheck each open finding until you verify its correction.
@@ -30,7 +30,7 @@ While subagents run, inspect every 10 minutes on a schedule in your own thread. 
 
 ### Long queues
 
-For any subagent with at least three queued messages, including the coordinator, let any commit or push in progress finish. Ask the supervisor to pause the agent, replace the queue with one message preserving all messages in full and in order, then resume the agent.
+Apply this rule to every subagent, including the coordinator. When at least three messages are queued, let any commit or push in progress finish. Ask the supervisor to pause the agent, combine the queued messages into one preserving each message in full and in order, then resume the agent.
 
 ## Warnings
 

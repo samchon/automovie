@@ -45,7 +45,7 @@ Choose the sufficient method with the least [total work](measurement.md#judge-th
 
 ## Data and traversal
 
-- Reject misses with the cheapest exact witness or bound before a costly query. For example, try a geometric witness before computing a winding number or narrowphase distance.
+- Before a costly query, use the cheapest exact witness or bound to reject misses. For example, try a geometric witness before computing a winding number or narrowphase distance.
 - Exclude a candidate only from the decisions the proof covers. A surface that cannot touch can still contribute to a field maximum.
 - Traverse only the active frontier via compact adjacency such as compressed sparse row indices. Avoid full mesh, rig or scene scans per step.
 - Keep symbolic and intermediate expressions flat, for example as linear combinations or indexed arrays, to prevent recursive expansion under repeated composition.

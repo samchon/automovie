@@ -24,7 +24,7 @@ All agents share one checkout with unfinished changes.
 
 ## Prohibitions
 
-- Type checks with `tsc` or `ttsc`, including builds. Read the shared watch's log.
+- Type checks with `tsc` or `ttsc`, including builds. Read the [shared watch's output](../development/testing/running.md#type-checking).
 - Commands that ask the user for approval, such as multi-line commands.
 - Whole-package or workspace test runs.
 
@@ -32,4 +32,4 @@ All agents share one checkout with unfinished changes.
 
 Once the assignment meets its acceptance criteria, send the coordinator the scope, decisions, commits, check results and remaining or unverified work. Stop with at most three lines. The runtime sends them to the supervisor.
 
-If the user ends work early, commit your changes and report as above.
+If the user ends work early, commit your changes only when the user has authorized the commit and the stop order permits it. Report as above.

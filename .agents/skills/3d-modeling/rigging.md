@@ -6,7 +6,9 @@
 
 ## Binding
 
-Bind in the skeleton's rest pose and verify the imported mesh shows it. Join loose pieces to the skin or attach them rigidly. Keep unknown joints and extra influences. If reducing them, measure and draw the error.
+- Bind in the skeleton's rest pose and verify that the imported mesh shows it.
+- Join loose pieces to the skin or attach them rigidly.
+- Keep unknown joints and extra influences. If you reduce either, measure and draw the error.
 
 Use the first suitable weight source.
 

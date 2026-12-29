@@ -35,8 +35,8 @@ Set tolerances before choosing a method or writing tests. Use the [spatial error
 - Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding.
 - Replace an unjustified test threshold with the applicable tolerance. Never choose a tolerance to fit a failing result.
 - Minimize work within the tolerance. Require no precision beyond each stage's share for solving, checking and time subdivision.
-- A miss within the tolerance splits nothing, starts no round and is no finding.
-- After a full correction pass, the largest miss must shrink or stay equal with fewer ties. Fix a stall without lowering the round limit.
+- Never let a miss within tolerance trigger a split, a new round or a finding.
+- After each full correction pass, require a smaller maximum miss or fewer misses tied at the same maximum. Fix a stall without lowering the round limit.
 - Bound iterations. On exhaustion return the best available result with its residual and mark unresolved decisions as undecided.
 
 ## Accept

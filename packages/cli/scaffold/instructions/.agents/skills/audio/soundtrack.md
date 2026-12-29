@@ -12,7 +12,9 @@ Choose one direct 3D route and verify output streams against the profile.
 - For a separately finished mix, set only `delivery.audio.path` and verify played lines and cues against the screenplay.
 - For an internal mix, supply `sound`, `eventSound` or both. `eventSound: true` mixes events as heard from each shot camera.
 
-In `sound`, bind each synthesized line to its speaker and [adopted file and receipt](acquisition.md#take-adoption). Place live recordings as audio cues. Allow each line its full duration from its start frame until the next line or film end. Use `scoreDucking` under spoken lines and seeded `roomTone` where a scene lacks recorded ambience.
+In `sound`, bind each synthesized line to its speaker and [adopted file and receipt](acquisition.md#take-adoption). Place live recordings as audio cues. Allow each line its full duration from its start frame until the next line or film end.
+
+Use `scoreDucking` under spoken lines and seeded `roomTone` where a scene lacks recorded ambience.
 
 Set `place` on localized lines or cues, adding `cut: true` at camera changes. Omit `layout` for stereo films.
 
@@ -37,4 +39,6 @@ Declare each reverberant place in `sound.rooms`.
 
 ## Silence and levels
 
-Add a `silence` [allowance](../production/assembly.md#black-still-and-silent-stretches) only for deliberate quiet flagged in `render-report.json`'s `findings`. Set delivery intent `loudness` and any distinct dialogue target from the profile. Regenerate lines flagged as too far from the dialogue target.
+Add a `silence` [allowance](../production/assembly.md#black-still-and-silent-stretches) only for deliberate quiet flagged in `render-report.json`'s `findings`.
+
+Set delivery intent `loudness` and any distinct dialogue target from the profile. Regenerate lines flagged as too far from the dialogue target.

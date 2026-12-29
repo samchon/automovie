@@ -6,7 +6,9 @@ Use [endpoint](models.md) fields for format, duration, language and speaker bind
 
 ### Spoken text
 
-Write exact lines. Spell ambiguous numbers, dates and abbreviations as spoken. Use pronunciation dictionaries, aliases or phonemes where readings matter. For [direct 3D synthesis](acquisition.md#take-adoption), sent text must match both dialogue line and receipt.
+Use the exact dialogue. When writing editable lines, spell ambiguous numbers, dates and abbreviations as spoken. Use pronunciation dictionaries, aliases or phonemes where readings matter.
+
+For [direct 3D synthesis](acquisition.md#take-adoption), the text sent must match both the dialogue line and the receipt.
 
 ### Voice design
 
@@ -18,13 +20,20 @@ Describe lasting vocal traits separately from scene intonation. Reuse a designed
 
 Describe audible delivery in the documented field or inline notation. Keep directions and speaker names out of plain transcripts to avoid reading them aloud.
 
-Generate exchanges together if the model supports turns. Otherwise align separate takes to the cut. Test the hardest line first. Cast voices on identical words and [listen](listening.md) before batching. [Adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
+Test the hardest line first. Cast voices using identical words and [listen](listening.md) before batching.
+
+Generate exchanges together if the model supports turns. Otherwise align separate takes to the cut. [Adopt takes](acquisition.md#take-adoption) with text, controls and inputs.
 
 ## Voice cloning
 
 Check [permission](acquisition.md#source-choice) first. Clone a voice for new words. Convert a performance to preserve timing and delivery.
 
-Use a clean single-speaker reference matching the target delivery. Trim at phrase boundaries to the required length and match the format. Verify any reference transcript and separate it from new text. Keep one accepted reference per character throughout. Record its digest, conditioning mode and transcript. Check every take for drift.
+1. Choose a clean single-speaker reference matching the target delivery.
+2. Trim at phrase boundaries to the required length and match the format.
+3. Verify any reference transcript and separate it from new text.
+4. Record the accepted reference's digest, conditioning mode and transcript.
+
+Keep one accepted reference per character throughout. Check every take for drift.
 
 ### Performance conversion
 
@@ -34,7 +43,10 @@ If the voice drifts but words and timing hold, [separate](film-sound.md#separati
 
 <!-- @reference [ElevenLabs sound effects](https://elevenlabs.io/docs/overview/capabilities/sound-effects) distinguishes generation controls from requested repetitions. [Stable Audio prompting](https://stability.ai/guides/stable-audio-3-prompt-guide) describes sources, triggers and acoustic perspective. -->
 
-For effects, name source, action and sound at the listener's position. For ambience, describe the steady bed and permitted changes. Count requested repetitions, check loop seams and place separate effects in the cut for exact contact times.
+- For effects, name the source, action and sound at the listener's position. Place separate effects in the cut for exact contact times.
+- For ambience, describe the steady background sound and permitted changes.
+
+Check repetition counts against the request and inspect loop seams.
 
 ## Music
 

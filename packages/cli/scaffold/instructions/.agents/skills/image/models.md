@@ -2,7 +2,9 @@
 
 <!-- @reference Every linked page was opened on 2026-12-23 except the Seedream page, whose text needs a browser; OpenAI Images 2.6 animated GIF limits were checked on 2026-12-26. -->
 
-Follow [model choice](../production/model-choice.md). These facts were checked on 2026-12-23, except Seedream (browser-gated) and OpenAI Images 2.6 GIF limits (2026-12-26). Before planning requests, check input roles, reference limits, masks, controls, output sizes, alpha support, rewriting and seed behavior. Hosted endpoints and downloadable weights can differ in controls and licensing.
+Follow [model choice](../production/model-choice.md). Before planning requests, verify the endpoint's input roles, reference limits, masks, controls, output sizes, alpha support, rewriting and seed behavior. Hosted endpoints and downloadable weights can differ in controls and licensing.
+
+The comparisons date from 2026-12-23 except the GIF limits (2026-12-26). Seedream remains unverified because its documentation requires a browser.
 
 ## Reference generation and instruction edits
 
@@ -14,12 +16,18 @@ Follow [model choice](../production/model-choice.md). These facts were checked o
 | A related set | A mode that generates the set in one request |
 | Transparency | An alpha output |
 
-- [OpenAI GPT Image](https://developers.openai.com/api/docs/guides/image-generation) has generation and edit routes. Supported Image API edits apply a mask or markup to the first input, and a mask only guides generation. See its [prompting guide](https://developers.openai.com/api/docs/guides/image-prompting). Images 2.6 makes tiled animated GIFs (2 to 16 frames at 20 to 2000 ms per frame). Use them only for short loops, stylized micro-animations or animated look development and storyboard tests. Never deliver them as full-rate video.
+- [OpenAI GPT Image](https://developers.openai.com/api/docs/guides/image-generation) has generation and edit routes. Supported Image API edits apply a mask or markup to the first input, and a mask only guides generation. Follow its [prompting guide](https://developers.openai.com/api/docs/guides/image-prompting) and [animated GIF limits](#animated-gifs).
 - [Gemini image generation](https://aistudio.google.com/docs/image-generation), also called Nano Banana, combines references and edits over conversational turns. Generated images carry SynthID.
 - [FLUX 3 Image](https://docs.bfl.ml/flux_3/flux3_image_overview.md) combines references, instruction edits and [bounding boxes](https://docs.bfl.ml/flux_3/flux3_image_bounding_boxes.md) to place or edit individual elements. [Klein](https://docs.bfl.ml/flux_3/flux3_image_klein.md) has downloadable weights under the FLUX Kommunity License and its own prompt upsampling guidance.
-- [Seedream](https://docs.byteplus.com/en/docs/modelark/image-generation-api) supports reference generation and instruction edits. Where available, sequential mode generates related sets.
+- For [Seedream](https://docs.byteplus.com/en/docs/modelark/image-generation-api), verify support for references and instruction edits. For related sets, check whether sequential mode is available.
 - [Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference) uses Omni Reference to bind a subject in version 7 and its Edit Model in versions 8 and 9. Its separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) carry medium, color or texture.
 - [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) edits and combines reference subjects with Apache-2.0 weights. [Qwen-Image-2.1](https://huggingface.co/Qwen/Qwen-Image-2.1) adds native RGBA generation and editing under a research license.
+
+### Animated GIFs
+
+Reserve tiled animated GIFs for short loops, stylized micro-animations, animated look development or storyboard tests. Never deliver them as full-rate video or substitute them for a commissioned diffusion or direct 3D film.
+
+Use 2 to 16 frames, optionally paired with stereo audio. For OpenAI Images 2.6, use 20 to 2000 ms per frame.
 
 ## Stable Diffusion
 

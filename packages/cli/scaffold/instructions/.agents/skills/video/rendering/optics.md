@@ -4,7 +4,9 @@
 
 <!-- @reference `IAutoMovieFilmOptics` and `AutoMovieToneMapping` in `@automovie/interface` own the response inputs and limits. -->
 
-Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading requires optics. Add glare and ASC CDL grade when the look requires them. Judge exposure in beauty because metering omits effects such as sky images and occlusion.
+Film shading requires `optics`. Set exposure, white balance and tone curve there using the metering rule in [project context](../../production/project-context.md#what-to-record). Add glare and ASC CDL grade when the look requires them.
+
+Judge exposure in the beauty pass because metering omits effects such as sky images and occlusion.
 
 ## Focus and motion blur
 
@@ -14,4 +16,4 @@ For depth of field, set `fNumber` and `focus` on the frame action. Use the compi
 
 Set `shutter` for motion blur and `samples` for shutter or lens blur. Check consecutive beauty frames for focus and blur around fast moves and cuts.
 
-For fast pans, start with [RED's guideline](https://www.reddigitalcinema.com/red-101/camera-panning-speed) of one frame width in seven seconds at 24 fps and 180°. Adjust for cadence and shutter. If judder hides the shot in continuous playback, adjust the path, edit or shutter.
+For fast pans, start with [RED's guideline](https://www.reddigitalcinema.com/red-101/camera-panning-speed) of one frame width in seven seconds at 24 fps with a 180° shutter. Adjust for cadence and shutter. If judder hides the shot in continuous playback, adjust the path, edit or shutter.

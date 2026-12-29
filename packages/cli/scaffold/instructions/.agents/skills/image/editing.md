@@ -12,7 +12,9 @@ Apply each inspection's edits in one [round](../development/workflow.md#rounds).
 
 <!-- @reference [GPT Image masked and markup edits](https://developers.openai.com/api/docs/guides/image-generation#edit-images) and [FLUX bounding-box edits](https://docs.bfl.ml/flux_3/flux3_image_layout.md#edit-with-bboxes) illustrate regional controls that can affect surrounding pixels. -->
 
-Check which input the mask or markup addresses and which mask values mark the editable region. Check for unintended changes outside it, including lighting and reflections. Where surrounding pixels must stay identical, composite the approved change over the original, check the seam and compare the preserved pixels.
+1. Identify the input the mask or markup addresses and the mask values that mark the editable region.
+2. Check for unintended changes outside it, including lighting and reflections.
+3. If surrounding pixels must stay identical, composite the approved change over the original. Check the seam and compare the preserved pixels.
 
 ## Upscaling
 

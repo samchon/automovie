@@ -1,6 +1,6 @@
 ---
 name: 3d-modeling-diffusion
-description: Generates commissioned 3D detail from text or images.
+description: Generates commissioned 3D detail from images, shapes or text.
 ---
 
 # Diffusion

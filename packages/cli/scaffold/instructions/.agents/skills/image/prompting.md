@@ -1,6 +1,9 @@
 # Image prompting
 
-Follow [endpoint](models.md) syntax for input roles and exclusions. Set size and aspect in fields. Describe framing and look in words. Use [render control](render-control.md) for required geometry or occlusion. Express exclusions positively or use the negative field.
+Follow the [endpoint](models.md) syntax for input roles and exclusions. Set size and aspect ratio in fields. Describe framing and look in words.
+
+- Use [render control](render-control.md) for required geometry or occlusion.
+- Describe the desired result positively or put exclusions in the endpoint's negative prompt field.
 
 ## Input images
 
@@ -16,7 +19,7 @@ For repeated reference drift, consider a character LoRA. Train on frozen canon a
 
 ## Lettering
 
-Quote exact text with position and typeface, verify legibility at delivery size and composite fixed lettering if generation alters it.
+Quote the exact text and specify position and typeface. Check legibility at delivery size. Composite fixed lettering if generation alters it.
 
 ## Rewriting and grounding
 

@@ -8,13 +8,13 @@ Compose scenes, films and catalog cases from SDK declarations. Declare arithmeti
 
 Define each subject or action once and vary it by parameters or seed. Use the same definition and parameters in catalog cases and scenes.
 
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Give external state an explicit owner. Continue passages via `continues` on `compiler.staging.compile`.
+Sample scheduled motion [by time](../motion/playback.md#sample-the-shot). Continue passages with `continues` on `compiler.staging.compile`. Assign an owner to each external state.
 
 ## Places
 
 <!-- @reference AutoMovieEnvironmentFocus.compose from @automovie/environments and the supplied parts in src/examples/teaRoom.ts. -->
 
-Choose [things](../3d-modeling/archetypes.md) for their supports, contacts and travel. Choose a place in `@automovie/environments` for the relations between them. Follow the place design skill in `node_modules/@automovie/environments/AGENTS.md`.
+Choose [objects](../3d-modeling/archetypes.md) for their supports, contacts and travel. Select a place in `@automovie/environments` by the relations between objects. Follow the place design skill in `node_modules/@automovie/environments/AGENTS.md`.
 
 In `src/examples/teaRoom.ts`, `AutoMovieEnvironmentFocus.compose` takes a table as the focus and a seat for four keyed stations. Supply both parts and keep the keys when changing the furniture. For an empty room, omit the furniture.
 
@@ -39,4 +39,6 @@ Move modules shared across workspace productions into `packages/<name>` with uni
 
 ## Documenting source
 
-Beside each authored value and default you rely on, name the governing fact or decision. Reference that decision from dependent values. Explain staging choices affecting beat readability. Cite beat anchors, governing studies or fixed-text scene passages. Write doc comments under [writing rules](../prompting/documentation.md).
+Name the governing fact or decision beside each authored value and each default you rely on. Reference that decision from dependent values.
+
+Explain staging choices that affect how the audience reads a beat. Cite beat anchors, governing studies or fixed-text scene passages. Follow the [writing rules](../prompting/documentation.md) for doc comments.

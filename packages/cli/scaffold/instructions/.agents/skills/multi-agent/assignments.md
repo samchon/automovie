@@ -2,9 +2,11 @@
 
 <!-- @reference Repository multi-agent/coordinator.md, Assigning and Briefs. -->
 
-Honor the user's choice of roles and subagent count. Assign disjoint write scopes. Give each changing body one writer. Assign one owner each for a film's screenplay, composition and camera.
+Honor the user's choice of roles and subagent count. Keep write scopes separate. Assign one writer per changing body and one owner each for a film's screenplay, composition and camera.
 
-Assign each author a complete result to deliver and verify in commissioned use. Specify acceptance criteria, [prescribed methods](../development/workflow.md#prescribed-methods) and reserved decisions. Supply original requirements, sources, decisions, prior attempts, failed checks and conflicting evidence. Never substitute a summary. Relay changes as they arrive.
+Give each author a complete result to deliver and verify in commissioned use. Specify acceptance criteria, [prescribed methods](../development/workflow.md#prescribed-methods) and reserved decisions.
+
+Supply the original requirements, sources, decisions, prior attempts, failed checks and conflicting evidence. Never substitute a summary. Relay changes as they arrive.
 
 ## Reporting
 

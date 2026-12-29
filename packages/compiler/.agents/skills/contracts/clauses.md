@@ -2,4 +2,6 @@
 
 ## Ownership and demand
 
-Trace the APIs this operation composes. Identify any domain algorithm implemented locally and mark it `satisfied: false`.
+Trace the APIs the operation composes, including registration, scheduling, dependency tracking and result assembly.
+
+Treat any local domain calculation as a defect, even in a callback or fallback.

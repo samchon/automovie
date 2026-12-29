@@ -15,7 +15,7 @@ Loft parts separately, then join and cut them as solids.
 
 - Give each join and cut one blend radius. Use zero where the edge must stay sharp.
 - Keep rounds wider than local mesh spacing but narrower than the nearest fold or gap, such as between fingers.
-- Let skins cross or separate them beyond the blend radius. Verify the finer mesh resolves the gap without ripples or grooves.
+- Let skins cross or separate them by more than the blend radius. For separated skins, verify that the finer mesh resolves the gap without ripples or grooves.
 - Keep facing skins distinct, including lips, lids and adjacent fingers.
 - Draw a thin feature with cells smaller than its thickness.
 
@@ -28,5 +28,5 @@ Loft parts separately, then join and cut them as solids.
 
 - Recover a mesh only for missing features such as a parameter or smooth join. Recovery discards the rig.
 - Use `@automovie/recovery` and exclude mesh defects from the fit.
-- Judge a new form by its likeness in matched views. A closer fit also copies the source's defects.
+- Judge the new form's likeness in [matched views](../../visual-debugging/comparison.md#matched-cells). Check whether a closer fit reproduces defects in the source mesh.
 - Compare the result with the mesh in both directions. One direction misses a lost branch or a bridged gap.

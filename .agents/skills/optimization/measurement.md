@@ -12,7 +12,13 @@ Run no benchmark, profile or wall-clock timing on the development host unless th
 
 ## Instancing and GPU acceleration
 
-Consider instancing or GPU acceleration only after operation counts prove that removing the dominant cost cuts work for the whole request by a large factor. Report that factor including setup, packing, uploads, synchronization, readback, remaining CPU work and release. Measure peak host and device memory separately. Verify quality and observable results on the target backend.
+Use the dominant cost's share of total work to justify what reduction factor counts as large for this request. A positive net saving alone cannot qualify instancing or GPU acceleration.
+
+Consider these methods only if operation counts prove that removing the dominant cost achieves that factor. Report the ratio of total work before and after, including setup, packing, uploads, synchronization, readback, remaining CPU work and release.
+
+For example, removing 90 of 100 operations but adding 89 operations for transfers leaves 99. Reject that reduction.
+
+Measure peak host and device memory separately. Verify quality and observable results on the target backend.
 
 ## Judge the change
 
@@ -23,4 +29,6 @@ Prove each optimization with permanent unit tests of [accuracy](../development/t
 - Record allocations, peak live bytes and retained bytes separately. Include transient buffers and tables. Heap samples before and after a run cannot establish peak usage.
 - Respect the consumer's time and memory limits. Report estimates separately from measured costs. If a change shifts cost downstream, repair that stage and commit both together.
 - Keep every proven net saving that meets the requirements, however small or infrequent, even with more code. Reject added work or code without a net benefit.
-- Report gains as unproven without a work-count test. Claim a speedup or slowdown only when matched runs show a difference beyond run-to-run variation. Claim minimal work only with a lower bound proving no sufficient method can do less.
+- Report gains as unproven without a work-count test.
+- Claim a speedup or slowdown only when matched runs show a difference beyond run-to-run variation.
+- Claim minimal work only with a lower bound proving no sufficient method can do less.

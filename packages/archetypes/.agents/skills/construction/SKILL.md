@@ -1,13 +1,21 @@
 ---
 name: construction
-description: Writes the primitives, templates and families that the compiler builds, and decides what they may hold.
+description: Defines reusable parts, families and the limits of a declaration.
 ---
 
 # Parametric construction
 
 | Task | Read |
 | --- | --- |
-| Decide what belongs in this package or in a declaration, handle a faulty value, replace a declaration or report a missing capability | [Declarations](principle.md) |
-| Write a primitive, template or preset, or accept a supplied part | [Primitives and templates](composition.md) |
-| Compose a family, define its dimensions or contact sites, or place its files | [Write a family](family.md) |
-| Choose low or high detail for a model | [Visual detail](family.md#visual-detail) |
+| Decide what belongs in a declaration | [Declarations](principle.md) |
+| Handle invalid inputs | [Faulty values](principle.md#faulty-values) |
+| Request a general compiler capability | [Missing capabilities](principle.md#missing-capabilities) |
+| Replace a public declaration | [Replace a declaration](principle.md#replace-a-declaration) |
+| Choose a primitive, template or preset | [Primitives and templates](composition.md) |
+| Accept a caller's part | [Slots](slots.md) |
+| Define a family and its measures | [Write a family](family.md) |
+| Connect parts and repeat them | [Assemblies](assembly.md) |
+| Specify mass and material properties | [Physical inputs](materials.md) |
+| Choose low or high detail | [Visual detail](detail.md) |
+| Name and orient sites and mirrored pairs | [Contact sites](sites.md) |
+| Place declarations and their helpers | [Package files](files.md) |

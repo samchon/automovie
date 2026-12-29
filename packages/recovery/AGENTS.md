@@ -2,7 +2,7 @@
 
 `@automovie/recovery` turns observations into editable model inputs. The compiler admits them and Human builds the figure.
 
-Keep photos, marks and inference [on the user's device](.agents/skills/integration/SKILL.md#photo-privacy).
+Keep photos, marks and inference [on the user's device](.agents/skills/integration/privacy.md).
 
 | Skill | Use when |
 | --- | --- |

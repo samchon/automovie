@@ -16,7 +16,7 @@ Each sentence in `AGENTS.md` or a skill must pass all three tests.
 3. It states what to do or check.
    - Remove descriptions of current implementations, such as constants, formulas, API call order, revision hashes or folder listings.
 
-When shortening, preserve every passing rule unless its [owner](structure.md#rule-ownership) or an executable check already holds it or [content rules](documentation.md#content) exclude it. Check that the same cases and counterexamples still lead to the same decisions.
+When shortening, preserve every passing rule unless its [owner](structure.md#rule-ownership) already states it, an executable check enforces it or the content rules exclude it. Check that the same cases and counterexamples still lead to the same decisions.
 
 ## Task instructions
 

@@ -2,7 +2,9 @@
 
 ## Updating AutoMovie
 
-Follow the production's `README.md`. A refresh keeps and lists locally edited shipped pages. Compare each with the new version. Move production decisions to `PROJECT.md` or a production skill, then delete the edited page and refresh again.
+Follow the production's `README.md` to refresh AutoMovie. For each locally edited page the refresh keeps and lists, compare it with the new version.
+
+Move production decisions to `PROJECT.md` or a production skill before deleting the edited page and refreshing again.
 
 Send a defect in a shipped page to the scaffold owner with the passage and the decision it led to.
 

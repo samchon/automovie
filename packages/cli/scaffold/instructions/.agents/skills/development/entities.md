@@ -12,9 +12,11 @@ Verify movement, timing and framing on solid-colored coarse forms. Stage every s
 
 Declare each performer's body and rig once for both coarse and detailed options. Use an [archetype](../3d-modeling/archetypes.md) for animals or machines.
 
-For people, declare body parameters and request the polygon man with `compiler.model.product(person, { type: "polygon", face: true })` unless commissioned otherwise. Its cartoon face shows facing and gaze. Omit `face` for faceless silhouettes or custom faces. Draw and pose the result like any other model.
+For people, declare body parameters and request the polygon man with `compiler.model.product(person, { type: "polygon", face: true })` unless commissioned otherwise. Draw and pose it like any other model.
 
-Keep clothing, tack, modeled faces, skin and unrecorded build changes out of the coarse body. Fit [garments and other coverings](../3d-modeling/archetypes.md#combine-coverings) separately. Fit rigid worn or held objects under [rigging](../3d-modeling/rigging.md#attachments).
+The cartoon face shows head direction and gaze. Omit `face` for faceless silhouettes or custom faces.
+
+Keep clothing, tack, modeled faces, skin and unrecorded build changes out of the coarse body. Fit [garments and other coverings](../3d-modeling/archetypes.md#combine-coverings) separately. Follow [rigging](../3d-modeling/rigging.md#attachments) for rigid worn or held objects.
 
 ## Atmosphere, effects and cloth
 
@@ -38,10 +40,12 @@ Put pictures and text on a prop's `screen` or `face` surface with `IAutoMovieSur
 
 ## Detail
 
-Choose each part's detail source and level by required views, contacts and controls. The detail option must preserve identity, dimensions, pivots, attachments, contacts and controls. Finish surfaces under [materials](../3d-modeling/parts.md#materials). Find missing textures in [asset sources](../3d-modeling/sources.md). For generation, keep appearance beyond coarse forms in canon references and the [shared description](../video/diffusion/prompts.md#shared-description).
+Choose each part's detail source and level by required views, contacts and controls. Preserve identity, dimensions, pivots, attachments, contacts and controls.
+
+Finish surfaces under [materials](../3d-modeling/parts.md#materials). Find missing textures in [asset sources](../3d-modeling/sources.md). For generation, specify appearance beyond coarse forms in canon references and the [shared description](../video/diffusion/prompts.md#shared-description).
 
 Author motion, accept catalog cases and review passages on coarse forms. Then compare coarse and detailed options on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
 ## Inspection
 
-Inspect and fix each entity in [correction rounds](../visual-debugging/correction-rounds.md) against its cited facts across required states, cameras, neighbors and motion (or commissioned asset/catalog views and controls).
+In [correction rounds](../visual-debugging/correction-rounds.md), inspect and correct each entity against its cited facts across required states, cameras, neighbors and motion. For assets or catalog cases, use the commissioned views and controls.

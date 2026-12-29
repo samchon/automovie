@@ -12,7 +12,7 @@ Start no host process or GPU rendering in a unit test.
 
 For each guarantee a change adds, repairs or risks, keep a test that proves it now and catches a specific future failure. Reuse existing cases that do both. Assert all relevant results, boundaries, ordered findings, state transitions and side effects that expose the failure to the caller. Leave implementation choices open.
 
-For example, if rejection must preserve a value, the error alone cannot prove it. Store a value, submit an invalid replacement, check the finding and read back the original. For a [repair](../repair.md#verification), confirm the test catches the original defect.
+For a [repair](../repair.md#verification), confirm the test catches the original defect. For example, an error alone cannot prove that rejection preserved a value. Store the value, submit an invalid replacement, check the finding and read back the original.
 
 ## Cases
 
@@ -22,7 +22,7 @@ Cover distinct decisions, boundaries and interactions. Omit redundant combinatio
 - For a [ported algorithm](../foreign-source.md), cover the upstream test cases that its contract admits.
 - At the owning operation, check domain conditions, its own overflow and the findings for each violation.
 - For a [reused buffer](../../optimization/reuse.md#decide), repeat a call after a larger, a smaller and a failed one, and inside a callback where one is permitted. Require the result of the call run alone.
-- For [static errors](../convention.md#static-errors), combine independent faults with a check that one of them blocks. Assert the full ordered findings and that no live operation ran.
+- For [static errors](../convention.md#static-errors), combine independent faults and include a check whose prerequisite one fault invalidates. Assert the full ordered findings and verify that no live operation ran.
 
 ## Expectations
 
@@ -38,13 +38,15 @@ Test each optimization through the consumer. Check the result, ordered findings 
 
 Count reads, probes, evaluations, cache hits or allocated bytes at an existing boundary, such as a getter or typed reader. Never substitute a test implementation or judge cost by elapsed time. Never raise a timeout to pass.
 
-On the first call, count method selection and each alternative's preparation separately. Count visits per input. Require zero work exclusive to skipped inputs and unselected methods, including on early returns. Vary the request, model or context to require the skipped work and verify it runs, including for validation. For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
+On the first call, count method selection and each alternative's preparation separately. Count visits per input. Require zero work exclusive to skipped inputs and unselected methods, including on early returns. Vary the request, model or context to require the skipped work and verify it runs, including for validation.
+
+For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
 
 For growth guarantees or shape-dependent costs, check the bound at N and 2N. Compare shapes that affect cost, such as balanced and skewed trees or distinct and tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
 
 For pending work, stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
 
-When a prepared reader is sampled over time, compare with a fresh reader. Require zero preparation, solution searches, solves and integrations during reads. Sample a late instant first, forward, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
+When sampling a prepared reader over time, compare it with a fresh reader at several frame rates and on both sides of each seam. Start with a late instant. Sample in forward, reverse and shuffled order, repeat samples and interleave readers. Require zero preparation, solution searches, solves and integrations during reads.
 
 ## Suites
 
@@ -52,7 +54,7 @@ Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, wit
 
 Build inputs in memory from typed declarations. Where an operation needs real files, use a temporary folder outside the checkout and remove it in `finally`. Keep fixtures that several suites share in the package's `src/internal/test/`. Never put a fixture choice, a counter or another test-only parameter into production code.
 
-Replace a module only at a process or external boundary. Call `vi.mock` and its kin in the test file itself under the name `vi`.
+Replace a module only at a process or external boundary. Call `vi.mock` and related mocking functions in the test file itself under the name `vi`.
 
 In a slow suite, separate the cost of preparing inputs and checking results from the cost of the operation. Preserve triggers, covered intervals and assertions that catch defects when reducing a case. Keep a failed or unfinished case open until its replacement verifies the same guarantees.
 

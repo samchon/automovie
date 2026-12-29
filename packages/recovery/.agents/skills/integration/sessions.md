@@ -1,0 +1,11 @@
+# Reuse recovery data
+
+Skip decoding and refinement exclusive to refused or unrequested work. Reading a model's layout must not prepare predictions.
+
+Prepare reusable assets, coefficients, indexes and charts once per distinct input while the caller's session retains them. Match assets by source, name, byte length and digest.
+
+Check that concurrent reads of the same asset share the load. Repeated reads of a retained asset must require no decoding.
+
+Invalidate only results that depend on a changed input. Verify that a failed replacement leaves the previous result usable.
+
+Release sessions and buffers even on [cancellation](../estimation/limits.md). Check that late loads cannot repopulate a closed session.

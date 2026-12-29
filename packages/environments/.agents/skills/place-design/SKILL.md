@@ -1,13 +1,18 @@
 ---
 name: place-design
-description: Writes primitives and templates that declare places independently of the things in them.
+description: Guides declarations of places and their caller-supplied contents.
 ---
 
 # Place design
 
-| Task | Read |
+| Task | Page |
 | --- | --- |
-| Decide what belongs in this package or in a declaration, recognize a hidden calculation, handle a faulty value, replace a declaration or report a missing capability | [Place declarations](principle.md) |
-| Declare one spatial outcome that unlike places share | [Write a primitive](primitives.md) |
-| Compose a place or take its things from the caller | [Write a template](templates.md) |
-| Place, repeat or vary contents, or separate placement from instanced drawing | [Occurrences](occurrences.md) |
+| Decide what the author declares and what the compiler derives | [Place declarations](principle.md) |
+| Declare one spatial outcome | [Write a primitive](primitives.md) |
+| Compose a place by a shared relation | [Write a template](templates.md) |
+| Specify mounts, controls and bounds for supplied parts | [Slots](slots.md) |
+| Identify, repeat or vary contents | [Occurrences](occurrences.md) |
+| Place source files or share an implementation | [File layout](files.md) |
+| Preserve invalid inputs for diagnosis | [Faulty values](principle.md#faulty-values) |
+| Change a public contract | [Replace a declaration](principle.md#replace-a-declaration) |
+| Report a missing spatial law | [Missing capabilities](capabilities.md) |

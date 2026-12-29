@@ -16,8 +16,14 @@ Complete the route's inspection before editing, then repair findings by cause un
 
 ## Closed passes
 
-Each verdict applies only to the recorded revision. Reopen closed decisions when performance exposes a defect, a source changes or the user asks for a revision. Recheck affected manuscripts and consumers under the route's review. Replace reviews of rewritten units. The director rereads affected passages (or the whole screenplay if causal order or rhythm changed) and inspects any rebuilt film.
+Each verdict applies only to the recorded revision. Reopen closed decisions when performance exposes a defect, a source changes or the user asks for a revision.
+
+Recheck affected manuscripts and consumers under the route's review. Replace reviews of rewritten units.
+
+The director rereads affected passages, or the whole screenplay if causal order or rhythm changed, and inspects any rebuilt film.
 
 ## Pilots
 
-A pilot requires user commission of its exact slice. Keep settings work-wide, cover the slice with its lineage in other layers and state what the slice cannot establish. To expand a pilot, design the full treatment sequence including it and review the whole work.
+Undertake a pilot only when the user commissions its exact scope. Keep settings for the whole work. Cover the commissioned portion and its dependencies in other layers. State what the pilot cannot establish.
+
+To expand a pilot, design the full treatment sequence including it and review the whole work.

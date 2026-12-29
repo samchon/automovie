@@ -4,13 +4,13 @@ Keep derivatives beside originals under [media records](../../production/media-r
 
 ## Partial repair
 
-Repair locally only if you can verify boundaries, continuity and unaffected cues. Retake on failure.
+Choose a local repair only if you can verify boundaries, continuity and unaffected cues. Retake if verification fails.
 
 - Regenerate a time range or masked region across frames.
 - State what changes and what persists in edit prompts.
 - Resync faces to accepted dialogue with a [dubbing model](models.md#speech-and-motion-transfer), then recheck identity, camera, resolution and contacts.
 
-Compare untouched frames at matched times and step across repair boundaries, because re-encoding affects both.
+Re-encoding can affect untouched frames and repair boundaries. Compare untouched frames at matched times and step across each boundary.
 
 ## Seams
 
@@ -32,7 +32,9 @@ Generate at native rate. Conform to the delivery profile by the method in projec
 
 ## Take matching
 
-Read color tags and convert all takes to one working color space before grading. Preserve tags across encoding and account for SDR clipping. Grade adjacent takes to match. Repair or retake if grading cannot fix lighting or clipped cues.
+Read color tags and convert all takes to one working color space before grading. Preserve tags across encoding and account for SDR clipping.
+
+Grade adjacent takes to match. Repair or retake if grading cannot fix lighting or clipped cues.
 
 ## Compositing
 

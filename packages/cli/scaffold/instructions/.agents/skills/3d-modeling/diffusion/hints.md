@@ -12,7 +12,9 @@ For fixed appearance, supply a reference image with these features.
 - distant front or three-quarter view with a long lens (avoid perspective distortion)
 - every small required part (eye, finger, lever) readable and separated from neighbors
 
-When the model auto-crops or removes backgrounds, send a square image with real alpha to protect the silhouette. Supply opaque references or [build](../crafting/SKILL.md) transparent, mirrored or sub-pixel thin parts (glass, hair) in code.
+If the model crops images or removes backgrounds automatically, send a square image with real alpha to protect the silhouette.
+
+For transparent, mirrored or subpixel-thin parts such as glass or hair, supply opaque references or [build the parts](../crafting/SKILL.md) in code.
 
 ### Pose
 
@@ -24,7 +26,7 @@ Use the target skeleton's rest pose. Separate moving parts and remove touching o
 
 <!-- @reference [Meshy multi-image](https://docs.meshy.ai/en/api/multi-image-to-3d) and [Tripo multiview](https://developers.tripo3d.com/en/docs/generation-multiview-to-model/standard) specify the accepted views. -->
 
-Use the model's views and order. Render every view from one shape if available. Otherwise generate a consistent turnaround. Match light, style, distance and scale.
+Supply the views the model accepts in the required order. Render them from one shape if available. Otherwise generate a consistent turnaround. Match lighting, style, distance and scale across views.
 
 ## Shape
 

@@ -1,12 +1,13 @@
 # Film
 
-`@automovie/film` owns what the audience sees and hears across the edit: frame clocks, edit layout, take admission, delivery plans, cameras, visibility, attention, lighting, exposure, build-up, sound mix, broadcast loudness targets and lip-sync.
+`@automovie/film` plans the edit, picture and sound. [Other packages](.agents/skills/mission/ownership.md) supply staged motion, draw the picture and encode the result.
 
-- Frame, light, cut and sound every subject from declarations and compiled motion, never by joint name or action-specific rules.
-- Keep exact rational clocks. [Verify](.agents/skills/composition/SKILL.md#verify) take reuse across edits and filter sharing within a mix.
-- Import implementation code only from the public roots of `@automovie/kinematics`, `@automovie/physics` and `@automovie/geometry`, add no pass-through facade over `@automovie/geometry`, and never import `node:` or `three` in shipped source.
+- Apply [general rules](.agents/skills/mission/boundaries.md) to every subject, regardless of joint names or action.
+- Use [exact rational frame clocks](.agents/skills/composition/edit.md).
+- Follow the [import limits](.agents/skills/mission/imports.md) in shipped source.
 
 | Task | Skill |
 | --- | --- |
-| Check ownership, exclusions, target boundaries or cost strategy | [Mission](.agents/skills/mission/SKILL.md) |
-| Frame an action, cut a shot, place sound, plan delivery or verify film decisions and counts | [Film composition](.agents/skills/composition/SKILL.md) |
+| Assign work, correct a shot, check imports or limit computation | [Mission](.agents/skills/mission/SKILL.md) |
+| Frame an action, cut a shot, admit a take, mix sound or plan delivery | [Film composition](.agents/skills/composition/SKILL.md) |
+| Verify picture, sound, delivery, take reuse or filter sharing | [Verification](.agents/skills/composition/SKILL.md#verify) |

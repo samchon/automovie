@@ -5,15 +5,17 @@ description: Runs discovery rounds and resolves their issues in one pull request
 
 # Issue campaign
 
-Stay within the authorized phases and topic. For audits alone, publish and push nothing. Report necessary work beyond the topic immediately.
+Stay within the authorized phases and topic. Report necessary work beyond the topic immediately.
 
-Finish when the latest baseline has no findings, every accepted issue is closed, the campaign's branches are deleted and its pull requests are closed.
+For an audit alone, report the findings after discovery. Publish and push nothing.
+
+Complete a full campaign when the latest baseline has no findings, every accepted issue is closed, the campaign's branches are deleted and its pull requests are closed.
 
 ## Discovery
 
 Run inspection-only [review rounds](../review/SKILL.md#review-rules) over the full scope. Check behavior against the documented API and its callers even when tests pass. Check for duplicates before accepting findings.
 
-Repeat on one baseline until a round accepts no findings. Accept no more that cycle. Restart discovery if the target branch changes.
+Repeat discovery on one baseline until a round accepts no new findings. Then stop accepting findings for that cycle. Restart discovery if the target branch changes.
 
 When authorized, [publish](../pull-request/published-text.md) each accepted issue so a new agent can start from it alone. Include reproduction, root cause, affected and required behavior, acceptance cases with commands, and dependencies.
 
@@ -30,11 +32,12 @@ Drop an issue only as a duplicate, invalid, out of scope or externally blocked, 
 
 ## Handoff
 
-When the user ends a campaign, hand off unfinished work and current checks.
+When the user ends a campaign, hand off unfinished work and current checks to the user. Relay the end order to every subagent. Have each [end its work](../multi-agent/worker.md#final-report).
 
-1. Relay the end order to every subagent, which then [ends its work](../multi-agent/worker.md#final-report).
-2. Publish one handoff issue locating code, tools and tests. Include baseline results and each open item in order with its verified cause, measurements excluding other causes and next action.
-3. Comment on each open issue with its progress and the handoff.
-4. State met and unmet criteria in the pull request body. Merge as the user directs.
+For an audit alone, keep the handoff private. Otherwise, perform only the steps below that the user authorized.
+
+1. Publish one handoff issue locating code, tools and tests. Include baseline results and each open item in order with its verified cause, measurements excluding other causes and next action.
+2. Comment on each open issue with its progress and the handoff.
+3. State met and unmet criteria in the pull request body. Merge as the user directs.
 
 Keep everything else a fresh session needs in the user's gitignored working record, such as the user's verbatim orders, the roster with thread IDs and every finding in full.

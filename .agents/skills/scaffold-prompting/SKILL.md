@@ -11,11 +11,13 @@ After changing the scaffold, a shared skill or `pnpm-workspace.yaml`, run `pnpm 
 
 ## Shared skills
 
-Share only rules valid for every recipient. Name tools, owners and records by role. Preserve tool and runtime names on pages whose closing note forbids edits. Leave project decisions and paths to local instructions.
+Share only rules valid for every recipient. Leave project decisions and paths to local instructions.
+
+Name tools, owners and records by role. Preserve tool and runtime names on pages whose closing note forbids edits.
 
 Put rules common to this repository and productions only in root skills. Ship a page or folder via an empty `$<name>` placeholder at the same path in the scaffold's `.agents/skills`.
 
-Keep links in shared skills, scaffold pages and published package `AGENTS.md` and `.agents/` inside their shipped tree.
+Keep links from shared skills and scaffold pages within the installed tree. Keep links from a published package's `AGENTS.md` and `.agents/` within that package's shipped tree.
 
 ## References
 

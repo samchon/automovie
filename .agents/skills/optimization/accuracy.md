@@ -4,7 +4,7 @@
 
 - Check limits at drawn frames. Check between frames when a miss could affect the picture, an interaction or a required result.
 - Samples can expose a violation. Certify a span with an outward-rounded bound on both sides' motion. Apply the allowed tolerance only once.
-- Before taking the tighter of two bounds, prove each covers the queried span, including partial end pieces. Account for normalization and cancellation. Subtracting large prefix sums can erase a short motion.
+- Before taking the tighter of two bounds, prove each covers the queried span, including partial end pieces. Account for normalization and cancellation. For example, two prefix sums can round to the same value despite a nonzero displacement between them.
 - Split only where the bound leaves a span undecided or a value jumps. Report an open span as undecided when no finer split is allowed or no interior time is representable.
 - Check after the last step that changes the motion, such as retiming or resampling.
 
