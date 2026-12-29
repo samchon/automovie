@@ -284,6 +284,8 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
     assert.ok(compiled.success, JSON.stringify(compiled.success ? [] : compiled.errors));
     const rig = partModelRig(compiled.value);
     assert.ok(rig.success, JSON.stringify(rig.success ? [] : rig.errors));
+    const shiftTarget = rig.value.controls?.shift?.target;
+    assert.ok(shiftTarget !== undefined && shiftTarget.length > 0, "assembly must expose shift control target");
     const admitted = admitRig(rig.value);
     assert.ok(admitted.success && admitted.value !== null);
 
@@ -313,7 +315,7 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
     const payloadBody = played.motion.bodies[3]!;
     const slideIndices = payloadBody.rig.coordinates.flatMap((c, i) => (c.link > 0 ? [i] : []));
     assert.equal(slideIndices.length, 2, "moving form must expose separate site and port follower slides");
-    const shiftIndex = payloadBody.rig.coordinates.findIndex((c) => c.of === "shift");
+    const shiftIndex = payloadBody.rig.coordinates.findIndex((c) => c.of === shiftTarget);
     assert.ok(shiftIndex >= 0);
     const shiftControlCurve = {
       kind: "scalar" as const,
@@ -414,7 +416,7 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
           { id: "probe", rig: probeRig, fixed: true, place: [obstacleX, 0, 0] },
         ],
       }).motion;
-      const burnCoord = scene.bodies[0]!.rig.coordinates.findIndex((c) => c.of === "shift");
+      const burnCoord = scene.bodies[0]!.rig.coordinates.findIndex((c) => c.of === shiftTarget);
       assert.ok(burnCoord >= 0);
       const growCurve = { kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 1, 0, 0) };
       const growingMotion: IAutoMovieStagedMotion = {

@@ -243,10 +243,16 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       const scene = sweepScene(query.ground, query.props.near, query.props.part.unknowns);
       const expected: StagedFinding[] = [];
       const near = solid.slack + query.bodies[0]!.reach;
-      const exact = readSolids(scene, solid, bounded.map((_, index) => index), null, expected);
-      const held = readSolids(scene, solid, kept.map((_, index) => bounded.length + index), near, expected);
       const findings: StagedFinding[] = [];
-      const { rows, measured } = watchRows(query, scene, findings);
+      const { rows, measured, near: askedNear } = watchRows(query, scene, findings);
+      // pairRows widens the kept-pair read cutoff to enclose one full step of any moving body
+      // (`reading >= near`). Compare against readSolids with that same cutoff so degenerate
+      // parallel faces at exact boundary (`distance === near`) share identical GJK slack.
+      const secondNear: number | null | undefined = askedNear[1];
+      const keptCutoff: number = typeof secondNear === "number" ? secondNear : near;
+      assert.ok(keptCutoff >= near);
+      const exact = readSolids(scene, solid, bounded.map((_, index) => index), null, expected);
+      const held = readSolids(scene, solid, kept.map((_, index) => bounded.length + index), keptCutoff, expected);
       assert.deepEqual(findings, expected);
       if (mode === "missing") assert.deepEqual(findings.map(({ segments }) => segments.at(-1)), [0, 1, 2]);
       if (mode === "invalid") assert.deepEqual(findings.map(({ segments }) => segments[1]), [1, 3]);

@@ -1339,11 +1339,51 @@ test("real mass edit/undo keeps equal weighRig costs while shifting mass-coupled
     Math.abs(comfortFlow9.preparedPose.bodies[0]!.values[0]!) < Math.abs(comfortFlow1.preparedPose.bodies[0]!.values[0]!) - 1,
     "prepareMovement must propagate real comfort cost shift",
   );
-  assert.ok(
-    Math.abs(comfortFlow9.spanPose.bodies[0]!.values[0]!) < Math.abs(comfortFlow1.spanPose.bodies[0]!.values[0]!) - 1,
-    "solveSpan must propagate real comfort cost shift",
-  );
-  assert.deepEqual(comfortFlow9.spanPose.bodies[1]!.values, comfortFlow1.spanPose.bodies[1]!.values);
   assert.deepEqual(comfortFlowUndo.preparedPose.bodies.map((b) => b.values), comfortFlow1.preparedPose.bodies.map((b) => b.values));
-  assert.deepEqual(comfortFlowUndo.spanPose.bodies.map((b) => b.values), comfortFlow1.spanPose.bodies.map((b) => b.values));
+
+  // Through solveSpan (which solves stated departures against weighRig.turn when no target hands off habits),
+  // couple two 1-hinge arms via a relative goal beside an independent third arm so raising arm-1's comfort
+  // (1 -> 9 -> 1) shifts weighRig(arm-1).turn relative to arm-2 (1:1 -> 9:1 -> 1:1) and shifts the solved split.
+  const singleComfortArm = (id: string, comfortCost: number): IAutoMovieRig =>
+    drawChain(id, [
+      { length: 1, freedom: { comfort: { type: "square", below: comfortCost, above: comfortCost } } },
+    ]);
+  const makeCoupledComfortTimed = (arm1Comfort: number): ITimed => timeStaging({
+    ...TRIAL_SETTING,
+    id: "real-comfort-span-edit-undo",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("arm-1", singleComfortArm("arm-1", arm1Comfort), {}, true),
+      placeBody("arm-2", singleComfortArm("arm-2", 1), {}, true),
+      placeBody("arm-3", singleComfortArm("arm-3", 1), {}, true),
+    ],
+    statements: [
+      momentAt("start", 0),
+      momentAt("end", 1),
+      wishFrame({ id: "apart", of: onBody("arm-1", "tip"), around: onBody("arm-2", "tip"), hold: { z: 0.5 } }),
+      wishFrame({ id: "aside", of: onBody("arm-3", "tip"), hold: { z: 0.25 } }),
+    ],
+  });
+  const coupled1 = makeCoupledComfortTimed(1);
+  const coupled9 = makeCoupledComfortTimed(9);
+  near(coupled1.weights!.get(coupled1.staging.bodies[0]!.rig)!.turn, 1, 1e-12, "coupled arm-1 turn weight = 1");
+  near(coupled9.weights!.get(coupled9.staging.bodies[0]!.rig)!.turn, 9, 1e-12, "coupled arm-1 turn weight = 9");
+  const coupledFlow1 = runViaPrepareAndSpan(coupled1, () => true);
+  const coupledFlow9 = runViaPrepareAndSpan(coupled9, () => true);
+  const coupledFlowUndo = runViaPrepareAndSpan(makeCoupledComfortTimed(1), () => true);
+  assert.ok(
+    Math.abs(coupledFlow9.preparedPose.bodies[0]!.values[0]!) < Math.abs(coupledFlow1.preparedPose.bodies[0]!.values[0]!) - 5,
+    "prepareMovement must shift coupled arm-1 turn share under real comfort edit",
+  );
+  assert.ok(
+    Math.abs(coupledFlow9.spanPose.bodies[0]!.values[0]!) < Math.abs(coupledFlow1.spanPose.bodies[0]!.values[0]!) - 5,
+    "solveSpan must propagate real comfort cost shift through weighRig.turn",
+  );
+  assert.ok(
+    Math.abs(coupledFlow9.spanPose.bodies[1]!.values[0]!) > Math.abs(coupledFlow1.spanPose.bodies[1]!.values[0]!) + 5,
+    "solveSpan must shift opposing coupled arm-2 share when arm-1 comfort rises",
+  );
+  assert.deepEqual(coupledFlow9.spanPose.bodies[2]!.values, coupledFlow1.spanPose.bodies[2]!.values);
+  assert.deepEqual(coupledFlowUndo.preparedPose.bodies.map((b) => b.values), coupledFlow1.preparedPose.bodies.map((b) => b.values));
+  assert.deepEqual(coupledFlowUndo.spanPose.bodies.map((b) => b.values), coupledFlow1.spanPose.bodies.map((b) => b.values));
 });

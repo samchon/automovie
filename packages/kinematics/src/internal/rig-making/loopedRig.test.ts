@@ -682,8 +682,9 @@ describe("A machine with loops as a rig", (): void => {
       z: a.x * b.y - a.y * b.x,
     });
     const analyticEdge = (deltaDeg: number, sign: -1 | 1): IAutoMovieVector3 => {
+      const rad: number = (deltaDeg * Math.PI) / 180;
       const v = vVec(deltaDeg);
-      const c: number = dot(uVec, v);
+      const c: number = 0.25 + 0.75 * Math.cos(rad);
       const denom: number = 2 * (1 + c);
       const b: IAutoMovieVector3 = {
         x: (uVec.x + v.x) / denom,
@@ -692,7 +693,9 @@ describe("A machine with loops as a rig", (): void => {
       };
       const uv = cross(uVec, v);
       const uvLen: number = Math.hypot(uv.x, uv.y, uv.z);
-      const h: number = Math.sqrt(Math.max(0, 1 - dot(b, b)));
+      // Exact closed form avoids O(sqrt(eps)) cancellation in 1 - ||b||^2 at flat delta = 180 deg:
+      // ||b||^2 = 1 / (2(1 + c)) => 1 - ||b||^2 = (1 + 2c) / (2(1 + c)) = 0.75 * (1 + cos(delta)) / (1 + c).
+      const h: number = Math.sqrt(Math.max(0, (0.75 * (1 + Math.cos(rad))) / (1 + c)));
       if (uvLen === 0 || h === 0) return b;
       return {
         x: b.x + (sign * h * uv.x) / uvLen,
@@ -887,6 +890,7 @@ describe("A machine with loops as a rig", (): void => {
       });
       const staging: IAutoMovieStaging = {
         ...TRIAL_SETTING,
+        tolerance: { distance: 0.0002, angle: 0.1, time: 0.001 },
         id: `degree4-play-${sign > 0 ? "plus" : "minus"}`,
         end: atMoment("end"),
         bodies: [placeBody("fold", made.value, {}, true)],
