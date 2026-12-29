@@ -145,6 +145,8 @@ describe("solveLeanGains", (): void => {
       };
       const actual = solveLeanGains(props);
       const expected = referenceGains(props);
+      // A last-bit change in a gain can select a different pressure correction at the next pass.
+      assert.deepEqual(actual, expected, "The batched solve preserves the vector recurrence");
       assert.equal(actual.length, expected.length);
       for (let r = 0; r < expected.length; ++r) {
         assert.equal(actual[r]!.length, expected[r]!.length);

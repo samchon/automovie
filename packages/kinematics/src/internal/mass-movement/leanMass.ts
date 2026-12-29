@@ -347,6 +347,9 @@ export function leanMass(
         (stretches[index]!.source.inner !== null || frictions[slot]! < Infinity),
     );
     if (active.length === 0) return way;
+    // A flight couples the pressure before takeoff to the pressure after landing.
+    // At release and impact the lift may vanish between two knots of the torque.
+    const flies: boolean = own.some((index) => stretches[index]!.law === "free");
     let current: ILoads = initial;
     const extraSides = new Map<number, Map<number, ILevelSide[]>>();
     let checkStretches: Set<number> | null = null;
@@ -373,10 +376,11 @@ export function leanMass(
         const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
         const nodes = current.get(index)!;
         const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
-        // A limb can change its torque between pressure nodes at the knots of `inner`.
-        const innerKnots: readonly number[] = inner
-          ? sortSeconds(listCurveKnots(inner, sBegin + near, sEnd - near), near)
-          : [];
+        const checks: readonly number[] = !inner
+          ? []
+          : flies
+            ? mine.map(({ begin }) => begin)
+            : sortSeconds(listCurveKnots(inner, sBegin + near, sEnd - near), near);
         let cut = 0;
         for (let i = 0; i < nodes.length; ++i) {
           const [t, p] = nodes[i]!;
@@ -389,8 +393,8 @@ export function leanMass(
             const node = V.addScaled(p, V.subtract(pNext, p), (second - t) / (tNext - t));
             samples.push({ second, node, existing: false });
           };
-          while (cut < innerKnots.length && innerKnots[cut]! < tNext - near) {
-            const second = innerKnots[cut++]!;
+          while (cut < checks.length && checks[cut]! < tNext - near) {
+            const second = checks[cut++]!;
             if (second <= t + near) continue;
             if (midpoint && mid < second - near) insert(mid);
             if (mid <= second + near) midpoint = false;

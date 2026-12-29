@@ -39,6 +39,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   const ch1 = new Float64Array(pieceCount);
   const ch2 = new Float64Array(pieceCount);
 
+  // Keep the order of operations of solveMassLean, including the division after
+  // carryBack and the final addition of the start in readShort. Even a change
+  // in the last bit can choose another pressure correction on the next pass.
   // Full-piece and half-piece short-flow coefficients.
   const sRise = new Float64Array(pieceCount);
   const sSpan = new Float64Array(pieceCount);
@@ -156,6 +159,8 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   // Scalar backward-sweep cache for the current [lower, upper) window.
   const invA = new Float64Array(pieceCount);
   const condB = new Float64Array(pieceCount);
+  const longA = new Float64Array(pieceCount);
+  const longB = new Float64Array(pieceCount);
   const longNextA = new Float64Array(pieceCount);
   const longBehindB = new Float64Array(pieceCount);
   const longFadesDiff = new Float64Array(pieceCount);
@@ -212,7 +217,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
   let prevP1y = new Float64Array(pieceCount);
   let prevP1z = new Float64Array(pieceCount);
 
-  const close4Sq: number = (close * 0.25) * (close * 0.25);
+  const close4: number = close / 4;
 
   const solvePass = (
     lower: number,
@@ -254,8 +259,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         const iw2 = invW2[i]!;
         const t2iw2 = t * t + iw2;
         const twoT = 2 * t;
-        const twoFadesInv = 2 * fades[i]! * inv;
-        const cb = condB[i]!;
+        const twice = 2 * fades[i]!;
+        const a = longA[i]!;
+        const b = longB[i]!;
         const a0x = l0x[i]!;
         const a0y = l0y[i]!;
         const a0z = l0z[i]!;
@@ -268,9 +274,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         const leftX = dx - aStep * (a0x + a1x * t + a2x * t2iw2) - bStep * (a1x + a2x * twoT);
         const leftY = dy - aStep * (a0y + a1y * t + a2y * t2iw2) - bStep * (a1y + a2y * twoT);
         const leftZ = dz - aStep * (a0z + a1z * t + a2z * t2iw2) - bStep * (a1z + a2z * twoT);
-        dx = leftX * twoFadesInv + (a0x + a2x * iw2) + cb * a1x;
-        dy = leftY * twoFadesInv + (a0y + a2y * iw2) + cb * a1y;
-        dz = leftZ * twoFadesInv + (a0z + a2z * iw2) + cb * a1z;
+        dx = (leftX * twice + a * (a0x + a2x * iw2) + b * a1x) * inv;
+        dy = (leftY * twice + a * (a0y + a2y * iw2) + b * a1y) * inv;
+        dz = (leftZ * twice + a * (a0z + a2z * iw2) + b * a1z) * inv;
       } else {
         dx *= inv;
         dy *= inv;
@@ -319,9 +325,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         const p0c = sP0[i]!;
         const p1c = sP1[i]!;
         const p2c = sP2[i]!;
-        const endX = atX + (p0c * a0x + p1c * a1x + p2c * a2x) + atX * rise + rx * span;
-        const endY = atY + (p0c * a0y + p1c * a1y + p2c * a2y) + atY * rise + ry * span;
-        const endZ = atZ + (p0c * a0z + p1c * a1z + p2c * a2z) + atZ * rise + rz * span;
+        const endX = atX + ((p0c * a0x + p1c * a1x + p2c * a2x) + atX * rise + rx * span);
+        const endY = atY + ((p0c * a0y + p1c * a1y + p2c * a2y) + atY * rise + ry * span);
+        const endZ = atZ + ((p0c * a0z + p1c * a1z + p2c * a2z) + atZ * rise + rz * span);
         p1x[i] = endX;
         p1y[i] = endY;
         p1z[i] = endZ;
@@ -331,9 +337,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
           const hp0 = hP0[i]!;
           const hp1 = hP1[i]!;
           const hp2 = hP2[i]!;
-          pmx[i] = atX + (hp0 * a0x + hp1 * a1x + hp2 * a2x) + atX * hr + rx * hs;
-          pmy[i] = atY + (hp0 * a0y + hp1 * a1y + hp2 * a2y) + atY * hr + ry * hs;
-          pmz[i] = atZ + (hp0 * a0z + hp1 * a1z + hp2 * a2z) + atZ * hr + rz * hs;
+          pmx[i] = atX + ((hp0 * a0x + hp1 * a1x + hp2 * a2x) + atX * hr + rx * hs);
+          pmy[i] = atY + ((hp0 * a0y + hp1 * a1y + hp2 * a2y) + atY * hr + ry * hs);
+          pmz[i] = atZ + ((hp0 * a0z + hp1 * a1z + hp2 * a2z) + atZ * hr + rz * hs);
         }
         atX = endX;
         atY = endY;
@@ -374,15 +380,18 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         const fy = outY - f * gy;
         const fz = outZ - f * gz;
         fdx[i] = fx;
+        p0x[i] = a0x + a2x * iw2 + fx + gx * f;
         fdy[i] = fy;
+        p0y[i] = a0y + a2y * iw2 + fy + gy * f;
         fdz[i] = fz;
+        p0z[i] = a0z + a2z * iw2 + fz + gz * f;
         grx[i] = gx;
         gry[i] = gy;
         grz[i] = gz;
         if (i === lower) {
-          r0x[i] = a1x + w * (f * gx - fx);
-          r0y[i] = a1y + w * (f * gy - fy);
-          r0z[i] = a1z + w * (f * gz - fz);
+          r0x[i] = a1x - fx * w + gx * (w * f);
+          r0y[i] = a1y - fy * w + gy * (w * f);
+          r0z[i] = a1z - fz * w + gz * (w * f);
         }
         const endX = endPX + fx * f + gx;
         const endY = endPY + fy * f + gy;
@@ -394,9 +403,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
           const ht = t * 0.5;
           const ht2iw2 = ht * ht + iw2;
           const hd = halfDown[i]!;
-          pmx[i] = a0x + a1x * ht + a2x * ht2iw2 + (fx + gx) * hd;
-          pmy[i] = a0y + a1y * ht + a2y * ht2iw2 + (fy + gy) * hd;
-          pmz[i] = a0z + a1z * ht + a2z * ht2iw2 + (fz + gz) * hd;
+          pmx[i] = a0x + a1x * ht + a2x * ht2iw2 + fx * hd + gx * hd;
+          pmy[i] = a0y + a1y * ht + a2y * ht2iw2 + fy * hd + gy * hd;
+          pmz[i] = a0z + a1z * ht + a2z * ht2iw2 + fz * hd + gz * hd;
         }
         atX = endX;
         atY = endY;
@@ -452,6 +461,8 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
           bNew = (a * (1 - sq)) / w + b * (1 + sq);
           const sum = a + b * w;
           const diff = a - b * w;
+          longA[i] = aNew;
+          longB[i] = bNew;
           longNextA[i] = a;
           longBehindB[i] = b;
           longFadesDiff[i] = f * diff;
@@ -462,7 +473,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         }
         const inv = 1 / aNew;
         invA[i] = inv;
-        condB[i] = bNew * inv;
+        condB[i] = bNew / aNew;
         a = kept[i]!;
         b = condB[i]!;
       }
@@ -522,7 +533,7 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         if (!hasLift[i]) continue;
         const t = seconds[i]!;
         const invT = 1 / t;
-        const twoInvT2 = 2 * invT * invT;
+        const twoInvT2 = 2 / (t * t);
         const ht = t * 0.5;
         const c0 = ch0[i]!;
         const c1 = ch1[i]!;
@@ -567,15 +578,15 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
         let dx0 = p0x[i]! - prevP0x[i]!;
         let dy0 = p0y[i]! - prevP0y[i]!;
         let dz0 = p0z[i]! - prevP0z[i]!;
-        if (dx0 * dx0 + dy0 * dy0 + dz0 * dz0 > close4Sq) { settled = false; break; }
+        if (AutoMovieGeometryMath.hypot(dx0, dy0, dz0) > close4) { settled = false; break; }
         dx0 = pmx[i]! - prevPmx[i]!;
         dy0 = pmy[i]! - prevPmy[i]!;
         dz0 = pmz[i]! - prevPmz[i]!;
-        if (dx0 * dx0 + dy0 * dy0 + dz0 * dz0 > close4Sq) { settled = false; break; }
+        if (AutoMovieGeometryMath.hypot(dx0, dy0, dz0) > close4) { settled = false; break; }
         dx0 = p1x[i]! - prevP1x[i]!;
         dy0 = p1y[i]! - prevP1y[i]!;
         dz0 = p1z[i]! - prevP1z[i]!;
-        if (dx0 * dx0 + dy0 * dy0 + dz0 * dz0 > close4Sq) { settled = false; break; }
+        if (AutoMovieGeometryMath.hypot(dx0, dy0, dz0) > close4) { settled = false; break; }
       }
       if (settled) break;
     }
@@ -619,9 +630,9 @@ export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][
             const fp0 = flow ? flow.p0 : wP0[r]!;
             const fp1 = flow ? flow.p1 : wP1[r]!;
             const fp2 = flow ? flow.p2 : wP2[r]!;
-            gx = p0x[p]! + (fp0 * l0x[p]! + fp1 * l1x[p]! + fp2 * l2x[p]!) + p0x[p]! * rise + r0x[p]! * span;
-            gy = p0y[p]! + (fp0 * l0y[p]! + fp1 * l1y[p]! + fp2 * l2y[p]!) + p0y[p]! * rise + r0y[p]! * span;
-            gz = p0z[p]! + (fp0 * l0z[p]! + fp1 * l1z[p]! + fp2 * l2z[p]!) + p0z[p]! * rise + r0z[p]! * span;
+            gx = p0x[p]! + ((fp0 * l0x[p]! + fp1 * l1x[p]! + fp2 * l2x[p]!) + p0x[p]! * rise + r0x[p]! * span);
+            gy = p0y[p]! + ((fp0 * l0y[p]! + fp1 * l1y[p]! + fp2 * l2y[p]!) + p0y[p]! * rise + r0y[p]! * span);
+            gz = p0z[p]! + ((fp0 * l0z[p]! + fp1 * l1z[p]! + fp2 * l2z[p]!) + p0z[p]! * rise + r0z[p]! * span);
           } else {
             const down = p === rawP ? wDown[r]! : AutoMovieGeometryMath.exp(-speed[p]! * u);
             const up = p === rawP ? wUp[r]! : AutoMovieGeometryMath.exp(speed[p]! * (u - seconds[p]!));
