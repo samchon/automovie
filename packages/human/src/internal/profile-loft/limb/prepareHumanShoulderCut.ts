@@ -29,14 +29,16 @@ export function prepareHumanShoulderCut(
     const z = point[2] - centre;
     if (x < near) {
       near = x;
-      front = back = z;
+      front = z;
+      back = z;
     } else if (x === near) {
       front = Math.max(front, z);
       back = Math.min(back, z);
     }
     if (x > far) {
       far = x;
-      outerFront = outerBack = z;
+      outerFront = z;
+      outerBack = z;
     } else if (x === far) {
       outerFront = Math.max(outerFront, z);
       outerBack = Math.min(outerBack, z);
