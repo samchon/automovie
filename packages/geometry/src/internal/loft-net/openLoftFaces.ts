@@ -171,6 +171,8 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       read(normals, id),
     ];
     let best: Pick<Landing, "point" | "normal" | "accept"> = { point, normal };
+    let writtenPoint: Vector = point;
+    let writtenNormal: Vector = normal;
     let opened: boolean = false;
     let share: number = 1;
     for (let trial: number = 0; trial < TRIES; ++trial) {
@@ -179,8 +181,22 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         point[1] + share * way[1],
         point[2] + share * way[2],
       ]);
-      put(id, landed.point, landed.normal);
-      const now: number = worstOf(id, turned);
+      const unchanged: boolean =
+        landed.point[0] === point[0] &&
+        landed.point[1] === point[1] &&
+        landed.point[2] === point[2] &&
+        landed.normal[0] === normal[0] &&
+        landed.normal[1] === normal[1] &&
+        landed.normal[2] === normal[2];
+      let now: number;
+      if (unchanged && writtenPoint === point && writtenNormal === normal) {
+        now = worst;
+      } else {
+        put(id, landed.point, landed.normal);
+        writtenPoint = landed.point;
+        writtenNormal = landed.normal;
+        now = worstOf(id, turned);
+      }
       observe?.(round, id, trial, way, share, worst, now, landed);
       // Off the skin a vertex could open any face, and the mesh would leave the body there.
       if (landed.landed && now > worst) [worst, best, opened] = [now, landed, true];
@@ -202,7 +218,9 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
       }
       share /= 2;
     }
-    put(id, best.point, best.normal);
+    if (writtenPoint !== best.point || writtenNormal !== best.normal) {
+      put(id, best.point, best.normal);
+    }
     best.accept?.();
     return opened;
   };

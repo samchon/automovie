@@ -1,7 +1,10 @@
 import { THIN_FACE } from "./THIN_FACE";
 import { faceLoftRing } from "./faceLoftRing";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
-import { prepareLoftRing } from "./prepareLoftRing";
+import {
+  type ILoftRingWorkspace,
+  createLoftRingWorkspace,
+} from "./prepareLoftRing";
 import { readLoftRing } from "./readLoftRing";
 
 type Vector = readonly [number, number, number];
@@ -109,27 +112,39 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     return faceLoftRing({ normals, vertex: id, sides: ringOf(id).sides });
   };
   const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
+  const total: number = positions.length / 3;
   const accepted = new Map<number, { from: Vector; normal: Vector; landing: ILanding }>();
   const initiallyTurned = new Set<number>();
-  const worst = (
-    id: number,
-    first: boolean,
-    scanCache: Map<number, number> | null,
-  ): number => {
+  // Persistent visited-face cache only when caller does not already cache `formOf` (#8630, G13).
+  let faceForms: Map<number, number> | null = null;
+  const readForm = (face: number): number => {
+    if (formCached) return formOf(face);
+    const known: number | undefined = faceForms?.get(face);
+    if (known !== undefined) return known;
+    const form: number = formOf(face);
+    (faceForms ??= new Map()).set(face, form);
+    return form;
+  };
+  const write = (id: number, point: Vector, normal: Vector): void => {
+    put(id, point, normal);
+    if (faceForms !== null) {
+      for (let v: number = id; v < total; v += count)
+        for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
+          faceForms.delete(incident[k]!);
+    }
+  };
+  const worst = (id: number, first: boolean): number => {
     let least: number = 1;
-    for (let v: number = id; v < positions.length / 3; v += count)
+    for (let v: number = id; v < total; v += count)
       for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) {
         const face: number = incident[k]!;
-        let form: number | undefined = scanCache?.get(face);
-        if (form === undefined) {
-          form = formOf(face);
-          scanCache?.set(face, form);
-        }
+        const form: number = readForm(face);
         if (first && form <= 0) initiallyTurned.add(face);
         least = Math.min(least, form);
       }
     return least;
   };
+  let ringWork: ILoftRingWorkspace | null = null;
   let landings: number = 0;
 
   /** Move one vertex, and tell whether it has gone farther than a small share of the way to its neighbours. */
@@ -150,23 +165,25 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     const axes: readonly [Vector, Vector] = squareTo(normal);
     const facing: Float64Array = facings.get(id) ?? faceOf(id);
     facings.set(id, facing);
-    // Precompute tangent-plane affine area and quadratic edge-sum invariants once per vertex move.
-    const preparedRing = prepareLoftRing({ positions, facing, from, axes, sides, round });
-    const ask = (pu: number, pv: number) => {
-      observe?.("slope", id);
-      return preparedRing.full(pu, pv);
-    };
+    const work: ILoftRingWorkspace = (ringWork ??= createLoftRingWorkspace());
     const [[a, b, c], [d, e, f]] = axes;
     let posU: number = 0;
     let posV: number = 0;
-    let now = ask(0, 0);
-    const start: number = now[0];
+    observe?.("slope", id);
+    let now: Float64Array = work.probeZero(positions, facing, from, axes, sides, round);
+    const start: number = now[0]!;
     for (let step: number = 0; step < STEPS; ++step) {
-      const [sum, g, h, p, q, r] = now;
+      const sum: number = now[0]!;
+      const g: number = now[1]!;
+      const h: number = now[2]!;
+      const p: number = now[3]!;
+      const q: number = now[4]!;
+      const r: number = now[5]!;
       // Newton's step where the sum bends upwards both ways, and the way down otherwise.
       const size: number = p * r - q * q;
       const slope: number = Math.sqrt(g * g + h * h);
       if (slope === 0) break;
+      work.prepare();
       let [u, v]: [number, number] = p > 0 && size > 0
         ? [(q * h - r * g) / size, (q * g - p * h) / size]
         : [-g * reach / slope, -h * reach / slope];
@@ -177,12 +194,15 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
         const nextU: number = posU + u;
         const nextV: number = posV + v;
         // Line-search halving only tests the scalar energy using precomputed ring invariants.
-        const energy: number = preparedRing.sum(nextU, nextV);
+        const energy: number = work.sum(nextU, nextV);
         if (energy < sum) [posU, posV, closer] = [nextU, nextV, true];
         else [u, v] = [u / 2, v / 2];
       }
       if (!closer || u * u + v * v < STILL * STILL * area) break;
-      if (step + 1 < STEPS) now = ask(posU, posV);
+      if (step + 1 < STEPS) {
+        observe?.("slope", id);
+        now = work.full(posU, posV);
+      }
     }
     const way: Vector = [
       posU * a + posV * d,
@@ -191,13 +211,15 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     ];
     if (way[0] * way[0] + way[1] * way[1] + way[2] * way[2] < STILL * STILL * area) return false;
     // The skin bends away from the plane, and beyond a fold it faces elsewhere. So the sum is read again where the vertex has landed.
+    let dirty: boolean = false;
     for (let share: number = 1; share >= 0.25; share /= 2) {
       const landing: ILanding = land(id, [from[0] + share * way[0], from[1] + share * way[1], from[2] + share * way[2]]);
       ++landings;
       // A shorter step leads no farther away from a place that holds the vertex.
       if (landing.point.every((v, a) => v === from[a])) break;
       if (!landing.landed) continue;
-      put(id, landing.point, landing.normal);
+      dirty = true;
+      write(id, landing.point, landing.normal);
       const turned: Float64Array = faceOf(id);
       observe?.("sum", id);
       if (readLoftRing({ positions, facing: turned, at: landing.point, sides, round })[0] < start) {
@@ -214,7 +236,7 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
         return true;
       }
     }
-    put(id, from, normal);
+    if (dirty) write(id, from, normal);
     return false;
   };
 
@@ -223,13 +245,10 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   for (let round: number = 0; round < ROUNDS.each * ROUNDS.times; ++round) {
     let least: number = 0;
     open = true;
-    // Share face evaluations within one static scan lazily only when caller does not already cache `formOf`.
-    let scanCache: Map<number, number> | null = null;
     for (const id of patch) {
       let form: number | undefined = forms.get(id);
       if (form === undefined) {
-        if (!formCached) scanCache ??= new Map();
-        form = worst(id, round === 0, scanCache);
+        form = worst(id, round === 0);
         forms.set(id, form);
       }
       least = Math.min(least, form);
@@ -255,20 +274,20 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   if (!open && accepted.size) {
     const pending = new Set<number>();
     const check = (id: number): void => {
-      for (let v: number = id; v < positions.length / 3; v += count)
+      for (let v: number = id; v < total; v += count)
         for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
           pending.add(incident[k]!);
     };
     for (const id of accepted.keys()) check(id);
     for (const face of pending) {
       pending.delete(face);
-      if (initiallyTurned.has(face) || formOf(face) > 0) continue;
+      if (initiallyTurned.has(face) || readForm(face) > 0) continue;
       for (let i: number = face; i < face + 3; ++i) {
         const id: number = indices[i]! % count;
         const moved = accepted.get(id);
         if (!moved) continue;
         accepted.delete(id);
-        put(id, moved.from, moved.normal);
+        write(id, moved.from, moved.normal);
         check(id);
       }
     }

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { faceLoftRing } from "./faceLoftRing";
-import { prepareLoftRing } from "./prepareLoftRing";
+import { createLoftRingWorkspace, prepareLoftRing } from "./prepareLoftRing";
 import { readLoftRing } from "./readLoftRing";
 
 test("prepared loft ring matches readLoftRing across open and folded tangent steps while reading neighbor positions once", (): void => {
@@ -90,5 +91,84 @@ test("prepared loft ring falls back to direct differences when expanded edge sum
       Math.abs(gotFull[k]! - ref[k]!) <= 1e-10 * (1 + Math.abs(ref[k]!)),
       `full[${k}] mismatch: ${gotFull[k]} vs ${ref[k]}`,
     );
+  }
+});
+
+test("prepared loft ring normalizes extreme scales before squaring and reuses workspace buffers across moves", (): void => {
+  const rim = [[1, 0.1, 0.2], [0.3, 1.1, -0.1], [-0.9, 0.4, 0.1], [-0.2, -1, 0]] as const;
+  const normals = Float64Array.from([[0, 0, 1], [0.6, 0, 0.8], [0, 0, 1], [0, -0.6, 0.8], [0, 0, 1]].flat());
+  const sides = rim.flatMap((_, i) => [i + 1, ((i + 1) % rim.length) + 1]);
+  const facing = faceLoftRing({ normals, vertex: 0, sides });
+  const axes = [[0.6, 0.8, 0], [-0.48, 0.36, 0.8]] as const;
+  const unitPositions = Float64Array.from([[0.05, -0.04, 0.02], ...rim].flat());
+  const unitRing = prepareLoftRing({
+    positions: unitPositions,
+    facing,
+    from: [0.05, -0.04, 0.02],
+    axes,
+    sides,
+    round: 0.1,
+  });
+  const unitFull = unitRing.full(0.15, -0.1);
+  const unitSum: number = unitRing.sum(0.15, -0.1);
+
+  for (const exponent of [-400, 200]) {
+    const h: number = powerOfTwo(exponent);
+    const scaledPositions = Float64Array.from(unitPositions, (value) => value * h);
+    const scaledRing = prepareLoftRing({
+      positions: scaledPositions,
+      facing,
+      from: [0.05 * h, -0.04 * h, 0.02 * h],
+      axes,
+      sides,
+      round: 0.1 * h * h,
+    });
+    const gotSum: number = scaledRing.sum(0.15 * h, -0.1 * h);
+    const gotFull = scaledRing.full(0.15 * h, -0.1 * h);
+    assert.ok(Math.abs(gotSum - unitSum) <= 1e-12 * (1 + Math.abs(unitSum)));
+    assert.ok(Math.abs(gotFull[0]! - unitFull[0]!) <= 1e-12 * (1 + Math.abs(unitFull[0]!)));
+    assert.ok(Math.abs(gotFull[1]! * h - unitFull[1]!) <= 1e-12 * (1 + Math.abs(unitFull[1]!)));
+    assert.ok(Math.abs(gotFull[2]! * h - unitFull[2]!) <= 1e-12 * (1 + Math.abs(unitFull[2]!)));
+    assert.ok(Math.abs(gotFull[3]! * h * h - unitFull[3]!) <= 1e-12 * (1 + Math.abs(unitFull[3]!)));
+    assert.ok(Math.abs(gotFull[4]! * h * h - unitFull[4]!) <= 1e-12 * (1 + Math.abs(unitFull[4]!)));
+    assert.ok(Math.abs(gotFull[5]! * h * h - unitFull[5]!) <= 1e-12 * (1 + Math.abs(unitFull[5]!)));
+  }
+
+  // Workspace skips coefficient allocation on zero-slope rings and reuses one buffer across repeated moves.
+  const NativeF64 = globalThis.Float64Array;
+  let f64Bytes: number = 0;
+  const CountedF64 = new Proxy(NativeF64, {
+    construct(target, args, newTarget): Float64Array {
+      const arr = Reflect.construct(target, args, newTarget) as Float64Array;
+      f64Bytes += arr.byteLength;
+      return arr;
+    },
+  });
+  globalThis.Float64Array = CountedF64;
+  try {
+    const work = createLoftRingWorkspace();
+    const initBytes: number = f64Bytes;
+    const symPositions = NativeF64.from([0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0]);
+    const symFacing = NativeF64.from([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    const symSides = [1, 2, 2, 3, 3, 4, 4, 1];
+    f64Bytes = 0;
+    const symOut = work.probeZero(symPositions, symFacing, [0, 0, 0], [[1, 0, 0], [0, 1, 0]], symSides, 0.1);
+    assert.ok(Math.abs(symOut[1]!) <= 1e-15 && Math.abs(symOut[2]!) <= 1e-15);
+    assert.equal(f64Bytes, 0, `zero-slope probe allocated ${f64Bytes} Float64 bytes`);
+    assert.ok(initBytes <= 64, `workspace init allocated ${initBytes} bytes`);
+
+    work.probeZero(unitPositions, facing, [0.05, -0.04, 0.02], axes, sides, 0.1);
+    work.prepare();
+    const firstGrowBytes: number = f64Bytes;
+    assert.equal(firstGrowBytes, 4 * 8 * 8);
+    f64Bytes = 0;
+    for (let repeat: number = 0; repeat < 8; ++repeat) {
+      work.probeZero(unitPositions, facing, [0.05, -0.04, 0.02], axes, sides, 0.1);
+      work.prepare();
+      assert.ok(Math.abs(work.sum(0.15, -0.1) - unitSum) <= 1e-12);
+    }
+    assert.equal(f64Bytes, 0, `repeated moves allocated ${f64Bytes} Float64 bytes`);
+  } finally {
+    globalThis.Float64Array = NativeF64;
   }
 });
