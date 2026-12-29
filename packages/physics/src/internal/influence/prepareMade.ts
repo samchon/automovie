@@ -5,7 +5,8 @@ import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameRule } from "./IFrameRule";
 import type { IFrameShares } from "./IFrameShares";
-import { createFramePlace, placeFrame } from "./placeFrame";
+import { createFramePlace } from "./createFramePlace";
+import { placeFrame } from "./placeFrame";
 import { prepareFrameRule } from "./prepareFrameRule";
 import { writeStillFrame } from "./writeStillFrame";
 
