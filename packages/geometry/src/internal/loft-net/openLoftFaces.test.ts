@@ -378,7 +378,7 @@ test("outer openLoftFaces owns face rating cache across clean, moved, reflected 
       normals: g.normals,
       count: g.half,
       thin: NONE,
-      land: (id, pt) => ({ landed: true, point: pt, normal: [0, 0, 1] }),
+      land: (_, pt) => ({ landed: true, point: pt, normal: [0, 0, 1] }),
     });
     assert.deepEqual(pressed, []);
     return posReads;
@@ -422,7 +422,7 @@ test("outer openLoftFaces owns face rating cache across clean, moved, reflected 
     normals: rb.normals,
     count: rb.half,
     thin: NONE,
-    land: (id, pt) => ({ landed: false, point: pt, normal: [0, 0, 1] }),
+    land: (_, pt) => ({ landed: false, point: pt, normal: [0, 0, 1] }),
   });
   assert.ok(rbPressed.length > 0);
   assert.deepEqual(rb.positions, before);
