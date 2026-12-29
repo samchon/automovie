@@ -456,3 +456,82 @@ it("Measure rejection and hidden copies in public photo control estimation", asy
     [8, 0, 16, 0, 16, 0, 16],
   ]);
 });
+
+it("reuses one loaded model from public layout read into control estimation and releases on close", async () => {
+  for (const n of [8, 16]) {
+    const controls = [{ name: "girth", minimum: 0.5, maximum: 2 }];
+    const views: string[] = ["front", "back"];
+    const levels: number[] = Array.from(
+      { length: n / 2 },
+      (_: unknown, i: number): number => (i + 1) / n,
+    );
+    const model = await trainPhotoModel(
+      [new Array<number>(n).fill(0.25), new Array<number>(n).fill(0.75)],
+      [[0.5], [1.5]],
+      controls,
+    );
+    const bytes: Uint8Array = new Uint8Array(
+      gzipSync(
+        JSON.stringify({
+          version: 2,
+          stage: "preview",
+          controls,
+          views,
+          levels,
+          penalty: 1,
+          model,
+          errors: [
+            { views: ["front"], values: [0.4] },
+            { views: ["front", "back"], values: [0.2] },
+          ],
+        }),
+      ),
+    );
+    const file = {
+      name: `deferred-${n}.json.gz`,
+      bytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
+    let statelessLoads: number = 0;
+    const statelessSource = async (): Promise<ArrayBuffer> => {
+      ++statelessLoads;
+      return bytes.slice().buffer;
+    };
+    const statelessLayout = await loadPhotoControlLayout(statelessSource, file);
+    assert.deepEqual(statelessLayout, { controls, views, levels });
+    assert.equal(statelessLoads, 1);
+
+    const profile: (number | null)[] = new Array<number | null>(n).fill(0.5);
+    const expected = await estimatePhotoControls(profile, statelessSource, file);
+    assert.ok(expected !== null);
+    assert.deepEqual(expected.errors, [0.2]);
+    assert.equal(statelessLoads, 2);
+
+    let storeLoads: number = 0;
+    const storeSource = async (): Promise<ArrayBuffer> => {
+      ++storeLoads;
+      return bytes.slice().buffer;
+    };
+    const store = new AutoMovieRecoveryPhotoCoefficients();
+    try {
+      const storeLayout = await store.loadControlLayout(storeSource, file);
+      assert.deepEqual(storeLayout, statelessLayout);
+      assert.equal(storeLoads, 1);
+
+      const firstEstimate = await store.estimateControls(profile, storeSource, file);
+      assert.deepEqual(firstEstimate, expected);
+      assert.equal(storeLoads, 1);
+
+      const secondEstimate = await store.estimateControls(profile, storeSource, file);
+      assert.deepEqual(secondEstimate, expected);
+      assert.equal(storeLoads, 1);
+
+      store.close();
+      const reloadedLayout = await store.loadControlLayout(storeSource, file);
+      assert.deepEqual(reloadedLayout, statelessLayout);
+      assert.equal(storeLoads, 2);
+    } finally {
+      store.close();
+    }
+  }
+});

@@ -5,40 +5,68 @@ import { selectPhotoErrors } from "../selectPhotoErrors";
 import type { IPhotoModel } from "./IPhotoModel";
 import { solveWeights } from "./solveWeights";
 
-/** Retain only the projections of complete tested view sets, never a photo or its partial mask. */
+/**
+ * Retain only the projections of complete tested view sets, never a photo or
+ * its partial mask. Preparation is deferred until the first non-empty
+ * prediction so layout-only reads perform no predictor column scans.
+ */
 export function preparePhotoPredictor(
   fit: IPhotoFit,
 ): IPhotoFitReader["predict"] {
-  const { model, levels, views, penalty } = fit;
-  const bias: number[] = model.intercept.map(Math.fround);
-  // Precompute which tested view sets require each view so missing required views bail early.
-  const requiredByView: number[][] = views.map((view: string): number[] =>
-    fit.errors.flatMap((row: IPhotoControlErrors, idx: number): number[] =>
-      row.views.includes(view) ? [idx] : [],
-    ),
-  );
-  const complete: Map<string, number[]> = new Map(
-    fit.errors.map((row: IPhotoControlErrors): [string, number[]] => {
-      const columns: number[] = model.mean.flatMap(
-        (_: number, j: number): number[] =>
-          row.views.includes(views[Math.floor(j / levels.length)]!) ? [j] : [],
-      );
-      return [columns.join(), columns];
-    }),
-  );
-  const kept: Map<string, Weights> = new Map();
-  return (inputs, selected): Promise<(number[] | null)[]> =>
-    Promise.resolve(
-      project(fit, bias, requiredByView, inputs, (key: string, columns: number[]): Weights => {
-        if (!complete.has(key)) return projection(model, columns, penalty);
-        let weights: Weights | undefined = kept.get(key);
-        if (weights === undefined) {
-          weights = projection(model, columns, penalty);
-          kept.set(key, weights);
-        }
-        return weights;
-      }, selected),
+  let prepared: IPreparedPredictor | undefined;
+  function prepare(): IPreparedPredictor {
+    const { model, levels, views } = fit;
+    const bias: number[] = model.intercept.map(Math.fround);
+    // Precompute which tested view sets require each view so missing required views bail early.
+    const requiredByView: number[][] = views.map((view: string): number[] =>
+      fit.errors.flatMap((row: IPhotoControlErrors, idx: number): number[] =>
+        row.views.includes(view) ? [idx] : [],
+      ),
     );
+    const complete: Map<string, number[]> = new Map(
+      fit.errors.map((row: IPhotoControlErrors): [string, number[]] => {
+        const columns: number[] = model.mean.flatMap(
+          (_: number, j: number): number[] =>
+            row.views.includes(views[Math.floor(j / levels.length)]!) ? [j] : [],
+        );
+        return [columns.join(), columns];
+      }),
+    );
+    return { bias, requiredByView, complete, kept: new Map() };
+  }
+  return (inputs, selected): Promise<(number[] | null)[]> => {
+    if (inputs.length === 0) return Promise.resolve([]);
+    if (fit.errors.length === 0)
+      return Promise.resolve(inputs.map((): null => null));
+    const state: IPreparedPredictor = (prepared ??= prepare());
+    const { model, penalty } = fit;
+    return Promise.resolve(
+      project(
+        fit,
+        state.bias,
+        state.requiredByView,
+        inputs,
+        (key: string, columns: number[]): Weights => {
+          if (!state.complete.has(key))
+            return projection(model, columns, penalty);
+          let weights: Weights | undefined = state.kept.get(key);
+          if (weights === undefined) {
+            weights = projection(model, columns, penalty);
+            state.kept.set(key, weights);
+          }
+          return weights;
+        },
+        selected,
+      ),
+    );
+  };
+}
+
+interface IPreparedPredictor {
+  readonly bias: readonly number[];
+  readonly requiredByView: readonly (readonly number[])[];
+  readonly complete: ReadonlyMap<string, readonly number[]>;
+  readonly kept: Map<string, Weights>;
 }
 
 type Weights = number[][] | null;
