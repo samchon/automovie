@@ -651,6 +651,14 @@ export function evaluateEnvironmentAxisChanges(
       rotation: { x: f[3]!, y: f[4]!, z: f[5]!, w: f[6]! },
     };
   };
+  const localFramesAt = (id: string, second: number) => {
+    const before = poseAt(id, second, "left");
+    const after = poseAt(id, second, "right");
+    return {
+      left: before && AutoMovieGeometryRigidTransform.prepareLocalPoint(before),
+      right: after && AutoMovieGeometryRigidTransform.prepareLocalPoint(after),
+    };
+  };
   const rests = (layout: IAutoMovieCompiledEnvironment, point: IAutoMovieVector3,
     placement: IAutoMovieCompiledEnvironment["placements"][number]) => {
     const tolerance = staging.tolerance.distance;
@@ -692,19 +700,21 @@ export function evaluateEnvironmentAxisChanges(
         if (rem.path.length > 0) removedBySuffix.set(rem.path.join("/"), rem);
       }
 
+      // All bodies at this cut share the same pair of environment frames.
+      let parent: ReturnType<typeof localFramesAt> | undefined;
       for (let bIdx: number = 0; bIdx < staging.bodies.length; ++bIdx) {
         const body = staging.bodies[bIdx]!;
         if (body.fixed) continue;
         const startInfo = bodyStartAt(body);
-        const before = poseAt(body.id, tr.second, "left");
-        const after = poseAt(body.id, tr.second, "right");
-        const parentBefore = poseAt(bodyId, tr.second, "left");
-        const parentAfter = poseAt(bodyId, tr.second, "right");
-        if (before && after && parentBefore && parentAfter &&
-            bodyExistsAt(body, tr.second) && (!startInfo || startInfo.second < tr.second) &&
-            !bodyHasReplacementSupportAt(body.id, tr.second, bodyId, removedBySuffix, removed)) {
-          const left = AutoMovieGeometryRigidTransform.prepareLocalPoint(parentBefore)(before.position);
-          const right = AutoMovieGeometryRigidTransform.prepareLocalPoint(parentAfter)(after.position);
+        const spansCut = bodyExistsAt(body, tr.second) && (!startInfo || startInfo.second < tr.second);
+        const before = spansCut && poseAt(body.id, tr.second, "left");
+        const after = before && poseAt(body.id, tr.second, "right");
+        const needsSupport = before && after &&
+          !bodyHasReplacementSupportAt(body.id, tr.second, bodyId, removedBySuffix, removed);
+        if (needsSupport) parent ??= localFramesAt(bodyId, tr.second);
+        if (needsSupport && parent?.left && parent.right) {
+          const left = parent.left(before.position);
+          const right = parent.right(after.position);
           const lostSupport = removed.find((item) => rests(prevLayout, left, item));
           if (lostSupport && !nextLayout.placements.some((item) => rests(nextLayout, right, item))) {
             findings.push(
@@ -996,18 +1006,6 @@ export function evaluateEnvironmentAxisChanges(
 
       let spanWaypoints: readonly IAutoMovieVector3[] = [];
       let spanHadAbsent: boolean = false;
-      if (rc.moverBodyIndex !== undefined) {
-        const sampled = sampleCompiledSpan(rc.moverBodyIndex, spanStart, spanEnd);
-        spanWaypoints = sampled.points;
-        spanHadAbsent = sampled.hadAbsent;
-      }
-      if (spanWaypoints.length < 2 && rc.waypoints !== undefined) {
-        const dur: number = rc.endSecond - rc.startSecond;
-        const f0: number = (spanStart - rc.startSecond) / dur;
-        const f1: number = (spanEnd - rc.startSecond) / dur;
-        spanWaypoints = polylineSubSpan(rc.waypoints, f0, f1);
-      }
-
       const activeGrouped = groupChoicesByBody(snap.choices);
       let hadChangedBlockers: boolean = false;
       for (const bodyId of rc.targetBodyIds) {
@@ -1018,7 +1016,22 @@ export function evaluateEnvironmentAxisChanges(
         const activeLayout = layoutCache.get(bodyStateKey(bodyId, activeEntries));
         if (!startLayout || !activeLayout) continue;
         const activeChanged = changed(startLayout, activeLayout);
-        if (activeChanged.length > 0) hadChangedBlockers = true;
+        if (activeChanged.length === 0) continue;
+        // Only a changed collider needs the trajectory. Share it across all targets in this span.
+        if (!hadChangedBlockers) {
+          hadChangedBlockers = true;
+          if (rc.moverBodyIndex !== undefined) {
+            const sampled = sampleCompiledSpan(rc.moverBodyIndex, spanStart, spanEnd);
+            spanWaypoints = sampled.points;
+            spanHadAbsent = sampled.hadAbsent;
+          }
+          if (spanWaypoints.length < 2 && rc.waypoints !== undefined) {
+            const dur: number = rc.endSecond - rc.startSecond;
+            const f0: number = (spanStart - rc.startSecond) / dur;
+            const f1: number = (spanEnd - rc.startSecond) / dur;
+            spanWaypoints = polylineSubSpan(rc.waypoints, f0, f1);
+          }
+        }
         if (spanWaypoints.length < 2) continue;
         for (const blocker of activeChanged) {
           if (!blocker.bounds || !routeSegmentHitsBounds(spanWaypoints, blocker.bounds)) continue;
@@ -1051,7 +1064,7 @@ export function evaluateEnvironmentAxisChanges(
         }
         if (blockedReported) break;
       }
-      if (!blockedReported && spanHadAbsent && hadChangedBlockers) {
+      if (!blockedReported && spanHadAbsent) {
         findings.push(
           axisFinding(
             staging.id,

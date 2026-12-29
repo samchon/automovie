@@ -1459,7 +1459,58 @@ describe("What a staging wants to have reported", (): void => {
       check(-3, false, 3);
     });
 
+    const countBodyReads = (work: { body: string; reads: number }[]) => {
+      const prepare = AutoMovieKinematicsMotionPlaying.prepare;
+      return vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare").mockImplementation((input) => {
+        const result = prepare(input);
+        if (input.bodies?.length !== 1) return result;
+        const record = { body: input.motion.bodies[input.bodies[0]!]!.id, reads: 0 };
+        work.push(record);
+        const reader = result.value;
+        return {
+          ...result,
+          value: {
+            ...reader,
+            read(request: AutoMovieKinematicsMotionPlaying.IRead) {
+              ++record.reads;
+              return reader.read(request);
+            },
+          },
+        };
+      });
+    };
+
+    test.each([4, 8])("reads one parent pose per side for %i bodies at a cut", (count) => {
+      const work: { body: string; reads: number }[] = [];
+      using _player = countBodyReads(work);
+      using compiler = new AutoMovieCompiler();
+      const stage = makeMarketStaging("crowd", 1, [switchAt("wrecked")],
+        Array.from({ length: count }, (_, x) => ({
+          id: `ball-${x}`, rig: { type: "reference", target: "rig", id: "ball" },
+          start: { in: { type: "world" }, place: { position: { x, y: 8, z: 0 }, rotation: still } },
+        })));
+      assert.ok(compiler.replace([marketDecl(), stage, ball]).success);
+      const result = compiler.staging.motion({ staging: stage.id });
+      assert.ok(result.value);
+      assert.deepEqual(result.value.environmentStates?.at(-1)?.choices, {
+        '["market"]': { stall: "wrecked", weather: "dry" },
+      });
+      const first = work.map((entry) => ({ ...entry }));
+      assert.deepEqual(compiler.staging.motion({ staging: stage.id }), result);
+      assert.deepEqual(work, first);
+      const parents = work.filter((entry) => entry.body === "market");
+      assert.ok(parents.length <= 1 && (parents[0]?.reads ?? 0) <= 2, JSON.stringify(work));
+      assert.ok(work.length <= count + 1 && work.every((entry) => entry.reads <= 2));
+      using fresh = new AutoMovieCompiler();
+      assert.ok(fresh.replace([marketDecl(), stage, ball]).success);
+      work.length = 0;
+      assert.deepEqual(fresh.staging.motion({ staging: stage.id }), result);
+      assert.deepEqual(work, first);
+    });
+
     test("checks a changed diagonal panel inside equal bounds", () => {
+      const work: { body: string; reads: number }[] = [];
+      using _player = countBodyReads(work);
       using compiler = new AutoMovieCompiler();
       const check = (z: number, end: number, turn: boolean) => {
         const env: IAutoMovieEnvironmentDeclaration = {
@@ -1490,8 +1541,22 @@ describe("What a staging wants to have reported", (): void => {
         assert.ok(compiler.replace([env, stage, ball]).success);
         const result = compiler.staging.motion({ staging: stage.id });
         assert.ok(result.value);
+        const measured = work.splice(0);
+        using fresh = new AutoMovieCompiler();
+        assert.ok(fresh.replace([env, stage, ball]).success);
+        assert.deepEqual(result, fresh.staging.motion({ staging: stage.id }));
+        const cold = work.splice(0);
         const blocked = result.success ? [] : result.errors.filter((e) => e.reason.includes("remainder"));
         assert.deepEqual(blocked.map((item) => item.kind), z === 0.8 && turn ? ["missed"] : []);
+        if (turn) {
+          assert.ok(cold.some((entry) => entry.body === "walker" && entry.reads > 2));
+          assert.ok(measured.length <= cold.length);
+          assert.ok(measured.every((entry) => cold.some(
+            (other) => other.body === entry.body && other.reads >= entry.reads,
+          )));
+        } else {
+          assert.deepEqual({ measured, cold }, { measured: [], cold: [] });
+        }
       };
       check(0.8, -0.5, true);
       check(0.3, -0.9, true);
