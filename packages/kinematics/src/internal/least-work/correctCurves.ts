@@ -69,9 +69,13 @@ export function correctCurves(
     }
     if (cursor >= end) return;
     const raw = block(curve, locateCut(times, cursor, "floor"), locateCut(times, end, "ceil"));
-    const knots = raw.times.slice();
-    knots[knots.length - 1] = end;
-    parts.push({ ...raw, times: knots });
+    if (raw.times[raw.times.length - 1] === end) {
+      parts.push(raw);
+    } else {
+      const knots = raw.times.slice();
+      knots[knots.length - 1] = end;
+      parts.push({ ...raw, times: knots });
+    }
   }
 
   function block(source: IAutoMovieStagedCurve, first: number, last: number): IAutoMovieStagedCurve {
