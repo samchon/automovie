@@ -26,4 +26,7 @@ export interface IAutoMovieEnvironmentWater {
 
   /** Its face. */
   finish: IAutoMovieEnvironmentFinish;
+
+  /** Optional region path containing or naming this water body. */
+  readonly region?: readonly [string, ...string[]];
 }

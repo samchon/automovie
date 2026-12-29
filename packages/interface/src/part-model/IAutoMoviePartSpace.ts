@@ -5,6 +5,7 @@ import type { IAutoMovieEnvironmentDeclaration } from "../environment/declaratio
 import type { IAutoMovieEnvironmentEntry } from "../environment/declaration/IAutoMovieEnvironmentEntry";
 import type { IAutoMovieEnvironmentPlace } from "../environment/declaration/IAutoMovieEnvironmentPlace";
 import type { IAutoMovieEnvironmentSight } from "../environment/declaration/IAutoMovieEnvironmentSight";
+import type { IAutoMovieEnvironmentSpaceLink } from "../environment/declaration/IAutoMovieEnvironmentSpaceLink";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
@@ -73,6 +74,9 @@ export interface IAutoMoviePartSpace {
 
   /** Demanded sight relations between anchors or regions of this space. */
   readonly sights?: readonly IAutoMovieEnvironmentSight[];
+
+  /** Explicit traversal links joining anchors or ports across this space and its children. */
+  readonly links?: readonly IAutoMovieEnvironmentSpaceLink[];
 
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;
@@ -151,8 +155,20 @@ export namespace IAutoMoviePartSpace {
     /** Typed expressions binding child space named quantities from the enclosing space draw. */
     readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
 
+    /** Optional moving part and port whose motion carries this child space. */
+    readonly ride?: IAutoMoviePartSpace.IRide;
+
     /** Authored source location carried for diagnostics. */
     readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /** Reference to a moving part and optional port carrying a child space. */
+  export interface IRide {
+    /** Occurrence path of the carrying part. */
+    readonly part: readonly [string, ...string[]];
+
+    /** Optional port name on the carrying part; defaults to the part's own frame. */
+    readonly port?: string;
   }
 
   /** One named child space occurrence positioned by an explicit rigid frame in its parent space. */

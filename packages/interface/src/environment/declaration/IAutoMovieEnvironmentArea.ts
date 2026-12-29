@@ -7,4 +7,7 @@ export interface IAutoMovieEnvironmentArea {
 
   /** The area. */
   outline: IAutoMovieEnvironmentOutline;
+
+  /** Optional region path naming this area's spatial volume. */
+  readonly region?: readonly [string, ...string[]];
 }

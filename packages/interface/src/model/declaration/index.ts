@@ -1,6 +1,8 @@
 export type * from "./AutoMovieModelMaterial";
 export type * from "./AutoMovieModelSpace";
 export type * from "./AutoMovieModelUnit";
+export type * from "./IAutoMovieKeyedChain";
+export type * from "./IAutoMovieKeyedSegment";
 export type * from "./IAutoMovieModelAnchor";
 export type * from "./IAutoMovieModelBand";
 export type * from "./IAutoMovieModelBend";

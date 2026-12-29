@@ -5,7 +5,9 @@ import type { IAutoMovieEnvironmentLightSet } from "../IAutoMovieEnvironmentLigh
 import type { IAutoMovieEnvironmentControlLimit } from "./IAutoMovieEnvironmentControlLimit";
 import type { IAutoMovieEnvironmentCoupling } from "./IAutoMovieEnvironmentCoupling";
 import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
+import type { IAutoMovieEnvironmentHostOpening } from "./IAutoMovieEnvironmentHostOpening";
 import type { IAutoMovieEnvironmentSight } from "./IAutoMovieEnvironmentSight";
+import type { IAutoMovieEnvironmentSpaceLink } from "./IAutoMovieEnvironmentSpaceLink";
 
 /**
  * Everything an author states about one place, as plain data. The environment
@@ -69,6 +71,12 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
 
   /** Demanded sight relations between anchors or regions of this environment; none when absent. */
   readonly sights?: readonly IAutoMovieEnvironmentSight[];
+
+  /** Generalized host openings cut through bounding solid matter; none when absent. */
+  readonly openings?: readonly IAutoMovieEnvironmentHostOpening[];
+
+  /** Explicit traversal links joining anchors or ports across spaces; none when absent. */
+  readonly links?: readonly IAutoMovieEnvironmentSpaceLink[];
 
   /** Omitted or empty means there are no named light selections. */
   readonly lightSets?: readonly IAutoMovieEnvironmentDeclaration.ILightSet[];

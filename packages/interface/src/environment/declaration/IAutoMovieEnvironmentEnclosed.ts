@@ -1,0 +1,84 @@
+import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
+import type { IAutoMovieEnvironmentHostOpening } from "./IAutoMovieEnvironmentHostOpening";
+import type { IAutoMovieEnvironmentOutline } from "./IAutoMovieEnvironmentOutline";
+
+/**
+ * A standalone enclosed or partially open spatial region defined by an extruded
+ * prism, a swept section, or both joined where they meet.
+ */
+export interface IAutoMovieEnvironmentEnclosed {
+  /** Discriminator. */
+  readonly type: "enclosed";
+
+  /** Optional extruded prism geometry. */
+  readonly extrude?: IAutoMovieEnvironmentEnclosed.IExtrude;
+
+  /** Optional 2D section swept along a 3D path, joined with `extrude` where they meet. */
+  readonly sweep?: IAutoMovieEnvironmentEnclosed.ISweep;
+
+  /** Optional parent region path when declared as inside another region. */
+  readonly inside?: readonly [string, ...string[]];
+
+  /** Optional side overrides, open sides, or moving closing boundaries. */
+  readonly sides?: readonly IAutoMovieEnvironmentEnclosed.ISide[];
+
+  /** Optional named sites declared inside the region. */
+  readonly sites?: readonly IAutoMovieEnvironmentEnclosed.ISite[];
+
+  /** Optional openings cut through the region's bounding matter. */
+  readonly openings?: readonly IAutoMovieEnvironmentHostOpening[];
+
+  /** Optional local-to-world frame override; defaults to the entry frame. */
+  readonly frame?: IAutoMovieRigidTransform;
+}
+
+export namespace IAutoMovieEnvironmentEnclosed {
+  /** Extruded prism volume with optional surface finishes. */
+  export interface IExtrude {
+    readonly outline: IAutoMovieEnvironmentOutline;
+    readonly base?: number;
+    readonly height: number;
+    readonly openTop?: boolean;
+    readonly floor?: IAutoMovieEnvironmentFinish;
+    readonly ceiling?: IAutoMovieEnvironmentFinish;
+    readonly wall?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** Section swept along a 3D path. */
+  export interface ISweep {
+    readonly path: readonly IAutoMovieVector3[];
+    readonly section: readonly IAutoMovieVector2[];
+    readonly closed?: boolean;
+    readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** Moving boundary closure span interpolated linearly from `start` to `end` by `fraction`. */
+  export interface ITravel {
+    readonly start: number;
+    readonly end: number;
+    readonly fraction: number;
+  }
+
+  /** Explicit side override, open side width, or moving closing part. */
+  export interface ISide {
+    readonly id: string;
+    readonly edgeIndex?: number;
+    readonly part?: readonly [string, ...string[]];
+    readonly outline?: readonly IAutoMovieVector3[];
+    readonly normal?: IAutoMovieVector3;
+    readonly openWidth?: number;
+    readonly travel?: ITravel;
+    readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** Named site declared inside an enclosed region. */
+  export interface ISite {
+    readonly id: string;
+    readonly outline: IAutoMovieEnvironmentOutline;
+    readonly height?: number;
+    readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+}

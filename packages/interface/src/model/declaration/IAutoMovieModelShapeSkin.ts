@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieKeyedChain } from "./IAutoMovieKeyedChain";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelLengthShare } from "./IAutoMovieModelLengthShare";
 import type { IAutoMovieModelOvalSection } from "./IAutoMovieModelOvalSection";
@@ -174,8 +175,14 @@ export namespace IAutoMovieModelShapeSkin {
     sections: readonly ISection[];
   }
 
-  /** One oval section and the parts its vertices follow. */
+  /** One oval or keyed-chain section and the parts its vertices follow. */
   export interface ISection extends IAutoMovieModelOvalSection {
+    /** Optional stable identifier matching corresponding stations across sections. */
+    readonly key?: string;
+
+    /** Optional keyed 2D section chain replacing the oval cross-section. */
+    readonly chain?: IAutoMovieKeyedChain;
+
     /** The section's centre; its orientation is ignored. */
     at: IAutoMovieModelAnchor;
 

@@ -1,7 +1,9 @@
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/IAutoMovieMotionSpatialPath";
+import type { IAutoMovieKeyedChain } from "./IAutoMovieKeyedChain";
 import type { IAutoMovieModelCoursePath } from "./IAutoMovieModelCoursePath";
 import type { IAutoMovieModelEdge } from "./IAutoMovieModelEdge";
+import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 
@@ -25,6 +27,15 @@ export interface IAutoMovieModelShapeExtrusion {
 
   /** Rings of openings through the whole depth, inside `outer` and apart. */
   holes?: readonly (readonly IAutoMovieModelOutlinePoint[])[];
+
+  /** Optional keyed outer chain alternative supplying stable segment identities for side faces and paint zones. */
+  readonly keyedOuter?: IAutoMovieKeyedChain;
+
+  /** Optional keyed hole chains through the whole depth, inside the outer outline and apart. */
+  readonly keyedHoles?: readonly IAutoMovieKeyedChain[];
+
+  /** Optional surface finish or colour zones attached to extruded side faces by segment key. */
+  readonly paintZones?: readonly IAutoMovieModelShapeExtrusion.IPaintZone[];
 
   /**
    * Keeps only a wall within the outline, one thickness everywhere, and leaves the
@@ -146,5 +157,20 @@ export namespace IAutoMovieModelShapeExtrusion {
      * inside it.
      */
     open?: true;
+  }
+
+  /** One surface finish or flat colour zone attached to an extruded side face by segment key. */
+  export interface IPaintZone {
+    /** Paint zone identifier unique within the extrusion. */
+    readonly id: string;
+
+    /** Key of the outline segment whose extruded side face carries this zone. */
+    readonly segment: string;
+
+    /** Optional material identifier override. */
+    readonly material?: string;
+
+    /** Optional flat sRGB colour swatch override. */
+    readonly color?: IAutoMovieModelElement["color"];
   }
 }

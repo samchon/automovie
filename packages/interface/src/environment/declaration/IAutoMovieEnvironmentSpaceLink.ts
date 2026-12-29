@@ -1,0 +1,32 @@
+/**
+ * Directed or bidirectional traversal link joining two declared anchors or ports
+ * across spaces within an environment or part-space hierarchy.
+ */
+export interface IAutoMovieEnvironmentSpaceLink {
+  /** Link identifier unique among sibling links. */
+  readonly id: string;
+
+  /** Starting anchor or port path. */
+  readonly from: readonly [string, ...string[]];
+
+  /** Ending anchor or port path. */
+  readonly to: readonly [string, ...string[]];
+
+  /** Optional reach or maximum step distance in metres. */
+  readonly reach?: number;
+
+  /** Optional control or mechanism path gating this link. */
+  readonly control?: readonly [string, ...string[]];
+
+  /** Allowed traversal direction; defaults to `"both"`. */
+  readonly direction?: "both" | "forward" | "backward";
+
+  /** Optional clear passage width in metres. */
+  readonly width?: number;
+
+  /** Optional clear passage height in metres. */
+  readonly height?: number;
+
+  /** Optional nominal traversal duration in seconds. */
+  readonly duration?: number;
+}
