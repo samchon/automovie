@@ -4,43 +4,55 @@ import { upperSum } from "../clearance/upperSum";
 import { lowerProduct } from "./lowerProduct";
 
 /**
- * Independently enclose `|storedSine - sin(angle)|` using directed-interval argument
- * reduction `angle - n * (π/2)` and degree-15/16 interval Taylor polynomials over `[-0.8, 0.8]`.
+ * Independently enclose `|storedSine - sin(angle)|` (written to `out[0]`) and, when
+ * `storedCosine !== null`, `|storedCosine - cos(angle)|` (written to `out[1]`) sharing one
+ * directed-interval reduction `angle - n * (π/2)` and squared remainder over `[-0.8, 0.8]`.
  *
- * Returns `Infinity` when the quadrant is unrepresentable, the reduced remainder exceeds `0.8`,
- * or `storedSine` is outside `[-1, 1]`. No assumption is made about the full-domain error of
- * Geometry's `writeSineCosine`.
+ * Returns `false` when the quadrant is unrepresentable, the reduced remainder exceeds `0.8`,
+ * or a stored value lies outside `[-1, 1]`. Preserves exact `(0, 1)` at `angle === 0`.
  */
-export function encloseSineError(angle: number, storedSine: number): number {
-  if (!(Math.abs(angle) < MAX_CERTIFIED_ANGLE) || !(Math.abs(storedSine) <= 1))
-    return Infinity;
+export function encloseTrigError(
+  angle: number,
+  storedSine: number,
+  storedCosine: number | null,
+  out: Float64Array,
+): boolean {
+  if (!(Math.abs(storedSine) <= 1)) return false;
+  if (storedCosine !== null && !(Math.abs(storedCosine) <= 1)) return false;
+  if (angle === 0) {
+    out[0] = Math.abs(storedSine);
+    if (storedCosine !== null) out[1] = Math.abs(storedCosine - 1);
+    return true;
+  }
+  if (!(Math.abs(angle) < MAX_CERTIFIED_ANGLE)) return false;
   const n: number = Math.round(angle * INV_PI_HALF);
   let rLo: number;
   let rHi: number;
   if (Math.abs(n) <= EXACT_SPLIT_MAX_N) {
-    // `PI_HALF_C0` and `PI_HALF_C1` have at most 26 significant bits, so `n * C0` and `n * C1`
-    // are exact binary64 products for `|n| <= 2^26`.
     const c0: number = n * PI_HALF_C0;
     const c1: number = n * PI_HALF_C1;
     const t0Lo: number = lowerSum(angle, -c0);
     const t0Hi: number = upperSum(angle, -c0);
     const t1Lo: number = lowerSum(t0Lo, -c1);
     const t1Hi: number = upperSum(t0Hi, -c1);
-    const tailLo: number = n >= 0 ? lowerProduct(n, PI_HALF_C2_LO) : -upperProduct(-n, PI_HALF_C2_HI);
-    const tailHi: number = n >= 0 ? upperProduct(n, PI_HALF_C2_HI) : -lowerProduct(-n, PI_HALF_C2_LO);
+    const tailLo: number =
+      n >= 0 ? lowerProduct(n, PI_HALF_C2_LO) : -upperProduct(-n, PI_HALF_C2_HI);
+    const tailHi: number =
+      n >= 0 ? upperProduct(n, PI_HALF_C2_HI) : -lowerProduct(-n, PI_HALF_C2_LO);
     rLo = lowerSum(t1Lo, -tailHi);
     rHi = upperSum(t1Hi, -tailLo);
   } else {
     const absN: number = Math.abs(n);
-    const prodLo: number = n >= 0 ? lowerProduct(absN, PI_HALF_LO) : -upperProduct(absN, PI_HALF_HI);
-    const prodHi: number = n >= 0 ? upperProduct(absN, PI_HALF_HI) : -lowerProduct(absN, PI_HALF_LO);
+    const prodLo: number =
+      n >= 0 ? lowerProduct(absN, PI_HALF_LO) : -upperProduct(absN, PI_HALF_HI);
+    const prodHi: number =
+      n >= 0 ? upperProduct(absN, PI_HALF_HI) : -lowerProduct(absN, PI_HALF_LO);
     rLo = lowerSum(angle, -prodHi);
     rHi = upperSum(angle, -prodLo);
   }
   const rAbs: number = Math.max(Math.abs(rLo), Math.abs(rHi));
-  if (!(rAbs <= 0.8)) return Infinity;
+  if (!(rAbs <= 0.8)) return false;
 
-  // Square interval `r^2 >= 0`.
   const r2Lo: number =
     rLo >= 0
       ? lowerProduct(rLo, rLo)
@@ -50,10 +62,12 @@ export function encloseSineError(angle: number, storedSine: number): number {
   const r2Hi: number = upperProduct(rAbs, rAbs);
 
   const q: number = ((n % 4) + 4) % 4;
-  let lo: number;
-  let hi: number;
-  if (q === 0 || q === 2) {
-    // sin(r) = r * (1 - r^2/3! + r^4/5! - ... - r^14/15!) ± |r|^17 / 17!
+  const needSinPoly: boolean = storedCosine !== null || q === 0 || q === 2;
+  const needCosPoly: boolean = storedCosine !== null || q === 1 || q === 3;
+
+  let sinLo: number = 0;
+  let sinHi: number = 0;
+  if (needSinPoly) {
     let pLo: number = INV_FACT_15_LO;
     let pHi: number = INV_FACT_15_HI;
     for (let k: number = 0; k < SIN_COEFFS_LO.length; ++k) {
@@ -65,17 +79,13 @@ export function encloseSineError(angle: number, storedSine: number): number {
     const sLo: number = mulIntervalLo(rLo, rHi, pLo, pHi);
     const sHi: number = mulIntervalHi(rLo, rHi, pLo, pHi);
     const rem: number = upperProduct(upperPow(rAbs, 17), INV_FACT_17_HI);
-    const sinLo: number = Math.max(-1, lowerSum(sLo, -rem));
-    const sinHi: number = Math.min(1, upperSum(sHi, rem));
-    if (q === 0) {
-      lo = sinLo;
-      hi = sinHi;
-    } else {
-      lo = -sinHi;
-      hi = -sinLo;
-    }
-  } else {
-    // cos(r) = 1 - r^2/2! + r^4/4! - ... + r^16/16! ± |r|^18 / 18!
+    sinLo = Math.max(-1, lowerSum(sLo, -rem));
+    sinHi = Math.min(1, upperSum(sHi, rem));
+  }
+
+  let cosLo: number = 0;
+  let cosHi: number = 0;
+  if (needCosPoly) {
     let pLo: number = INV_FACT_16_LO;
     let pHi: number = INV_FACT_16_HI;
     for (let k: number = 0; k < COS_COEFFS_LO.length; ++k) {
@@ -85,17 +95,35 @@ export function encloseSineError(angle: number, storedSine: number): number {
       pHi = upperSum(COS_COEFFS_HI[k]!, -mLo);
     }
     const rem: number = upperProduct(upperPow(rAbs, 18), INV_FACT_18_HI);
-    const cosLo: number = Math.max(-1, lowerSum(pLo, -rem));
-    const cosHi: number = Math.min(1, upperSum(pHi, rem));
-    if (q === 1) {
-      lo = cosLo;
-      hi = cosHi;
-    } else {
-      lo = -cosHi;
-      hi = -cosLo;
-    }
+    cosLo = Math.max(-1, lowerSum(pLo, -rem));
+    cosHi = Math.min(1, upperSum(pHi, rem));
   }
-  return Math.max(upperSum(storedSine, -lo), upperSum(hi, -storedSine));
+
+  let aSinLo: number;
+  let aSinHi: number;
+  let aCosLo: number;
+  let aCosHi: number;
+  if (q === 0) {
+    aSinLo = sinLo; aSinHi = sinHi;
+    aCosLo = cosLo; aCosHi = cosHi;
+  } else if (q === 1) {
+    aSinLo = cosLo; aSinHi = cosHi;
+    aCosLo = -sinHi; aCosHi = -sinLo;
+  } else if (q === 2) {
+    aSinLo = -sinHi; aSinHi = -sinLo;
+    aCosLo = -cosHi; aCosHi = -cosLo;
+  } else {
+    aSinLo = -cosHi; aSinHi = -cosLo;
+    aCosLo = sinLo; aCosHi = sinHi;
+  }
+  out[0] = Math.max(upperSum(storedSine, -aSinLo), upperSum(aSinHi, -storedSine));
+  if (storedCosine !== null) {
+    out[1] = Math.max(
+      upperSum(storedCosine, -aCosLo),
+      upperSum(aCosHi, -storedCosine),
+    );
+  }
+  return true;
 }
 
 function mulNonnegLo(aLo: number, aHi: number, bLo: number, bHi: number): number {
@@ -155,10 +183,8 @@ function upperPow(base: number, exp: number): number {
 
 const INV_PI_HALF: number = 2 / Math.PI;
 const MAX_CERTIFIED_ANGLE: number = 1e15;
-const EXACT_SPLIT_MAX_N: number = 67_108_864; // 2^26
+const EXACT_SPLIT_MAX_N: number = 67_108_864;
 
-// Certified 3-part split of π/2 computed against 100-digit π:
-// PI_HALF_C0 + PI_HALF_C1 + [PI_HALF_C2_LO, PI_HALF_C2_HI] encloses exact π/2.
 const PI_HALF_C0: number = 1.5707963109016418;
 const PI_HALF_C1: number = 1.5893254712295857e-8;
 const PI_HALF_C2_LO: number = 6.123233995736765e-17;
@@ -166,7 +192,6 @@ const PI_HALF_C2_HI: number = 6.123233995736767e-17;
 const PI_HALF_LO: number = 1.5707963267948966;
 const PI_HALF_HI: number = 1.5707963267948968;
 
-// Certified directed reciprocal factorials `1 / k!` (`LO <= 1/k! <= HI`).
 const INV_FACT_15_LO: number = 7.647163731819816e-13;
 const INV_FACT_15_HI: number = 7.647163731819817e-13;
 const INV_FACT_16_LO: number = 4.779477332387385e-14;
@@ -174,7 +199,6 @@ const INV_FACT_16_HI: number = 4.779477332387386e-14;
 const INV_FACT_17_HI: number = 2.811457254345521e-15;
 const INV_FACT_18_HI: number = 1.5619206968586228e-16;
 
-// Horner coefficients for sin(r)/r from 1/13! down to 1/1!.
 const SIN_COEFFS_LO: readonly number[] = [
   1.6059043836821613e-10,
   2.5052108385441717e-8,
@@ -194,7 +218,6 @@ const SIN_COEFFS_HI: readonly number[] = [
   1,
 ];
 
-// Horner coefficients for cos(r) from 1/14! down to 1/0!.
 const COS_COEFFS_LO: readonly number[] = [
   1.1470745597729725e-11,
   2.0876756987868096e-9,

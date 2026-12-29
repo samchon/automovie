@@ -18,7 +18,7 @@ import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../validation-shared/describeKernelRefusal";
 import type { IExactSteepness } from "./IExactSteepness";
 import type { IFluidWave } from "./IFluidWave";
-import { createExactSteepness } from "./exactSteepnessPrefix";
+import { createExactSteepness } from "./createExactSteepness";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { refuseFluidWaves } from "./refuseFluidWaves";
 import { upperHypot2 } from "./upperHypot2";

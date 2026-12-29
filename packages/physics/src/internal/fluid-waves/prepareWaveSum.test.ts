@@ -5,7 +5,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IFluidWave } from "./IFluidWave";
-import type { IWaveWorkCounters } from "./IWaveWorkCounters";
 import { prepareWaveSum } from "./prepareWaveSum";
 
 function wave(partial: Partial<IFluidWave>): IFluidWave {
@@ -127,14 +126,14 @@ test("throws on an unrepresentable phase, particle, normal or inverse", () => {
   assert.throws(() => prepareWaveSum(0, 0, 0, 1, [pushed]).particle(-1e308, 0, 0), {
     message: "The fluid particle position is unrepresentable.",
   });
-  // At the crest xx = 1 - 2 cos 0 < 0 turns the normal downward.
-  const folded = wave({ shiftX: 1e-9, xx: 2 });
-  assert.throws(() => prepareWaveSum(0, 0, 0, 1, [folded]).at(0, 0, 0), {
+  // At the crest J_xx = 1 - shiftX * kx * cos 0 = 1 - 2 < 0 turns the normal downward.
+  const folded = wave({ shiftX: 1, kx: 2 });
+  assert.throws(() => prepareWaveSum(0, 0, 0, 2, [folded]).at(0, 0, 0), {
     message: "The upward fluid surface normal is unrepresentable.",
   });
   // A residual sin(π/4) with determinant 1 - 4 cos(π/4) < 0 stops the Newton search.
-  const singular = wave({ phase: Math.PI / 4, shiftX: 1, xx: 4 });
-  assert.throws(() => prepareWaveSum(0, 0, 0, 1, [singular]).at(0, 0, 0), {
+  const singular = wave({ phase: Math.PI / 4, shiftX: 1, kx: 4 });
+  assert.throws(() => prepareWaveSum(0, 0, 0, 4, [singular]).at(0, 0, 0), {
     message:
       "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
   });
@@ -665,132 +664,160 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   assert.equal(cancelPrep.success, true);
   assert.throws(() => cancelPrep.value.at(0, 0, 0), RangeError);
 
-  // 6. Finding 6: Counted-work proofs at M=8 and 2M=16 without spying on workspace modules.
-  const packWave = (spec: IWaveSpec, gravity: number): IFluidWave => {
-    const k: number = (2 * Math.PI) / spec.length;
-    const len: number = AutoMovieGeometryMath.hypot(spec.dx, spec.dz);
-    const dx: number = spec.dx / len;
-    const dz: number = spec.dz / len;
-    const freq: number = Math.sqrt(gravity * k);
-    const reach: number = spec.steepness / k;
-    const slope: number = spec.amplitude * k;
-    const travel: number = reach * freq;
-    return wave({
-      amplitude: spec.amplitude,
-      kx: k * dx,
-      kz: k * dz,
-      phase: (((spec.phaseDeg ?? 0) % 360) * Math.PI) / 180,
-      frequency: freq,
-      shiftX: reach * dx,
-      shiftZ: reach * dz,
-      slopeX: slope * dx,
-      slopeZ: slope * dz,
-      riseRate: spec.amplitude * freq,
-      travelX: travel * dx,
-      travelZ: travel * dz,
-      xx: spec.steepness * dx * dx,
-      xz: spec.steepness * dx * dz,
-      zz: spec.steepness * dz * dz,
-    });
-  };
-  const zeroCounters = (): IWaveWorkCounters => ({
-    horizontalEvaluations: 0,
-    backtracks: 0,
-    jacobians: 0,
-    trigPairs: 0,
-    acceptanceChecks: 0,
-    certifiedTrigChecks: 0,
-    unresolvedInversions: 0,
-  });
-  for (const count of [8, 16]) {
-    const displaced: number = count / 2;
-    const mixedSpecs: IWaveSpec[] = Array.from({ length: count }, (_, i) => ({
-      dx: Math.cos(0.4 * i + 0.1),
-      dz: Math.sin(0.4 * i + 0.1),
-      amplitude: 0.04,
-      length: 6 + 0.7 * i,
-      steepness: i < displaced ? 0.35 / displaced : 0,
-      phaseDeg: 17 * i,
-    }));
-    const counters = zeroCounters();
-    const mixed = prepareWaveSum(
-      0,
-      count * 0.04,
-      0.35,
-      (2 * Math.PI) / 6,
-      mixedSpecs.map((w) => packWave(w, G)),
-      undefined,
-      0.6,
-      counters,
-    );
-    const sample = mixed.at(1.3, -0.8, 0.4);
-    assert.ok(Number.isFinite(sample.height) && sample.normal.y > 0);
-    // Exact reuse invariant: DH + (M - D) trig pairs, single acceptance check, D certified trig checks.
-    assert.ok(counters.horizontalEvaluations >= 1 && counters.horizontalEvaluations <= 12);
-    assert.equal(counters.jacobians, counters.horizontalEvaluations);
-    assert.equal(
-      counters.trigPairs,
-      displaced * counters.horizontalEvaluations + (count - displaced),
-    );
-    assert.equal(counters.acceptanceChecks, 1);
-    assert.equal(counters.certifiedTrigChecks, displaced);
-    assert.equal(counters.unresolvedInversions, 0);
-
-    // Forward particle read performs zero inverse trials and M trig pairs.
-    const fwdCounters = zeroCounters();
-    const fwd = prepareWaveSum(
-      0,
-      count * 0.04,
-      0.35,
-      (2 * Math.PI) / 6,
-      mixedSpecs.map((w) => packWave(w, G)),
-      undefined,
-      0.6,
-      fwdCounters,
-    );
-    fwd.particle(1.3, -0.8, 0.4);
-    assert.equal(fwdCounters.horizontalEvaluations, 0);
-    assert.equal(fwdCounters.jacobians, 0);
-    assert.equal(fwdCounters.acceptanceChecks, 0);
-    assert.equal(fwdCounters.trigPairs, count);
-
-    // Flat sea (D = 0) performs zero inverse trials and M trig pairs.
-    const flatCounters = zeroCounters();
-    const flat = prepareWaveSum(
-      0,
-      count * 0.04,
-      0,
-      (2 * Math.PI) / 6,
-      mixedSpecs.map((w) => packWave({ ...w, steepness: 0 }, G)),
-      undefined,
-      1,
-      flatCounters,
-    );
-    flat.at(1.3, -0.8, 0.4);
-    assert.equal(flatCounters.horizontalEvaluations, 0);
-    assert.equal(flatCounters.acceptanceChecks, 0);
-    assert.equal(flatCounters.trigPairs, count);
-  }
-
-  // Exact zero-phase displaced crest: H = 1, 0 backtracks, 0 extra interval trig checks.
-  const crestCounters = zeroCounters();
-  const crestWaves = [
-    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearBase, phaseDeg: 0 }, G),
-    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearStep, phaseDeg: 0 }, G),
-    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearStep, phaseDeg: 0 }, G),
-    packWave({ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: nearStep, phaseDeg: 0 }, G),
+  // 6. Finding 4: Cancelled horizontal-derivative normal control (30.9637565° hazard).
+  //    e = 2^-55, four +X unit-amplitude zero-phase waves with steepnesses [e, e, e, 1 - 4e],
+  //    plus a 5th zero-steepness wave with amplitude e and phase 90°. Sequential float64
+  //    subtraction gives J_xx = 4e instead of e, tilting the normal by 30.96°; exact dyadic
+  //    fallback certifies (1/√2, 1/√2, 0) on both Eulerian and Lagrangian (Float64 & Float32) paths.
+  const eTiny: number = Number.EPSILON / 8; // 2^-55
+  const fourE: number = 4 * eTiny; // 2^-53
+  const cancelledSpecs: readonly IWaveSpec[] = [
+    { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: eTiny, phaseDeg: 0 },
+    { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: eTiny, phaseDeg: 0 },
+    { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: eTiny, phaseDeg: 0 },
+    { dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI, steepness: 1 - fourE, phaseDeg: 0 },
+    { dx: 1, dz: 0, amplitude: eTiny, length: 2 * Math.PI, steepness: 0, phaseDeg: 90 },
   ];
-  const crestPrepared = prepareWaveSum(0, 4, 1, 1, crestWaves, undefined, nearStep, crestCounters);
-  assert.equal(crestPrepared.at(0, 0, 0).height, 4);
-  assert.equal(crestCounters.horizontalEvaluations, 1);
-  assert.equal(crestCounters.backtracks, 0);
-  assert.equal(crestCounters.certifiedTrigChecks, 0);
-  assert.equal(crestCounters.trigPairs, 4);
+  const reorderedSpecs: readonly IWaveSpec[] = [
+    cancelledSpecs[3]!,
+    cancelledSpecs[0]!,
+    cancelledSpecs[1]!,
+    cancelledSpecs[2]!,
+    cancelledSpecs[4]!,
+  ];
+  const cancelNormalPrep = AutoMoviePhysicsFluidWaves.prepare(toGerstner(0, cancelledSpecs), G);
+  const reorderedNormalPrep = AutoMoviePhysicsFluidWaves.prepare(toGerstner(0, reorderedSpecs), G);
+  assert.equal(cancelNormalPrep.success, true);
+  assert.equal(reorderedNormalPrep.success, true);
+  const expectedNormal = { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 };
+  const angleErrorDeg = (u: IAutoMovieVector3, v: IAutoMovieVector3): number => {
+    const dot: number = Math.min(1, Math.max(-1, u.x * v.x + u.y * v.y + u.z * v.z));
+    return (Math.acos(dot) * 180) / Math.PI;
+  };
+  const atCancel = cancelNormalPrep.value.at(0, 0, 0);
+  const atReorder = reorderedNormalPrep.value.at(0, 0, 0);
+  assert.ok(angleErrorDeg(atCancel.normal, expectedNormal) <= 0.5, `at() normal angle ${angleErrorDeg(atCancel.normal, expectedNormal)}°`);
+  assert.ok(angleErrorDeg(atReorder.normal, expectedNormal) <= 0.5);
+  assert.ok(angleErrorDeg(cancelNormalPrep.value.frame(0)(0, 0).normal, expectedNormal) <= 0.5);
+  const gCancel = cancelNormalPrep.value.ground(0);
+  const gCancelNorm = gCancel.normal!(0, 0);
+  assert.ok(gCancelNorm !== null);
+  assert.ok(angleErrorDeg(gCancelNorm, expectedNormal) <= 0.5);
+  const gCancelSample = gCancel.sample!(0, 0);
+  assert.ok(gCancelSample.normal !== null);
+  assert.ok(angleErrorDeg(gCancelSample.normal, expectedNormal) <= 0.5);
+  // Lagrangian Float64Array and Float32Array both certify exact (1/√2, 1/√2, 0).
+  const lagCancel = cancelNormalPrep.value.lagrangian([0, 0])(0);
+  const pos64 = new Float64Array(3);
+  const norm64 = new Float64Array(3);
+  lagCancel.sampleInto(0, pos64, 0, norm64, 0);
+  assert.ok(angleErrorDeg({ x: norm64[0]!, y: norm64[1]!, z: norm64[2]! }, expectedNormal) <= 0.5);
+  const pos32 = new Float32Array(3);
+  const norm32 = new Float32Array(3);
+  lagCancel.sampleInto(0, pos32, 0, norm32, 0);
+  assert.ok(angleErrorDeg({ x: norm32[0]!, y: norm32[1]!, z: norm32[2]! }, expectedNormal) <= 0.5);
 
-  // Unresolved packed margin (least = 0) fails closed before any horizontal evaluation.
-  const unresCounters = zeroCounters();
-  const unresPrepared = prepareWaveSum(0, 4, 1, 3, crestWaves, undefined, 0, unresCounters);
-  assert.throws(() => unresPrepared.at(0, 0, 0), RangeError);
-  assert.equal(unresCounters.horizontalEvaluations, 0);
-  assert.equal(unresCounters.unresolvedInversions, 1);
+  // 7. Finding 6: Public-boundary work, backtrack, allocation, and split-path controls at M=8 and 2M=16
+  //    using scoped forwarding typed-array proxies restored in finally (zero production counters or workspace spies).
+  for (const count of [8, 16]) {
+    const equalSpecs: readonly IWaveSpec[] = Array.from({ length: count }, () => ({
+      dx: 1,
+      dz: 0,
+      amplitude: 1 / count,
+      length: 2 * Math.PI,
+      steepness: 0.95 / count,
+      phaseDeg: 0,
+    }));
+    const flatSpecs: readonly IWaveSpec[] = equalSpecs.map((w) => ({ ...w, steepness: 0 }));
+    const OrigF64 = globalThis.Float64Array;
+    let trigWrites: number = 0;
+    let allocCount: number = 0;
+    let allocBytes: number = 0;
+    const observePrepare = (specs: readonly IWaveSpec[]) => {
+      let trigBuf: Float64Array | null = null;
+      const WrappedF64 = new Proxy(OrigF64, {
+        construct(target, args, newTarget) {
+          const inst: Float64Array = Reflect.construct(target, args, newTarget);
+          ++allocCount;
+          allocBytes += inst.byteLength;
+          // The 2-slot trig buffer receives [sin, cos] on every writeSineCosine call.
+          if (inst.length === 2 && trigBuf === null) {
+            trigBuf = inst;
+            return new Proxy(inst, {
+              set(t, prop, value, receiver) {
+                if (prop === "0" || prop === "1") ++trigWrites;
+                return Reflect.set(t, prop, value, receiver);
+              },
+            });
+          }
+          return inst;
+        },
+      });
+      globalThis.Float64Array = WrappedF64;
+      try {
+        const res = AutoMoviePhysicsFluidWaves.prepare(toGerstner(0, specs), G);
+        assert.equal(res.success, true);
+        return res.value;
+      } finally {
+        globalThis.Float64Array = OrigF64;
+      }
+    };
+
+    const btSurface = observePrepare(equalSpecs);
+    const prepAllocs: number = allocCount;
+    const prepBytes: number = allocBytes;
+    assert.ok(prepAllocs > 0 && prepBytes > 0);
+
+    // 7a. Backtrack control at X = 0.25, t = 0: full + half trials reject, quarter step accepts,
+    //     total horizontal evaluations H <= 7 (trigPairs <= 7 * M) and 0 new typed allocations per sample.
+    trigWrites = 0;
+    allocCount = 0;
+    const OrigF64Sample = globalThis.Float64Array;
+    globalThis.Float64Array = new Proxy(OrigF64Sample, {
+      construct(target, args, newTarget) {
+        ++allocCount;
+        return Reflect.construct(target, args, newTarget);
+      },
+    });
+    let btSample: AutoMoviePhysicsFluidWaves.ISample;
+    try {
+      btSample = btSurface.at(0.25, 0, 0);
+    } finally {
+      globalThis.Float64Array = OrigF64Sample;
+    }
+    const btTrigPairs: number = trigWrites / 2;
+    assert.ok(Number.isFinite(btSample.height) && btSample.normal.y > 0);
+    assert.ok(btTrigPairs > count && btTrigPairs <= 7 * count, `M=${count}: expected backtrack trigPairs in (${count}, ${7 * count}], got ${btTrigPairs}`);
+    assert.equal(allocCount, 0, "ordinary sample must allocate zero typed buffers");
+
+    // 7b. Exact zero-phase crest at (0, 0, 0): H = 1 (exactly M trig pairs).
+    trigWrites = 0;
+    assert.equal(btSurface.at(0, 0, 0).height, 1);
+    assert.equal(trigWrites / 2, count);
+
+    // 7c. Forward particle() performs zero inverse trials (exactly M trig pairs).
+    trigWrites = 0;
+    btSurface.particle(0.25, 0, 0);
+    assert.equal(trigWrites / 2, count);
+
+    // 7d. Real split old-path control: fused ground.sample(0.25, 0) runs strictly fewer trig pairs
+    //     than separate ground.height(0.25, 0) + ground.normal(0.25, 0).
+    const gBt = btSurface.ground(0);
+    trigWrites = 0;
+    const fused = gBt.sample!(0.25, 0);
+    const fusedPairs: number = trigWrites / 2;
+    trigWrites = 0;
+    const splitH = gBt.height(0.25, 0);
+    const splitN = gBt.normal!(0.25, 0);
+    const splitPairs: number = trigWrites / 2;
+    assert.equal(fused.height, splitH);
+    assert.deepEqual(fused.normal, splitN);
+    assert.ok(fusedPairs < splitPairs, `M=${count}: fused (${fusedPairs}) must beat split height+normal (${splitPairs})`);
+
+    // 7e. Flat sea (D = 0) performs zero inverse trials (exactly M trig pairs).
+    const flatSurface = observePrepare(flatSpecs);
+    trigWrites = 0;
+    flatSurface.at(0.25, 0, 0);
+    assert.equal(trigWrites / 2, count);
+  }
 });

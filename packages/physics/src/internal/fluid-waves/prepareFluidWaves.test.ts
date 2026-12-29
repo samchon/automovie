@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
-import { createExactSteepness } from "./exactSteepnessPrefix";
+import { createExactSteepness } from "./createExactSteepness";
 import { prepareFluidWaves as prepareUnder } from "./prepareFluidWaves";
 
 /** Waves under standard gravity. */
