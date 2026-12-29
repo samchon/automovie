@@ -610,7 +610,6 @@ describe("environmentFurnishing", (): void => {
           rows: [{
             id: "benches",
             keys,
-            count: keys.length,
             aisle: 0.8,
             lead: "seat",
             pieces: [
@@ -651,7 +650,6 @@ describe("environmentFurnishing", (): void => {
         rows: [{
           id: "lockers",
           keys: [],
-          count: 0,
           aisle: 0.5,
           lead: "unit",
           pieces: [{ id: "unit", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
@@ -672,8 +670,6 @@ describe("environmentFurnishing", (): void => {
           rows: [{
             id: "lockers",
             keys,
-            count: keys.length,
-            aisle: 0,
             wall: "-z",
             along: { align: "start" },
             gap: 0,
@@ -707,39 +703,189 @@ describe("environmentFurnishing", (): void => {
       ["lockers-a", "lockers-c", "lockers-d"],
     );
 
-    // 4. Work proof: 8 and 16 keyed groups evaluate the template relation graph once (constant piece.relation reads).
-    for (const n of [8, 16]) {
-      let relationReads: number = 0;
-      const keys = Array.from({ length: n }, (_, i) => `k${i + 1}`);
-      const seatPiece: IAutoMovieEnvironmentPiece = {
-        id: "seat",
-        model: benchRef,
-        get relation() {
-          ++relationReads;
-          return { type: "at" as const, at: { x: 0, z: 0 } };
-        },
-      };
-      const built = runFurnishing(
+    // 4. Reject conflicting `keys` + `count`, missing both, and invalid counts (-2, 0, 2.5, NaN, Infinity, > 0xffffffff)
+    //    with one actionable fault, zero fabricated members, zero huge allocation, and intact valid siblings.
+    const invalidRowCases: readonly {
+      readonly label: string;
+      readonly row: Record<string, unknown>;
+      readonly expectedMessage: RegExp;
+    }[] = [
+      { label: "keys+count", row: { id: "bad", keys: ["a", "b"], count: 2, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /both keys and count/i },
+      { label: "neither", row: { id: "bad", aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /either keys or count/i },
+      { label: "negative", row: { id: "bad", count: -2, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /positive whole count/i },
+      { label: "zero", row: { id: "bad", count: 0, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /positive whole count/i },
+      { label: "fractional", row: { id: "bad", count: 2.5, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /positive whole count/i },
+      { label: "nan", row: { id: "bad", count: Number.NaN, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /positive whole count/i },
+      { label: "infinity", row: { id: "bad", count: Infinity, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /positive whole count/i },
+      { label: "over-u32", row: { id: "bad", count: 0x1_0000_0000, aisle: 0.5, pieces: [{ id: "u", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }] }, expectedMessage: /positive whole count/i },
+    ];
+    for (const tc of invalidRowCases) {
+      const res = runFurnishing(
         {
           type: "furnishing",
-          room: { type: "size", width: 20, depth: 10 },
-          rows: [{
+          room: { type: "size", width: 8, depth: 6 },
+          pieces: [{ id: "keep-piece", model: benchRef, relation: { type: "at", at: { x: -2, z: -1 } } }],
+          rows: [
+            tc.row as unknown as NonNullable<IAutoMovieEnvironmentFurnishing["rows"]>[number],
+            {
+              id: "keep-row",
+              keys: ["x"],
+              aisle: 0.5,
+              lead: "unit",
+              pieces: [{ id: "unit", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
+            },
+          ],
+        },
+        { locker, bench },
+      );
+      assert.equal(res.faults.length, 1, `case ${tc.label} expected 1 fault`);
+      assert.deepEqual(res.faults[0]!.segments, ["entries", "room", "content", "rows", "bad", "count"]);
+      assert.match(res.faults[0]!.message, tc.expectedMessage);
+      // Zero fabricated members from "bad"; both valid siblings stand intact.
+      assert.deepEqual(
+        res.state.layout.placements.map((p) => p.path.slice(1).join("/")),
+        ["keep-piece", "keep-row-x"],
+      );
+    }
+
+    // Valid huge count (1_000_000) in a 3 x 3 m room caps at room capacity with zero huge allocation.
+    const hugeValid = runFurnishing(
+      {
+        type: "furnishing",
+        room: { type: "size", width: 3, depth: 3 },
+        rows: [{
+          id: "crowded",
+          count: 1_000_000,
+          aisle: 0.8,
+          lead: "unit",
+          pieces: [{ id: "unit", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
+        }],
+      },
+      { locker },
+    );
+    assert.equal(hugeValid.state.layout.placements.length, 1);
+    assert.equal(hugeValid.faults.length, 1);
+    assert.equal(hugeValid.faults[0]!.measured, 1_000_000);
+
+    // 5. Actual Geometry work proof at N=8 and 2N=16 keyed groups (2 pieces/group) + rebuild-each negative control:
+    //    template relation & extent reads stay O(1), while frames placed & occurrences emitted scale linearly (2*N).
+    const measureKeyedGroups = (n: number, rebuildEach: boolean, framesOnly: boolean = false) => {
+      let relationReads: number = 0;
+      let partReads: number = 0;
+      const watchParts = (base: IEnvironmentInput.IModel): IEnvironmentInput.IModel => {
+        const rawParts = base.scene.parts;
+        return {
+          ...base,
+          scene: Object.defineProperty({ ...base.scene }, "parts", {
+            enumerable: true,
+            get: () => {
+              ++partReads;
+              return rawParts;
+            },
+          }),
+        } as unknown as IEnvironmentInput.IModel;
+      };
+      const watchedBench = watchParts(bench);
+      const watchedPad = watchParts(pad);
+      const makeGroupPieces = (): readonly IAutoMovieEnvironmentPiece[] => [
+        {
+          id: "seat",
+          model: benchRef,
+          get relation() {
+            ++relationReads;
+            return { type: "at" as const, at: { x: 0, z: 0 } };
+          },
+        },
+        {
+          id: "pad",
+          model: padRef,
+          get relation() {
+            ++relationReads;
+            return { type: "beside" as const, piece: "seat", side: "front" as const, gap: 0.2, faces: "away" as const };
+          },
+        },
+      ];
+      const keys = Array.from({ length: n }, (_, i) => `k${i + 1}`);
+      const rows: NonNullable<IAutoMovieEnvironmentFurnishing["rows"]> = rebuildEach
+        ? keys.map((key, idx) => ({
+            id: `gym-${idx}`,
+            keys: [key],
+            wall: "-z",
+            along: { align: "start" as const, offset: idx * 1.1 },
+            gap: 0,
+            lead: "seat",
+            pieces: makeGroupPieces(),
+          }))
+        : [{
             id: "gym",
             keys,
-            count: n,
-            aisle: 0.2,
             wall: "-z",
-            along: { align: "start" },
-            gap: 0.2,
+            along: { align: "start" as const },
+            gap: 0.3,
             lead: "seat",
-            pieces: [seatPiece],
-          }],
+            pieces: makeGroupPieces(),
+          }];
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      pathNode(models, placedModelPath("room", benchRef)).value = watchedBench;
+      pathNode(models, placedModelPath("room", padRef)).value = watchedPad;
+      const state = environmentLayout(
+        {
+          scope: [],
+          models,
+          source: {
+            type: "environment",
+            id: "yard",
+            entries: [{
+              type: "place",
+              id: "room",
+              content: { type: "furnishing", room: { type: "size", width: 30, depth: 10 }, rows },
+            }],
+          },
         },
-        { bench },
+        digestTestContent,
+        (f) => { assert.fail(f.message); },
+        framesOnly,
       );
-      assert.equal(built.state.layout.placements.length, n);
-      // Authored getter read once total in furnitureRelations, then template reused across N=8 and 2N=16!
-      assert.equal(relationReads, 1);
-    }
+      return {
+        relationReads,
+        partReads,
+        placements: state.layout.placements.length,
+        anchors: state.anchors.filter((a) => a.path[0] === "room" && a.path.length >= 2 && a.path[1]!.startsWith("gym")).length,
+        drawings: state.drawings.length,
+      };
+    };
+
+    // Pure frame resolution: extent part reads and template relation reads are constant (2) at both N=8 and 2N=16!
+    const frames8 = measureKeyedGroups(8, false, true);
+    const frames16 = measureKeyedGroups(16, false, true);
+    assert.equal(frames8.relationReads, 2);
+    assert.equal(frames16.relationReads, 2);
+    assert.equal(frames8.partReads, 2);
+    assert.equal(frames16.partReads, 2);
+    assert.equal(frames8.anchors, 16);
+    assert.equal(frames16.anchors, 32);
+
+    // Full emission: template relation reads stay O(1) (2), extent reads stay 2 + linear emission (1 per occurrence),
+    // and placed frames, anchors, and emitted drawings scale linearly (16 at N=8, 32 at 2N=16).
+    const keyed8 = measureKeyedGroups(8, false, false);
+    const keyed16 = measureKeyedGroups(16, false, false);
+    assert.equal(keyed8.relationReads, 2);
+    assert.equal(keyed16.relationReads, 2);
+    assert.equal(keyed8.placements, 16);
+    assert.equal(keyed16.placements, 32);
+    assert.equal(keyed8.drawings, 16);
+    assert.equal(keyed16.drawings, 32);
+    assert.equal(keyed8.anchors, 16);
+    assert.equal(keyed16.anchors, 32);
+    assert.equal(keyed8.partReads, 2 + keyed8.placements);
+    assert.equal(keyed16.partReads, 2 + keyed16.placements);
+
+    // Negative control: rebuilding each group separately scales template relation reads linearly (16 and 32 > 2).
+    const rebuilt8 = measureKeyedGroups(8, true, false);
+    const rebuilt16 = measureKeyedGroups(16, true, false);
+    assert.equal(rebuilt8.relationReads, 16);
+    assert.equal(rebuilt16.relationReads, 32);
+    assert.ok(rebuilt8.relationReads > keyed8.relationReads);
+    assert.ok(rebuilt16.relationReads > keyed16.relationReads);
   });
 });

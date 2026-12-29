@@ -160,11 +160,12 @@ export function environmentFurnishing(
         list.push(p.id);
       }
     }
-    const groupLabels: readonly string[] = row.keys !== undefined
-      ? row.keys
-      : Array.from({ length: row.count ?? 0 }, (_, i) => String(i + 1));
-    if (!groupLabels.length) return;
-    const template: IGroupResult = resolveGroup(row.pieces, byName, row.id, groupLabels[0]!, 0, row.lead, true);
+    const rowKeys: readonly string[] | undefined = row.keys;
+    const totalGroups: number = rowKeys !== undefined ? rowKeys.length : (row.count ?? 0);
+    if (totalGroups <= 0) return;
+    const labelOf = (orderIndex: number): string =>
+      rowKeys !== undefined ? rowKeys[orderIndex]! : String(orderIndex + 1);
+    const template: IGroupResult = resolveGroup(row.pieces, byName, row.id, labelOf(0), 0, row.lead, true);
     const sample: IItem[] = template.items;
     if (!sample.length) return;
     let minX: number = Infinity;
@@ -191,14 +192,24 @@ export function environmentFurnishing(
     const depth = full.max.z - full.min.z;
     const first = placed.length;
     const rowPrefix: string = row.id + "-";
-    const labelToIndex = new Map<string, number>(groupLabels.map((lbl, idx) => [lbl, idx]));
+    const labelToIndex: ReadonlyMap<string, number> | undefined = rowKeys !== undefined
+      ? new Map<string, number>(rowKeys.map((lbl, idx) => [lbl, idx]))
+      : undefined;
     const rowOverrides = new Map<number, Set<string>>();
     for (const key of overrides.keys()) {
       if (!key.startsWith(rowPrefix)) continue;
       const rest: string = key.slice(rowPrefix.length);
       const slash: number = rest.indexOf("/");
       const labelText: string = slash < 0 ? rest : rest.slice(0, slash);
-      const orderIndex: number | undefined = labelToIndex.get(labelText);
+      let orderIndex: number | undefined;
+      if (labelToIndex !== undefined) {
+        orderIndex = labelToIndex.get(labelText);
+      } else {
+        const ordinal: number = Number(labelText);
+        if (Number.isSafeInteger(ordinal) && ordinal >= 1 && ordinal <= totalGroups && labelText === String(ordinal)) {
+          orderIndex = ordinal - 1;
+        }
+      }
       if (orderIndex === undefined) continue;
       const localId: string | undefined = slash < 0 ? row.lead : rest.slice(slash + 1);
       if (localId === undefined || !byName.has(localId)) continue;
@@ -209,7 +220,7 @@ export function environmentFurnishing(
     }
     const remaining = new Map<number, IItem[]>();
     for (const [orderIndex, overriddenIds] of rowOverrides) {
-      const label: string = groupLabels[orderIndex]!;
+      const label: string = labelOf(orderIndex);
       const affected = new Set<string>(overriddenIds);
       const queue: string[] = [...overriddenIds];
       while (queue.length) {
@@ -238,13 +249,13 @@ export function environmentFurnishing(
     if (row.wall !== undefined) {
       const { base: wallBase, span: wallSpan } = roomWall(row.wall);
       const between: number = row.gap ?? (row.aisle ?? 0);
-      const totalWidth: number = groupLabels.length * width + Math.max(0, groupLabels.length - 1) * between;
+      const totalWidth: number = totalGroups * width + Math.max(0, totalGroups - 1) * between;
       const wallNote = (reason: string): void =>
         tell(new EnvironmentFault([...field, "rows", row.id, "along"], reason));
       const startPos: number = environmentSpan(wallSpan, totalWidth, row.along ?? { align: "start" }, wallNote) - totalWidth / 2;
       const wallRowItems: IItem[] = [];
-      for (let orderIndex: number = 0; orderIndex < groupLabels.length; ++orderIndex) {
-        const label: string = groupLabels[orderIndex]!;
+      for (let orderIndex: number = 0; orderIndex < totalGroups; ++orderIndex) {
+        const label: string = labelOf(orderIndex);
         let items: IItem[];
         const precomputed = remaining.get(orderIndex);
         if (precomputed !== undefined) {
@@ -283,9 +294,9 @@ export function environmentFurnishing(
         throw new RangeError("Row steps or grid capacity are not representable");
       let count: number = 0;
       let slot: number = 0;
-      while (count < groupLabels.length) {
+      while (count < totalGroups) {
         const orderIndex: number = count;
-        const label: string = groupLabels[orderIndex]!;
+        const label: string = labelOf(orderIndex);
         let items: IItem[];
         const precomputed = remaining.get(orderIndex);
         if (precomputed !== undefined) {
@@ -312,9 +323,9 @@ export function environmentFurnishing(
           break;
         }
         if (!found) {
-          tell(new EnvironmentFault([...field, "rows", row.id, row.keys !== undefined ? "keys" : "count"],
+          tell(new EnvironmentFault([...field, "rows", row.id, rowKeys !== undefined ? "keys" : "count"],
             "Only " + count + " groups fit in this room", !count ? undefined : { kind: "range", minimum: 1, maximum: count, whole: true,
-              unit: "" }, "Reduce the count or enlarge the room.", groupLabels.length));
+              unit: "" }, "Reduce the count or enlarge the room.", totalGroups));
           break;
         }
         ++count;

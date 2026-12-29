@@ -67,12 +67,20 @@ export function furnitureRelations(
     }
     seen.add(row.id);
     const hasKeys: boolean = row.keys !== undefined;
+    const hasCount: boolean = row.count !== undefined;
     let validKeys: string[] | undefined;
-    let count: number = row.count ?? 0;
+    let count: number | undefined;
+    let validSelection: boolean = true;
     let aisle: number = row.aisle ?? 0;
     let gap: number | undefined = row.gap;
     let { lead } = row;
-    if (hasKeys) {
+    if (hasKeys && hasCount) {
+      fail([...path, "count"], "A row cannot state both keys and count");
+      validSelection = false;
+    } else if (!hasKeys && !hasCount) {
+      fail([...path, "count"], "A row must state either keys or count");
+      validSelection = false;
+    } else if (hasKeys) {
       const seenKeys = new Set<string>();
       validKeys = [];
       for (const [i, key] of row.keys!.entries()) {
@@ -86,21 +94,29 @@ export function furnitureRelations(
         seenKeys.add(key);
         validKeys.push(key);
       }
-      count = validKeys.length;
-    } else if (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff) {
-      fail([...path, "count"], "A row needs a positive whole count");
-      count = Math.min(0xffffffff, Math.round(count));
+    } else {
+      const rawCount: number = row.count!;
+      if (!Number.isSafeInteger(rawCount) || rawCount <= 0 || rawCount > 0xffffffff) {
+        fail(
+          [...path, "count"],
+          "A row needs a positive whole count",
+          Math.abs(rawCount) < Infinity ? rawCount : undefined,
+        );
+        validSelection = false;
+      } else {
+        count = rawCount;
+      }
     }
     if (row.wall !== undefined) {
-      if (gap !== undefined && gap < 0) {
-        fail([...path, "gap"], "Negative gap");
+      if (gap !== undefined && !(gap >= 0 && gap < Infinity)) {
+        fail([...path, "gap"], "Negative or non-finite gap");
         gap = 0;
       }
-      if (aisle < 0) {
-        fail([...path, "aisle"], "Negative aisle");
+      if (row.aisle !== undefined && !(aisle >= 0 && aisle < Infinity)) {
+        fail([...path, "aisle"], "Negative or non-finite aisle");
         aisle = 0;
       }
-    } else if (aisle <= 0) {
+    } else if (!(aisle > 0 && aisle < Infinity)) {
       fail([...path, "aisle"], "A row needs a positive aisle");
       aisle = 0;
     }
@@ -127,16 +143,21 @@ export function furnitureRelations(
         clear: clear(piece, at),
       });
     }
-    if (count > 0 && members.length)
+    if (
+      validSelection &&
+      members.length > 0 &&
+      (validKeys !== undefined ? validKeys.length > 0 : (count ?? 0) > 0)
+    ) {
+      const { keys: _k, count: _c, ...restRow } = row;
       rows.push({
-        ...row,
-        ...(validKeys !== undefined ? { keys: validKeys } : {}),
+        ...restRow,
+        ...(validKeys !== undefined ? { keys: validKeys } : { count: count! }),
         ...(gap !== undefined ? { gap } : {}),
-        count,
         aisle,
         lead,
         pieces: members,
       });
+    }
   }
   return { pieces, rows, relations, overrides };
 
@@ -206,9 +227,9 @@ export function furnitureRelations(
       return [];
     });
   }
-  function fail(path: readonly (string | number)[], reason: string): void {
+  function fail(path: readonly (string | number)[], reason: string, measured?: number): void {
     report(
-      new EnvironmentFault(["entries", entry, "content", ...path], reason),
+      new EnvironmentFault(["entries", entry, "content", ...path], reason, undefined, undefined, measured),
     );
   }
 }
