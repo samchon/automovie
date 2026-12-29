@@ -19,9 +19,14 @@ describe("prepareShapePairContact", () => {
     const target = box(point(1, 1, 1));
     for (const count of [8, 16]) {
       let captures = 0;
+      let pointReads = 0;
       const block = hull(point(1, 1, 1));
       const source = {
         ...block,
+        get points() {
+          ++pointReads;
+          return block.points;
+        },
         get hull() {
           ++captures;
           return buildPhysicalHullFaces(block.points);
@@ -29,16 +34,25 @@ describe("prepareShapePairContact", () => {
       };
       const previous = prepareShapePairContact(source, target);
       const far = pose(point(5));
+      const original = prepareShapePairContact(hull(point(1, 1, 1)), target)(ORIGIN, far);
+      assert.deepEqual([captures, pointReads], [1, 1]);
       for (const width of [1, 2, 1]) {
         for (const p of block.points) p.x = Math.sign(p.x) * width;
         captures = 0;
+        pointReads = 0;
         const current = prepareShapePairContact(source, target);
+        assert.deepEqual([captures, pointReads], [1, 1]);
         const fresh = prepareShapePairContact(hull(point(width, 1, 1)), target);
         for (let i = 0; i < count; ++i) {
-          assert.deepEqual(current(ORIGIN, far), fresh(ORIGIN, far));
-          assert.equal(previous(ORIGIN, far).distance, 3);
+          const contact = current(ORIGIN, far);
+          assert.deepEqual(contact, fresh(ORIGIN, far));
+          assert.equal(contact.distance, 4 - width);
+          const retained = previous(ORIGIN, far);
+          assert.equal(retained.distance, 3);
+          assert.deepEqual(retained, original);
         }
         assert.equal(captures, 1);
+        assert.equal(pointReads, 1);
       }
     }
   });

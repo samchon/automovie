@@ -47,9 +47,18 @@ export function prepareContactShape(
   if (source.kind === "hull") {
     // Resolve a live factory hull once. All readers of this contact share the
     // same faces and the support query keeps the original point tie order.
-    const { hull, points, ...rest } = source;
+    // Object rest can invoke excluded accessors again on Node 22.
+    const { hull, points, id, material, transform, affineCapsule } = source;
     const snapshot = points.map(({ x, y, z }) => ({ x, y, z }));
-    shape = { ...rest, points: snapshot, hull: hull ?? buildPhysicalHullFaces(snapshot) };
+    shape = {
+      kind: "hull",
+      id,
+      material,
+      transform,
+      ...(affineCapsule && { affineCapsule }),
+      points: snapshot,
+      hull: hull ?? buildPhysicalHullFaces(snapshot),
+    };
   }
   const core: IAutoMoviePhysicalShape = cored(shape);
   const wireTransform: IAutoMovieRigidTransform = shape.transform;
