@@ -49,3 +49,19 @@ test("Rock leaves a stone worn to a ball the same in high detail", () => {
   const ball = Rock.part({ kind: "cobble", form: "ball" });
   assertPartDualDetail({ ball }, new Set(["ball"]));
 });
+
+test("Exercise seeded rock contacts and independent input changes across model families", () => {
+  for (const outline of ["0123456789abcdef", "0000000000000001"]) {
+    const stone = Rock.part({ kind: "cobble", form: "irregular", outline, diameter: 0.18 });
+    const fixture = openPartFixture({ stone });
+    try {
+      const extent = fixture.extent("stone");
+      assert.ok(Math.abs(extent.max.y - 0.126) < 1e-9);
+      assert.ok(Math.abs(extent.max.z - 0.09) < 1e-9);
+      assert.ok(Math.abs(fixture.port("stone", "top").at[1] - extent.max.y) < 1e-9);
+      assert.ok(Math.abs(fixture.port("stone", "side").at[2] - extent.max.z) < 1e-9);
+    } finally {
+      fixture.close();
+    }
+  }
+});

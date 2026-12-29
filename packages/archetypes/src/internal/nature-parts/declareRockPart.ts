@@ -53,8 +53,8 @@ export function declareRockPart(
                     type: "stone",
                     diameter,
                     seed: input.outline!,
-                    ...(input.height !== undefined ? { height: input.height } : {}),
-                    ...(input.breadth !== undefined ? { breadth: input.breadth } : {}),
+                    height,
+                    breadth: depth,
                     ...(input.corners !== undefined ? { corners: input.corners } : {}),
                   }
                 : slab
