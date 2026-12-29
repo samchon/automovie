@@ -20,6 +20,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import type { IAutoMovieCompilerGenerator } from "./session";
 import { box } from "./internal/test/box";
+import { saloonModel } from "./internal/test/saloonRooms";
 
 /** Sine and cosine of 1 rad, half of a turn by 2 rad. */
 const SIN_1: number = 0.8414709848078965;
@@ -59,6 +60,113 @@ function block(
 function ref(use: string, name: string, key?: string): IAutoMoviePartRef {
   return key === undefined ? { use, name } : { use, name, key };
 }
+
+test("refuses keyed copies in a singular model root before resolving its target", () => {
+  const executed: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe(event) { if (event.type === "execute") executed.push(event.name); },
+  });
+  const model: IAutoMoviePartModel = { type: "part-model", id: "crate", root: { part: block(1, 1, 1, {}) } };
+  const query = { target: "part-model", id: "row" } as const;
+  for (const copies of [[], [{ key: "A" }, { key: "B" }]]) {
+    const row: IAutoMoviePartModel = {
+      type: "part-model", id: query.id,
+      root: { part: { type: "reference", target: "part-model", id: model.id }, copies },
+    };
+    assert.ok(compiler.parts.replace([model, row]).success);
+    executed.length = 0;
+    const result = compiler.model.product(query, { type: "scene" });
+    assert.ok(!result.success && result.value === null);
+    assert.deepEqual(result.errors.map((e) => [e.kind, e.segments]), [["unsupported", ["root", "copies"]]]);
+    assert.equal(executed.filter((name) => name === "partModel.bind").length, 1);
+    assert.equal(executed.filter((name) => name === "partModel.forms").length, 0);
+  }
+});
+
+test("refreshes a gate after only its control export changes", () => {
+  using compiler = new AutoMovieCompiler();
+  const source = saloonModel();
+  const part = source.root.part;
+  assert.ok(part.type === "assembly");
+  const frame = (z: number) => ({ position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  const read = (session: AutoMovieCompiler, joint: string | null) => {
+    const model: IAutoMoviePartModel = {
+      ...source, root: { part: { ...part, controls: joint ? { swing: { joint } } : {} } },
+    };
+    assert.ok(session.parts.replace([model]).success);
+    const layout = session.environment.compile({
+      type: "environment", id: "hall", entries: [{
+        type: "place", id: "gate", content: {
+          type: "object", model: { part: { type: "reference", target: "part-model", id: model.id } },
+          anchors: { start: frame(-1), end: frame(1) },
+          ways: [{
+            id: "cross", from: ["gate", "start"], to: ["gate", "end"],
+            width: 0.9, points: [frame(-1).position, frame(1).position], joints: ["swing"],
+          }],
+        },
+      }],
+    });
+    assert.equal(layout.success, joint !== null, JSON.stringify(layout.success ? [] : layout.errors));
+    if (!layout.success) {
+      assert.ok(layout.errors.some((e) => e.segments.at(-2) === "joints" && e.segments.at(-1) === 0));
+      return null;
+    }
+    const fixture = session.environment.fixture({ environment: layout.value, path: ["gate", "cross"] });
+    assert.deepEqual(fixture.value?.jointIds, [joint]);
+    return { environment: layout.value, solids: session.environment.collisionWorld(layout.value).value?.anchored };
+  };
+  const left = read(compiler, "leftSwing");
+  assert.ok(left);
+  for (const joint of ["rightSwing", null, "leftSwing"]) {
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    const current = read(compiler, joint);
+    assert.deepEqual(current?.solids, read(fresh, joint)?.solids);
+    if (current) assert.deepEqual(current.solids, left.solids);
+    assert.deepEqual(compiler.environment.fixture({
+      environment: left.environment, path: ["gate", "cross"],
+    }).value?.jointIds, ["leftSwing"]);
+  }
+});
+
+test("binds keyed copies on a direct environment object", () => {
+  const executed: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe(event) { if (event.type === "execute") executed.push(event.name); },
+  });
+  const model: IAutoMoviePartModel = { type: "part-model", id: "crate", root: { part: block(1, 1, 1, {}) } };
+  assert.ok(compiler.parts.replace([model]).success);
+  const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] }) as const;
+  const check = (x: number | null) => {
+    const use: IAutoMoviePartUse = {
+      part: { type: "reference", target: "part-model", id: model.id },
+      copies: x === null ? [] : [{ key: "A", frame: frame(-2) }, { key: "B", frame: frame(x) }],
+    };
+    const space = compiler.environment.compile({
+      type: "environment", id: "space", entries: [],
+      space: { type: "space", id: "room", places: [{ name: "row", frame: frame(0), use }] },
+    });
+    assert.ok(space.success, JSON.stringify(space.success ? [] : space.errors));
+    executed.length = 0;
+    const result = compiler.environment.compile({
+      type: "environment", id: "direct",
+      entries: [{ type: "place", id: "row", content: { type: "object", model: use } }],
+    });
+    assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+    const rows = result.value.placements.map((p) => [p.path, p.frame.position.x]);
+    assert.deepEqual(rows, x === null ? [] : [[["row", "A"], -2], [["row", "B"], x]]);
+    assert.deepEqual(rows, space.value.placements.map((p) => [p.path, p.frame.position.x]));
+    const display = compiler.environment.display(result.value);
+    assert.deepEqual(display.value?.map((d) => d.placement), result.value.placements.map((p) => p.id));
+    const world = compiler.environment.collisionWorld(result.value);
+    assert.equal(world.value?.anchored.length, rows.length);
+    if (x === null) assert.equal(executed.filter((name) => name.startsWith("partModel.")).length, 0);
+    return rows;
+  };
+  check(null);
+  const initial = check(2);
+  check(4);
+  assert.deepEqual(check(2), initial);
+});
 
 function makeIndicatorPanel(): IAutoMoviePartModel {
   const plate: IAutoMoviePart = block(0.16, 0.02, 0.16, {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieError,
   IAutoMovieMotionInterval,
   IAutoMoviePartPlay,
+  IAutoMovieRigSolid,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import { AutoMovieKinematicsPathLaying } from "@automovie/kinematics";
@@ -55,6 +56,7 @@ export function prepareCompilerCrossingRoute(
     IAutoMovieStagedMotion,
     ReadonlyMap<string, number>
   > = new WeakMap();
+  const extents = new WeakMap<readonly IAutoMovieRigSolid[], number>();
   let prepareSolids:
     | ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>
     | undefined;
@@ -63,6 +65,9 @@ export function prepareCompilerCrossingRoute(
     | undefined;
 
   const verdictCache: Map<string, ICachedLinkVerdict> = new Map();
+  const durations = new Map<string, number>();
+  for (const link of links)
+    if (link.duration !== undefined) durations.set(link.id, link.duration);
 
   function evaluateBinding(
     linkId: string,
@@ -96,9 +101,11 @@ export function prepareCompilerCrossingRoute(
         gap: binding.gap,
       };
       const pieces = measurePartClearancePieces({
+        until: "each",
         motion: binding.motion,
         openings: binding.openings,
         numbers,
+        extents,
         getPrepareSolids: () =>
           (prepareSolids ??=
             AutoMoviePhysicsClearancePreparing.prepareSelections()),
@@ -213,6 +220,7 @@ export function prepareCompilerCrossingRoute(
             const crossingSeconds: number =
               request.crossingSeconds ??
               binding.crossingSeconds ??
+              durations.get(linkId) ??
               interval.end - interval.start;
             const cacheKey: string = `${linkId}\0${interval.start}\0${interval.end}\0${crossingSeconds}`;
             const wasCached: boolean = verdictCache.has(cacheKey);
@@ -228,6 +236,11 @@ export function prepareCompilerCrossingRoute(
             if (evaluated.findings.length > 0) {
               linkFindings.push(...evaluated.findings);
             }
+            // The opening proof belongs to this handle. Reach and control belong to the request.
+            const caller = callerVerdict?.(linkId, interval);
+            if (caller?.verdict === "refused" ||
+                (caller?.verdict === "undecided" && evaluated.filmVerdict.verdict === "open"))
+              return caller;
             return evaluated.filmVerdict;
           },
         },
@@ -283,7 +296,7 @@ export namespace prepareCompilerCrossingRoute {
   }
 
   export interface ICrossRequest extends FilmCrossRequest {
-    /** Required continuous traversal duration in seconds; defaults to binding or interval length. */
+    /** Required continuous traversal duration in seconds; defaults to the binding, link duration, then interval length. */
     readonly crossingSeconds?: number;
   }
 

@@ -24,6 +24,7 @@ import {
 import { finding } from "../../diagnostics/finding";
 import type { IPlayedOpening } from "./IPlayedOpening";
 import type { IPlayedOpenings } from "./IPlayedOpenings";
+import { provePairs } from "./provePairs";
 import { tellOpenings } from "./tellOpenings";
 
 /**
@@ -68,6 +69,7 @@ export function measurePartClearancePieces(
   ];
   const errors: IAutoMovieError[] = [];
   let least: number = Infinity;
+  let slacks: readonly number[] | undefined;
   const blocked: measurePartClearancePieces.IBlockedPiece[] = [];
   const undecided: measurePartClearancePieces.IUndecidedPiece[] = [];
 
@@ -225,14 +227,14 @@ export function measurePartClearancePieces(
         blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
       ),
     );
-    const slacks: readonly number[] = clearanceSlacks(
+    slacks ??= clearanceSlacks(
       gap,
-      minAskedSolidExtent(motion, asked, rests),
+      minAskedSolidExtent(motion, asked, rests, props.extents, openings),
     );
-    const proven = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+    const request: Parameters<typeof provePairs<IPair>>[0] = {
       ask,
       pairs,
-      domain: { from: interval.start, to: interval.end },
+      interval,
       gap,
       slacks,
       resolution: RESOLUTION,
@@ -255,25 +257,35 @@ export function measurePartClearancePieces(
           change: (link, a, b) => (link < still ? shapes.change(link, a, b) : 0),
         },
       }),
+    };
+    // A single verdict reserves a second slack for rounding. Route windows
+    // need separate interruptions, which that extra margin could join.
+    if (props.until === "whole") {
+      const whole = provePairs(request);
+      least = Math.min(least, whole.least);
+      for (const { pair, answer, interval: span, isSpent } of whole.rest) {
+        const before = blocked.length;
+        for (const { from: begin, to: finish, worst } of answer.spans)
+          if (worst !== null && worst.distance < gap)
+            breach(pair, begin[0]!, finish[0]!, worst);
+        if (blocked.length !== before) continue;
+        const firstOpen = answer.spans[0];
+        undecided.push({
+          start: firstOpen?.from[0] ?? span.start,
+          end: firstOpen?.to[0] ?? span.end,
+          reason: answer.type === "untested" ? "unsupported"
+            : answer.type === "undecided" && isSpent ? "budget" : "unresolved",
+        });
+      }
+      return true;
+    }
+    const proven = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+      ...request,
+      domain: { from: interval.start, to: interval.end },
     });
     least = Math.min(least, proven.minimumLowerBound);
-    for (const piece of proven.blocked) {
-      const pair: IPair = pairs[piece.pair]!;
-      blocked.push({
-        start: piece.start,
-        end: piece.end,
-        pair: [pair.id, pair.other],
-        witness: [
-          outward(piece.worst.pointA, piece.worst.normal),
-          outward(piece.worst.pointB, {
-            x: -piece.worst.normal.x,
-            y: -piece.worst.normal.y,
-            z: -piece.worst.normal.z,
-          }),
-        ],
-        gapUpperBound: piece.gapUpperBound,
-      });
-    }
+    for (const piece of proven.blocked)
+      breach(pairs[piece.pair]!, piece.start, piece.end, piece.worst);
     for (const piece of proven.undecided) {
       undecided.push({
         start: piece.start,
@@ -283,13 +295,36 @@ export function measurePartClearancePieces(
     }
     return true;
   }
+
+  function breach(
+    pair: IPair,
+    start: number,
+    end: number,
+    worst: AutoMoviePhysicsClearanceProof.IWorst,
+  ): void {
+    const { normal } = worst;
+    blocked.push({
+      start,
+      end,
+      pair: [pair.id, pair.other],
+      witness: [
+        outward(worst.pointA, normal),
+        outward(worst.pointB, { x: -normal.x, y: -normal.y, z: -normal.z }),
+      ],
+      gapUpperBound: worst.distance,
+    });
+  }
 }
 
 export namespace measurePartClearancePieces {
   export interface IProps {
+    /** One verdict for a play, or every interruption for a crossing window. */
+    readonly until: "whole" | "each";
     readonly motion: IAutoMovieStagedMotion;
     readonly openings: ReadonlyMap<string, IPlayedOpening> | IPlayedOpenings;
     readonly numbers: ReadonlyMap<string, number>;
+    /** Minimum positive extent of each immutable solid list in this playback or route. */
+    readonly extents: WeakMap<readonly IAutoMovieRigSolid[], number>;
     readonly getPrepareSolids: () => ReturnType<
       typeof AutoMoviePhysicsClearancePreparing.prepareSelections
     >;
@@ -388,27 +423,34 @@ function clearanceSlacks(gap: number, minExtent: number): readonly number[] {
 function minAskedSolidExtent(
   motion: IAutoMovieStagedMotion,
   asked: readonly number[],
-  rests: readonly IPlayedOpening["rests"][number][],
+  rests: IPlayedOpening["rests"],
+  extents: measurePartClearancePieces.IProps["extents"],
+  openings: measurePartClearancePieces.IProps["openings"],
 ): number {
-  let minPositive: number = Infinity;
-  const recordSolid = (solid: IAutoMovieRigSolid): void => {
-    const extent: number = solidExtent(solid);
-    if (Number.isFinite(extent) && extent > 0 && extent < minPositive) {
-      minPositive = extent;
+  let minimum: number = Infinity;
+  for (const bodyNumber of asked)
+    for (const link of motion.bodies[bodyNumber]!.rig.rig.links)
+      minimum = Math.min(minimum, measure(link.solids));
+  for (const rest of rests) minimum = Math.min(minimum, measure(rest.solids));
+  return minimum;
+
+  function measure(solids: readonly IAutoMovieRigSolid[]): number {
+    const saved = extents.get(solids);
+    if (saved !== undefined) return saved;
+    let least = Infinity;
+    for (const solid of solids) {
+      const extent = solidExtent(solid, "paths" in openings ? openings.bounds?.(solid) : undefined);
+      if (extent > 0 && extent < least) least = extent;
     }
-  };
-  for (const bodyNumber of asked) {
-    for (const link of motion.bodies[bodyNumber]!.rig.rig.links) {
-      for (const solid of link.solids) recordSolid(solid);
-    }
+    extents.set(solids, least);
+    return least;
   }
-  for (const rest of rests) {
-    for (const solid of rest.solids) recordSolid(solid);
-  }
-  return minPositive;
 }
 
-function solidExtent(solid: IAutoMovieRigSolid): number {
+function solidExtent(
+  solid: IAutoMovieRigSolid,
+  prepared: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeBounds> | undefined,
+): number {
   if (solid.kind === "terrain") return Infinity;
   if (solid.kind === "cylinder") {
     return Math.max(2 * solid.radius, 2 * solid.halfLength);
@@ -433,8 +475,9 @@ function solidExtent(solid: IAutoMovieRigSolid): number {
     }
     return minX <= maxX ? Math.max(maxX - minX, maxY - minY, maxZ - minZ) : Infinity;
   }
-  const { min, max } = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(
+  const bounds = prepared ?? AutoMovieGeometryPhysics.preparePhysicalShapeBounds(
     solid as IAutoMoviePhysicalShape,
-  )(IDENTITY_RIGID);
+  );
+  const { min, max } = bounds(IDENTITY_RIGID);
   return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
 }

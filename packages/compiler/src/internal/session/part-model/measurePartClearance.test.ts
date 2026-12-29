@@ -346,6 +346,7 @@ describe("parts.scene AC26 openings and clearance", () => {
     const rests = [{ id: "wall", solids: [wall] }];
     const openings = new Map([FIRST, SECOND].map((path) =>
       [JSON.stringify(path), { body: null, path, rests }] as const));
+    using bounds = vi.spyOn(AutoMovieGeometryPhysics, "preparePhysicalShapeBounds");
     const ask = measurePartClearance(motion, openings);
     const request = { ...ALL, bodies: ["block"], gap: 0.1 };
     const first = ask(request);
@@ -354,6 +355,13 @@ describe("parts.scene AC26 openings and clearance", () => {
     const initial = reads;
     for (let i = 0; i < count; ++i)
       assert.deepEqual(ask({ ...request, path: i % 2 ? FIRST : SECOND }), first);
+    const narrower = ask({ ...request, to: 0.5, gap: 0.00001 });
+    assert.ok(narrower.success && narrower.value.type === "clear");
+    assert.deepEqual(narrower.value.interval, [request.from, 0.5]);
+    assert.ok(narrower.value.minimumLowerBound >= 0.00001);
+    assert.deepEqual([solid, wall].map((item) =>
+      bounds.mock.calls.filter(([shape]) => shape === item).length,
+    ), [1, 1]);
     assert.equal(reads - initial, 0);
   });
 

@@ -84,6 +84,77 @@ function checkPlacements(space: IAutoMoviePartSpace, crates: ReturnType<typeof c
 }
 
 describe("parts.passage AC26", () => {
+  test("moves a room port with the installed cut", () => {
+    const street = saloonRooms();
+    const plan = street.children![0]!.space;
+    const wing = plan.layout!.entries[0]!;
+    assert.ok(wing.type === "place" && wing.content.type === "building");
+    const building = wing.content;
+    const level = building.levels[0]!;
+    const bare = level.openings![0]!;
+    const marker: IAutoMoviePartSpace = {
+      type: "space", id: "marker",
+      places: [{
+        name: "pin", use: cubeModel("pin", 0.05).root,
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+      }],
+    };
+    const room = (width: number, align: "start" | "end"): IAutoMoviePartSpace => ({
+      ...plan,
+      layout: {
+        ...plan.layout!,
+        entries: [{
+          ...wing,
+          content: {
+            ...building,
+            levels: [{
+              ...level,
+              openings: [{
+                ...bare, along: { align, offset: align === "start" ? 1 : -1 },
+                fill: { type: "void", width: 0.6, height: 2 },
+              }],
+            }],
+          },
+        }],
+      },
+      openings: [{ ...plan.openings![0]!, cut: { type: "rectangle", width, height: 2 } }],
+      ports: { door: { anchor: SALOON, accepts: "support" } },
+      children: [{ name: "marker", space: marker, place: { on: SALOON } }],
+    });
+    using live = new AutoMovieCompiler();
+    for (const align of ["start", "end"] as const) {
+      for (const width of [0.9, 1, 0.9]) {
+        const space: IAutoMoviePartSpace = {
+          ...street,
+          children: [width, 0.9].map((size, i) => ({
+            name: "r" + i, frame: { xyz: [12 * i, 0, 0], xyzw: [0, 0, 0, 1] },
+            space: room(size, align),
+          })),
+        };
+        const yard = { type: "environment", id: "yard", entries: [], space } as const;
+        using fresh = new AutoMovieCompiler();
+        for (const compiler of [live, fresh]) {
+          assert.ok(compiler.replace([saloonModel(), yard]).success);
+          const result = compiler.environment.compile("yard");
+          assert.ok(result.success, JSON.stringify(result.success || result.errors));
+          for (const [i, size] of [width, 0.9].entries()) {
+            const along = 1 + size / 2;
+            const z = align === "start" ? 4 - along : along;
+            for (const suffix of [SALOON, ["marker", "pin"]]) {
+              const path = ["r" + i, ...suffix];
+              const placed: IAutoMovieEnvironment.IPlacement | undefined =
+                result.value.placements.find(({ id }) => id === "yard/" + path.join("/"));
+              assert.ok(placed, JSON.stringify(path));
+              assert.deepEqual(placed.path, path);
+              assert.ok(nclose(placed.frame.position.x, 4 + 12 * i, 1e-9));
+              assert.ok(nclose(placed.frame.position.z, z, 1e-9), JSON.stringify(placed.frame));
+            }
+          }
+        }
+      }
+    }
+  });
+
   test.each([8, 16])("passage through %i placed models leaves mass to a physical reader", (n) => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({

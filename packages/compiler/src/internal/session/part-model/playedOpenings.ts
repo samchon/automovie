@@ -45,6 +45,16 @@ export function playedOpenings(
           ),
         );
 
+  const bounds = new WeakMap<IAutoMovieRigSolid, IBoundedSolid<IAutoMovieRigSolid>["bounds"]>();
+  function prepare<S extends IAutoMoviePhysicalShape>(solid: S): IBoundedSolid<S> {
+    let read = bounds.get(solid);
+    if (read === undefined) {
+      read = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid);
+      bounds.set(solid, read);
+    }
+    return { solid, bounds: read };
+  }
+
   const preparedFixed: Map<string, readonly IBoundedSolid<IAutoMovieRigSolid>[]> = new Map();
   const fixedForSpace = (spaceKey: string): readonly IBoundedSolid<IAutoMovieRigSolid>[] => {
     const items: readonly IBoundedSolid<IAutoMovieRigSolid>[] | undefined = preparedFixed.get(spaceKey);
@@ -63,10 +73,7 @@ export function playedOpenings(
         solid.kind === "cylinder"
       )
         continue;
-      built.push({
-        solid,
-        bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid),
-      });
+      built.push(prepare(solid));
     }
     preparedFixed.set(spaceKey, built);
     return built;
@@ -82,10 +89,7 @@ export function playedOpenings(
     visitRestingSolids(space, (path, shapes) => {
       collected.push({
         id: path.join("/"),
-        solids: shapes.map((solid) => ({
-          solid,
-          bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid),
-        })),
+        solids: shapes.map(prepare),
       });
     });
     resting = collected;
@@ -95,6 +99,7 @@ export function playedOpenings(
   const resolved: Map<string, IPlayedOpening> = new Map();
   return {
     paths,
+    bounds: (solid) => bounds.get(solid),
     get(key: string): IPlayedOpening | undefined {
       const cached: IPlayedOpening | undefined = resolved.get(key);
       if (cached !== undefined) return cached;

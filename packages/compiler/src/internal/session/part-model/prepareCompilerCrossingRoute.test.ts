@@ -65,6 +65,31 @@ function makeGraph(
 }
 
 describe("Compiler continuous crossing-route orchestration (#8813)", (): void => {
+  test("intersects continuous reach and doorway windows without caching the caller verdict", () => {
+    let reads = 0;
+    const handle = AutoMovieCompilerPresentation.prepareCrossingRoute({
+      spaces: [
+        { occurrenceId: "station", graph: makeGraph("station", "start", "a", [0, 0, 0], [4, 0, 0]) },
+        { occurrenceId: "train", graph: makeGraph("train", "b", "end", [4.1, 0, 0], [8, 0, 0]) },
+      ],
+      links: [{
+        id: "gap", fromOccurrence: "station", fromPortal: "a", toOccurrence: "train",
+        toPortal: "b", reach: 0.15, width: 1.2, height: 2.1,
+      }],
+      openings: { gap: { type: "pieces", resolve() { ++reads; return {}; } } },
+    });
+    const cross = (verdict: "open" | "refused" | "undecided") => handle.cross({
+      from: "station/start", to: "train/end", interval: { start: 0, end: 1 },
+      stepSeconds: 1, crossingSeconds: 0.5,
+      state: { continuousVerdict: () => ({ verdict, kind: "reach", message: "reach limit" }) },
+    });
+    assert.equal(cross("open").admitted, true);
+    assert.equal(cross("refused").verdict, "refused");
+    assert.equal(cross("undecided").verdict, "undecided");
+    assert.equal(cross("open").admitted, true);
+    assert.equal(reads, 1);
+  });
+
   test.each([8, 16] as const)(
     "binds only demanded openings across %i disconnected links, delegates [1.9, 2.1] verdicts to Kinematics, and forwards verdicts and ordered findings to Film (#8813)",
     (disconnectedCount): void => {
@@ -266,6 +291,48 @@ describe("Compiler continuous crossing-route orchestration (#8813)", (): void =>
       assert.equal(invalidStep.openingsBound, 0);
     },
   );
+
+  test("binds a controlled space link through a timed crossing", () => {
+    const cross = (duration?: number, binding?: number, request?: number, interrupt = false) => {
+      const link = {
+        id: "gate", fromOccurrence: "hall", fromPortal: "door",
+        toOccurrence: "deck", toPortal: "entry", reach: 0.5,
+        direction: "from-to" as const, ...(duration !== undefined && { duration }),
+      };
+      const reader = AutoMovieCompilerPresentation.prepareCrossingRoute({
+        spaces: [
+          { occurrenceId: "hall", graph: makeGraph("hall", "start", "door", [0, 0, 0], [2, 0, 0]) },
+          { occurrenceId: "deck", graph: makeGraph("deck", "entry", "end", [2.5, 0, 0], [4, 0, 0]) },
+        ],
+        links: [link],
+        openings: {
+          gate: {
+            type: "pieces",
+            ...(binding !== undefined && { crossingSeconds: binding }),
+            resolve: () => ({
+              blocked: [
+                ...(interrupt ? [{ start: 0.9, end: 1 }] : []),
+                { start: 2, end: 3 },
+              ],
+            }),
+          },
+        },
+      });
+      const ask = {
+        from: "hall/start", to: "deck/end", interval: { start: 0, end: 3 },
+        stepSeconds: 0.25, state: {}, ...(request !== undefined && { crossingSeconds: request }),
+      };
+      const result = reader.cross(ask);
+      assert.equal(result.openingsBound, 1);
+      assert.equal(reader.cross(ask).openingsBound, 0);
+      assert.equal(reader.cross({ ...ask, from: ask.to, to: ask.from }).admitted, false);
+      return result.admitted;
+    };
+    assert.deepEqual([
+      cross(2), cross(2.01), cross(), cross(2, 2.01), cross(2.01, 2),
+      cross(2.01, 2.01, 2), cross(2, 2, 2.01), cross(2, undefined, undefined, true),
+    ], [true, false, false, false, true, true, false, false]);
+  });
 
   test("preserves two-interruption division through Kinematics admitLink forwarding (#8813)", (): void => {
     const routeHandle = AutoMovieCompilerPresentation.prepareCrossingRoute({

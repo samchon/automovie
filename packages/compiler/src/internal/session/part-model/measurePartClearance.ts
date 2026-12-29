@@ -5,6 +5,7 @@ import type {
   IAutoMoviePartPlay,
   IAutoMoviePartUndecided,
   IAutoMovieResult,
+  IAutoMovieRigSolid,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import {
@@ -30,14 +31,17 @@ export function measurePartClearance(
 ): IAutoMoviePartPlay["clearance"] {
   const numbers: ReadonlyMap<string, number> =
     bodyIndexById ?? new Map(motion.bodies.map(({ id }, i) => [id, i]));
+  const extents = new WeakMap<readonly IAutoMovieRigSolid[], number>();
   let prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
   let prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare> | undefined;
   return (input) =>
     reducePieces(
       measurePartClearancePieces({
+        until: "whole",
         motion,
         openings,
         numbers,
+        extents,
         getPrepareSolids: () =>
           (prepareSolids ??= AutoMoviePhysicsClearancePreparing.prepareSelections()),
         getPrepareProof: () =>
