@@ -52,7 +52,7 @@ const STILL: number = 1e-3;
  * @returns How many times a vertex was brought onto the skin.
  * @reference [Garanzha et al. 2021](https://doi.org/10.1145/3450626.3459847): maps without folds by a bound that falls with the worst face
  */
-export function untangleLoftFaces({ indices, positions, normals, graph: { starts, incident }, count, faces, formOf, land, put, observe }: {
+export function untangleLoftFaces({ indices, positions, normals, graph: { starts, incident }, count, faces, formOf, formCached = false, land, put, observe }: {
   readonly indices: Uint32Array;
   readonly positions: Float64Array;
   readonly normals: Float64Array;
@@ -61,6 +61,8 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   readonly count: number;
   readonly faces: Iterable<number>;
   readonly formOf: (face: number) => number;
+  /** True when the caller already caches `formOf` and invalidates on `put`, avoiding a redundant scan map (#8630). */
+  readonly formCached?: boolean;
   readonly land: (id: number, point: Vector) => ILanding;
   readonly put: (id: number, point: Vector, normal: Vector) => void;
   readonly observe?: (work: "face" | "slope" | "sum" | "move", id: number) => void;
@@ -221,12 +223,12 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   for (let round: number = 0; round < ROUNDS.each * ROUNDS.times; ++round) {
     let least: number = 0;
     open = true;
-    // Share face evaluations within one static scan lazily only when a vertex form needs recomputation.
+    // Share face evaluations within one static scan lazily only when caller does not already cache `formOf`.
     let scanCache: Map<number, number> | null = null;
     for (const id of patch) {
       let form: number | undefined = forms.get(id);
       if (form === undefined) {
-        scanCache ??= new Map();
+        if (!formCached) scanCache ??= new Map();
         form = worst(id, round === 0, scanCache);
         forms.set(id, form);
       }

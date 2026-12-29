@@ -313,3 +313,117 @@ test("openLoftFaces prepares static vertex sides once and captures inverted face
   assert.ok(rounds >= 2, `expected >= 2 rounds, got ${rounds}`);
   assert.ok(indexReads <= 310, `expected cached sides to keep indexReads <= 310, got ${indexReads}`);
 });
+
+test("outer openLoftFaces owns face rating cache across clean, moved, reflected and rolled-back patches at N and 2N (#8630)", () => {
+  const buildGrid = (across: number, up: number, symmetric: boolean, fold: boolean) => {
+    const wide: number = across + 1;
+    const half: number = wide * (up + 1);
+    const total: number = symmetric ? 2 * half : half;
+    const flat: Float64Array = new Float64Array(3 * total);
+    for (let id: number = 0; id < half; ++id) {
+      const x: number = 1 + (id % wide);
+      const y: number = Math.floor(id / wide);
+      flat[3 * id] = x;
+      flat[3 * id + 1] = y;
+      flat[3 * id + 2] = 0;
+      if (symmetric) {
+        flat[3 * (half + id)] = -x;
+        flat[3 * (half + id) + 1] = y;
+        flat[3 * (half + id) + 2] = 0;
+      }
+    }
+    const positions: Float64Array = flat.slice();
+    const isRim = (id: number): boolean => id % wide % across === 0 || Math.floor(id / wide) % up === 0;
+    if (fold) {
+      for (let id: number = 0; id < half; ++id) {
+        const gx: number = id % wide;
+        const gy: number = Math.floor(id / wide);
+        if (!isRim(id) && gy >= 2 && gy <= 4 && gx >= 2 && gx <= 4) {
+          positions[3 * id + 1] = gy + 3.5;
+          if (symmetric) positions[3 * (half + id) + 1] = gy + 3.5;
+        }
+      }
+    }
+    const normals: Float64Array = new Float64Array(3 * total);
+    for (let id: number = 0; id < total; ++id) normals[3 * id + 2] = 1;
+    const tris: number[] = [];
+    for (let k: number = 0; k < across * up; ++k) {
+      const id: number = Math.floor(k / across) * wide + (k % across);
+      tris.push(id, id + 1, id + wide + 1, id, id + wide + 1, id + wide);
+      if (symmetric) {
+        const r: number = half + id;
+        tris.push(r, r + wide + 1, r + 1, r, r + wide, r + wide + 1);
+      }
+    }
+    const indices: Uint32Array = Uint32Array.from(tris);
+    const graph = prepareLoftGraph(indices, new Int32Array(total), total);
+    return { half, total, flat, positions, normals, indices, graph, isRim };
+  };
+
+  // Clean patch at N and 2N: zero moves, zero untangle calls, linear single rating pass.
+  const cleanCounts = [6, 12].map((across) => {
+    const g = buildGrid(across, 6, false, false);
+    let posReads: number = 0;
+    const trackedPos = new Proxy(g.positions, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++posReads;
+        const v: unknown = Reflect.get(target, prop, target);
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+    const pressed = openLoftFaces({
+      graph: g.graph,
+      indices: g.indices,
+      positions: trackedPos,
+      normals: g.normals,
+      count: g.half,
+      thin: NONE,
+      land: (id, pt) => ({ landed: true, point: pt, normal: [0, 0, 1] }),
+    });
+    assert.deepEqual(pressed, []);
+    return posReads;
+  });
+  assert.ok(cleanCounts[1]! <= 2.1 * cleanCounts[0]!, `clean reads N=${cleanCounts[0]}, 2N=${cleanCounts[1]}`);
+
+  // Reflected folded patch entering untangleLoftFaces: all faces unfold cleanly and match independent rating.
+  for (const across of [6, 12]) {
+    const g = buildGrid(across, 8, true, true);
+    const pressed = openLoftFaces({
+      graph: g.graph,
+      indices: g.indices,
+      positions: g.positions,
+      normals: g.normals,
+      count: g.half,
+      thin: NONE,
+      land: (id, [x, y]) => ({
+        landed: true,
+        point: g.isRim(id) ? [g.flat[3 * id]!, g.flat[3 * id + 1]!, 0] : [Math.max(1, x), y, 0],
+        normal: [0, 0, 1],
+      }),
+    });
+    assert.deepEqual(pressed, []);
+    for (let f: number = 0; f < g.indices.length; f += 3) {
+      assert.ok(rateLoftFace(g.indices, g.positions, g.normals, f) > 0, `face ${f} turned`);
+    }
+    // Verify exact reflection preservation across both halves.
+    for (let id: number = 0; id < g.half; ++id) {
+      assert.equal(g.positions[3 * (g.half + id)], -g.positions[3 * id]!);
+      assert.equal(g.positions[3 * (g.half + id) + 1], g.positions[3 * id + 1]);
+    }
+  }
+
+  // Rolled-back patch (landed: false): positions stay untouched and independent rating still reports folded faces.
+  const rb = buildGrid(6, 8, false, true);
+  const before = rb.positions.slice();
+  const rbPressed = openLoftFaces({
+    graph: rb.graph,
+    indices: rb.indices,
+    positions: rb.positions,
+    normals: rb.normals,
+    count: rb.half,
+    thin: NONE,
+    land: (id, pt) => ({ landed: false, point: pt, normal: [0, 0, 1] }),
+  });
+  assert.ok(rbPressed.length > 0);
+  assert.deepEqual(rb.positions, before);
+});

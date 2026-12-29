@@ -226,7 +226,18 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   // What no vertex can open alone unfolds together, and the least open face of that is widened again.
   gather(left());
   if (rounds.size) {
-    untangleLoftFaces({ indices, positions, normals, graph, count, faces: rounds, formOf, land, put });
+    untangleLoftFaces({
+      indices,
+      positions,
+      normals,
+      graph,
+      count,
+      faces: rounds,
+      formOf,
+      formCached: true,
+      land,
+      put,
+    });
     gather(left());
     open();
   }
