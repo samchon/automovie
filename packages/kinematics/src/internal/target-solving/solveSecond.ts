@@ -846,9 +846,12 @@ function rigLoopParts(
         const prod: number | undefined = producerOf.get(input);
         if (prod !== undefined) {
           hasConsumer = true;
-          let set = consumers[p];
-          if (set === undefined) consumers[p] = set = new Set<number>();
-          set.add(prod);
+          let dependencies: Set<number> | undefined = consumers[p];
+          if (dependencies === undefined) {
+            dependencies = new Set<number>();
+            consumers[p] = dependencies;
+          }
+          dependencies.add(prod);
         }
       }
     }
