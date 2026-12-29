@@ -215,6 +215,12 @@ export function meshLoftGrid(
     parts: [name],
     turned: { count: 0, at: null },
     crumbs: { count: 0, at: null },
+    contour: {
+      clearRunsFound: 0,
+      clearRunsSpliced: 0,
+      cellsSkipped: 0,
+      restarts: [],
+    },
   };
 }
 

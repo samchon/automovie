@@ -1172,11 +1172,32 @@ test("splices certified clear off-plane tube runs with m+n collars and preserves
     longRun.coeffReads < 1.65 * shortRun.coeffReads,
     `expected sublinear clear-run projection work: short=${shortRun.coeffReads}, long=${longRun.coeffReads}`,
   );
+  assert.ok(longRun.mesh.contour !== undefined);
+  assert.ok(longRun.mesh.contour.clearRunsFound >= 1);
+  assert.ok(longRun.mesh.contour.clearRunsSpliced >= 1);
+  assert.ok(longRun.mesh.contour.cellsSkipped > shortRun.mesh.contour!.cellsSkipped);
+  assert.deepEqual(longRun.mesh.contour.restarts, []);
 
   // Symmetric paired off-plane tube run: closed, manifold, paired partners, zero turned faces.
   const symRun = runAssembly(20, 14, true);
   assert.deepEqual(symRun.mesh.turned, { count: 0, at: null });
   assert.deepEqual(symRun.mesh.crumbs, { count: 0, at: null });
+  assert.ok(symRun.mesh.contour !== undefined);
+  assert.deepEqual(symRun.mesh.contour.restarts, []);
+  const symLongRun = runAssembly(32, 22, true);
+  assert.ok(symLongRun.mesh.contour !== undefined);
+  assert.ok(
+    symLongRun.mesh.contour.clearRunsFound >= 1,
+    JSON.stringify(symLongRun.mesh.contour),
+  );
+  // Either clear runs spliced cleanly (0 restarts) or an explicit restart reason was recorded.
+  assert.ok(
+    (symLongRun.mesh.contour.clearRunsSpliced >= 1 &&
+      symLongRun.mesh.contour.cellsSkipped > 0 &&
+      symLongRun.mesh.contour.restarts.length === 0) ||
+      symLongRun.mesh.contour.restarts.length === 1,
+    JSON.stringify(symLongRun.mesh.contour),
+  );
   assert.equal(countDoubled(symRun.mesh), 0);
   assert.ok(symRun.mesh.partners !== null && symRun.mesh.partners.length === symRun.mesh.owners.length);
   const symQuery = createSignedMeshQuery(

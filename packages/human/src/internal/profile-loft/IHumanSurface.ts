@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 
 /**
@@ -17,4 +18,6 @@ export interface IHumanSurface {
   readonly charts: Float64Array;
   /** What the skin was asked for and does not show. */
   readonly notes: readonly IAutoMovieConstructionDiagnostic[];
+  /** General clear-run bypass and restart accounting from the loft contour pass. */
+  readonly contour?: AutoMovieGeometryLoftAssembly.IMesh["contour"];
 }

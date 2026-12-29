@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -165,4 +168,31 @@ test.each([8, 16])("both skins leave the web tangentially over %d sections", (co
         assert.ok(Math.abs(low[side] + high[side] - first[side] - last[side]) < 1e-9);
     }
   }
+});
+
+test("physical toe gap and web coordinates stay invariant across sampling cell sizes", (): void => {
+  const pair: readonly IHumanLimbTube[] = [toeAt(0, 0), toeAt(2 * RADIUS - 1, 0)];
+  const fineNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const nominalNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const coarseNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const fine = partHumanToes(pair, { scale: 1, detail: 0.35, report: (note) => fineNotes.push(note) });
+  const nominal = partHumanToes(pair, { scale: 1, detail: 0.7, report: (note) => nominalNotes.push(note) });
+  const coarse = partHumanToes(pair, { scale: 1, detail: 1.0, report: (note) => coarseNotes.push(note) });
+  assert.deepEqual(fineNotes, []);
+  assert.deepEqual(nominalNotes, []);
+  assert.equal(coarseNotes.length, 1);
+  assert.equal(coarseNotes[0]!.contract, "toe gap is resolved by the sampling grid");
+  for (const forward of [WEB * LENGTH, 1.85 * LENGTH, FREE * LENGTH]) {
+    const f = facing(fine, forward);
+    const n = facing(nominal, forward);
+    const c = facing(coarse, forward);
+    assert.deepEqual(f, n);
+    assert.deepEqual(c, n);
+  }
+  // Explicit physical gap changes toe separation independently of sampling detail.
+  const wideNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const wide = partHumanToes(pair, { gap: 3.0, detail: 1.0, report: (note) => wideNotes.push(note) });
+  assert.deepEqual(wideNotes, []);
+  const [one, other] = facing(wide, FREE * LENGTH);
+  assert.ok(other - one >= 3.0 - 1e-9);
 });

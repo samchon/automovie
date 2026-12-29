@@ -5,6 +5,7 @@ import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftCell } from "./ILoftCell";
 import type { ILoftClearRun } from "./ILoftClearRun";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { LoftContourRestartReason } from "./LoftContourRestartReason";
 import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
@@ -107,13 +108,15 @@ export function contourLoftComposition(
   tree: ILoftComposition,
   symmetric: boolean = false,
 ): ILoftMesh {
-  return contourLoftTree(tree, symmetric, true);
+  return contourLoftTree(tree, symmetric, true, [], 0);
 }
 
 function contourLoftTree(
   tree: ILoftComposition,
   symmetric: boolean,
   allowClearRuns: boolean,
+  priorRestarts: readonly LoftContourRestartReason[],
+  priorClearRunsFound: number,
 ): ILoftMesh {
   const names: string[] = [];
   const placed: ILoftComposition.IPart[] = [];
@@ -517,6 +520,7 @@ function contourLoftTree(
     list.push(rIdx);
   }
   const skippedByRun: Uint8Array = new Uint8Array(clearRuns.length);
+  let cellsSkipped: number = 0;
   const divide = (
     around: ILoftComposition,
     x: number,
@@ -552,6 +556,7 @@ function contourLoftTree(
               run.canSkipCell(cx, cy, cz, side, unit)
             ) {
               skippedByRun[rIdx] = 1;
+              ++cellsSkipped;
               return;
             }
           }
@@ -1532,7 +1537,10 @@ function contourLoftTree(
         })
       : null;
   if (activeRuns.length > 0 && spliced === null) {
-    return contourLoftTree(tree, symmetric, false);
+    return contourLoftTree(tree, symmetric, false, [
+      ...priorRestarts,
+      "splice-failed",
+    ], Math.max(priorClearRunsFound, clearRuns.length));
   }
 
   let effectiveCount: number = count;
@@ -1638,7 +1646,11 @@ function contourLoftTree(
         );
         const srcOwner: number = spliced.addedOwners[i]!;
         const twinOwner: number = twins[srcOwner]!;
-        if (twinOwner < 0) return contourLoftTree(tree, symmetric, false);
+        if (twinOwner < 0)
+          return contourLoftTree(tree, symmetric, false, [
+            ...priorRestarts,
+            "missing-mirror-twin",
+          ], Math.max(priorClearRunsFound, clearRuns.length));
         refHalfOwners.push(twinOwner);
         refHalfCharts.push(
           spliced.addedCharts[2 * i]!,
@@ -1660,7 +1672,10 @@ function contourLoftTree(
       }
     }
     if (!isClosedOrientedManifold(indices, effectiveTotal)) {
-      return contourLoftTree(tree, symmetric, false);
+      return contourLoftTree(tree, symmetric, false, [
+        ...priorRestarts,
+        "nonmanifold-splice",
+      ], Math.max(priorClearRunsFound, clearRuns.length));
     }
   }
   const sizes: number[] = Array.from(
@@ -1721,7 +1736,10 @@ function contourLoftTree(
     mesh.normals,
   );
   if (spliced !== null && finalTurned.count > 0) {
-    return contourLoftTree(tree, symmetric, false);
+    return contourLoftTree(tree, symmetric, false, [
+      ...priorRestarts,
+      "turned-faces-after-splice",
+    ], Math.max(priorClearRunsFound, clearRuns.length));
   }
   return {
     ...mesh,
@@ -1742,6 +1760,12 @@ function contourLoftTree(
             3 * crumbs[0]![0]! + 3,
           ) as [number, number, number]
         : null,
+    },
+    contour: {
+      clearRunsFound: Math.max(priorClearRunsFound, clearRuns.length),
+      clearRunsSpliced: spliced !== null ? activeRuns.length : 0,
+      cellsSkipped,
+      restarts: priorRestarts,
     },
   };
 }

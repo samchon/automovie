@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
@@ -79,6 +79,40 @@ test.each([0.18, 0.95])("both lips share each contact and one corner for a slit 
   assert.deepEqual(start, [-end![0], end![1], end![2]]);
   assert.equal(end![0], half + breadth);
   assert.equal(end![1], middle(1));
+});
+
+test("physical lip rows stay invariant across finer and coarser sampling details with local refinement", (): void => {
+  const half: number = 25;
+  const breadth: number = 10;
+  const middle = (side: number): number => 1400 - 2 * side * side;
+  const depth = (x: number, y: number): number => 120 - x / 4 + (y - 1400) / 5;
+  const head = { front: depth, steep: () => 1 };
+  const mouth: IHumanMouth = {
+    half, breadth, middle, lap: 4, under: 2,
+    beside: () => 0,
+    border: (side, name) => [middle(side) + (name === "upper" ? 6 : -8) * (1 - side), 117 - side],
+    contact: (side) => [middle(side), depth(half * side, middle(side)) - 2],
+    slit: { cut: 0.95, open: { from: 0.2, to: 0.8 }, front: () => 121, behind: () => 100 },
+  };
+  const nominal = drawHumanLips(head, mouth);
+  const fineNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const fine = drawHumanLips(head, mouth, 0.25, (note) => fineNotes.push(note));
+  const coarseNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const coarse = drawHumanLips(head, mouth, 0.9, (note) => coarseNotes.push(note));
+  assert.equal(nominal.detail, 0.5);
+  assert.equal(fine.detail, 0.25);
+  assert.deepEqual(fineNotes, []);
+  // Physical coordinates remain identical across every sampling cell size.
+  assert.deepEqual(fine.rows, nominal.rows);
+  assert.deepEqual(fine.start, nominal.start);
+  assert.deepEqual(fine.end, nominal.end);
+  assert.deepEqual(coarse.rows, nominal.rows);
+  assert.deepEqual(coarse.start, nominal.start);
+  assert.deepEqual(coarse.end, nominal.end);
+  // Overly coarse sampling refines locally to preserve corner vermilion resolution and reports the override.
+  assert.equal(coarse.detail, 0.5);
+  assert.equal(coarseNotes.length, 1);
+  assert.equal(coarseNotes[0]!.contract, "lip corner vermilion resolved by the sampling grid");
 });
 
 test("the average man's central lip has one wall from skin to lining at the lost component", (): void => {

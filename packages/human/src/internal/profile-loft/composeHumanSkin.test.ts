@@ -80,9 +80,14 @@ test.each([8, 16])("Prove which reflected loft settlements survive a unilateral 
   const narrow = read({ ...change, "lids.right": { ...sketches.lids!, half: 16 } });
   assert.deepEqual(narrow.order, rest.order);
   assert.deepEqual(narrow.shared, rest.shared.filter((name) => name !== "lids"));
-  const changed = narrow.joins.filter((width, i) => width !== rest.joins[i]);
-  assert.equal(changed.length, 2);
-  assert.deepEqual(changed, [16 * (0.4 / 15.85), 16 * (1 / 15.85)]);
+  const rightOnly = narrow.joins.filter((width) =>
+    nclose(width, 16 * (0.4 / 15.85), 1e-12) || nclose(width, 16 * (1 / 15.85), 1e-12),
+  );
+  const leftKept = narrow.joins.filter((width) =>
+    nclose(width, 32 * (0.4 / 15.85), 1e-12) || nclose(width, 32 * (1 / 15.85), 1e-12),
+  );
+  assert.equal(rightOnly.length, 2);
+  assert.equal(leftKept.length, 2);
   assert.deepEqual(read(change), edited);
   assert.deepEqual(read({}), rest);
 });
@@ -193,16 +198,16 @@ for (const part of ["lips", "earHollow", "lipSlit"]) {
 test("Each facial join follows its own breadth and minimum cell size", () => {
   const base = tube([1, 2, 2.5, 3, 4], 2.5);
   const head = { rows: base.rows, start: base.start!, end: base.end!, detail: 0.2 };
-  function width(part: string, mouth: number, ear: number, lid: number, detail: number): number {
+  function inspect(part: string, mouth: number, ear: number, lid: number, detail: number) {
     const lips = { ...head, detail, half: mouth };
     const lids = { ...head, detail, half: lid };
     const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["head", part]))!;
-    const { tree } = composeHumanSkin(node, {
+    const { tree, notes } = composeHumanSkin(node, {
       head, lips, lids, globe: head, lipSlit: head, "mouth.sac": head,
       ear: { ...head, detail, half: ear }, earHollow: head,
     });
     assert.ok(tree.type !== "part");
-    return tree.radius;
+    return { radius: tree.radius, notes };
   }
   for (const scale of [0.8, 1, 1.2]) {
     for (const [part, radius] of [
@@ -211,10 +216,109 @@ test("Each facial join follows its own breadth and minimum cell size", () => {
     ] as const) {
       const mouth = part === "lips" || part === "lipSlit" || part === "mouth.sac";
       const ear = part === "earHollow";
-      const read = (detail: number) => width(part, mouth ? 25 * scale : 25,
+      const read = (detail: number) => inspect(part, mouth ? 25 * scale : 25,
         ear ? 13.7 * scale : 13.7, mouth || ear ? 15.85 : 15.85 * scale, detail);
-      assert.ok(nclose(read(0.2), scale * radius, 1e-12), part);
-      assert.equal(read(1.25), 1.25);
+      const fine = read(0.1);
+      const nominal = read(0.2);
+      assert.ok(nclose(nominal.radius, scale * radius, 1e-12), part);
+      assert.equal(fine.radius, nominal.radius);
+      assert.deepEqual(fine.notes, []);
+      assert.deepEqual(nominal.notes, []);
+      const coarse = read(1.25);
+      assert.equal(coarse.radius, 1.25);
+      assert.equal(coarse.notes.length, 1);
+      assert.equal(coarse.notes[0]!.contract, "each join is resolved by the sampling grid");
+      assert.ok(coarse.notes[0]!.detail.includes("1.2500 mm"));
     }
   }
+});
+
+test("An asymmetric 0.2298 shoulder join keeps the left surface invariant while bilateral crotch stays coupled", () => {
+  const ring = [[0, -1], [0.7, -0.7], [1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7]] as const;
+  const rod = (axis: 0 | 1, radius: number, long: number, shiftX: number, half: number, detail: number): IHumanSkinSketch => {
+    const at = (way: number, a: number, b: number): AutoMovieVector3Tuple =>
+      axis === 1 ? [shiftX + a, way, b] : [shiftX + way, -a, b];
+    return {
+      half,
+      detail,
+      start: at(-long - radius / 2, 0, 0),
+      end: at(long + radius / 2, 0, 0),
+      rows: [-1, -0.5, 0, 0.5, 1].map((way) =>
+        ring.map(([a, b]) => at(way * long, radius * a, radius * b)),
+      ),
+    };
+  };
+  const shoulderNode: IHumanSkinNode = {
+    type: "union",
+    radius: { share: 0.2298, of: ["arm"] },
+    children: ["trunk", { type: "pair", radius: 0, child: "arm" }],
+  };
+  const build = (rightHalf: number, detail: number) => {
+    const trunk = rod(1, 60, 120, 0, 60, detail);
+    const arm = rod(0, 25, 60, 50, 50, detail);
+    const sketches: Record<string, IHumanSkinSketch> = rightHalf === 50
+      ? { trunk, arm }
+      : { trunk, arm, "arm.right": { ...arm, half: rightHalf } };
+    const composed = composeHumanSkin(shoulderNode, sketches);
+    const distance = Assembly.prepareDistance(composed.tree, composed.mirror);
+    const radii: number[] = [];
+    const walk = (node: Assembly.INode): void => {
+      if (node.type === "part") return;
+      radii.push(node.radius);
+      node.children.forEach(walk);
+    };
+    walk(composed.tree);
+    const sampleSide = (sign: 1 | -1): number[] => {
+      const out: number[] = [];
+      for (let i = -4; i <= 4; ++i)
+        out.push(distance([sign * (60 + 2 * i), 25 + 2 * i, 0]), distance([sign * (60 + 2 * i), 0, 25 + 2 * i]));
+      return out;
+    };
+    return { composed, radii, left: sampleSide(1), right: sampleSide(-1) };
+  };
+  const symmetric = build(50, 2.5);
+  assert.deepEqual(symmetric.composed.notes, []);
+  assert.ok(nclose(symmetric.radii[0]!, 11.49, 1e-12));
+  // Left and right readings agree within loft triangulation sagitta across the mirror plane.
+  assert.ok(symmetric.left.every((value, i) => Math.abs(value - symmetric.right[i]!) < 1e-3));
+
+  const finer = build(50, 1.25);
+  assert.deepEqual(finer.composed.notes, []);
+  assert.equal(finer.radii[0], symmetric.radii[0]);
+  // Halving sampling cell size preserves the physical shoulder surface within loft chord tolerance.
+  assert.ok(finer.left.every((value, i) => Math.abs(value - symmetric.left[i]!) < 0.05));
+
+  const narrowRight = build(40, 2.5);
+  assert.deepEqual(narrowRight.composed.notes, []);
+  // Right outer join narrows to 0.2298 * 40 = 9.192 mm while left inner join stays 11.49 mm.
+  assert.ok(nclose(narrowRight.radii[0]!, 9.192, 1e-12));
+  assert.ok(nclose(narrowRight.radii[1]!, 11.49, 1e-12));
+  // Left physical shoulder surface is bit-for-bit invariant to the right breadth edit.
+  assert.deepEqual(narrowRight.left, symmetric.left);
+  // Right physical shoulder surface reflects its own narrower blend width.
+  assert.ok(narrowRight.right.some((value, i) => Math.abs(value - symmetric.right[i]!) > 0.1));
+
+  // Unilateral ankle join inside a pair stays independent across sides while bilateral crotch stays coupled.
+  const legsNode: IHumanSkinNode = {
+    type: "pair",
+    radius: { share: 0.0514, of: ["leg"] },
+    child: { type: "union", radius: { share: 1.2117, of: ["foot"] }, children: ["leg", "foot"] },
+  };
+  const leg = rod(1, 30, 80, 40, 80, 2);
+  const foot = rod(0, 12, 40, 40, 20, 2);
+  const { tree: legsTree, notes: legsNotes } = composeHumanSkin(legsNode, {
+    leg,
+    "leg.right": { ...leg, half: 60 },
+    foot,
+    "foot.right": { ...foot, half: 15 },
+  });
+  assert.deepEqual(legsNotes, []);
+  assert.equal(legsTree.type, "union");
+  // Bilateral crotch follows the narrower right thigh (0.0514 * 60 = 3.084 mm).
+  assert.ok(nclose(legsTree.radius, 0.0514 * 60, 1e-12));
+  const [leftLeg, rightLeg] = legsTree.children;
+  assert.ok(leftLeg?.type === "union" && rightLeg?.type === "union");
+  // Left ankle keeps 1.2117 * 20 while right ankle uses 1.2117 * 15.
+  assert.ok(nclose(leftLeg.radius, 1.2117 * 20, 1e-12));
+  assert.ok(nclose(rightLeg.radius, 1.2117 * 15, 1e-12));
 });

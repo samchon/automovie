@@ -3,20 +3,23 @@ import {
   AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+} from "@automovie/interface";
 
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
 /**
- * Two toes at rest lie this many cells apart at least, and in their web this many
- * cells in each other. Own: skins that face each other join over a gap of up to
- * two cells, and one as wide as that would stay open here and close there. So it is
- * three cells of their skin.
+ * Minimum number of sampling cells across the physical toe gap so facing skins do not bridge.
+ * Skins facing each other join across up to two cells, so resolving the gap requires at least three cells.
  */
-const GAP_CELLS: number = 3;
-/** The skin gives way over this distance at reference digit detail, in millimetres, so that no edge shows. */
-const SOFT: number = 0.5;
+const MIN_GAP_CELLS: number = 3;
+/** Physical rest gap between adjacent toes (and overlap inside the web) at reference adult foot scale, in millimetres. */
+const PHYSICAL_GAP: number = MIN_GAP_CELLS * HUMAN_DIGIT_DETAIL;
+/** Physical smoothing distance across the web transition at reference adult foot scale, in millimetres, so no edge shows. */
+const PHYSICAL_SOFT: number = 0.5;
 /**
  * Places between which the web ends, half way between the places that a point has
  * on both toes. So both skins give way at once, though one toe starts farther
@@ -25,6 +28,20 @@ const SOFT: number = 0.5;
  * the toes, read on one woman.
  */
 const WEB = { from: 1.55, to: 2.2 } as const;
+
+interface IPartHumanToesOptions {
+  /** Intended physical gap between adjacent toes before the web (and overlap inside it), in millimetres. */
+  readonly gap?: number;
+  /** Physical smoothing distance across the web transition, in millimetres. */
+  readonly soft?: number;
+  /** Anatomical foot scale relative to the adult reference foot (default 1), applied when `gap` or `soft` is omitted. */
+  readonly scale?: number;
+  /** Sampling cell size in millimetres; checked against `gap / 3` without altering physical toe coordinates. */
+  readonly detail?: number;
+  /** Diagnostic callback invoked when `detail` exceeds `gap / 3` and cannot resolve the physical toe gap. */
+  readonly report?: (note: IAutoMovieConstructionDiagnostic) => void;
+}
+
 /**
  * Join the toes by their webs and keep them apart before these. Two toes meet on a
  * plane across the way from one bone to the other. Behind the end of the web each
@@ -36,15 +53,34 @@ const WEB = { from: 1.55, to: 2.2 } as const;
  * the line between both bones. The way out of the other bone turns round beyond that
  * bone and would drive the skin farther in.
  *
+ * Physical gap and softness are independent of the mesh sampling cell size (`detail`).
+ * When a caller supplies `detail > gap / 3`, the physical gap is preserved and `report`
+ * records that the grid is too coarse to guarantee separation without local refinement.
+ *
  * @param toes Toes of one foot in their order.
- * @param detail Finest cell of the toe skin in millimetres, scaling the 3-cell gap and softness.
+ * @param options Physical gap/softness/scale specification and optional sampling cell check.
  */
 export function partHumanToes(
   toes: readonly IHumanLimbTube[],
-  detail: number = HUMAN_DIGIT_DETAIL,
+  options: IPartHumanToesOptions = {},
 ): IHumanLimbTube[] {
-  const gap: number = GAP_CELLS * detail;
-  const soft: number = SOFT * (detail / HUMAN_DIGIT_DETAIL);
+  const scale: number = options.scale ?? 1;
+  const gap: number = options.gap ?? PHYSICAL_GAP * scale;
+  const soft: number = options.soft ?? PHYSICAL_SOFT * scale;
+  const maxDetail: number = options.gap === undefined
+    ? HUMAN_DIGIT_DETAIL * scale
+    : gap / MIN_GAP_CELLS;
+  if (
+    options.detail !== undefined &&
+    (options.gap === undefined
+      ? options.detail > maxDetail
+      : MIN_GAP_CELLS * options.detail > gap)
+  )
+    options.report?.({
+      node: "toes",
+      contract: "toe gap is resolved by the sampling grid",
+      detail: `The requested toe cell size of ${options.detail.toFixed(4)} mm exceeds the ${maxDetail.toFixed(4)} mm needed to resolve the ${gap.toFixed(4)} mm physical toe gap.`,
+    });
   return toes.map((toe, i) => {
     const beside: readonly IHumanLimbTube[] = [toes[i - 1], toes[i + 1]].filter((
       other,

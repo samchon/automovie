@@ -30,21 +30,24 @@ export function meshHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
   use?: "deferNormals",
 ): Omit<IHumanSurface, "normals"> {
-  const { tree, mirror, used } = composeHumanSkin(assembly, sketches);
-  const { turned, crumbs, positions, normals, indices, owners, parts, charts } = AutoMovieGeometryLoftAssembly.mesh(
+  const { tree, mirror, used, notes: composeNotes } = composeHumanSkin(assembly, sketches);
+  const { turned, crumbs, positions, normals, indices, owners, parts, charts, contour } = AutoMovieGeometryLoftAssembly.mesh(
     tree,
     mirror,
   );
   const say = (at: readonly number[]): string => `${at.map((v) => v.toFixed(1)).join(", ")} mm left, up and forward`;
-  const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
-    name,
-  ) => !used.has(name)).map(
-    (node) => ({
-      node,
-      contract: "every part in the skin",
-      detail: "The part was sketched, and the assembly of the skin does not name it.",
-    }),
-  );
+  const notes: IAutoMovieConstructionDiagnostic[] = [
+    ...Object.keys(sketches).filter((
+      name,
+    ) => !used.has(name)).map(
+      (node): IAutoMovieConstructionDiagnostic => ({
+        node,
+        contract: "every part in the skin",
+        detail: "The part was sketched, and the assembly of the skin does not name it.",
+      }),
+    ),
+    ...composeNotes,
+  ];
   if (turned.at)
     notes.push({
       node: "skin",
@@ -70,6 +73,7 @@ export function meshHumanSurface(
   return {
     indices, owners, parts, charts,
     notes,
+    ...(contour !== undefined && { contour }),
     positions: turn(positions, 0.001),
     // Sealing changes the surface. Its final normals come from the moved triangles.
     ...(use !== "deferNormals" && { normals: turn(normals, 1) }),

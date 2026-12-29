@@ -1,3 +1,5 @@
+import type { ILoftContourAccounting } from "./ILoftContourAccounting";
+
 /** Closed triangle mesh of a composition. */
 export interface ILoftMesh {
   readonly positions: Float64Array;
@@ -30,4 +32,6 @@ export interface ILoftMesh {
     readonly count: number;
     readonly at: readonly [number, number, number] | null;
   };
+  /** General clear-run bypass and restart accounting from the contour pass. */
+  readonly contour?: ILoftContourAccounting;
 }

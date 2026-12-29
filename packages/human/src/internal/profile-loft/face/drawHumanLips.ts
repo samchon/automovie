@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
 } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -22,6 +23,11 @@ import { archHumanLip } from "./archHumanLip";
  */
 const DETAIL_SHARE: number = 0.5 / 50;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.35, 0.65];
+/**
+ * Minimum ratio of corner vermilion height to lip cell size, dimensionless.
+ * ESTIMATE: keeps at least 1.6 cells between border and contact near the commissures so star folds never form across child and adult mouths.
+ */
+const LOW_CELLS: number = 1.6;
 /** Sketches as shares of the way from the midline to a corner. */
 const SIDES: readonly number[] = [
   ...HUMAN_LIP_STATIONS, 0.94, 0.98,
@@ -51,22 +57,41 @@ const BESIDE: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2];
 /** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. ESTIMATE: natural lateral vermilion taper toward the commissures across adult and child mouths. */
 const FLAT: number = 3;
 const PRESS: number = 2;
-/** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this multiple of the cell size near them so corners stay clear of star folds. */
+/** Past the corners the lips go on as skin alone, at these shares of its breadth. The red stays above its physical corner height so corners stay clear of star folds. */
 const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
-/** Draw both lips from one corner of the mouth to the other. */
+/**
+ * Draw both lips from one corner of the mouth to the other.
+ *
+ * @param requestedDetail Optional sampling cell size in millimetres. Never alters the physical lip
+ *   coordinates; refined locally to `low / 1.6` if coarser than the physical corner vermilion allows.
+ * @param report Optional diagnostic callback invoked when `requestedDetail` requires local refinement.
+ */
 export function drawHumanLips(
   head: Pick<IHumanHead, "front" | "steep">,
   mouth: IHumanMouth,
+  requestedDetail?: number,
+  report?: (note: IAutoMovieConstructionDiagnostic) => void,
 ): IHumanSkinSketch {
   const width: number = 2 * mouth.half;
-  const detail: number = Math.max(
+  // Physical corner vermilion floor depends solely on mouth width and slit cut height,
+  // never on the sampling grid cell size.
+  const maxDetail: number = Math.max(
     DETAIL_BOUNDS[0],
     Math.min(
       DETAIL_BOUNDS[1],
       Math.min(DETAIL_SHARE * width, mouth.slit.cut / 1.8),
     ),
   );
-  const low: number = LOW_CELLS * detail;
+  const low: number = LOW_CELLS * maxDetail;
+  const detail: number = requestedDetail === undefined
+    ? maxDetail
+    : Math.min(requestedDetail, maxDetail);
+  if (requestedDetail !== undefined && requestedDetail > maxDetail)
+    report?.({
+      node: "lips",
+      contract: "lip corner vermilion resolved by the sampling grid",
+      detail: `The requested lip cell size of ${requestedDetail.toFixed(4)} mm exceeds the ${maxDetail.toFixed(4)} mm needed to resolve the ${low.toFixed(4)} mm corner vermilion height; locally refined to ${maxDetail.toFixed(4)} mm.`,
+    });
   const reach: readonly number[] = [
     ...SIDES.map((side) => side * mouth.half),
     ...PAST.map((share) => mouth.half + share * mouth.breadth),
@@ -146,11 +171,6 @@ export function drawHumanLips(
     ],
   };
 }
-/**
- * Minimum vermilion height near the corners, in multiples of the lip cell size (`detail`), dimensionless.
- * ESTIMATE: keeps at least 1.6 cells between border and contact near the commissures so star folds never form across child and adult mouths.
- */
-const LOW_CELLS: number = 1.6;
 /**
  * Minimum squared radial clearance outside the corner circle, as a share of mouth breadth squared, dimensionless.
  * ESTIMATE: prevents degenerate zero-length skin spans at the far corner station (`PAST`) across child and adult mouths.
