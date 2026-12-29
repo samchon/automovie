@@ -51,6 +51,7 @@ export namespace IHollowedMatter {
   export interface ISurface {
     readonly spaceId: string;
     readonly face: IRoomFace;
+    readonly triangles: readonly ITriangle[];
     readonly roughness: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null;
   }
 

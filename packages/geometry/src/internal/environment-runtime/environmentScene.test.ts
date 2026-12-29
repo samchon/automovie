@@ -12,6 +12,7 @@ import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { environmentFrame } from "./environmentFrame";
+import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
 import { environmentScene } from "./environmentScene";
@@ -398,7 +399,257 @@ test("keeps two crossing galleries on their own floors", (): void => {
   assert.ok(freeDuct.faces.length > 0);
   assert.equal(freeDuct.openSides.length, 2);
 
-  // 4. Work bound (#8838): querying gallery 0 reads ZERO triangles of distant galleries at N and 2N!
+  // 4. End-to-end public environmentLayout -> environmentGround -> environmentScene -> drawings/collisions/portals/links path (#8838):
+  //    hollowed mass with two crossing galleries (3.0 m vertical separation), declared #8828 mouths,
+  //    separate floor vs wall roughness, hollowed terrain with mouth cutout, free-standing swept duct,
+  //    and unknown hollowing region fault beside valid sibling!
+  const layoutFaults: { readonly segments: readonly (string | number)[]; readonly message: string }[] = [];
+  const mineState = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "mine",
+        entries: [
+          {
+            type: "place",
+            id: "lower",
+            place: {},
+            content: {
+              type: "enclosed",
+              extrude: {
+                outline: { type: "rectangle", x: -10, z: -2, width: 20, depth: 4 },
+                base: -8,
+                height: 3,
+                floor: { color: "#666666", material: "stone" },
+                wall: { color: "#555555", material: "stone" },
+              },
+              sides: [{ id: "lower-mouth", edgeIndex: 3, openWidth: 4 }],
+              roughness: {
+                floor: { amplitude: 0.02, wavelength: 0.8 },
+                wall: { amplitude: 0.14, wavelength: 1.2 },
+              },
+            },
+          },
+          {
+            type: "place",
+            id: "upper",
+            place: {},
+            content: {
+              type: "enclosed",
+              extrude: {
+                outline: { type: "rectangle", x: -2, z: -10, width: 4, depth: 20 },
+                base: -2,
+                height: 3,
+                floor: { color: "#777777", material: "stone" },
+                wall: { color: "#555555", material: "stone" },
+              },
+              sides: [{ id: "upper-mouth", edgeIndex: 0, openWidth: 4 }],
+              roughness: {
+                floor: { amplitude: 0.01, wavelength: 0.6 },
+                wall: { amplitude: 0.12, wavelength: 1.0 },
+              },
+            },
+          },
+          {
+            type: "place",
+            id: "rock",
+            place: { offset: { x: 0, y: -12, z: 0 } },
+            content: {
+              type: "mass",
+              outline: { type: "rectangle", x: -12, z: -12, width: 24, depth: 24 },
+              height: 16,
+              finish: { color: "#444444", material: "stone" },
+              hollows: [["lower"], ["upper"]],
+            },
+          },
+          {
+            type: "place",
+            id: "parcel",
+            place: { offset: { x: -12, y: 4, z: -12 } },
+            content: {
+              type: "terrain",
+              width: 24,
+              depth: 24,
+              tolerance: 0.1,
+              finish: { color: "#557744", material: "earth" },
+              relief: { type: "plane", height: 0 },
+              hollows: [["upper"]],
+            },
+          },
+          {
+            type: "place",
+            id: "duct",
+            place: {},
+            content: {
+              type: "enclosed",
+              sweep: {
+                path: [{ x: 20, y: 4, z: 0 }, { x: 30, y: 4, z: 0 }],
+                section: [{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }],
+                closed: false,
+                finish: { color: "#888899", material: "metal" },
+              },
+            },
+          },
+        ],
+        openings: [
+          {
+            id: "m-lower",
+            kind: "mouth",
+            hostId: "rock",
+            host: {
+              type: "wall",
+              frame: environmentFrame({ x: -10, y: -6.5, z: 0 }),
+              thickness: 2,
+            },
+            from: null,
+            to: ["lower"],
+            fill: { type: "void", width: 4, height: 3 },
+          },
+          {
+            id: "m-upper",
+            kind: "mouth",
+            hostId: "rock",
+            host: {
+              type: "wall",
+              frame: environmentFrame({ x: 0, y: -0.5, z: -10 }),
+              thickness: 2,
+            },
+            from: null,
+            to: ["upper"],
+            fill: { type: "void", width: 4, height: 3 },
+          },
+          {
+            id: "parcel-shaft",
+            kind: "mouth",
+            hostId: "parcel",
+            host: {
+              type: "hillside",
+              frame: environmentFrame({ x: 0, y: 4, z: -10 }),
+              thickness: 1,
+            },
+            from: null,
+            to: ["upper"],
+            fill: { type: "void", width: 3, height: 3 },
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => layoutFaults.push({ segments: f.segments, message: f.message }),
+  );
+  assert.deepEqual(layoutFaults, []);
+
+  // Host mass cutout in collision & display: gallery interiors are clear, 3 m rock slab between them stays solid.
+  const sceneCollisions = environmentScene(mineState, 0, new Map());
+  const rockBoxCollisions = sceneCollisions.filter(
+    (c) => c.entryId === "mine/rock/facade" && c.geometry.kind === "box",
+  );
+  assert.ok(rockBoxCollisions.length > 1, "hollowed mass must split into residual solid boxes");
+  const pointInAnyRockBox = (p: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
+    rockBoxCollisions.some(
+      (c) =>
+        p.x > c.bounds.min.x + 1e-6 &&
+        p.x < c.bounds.max.x - 1e-6 &&
+        p.y > c.bounds.min.y + 1e-6 &&
+        p.y < c.bounds.max.y - 1e-6 &&
+        p.z > c.bounds.min.z + 1e-6 &&
+        p.z < c.bounds.max.z - 1e-6,
+    );
+  assert.equal(pointInAnyRockBox({ x: 0, y: -6.5, z: 0 }), false, "lower gallery interior must be free of rock collision");
+  assert.equal(pointInAnyRockBox({ x: 0, y: -0.5, z: 0 }), false, "upper gallery interior must be free of rock collision");
+  assert.equal(pointInAnyRockBox({ x: 0, y: -3.5, z: 0 }), true, "3 m rock slab between crossing galleries must remain solid");
+
+  // Hollowed interior drawings exist and carry roughness-displaced geometry apart for floor vs wall.
+  const lowerHollowDraw = mineState.drawings.find((d) => d.placement === "mine/rock/hollow/lower");
+  assert.ok(lowerHollowDraw !== undefined);
+  const floorPart = lowerHollowDraw!.model.parts.find((p) => p.id === "floor");
+  const wallPart = lowerHollowDraw!.model.parts.find((p) => p.id === "walls");
+  assert.ok(floorPart && floorPart.geometry.type === "mesh");
+  assert.ok(wallPart && wallPart.geometry.type === "mesh");
+  let maxFloorDev: number = 0;
+  for (let i: number = 1; i < floorPart!.geometry.mesh.positions.length; i += 3) {
+    maxFloorDev = Math.max(maxFloorDev, Math.abs(floorPart!.geometry.mesh.positions[i]! - (-8)));
+  }
+  assert.ok(maxFloorDev > 0 && maxFloorDev <= 0.02 + 1e-9, `floor roughness displacement ${maxFloorDev} must lie in (0, 0.02]`);
+
+  // Stacked floor layers resolve through public environmentGround (both per-region and host stacked below queries).
+  const ground = environmentGround(
+    mineState.patches,
+    new Set(mineState.layout.spaces.map((s) => s.id)),
+  );
+  assert.equal(ground({ spaceId: "mine/lower", x: 0, z: 0 })?.height, -8);
+  assert.equal(ground({ spaceId: "mine/upper", x: 0, z: 0 })?.height, -2);
+  assert.equal(ground({ spaceId: "mine/rock", x: 0, z: 0, below: 0 })?.height, -2);
+  assert.equal(ground({ spaceId: "mine/rock", x: 0, z: 0, below: -4 })?.height, -8);
+  // Terrain ground stays solid above un-mouthed center (0, 0) and opens at mouth shaft (0, -9.5).
+  assert.equal(ground({ spaceId: "mine/parcel", x: 0, z: 0, below: 5 })?.height, 4);
+  assert.equal(ground({ spaceId: "mine/parcel", x: 0, z: -9.5, below: 5 })?.height, -2);
+
+  // Free-standing swept duct publishes walkable floor layer and display shell without cave naming.
+  assert.ok(mineState.drawings.some((d) => d.placement === "mine/duct"));
+  const ductGround = ground({ spaceId: "mine/duct", x: 25, z: 0 });
+  assert.ok(ductGround !== null && Math.abs(ductGround.height - 3.5) < 1e-6);
+
+  // Mouth traversal portals and bidirectional links connect host exterior <-> gallery interior.
+  assert.ok(mineState.portals.some((p) => p.id === "mine/rock/mouths/m-lower"));
+  assert.ok(mineState.portals.some((p) => p.id === "mine/lower/mouths/m-lower"));
+  assert.ok(
+    mineState.links.some(
+      (l) => l.from === "mine/rock/mouths/m-lower" && l.to === "mine/lower/mouths/m-lower",
+    ),
+  );
+  assert.ok(
+    mineState.links.some(
+      (l) => l.from === "mine/lower/mouths/m-lower" && l.to === "mine/rock/mouths/m-lower",
+    ),
+  );
+
+  // Unknown hollowing path reports an explicit fault while keeping valid sibling hollow intact.
+  const missingFaults: { readonly segments: readonly (string | number)[]; readonly message: string }[] = [];
+  const partialHollow = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "partial",
+        entries: [
+          {
+            type: "place",
+            id: "good",
+            place: {},
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 }, base: 1, height: 2 },
+            },
+          },
+          {
+            type: "place",
+            id: "block",
+            place: {},
+            content: {
+              type: "mass",
+              outline: { type: "rectangle", x: -5, z: -5, width: 10, depth: 10 },
+              height: 6,
+              finish: { color: "#444444", material: "stone" },
+              hollows: [["missing-region"], ["good"]],
+            },
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => missingFaults.push({ segments: f.segments, message: f.message }),
+  );
+  assert.equal(missingFaults.length, 1);
+  assert.deepEqual(missingFaults[0]!.segments, ["entries", "block", "content", "hollows", 0]);
+  assert.ok(missingFaults[0]!.message.includes("missing-region"));
+  assert.equal(partialHollow.hollows?.length, 1);
+  assert.equal(partialHollow.hollows![0]!.floorLayers.length, 1);
+
+  // 5. Work bound (#8838): querying gallery 0 reads ZERO triangles of distant galleries at N and 2N!
   const readsAtScale: number[] = [];
   for (const distantCount of [15, 30]) {
     const regions = [lowerGallery];

@@ -14,6 +14,7 @@ import type {
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
+  IAutoMovieVector2,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
@@ -35,6 +36,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
+import { applyHollowedHostCutouts } from "./applyHollowedHostCutouts";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { collectLayoutHosts } from "./collectLayoutHosts";
 import { cutHostOpening } from "./cutHostOpening";
@@ -311,6 +313,17 @@ export function environmentLayout(
     const overlapCheck = checkRegionOverlaps(state.regions);
     for (const fault of overlapCheck.faults) report(fault);
   }
+  const appliedHostOpenings: {
+    readonly id: string;
+    readonly hostId: string;
+    readonly fromPath: Path | null;
+    readonly toPath: Path | null;
+    readonly frame: Frame;
+    readonly width: number;
+    readonly height: number;
+    readonly passage: boolean;
+    readonly outline?: readonly IAutoMovieVector2[];
+  }[] = [];
   if (source.openings?.length) {
     const layoutHosts = collectLayoutHosts(state, entries, frames);
     const layoutHostIndex = prepareHostMatterIndex(layoutHosts);
@@ -326,6 +339,17 @@ export function environmentLayout(
       });
       for (const fault of cut.faults) report(fault);
       if (cut.applied && cut.frame && cut.clear) {
+        appliedHostOpenings.push({
+          id: opening.id,
+          hostId: cut.hostId,
+          fromPath: opening.from,
+          toPath: opening.to,
+          frame: cut.frame,
+          width: cut.width,
+          height: cut.height,
+          passage: cut.passage !== null,
+          ...(opening.outline ? { outline: opening.outline } : {}),
+        });
         const openPath: Path = ["openings", opening.id];
         state.anchors.push({ path: openPath, frame: cut.frame });
         if (cut.passage) {
@@ -405,44 +429,142 @@ export function environmentLayout(
     state.borderContinuations?.push(...borderRes.continuations);
   }
   // Hollow ground or solid matter by named `#8812` regions (#8838).
-  if (state.regions && state.regions.length > 0) {
-    const regionByPath = new Map(
-      state.regions.map((r) => [r.path.join("/"), r]),
-    );
-    const roughnessBySpaceId = new Map<
-      string,
-      NonNullable<Extract<IAutoMovieEnvironmentEntry, { type: "place" }>["content"] extends infer C
-        ? C extends { readonly type: "enclosed"; readonly roughness?: infer R }
-          ? R
-          : never
-        : never>
-    >();
-    for (const [entryId, entry] of entries) {
-      if (entry.type === "place" && entry.content.type === "enclosed" && entry.content.roughness) {
-        const reg = regionByPath.get(entryId);
-        if (reg) roughnessBySpaceId.set(reg.spaceId, entry.content.roughness);
+  const regionByKey = new Map<string, NonNullable<IEnvironmentState["regions"]>[number]>();
+  for (const r of state.regions ?? []) {
+    regionByKey.set(r.path.join("/"), r);
+    regionByKey.set(r.spaceId, r);
+  }
+  const roughnessBySpaceId = new Map<
+    string,
+    NonNullable<Extract<IAutoMovieEnvironmentEntry, { type: "place" }>["content"] extends infer C
+      ? C extends { readonly type: "enclosed"; readonly roughness?: infer R }
+        ? R
+        : never
+      : never>
+  >();
+  for (const [entryId, entry] of entries) {
+    if (entry.type === "place" && entry.content.type === "enclosed" && entry.content.roughness) {
+      const reg = regionByKey.get(entryId);
+      if (reg) roughnessBySpaceId.set(reg.spaceId, entry.content.roughness);
+    }
+  }
+  for (const [entryId, entry] of entries) {
+    if (entry.type !== "place") continue;
+    if (entry.content.type !== "terrain" && entry.content.type !== "mass") continue;
+    const hollowPaths = entry.content.hollows;
+    if (!hollowPaths?.length) continue;
+    const hostSpaceId: string = qualify([entryId]);
+    const matchedRegions: NonNullable<IEnvironmentState["regions"]>[number][] = [];
+    for (let idx: number = 0; idx < hollowPaths.length; ++idx) {
+      const key: string = hollowPaths[idx]!.join("/");
+      const found = regionByKey.get(key);
+      if (!found) {
+        report(
+          new EnvironmentFault(
+            ["entries", entryId, "content", "hollows", idx],
+            `Unknown hollowing region "${key}"`,
+            {
+              kind: "alternatives",
+              values: [...new Set((state.regions ?? []).map((r) => r.path.join("/")))],
+            },
+          ),
+        );
+        continue;
       }
+      matchedRegions.push(found);
     }
-    for (const [entryId, entry] of entries) {
-      if (entry.type !== "place") continue;
-      if (entry.content.type !== "terrain" && entry.content.type !== "mass") continue;
-      const hollowPaths = entry.content.hollows;
-      if (!hollowPaths?.length) continue;
-      const hostPlacement = placements.find((p) => p.entryId === entryId);
-      const hostBounds = hostPlacement?.bounds;
-      if (!hostBounds) continue;
-      const matchedRegions = hollowPaths
-        .map((hp) => regionByPath.get(hp.join("/")))
-        .filter((r): r is NonNullable<typeof r> => r !== undefined);
-      const hollowed = prepareHollowedMatter({
-        hostId: qualify([entryId]),
-        hostBounds,
-        regions: matchedRegions,
-        roughnessBySpaceId,
+    const hostPlacement = placements.find((p) => p.entryId === entryId);
+    const hostBounds = hostPlacement?.bounds;
+    if (!hostBounds || matchedRegions.length === 0) continue;
+
+    // Match declared `#8828` openings on this host to hollowing regions as real mouths.
+    const matchedByPath = new Map(matchedRegions.map((r) => [r.path.join("/"), r]));
+    const matchedBySpace = new Map(matchedRegions.map((r) => [r.spaceId, r]));
+    const mouthOpenings: {
+      readonly id: string;
+      readonly spaceId: string;
+      readonly frame: Frame;
+      readonly width: number;
+      readonly height: number;
+      readonly passage: boolean;
+      readonly outline?: readonly IAutoMovieVector2[];
+    }[] = [];
+    for (const op of appliedHostOpenings) {
+      const targetsHost: boolean =
+        op.hostId === entryId ||
+        op.hostId === hostSpaceId ||
+        op.hostId === `${entryId}/facade` ||
+        op.hostId === `${hostSpaceId}/facade`;
+      const fromRegion = op.fromPath
+        ? (matchedByPath.get(op.fromPath.join("/")) ?? matchedBySpace.get(qualify(op.fromPath)))
+        : undefined;
+      const toRegion = op.toPath
+        ? (matchedByPath.get(op.toPath.join("/")) ?? matchedBySpace.get(qualify(op.toPath)))
+        : undefined;
+      let targetRegion = fromRegion ?? toRegion;
+      if (!targetRegion && targetsHost) {
+        // Fallback when opening targets the host without naming a region: pick the nearest hollowing region.
+        let bestDist: number = Infinity;
+        for (const reg of matchedRegions) {
+          const cx: number = (reg.bounds.min.x + reg.bounds.max.x) * 0.5;
+          const cy: number = (reg.bounds.min.y + reg.bounds.max.y) * 0.5;
+          const cz: number = (reg.bounds.min.z + reg.bounds.max.z) * 0.5;
+          const d: number = hypotBinary64(
+            hypotBinary64(op.frame.position.x - cx, op.frame.position.y - cy),
+            op.frame.position.z - cz,
+          );
+          if (d < bestDist) {
+            bestDist = d;
+            targetRegion = reg;
+          }
+        }
+      }
+      if (!targetRegion || (!targetsHost && !fromRegion && !toRegion)) continue;
+      mouthOpenings.push({
+        id: op.id,
+        spaceId: targetRegion.spaceId,
+        frame: op.frame,
+        width: op.width,
+        height: op.height,
+        passage: op.passage,
+        ...(op.outline ? { outline: op.outline } : {}),
       });
-      for (const fault of hollowed.faults) report(fault);
-      state.hollows?.push(hollowed);
     }
+
+    const effectiveHostBounds: IAutoMovieWorldBounds =
+      entry.content.type === "terrain"
+        ? {
+            min: { x: hostBounds.min.x, y: -Infinity, z: hostBounds.min.z },
+            max: hostBounds.max,
+          }
+        : hostBounds;
+    const hollowed = prepareHollowedMatter({
+      hostId: hostSpaceId,
+      hostBounds: effectiveHostBounds,
+      regions: matchedRegions,
+      roughnessBySpaceId,
+      mouths: mouthOpenings.map((m) => ({
+        id: m.id,
+        spaceId: m.spaceId,
+        center: m.frame.position,
+        radius: Math.max(m.width, m.height, 1) * 0.5,
+      })),
+    });
+    for (const fault of hollowed.faults) report(fault);
+    state.hollows?.push(hollowed);
+    applyHollowedHostCutouts({
+      hostEntryId: entryId,
+      hostKind: entry.content.type,
+      hostSpaceId,
+      hostBounds,
+      hostFinish: entry.content.finish,
+      regions: matchedRegions,
+      hollowed,
+      mouthOpenings,
+      state,
+      spaces,
+      digest,
+    });
   }
   // Check water level consistency across open connected regions (#8829).
   if (state.waters && state.waters.length > 1 && state.regions && state.regions.length > 0) {
