@@ -5,6 +5,7 @@ import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentHostOpening,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieModel,
@@ -34,6 +35,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
+import { cutHostOpening } from "./cutHostOpening";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
@@ -243,6 +245,33 @@ export function environmentLayout(
   if (state.regions && state.regions.length > 1) {
     const overlapCheck = checkRegionOverlaps(state.regions);
     for (const fault of overlapCheck.faults) report(fault);
+  }
+  if (source.openings?.length) {
+    for (const rawOpening of source.openings) {
+      const opening = detachModelData<IAutoMovieEnvironmentHostOpening>(rawOpening);
+      const cut = cutHostOpening({
+        builder,
+        entryId: source.id,
+        opening,
+        hosts: [],
+        basePath: ["openings", opening.id],
+      });
+      for (const fault of cut.faults) report(fault);
+      if (cut.applied && cut.frame && cut.clear) {
+        const openPath: Path = ["openings", opening.id];
+        state.anchors.push({ path: openPath, frame: cut.frame });
+        if (cut.passage) {
+          state.portals.push({
+            id: qualify(openPath),
+            spaceId: opening.from ? qualify(opening.from) : qualify([source.id]),
+            kind: "opening",
+            frame: cut.frame,
+            width: cut.clear.x,
+            height: cut.clear.y,
+          });
+        }
+      }
+    }
   }
   const worldKey: string = digest(state.collisions);
   return {

@@ -1,6 +1,7 @@
 import type { IAutoMovieEnvironmentBuilding } from "./IAutoMovieEnvironmentBuilding";
 import type { IAutoMovieEnvironmentCarrier } from "./IAutoMovieEnvironmentCarrier";
 import type { IAutoMovieEnvironmentEmitter } from "./IAutoMovieEnvironmentEmitter";
+import type { IAutoMovieEnvironmentEnclosed } from "./IAutoMovieEnvironmentEnclosed";
 import type { IAutoMovieEnvironmentFurnishing } from "./IAutoMovieEnvironmentFurnishing";
 import type { IAutoMovieEnvironmentMass } from "./IAutoMovieEnvironmentMass";
 import type { IAutoMovieEnvironmentObject } from "./IAutoMovieEnvironmentObject";
@@ -19,4 +20,5 @@ export type IAutoMovieEnvironmentContent =
   | IAutoMovieEnvironmentBuilding
   | IAutoMovieEnvironmentFurnishing
   | IAutoMovieEnvironmentTerrain
-  | IAutoMovieEnvironmentCarrier;
+  | IAutoMovieEnvironmentCarrier
+  | IAutoMovieEnvironmentEnclosed;

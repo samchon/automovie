@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentHostOpening,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
   IAutoMovieVector3,
@@ -9,7 +10,6 @@ import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IHostMatter } from "./IHostMatter";
-import type { IHostOpeningSpec } from "./IHostOpeningSpec";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
 import { measureSlabCuts } from "./measureSlabCuts";
 import { openingFill } from "./openingFill";
@@ -24,7 +24,7 @@ import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
 export function cutHostOpening(props: {
   readonly builder: IEnvironmentBuilder;
   readonly entryId: string;
-  readonly opening: IHostOpeningSpec;
+  readonly opening: IAutoMovieEnvironmentHostOpening;
   readonly hosts: readonly IHostMatter[];
   readonly hostIndex?: ReturnType<typeof prepareHostMatterIndex>;
   readonly basePath?: readonly (string | number)[];
@@ -69,20 +69,29 @@ export function cutHostOpening(props: {
       { x: -width / 2, y: height },
     ];
 
-  // Locate target host via O(1) map + spatial bounds pruning so distant walls are never tested.
+  // Locate target host via inline host declaration or O(1) map + spatial bounds pruning.
+  const inlineHost: IHostMatter | undefined = props.opening.host
+    ? {
+        id: props.opening.hostId ?? props.opening.id,
+        ...props.opening.host,
+      }
+    : undefined;
+  const hostIdLabel: string = props.opening.hostId ?? inlineHost?.id ?? props.opening.id;
   const index = props.hostIndex ?? prepareHostMatterIndex(props.hosts);
-  const target: IHostMatter | undefined = index.byId.get(props.opening.hostId);
+  const target: IHostMatter | undefined =
+    inlineHost ??
+    (props.opening.hostId !== undefined ? index.byId.get(props.opening.hostId) : undefined);
 
   if (!target) {
     faults.push(
       new EnvironmentFault(
         [...basePath, "hostId"],
-        `Unknown host matter "${props.opening.hostId}"`,
+        `Unknown host matter "${hostIdLabel}"`,
       ),
     );
     return {
       applied: false,
-      hostId: props.opening.hostId,
+      hostId: hostIdLabel,
       frame: null,
       width,
       height,
@@ -105,7 +114,7 @@ export function cutHostOpening(props: {
     cutRing,
     target.thickness,
   );
-  const nearby: readonly IHostMatter[] = index.nearby(openingBounds);
+  const nearby: readonly IHostMatter[] = inlineHost ? [inlineHost] : index.nearby(openingBounds);
 
   let hostsTested: number = 0;
   let matched: IHostMatter | undefined;

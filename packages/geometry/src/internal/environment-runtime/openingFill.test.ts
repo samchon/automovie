@@ -921,6 +921,69 @@ describe("openingFill", () => {
       // Negative control: linear scan tests all n hosts.
       assert.ok(n > cut.hostsTested);
     }
+
+    // End-to-end production path: IAutoMovieEnvironmentDeclaration.openings executes through environmentLayout.
+    const envFaults: { readonly message: string }[] = [];
+    const envState = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        source: {
+          type: "environment",
+          id: "vessel",
+          entries: [
+            {
+              type: "place",
+              id: "hold",
+              place: {},
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 6 },
+                  height: 3,
+                },
+              },
+            },
+          ],
+          openings: [
+            {
+              id: "deck-entry",
+              kind: "hatch",
+              host: {
+                type: "slab",
+                frame: environmentFrame({ x: 3, y: 3, z: 3 }),
+                thickness: 0.2,
+                outline: slabOutline,
+              },
+              from: ["hold"],
+              to: null,
+              fill: { type: "void", width: 1, height: 1 },
+            },
+            {
+              id: "blind-cut",
+              kind: "hatch",
+              host: {
+                type: "slab",
+                frame: environmentFrame({ x: 3, y: 3, z: 3 }),
+                thickness: 0.25,
+                outline: slabOutline,
+              },
+              from: ["hold"],
+              to: null,
+              fill: { type: "void", width: 1, height: 1 },
+              cutDepth: 0.1,
+            },
+          ],
+        },
+      },
+      digestTestContent,
+      (f) => {
+        envFaults.push(f);
+      },
+    );
+    assert.ok(envState.portals.some((p) => p.id === "vessel/openings/deck-entry"));
+    assert.equal(envFaults.length, 1);
+    assert.ok(envFaults[0]!.message.includes("0.15 m"));
   });
 
   it("counts the handles of two cuts", () => {

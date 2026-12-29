@@ -5,9 +5,7 @@ import { describe, it } from "vitest";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
-import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentLayout } from "./environmentLayout";
 import { roomViews } from "./roomViews";
 
@@ -73,14 +71,10 @@ describe("roomViews", () => {
   });
 
   it("looks into a region with an open side", () => {
-    const kinds = new Map<string, IEnvironmentKind<unknown>>([
-      ["enclosed", enclosedRegionKind as IEnvironmentKind<unknown>],
-    ]);
     const state: IEnvironmentState = environmentLayout(
       {
         scope: [],
         models: { next: new Map() },
-        kinds,
         source: {
           type: "environment",
           id: "camp",
@@ -99,7 +93,7 @@ describe("roomViews", () => {
                   ceiling: { color: "#ddccaa", material: "fabric" },
                 },
                 sides: [{ id: "front-flap", edgeIndex: 0, openWidth: 2.2 }],
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
           ],
         },

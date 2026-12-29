@@ -987,10 +987,14 @@ export namespace environmentElementResults {
 function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
   if (input.kinds && input.kinds.size > 0) return true;
   if (input.parts?.length || input.ways?.length) return true;
-  if (input.source.couplings?.length || input.source.lightSets?.length) return true;
+  if (input.source.couplings?.length || input.source.lightSets?.length || input.source.openings?.length) return true;
   for (const entry of input.source.entries) {
     if (entry.type === "place") {
-      if (entry.content.type === "furnishing" || entry.content.type === "carrier") return true;
+      if (
+        entry.content.type === "furnishing" ||
+        entry.content.type === "carrier" ||
+        entry.content.type === "enclosed"
+      ) return true;
       if (
         entry.content.type === "object" &&
         (entry.content.prop !== undefined || (entry.content.ways?.length ?? 0) > 0)

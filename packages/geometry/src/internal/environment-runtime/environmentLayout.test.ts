@@ -1059,7 +1059,7 @@ test("places content of a registered kind", () => {
                   outline: { type: "rectangle", x: 0, z: 0, width: 3, depth: 2 },
                   height: 2.5,
                 },
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
           ],
         },

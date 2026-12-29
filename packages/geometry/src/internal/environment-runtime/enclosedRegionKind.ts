@@ -1,31 +1,56 @@
 import type {
+  IAutoMovieEnvironmentEnclosed,
   IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import type { IEnclosedRegionInput } from "./IEnclosedRegionInput";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
+import { cutHostOpening } from "./cutHostOpening";
 import { environmentFrame } from "./environmentFrame";
 import { environmentPatch } from "./environmentPatch";
 
 /**
- * Environment content kind for standalone enclosed or partially open regions (#8812),
- * registered via the open environment kind mechanism (#8827).
+ * Environment content kind for standalone enclosed or partially open regions (#8812).
  *
  * Writes only existing layout products: anchors, spaces, walkable floor patches,
- * room faces (`state.rooms`) and region records (`state.regions`).
+ * room faces (`state.rooms`), region records (`state.regions`) and host openings (#8828).
  */
-export const enclosedRegionKind: IEnvironmentKind<
-  IEnclosedRegionInput & { readonly type: string }
-> = {
+export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed> = {
+  finishes: ({ extrude, sweep, sides = [], sites = [] }) => [
+    ...(extrude?.floor ? [{ finish: extrude.floor, path: ["extrude", "floor"] }] : []),
+    ...(extrude?.ceiling ? [{ finish: extrude.ceiling, path: ["extrude", "ceiling"] }] : []),
+    ...(extrude?.wall ? [{ finish: extrude.wall, path: ["extrude", "wall"] }] : []),
+    ...(sweep?.finish ? [{ finish: sweep.finish, path: ["sweep", "finish"] }] : []),
+    ...sides.flatMap((side) =>
+      side.finish ? [{ finish: side.finish, path: ["sides", side.id, "finish"] }] : [],
+    ),
+    ...sites.flatMap((site) =>
+      site.finish ? [{ finish: site.finish, path: ["sites", site.id, "finish"] }] : [],
+    ),
+  ],
+  models: ({ openings = [] }) =>
+    openings.flatMap(({ id, fill }) =>
+      fill.type === "model"
+        ? [{
+            model: fill.model,
+            stands: {
+              name: id,
+              values: fill.values,
+              open: fill.joints,
+              path: ["openings", id, "fill"],
+            },
+          }]
+        : [],
+    ),
   lay: (builder, id, body, { frame }) => {
-    const { state, qualify, space } = builder;
+    const { state, qualify, space, report } = builder;
     const path = [id] as const;
     const spaceId: string = qualify(path);
     const owner: string = spaceId;
+
     const { record } = buildEnclosedRegion({
       spaceId,
       path,
@@ -91,6 +116,16 @@ export const enclosedRegionKind: IEnvironmentKind<
           ...regionRecord,
           declarationIndex: state.regions.length,
         });
+      }
+      for (const opening of body.openings ?? []) {
+        const res = cutHostOpening({
+          builder,
+          entryId: id,
+          opening,
+          hosts: [],
+          basePath: ["entries", id, "content", "openings", opening.id],
+        });
+        for (const fault of res.faults) report(fault);
       }
     };
   },

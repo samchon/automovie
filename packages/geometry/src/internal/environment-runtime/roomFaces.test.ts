@@ -9,12 +9,10 @@ import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
-import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
-import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentLayout } from "./environmentLayout";
 import { placedModelPath } from "./placedModelPath";
 import { roomFaces } from "./roomFaces";
@@ -211,16 +209,12 @@ describe("roomFaces", () => {
   });
 
   it("answers for a region that no building encloses", () => {
-    const kinds = new Map<string, IEnvironmentKind<unknown>>([
-      ["enclosed", enclosedRegionKind as IEnvironmentKind<unknown>],
-    ]);
     const faults: EnvironmentFault[] = [];
     // 5 m cube enclosed region (no building!) + nested inner booth + open-sided tent + overlapping annex.
     const state = environmentLayout(
       {
         scope: [],
         models: { next: new Map() },
-        kinds,
         source: {
           type: "environment",
           id: "camp",
@@ -238,7 +232,7 @@ describe("roomFaces", () => {
                   wall: { color: "#aaaaaa", material: "wood" },
                   ceiling: { color: "#cccccc", material: "stone" },
                 },
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
             {
               type: "place",
@@ -252,7 +246,7 @@ describe("roomFaces", () => {
                   height: 2.5,
                   floor: { color: "#888888", material: "wood" },
                 },
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
             {
               type: "place",
@@ -266,7 +260,7 @@ describe("roomFaces", () => {
                   wall: { color: "#ddccaa", material: "fabric" },
                 },
                 sides: [{ id: "flap", edgeIndex: 0, openWidth: 0.4 }],
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
             {
               type: "place",
@@ -278,7 +272,7 @@ describe("roomFaces", () => {
                   outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 2 },
                   height: 3,
                 },
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
             {
               type: "place",
@@ -290,7 +284,7 @@ describe("roomFaces", () => {
                   outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 2 },
                   height: 3,
                 },
-              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+              },
             },
           ],
         },

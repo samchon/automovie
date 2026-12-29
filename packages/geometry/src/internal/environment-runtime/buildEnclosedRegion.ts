@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentEnclosed,
   IAutoMovieEnvironmentOutline,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
@@ -11,7 +12,6 @@ import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { cross, dot, normalize, subtract } from "../vectors/vector3";
-import type { IEnclosedRegionInput } from "./IEnclosedRegionInput";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
@@ -35,7 +35,7 @@ export function buildEnclosedRegion(props: {
   readonly path: readonly [string, ...string[]];
   readonly declarationIndex: number;
   readonly frame?: IAutoMovieRigidTransform;
-  readonly spec: IEnclosedRegionInput;
+  readonly spec: Omit<IAutoMovieEnvironmentEnclosed, "type">;
 }): {
   readonly record: IEnvironmentRegionRecord;
   readonly movingGaps: Readonly<Record<string, number>>;
@@ -54,7 +54,7 @@ export function buildEnclosedRegion(props: {
 
   const sideByEdge = new Map<
     number,
-    NonNullable<IEnclosedRegionInput["sides"]>[number]
+    IAutoMovieEnvironmentEnclosed.ISide
   >();
   for (const side of props.spec.sides ?? []) {
     if (side.edgeIndex !== undefined) sideByEdge.set(side.edgeIndex, side);

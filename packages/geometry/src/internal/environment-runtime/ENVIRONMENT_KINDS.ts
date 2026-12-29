@@ -2,6 +2,7 @@ import type { IAutoMovieEnvironmentEntry } from "@automovie/interface";
 
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { carrierAnchors } from "./carrierAnchors";
+import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentBuilding } from "./environmentBuilding";
 import { environmentCarrier } from "./environmentCarrier";
 import { environmentFurnishing } from "./environmentFurnishing";
@@ -96,5 +97,6 @@ export const ENVIRONMENT_KINDS: {
     anchors: (builder, id, body, asked) => asked ? carrierAnchors(builder, id, body) : new Map(),
     lay: (builder, id, body, { frame }) => environmentCarrier(builder, id, body, frame),
   },
+  enclosed: enclosedRegionKind,
   light: {},
 };
