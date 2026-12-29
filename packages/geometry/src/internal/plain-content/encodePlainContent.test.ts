@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
+import { PLAIN_LARGE } from "./PLAIN_LARGE";
 import { decodePlainContent } from "./decodePlainContent";
 import { digestPlainContent } from "./digestPlainContent";
 import { digestPlainPart } from "./digestPlainPart";
@@ -27,6 +28,120 @@ test("canonical identity preserves SameValue, field presence and boundaries", ()
   assert.notEqual(digestPlainContent(new Float64Array([-0])), digestPlainContent(new Float64Array([0])));
   assert.equal(digestPlainContent(new Float32Array([NaN])), digestPlainContent(new Float32Array(new Uint32Array([0xffc00001]).buffer)));
   assert.equal(digestPlainContent(new Float64Array([NaN])), digestPlainContent(new Float64Array(new BigUint64Array([0xfff8000000000012n]).buffer)));
+});
+
+test("Evaluate repeated plain record shapes and primitive key ordering", (): void => {
+  for (const count of [16, 32]) {
+    let shapes = 0, reads = 0, probes = 0;
+    const rows = Array.from({ length: count }, (_, i) => new Proxy({
+      get y() { ++reads; return i; },
+      x: 0,
+    }, {
+      ownKeys(row) { ++shapes; return Reflect.ownKeys(row); },
+    }));
+    // Each x and y includes its own one-byte length, even after an identical shape.
+    const records = rows.map((_, i) => [10, 2, 2, 120, 13, 0, 2, 121, 13, i]);
+    const expected = Uint8Array.of(7, count, ...records.flat());
+    const canonical = rows.map((_, i) => ({ x: 0, y: i }));
+    const known = new Map<object, Uint8Array>();
+    const kept = {
+      get(item: object) {
+        ++probes;
+        const bytes = known.get(item);
+        return bytes && { bytes, digest: null };
+      },
+    };
+    assert.deepEqual(encodePlainContent([], undefined, kept).bytes, Uint8Array.of(7, 0));
+    assert.deepEqual([shapes, reads, probes], [0, 0, 0]);
+    const cold = encodePlainContent(rows, undefined, kept);
+    assert.deepEqual(cold.bytes, expected);
+    assert.deepEqual([shapes, reads, probes], [count, count, count]);
+    assert.deepEqual([cold.owners.size, cold.parts.length], [0, 0]);
+    assert.ok(cold.bytes.buffer.byteLength <= Math.max(256, expected.length * 2));
+    assert.deepEqual(decodePlainContent(cold.bytes), canonical);
+    assert.equal(digestPlainContent(canonical), `sha256:${createHash("sha256").update(expected).digest("hex")}`);
+    assert.deepEqual(encodePlainContent(rows).bytes, expected);
+    rows[0]!.x = 1;
+    const edited = expected.slice();
+    edited[7] = 1;
+    assert.deepEqual(encodePlainContent(rows).bytes, edited);
+    rows[0]!.x = 0;
+    assert.deepEqual(encodePlainContent(rows).bytes, expected);
+    assert.deepEqual([shapes, reads], [4 * count, 4 * count]);
+
+    // A caller that already owns the list needs one lookup and no row traversal.
+    shapes = reads = probes = 0;
+    known.set(rows, cold.bytes.slice());
+    for (const sibling of [0, 1, 0]) {
+      const result = encodePlainContent([rows, sibling], undefined, kept);
+      assert.deepEqual(result.bytes, Uint8Array.of(7, 2, ...expected, 13, sibling));
+      assert.equal(result.parts.length, 1);
+      assert.equal(result.parts[0]!.item, rows);
+    }
+    assert.deepEqual([shapes, reads, probes], [0, 0, 3]);
+    assert.equal(known.get(rows)!.buffer.byteLength, expected.length);
+
+    // With only individual rows retained, a changed field name invalidates one row.
+    known.clear();
+    rows.forEach((row, i) => known.set(row, Uint8Array.from(records[i]!)));
+    probes = 0;
+    const changed = [...rows.slice(0, -1), { get z() { ++reads; return 1; }, x: 0 }];
+    const renamed = expected.slice();
+    renamed.set([122, 13, 1], renamed.length - 3);
+    const result = encodePlainContent(changed, undefined, kept);
+    assert.deepEqual(result.bytes, renamed);
+    assert.equal(result.parts.length, count - 1);
+    assert.deepEqual(encodePlainContent(rows, undefined, kept).bytes, expected);
+    assert.deepEqual([shapes, reads, probes], [0, 1, 2 * count]);
+
+    // At 64 bytes per record, sharing the first field's spelling would also
+    // move this list below the threshold for naming a part by digest.
+    const field = "m".repeat(55);
+    const large = canonical.map(({ y }) => ({ [field]: 0, y }));
+    const spelling = Array.from(Buffer.from(field, "ascii"));
+    const full = Uint8Array.of(7, count, ...canonical.flatMap(({ y }) =>
+      [10, 2, 110, ...spelling, 13, 0, 2, 121, 13, y]));
+    const digest = `sha256:${createHash("sha256").update(full).digest("hex")}`;
+    assert.deepEqual(encodePlainContent(large).bytes, full);
+    assert.equal(digestPlainPart(large, new Map()), digest);
+    // Replacing each later length and spelling by a one-byte index saves 55 bytes.
+    assert.ok(full.length - (count - 1) * spelling.length < PLAIN_LARGE);
+    const named = encodePlainContent([large], undefined, new Map());
+    assert.equal(named.parts[0]!.digest, digest);
+    assert.equal(named.parts[0]!.item, large);
+
+    const indices = canonical.map((_, i) => i);
+    for (const text of [false, true]) {
+      const entries = indices.map((i) => [text ? String.fromCharCode(65 + i) : i, i] as const);
+      const visits: unknown[] = [];
+      class ObservedMap extends Map<string | number, number> {
+        override get(key: string | number) {
+          visits.push(key);
+          return super.get(key);
+        }
+      }
+      const ordered = Uint8Array.of(9, count, ...indices.flatMap((i) =>
+        text ? [6, 2, 65 + i, 13, i] : [13, i, 13, i]));
+      const map = new ObservedMap([...entries].reverse());
+      assert.deepEqual(encodePlainContent(map).bytes, ordered);
+      assert.deepEqual(visits, entries.map(([key]) => key));
+      assert.deepEqual(encodePlainContent(new Map(entries)).bytes, ordered);
+    }
+
+    // A custom iterator can expose equal primitive keys, even on a native Map.
+    for (const key of ["duplicate", 7, NaN, { x: 0 }, ["path", 1]]) {
+      const duplicate = Array.isArray(key) ? [...key] : key;
+      const map = new Map<unknown, number>(indices.map((i) => [i - count, i] as const));
+      const keys = [...map.keys()].slice(2);
+      map.keys = () => [key, ...keys, duplicate].values();
+      let gets = 0;
+      map.get = () => ++gets;
+      assert.throws(() => encodePlainContent(map), { name: "TypeError", message: "Duplicate structural map key" });
+      assert.equal(gets, count - 1);
+    }
+    assert.throws(() => encodePlainContent(new Map([[["path"], 1], [["path"], 2]])),
+      /Duplicate structural map key/u);
+  }
 });
 
 test("a value that is no plain data is refused by its place", (): void => {
