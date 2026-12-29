@@ -1,5 +1,9 @@
 import type {
+  IAutoMovieGeometryPartSpaceCompiled,
+} from "@automovie/geometry";
+import type {
   IAutoMovieCompilerRequest,
+  IAutoMovieModelReader,
   IAutoMoviePartSpace,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -40,11 +44,15 @@ export function readEnvironmentRig(
       id: key.id,
       ...(key.scope === undefined ? {} : { scope: key.scope }),
     };
-    const spaceResult = run({ selection }, (context) => {
+    const spaceResult = run<
+      IAutoMovieGeometryPartSpaceCompiled | null,
+      IAutoMovieModelReader.Finding,
+      IAutoMovieGeometryPartSpaceCompiled | null
+    >({ selection }, (context) => {
       const node = context.member("environment", key.id, key.scope);
       const space = node?.field("space")?.value as IAutoMoviePartSpace | undefined;
       if (space === undefined || !hasSpaceRide(space)) {
-        return { success: true as const, value: null };
+        return { success: true, value: null };
       }
       return openPartModelQueries().space(context, { space, replaced: [] });
     });

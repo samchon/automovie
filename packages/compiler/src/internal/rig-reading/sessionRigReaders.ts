@@ -3,6 +3,7 @@ import type { IAutoMovieDeclaration } from "@automovie/interface";
 import type { IAutoMovieCompilerGenerator } from "../../session";
 import type { IPartModelQueries } from "../session/part-model/IPartModelQueries";
 import { createPartModelRigReader } from "../session/part-model/createPartModelRigReader";
+import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IRigReader } from "./IRigReader";
 import { RIG_READERS } from "./RIG_READERS";
 import { readEnvironmentRig } from "./readEnvironmentRig";
@@ -41,7 +42,7 @@ export function sessionRigReaders(
   }
 
   table["part-model"] = createPartModelRigReader(openPartModelQueries) as IRigReader;
-  table["environment"] = ((request, key) =>
+  table["environment"] = ((request, key: IDeclarationKey<"environment">) =>
     readEnvironmentRig(request, key, openPartModelQueries)) as IRigReader;
   return table;
 }

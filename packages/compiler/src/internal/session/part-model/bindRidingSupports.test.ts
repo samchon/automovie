@@ -59,7 +59,7 @@ describe("bindRidingSupports (#8811)", (): void => {
           repeat: {
             count: 2,
             relation: {
-              type: "step",
+              type: "chain",
               first: { xyz: [1, 0.5, 0], xyzw: UNIT_Q },
               step: { xyz: [2, 0, 0], xyzw: UNIT_Q },
             },
@@ -130,7 +130,11 @@ describe("bindRidingSupports (#8811)", (): void => {
 
     // Both repeated non-fixed riders bind to locoBody with port-folded localOffset; fixed body skipped.
     assert.deepEqual(
-      bound.supports.map((s) => [s.rider, s.carrier, s.from?.id ?? null]),
+      bound.supports.map((s) => [
+        s.rider,
+        s.carrier,
+        s.from !== undefined && s.from.type === "instant" ? s.from.id : null,
+      ]),
       [
         ["rider0", "locoBody", "board"],
         ["rider1", "locoBody", null],
@@ -173,9 +177,9 @@ describe("bindRidingSupports (#8811)", (): void => {
         ...bodies,
       ],
       statements: [
-        { type: "instant", id: "start", second: 0 },
-        { type: "instant", id: "board", second: 0.5 },
-        { type: "instant", id: "end", second: 2 },
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "board", at: { type: "second", second: 0.5 } },
+        { type: "instant", id: "end", at: { type: "second", second: 2 } },
         // Unrelated goal on rider0 must NOT suppress rider0's default riding support.
         {
           type: "goal",
