@@ -54,6 +54,7 @@
   },
   "devDependencies": {
     "@automovie/compiler": "workspace:^",
+    "@automovie/environments": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/kinematics": "workspace:^",
     "@automovie/archetypes": "workspace:^",

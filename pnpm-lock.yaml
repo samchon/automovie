@@ -437,6 +437,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/environments':
+        specifier: workspace:^
+        version: link:../environments
       '@automovie/evidence':
         specifier: workspace:^
         version: link:../evidence
@@ -948,6 +951,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/environments':
+        specifier: workspace:^
+        version: link:../environments
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../geometry
