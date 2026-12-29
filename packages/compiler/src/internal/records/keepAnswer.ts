@@ -39,7 +39,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     // object as `kept`, re-measure via `measureValue` so shared elements are
     // charged once under their kept owners rather than double-counted.
     const isOverlapped: boolean = input.scanned !== store.keptIds &&
-      hasNewlyKept(store, input.objects);
+      hasNewlyKept(store, input.objects, input.scanned, accepted.value);
     const { bytes, owners } = isOverlapped
       ? measureValue(store, input.key.input)
       : input;
