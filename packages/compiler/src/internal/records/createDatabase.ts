@@ -32,7 +32,6 @@ import type { ITrace } from "./ITrace";
 import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
-import { dependencyOfRecord } from "./dependencyOfRecord";
 import { dropOverlays } from "./dropOverlays";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
@@ -355,7 +354,7 @@ export function createDatabase(
         const collector: ITrace = {
           depth: store.recordDepth,
           inputs: new Set(),
-          records: new Set(),
+          recordDigests: new Set(),
           complete:
             live !== undefined &&
             admission.errors.length === 0 &&
@@ -372,21 +371,13 @@ export function createDatabase(
           if (parent !== undefined) {
             if (!collector.complete) parent.complete = false;
             for (const token of collector.inputs) parent.inputs.add(token);
-            for (const rec of collector.records) parent.records.add(rec);
+            for (const digest of collector.recordDigests) parent.recordDigests.add(digest);
           }
         }
         if (!collector.complete) {
           return { value, dependency: { complete: false, digest: null } };
         }
-        const recordDigests: string[] = [];
-        for (const rec of collector.records) {
-          const dep: IAutoMovieCompilerDependency = dependencyOfRecord(store, rec);
-          if (!dep.complete || dep.digest === null) {
-            if (parent !== undefined) parent.complete = false;
-            return { value, dependency: { complete: false, digest: null } };
-          }
-          recordDigests.push(dep.digest);
-        }
+        const recordDigests = [...collector.recordDigests];
         const inputTokens: string[] = [...collector.inputs];
         inputTokens.sort(AutoMovieGeometryText.compareCodeUnits);
         recordDigests.sort(AutoMovieGeometryText.compareCodeUnits);
