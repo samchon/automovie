@@ -503,7 +503,11 @@ test("measureClearances solidCache preserves negative-X terrain beyond link orig
   const prepared = prepareSolids(timed.staging.bodies.map(({ rig }) => rig)).value;
   const breachPieces = makePieces(-2.5);
   const clearPieces = makePieces(0);
-  const runFresh = (pieces: ReturnType<typeof makePieces>) =>
+  const movingTwo = [
+    { body: 1, interval: { start: 0, end: 1 } },
+    { body: 1, interval: { start: 1, end: 2 } },
+  ];
+  const runSingle = (pieces: ReturnType<typeof makePieces>) =>
     measureClearances({
       staging: timed.staging,
       schedule: timed.schedule,
@@ -513,7 +517,7 @@ test("measureClearances solidCache preserves negative-X terrain beyond link orig
       later: [],
       last: null,
     });
-  const runReused = (
+  const runTwo = (
     pieces: ReturnType<typeof makePieces>,
     last: Parameters<typeof measureClearances>[0]["last"],
   ) =>
@@ -522,10 +526,7 @@ test("measureClearances solidCache preserves negative-X terrain beyond link orig
       schedule: timed.schedule,
       pieces,
       prepared,
-      moving: [
-        { body: 1, interval: { start: 0, end: 1 } },
-        { body: 1, interval: { start: 1, end: 2 } },
-      ],
+      moving: movingTwo,
       later: [],
       last,
     });
@@ -546,33 +547,29 @@ test("measureClearances solidCache preserves negative-X terrain beyond link orig
     };
   };
 
-  // 1. Initial breach at X = -4: both fresh and reused MUST witness `below` identically.
-  const freshBreach = runFresh(breachPieces);
-  const reusedBreach = runReused(breachPieces, null);
+  // 1. Initial breach at X = -4: single-interval fresh and two-interval solidCache-reused MUST witness `below` identically.
+  const singleBreach = runSingle(breachPieces);
+  const freshBreach = runTwo(breachPieces, null);
+  const singleBreachSummary = summarize(singleBreach);
   const freshBreachSummary = summarize(freshBreach);
-  const reusedBreachSummary = summarize(reusedBreach);
   assert.ok(
-    freshBreachSummary.second.some(
+    singleBreachSummary.second.some(
       ({ answer, least, worst }) =>
         answer === "below" && least !== null && least < 0 && worst !== null && Number.isFinite(worst),
     ),
-    `fresh must witness negative-X below breach with finite worst time, got ${JSON.stringify(freshBreachSummary)}`,
+    `fresh must witness negative-X below breach with finite worst time, got ${JSON.stringify(singleBreachSummary)}`,
   );
-  assert.deepEqual(reusedBreachSummary, freshBreachSummary);
+  assert.deepEqual(freshBreachSummary, singleBreachSummary);
 
-  const movingTwo = [
-    { body: 1, interval: { start: 0, end: 1 } },
-    { body: 1, interval: { start: 1, end: 2 } },
-  ];
-  // 2. Edit (lift clear on [1, 2]) carrying previous look: both fresh and reused clear identically.
-  const freshClear = runFresh(clearPieces);
-  const reusedClear = runReused(clearPieces, {
+  // 2. Edit (lift clear on [1, 2]) carrying previous look: fresh and reused match identically (including joined [0, 2] clear interval).
+  const freshClear = runTwo(clearPieces, null);
+  const reusedClear = runTwo(clearPieces, {
     staging: timed.staging,
     schedule: timed.schedule,
     pieces: breachPieces,
     moving: movingTwo,
     later: [],
-    measured: reusedBreach.value,
+    measured: freshBreach.value,
   });
   const freshClearSummary = summarize(freshClear);
   const reusedClearSummary = summarize(reusedClear);
@@ -583,7 +580,7 @@ test("measureClearances solidCache preserves negative-X terrain beyond link orig
   assert.deepEqual(reusedClearSummary, freshClearSummary);
 
   // 3. Undo (restore breach on [1, 2]) carrying edited look: witness and ordered findings match fresh identically.
-  const reusedUndo = runReused(breachPieces, {
+  const reusedUndo = runTwo(breachPieces, {
     staging: timed.staging,
     schedule: timed.schedule,
     pieces: clearPieces,

@@ -347,7 +347,7 @@ describe("placeUnits", (): void => {
       statements: [],
       bodies: [
         { id: "slider", rig: sphereRig, place: [0, 0, 0], values: { rail: [5 / 16, 5 / 16] } },
-        { id: "floor", rig: groundRig, place: [0, 0, 0] },
+        { id: "floor", rig: groundRig, fixed: true, place: [0, 0, 0] },
       ],
     }).motion;
     const vCurve: IAutoMovieStagedCurve = {

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import { boxGap, createTerrainLookup } from "../staged-motion/boxGap";
 
 /**
  * Bound how near two links or two whole bodies can come over a time, from the boxes that they
@@ -28,20 +29,12 @@ export function boundLinks(
   const boxes = new Map(
     bounds.value.map((bound) => [`${bound.body}.${bound.link}`, bound]),
   );
-  return (a, linkA, b, linkB) => {
-    const [one, other] = [
+  const hasTerrain = createTerrainLookup(motion.bodies);
+  return (a, linkA, b, linkB) =>
+    boxGap(
       boxes.get(`${a}.${linkA}`),
       boxes.get(`${b}.${linkB}`),
-    ];
-    if (!one || !other) return 0;
-    const gap = (axis: "x" | "y" | "z"): number => Math.max(
-      0,
-      one.least[axis] - other.most[axis],
-      other.least[axis] - one.most[axis],
+      hasTerrain(a, linkA),
+      hasTerrain(b, linkB),
     );
-    const x: number = gap("x");
-    const y: number = gap("y");
-    const z: number = gap("z");
-    return Math.sqrt(x * x + y * y + z * z);
-  };
 }
