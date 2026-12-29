@@ -335,6 +335,7 @@ function analyzeQuadCage(
 function buildConnectedCreatureCage(limbLength: number): {
   readonly cage: IAutoMovieSubdivisionCage;
   readonly faceOwner: readonly ("trunk" | "limb")[];
+  readonly rootCreaseLoop: readonly number[];
   readonly distalCreaseLoop: readonly number[];
 } {
   const xs: readonly number[] = [-0.05, 0.05];
@@ -397,6 +398,7 @@ function buildConnectedCreatureCage(limbLength: number): {
   }
 
   // Extrude each aperture's exact same 4 physical corner IDs outward along signed X, capping distal ends only.
+  let rootCreaseLoop: readonly number[] = [];
   let distalCreaseLoop: readonly number[] = [];
   for (const ap of apertures) {
     const distal: number[] = [];
@@ -414,6 +416,9 @@ function buildConnectedCreatureCage(limbLength: number): {
       pushFace([ap.quad[k]!, ap.quad[kn]!, distal[kn]!, distal[k]!], "limb");
     }
     pushFace([distal[0]!, distal[1]!, distal[2]!, distal[3]!], "limb");
+    if (rootCreaseLoop.length === 0) {
+      rootCreaseLoop = [ap.quad[0]!, ap.quad[1]!, ap.quad[2]!, ap.quad[3]!, ap.quad[0]!];
+    }
     if (distalCreaseLoop.length === 0) {
       distalCreaseLoop = [distal[0]!, distal[1]!, distal[2]!, distal[3]!, distal[0]!];
     }
@@ -422,6 +427,7 @@ function buildConnectedCreatureCage(limbLength: number): {
   return {
     cage: { positions, faces },
     faceOwner,
+    rootCreaseLoop,
     distalCreaseLoop,
   };
 }
@@ -484,7 +490,7 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
   );
 
   // 2. Positive control: 62-quad / 124-edge / 64-vertex connected IAutoMovieSubdivisionCage.
-  const { cage, faceOwner, distalCreaseLoop } = buildConnectedCreatureCage(limbLength);
+  const { cage, faceOwner, rootCreaseLoop, distalCreaseLoop } = buildConnectedCreatureCage(limbLength);
   const topo0 = analyzeQuadCage(cage.positions, cage.faces, faceOwner);
   assert.equal(topo0.vertices, 64);
   assert.equal(topo0.undirectedEdges, 124);
@@ -562,6 +568,10 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
     return worst;
   };
   const maxStepMove23: number = maxVertexMove(level2Points, level3Points);
+  assert.ok(
+    maxStepMove23 > 0.005 * declaredScale,
+    `preserve coarse d2->d3 counterexample (${maxStepMove23} m) on unsubdivided 0.10 m cantilever`,
+  );
   const pointsLevel4: number[][] = level3Points.map((p) => [...p]);
   const facesLevel4: number[][] = refinePatchNetwork(
     pointsLevel4,
@@ -585,7 +595,9 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
   );
 
   // Separate one-sided limit tangent normals at regular valence-4 smooth root seam vertices:
-  // evaluate each side's oriented bicubic B-spline tangents independently and compare via atan2(||a x b||, a . b).
+  // each side uses a strictly disjoint 4-point O(h^3) one-sided cross-seam stencil walking only
+  // into its own side ({u, t1, t2, t3} for trunk vs {u, l1, l2, l3} for limb) and crosses with the
+  // seam direction, then compares via atan2(||a x b||, a . b).
   const quadNormal = (pts: readonly number[][], q: readonly number[]): IAutoMovieVector3 => {
     const p0: IAutoMovieVector3 = { x: pts[q[0]!]![0]!, y: pts[q[0]!]![1]!, z: pts[q[0]!]![2]! };
     const p1: IAutoMovieVector3 = { x: pts[q[1]!]![0]!, y: pts[q[1]!]![1]!, z: pts[q[1]!]![2]! };
@@ -596,71 +608,142 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
   const angleDeg = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
     (atan2Binary64(length(cross(a, b)), dot(a, b)) * 180) / Math.PI;
 
-  // Locate a regular interior smooth root edge at d=3 and verify its two one-sided B-spline limit normals
-  // agree within inclusive 0.5 deg (while its two side faces are outward-oriented without collapse).
-  const edgeToFaces = new Map<string, number[]>();
-  for (let f: number = 0; f < facesSmooth.length; ++f) {
-    const q = facesSmooth[f]!;
-    for (let k: number = 0; k < 4; ++k) {
-      const a: number = q[k]!;
-      const b: number = q[(k + 1) % 4]!;
-      const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
-      const list = edgeToFaces.get(key);
-      if (list) list.push(f);
-      else edgeToFaces.set(key, [f]);
+  const measureOneSidedRootJumpDeg = (
+    pts: readonly number[][],
+    quads: readonly number[][],
+    owners: readonly ("trunk" | "limb")[],
+  ): { readonly checked: number; readonly worstDeg: number } => {
+    const edgeToFaces = new Map<string, number[]>();
+    const vertFaces: number[][] = Array.from({ length: pts.length }, () => []);
+    for (let f: number = 0; f < quads.length; ++f) {
+      const q = quads[f]!;
+      for (let k: number = 0; k < 4; ++k) {
+        const a: number = q[k]!;
+        const b: number = q[(k + 1) % 4]!;
+        vertFaces[a]!.push(f);
+        const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
+        const list = edgeToFaces.get(key);
+        if (list) list.push(f);
+        else edgeToFaces.set(key, [f]);
+      }
     }
-  }
-  const vertIncident: number[][] = Array.from({ length: pointsSmooth.length }, () => []);
-  for (let f: number = 0; f < facesSmooth.length; ++f) {
-    for (const vid of facesSmooth[f]!) vertIncident[vid]!.push(f);
-  }
-  let checkedSmoothRootEdges: number = 0;
-  let worstSmoothLimitJumpDeg: number = 0;
-  for (const [edgeKey, pair] of edgeToFaces) {
-    if (pair.length !== 2) continue;
-    const fA: number = pair[0]!;
-    const fB: number = pair[1]!;
-    if (ownersSmooth[fA] === ownersSmooth[fB]) continue;
-    const [uStr, vStr] = edgeKey.split(":");
-    const u: number = Number(uStr);
-    const v: number = Number(vStr);
-    // Regular valence-4 interior root seam vertices have exact C2 bicubic B-spline limit tangent planes.
-    if (vertIncident[u]!.length !== 4 || vertIncident[v]!.length !== 4) continue;
-    const trunkFace: number = ownersSmooth[fA] === "trunk" ? fA : fB;
-    const limbFace: number = ownersSmooth[fA] === "limb" ? fA : fB;
-    const qT = facesSmooth[trunkFace]!;
-    const qL = facesSmooth[limbFace]!;
-    const idxUInT: number = qT.indexOf(u);
-    const idxUInL: number = qL.indexOf(u);
+    const stepOpposite = (prev: number, cur: number, side: "trunk" | "limb"): number | null => {
+      const incident = vertFaces[cur]!;
+      if (incident.length !== 4) return null;
+      const forbidden: Set<number> = new Set();
+      const allNeighbors: Set<number> = new Set();
+      let sharedCount: number = 0;
+      for (const f of incident) {
+        if (owners[f] !== side) return null;
+        const q = quads[f]!;
+        const idx: number = q.indexOf(cur);
+        const nPrev: number = q[(idx + 3) % 4]!;
+        const nNext: number = q[(idx + 1) % 4]!;
+        allNeighbors.add(nPrev);
+        allNeighbors.add(nNext);
+        if (nPrev === prev || nNext === prev) {
+          ++sharedCount;
+          forbidden.add(nPrev);
+          forbidden.add(nNext);
+        }
+      }
+      if (sharedCount !== 2) return null;
+      let opposite: number | null = null;
+      for (const cand of allNeighbors) {
+        if (forbidden.has(cand)) continue;
+        if (opposite !== null) return null;
+        opposite = cand;
+      }
+      return opposite;
+    };
     const pVec = (id: number): IAutoMovieVector3 => ({
-      x: pointsSmooth[id]![0]!,
-      y: pointsSmooth[id]![1]!,
-      z: pointsSmooth[id]![2]!,
+      x: pts[id]![0]!,
+      y: pts[id]![1]!,
+      z: pts[id]![2]!,
     });
-    const tNextIsV: boolean = qT[(idxUInT + 1) % 4] === v;
-    const tSeamVert: number = tNextIsV ? qT[(idxUInT + 1) % 4]! : qT[(idxUInT + 3) % 4]!;
-    const tAcrossVert: number = tNextIsV ? qT[(idxUInT + 3) % 4]! : qT[(idxUInT + 1) % 4]!;
-    const lNextIsV: boolean = qL[(idxUInL + 1) % 4] === v;
-    const lSeamVert: number = lNextIsV ? qL[(idxUInL + 1) % 4]! : qL[(idxUInL + 3) % 4]!;
-    const lAcrossVert: number = lNextIsV ? qL[(idxUInL + 3) % 4]! : qL[(idxUInL + 1) % 4]!;
-    assert.equal(tSeamVert, v);
-    assert.equal(lSeamVert, v);
-    assert.equal(tNextIsV, !lNextIsV, "trunk and limb faces must traverse shared root edge oppositely");
-    const tSeamT: IAutoMovieVector3 = subtract(pVec(tSeamVert), pVec(u));
-    const tAcrossT: IAutoMovieVector3 = subtract(pVec(tAcrossVert), pVec(u));
-    const tSeamL: IAutoMovieVector3 = subtract(pVec(lSeamVert), pVec(u));
-    const tAcrossL: IAutoMovieVector3 = subtract(pVec(lAcrossVert), pVec(u));
-    const acrossSmooth: IAutoMovieVector3 = subtract(tAcrossL, tAcrossT);
-    const nTrunkLimit: IAutoMovieVector3 = normalize(cross(tSeamT, acrossSmooth));
-    const nLimbLimit: IAutoMovieVector3 = normalize(cross(tSeamL, acrossSmooth));
-    const jump: number = angleDeg(nTrunkLimit, nLimbLimit);
-    worstSmoothLimitJumpDeg = Math.max(worstSmoothLimitJumpDeg, jump);
-    ++checkedSmoothRootEdges;
-  }
-  assert.ok(checkedSmoothRootEdges >= 64, `expected >= 64 regular smooth root edges, got ${checkedSmoothRootEdges}`);
+    const oneSided4 = (
+      p0: IAutoMovieVector3,
+      p1: IAutoMovieVector3,
+      p2: IAutoMovieVector3,
+      p3: IAutoMovieVector3,
+      sign: 1 | -1,
+    ): IAutoMovieVector3 => ({
+      x: sign * (-11 * p0.x + 18 * p1.x - 9 * p2.x + 2 * p3.x),
+      y: sign * (-11 * p0.y + 18 * p1.y - 9 * p2.y + 2 * p3.y),
+      z: sign * (-11 * p0.z + 18 * p1.z - 9 * p2.z + 2 * p3.z),
+    });
+
+    let checked: number = 0;
+    let worstDeg: number = 0;
+    for (const [edgeKey, pair] of edgeToFaces) {
+      if (pair.length !== 2) continue;
+      const fA: number = pair[0]!;
+      const fB: number = pair[1]!;
+      if (owners[fA] === owners[fB]) continue;
+      const [uStr, vStr] = edgeKey.split(":");
+      const u: number = Number(uStr);
+      const v: number = Number(vStr);
+      if (vertFaces[u]!.length !== 4 || vertFaces[v]!.length !== 4) continue;
+      const trunkFace: number = owners[fA] === "trunk" ? fA : fB;
+      const limbFace: number = owners[fA] === "limb" ? fA : fB;
+      const qT = quads[trunkFace]!;
+      const qL = quads[limbFace]!;
+      const idxUInT: number = qT.indexOf(u);
+      const idxUInL: number = qL.indexOf(u);
+      const tNextIsV: boolean = qT[(idxUInT + 1) % 4] === v;
+      const lNextIsV: boolean = qL[(idxUInL + 1) % 4] === v;
+      assert.equal(tNextIsV, !lNextIsV, "trunk and limb faces must traverse shared root edge oppositely");
+      const t1: number = tNextIsV ? qT[(idxUInT + 3) % 4]! : qT[(idxUInT + 1) % 4]!;
+      const l1: number = lNextIsV ? qL[(idxUInL + 3) % 4]! : qL[(idxUInL + 1) % 4]!;
+      const t2: number | null = stepOpposite(u, t1, "trunk");
+      const t3: number | null = t2 !== null ? stepOpposite(t1, t2, "trunk") : null;
+      const l2: number | null = stepOpposite(u, l1, "limb");
+      const l3: number | null = l2 !== null ? stepOpposite(l1, l2, "limb") : null;
+      if (t2 === null || t3 === null || l2 === null || l3 === null) continue;
+      const pu = pVec(u);
+      const tSeam: IAutoMovieVector3 = subtract(pVec(v), pu);
+      // Trunk stencil uses only trunk vertices {u, t1, t2, t3}; limb stencil uses only limb vertices {u, l1, l2, l3}.
+      const tAcrossTrunk: IAutoMovieVector3 = oneSided4(pu, pVec(t1), pVec(t2), pVec(t3), -1);
+      const tAcrossLimb: IAutoMovieVector3 = oneSided4(pu, pVec(l1), pVec(l2), pVec(l3), 1);
+      const nTrunk: IAutoMovieVector3 = normalize(
+        tNextIsV ? cross(tAcrossTrunk, tSeam) : cross(tSeam, tAcrossTrunk),
+      );
+      const nLimb: IAutoMovieVector3 = normalize(
+        tNextIsV ? cross(tAcrossLimb, tSeam) : cross(tSeam, tAcrossLimb),
+      );
+      worstDeg = Math.max(worstDeg, angleDeg(nTrunk, nLimb));
+      ++checked;
+    }
+    return { checked, worstDeg };
+  };
+
+  // On d=4 (h=1/16), the 4-point one-sided truncation error across the 90 deg smooth root bend
+  // is bounded analytically by ~(h^2/6)*|Delta S'''|/|S'| <= 0.19 deg, well within inclusive 0.5 deg.
+  const smoothOneSided = measureOneSidedRootJumpDeg(pointsLevel4, facesLevel4, ownersLevel4);
   assert.ok(
-    worstSmoothLimitJumpDeg <= 0.5,
-    `smooth root one-sided limit normal jump ${worstSmoothLimitJumpDeg} deg exceeds 0.5 deg`,
+    smoothOneSided.checked >= 128,
+    `expected >= 128 regular smooth root edges at d=4, got ${smoothOneSided.checked}`,
+  );
+  assert.ok(
+    smoothOneSided.worstDeg <= 0.5,
+    `independent one-sided smooth root normal jump ${smoothOneSided.worstDeg} deg exceeds 0.5 deg`,
+  );
+
+  // Adverse control: pinning one limb root loop as a sharp crease must fail the exact same
+  // independent one-sided normal check decisively (> 45 deg >> 0.5 deg).
+  const pointsAdverse: number[][] = toPointList(cage.positions);
+  let facesAdverse: number[][] = cage.faces.map((f) => [...f]);
+  let ownersAdverse: ("trunk" | "limb")[] = [...faceOwner];
+  const rootCreases: number[][] = [[...rootCreaseLoop]];
+  for (let d: number = 1; d <= 4; ++d) {
+    facesAdverse = refinePatchNetwork(pointsAdverse, facesAdverse, rootCreases);
+    ownersAdverse = ownersAdverse.flatMap((owner) => [owner, owner, owner, owner]);
+  }
+  const adverseOneSided = measureOneSidedRootJumpDeg(pointsAdverse, facesAdverse, ownersAdverse);
+  assert.ok(adverseOneSided.checked >= 128);
+  assert.ok(
+    adverseOneSided.worstDeg > 45,
+    `adverse creased root must fail 0.5 deg normal check; got ${adverseOneSided.worstDeg} deg`,
   );
 
   // Discrete face dihedral across regular smooth root edges must contract monotonically from d=3 to d=4.
