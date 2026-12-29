@@ -5,8 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartLookEntry } from "./IPartLookEntry";
-
-const COURSE_PREFIX = "\0course:";
+import { partCourseSegment } from "./partCourseSegment";
 
 /**
  * Extract a map of serialized occurrence paths (`JSON.stringify(occPath)`) -> visual
@@ -21,12 +20,27 @@ export function extractPartLookMap(
   rootId: string,
   root: IAutoMoviePartUse,
   copies?: ReadonlyMap<string, IAutoMoviePartUse>,
+  reference?: (
+    part: Extract<IAutoMoviePartUse["part"], { type: "reference" }>,
+    path: readonly string[],
+  ) => readonly (readonly [string, IPartLookEntry])[],
 ): ReadonlyMap<string, IPartLookEntry> {
   const looks = new Map<string, IPartLookEntry>();
+  type Segment = string | ReturnType<typeof partCourseSegment>;
 
-  const visitUse = (use: IAutoMoviePartUse, path: readonly string[]): void => {
+  const visitUse = (
+    use: IAutoMoviePartUse,
+    bound: readonly string[],
+    path: readonly Segment[] = bound,
+  ): void => {
     const part = use.part;
-    if (part.type === "reference") return;
+    if (part.type === "reference") {
+      for (const [key, look] of reference?.(part, bound) ?? []) {
+        const child = JSON.parse(key) as readonly Segment[];
+        looks.set(JSON.stringify([...path, ...child.slice(1)]), look);
+      }
+      return;
+    }
     if (part.type === "leaf") {
       const el = part.element;
       const entry: IPartLookEntry = {
@@ -64,14 +78,17 @@ export function extractPartLookMap(
       if (childUse.copies !== undefined) {
         for (const copy of childUse.copies) {
           const copySeg = `${childKey}[${copy.key}]`;
-          const copyPath = [...path, copySeg];
-          const boundCopy = copies?.get(JSON.stringify(copyPath)) ?? childUse;
-          visitUse(boundCopy, copyPath);
+          const copyBound = [...bound, copySeg];
+          const boundCopy = copies?.get(JSON.stringify(copyBound)) ?? childUse;
+          visitUse(boundCopy, copyBound, path === bound ? copyBound : [...path, copySeg]);
         }
       } else if (childUse.course !== undefined) {
-        visitUse(childUse, [...path, `${COURSE_PREFIX}${childKey}`]);
+        // The binding belongs to the declared use. Only its emitted occurrences carry keys.
+        const template = partCourseSegment(childKey, childUse.course);
+        visitUse(childUse, [...bound, childKey], [...path, template]);
       } else {
-        visitUse(childUse, [...path, childKey]);
+        const next = [...bound, childKey];
+        visitUse(childUse, next, path === bound ? next : [...path, childKey]);
       }
     }
     if (part.webs !== undefined) {

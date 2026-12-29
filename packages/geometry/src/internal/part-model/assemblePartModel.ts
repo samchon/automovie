@@ -65,6 +65,7 @@ import type {
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "../../model/IAutoMovieGeometryPartInput";
 import type { IModelForm } from "../model-form/IModelForm";
+import type { IPreparedPatternInput } from "../model-form/IPreparedPatternInput";
 import { modelForms } from "../model-form/modelForms";
 import { primitiveMatter } from "../model-form/primitiveMatter";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
@@ -2079,13 +2080,20 @@ export function assemblePartModel(
         const key: number = identify([req.physical, req.shape]);
         const cached: readonly IModelForm[] | undefined = formsCache.get(key);
         if (cached) return { success: true, value: cached };
-        const hasNestedOperands: boolean =
-          req.shape.type === "pattern" &&
-          ("element" in req.shape ||
-            (req.shape.rule.type === "growth" && req.shape.rule.within !== undefined));
-        const built = hasNestedOperands
-          ? modelForms(req, resolveFormResult)
-          : (input.formsOf ?? modelForms)(req);
+        const { shape, physical } = req;
+        let request: IPreparedPatternInput = req;
+        if (input.formsOf && shape.type === "pattern") {
+          // Read children in this assembly's context before the caller opens the outer query.
+          const within = shape.rule.type === "growth" ? shape.rule.within : undefined;
+          if (within || "element" in shape)
+            request = {
+              shape,
+              physical,
+              ...(within && { withinForms: resolveFormResult({ shape: within.shape, physical: false }) }),
+              ...("element" in shape && { elementForms: resolveFormResult({ shape: shape.element, physical }) }),
+            };
+        }
+        const built = input.formsOf ? input.formsOf(request) : modelForms(req, resolveFormResult);
         if (built.success && !built.warnings?.length) formsCache.set(key, built.value);
         return built;
       }

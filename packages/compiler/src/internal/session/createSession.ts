@@ -99,6 +99,7 @@ export function createSession(
   ): readonly IAutoMovieStagingRidingSupport[] | undefined =>
     activePartSceneRidingSupports.get(stagingId);
   const host: IServiceHost = {
+    waters: {},
     database,
     identity,
     generators,

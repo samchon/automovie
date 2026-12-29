@@ -34,6 +34,7 @@ import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
 import { bindRidingSupports } from "./bindRidingSupports";
+import { readLayoutControlModels } from "./readLayoutControlModels";
 import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
 import { resolveOccurrenceScale } from "./resolveOccurrenceScale";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
@@ -106,6 +107,7 @@ export function stagePartScene(
   const rootLinkByBody: Map<string, string> = new Map();
   const warnings: IAutoMovieError[] = [];
   const controlLimits = collectSpaceControlLimits(space);
+  let layoutModels: ReadonlyMap<string, IAutoMovieGeometryPartCompiled> | undefined;
   const standsFor: ReadonlyMap<string, string> = new Map(
     bodies.flatMap(({ id, replaces }) =>
       replaces === undefined
@@ -305,6 +307,8 @@ export function stagePartScene(
           ),
         });
         kept.placed = laid.value;
+        if (controlLimits.length && laid.value)
+          layoutModels = readLayoutControlModels(context, queries, controlLimits, laid.value.layouts);
         if (!laid.success)
           errors.push(
             ...laid.errors.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
@@ -575,6 +579,7 @@ export function stagePartScene(
       ? []
       : evaluateSpaceControlLimits({
           limits: controlLimits,
+          layoutModels,
           seconds,
           motion,
           placed,

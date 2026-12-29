@@ -823,6 +823,8 @@ describe("What is asked of a staging", (): void => {
     const makeHarbor = (
       waterHeight: number,
       steepness: number = 0.1,
+      unbounded: boolean = false,
+      level: number = 0,
     ): IAutoMovieEnvironmentDeclaration => ({
       type: "environment",
       id: "harbor",
@@ -841,6 +843,7 @@ describe("What is asked of a staging", (): void => {
             water: [
               {
                 id: "pond",
+                unbounded,
                 outline: { type: "rectangle", x: 2, z: 2, width: 16, depth: 16 },
                 height: waterHeight,
                 depth: 3,
@@ -849,7 +852,7 @@ describe("What is asked of a staging", (): void => {
                 flow: { x: 0.4, y: 0, z: 0 },
                 waves: {
                   type: "gerstner",
-                  level: 0,
+                  level,
                   waves: [
                     {
                       amplitude: 0.04,
@@ -934,6 +937,118 @@ describe("What is asked of a staging", (): void => {
       `expected higher water to lift buoy higher: ${highBuoy.frames[1]} vs ${lowBuoy.frames[1]}`,
     );
 
+    // Extending the horizontal footprint cannot turn the air above a sea into water.
+    const compareSurface = (height: number, unbounded: boolean) => {
+      assert.ok(compiler.update(makeHarbor(height, 0.1, unbounded)).success);
+      const current = compiler.staging.motion({ staging: "buoy-test" });
+      assert.ok(current.success);
+      const sample = play(current.value, 0.1)[0]!;
+      assert.ok(sample.type === "present");
+      return sample.frames[1]!;
+    };
+    const dry = compareSurface(-2, false);
+    assert.ok(dry < 1);
+    assert.equal(compareSurface(-2, true), dry);
+    const wet = compareSurface(2.5, true);
+    assert.ok(wet > 1);
+    assert.equal(compareSurface(2.5, false), wet);
+    assert.equal(compareSurface(-2, true), dry);
+
+    // One active terrain, stated twice under different choices, carries the current.
+    const turned = makeHarbor(1.5);
+    const basin = turned.entries[0]!;
+    assert.ok(basin.type === "place");
+    const quarter = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const pool: IAutoMovieEnvironmentDeclaration = {
+      ...turned, axes: { pick: ["dry", "wet"] }, choices: { pick: "wet" },
+      entries: [
+        { ...basin, when: { axis: "pick", option: "dry" }, place: { offset: { x: 0, y: -5, z: 0 } } },
+        { ...basin, when: { axis: "pick", option: "wet" }, place: { turn: quarter } },
+      ],
+    };
+    const rotatedTrial: IAutoMovieStaging = {
+      ...makeBuoyStaging("harbor", ["basin", "pond"]),
+      bodies: [placeBody("buoy", floatRig, {
+        place: { position: { x: 0, y: 1, z: 0 }, rotation: quarter },
+      })],
+    };
+    assert.ok(compiler.replace([pool, rotatedTrial]).success);
+    const drift = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(drift.success, JSON.stringify(drift.success ? [] : drift.errors));
+    const turnedBuoy = play(drift.value, 1)[0]!;
+    assert.equal(turnedBuoy.type, "present");
+    assert.ok(turnedBuoy.frames[2]! < -0.01, JSON.stringify(turnedBuoy.frames));
+    // Compare integration in the same world frame. A turned box and the original box
+    // have different world-axis force fits, even when their local motion agrees.
+    const manual = compiler.staging.motion({ staging: {
+      ...rotatedTrial, id: "explicit-fluid",
+      statements: [
+        momentAt("t0", 0), momentAt("t1", 1),
+        {
+          type: "influence", id: "pond-fluid", when: spanOf(atMoment("t0"), atMoment("t1")),
+          law: {
+            type: "fluid", on: { bodies: ["buoy"] }, density: 1000, viscosity: 0.001,
+            bounded: true, flow: { x: 0.4, y: 0, z: 0 },
+            surface: {
+              type: "offset", from: { type: "world" },
+              by: { position: { x: 0, y: 1.5, z: 0 }, rotation: quarter },
+            },
+            waves: {
+              type: "gerstner", level: 0,
+              waves: [{
+                amplitude: 0.04, length: 4, direction: { x: 1, y: 0, z: 0 },
+                steepness: 0.1, phase: 0,
+              }],
+            },
+          },
+        },
+      ],
+    } });
+    assert.ok(manual.success, JSON.stringify(manual.success ? [] : manual.errors));
+    const manualBuoy = play(manual.value, 1)[0]!;
+    assert.equal(manualBuoy.type, "present");
+    assert.deepEqual(turnedBuoy.frames, manualBuoy.frames);
+    const driftHeightError = Math.abs(turnedBuoy.frames[1]! - lowBuoy.frames[1]!);
+    const expectedDriftError = Math.abs(manualBuoy.frames[1]! - lowBuoy.frames[1]!);
+
+    const repeated: IAutoMovieEnvironmentDeclaration = {
+      type: "environment", id: "harbor", entries: [],
+      space: {
+        type: "space", id: "bays", places: [],
+        children: [{
+          name: "piers", space: { type: "space", id: "bay", places: [], layout: pool },
+          repeat: {
+            keys: ["one/two", "other"],
+            relation: { type: "grid", columns: 2, stepX: 40, stepZ: 40 },
+          },
+        }],
+      },
+    };
+    assert.ok(compiler.replace([repeated, {
+      ...rotatedTrial, statements: makeBuoyStaging("harbor", ["piers", "one/two", "basin", "water", "pond"]).statements,
+    }]).success);
+    const member = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(member.success, JSON.stringify(member.success ? [] : member.errors));
+    const moved = play(member.value, 1)[0]!;
+    assert.equal(moved.type, "present");
+    assert.ok(moved.frames[2]! < -0.01, JSON.stringify(moved.frames));
+    assert.ok(compiler.update(makeBuoyStaging("harbor", ["pond"])).success);
+    const ambiguous = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(!ambiguous.success && ambiguous.errors.some((error) => error.kind === "ambiguous"),
+      JSON.stringify(ambiguous.success ? [] : ambiguous.errors));
+    assert.ok(compiler.replace([turned, makeBuoyStaging("harbor", ["basin", "pond"])]).success);
+    const restored = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(restored.success);
+    assert.deepEqual(play(restored.value, 1), play(lowWater.value, 1));
+
+    assert.ok(compiler.update(makeHarbor(1, 0.1, false, 0.5)).success);
+    const raised = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(raised.success);
+    const raisedBuoy = play(raised.value, 1)[0]!;
+    assert.equal(raisedBuoy.type, "present");
+    assert.ok(Math.abs(raisedBuoy.frames[1]! - lowBuoy.frames[1]!) < 1e-5,
+      JSON.stringify({ original: lowBuoy.frames, raised: raisedBuoy.frames }));
+
     // Negative controls: missing environment, missing water path, and non-invertible wave steepness.
     assert.ok(compiler.update(makeBuoyStaging("no-such-env", ["basin", "pond"])).success);
     const missingEnv = compiler.staging.motion({ staging: "buoy-test" });
@@ -962,6 +1077,9 @@ describe("What is asked of a staging", (): void => {
       ),
       JSON.stringify(badWave.errors),
     );
+    assert.ok(driftHeightError <= TRIAL_SETTING.tolerance.distance);
+    assert.ok(Math.abs(driftHeightError - expectedDriftError) < 1e-5,
+      JSON.stringify({ original: lowBuoy.frames, turned: turnedBuoy.frames, explicit: manualBuoy.frames }));
   });
 
   test("avoids redundant opaque walks on played inputs, plain reports and surface lines while isolating translated actors", (): void => {

@@ -17,8 +17,6 @@ import type { createSlotExtentCache } from "./createSlotExtentCache";
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type Path = readonly (string | number)[];
 
-const SIZE_EPSILON: number = 1e-9;
-
 /**
  * Validate a filling against a slot's declared capability and size demand, applying exact
  * caller-authored name mappings (`slot.names`) without fuzzy matching and reading geometry
@@ -203,7 +201,7 @@ export function checkPartSlot(
           };
           for (const [axis, bound] of axes) {
             const measured: number = spans[axis];
-            if (measured > bound + SIZE_EPSILON) {
+            if (measured > bound) {
               errors.push(
                 slotFinding(
                   "range",
@@ -325,7 +323,7 @@ function sameSlotUnit(actual: string, required: AutoMovieModelUnit): boolean {
 }
 
 function formatMetres(n: number): string {
-  return String(Number(n.toFixed(6)));
+  return String(n);
 }
 
 function listNames(names: readonly string[]): string {

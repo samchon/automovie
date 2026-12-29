@@ -1,10 +1,7 @@
 import type {
   AutoMovieStagingFindingKind,
-  IAutoMovieCompilerOwner,
   IAutoMovieCompilerRegistry,
-  IAutoMovieEnvironmentDeclaration,
-  IAutoMovieEnvironmentEntry,
-  IAutoMovieEnvironmentWater,
+  IAutoMovieQuaternion,
   IAutoMovieStaging,
   IAutoMovieStagingInfluence,
   IAutoMovieStagingInfluenceFluid,
@@ -13,15 +10,13 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsFluidWaves } from "@automovie/physics";
 
+import { toRelativePartFinding } from "../session/part-model/toRelativePartFinding";
+import type { IServiceHost } from "../session/IServiceHost";
+
+type WaterAnswer = ReturnType<IServiceHost.ReadWaters>;
+type Water = IServiceHost.Waters[number];
 type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
 type Path = readonly (string | number)[];
-
-interface IResolvedWater {
-  readonly water: IAutoMovieEnvironmentWater;
-  readonly offsetX: number;
-  readonly offsetY: number;
-  readonly offsetZ: number;
-}
 
 /**
  * Resolve `IAutoMovieStagingInfluenceFluid.water` references from declared session
@@ -32,10 +27,7 @@ interface IResolvedWater {
  */
 export function resolveStagingWater(
   staging: IAutoMovieStaging,
-  readEnvironment: (
-    id: string,
-    scope?: readonly IAutoMovieCompilerOwner[],
-  ) => IAutoMovieEnvironmentDeclaration | undefined,
+  readEnvironment: (id: string) => WaterAnswer | undefined,
 ): IAutoMovieStagingResult<IAutoMovieStaging, IAutoMovieStaging | null> {
   if (!hasWaterInfluence(staging.statements)) {
     return { success: true, value: staging };
@@ -43,16 +35,7 @@ export function resolveStagingWater(
 
   const gravityMag: number =
     Math.hypot(staging.gravity.x, staging.gravity.y, staging.gravity.z) || 9.81;
-  const envCache = new Map<string, IAutoMovieEnvironmentDeclaration | null>();
-  const readCached = (id: string): IAutoMovieEnvironmentDeclaration | null => {
-    let cached = envCache.get(id);
-    if (cached === undefined) {
-      cached = readEnvironment(id) ?? null;
-      envCache.set(id, cached);
-    }
-    return cached;
-  };
-
+  const envCache = new Map<string, WaterAnswer | null>();
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
   let changed: boolean = false;
@@ -156,22 +139,43 @@ export function resolveStagingWater(
       );
       return stmt;
     }
-    const envDecl = readCached(envId);
-    if (envDecl === null) {
-      errors.push(
-        waterFinding(
-          "reference",
-          [...stmtPath, "law", "water", "environment"],
-          envId,
-          "A registered environment declaration",
-          `Environment "${envId}" referenced by fluid water law is not declared in this session.`,
-          "Register the environment declaration before compiling the staging.",
-        ),
-      );
+    let answer = envCache.get(envId);
+    if (answer === undefined) {
+      answer = readEnvironment(envId) ?? null;
+      envCache.set(envId, answer);
+      if (answer) {
+        const at = [...stmtPath, "law", "water", "environment"];
+        for (const item of answer.warnings ?? [])
+          warnings.push({ ...waterFinding("reference", at, envId, item.expected, item.reason, item.fix),
+            severity: "warning", causes: [toRelativePartFinding(item)] });
+        if (!answer.success)
+          for (const item of answer.errors)
+            errors.push({ ...waterFinding("reference", at, envId, item.expected, item.reason, item.fix),
+              causes: [toRelativePartFinding(item)] });
+      }
+    }
+    if (answer === null) {
+      errors.push(waterFinding(
+        "reference", [...stmtPath, "law", "water", "environment"], envId,
+        "A registered environment declaration",
+        `Environment "${envId}" referenced by fluid water law is not declared in this session.`,
+        "Register the environment declaration before compiling the staging.",
+      ));
       return stmt;
     }
-    const found = findWaterInEnvironment(envDecl, waterRef.path);
-    if (found === null) {
+    if (answer.value === null) return stmt;
+    const matches = selectWaters(answer.value, waterRef.path);
+    if (matches.length > 1) {
+      errors.push(waterFinding(
+        "ambiguous", [...stmtPath, "law", "water", "path"], JSON.stringify(waterRef.path),
+        "One selected water occurrence",
+        `The water reference identifies ${matches.length} occurrences in "${envId}".`,
+        "Include all enclosing placement and terrain segments in the water path.",
+      ));
+      return stmt;
+    }
+    const found = matches[0];
+    if (!found) {
       errors.push(
         waterFinding(
           "reference",
@@ -184,8 +188,8 @@ export function resolveStagingWater(
       );
       return stmt;
     }
-    const prepared = AutoMoviePhysicsFluidWaves.prepareWater(found.water, gravityMag);
-    if (!prepared.success) {
+    const prepared = found.waves && AutoMoviePhysicsFluidWaves.prepare(found.waves, gravityMag);
+    if (prepared && !prepared.success) {
       for (const err of prepared.errors) {
         errors.push(
           waterFinding(
@@ -199,7 +203,7 @@ export function resolveStagingWater(
         );
       }
     }
-    if (prepared.warnings) {
+    if (prepared?.warnings) {
       for (const warn of prepared.warnings) {
         warnings.push({
           ...waterFinding(
@@ -215,25 +219,29 @@ export function resolveStagingWater(
       }
     }
 
+    // Referenced water replaces the complete authored wave law, including still water.
+    const { waves: _inheritedWaves, ...base } = law;
     const nextLaw: IAutoMovieStagingInfluenceFluid = {
-      ...law,
+      ...base,
       surface: {
         type: "offset",
         from: { type: "world" },
         by: {
           position: {
-            x: found.offsetX,
-            y: found.offsetY + found.water.height,
-            z: found.offsetZ,
+            x: found.frame.position.x,
+            // Use one mean plane for equivalent level and height declarations.
+            y: found.restLevel + (prepared?.success ? found.waves?.level ?? 0 : 0),
+            z: found.frame.position.z,
           },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          rotation: surfaceYaw(found.frame.rotation),
         },
       },
-      bounded: found.water.unbounded === true ? false : true,
-      ...(prepared.success && found.water.waves !== undefined
-        ? { waves: found.water.waves }
+      // The parcel limits the horizontal footprint. A sea still has air above its surface.
+      bounded: true,
+      ...(prepared?.success && found.waves !== undefined
+        ? { waves: { ...found.waves, level: 0 } }
         : {}),
-      ...(found.water.flow !== undefined ? { flow: found.water.flow } : {}),
+      ...(found.flow !== undefined ? { flow: found.flow } : {}),
       water: waterRef,
     };
     return { ...stmt, law: nextLaw };
@@ -292,48 +300,38 @@ function hasWaterInfluence(statements: readonly IAutoMovieStagingStatement[]): b
   return false;
 }
 
-function findWaterInEnvironment(
-  decl: IAutoMovieEnvironmentDeclaration,
+/**
+ * Use the literal occurrence path first, including child and repeat keys. The
+ * shorthand omits only Geometry's penultimate "water" segment, or names a
+ * single unambiguous water in the environment. Never split a slash in a key.
+ */
+function selectWaters(
+  waters: readonly Water[],
   path: readonly [string, ...string[]],
-): IResolvedWater | null {
-  const fromEntries = searchEntries(decl.entries, path);
-  if (fromEntries !== null) return fromEntries;
-  if (decl.space?.layout?.entries) {
-    return searchEntries(
-      decl.space.layout.entries as readonly IAutoMovieEnvironmentEntry[],
-      path,
-    );
+): readonly Water[] {
+  const exact: Water[] = [];
+  const short: Water[] = [];
+  for (const body of waters) {
+    const parts = body.path;
+    if (parts.at(-1) !== path.at(-1)) continue;
+    if (parts.length === path.length && path.every((part, i) => part === parts[i])) {
+      exact.push(body);
+    } else if (path.length === 1 || (
+      parts.length === path.length + 1 &&
+      parts.at(-2) === "water" &&
+      path.every((part, i) => i === path.length - 1 || part === parts[i])
+    )) short.push(body);
   }
-  return null;
+  return exact.length ? exact : short;
 }
 
-function searchEntries(
-  entries: readonly IAutoMovieEnvironmentEntry[],
-  path: readonly [string, ...string[]],
-): IResolvedWater | null {
-  for (const entry of entries) {
-    if (entry.type !== "place" || entry.content.type !== "terrain") continue;
-    const waters = entry.content.water ?? [];
-    const offset = entry.place?.offset;
-    for (const water of waters) {
-      const matched =
-        (path.length === 1 && path[0] === water.id) ||
-        (path.length === 2 && path[0] === entry.id && path[1] === water.id) ||
-        (water.region !== undefined &&
-          path.length === water.region.length + 1 &&
-          path[path.length - 1] === water.id &&
-          water.region.every((seg, i) => seg === path[i]));
-      if (matched) {
-        return {
-          water,
-          offsetX: typeof offset?.x === "number" ? offset.x : 0,
-          offsetY: typeof offset?.y === "number" ? offset.y : 0,
-          offsetZ: typeof offset?.z === "number" ? offset.z : 0,
-        };
-      }
-    }
-  }
-  return null;
+/** Keep the water level horizontal while rotating local flow and wave phase together. */
+function surfaceYaw(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+  if (q.x === 0 && q.z === 0) return q;
+  const x = 1 - 2 * (q.y * q.y + q.z * q.z);
+  const z = 2 * (q.x * q.z - q.w * q.y);
+  const half = Math.atan2(-z, x) / 2;
+  return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
 }
 
 function waterFinding(

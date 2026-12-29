@@ -11,6 +11,7 @@ import type { ICollection } from "./ICollection";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
+import { matchesRoot } from "./matchesRoot";
 import { snapshotRoot } from "./snapshotRoot";
 
 const KINDS: DeclarationKinds = new Map([["sequence", { rows: { rows: { type: "row" } } }]]);
@@ -33,6 +34,23 @@ const take = (fields: object): { readonly root: IRoot; readonly errors: readonly
 };
 
 const dataOf = <Value>({ root }: ReturnType<typeof take>): Value => root.node.data as Value;
+
+test("preserves keyed model groups whose names also spell source fields", () => {
+  const rows = (id: string) => ({
+    byKey: Object.fromEntries(["location", "__proto__", "constructor"].map((key) => [
+      key,
+      Object.fromEntries(["file", "line", "column"].map((piece) => [
+        piece, { part: { type: "reference", target: "part-model", id: key === "location" ? id : piece } },
+      ])),
+    ])),
+  });
+  const input = rows("wide");
+  const saved = take(input);
+  assert.deepEqual(saved.errors, []);
+  assert.deepEqual(dataOf<typeof input>(saved).byKey, input.byKey);
+  assert.ok(matchesRoot(saved.root, declare(rows("wide"))));
+  assert.ok(!matchesRoot(saved.root, declare(rows("narrow"))));
+});
 
 /** The same declaration, written out at each place. */
 function apart(value: unknown): unknown {

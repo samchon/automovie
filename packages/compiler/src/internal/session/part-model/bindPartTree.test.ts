@@ -628,6 +628,34 @@ describe("bindPartTree, the draw of a part", () => {
     }
   });
 
+  test.each([8, 16])("keeps reference inputs for %i numbered and bracketed course occurrences", (count) => {
+    const model = post({ fixed: { width: 0.3 }, laws: { height: TWICE } });
+    const keys = Array.from({ length: count }, (_, i) => `bay[${i}]`);
+    const shape = { type: "line", along: "z", align: "min", length: 2 } as const;
+    const rail: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "floor",
+        uses: {
+          floor: { part: { type: "frame", ports: {} } },
+          post: refer("post", { values: { width: 0.5 }, course: { shape, count, keys } }),
+          post2: refer("post", { values: { width: 0.6 }, course: { shape, count, first: 10 } }),
+        },
+        joins: {},
+        ports: {
+          keyed: { use: "post", key: keys[count - 1]!, name: "end" },
+          numbered: { use: "post2", key: String(count + 9), name: "end" },
+        },
+      },
+    };
+    const result = read({ rail, post: model }, ["keyed", "numbered"]);
+    assert.deepEqual(result.refused, []);
+    lies(result.at.keyed, [0.5, 1]);
+    lies(result.at.numbered, [0.6, 1.2]);
+    assert.equal(result.runs.filter((name) => name === "partModel.compile").length, 3);
+    assert.equal(result.runs.filter((name) => name === "partModel.forms").length, 2);
+  });
+
   test("preserves use.mirror and use.course across binding, reuses one compile per course, and rejects copies+course", () => {
     const model: IAutoMoviePartUse = post({ fixed: { width: 0.3 }, laws: { height: TWICE } });
 

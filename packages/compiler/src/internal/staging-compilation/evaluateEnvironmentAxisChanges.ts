@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryEnvironment, AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingFindingKind,
@@ -6,6 +6,8 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerRegistry,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieInstantReference,
@@ -19,7 +21,14 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  AutoMovieKinematicsMotionPlaying,
+  type AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
+
+import { samePlainValue } from "../records/inputs/samePlainValue";
+import { toRelativePartFinding } from "../session/part-model/toRelativePartFinding";
 
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -37,13 +46,15 @@ export function evaluateEnvironmentAxisChanges(
   props: evaluateEnvironmentAxisChanges.IProps,
 ): evaluateEnvironmentAxisChanges.IResult {
   const { staging, motion, continues, readEnvironment, compileEnvironment } = props;
-  const setEntries: { readonly index: number; readonly change: IAutoMovieStagingChangeSet }[] = [];
-  for (let i: number = 0; i < staging.statements.length; ++i) {
-    const stmt = staging.statements[i]!;
-    if (stmt.type === "set") {
-      setEntries.push({ index: i, change: stmt });
-    }
-  }
+  const { schedule, staging: selected } = props.timed;
+  const setEntries = selected.statements.flatMap(({ statement, address, from, cuts }, index) => {
+    if (statement.type !== "set") return [];
+    const second = schedule.seconds[from]!;
+    if (second < motion.interval.start || second > motion.interval.end ||
+        cuts.some((cut) => schedule.seconds[cut]! <= second)) return [];
+    const at = AutoMovieKinematicsFindingPlacing.locateStatement(staging.statements, address);
+    return [{ index, change: statement, at, second }];
+  });
   const inheritedStates = continues?.environmentStates;
   if (setEntries.length === 0 && (!inheritedStates || Object.keys(inheritedStates).length === 0)) {
     return {
@@ -159,24 +170,20 @@ export function evaluateEnvironmentAxisChanges(
     const existing = initialChoices.get(meta.occKey);
     if (existing) return existing;
     occurrenceMeta.set(meta.occKey, meta);
-    const base: Record<string, string> = {};
-    const axes = meta.targetAxes;
-    if (axes) {
-      for (const [axisName, states] of Object.entries(axes)) {
-        if (states.length > 0) base[axisName] = states[0]!;
-      }
-    }
-    if (meta.targetChoices) {
-      for (const [axisName, value] of Object.entries(meta.targetChoices)) {
-        base[axisName] = value;
-      }
-    }
-    // Inherited continuation states supersede the shared environment's initial default choices;
-    // any `set` statement at `startSecond` in the continuing staging still overrides them.
+    const base: Record<string, string> = { ...meta.targetChoices };
+    const axes = meta.targetAxes ?? {};
     const carried = inheritedStates?.[meta.occKey];
     if (carried) {
-      for (const [axisName, value] of Object.entries(carried)) {
-        base[axisName] = value;
+      for (const [name, value] of Object.entries(carried)) {
+        if (Object.hasOwn(axes, name) && axes[name]!.includes(value)) {
+          Object.defineProperty(base, name, { value, enumerable: true, writable: true, configurable: true });
+        } else if (!Object.hasOwn(base, name) || base[name] !== value || Object.hasOwn(axes, name)) {
+          findings.push(axisFinding(
+            staging.id, "reference", ["bodies", staging.bodies.findIndex((body) => body.id === meta.bodyId), "rig"],
+            value, `The carried state "${value}" is unavailable for axis "${name}" of ${meta.occKey}.`,
+            "Restore the option or continue from a state supported by this layout.",
+          ));
+        }
       }
     }
     initialChoices.set(meta.occKey, base);
@@ -217,15 +224,11 @@ export function evaluateEnvironmentAxisChanges(
     const leaf = inst.statement.path[inst.statement.path.length - 1];
     if (leaf !== undefined && !instantSeconds.has(leaf)) instantSeconds.set(leaf, inst.second);
   }
-  const changeSeconds = new Map<string, number>();
   const edgeSeconds = new Map<string, number>();
   for (const ev of motion.events) {
     const full = addressKey(ev.statement.path);
     const leaf = ev.statement.path[ev.statement.path.length - 1];
-    if (ev.kind === "change") {
-      if (!changeSeconds.has(full)) changeSeconds.set(full, ev.second);
-      if (leaf !== undefined && !changeSeconds.has(leaf)) changeSeconds.set(leaf, ev.second);
-    } else if (ev.kind === "begin" || ev.kind === "end") {
+    if (ev.kind === "begin" || ev.kind === "end") {
       if (!edgeSeconds.has(`${ev.kind}\0${full}`)) edgeSeconds.set(`${ev.kind}\0${full}`, ev.second);
       if (leaf !== undefined && !edgeSeconds.has(`${ev.kind}\0${leaf}`))
         edgeSeconds.set(`${ev.kind}\0${leaf}`, ev.second);
@@ -272,19 +275,20 @@ export function evaluateEnvironmentAxisChanges(
   // Validate and resolve each `set` change.
   interface IResolvedSet {
     readonly index: number;
-    readonly change: IAutoMovieStagingChangeSet;
+    readonly change: Pick<IAutoMovieStagingChangeSet, "id" | "occurrence" | "axis" | "to">;
+    readonly at: readonly (string | number)[];
     readonly occKey: string;
     readonly second: number;
   }
   const resolvedSets: IResolvedSet[] = [];
-  for (const { index, change } of setEntries) {
+  for (const { index, change, at, second } of setEntries) {
     const looked = resolveOccurrence(change.occurrence);
     if (looked.status === "error") {
       findings.push(
         axisFinding(
           staging.id,
           looked.kind,
-          ["statements", index, "occurrence"],
+          [...at, "occurrence"],
           change.id,
           looked.reason,
           looked.fix,
@@ -294,15 +298,15 @@ export function evaluateEnvironmentAxisChanges(
     }
     const meta = looked.meta;
     ensureOccurrence(meta);
-    const axes = meta.targetAxes;
-    if (axes !== undefined) {
+    const axes = meta.targetAxes ?? {};
+    {
       const allowed = Object.hasOwn(axes, change.axis) ? axes[change.axis] : undefined;
       if (allowed === undefined) {
         findings.push(
           axisFinding(
             staging.id,
             "reference",
-            ["statements", index, "axis"],
+            [...at, "axis"],
             change.axis,
             `Environment occurrence ${JSON.stringify(change.occurrence)} declares no axis "${change.axis}".`,
             `Choose one of: ${Object.keys(axes).join(", ") || "(none)"}.`,
@@ -315,7 +319,7 @@ export function evaluateEnvironmentAxisChanges(
           axisFinding(
             staging.id,
             "reference",
-            ["statements", index, "to"],
+            [...at, "to"],
             change.to,
             `Axis "${change.axis}" of ${JSON.stringify(change.occurrence)} admits [${allowed.join(", ")}], not "${change.to}".`,
             `Set axis "${change.axis}" to one of its declared states.`,
@@ -324,13 +328,12 @@ export function evaluateEnvironmentAxisChanges(
         continue;
       }
     }
-    const second = changeSeconds.get(change.id) ?? resolveInstant(change.at);
-    if (second === null) {
+    if (!Number.isFinite(second)) {
       findings.push(
         axisFinding(
           staging.id,
           "reference",
-          ["statements", index, "at"],
+          [...at, "at"],
           change.id,
           `State change "${change.id}" references an unresolved instant.`,
           "Reference a declared instant or statement edge.",
@@ -338,11 +341,11 @@ export function evaluateEnvironmentAxisChanges(
       );
       continue;
     }
-    resolvedSets.push({ index, change, occKey: meta.occKey, second });
+    resolvedSets.push({ index, change, at, occKey: meta.occKey, second });
   }
 
   // Sort by solved second, preserving declaration order on ties.
-  resolvedSets.sort((a, b) => (Math.abs(a.second - b.second) <= timeTol ? a.index - b.index : a.second - b.second));
+  resolvedSets.sort((a, b) => a.second - b.second || a.index - b.index);
 
   const cloneStateMap = (
     src: ReadonlyMap<string, Readonly<Record<string, string>>>,
@@ -377,7 +380,7 @@ export function evaluateEnvironmentAxisChanges(
     const t: number = resolvedSets[cursor]!.second;
     const batch: IResolvedSet[] = [resolvedSets[cursor]!];
     ++cursor;
-    while (cursor < resolvedSets.length && Math.abs(resolvedSets[cursor]!.second - t) <= timeTol) {
+    while (cursor < resolvedSets.length && resolvedSets[cursor]!.second === t) {
       batch.push(resolvedSets[cursor]!);
       ++cursor;
     }
@@ -391,27 +394,33 @@ export function evaluateEnvironmentAxisChanges(
       const earlier = seenAxis.get(axisKey);
       if (earlier !== undefined) {
         findings.push(
-          axisFinding(
+          { ...axisFinding(
             staging.id,
             "conflict",
-            ["statements", item.index],
+            item.at,
             item.change.id,
             `Conflicting environment state changes "${earlier.change.id}" and "${item.change.id}" both set axis "${item.change.axis}" of ${JSON.stringify(item.change.occurrence)} at ${t} s; "${earlier.change.id}" holds.`,
             "Remove or separate one of the conflicting state changes.",
-          ),
+          ), causes: [axisFinding(
+            staging.id, "conflict", earlier.at, earlier.change.id,
+            `The first change to "${item.change.axis}" at ${t} s was declared here.`,
+            "Separate the changes in time.",
+          )] },
         );
         continue;
       }
       seenAxis.set(axisKey, item);
       const bucket = current.get(item.occKey);
       if (bucket) {
-        bucket[item.change.axis] = item.change.to;
+        Object.defineProperty(bucket, item.change.axis, {
+          value: item.change.to, enumerable: true, writable: true, configurable: true,
+        });
         touched.add(item.occKey);
       }
     }
 
     const afterSnapshot = cloneStateMap(current);
-    if (Math.abs(t - startSecond) <= timeTol) {
+    if (t === startSecond) {
       timeline[0] = { from: startSecond, choices: afterSnapshot };
     } else {
       timeline.push({ from: t, choices: afterSnapshot });
@@ -456,6 +465,7 @@ export function evaluateEnvironmentAxisChanges(
     const cacheKey: string = bodyStateKey(bodyId, entries);
     const hit = layoutCache.get(cacheKey);
     if (hit !== undefined) return hit;
+    if (compiledFaultKeys.has(cacheKey)) return null;
     const baseDecl = envBodies.get(bodyId)?.decl;
     if (!baseDecl) return null;
     let decl: IAutoMovieEnvironmentDeclaration = baseDecl;
@@ -467,21 +477,21 @@ export function evaluateEnvironmentAxisChanges(
     }
     const result = compileEnvironment(decl);
     ++layoutCompiles;
-    if (!result.success && result.errors.length > 0 && !compiledFaultKeys.has(cacheKey)) {
-      compiledFaultKeys.add(cacheKey);
-      const bodyIndex: number = staging.bodies.findIndex((b) => b.id === bodyId);
-      const baseSegments: readonly (string | number)[] = bodyIndex >= 0 ? ["bodies", bodyIndex, "rig"] : ["bodies"];
-      for (const err of result.errors) {
-        findings.push(
-          axisFinding(
-            staging.id,
-            "conflict",
-            baseSegments,
-            bodyId,
-            `Environment "${decl.id}" failed in state ${JSON.stringify(entries.map((e) => e.choices))}: ${err.reason}`,
-            err.fix,
+    if (result.value === null) compiledFaultKeys.add(cacheKey);
+    const issues = result.success ? result.warnings ?? [] : [...result.errors, ...(result.warnings ?? [])];
+    if (issues.length) {
+      const index = staging.bodies.findIndex((body) => body.id === bodyId);
+      const state = JSON.stringify(entries.map((entry) => entry.choices));
+      for (const issue of issues) {
+        findings.push({
+          ...axisFinding(
+            staging.id, "conflict", [], bodyId,
+            `Environment "${decl.id}" in state ${state}: ${issue.reason}`, issue.fix,
           ),
-        );
+          via: [{ segments: ["bodies", index, "rig"] }],
+          severity: issue.severity,
+          causes: [toRelativePartFinding(issue)],
+        });
       }
     }
     if (result.value !== null) layoutCache.set(cacheKey, result.value);
@@ -502,7 +512,7 @@ export function evaluateEnvironmentAxisChanges(
   const bodyExistsAt = (body: IAutoMovieStaging["bodies"][number], second: number): boolean => {
     if (!body.exists) return true;
     const { start, end } = intervalBounds(body.exists);
-    return second >= start - timeTol && second <= end + timeTol;
+    return second >= start && second < end;
   };
 
   const bodyHasReplacementSupportAt = (
@@ -564,6 +574,97 @@ export function evaluateEnvironmentAxisChanges(
     return null;
   };
 
+  const motionBodyIndex = new Map<string, number>();
+  for (let i: number = 0; i < motion.bodies.length; ++i) {
+    motionBodyIndex.set(motion.bodies[i]!.id, i);
+  }
+  const readersByBody = new Map<
+    number,
+    ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]
+  >();
+  const getMotionReader = (
+    bodyIndex: number,
+  ): ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"] => {
+    const cached = readersByBody.get(bodyIndex);
+    if (cached !== undefined) return cached;
+    const prepared = AutoMovieKinematicsMotionPlaying.prepare({
+      motion,
+      bodies: new Int32Array([bodyIndex]),
+    });
+    if (!prepared.success) {
+      for (const err of prepared.errors) {
+        findings.push(
+          axisFinding(
+            staging.id,
+            err.kind,
+            ["bodies"],
+            motion.bodies[bodyIndex]?.id ?? String(bodyIndex),
+            err.reason,
+            err.fix,
+          ),
+        );
+      }
+    }
+    readersByBody.set(bodyIndex, prepared.value);
+    return prepared.value;
+  };
+
+  /** Reuse each solved reader and each collision publication for this motion. */
+  const solids = new Map<IAutoMovieCompiledEnvironment, Map<string, IAutoMovieEnvironmentCollisionShape[]>>();
+  const shapes = (layout: IAutoMovieCompiledEnvironment, id: string) => {
+    let grouped = solids.get(layout);
+    if (!grouped) {
+      grouped = new Map();
+      solids.set(layout, grouped);
+      const world = props.collisionWorld(layout);
+      if (world) for (const list of [world.anchored, world.movable]) {
+        for (const shape of list) {
+          const bucket = grouped.get(shape.entryId);
+          if (bucket) bucket.push(shape);
+          else grouped.set(shape.entryId, [shape]);
+        }
+      }
+    }
+    return grouped.get(id) ?? [];
+  };
+  const changed = (before: IAutoMovieCompiledEnvironment, after: IAutoMovieCompiledEnvironment) => {
+    if (before === after) return [];
+    const prior = new Map(before.placements.map((placement) => [placement.id, placement]));
+    return after.placements.filter((placement) => {
+      const original = prior.get(placement.id);
+      if (!original || !samePlainValue(original.frame, placement.frame) ||
+          !samePlainValue(original.bounds, placement.bounds)) return true;
+      const was = shapes(before, placement.id);
+      const now = shapes(after, placement.id);
+      return was.length !== now.length || now.some((shape, i) =>
+        !samePlainValue(shape.frame, was[i]!.frame) || !samePlainValue(shape.geometry, was[i]!.geometry));
+    });
+  };
+  const poseAt = (id: string, second: number, side: AutoMovieCompilerSide) => {
+    const index = motionBodyIndex.get(id);
+    if (index === undefined) return undefined;
+    const sample = getMotionReader(index).read({ second, side }).bodies[index];
+    if (sample?.type !== "present" || sample.frames.length < 7) return undefined;
+    const f = sample.frames;
+    return {
+      position: { x: f[0]!, y: f[1]!, z: f[2]! },
+      rotation: { x: f[3]!, y: f[4]!, z: f[5]!, w: f[6]! },
+    };
+  };
+  const rests = (layout: IAutoMovieCompiledEnvironment, point: IAutoMovieVector3,
+    placement: IAutoMovieCompiledEnvironment["placements"][number]) => {
+    const tolerance = staging.tolerance.distance;
+    const parts = shapes(layout, placement.id);
+    if (!parts.length) return placement.bounds !== null && restsOnBounds(point, placement.bounds, tolerance);
+    return parts.some(({ frame, geometry, bounds }) => {
+      if (geometry.kind !== "box") return restsOnBounds(point, bounds, tolerance);
+      const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(frame)(point);
+      const half = geometry.halfExtents;
+      return Math.abs(local.x) <= half.x + tolerance && Math.abs(local.z) <= half.z + tolerance &&
+        Math.abs(local.y - half.y) <= tolerance;
+    });
+  };
+
   // Check support loss and piece-starting-beside-ended-matter across each transition.
   for (const tr of transitions) {
     const beforeGrouped = groupChoicesByBody(tr.before);
@@ -582,8 +683,7 @@ export function evaluateEnvironmentAxisChanges(
       const nextLayout = layoutCache.get(bodyStateKey(bodyId, afterEntries));
       if (!prevLayout || !nextLayout) continue;
 
-      const nextIds = new Set(nextLayout.placements.map((p) => p.id));
-      const removed = prevLayout.placements.filter((p) => !nextIds.has(p.id));
+      const removed = changed(nextLayout, prevLayout);
       if (removed.length === 0) continue;
 
       const removedBySuffix = new Map<string, IAutoMovieCompiledEnvironment["placements"][number]>();
@@ -596,27 +696,17 @@ export function evaluateEnvironmentAxisChanges(
         const body = staging.bodies[bIdx]!;
         if (body.fixed) continue;
         const startInfo = bodyStartAt(body);
-        if (!startInfo) continue;
-
-        // 1. Body whose support ended at `tr.second` (unless given real surviving replacement support at `tr.second`).
-        const startedBefore: boolean = startInfo.second < tr.second - timeTol;
-        if (startedBefore && !bodyHasReplacementSupportAt(body.id, tr.second, bodyId, removedBySuffix, removed)) {
-          let lostSupport: IAutoMovieCompiledEnvironment["placements"][number] | undefined;
-          if (startInfo.supportBody === bodyId && startInfo.supportFrame !== undefined) {
-            lostSupport =
-              removedBySuffix.get(startInfo.supportFrame) ??
-              removed.find((r) => r.path[0] === startInfo.supportFrame || r.id.endsWith(`/${startInfo.supportFrame}`));
-          }
-          if (!lostSupport) {
-            for (const rem of removed) {
-              if (!rem.bounds) continue;
-              if (restsOnBounds(startInfo.position, rem.bounds, Math.max(staging.tolerance.distance * 10, 0.05))) {
-                lostSupport = rem;
-                break;
-              }
-            }
-          }
-          if (lostSupport) {
+        const before = poseAt(body.id, tr.second, "left");
+        const after = poseAt(body.id, tr.second, "right");
+        const parentBefore = poseAt(bodyId, tr.second, "left");
+        const parentAfter = poseAt(bodyId, tr.second, "right");
+        if (before && after && parentBefore && parentAfter &&
+            bodyExistsAt(body, tr.second) && (!startInfo || startInfo.second < tr.second) &&
+            !bodyHasReplacementSupportAt(body.id, tr.second, bodyId, removedBySuffix, removed)) {
+          const left = AutoMovieGeometryRigidTransform.prepareLocalPoint(parentBefore)(before.position);
+          const right = AutoMovieGeometryRigidTransform.prepareLocalPoint(parentAfter)(after.position);
+          const lostSupport = removed.find((item) => rests(prevLayout, left, item));
+          if (lostSupport && !nextLayout.placements.some((item) => rests(nextLayout, right, item))) {
             findings.push(
               axisFinding(
                 staging.id,
@@ -631,7 +721,7 @@ export function evaluateEnvironmentAxisChanges(
         }
 
         // 2. Piece beginning at `tr.second` beside matter that ended (reports exact distance, e.g. 0.3 m).
-        if (Math.abs(startInfo.second - tr.second) <= timeTol) {
+        if (startInfo?.second === tr.second) {
           let nearest: {
             readonly placement: IAutoMovieCompiledEnvironment["placements"][number];
             readonly distance: number;
@@ -665,10 +755,6 @@ export function evaluateEnvironmentAxisChanges(
   // For declared `path` statements, sample the ACTUAL compiled trajectory remainder from `motion`
   // over `[tr.second, endSecond]` so points, straight/arc/clothoid routes, surface and rate courses
   // are all checked against the true compiled motion.
-  const motionBodyIndex = new Map<string, number>();
-  for (let i: number = 0; i < motion.bodies.length; ++i) {
-    motionBodyIndex.set(motion.bodies[i]!.id, i);
-  }
   interface IExtractedRoute {
     readonly id: string;
     readonly statementIndex?: number;
@@ -755,38 +841,7 @@ export function evaluateEnvironmentAxisChanges(
 
   // Prepare one motion reader lazily per mover body, preserving any prepare findings, and sample
   // active spans adaptively using staging distance/time tolerances rather than a fixed step count.
-  const readersByBody = new Map<
-    number,
-    ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]
-  >();
-  const getMotionReader = (
-    bodyIndex: number,
-  ): ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"] => {
-    const cached = readersByBody.get(bodyIndex);
-    if (cached !== undefined) return cached;
-    const prepared = AutoMovieKinematicsMotionPlaying.prepare({
-      motion,
-      bodies: new Int32Array([bodyIndex]),
-    });
-    if (!prepared.success) {
-      for (const err of prepared.errors) {
-        findings.push(
-          axisFinding(
-            staging.id,
-            err.kind,
-            ["bodies"],
-            motion.bodies[bodyIndex]?.id ?? String(bodyIndex),
-            err.reason,
-            err.fix,
-          ),
-        );
-      }
-    }
-    readersByBody.set(bodyIndex, prepared.value);
-    return prepared.value;
-  };
-
-  const distTol: number = Math.max(staging.tolerance.distance, 1e-6);
+  // Curve subdivision uses the motion tolerance. Solved set boundaries stay exact.
   const maxChord: number = Math.max(staging.tolerance.distance * 25, 0.05);
   const maxSagitta: number = Math.max(staging.tolerance.distance * 2, 0.002);
 
@@ -850,7 +905,7 @@ export function evaluateEnvironmentAxisChanges(
       return null;
     };
     const span: number = Math.max(0, toSecond - fromSecond);
-    if (span <= timeTol) return { points: [], hadAbsent: false };
+    if (span <= 0) return { points: [], hadAbsent: false };
     const baseStep: number = Math.max(staging.tolerance.time * 100, 0.1);
     const initialSegments: number = Math.max(4, Math.ceil(span / baseStep));
     const gridTimes: number[] = [fromSecond, toSecond];
@@ -933,11 +988,11 @@ export function evaluateEnvironmentAxisChanges(
     let blockedReported: boolean = false;
     for (let k: number = 0; k < timeline.length; ++k) {
       const snap = timeline[k]!;
-      if (snap.from <= rc.startSecond + timeTol) continue;
+      if (snap.from <= rc.startSecond) continue;
       const spanStart: number = Math.max(rc.startSecond, snap.from);
       const nextFrom: number = timeline[k + 1]?.from ?? rc.endSecond;
       const spanEnd: number = Math.min(rc.endSecond, nextFrom);
-      if (spanEnd <= spanStart + timeTol) continue;
+      if (spanEnd <= spanStart) continue;
 
       let spanWaypoints: readonly IAutoMovieVector3[] = [];
       let spanHadAbsent: boolean = false;
@@ -962,26 +1017,31 @@ export function evaluateEnvironmentAxisChanges(
         const startLayout = layoutCache.get(bodyStateKey(bodyId, startEntries));
         const activeLayout = layoutCache.get(bodyStateKey(bodyId, activeEntries));
         if (!startLayout || !activeLayout) continue;
-        const startBoundsById = new Map<string, IAutoMovieWorldBounds | null>();
-        for (const p of startLayout.placements) {
-          startBoundsById.set(p.id, p.bounds);
-        }
-        const activeChanged = activeLayout.placements.filter((p) => {
-          if (p.bounds === null) return false;
-          if (!startBoundsById.has(p.id)) return true;
-          return !sameBounds(startBoundsById.get(p.id) ?? null, p.bounds, distTol);
-        });
+        const activeChanged = changed(startLayout, activeLayout);
         if (activeChanged.length > 0) hadChangedBlockers = true;
         if (spanWaypoints.length < 2) continue;
         for (const blocker of activeChanged) {
-          if (routeSegmentHitsBounds(spanWaypoints, blocker.bounds!)) {
+          if (!blocker.bounds || !routeSegmentHitsBounds(spanWaypoints, blocker.bounds)) continue;
+          const parts = shapes(activeLayout, blocker.id);
+          let uncertain = parts.length === 0;
+          const hit = parts.some(({ geometry, frame, bounds }) => {
+            if (!routeSegmentHitsBounds(spanWaypoints, bounds)) return false;
+            if (geometry.kind !== "box") {
+              uncertain = true;
+              return false;
+            }
+            const max = geometry.halfExtents;
+            const min = { x: -max.x, y: -max.y, z: -max.z };
+            return routeSegmentHitsBounds(spanWaypoints.map(AutoMovieGeometryRigidTransform.prepareLocalPoint(frame)), { min, max });
+          });
+          if (hit || uncertain) {
             findings.push(
               axisFinding(
                 staging.id,
-                "missed",
+                hit ? "missed" : "undecided",
                 rc.statementIndex !== undefined ? ["statements", rc.statementIndex] : ["statements"],
                 rc.id,
-                `Route "${rc.id}" remainder is blocked by "${blocker.path.join("/")}" after environment state change at ${snap.from} s.`,
+                `Route "${rc.id}" remainder ${hit ? "is blocked by" : "cannot be certified clear of"} "${blocker.path.join("/")}" after environment state change at ${snap.from} s.`,
                 "Re-plan the route remainder from the state active at that instant.",
               ),
             );
@@ -1061,6 +1121,7 @@ export namespace evaluateEnvironmentAxisChanges {
 
   export interface IProps {
     readonly staging: IAutoMovieStaging;
+    readonly timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">;
     readonly motion: IAutoMovieStagedMotion;
     readonly continues?: IAutoMovieStagedState | null;
     readonly readEnvironment: (
@@ -1068,6 +1129,7 @@ export namespace evaluateEnvironmentAxisChanges {
       scope?: readonly IAutoMovieCompilerOwner[],
     ) => IAutoMovieEnvironmentDeclaration | undefined;
     readonly compileEnvironment: (decl: IAutoMovieEnvironmentDeclaration) => CompiledOutcome;
+    readonly collisionWorld: (layout: IAutoMovieCompiledEnvironment) => IAutoMovieEnvironmentCollisionWorld | null;
     readonly routes?: readonly IRouteCheck[];
   }
 
@@ -1115,7 +1177,8 @@ function resolveSubPathLayout(
     };
   }
   let current: IAutoMoviePartSpace = rootSpace;
-  for (const segment of subPath) {
+  for (let index = 0; index < subPath.length; ++index) {
+    const segment = subPath[index]!;
     const matches = (current.children ?? []).filter((c) => c.name === segment);
     if (matches.length === 0) {
       return {
@@ -1133,7 +1196,20 @@ function resolveSubPathLayout(
         fix: "Give each sibling child space a unique name.",
       };
     }
-    current = matches[0]!.space;
+    const child: IAutoMoviePartSpace.IChild = matches[0]!;
+    current = child.space;
+    if ("repeat" in child && child.repeat !== undefined) {
+      const key = subPath[++index];
+      if (key === undefined || !AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat).keys.includes(key)) {
+        return {
+          status: "error", kind: "reference",
+          reason: `Unknown member of "${segment}" in ${JSON.stringify(subPath)}.`,
+          fix: "Name an active key immediately after the repeated child.",
+        };
+      }
+      const { byKey } = child.repeat;
+      if (byKey && Object.hasOwn(byKey, key)) current = byKey[key]?.space ?? current;
+    }
   }
   if (!current.layout) {
     return {
@@ -1164,22 +1240,6 @@ function sampleEnvironmentState(
     }
   }
   return chosen;
-}
-
-function sameBounds(
-  a: IAutoMovieWorldBounds | null,
-  b: IAutoMovieWorldBounds,
-  tolerance: number,
-): boolean {
-  if (a === null) return false;
-  return (
-    Math.abs(a.min.x - b.min.x) <= tolerance &&
-    Math.abs(a.min.y - b.min.y) <= tolerance &&
-    Math.abs(a.min.z - b.min.z) <= tolerance &&
-    Math.abs(a.max.x - b.max.x) <= tolerance &&
-    Math.abs(a.max.y - b.max.y) <= tolerance &&
-    Math.abs(a.max.z - b.max.z) <= tolerance
-  );
 }
 
 function restsOnBounds(
@@ -1274,7 +1334,7 @@ function routeSegmentHitsBounds(
     ];
     let hit: boolean = true;
     for (const [origin, dir, lo, hi] of axes) {
-      if (Math.abs(dir) <= 1e-12) {
+      if (dir === 0) {
         if (origin < lo || origin > hi) {
           hit = false;
           break;
@@ -1320,6 +1380,20 @@ function applyChoicesAtSubPath(
     let changed: boolean = false;
     const nextChildren = space.children.map((child) => {
       if (child.name !== head) return child;
+      if ("repeat" in child && child.repeat !== undefined) {
+        const [key, ...below] = tail;
+        if (key === undefined) return child;
+        const { byKey } = child.repeat;
+        const override = byKey && Object.hasOwn(byKey, key) ? byKey[key] : undefined;
+        const original = override?.space ?? child.space;
+        const updated = updateSpace(original, below);
+        if (updated === original) return child;
+        changed = true;
+        return {
+          ...child,
+          repeat: { ...child.repeat, byKey: { ...byKey, [key]: { ...override, space: updated } } },
+        };
+      }
       const updated = updateSpace(child.space, tail);
       if (updated === child.space) return child;
       changed = true;

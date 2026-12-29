@@ -4,7 +4,7 @@ import type {
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentControlLimit,
-  IAutoMovieError,
+  IAutoMovieCompilerFinding,
   IAutoMovieStagedBody,
   IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
@@ -20,18 +20,16 @@ import type { collectSpaceControlLimits } from "./collectSpaceControlLimits";
  */
 export function evaluateSpaceControlLimits(
   props: evaluateSpaceControlLimits.IProps,
-): readonly IAutoMovieError[] {
+): readonly IAutoMovieCompilerFinding<"reference" | "conflict">[] {
   const { limits, seconds, motion, placed, standsFor, compiledByBody } = props;
   if (limits.length === 0) return [];
 
   const bodyById = new Map<string, IAutoMovieStagedBody>();
   for (const body of motion.bodies) bodyById.set(body.id, body);
 
-  const occByKey = new Map<string, IAutoMovieGeometryPartSpaceCompiled.IOccurrence>();
-  for (const occ of placed.occurrences) occByKey.set(JSON.stringify(occ.path), occ);
-
-  const openingByKey = new Map<string, IAutoMovieGeometryPartSpaceCompiled.IOpening>();
-  for (const opening of placed.openings) openingByKey.set(JSON.stringify(opening.path), opening);
+  const models = new Map(props.layoutModels);
+  for (const occ of placed?.occurrences ?? []) models.set(JSON.stringify(occ.path), occ.compiled);
+  for (const opening of placed?.openings ?? []) models.set(JSON.stringify(opening.path), opening.compiled);
 
   const segmentsByLimit = new Map<
     IAutoMovieEnvironmentControlLimit,
@@ -43,6 +41,7 @@ export function evaluateSpaceControlLimits(
     member: IAutoMovieEnvironmentControlLimit.IMember,
   ): IAutoMovieStagedCurve | number | null => {
     const key: string = JSON.stringify(member.thing);
+    const model = models.get(key);
     const bodyId: string | undefined = standsFor.get(key);
     if (bodyId !== undefined) {
       const bodyMotion: IAutoMovieStagedBody | undefined = bodyById.get(bodyId);
@@ -61,26 +60,18 @@ export function evaluateSpaceControlLimits(
       const curveIdx: number = bodyMotion.coordinates[coordIdx]!;
       return curveIdx >= 0 ? motion.curves[curveIdx]! : bodyMotion.still[coordIdx]!;
     }
-    const occ = occByKey.get(key);
-    if (occ !== undefined) {
-      if (!Object.hasOwn(occ.compiled.controls, member.control)) return null;
-      return occ.compiled.controls[member.control]!.home;
-    }
-    const opening = openingByKey.get(key);
-    if (opening !== undefined) {
-      if (!Object.hasOwn(opening.compiled.controls, member.control)) return null;
-      return opening.compiled.controls[member.control]!.home;
-    }
-    return null;
+    return model && Object.hasOwn(model.controls, member.control)
+      ? model.controls[member.control]!.home
+      : null;
   };
 
   const result = AutoMovieKinematicsControlLimits.check({
     limits: limits.map((item) => item.limit),
-    interval: { start: 0, end: seconds },
+    interval: { start: motion.interval.start, end: seconds },
     read,
   });
 
-  const errors: IAutoMovieError[] = [];
+  const errors: IAutoMovieCompilerFinding<"reference" | "conflict">[] = [];
   for (const breach of result.breaches) {
     const segments = segmentsByLimit.get(breach.limit) ?? ["space", "controlLimits"];
     const sources = breach.limit.location ? [breach.limit.location] : [];
@@ -123,9 +114,10 @@ export namespace evaluateSpaceControlLimits {
     readonly limits: readonly collectSpaceControlLimits.IScopedLimit[];
     readonly seconds: number;
     readonly motion: IAutoMovieStagedMotion;
-    readonly placed: IAutoMovieGeometryPartSpaceCompiled;
+    readonly placed: IAutoMovieGeometryPartSpaceCompiled | null;
+    readonly layoutModels?: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>;
     readonly standsFor: ReadonlyMap<string, string>;
-    readonly compiledByBody: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>;
+    readonly compiledByBody: Pick<ReadonlyMap<string, IAutoMovieGeometryPartCompiled>, "get">;
   }
 }
 
@@ -145,5 +137,6 @@ function findCoordinateIndex(
     }
     if (fallback < 0) fallback = i;
   }
+  // Accept the only coordinate of a single-axis control.
   return fallback;
 }

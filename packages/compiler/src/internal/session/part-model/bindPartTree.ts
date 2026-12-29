@@ -22,6 +22,8 @@ import type { IDroppedExports } from "./IDroppedExports";
 import type { IPartGiven } from "./IPartGiven";
 import type { IPartModelSource } from "./IPartModelSource";
 import { dropAbsentUses } from "./dropAbsentUses";
+import { indexPartCourses } from "./indexPartCourses";
+import { partCourseSegment } from "./partCourseSegment";
 import { resolvePartDraw } from "./resolvePartDraw";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -97,45 +99,15 @@ function bindTreeInternal(
     ...(copy && { copy }),
   });
   const bound: IAutoMoviePartUse = boundResult.use;
-  const normalizeCoursePath = (path: readonly string[]): string | null => {
-    if (coursePaths.size === 0) return null;
-    let changed: boolean = false;
-    const acc: string[] = [];
-    for (let i: number = 0; i < path.length; ++i) {
-      const seg: string = path[i]!;
-      if (i > 0 && seg.endsWith("]")) {
-        const open: number = seg.lastIndexOf("[");
-        if (open > 0) {
-          const base: string = seg.slice(0, open);
-          if (coursePaths.has(JSON.stringify([...acc, base]))) {
-            acc.push(base);
-            changed = true;
-            continue;
-          }
-        }
-      }
-      acc.push(seg);
-    }
-    return changed ? JSON.stringify(acc) : null;
-  };
+  const lookup = indexPartCourses(coursePaths, "binding");
   return {
     root: bound,
     copies,
     references,
     ...(coursePaths.size > 0 && { coursePaths: [...coursePaths] }),
     ...(boundResult.dropped && { dropped: boundResult.dropped }),
-    copyAt(path: readonly string[]): IAutoMoviePartUse | undefined {
-      const direct = copies.get(JSON.stringify(path));
-      if (direct !== undefined) return direct;
-      const normalized = normalizeCoursePath(path);
-      return normalized === null ? undefined : copies.get(normalized);
-    },
-    referenceAt(path: readonly string[]): IBoundPartReference | undefined {
-      const direct = references.get(JSON.stringify(path));
-      if (direct !== undefined) return direct;
-      const normalized = normalizeCoursePath(path);
-      return normalized === null ? undefined : references.get(normalized);
-    },
+    copyAt: (path) => lookup(copies, path),
+    referenceAt: (path) => lookup(references, path),
     errors,
     warnings,
   };
@@ -186,7 +158,7 @@ function bindTreeInternal(
       ...use.draw?.units,
     };
     if (copy === undefined && use.course !== undefined && use.copies === undefined)
-      coursePaths.add(JSON.stringify(path));
+      coursePaths.add(JSON.stringify([...path.slice(0, -1), partCourseSegment(path.at(-1)!, use.course)]));
     const boundSlot: IAutoMoviePartSlot | undefined = bindSlot(use.slot, [...at, "slot"], {
       values: extend(around.values, values),
       units: extend(around.units, units),

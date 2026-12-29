@@ -30,12 +30,11 @@ export function bindPartSpace(
   const errors: Finding[] = [...quantityBound.errors];
   const warnings: Finding[] = [...quantityBound.warnings];
   const owns: Map<IAutoMoviePartSpace, Map<string, IOwn>> = new Map();
-  const byPath: Map<string, IOwn> = new Map();
   const placed: Map<string, IPlaced> = new Map();
-  const bound: IAutoMoviePartSpace = bindOwn(quantityBound.space, [], [], 1).space;
-  enter(quantityBound.space, [], new Set());
+  const rootBinding = bindOwn(quantityBound.space, [], [], 1);
+  enter(rootBinding, [], new Set());
   return {
-    space: bound,
+    space: rootBinding.space,
     errors,
     warnings,
     independent: (path) => {
@@ -109,19 +108,16 @@ export function bindPartSpace(
         : JSON.stringify([enclosing ?? null, spaceScale]);
     let bucket = owns.get(one);
     const known: IOwn | undefined = bucket?.get(scopeCacheKey);
-    if (known !== undefined) {
-      byPath.set(spaceKey, known);
-      return known;
-    }
+    if (known !== undefined) return known;
     if (bucket === undefined) {
       bucket = new Map();
       owns.set(one, bucket);
     }
     const uses: IPlaced[] = [];
     // A space inside itself meets the declared one here, and the layout tells the cycle.
-    const placeholder: IOwn = { space: one, uses };
+    const children: IChildBinding[] = [];
+    const placeholder: IOwn = { space: one, uses, children };
     bucket.set(scopeCacheKey, placeholder);
-    byPath.set(spaceKey, placeholder);
     const use = (
       path: readonly string[],
       declared: IAutoMoviePartUse,
@@ -187,94 +183,57 @@ export function bindPartSpace(
             return child;
           }
           const nextScale: number = inheritedScale * validChildScale(child.scale);
-          if ("repeat" in child && child.repeat !== undefined) {
-            const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
-            const defaultPath: readonly string[] = keys.length > 0
-              ? [...spacePath, child.name, keys[0]!]
-              : [...spacePath, child.name];
-            const boundSpace = bindOwn(
-              child.space,
-              [...source, "children", i, "space"],
-              defaultPath,
-              nextScale,
-            ).space;
-            for (const key of keys) {
-              const memberSpace = child.repeat.byKey?.[key]?.space;
-              if (memberSpace === undefined) {
-                bindOwn(
-                  child.space,
-                  [...source, "children", i, "space"],
-                  [...spacePath, child.name, key],
-                  nextScale,
-                );
-              }
-            }
-            const byKey = child.repeat.byKey;
-            if (!byKey) return { ...child, space: boundSpace };
-            let anyByKeyChanged: boolean = false;
-            const nextByKey: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> = {};
-            for (const [key, ov] of Object.entries(byKey)) {
-              if (ov.space !== undefined) {
-                const nextOvSpace = bindOwn(
-                  ov.space,
-                  [...source, "children", i, "repeat", "byKey", key, "space"],
-                  [...spacePath, child.name, key],
-                  nextScale,
-                ).space;
-                if (nextOvSpace !== ov.space) anyByKeyChanged = true;
-                nextByKey[key] = nextOvSpace === ov.space ? ov : { ...ov, space: nextOvSpace };
-              } else {
-                nextByKey[key] = ov;
-              }
-            }
-            return {
-              ...child,
-              space: boundSpace,
-              repeat: anyByKeyChanged ? { ...child.repeat, byKey: nextByKey } : child.repeat,
-            };
+          const childAt = [...source, "children", i];
+          const bindMember = (space: IAutoMoviePartSpace, path: readonly string[], at: Path) => {
+            const member = bindOwn(space, at, [...spacePath, ...path], nextScale);
+            children.push({ path, member });
+            return member.space;
+          };
+          if (!("repeat" in child) || child.repeat === undefined) {
+            return { ...child, space: bindMember(child.space, [child.name], [...childAt, "space"]) };
           }
-          const boundSpace = bindOwn(
-            child.space,
-            [...source, "children", i, "space"],
-            [...spacePath, child.name],
-            nextScale,
-          ).space;
+          const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+          const { byKey } = child.repeat;
+          let template = child.space;
+          let overrides: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> | undefined;
+          for (const key of keys) {
+            const override = byKey && Object.hasOwn(byKey, key) ? byKey[key] : undefined;
+            const path = [child.name, key];
+            if (override?.space === undefined) {
+              template = bindMember(child.space, path, [...childAt, "space"]);
+            } else {
+              const space = bindMember(override.space, path, [...childAt, "repeat", "byKey", key, "space"]);
+              overrides ??= { ...byKey };
+              Object.defineProperty(overrides, key, {
+                value: { ...override, space }, enumerable: true, configurable: true, writable: true,
+              });
+            }
+          }
           return {
             ...child,
-            space: boundSpace,
+            space: template,
+            repeat: overrides ? { ...child.repeat, byKey: overrides } : child.repeat,
           };
         }),
       }),
     };
-    const own: IOwn = { space: made, uses };
+    const own: IOwn = { space: made, uses, children };
     bucket.set(scopeCacheKey, own);
-    byPath.set(spaceKey, own);
     return own;
   }
 
   /** Enter the uses of each copy under the path that its layout gives it. */
   function enter(
-    one: IAutoMoviePartSpace,
+    one: IOwn,
     path: readonly string[],
-    active: Set<IAutoMoviePartSpace>,
+    active: Set<IOwn>,
   ): void {
     if (active.has(one)) return;
-    const ownEntry = byPath.get(JSON.stringify(path));
-    if (ownEntry === undefined) return;
     active.add(one);
-    for (const own of ownEntry.uses)
+    for (const own of one.uses)
       placed.set(JSON.stringify([...path, ...own.path]), own);
-    for (const child of one.children ?? []) {
-      if ("repeat" in child && child.repeat !== undefined) {
-        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
-        for (const key of keys) {
-          const memberSpace = child.repeat.byKey?.[key]?.space ?? child.space;
-          enter(memberSpace, [...path, child.name, key], active);
-        }
-      } else {
-        enter(child.space, [...path, child.name], active);
-      }
-    }
+    for (const child of one.children)
+      enter(child.member, [...path, ...child.path], active);
     active.delete(one);
   }
 }
@@ -298,6 +257,12 @@ interface IPlaced {
 interface IOwn {
   readonly space: IAutoMoviePartSpace;
   readonly uses: readonly IPlaced[];
+  readonly children: readonly IChildBinding[];
+}
+
+interface IChildBinding {
+  readonly path: readonly string[];
+  readonly member: IOwn;
 }
 
 /** Scale evaluated numeric `slot.demand.maxSize` bounds by the enclosing space's uniform scale (#8814). */

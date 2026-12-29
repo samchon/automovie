@@ -322,6 +322,7 @@ export function snapshotRoot(
     let nameless = false;
     let owner: IAutoMovieCompilerOwner | undefined;
     if (!path.length) owner = { type: node.type, id: node.id };
+    else if (!naming && held?.member) owner = held.member;
     else if (!naming && held?.row)
       owner = ownerOf(kinds, record, held.rows, (field, expected) => {
         nameless = true;
@@ -332,7 +333,10 @@ export function snapshotRoot(
     else if (!naming) owner = ownerOf(kinds, record, undefined);
     if (nameless) return OMITTED_ROW;
     const source: unknown = record.location;
-    const located: boolean = source !== null && typeof source === "object"
+    // A keyed dictionary has authored names, including "location". Its entries
+    // may in turn name pieces called "file", "line" and "column".
+    const located: boolean = path.at(-1) !== "byKey" && !held?.rows.keyed &&
+      source !== null && typeof source === "object"
       && "file" in source && "line" in source && "column" in source;
     const data: Record<string, unknown> = {};
     // A declaration states its own fields, and a row those that its list states of it.
@@ -385,9 +389,12 @@ export function snapshotRoot(
         siblings = shared.get(rows.ids) ?? new Map();
         shared.set(rows.ids, siblings);
       }
-      const copied: unknown = rows
-        ? visit(record[name], { rows, siblings })
-        : copyOnce(record[name]);
+      const keyed = held?.rows.keyed;
+      const copied: unknown = keyed
+        ? visit(record[name], { rows: keyed.fields, member: { type: keyed.type, id: name } })
+        : rows
+          ? visit(record[name], { rows, siblings })
+          : copyOnce(record[name]);
       setOwnProperty(data, name, copied);
       path.pop();
     }
@@ -501,6 +508,7 @@ interface ISibling {
 /** What is stated of the field that holds a value. */
 interface IHeld {
   readonly rows: IDeclarationRows;
+  readonly member?: IAutoMovieCompilerOwner;
 
   /** The value is a row of the list itself. */
   readonly row?: true;

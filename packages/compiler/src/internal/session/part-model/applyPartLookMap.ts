@@ -12,8 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartLookEntry } from "./IPartLookEntry";
-
-const COURSE_PREFIX = "\0course:";
+import { indexPartCourses } from "./indexPartCourses";
 
 /**
  * Apply extracted visual look entries onto a realized `IAutoMovieModel` in O(parts),
@@ -62,21 +61,24 @@ export function applyPartLookMap(
     }
   }
 
-  // Pre-split any course wildcard entries (`\0course:<useName>`) for O(k) pattern fallback.
-  const courseEntries: {
-    readonly segments: readonly string[];
-    readonly entry: IPartLookEntry;
-  }[] = [];
-  for (const [key, entry] of looks) {
-    if (key.includes(COURSE_PREFIX)) {
-      try {
-        const segments = JSON.parse(key) as readonly string[];
-        if (Array.isArray(segments)) courseEntries.push({ segments, entry });
-      } catch {
-        // Ignore non-JSON keys.
+  const courseLook = indexPartCourses(looks.keys(), "look");
+  type Zone = NonNullable<IPartLookEntry["paintZones"]>[number];
+  let zones: Map<readonly Zone[], ReadonlyMap<string, Zone>> | undefined;
+  const zoneOf = (list: readonly Zone[], id: string): Zone | undefined => {
+    if (list.length <= 1) return list[0]?.id === id ? list[0] : undefined;
+    let index = zones?.get(list);
+    if (index === undefined) {
+      const byId = new Map<string, Zone>();
+      for (const zone of list) {
+        const key = zone.id;
+        if (!byId.has(key)) byId.set(key, zone);
       }
+      zones ??= new Map();
+      zones.set(list, byId);
+      index = byId;
     }
-  }
+    return index.get(id);
+  };
 
   const resolveLook = (
     partId: string,
@@ -84,15 +86,8 @@ export function applyPartLookMap(
   ): IPartLookEntry | undefined => {
     const occPath = occPathByPartId.get(partId);
     if (occPath !== undefined) {
-      const exact = looks.get(JSON.stringify(occPath));
-      if (exact !== undefined) return exact;
-      if (courseEntries.length > 0) {
-        for (const candidate of courseEntries) {
-          if (matchesCoursePath(candidate.segments, occPath)) {
-            return candidate.entry;
-          }
-        }
-      }
+      const entry = courseLook(looks, occPath);
+      if (entry !== undefined) return entry;
     }
     // Web parts or fallback without compiled occurrences: try direct key or suffix match.
     const byId = looks.get(partId);
@@ -154,7 +149,7 @@ export function applyPartLookMap(
 
     // 2. Apply keyed extrusion paint-zone override when this part chunk belongs to a zone.
     if (grp?.zoneId !== undefined && look.paintZones !== undefined) {
-      const zone = look.paintZones.find((z) => z.id === grp.zoneId);
+      const zone = zoneOf(look.paintZones, grp.zoneId);
       if (zone !== undefined) {
         if (zone.color !== undefined) color = zone.color;
         if (zone.material !== undefined) materialTag = zone.material;
@@ -340,30 +335,6 @@ export function applyPartLookMap(
       : {}),
     ...(nextDrawingGroups !== undefined ? { drawingGroups: nextDrawingGroups } : {}),
   };
-}
-
-function matchesCoursePath(
-  pattern: readonly string[],
-  occPath: readonly string[],
-): boolean {
-  if (pattern.length !== occPath.length) return false;
-  for (let i: number = 0; i < pattern.length; ++i) {
-    const pat: string = pattern[i]!;
-    const seg: string = occPath[i]!;
-    if (pat.startsWith(COURSE_PREFIX)) {
-      const useName: string = pat.slice(COURSE_PREFIX.length);
-      if (
-        seg !== useName &&
-        !seg.startsWith(`${useName}[`) &&
-        !(seg.startsWith(useName) && seg.length > useName.length)
-      ) {
-        return false;
-      }
-    } else if (pat !== seg) {
-      return false;
-    }
-  }
-  return true;
 }
 
 function buildMetricTexture(

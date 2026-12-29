@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ISlotCheckOutcome } from "./ISlotCheckOutcome";
 import { checkPartSlot } from "./checkPartSlot";
 import type { createSlotExtentCache } from "./createSlotExtentCache";
 
@@ -34,6 +35,7 @@ export function applySpaceSlots(
   space: IAutoMoviePartSpace,
   resolved: IAutoMovieGeometryPartSpaceCompiled,
   measureExtent: ReturnType<typeof createSlotExtentCache>,
+  prepared?: ReadonlyMap<string, ISlotCheckOutcome>,
 ): {
   readonly compiled: IAutoMovieGeometryPartSpaceCompiled;
   readonly errors: readonly Finding[];
@@ -142,14 +144,25 @@ export function applySpaceSlots(
             occurrence.worldFrame.rotation,
           )
         : occurrence.worldFrame.rotation);
-    const outcome = checkPartSlot(
+    const aligned = prepared?.get(key);
+    const outcome = aligned ?? checkPartSlot(
       occurrence.compiled,
       entry.slot,
       localRotation,
       entry.at,
       measureExtent,
     );
-    if (outcome.errors.length > 0) errors.push(...outcome.errors);
+    if (aligned) {
+      for (const error of aligned.errors)
+        errors.push({ ...error, segments: [...entry.at, ...error.segments] });
+      const maxSize = entry.slot.demand?.maxSize;
+      if (maxSize !== undefined) {
+        const measured = checkPartSlot(
+          occurrence.compiled, { demand: { maxSize } }, localRotation, entry.at, measureExtent,
+        );
+        errors.push(...measured.errors);
+      }
+    } else if (outcome.errors.length > 0) errors.push(...outcome.errors);
     let nextWorldFrame: IAutoMovieTransform = occurrence.worldFrame;
     let nextPartFrame = occurrence.partFrame;
     if (outcome.mountPort !== undefined) {
@@ -171,7 +184,9 @@ export function applySpaceSlots(
         xyz: [composed.position.x, composed.position.y, composed.position.z],
         xyzw: [composed.rotation.x, composed.rotation.y, composed.rotation.z, composed.rotation.w],
       };
-      if (occurrence.activeStatic) {
+      // The mounted assembly already supplied its aligned static geometry. Keep
+      // the public model in its own frame and expose the transform separately.
+      if (occurrence.activeStatic && !aligned) {
         const composeAligned = AutoMovieGeometryRigidTransform.prepareCompose({
           position: nextWorldFrame.translation,
           rotation: nextWorldFrame.rotation,

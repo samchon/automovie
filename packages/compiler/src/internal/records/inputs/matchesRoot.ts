@@ -71,7 +71,9 @@ export function matchesRoot(
       saved,
     );
     const rawLoc: unknown = rawRec.location;
+    // A stored data field is distinct from a detached source position.
     const located: boolean =
+      !Object.hasOwn(savedRec, "location") &&
       rawLoc !== null &&
       typeof rawLoc === "object" &&
       "file" in rawLoc &&

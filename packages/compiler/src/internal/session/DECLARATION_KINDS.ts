@@ -22,7 +22,19 @@ const SPACE: IDeclarationRows = {
     children: {
       type: "space",
       nameField: "name",
-      rows: { get space(): IDeclarationRows { return SPACE; } },
+      rows: {
+        get space(): IDeclarationRows { return SPACE; },
+        repeat: {
+          rows: {
+            byKey: {
+              keyed: {
+                type: "space-member",
+                fields: { rows: { get space(): IDeclarationRows { return SPACE; } } },
+              },
+            },
+          },
+        },
+      },
     },
   },
 };

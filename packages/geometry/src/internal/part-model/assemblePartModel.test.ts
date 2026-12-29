@@ -5624,6 +5624,8 @@ test("equal keyed extrusions with renamed faces, zones, and nested pattern opera
   };
   let tubeBuilds: number = 0;
   let envelopeBuilds: number = 0;
+  let patternBuilds: number = 0;
+  let directOperands: number = 0;
   let envelopePhysical: boolean | undefined;
   const patternAssembly = AutoMovieGeometryModel.assemblePart({
     id: "shared-pattern-operands",
@@ -5739,13 +5741,87 @@ test("equal keyed extrusions with renamed faces, zones, and nested pattern opera
         ++envelopeBuilds;
         envelopePhysical = req.physical;
       }
-      return AutoMovieGeometryModel.buildForms(req);
+      const built = AutoMovieGeometryModel.buildForms(structuredClone(req), () =>
+        assert.fail("The outer query must not rebuild an operand or call its parent reader"),
+      );
+      if (req.shape.type === "pattern") {
+        ++patternBuilds;
+        const direct = AutoMovieGeometryModel.buildForms(
+          { shape: req.shape, physical: req.physical },
+          (child) => {
+            ++directOperands;
+            return AutoMovieGeometryModel.buildForms(child);
+          },
+        );
+        assert.deepEqual(built, direct);
+      }
+      return built;
     },
   });
   assert.ok(patternAssembly.success, JSON.stringify(patternAssembly));
   assert.equal(tubeBuilds, 1, "two lattice rules sharing one tube element must build it once");
   assert.equal(envelopeBuilds, 1, "two growth rules sharing one envelope must build it once");
   assert.equal(envelopePhysical, false, "growth envelope demand must stay nonphysical");
+  assert.equal(patternBuilds, 4);
+  assert.equal(directOperands, 4);
+  assert.ok(directOperands > tubeBuilds + envelopeBuilds);
+});
+
+test("nested lattices send each distinct bound rule and operand to the caller once (#8852)", () => {
+  const lattice = (element: IAutoMoviePartLeaf.Shape, pitch: number): IAutoMoviePartLeaf.Shape => ({
+    type: "pattern",
+    element,
+    rule: {
+      type: "lattice",
+      step: { x: pitch, y: 0, z: 0 },
+      row: { x: 0, y: 1, z: 0 },
+      fill: { rows: 1, columns: 2 },
+    },
+  });
+  for (const count of [8, 16]) {
+    for (const distinct of [false, true]) {
+      const uses: Record<string, IAutoMoviePartUse> = {
+        base: { part: { type: "frame", ports: {} } },
+      };
+      for (let i = 0; i < count; ++i) {
+        const leaf = block({});
+        const pair = lattice({ type: "box", width: 0.25, height: 0.25, depth: 0.25 }, 1);
+        const shape = lattice(pair, distinct ? i + 2 : 2);
+        uses[`row${i}`] = {
+          part: { ...leaf, element: { ...leaf.element, shape } },
+          copies: [{ key: "tile", frame: { xyz: [0, i, 0], xyzw: [0, 0, 0, 1] } }],
+        };
+      }
+      const root: IAutoMoviePartUse = { part: { type: "assembly", base: "base", joins: {}, uses } };
+      const pitches: number[] = [];
+      let boxes = 0;
+      const made = AutoMovieGeometryModel.assemblePart({
+        id: "rows",
+        root,
+        formsOf: (req) => {
+          assert.ok(req.physical);
+          const built = AutoMovieGeometryModel.buildForms(structuredClone(req), () =>
+            assert.fail("A nested operand was built again"),
+          );
+          assert.ok(built.success);
+          if (req.shape.type === "box") ++boxes;
+          else {
+            assert.ok(req.shape.type === "pattern" && req.shape.rule.type === "lattice");
+            const pitch = req.shape.rule.step.x;
+            pitches.push(pitch);
+            assert.deepEqual(built.value.map((form) => form.frame.translation.x),
+              pitch === 1 ? [0, 1] : [0, 1, pitch, pitch + 1]);
+          }
+          return built;
+        },
+      });
+      assert.ok(made.success, JSON.stringify(made.success ? [] : made.errors));
+      assert.equal(boxes, 1);
+      assert.deepEqual(pitches, distinct ? Array.from({ length: count + 1 }, (_, i) => i + 1) : [1, 2]);
+      assert.equal(made.value.model.parts.length, 4 * count);
+      assert.deepEqual(made, AutoMovieGeometryModel.assemblePart({ id: "rows", root }));
+    }
+  }
 });
 
 test("rolling band radius resolves from a same-link port mark across shifts, rotations, scale, replacements, and diagnoses faults with partial results (#8795, #8839)", () => {
@@ -6170,7 +6246,7 @@ test("hollow 24-segment tube branch reuse, nested pattern failure paths, and sca
     },
     ports: {},
   });
-  const badNested = AutoMovieGeometryModel.assemblePart({
+  const badNestedInput: Parameters<typeof AutoMovieGeometryModel.assemblePart>[0] = {
     id: "bad-nested-pattern",
     root: {
       part: {
@@ -6190,18 +6266,29 @@ test("hollow 24-segment tube branch reuse, nested pattern failure paths, and sca
         },
       },
     },
-  });
+  };
+  const badNested = AutoMovieGeometryModel.assemblePart(badNestedInput);
   assert.equal(badNested.success, false);
-  const aErrs = badNested.errors.filter((e) =>
-    e.via?.some((v) => v.segments.includes("a")),
-  );
-  const bErrs = badNested.errors.filter((e) =>
-    e.via?.some((v) => v.segments.includes("b")),
-  );
-  assert.ok(aErrs.length > 0 && bErrs.length > 0, JSON.stringify(badNested.errors));
-  assert.ok(
-    aErrs.some((e) => e.via?.some((v) => v.segments.includes("element"))),
-    JSON.stringify(aErrs),
+  const attempted: string[] = [];
+  const supplied = AutoMovieGeometryModel.assemblePart({
+    ...badNestedInput,
+    formsOf: (req) => {
+      attempted.push(req.shape.type);
+      return AutoMovieGeometryModel.buildForms(structuredClone(req), () =>
+        assert.fail("An invalid operand must retain its original findings"),
+      );
+    },
+  });
+  assert.deepEqual(attempted, ["box", "pattern", "box", "pattern"]);
+  assert.deepEqual(supplied, badNested);
+  assert.deepEqual(
+    badNested.errors.filter((e) => e.segments.at(-1) === "width")
+      .map(({ via, segments }) => [...(via ?? []).map((hop) => hop.segments), segments]),
+    ["a", "b"].map((name) => [
+      ["root", "uses", name, "copies", 0, "element", "shape"],
+      ["element"],
+      ["width"],
+    ]),
   );
 
   // 3. #8832: Scattering onto a hinged moving sibling mounts every copy on that moving link

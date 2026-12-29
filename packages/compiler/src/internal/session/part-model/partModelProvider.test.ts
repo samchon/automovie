@@ -57,6 +57,113 @@ function openRig(capacity?: number) {
 
 const source = { target: "part-model", id: "tank" } as const;
 
+test.each(["pilot", "bore"] as const)("a mounted wheel with a %s hub publishes its rolling radius through the rig reader (#8795)", (role) => {
+  const fit = (kind: "pilot" | "bore") => ({
+    spec: "axle",
+    role: kind,
+    radius: kind === "pilot" ? 0.02 : 0.0204,
+    clearance: [0, 0.0005] as const,
+  });
+  const wheel = (mark: number | null): IAutoMoviePartModel => ({
+    type: "part-model",
+    id: "wheel",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "cylinder", radius: 0.2, height: 0.1 },
+          weight: { type: "measured", kg: 4 },
+          color: "#222222",
+          roughness: 0.9,
+        },
+        ports: {
+          hub: { ...BLOCK.ports.base!, fit: fit(role) },
+          tread: BLOCK.ports.base!,
+          ...(mark === null ? {} : {
+            mark: { frame: { xyz: [mark, 0.05, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+          }),
+        },
+      },
+    },
+  });
+  const vehicle: IAutoMoviePartModel = {
+    type: "part-model",
+    id: "vehicle",
+    root: {
+      part: {
+        type: "assembly",
+        base: "body",
+        uses: {
+          body: {
+            part: {
+              ...BLOCK,
+              ports: {
+                axle: {
+                  accepts: "both",
+                  frame: { xyz: [0.2, 0.2, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+                  fit: fit(role === "pilot" ? "bore" : "pilot"),
+                },
+              },
+            },
+          },
+          tyre: { part: { type: "reference", target: "part-model", id: "wheel" } },
+        },
+        joins: {
+          spin: {
+            type: "hinge", range: "endless", drive: "independent",
+            from: { use: "body", name: "axle" }, to: { use: "tyre", name: "hub" },
+          },
+        },
+        bands: {
+          road: {
+            at: { use: "tyre", name: "tread" }, axis: { joint: "spin" },
+            radius: { use: "tyre", name: "mark" }, interval: [-0.05, 0.05],
+            coaxialGap: 0.001, coaxialAngle: 0.1, material: "rubber",
+          },
+        },
+      },
+    },
+  };
+  const key = { target: "part-model", id: vehicle.id } as const;
+  const live = openRig();
+  try {
+    for (const [i, mark] of [0.2, 0.19, null, 0.2].entries()) {
+      const models = [vehicle, wheel(mark)];
+      assert.ok(live.session.database.submit("", i === 0 ? models : { update: [wheel(mark)] }).success);
+      const answer = live.reader(live.view, key);
+      const builds = live.count("partModel.forms");
+      assert.equal(builds, 2);
+      assert.deepEqual(live.reader(live.view, key), answer);
+      assert.equal(live.count("partModel.forms"), builds);
+      const fresh = openRig(0);
+      try {
+        assert.ok(fresh.session.database.submit("", models).success);
+        assert.deepEqual(answer, fresh.reader(fresh.view, key));
+      } finally {
+        fresh.session.database.close();
+      }
+      if (mark === null) {
+        assert.ok(!answer.success && answer.value !== null);
+        assert.ok(answer.errors.some((error) => error.kind === "reference" && error.value === "mark"));
+        assert.ok(!answer.value.sites?.some((site) => site.id.endsWith("#tread")));
+        continue;
+      }
+      assert.ok(answer.success, JSON.stringify(answer.success ? [] : answer.errors));
+      const site = answer.value.sites?.find((one) => one.id.endsWith("#tread"));
+      assert.ok(site && site.rolls && site.on.type === "link");
+      const linkId = site.on.id;
+      const link = answer.value.links.find((one) => one.id === linkId);
+      const tread = link?.solids.find((one) => one.id === site.id);
+      assert.ok(tread?.kind === "cylinder");
+      assert.equal(tread.material, "rubber");
+      assert.ok(nclose(tread.radius, mark, 1e-12));
+      assert.ok(nclose(tread.halfLength, 0.05, 1e-12));
+    }
+  } finally {
+    live.session.database.close();
+  }
+});
+
 test.each([8, 16])("shares of a referenced assembly follow each of %i enclosing budgets", (n) => {
   const leaf = (share: number): IAutoMoviePartLeaf => ({
     ...BLOCK,

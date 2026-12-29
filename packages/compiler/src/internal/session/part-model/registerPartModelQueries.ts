@@ -33,6 +33,7 @@ import type { IPartOccurrences } from "./IPartOccurrences";
 import type { IPartOpeningKey } from "./IPartOpeningKey";
 import type { IPartOutline } from "./IPartOutline";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
+import type { ISlotCheckOutcome } from "./ISlotCheckOutcome";
 import { applyPartLookMap } from "./applyPartLookMap";
 import { applySpaceSlots } from "./applySpaceSlots";
 import { bindPartSpace } from "./bindPartSpace";
@@ -40,6 +41,7 @@ import { bindPartTree } from "./bindPartTree";
 import { checkPartSlot } from "./checkPartSlot";
 import { createSlotExtentCache } from "./createSlotExtentCache";
 import { extractPartLookMap } from "./extractPartLookMap";
+import { indexPartCourses } from "./indexPartCourses";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
 import { projectPartStructure } from "./projectPartStructure";
@@ -70,6 +72,10 @@ export function registerPartModelQueries(
     name: "partModel.forms",
     frozen: true,
     settled: true,
+    // Geometry has already read the operands in the assembly's active context.
+    // Keep the full relative rule and physical demand, but never key or retain
+    // their derived meshes as inputs. A miss still receives the prepared request.
+    key: ({ shape, physical }) => ({ shape, physical }),
     execute: (_context, { input }) => AutoMovieGeometryModel.buildForms(input),
   });
   const drawingQuery = registry.register<
@@ -154,10 +160,12 @@ export function registerPartModelQueries(
           ],
         };
       }
+      const rootUse = rootField.value as IAutoMoviePartUse;
+      if (rootUse.copies !== undefined) return singularUse(["root", "copies"], rootUse.copies.length);
       const { models } = openModels(context, input.scope, input.id, EMPTY_OCCURRENCES);
       const bound: IBoundPartTree = bindPartTree(
         input.id,
-        rootField.value as IAutoMoviePartUse,
+        rootUse,
         models,
         input.given,
       );
@@ -238,44 +246,18 @@ export function registerPartModelQueries(
       const record = boundRes.value;
       const copiesMap = new Map<string, IAutoMoviePartUse>(record.copies);
       const refsMap = new Map<string, IBoundPartReference>(record.references);
-      const entries = new Map<string, IPartLookEntry>(
-        extractPartLookMap(input.id, record.root, copiesMap),
-      );
-      // Merge visual look overlays from referenced child part models under their occurrence paths.
-      const visitRefs = (use: IAutoMoviePartUse, path: readonly string[]): void => {
-        if (use.part.type === "reference") {
-          const refId: string = use.part.id;
-          if (refId === input.id) return;
-          const refInfo = refsMap.get(JSON.stringify(path));
-          const refScope = use.part.scope ?? input.scope;
-          const refLook = lookQuery(context, {
-            input: {
-              id: refId,
-              ...(refScope !== undefined && { scope: refScope }),
-              ...(refInfo?.given !== undefined && { given: refInfo.given }),
-            },
-          }).value ?? [];
-          for (const [childKeyJson, lookEntry] of refLook) {
-            const childPath = JSON.parse(childKeyJson) as readonly string[];
-            entries.set(JSON.stringify([...path, ...childPath.slice(1)]), lookEntry);
-          }
-          return;
-        }
-        if (use.part.type !== "assembly") return;
-        for (const [childKey, childUse] of Object.entries(use.part.uses)) {
-          if (childUse.copies !== undefined) {
-            for (const copy of childUse.copies) {
-              const copyPath = [...path, `${childKey}[${copy.key}]`];
-              visitRefs(copiesMap.get(JSON.stringify(copyPath)) ?? childUse, copyPath);
-            }
-          } else if (childUse.course !== undefined) {
-            visitRefs(childUse, [...path, `\0course:${childKey}`]);
-          } else {
-            visitRefs(childUse, [...path, childKey]);
-          }
-        }
-      };
-      visitRefs(record.root, [input.id]);
+      const entries = extractPartLookMap(input.id, record.root, copiesMap, (part, path) => {
+        if (part.id === input.id) return [];
+        const refInfo = refsMap.get(JSON.stringify(path));
+        const scope = part.scope ?? input.scope;
+        return lookQuery(context, {
+          input: {
+            id: part.id,
+            ...(scope !== undefined && { scope }),
+            ...(refInfo?.given !== undefined && { given: refInfo.given }),
+          },
+        }).value ?? [];
+      });
       return { success: true, value: [...entries.entries()] };
     },
   });
@@ -308,29 +290,7 @@ export function registerPartModelQueries(
       const record: IBoundPartRecord = boundRes.value;
       const copiesMap: ReadonlyMap<string, IAutoMoviePartUse> = new Map(record.copies);
       const refsMap: ReadonlyMap<string, IBoundPartReference> = new Map(record.references);
-      const courseSet: ReadonlySet<string> = new Set(record.coursePaths);
-      const lookup = <V,>(map: ReadonlyMap<string, V>, path: readonly string[]): V | undefined => {
-        const direct = map.get(JSON.stringify(path));
-        if (direct !== undefined || courseSet.size === 0) return direct;
-        let changed: boolean = false;
-        const acc: string[] = [];
-        for (let i: number = 0; i < path.length; ++i) {
-          const seg: string = path[i]!;
-          if (i > 0 && seg.endsWith("]")) {
-            const open: number = seg.lastIndexOf("[");
-            if (open > 0) {
-              const base: string = seg.slice(0, open);
-              if (courseSet.has(JSON.stringify([...acc, base]))) {
-                acc.push(base);
-                changed = true;
-                continue;
-              }
-            }
-          }
-          acc.push(seg);
-        }
-        return changed ? map.get(JSON.stringify(acc)) : undefined;
-      };
+      const lookup = indexPartCourses(record.coursePaths, "binding");
       const { readers, told } = openModels(context, input.scope, input.id, {
         referenceAt: (path) => lookup(refsMap, path),
         copyAt: (path) => lookup(copiesMap, path),
@@ -477,7 +437,7 @@ export function registerPartModelQueries(
       id: "root",
       mass: "omit",
       root: input,
-      formsOf: (shape) => formsQuery(context, { input: shape }),
+      formsOf: (input) => formsQuery(context, { input }),
     }),
   });
 
@@ -523,6 +483,8 @@ export function registerPartModelQueries(
         copyAt: (path) => bound.copyAt(path),
       });
       const bound: IBoundPartSpace = bindPartSpace(space, models);
+      const mounts = new Map<string, ISlotCheckOutcome>();
+      const measureExtent = createSlotExtentCache();
       const resolved = AutoMovieGeometryModel.resolvePartSpace({
         space: bound.space,
         mass: "omit",
@@ -532,17 +494,40 @@ export function registerPartModelQueries(
         resolveCopy: ([, ...inside], path) =>
           readers.resolveCopy([JSON.stringify(path), ...inside]),
         assembleUse(root, path) {
-          if (!bound.independent(path)) return undefined;
-          const made = assembleUse(context, { input: root });
-          // A finding can quote the leaf's name. Geometry scopes it along
-          // with the provenance, or declines when it needs the original path.
-          return AutoMovieGeometryModel.scopePartResult(made, path.join("/"));
+          const slot = root.slot;
+          const align = slot?.demand?.mount !== undefined || slot?.names !== undefined;
+          const independent = bound.independent(path);
+          if (!independent && !align) return undefined;
+          const id = path.join("/");
+          const local = independent
+            ? AutoMovieGeometryModel.scopePartResult(assembleUse(context, { input: root }), id)
+            : undefined;
+          if (!slot || !align) return local;
+          // Geometry resolves child ports, stations and riding anchors while placing
+          // the assembly. Present its ports and solids in the receiving frame now.
+          const key = JSON.stringify(path);
+          const made = local ?? AutoMovieGeometryModel.assemblePart({
+            id, root, mass: "omit", ...readers,
+            resolveCompiled: (name, [, ...inside]) => readers.resolveCompiled(name, [key, ...inside]),
+            resolveCopy: ([, ...inside]) => readers.resolveCopy([key, ...inside]),
+          });
+          if (made.value === null) return made;
+          // The rotation relative to the receiver is known only after placement.
+          const { maxSize: _maxSize, ...requirements } = slot.demand ?? {};
+          const outcome = checkPartSlot(
+            made.value, { ...slot, demand: requirements }, { x: 0, y: 0, z: 0, w: 1 }, [], measureExtent,
+          );
+          mounts.set(key, outcome);
+          const value = outcome.mountPort
+            ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
+            : outcome.compiled;
+          return { ...made, value };
         },
         scaleOf: (path) => bound.scaleAt(path),
         replacedPaths: replaced,
       });
       if (resolved.value === null) return joined(resolved, [bound, told]);
-      const slotted = applySpaceSlots(bound.space, resolved.value, createSlotExtentCache());
+      const slotted = applySpaceSlots(bound.space, resolved.value, measureExtent, mounts);
       const nextResolved = slotted.compiled === resolved.value
         ? resolved
         : { ...resolved, value: slotted.compiled };
@@ -680,10 +665,12 @@ export function registerPartModelQueries(
           const answer: IAutoMovieGeometryPartCompiled | string = made.value ?? JSON.stringify([id, given]);
           if (!known.has(answer)) {
             known.add(answer);
-            const from = (finding: Relative): Relative => ({
-              ...finding,
-              segments: [...at, ...finding.segments],
-            });
+            const from = (finding: Relative): Relative => {
+              if (at.length === 0) return finding;
+              return finding.via?.length
+                ? { ...finding, via: [{ segments: at }, ...finding.via] }
+                : { ...finding, segments: [...at, ...finding.segments] };
+            };
             if (!made.success) errors.push(...made.errors.map(from));
             if (made.warnings) warnings.push(...made.warnings.map(from));
           }
@@ -717,7 +704,7 @@ export function registerPartModelQueries(
       const seen = new Set<string>();
       const out: Relative[] = [];
       for (const one of list) {
-        const key = JSON.stringify([one.kind, one.producer, one.segments, one.reason]);
+        const key = JSON.stringify([one.kind, one.producer, one.via, one.segments, one.reason]);
         if (seen.has(key)) continue;
         seen.add(key);
         out.push(one);
@@ -1013,6 +1000,7 @@ export function registerPartModelQueries(
     frozen: true,
     settled: true,
     execute(context, { input: { id, use, scope, seed } }) {
+      if (use.copies !== undefined) return singularUse(["copies"], use.copies.length);
       const hasNoOverrides: boolean =
         use.when === undefined &&
         use.detail === undefined &&
@@ -1021,7 +1009,6 @@ export function registerPartModelQueries(
         use.choices === undefined &&
         use.draw === undefined &&
         use.bindings === undefined &&
-        use.copies === undefined &&
         use.course === undefined &&
         use.mirror === undefined &&
         use.share === undefined &&
@@ -1165,4 +1152,23 @@ type Draw = typeof AutoMovieGeometryModel.drawForm;
 interface ITold {
   readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
   readonly warnings: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
+}
+
+/** Multiplicity belongs to the enclosing placement, before this singular lookup. */
+function singularUse(segments: readonly string[], count: number) {
+  const error: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> = {
+    domain: "compiler",
+    producer: "partModel.compile",
+    kind: "unsupported",
+    severity: "error",
+    path: "",
+    segments,
+    sources: [],
+    iterations: [],
+    value: count,
+    expected: "One part use without a copies list",
+    reason: "A single model cannot stand for a list of keyed copies.",
+    fix: "Place the copies in a space or remove the list from this use.",
+  };
+  return { success: false, value: null, errors: [error] } as const;
 }

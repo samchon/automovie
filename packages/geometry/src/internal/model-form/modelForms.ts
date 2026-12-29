@@ -15,6 +15,7 @@ import { growthEnvelope } from "../model-vegetation/growthEnvelope";
 import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
+import type { IPreparedPatternInput } from "./IPreparedPatternInput";
 import { convexForm } from "./convexForm";
 import { coursedForms } from "./coursedForms";
 import { extrudedForms } from "./extrudedForms";
@@ -30,7 +31,7 @@ import { stoneForm } from "./stoneForm";
 
 /** Build the forms of one shape, beside what of its statement could not be followed. */
 export function modelForms(
-  { shape, physical }: {
+  input: {
     readonly shape: IAutoMovieModelShape;
     readonly physical: boolean;
   },
@@ -39,6 +40,7 @@ export function modelForms(
     readonly physical: boolean;
   }) => IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null>,
 ): IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null> {
+  const { shape, physical } = input;
   const told: Finding[] = [];
   const tell = (field: string, reason: string): void => {
     told.push(
@@ -130,6 +132,7 @@ export function modelForms(
       case "loft":
         return drawn(loftForms(shape, tell));
       case "pattern": {
+        const prepared: IPreparedPatternInput = input;
         const buildChild = nestedForms ?? modelForms;
         const grows = (_field: string, reason: string): void => tell(
           "rule",
@@ -138,7 +141,7 @@ export function modelForms(
         const envelope: IGrowthEnvelope | undefined = shape.rule.type === "growth" && shape.rule.within
           ? growthEnvelope(
               shape.rule.within,
-              buildChild({ shape: shape.rule.within.shape, physical: false }),
+              prepared.withinForms ?? buildChild({ shape: shape.rule.within.shape, physical: false }),
               grows,
             )
           : undefined;
@@ -151,7 +154,7 @@ export function modelForms(
             "Mark the part as drawn and give the model a part that takes its loads."));
           return drawn([growthForm(rule, grows, envelope)]);
         }
-        const element: ReturnType<typeof modelForms> = buildChild({
+        const element: ReturnType<typeof modelForms> = prepared.elementForms ?? buildChild({
           shape: shape.element,
           physical,
         });

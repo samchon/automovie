@@ -31,6 +31,7 @@ import { isWornBy } from "../rig-reading/isWornBy";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
 import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
+import { checkStagedEnvironmentLimits } from "../session/part-model/checkStagedEnvironmentLimits";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
 import { resolveStagingRidingSupports } from "../session/part-model/resolveStagingRidingSupports";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
@@ -60,6 +61,7 @@ export function installStaging(
     openPartModelQueries,
     hasModelProduct,
     readPartSceneRidingSupports,
+    waters,
   }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
@@ -67,17 +69,17 @@ export function installStaging(
   // Transient active request environment bound synchronously around staging calls so cached
   // `played` evaluation can compile D2 switched environment layouts with zero extra reads on
   // warm hits or stagings without `set` changes.
-  let activeEnvironment: IAutoMovieCompilerRequest["environment"] | undefined;
-  const withActiveEnvironment = <T>(
-    environment: IAutoMovieCompilerRequest["environment"],
+  let activeRequest: IAutoMovieCompilerRequest | undefined;
+  const withActiveStagingRequest = <T>(
+    request: IAutoMovieCompilerRequest,
     fn: () => T,
   ): T => {
-    const previous = activeEnvironment;
-    activeEnvironment = environment;
+    const previous = activeRequest;
+    activeRequest = request;
     try {
       return fn();
     } finally {
-      activeEnvironment = previous;
+      activeRequest = previous;
     }
   };
   const { compile, motion, report, loads, prepareLoads } = registerStaging(
@@ -110,7 +112,20 @@ export function installStaging(
       const afterControls = controls.value ?? staging;
       const watered = resolveStagingWater(
         afterControls,
-        (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
+        (id) => {
+          const request = activeRequest;
+          if (!request) return undefined;
+          const node = context.member("environment", id);
+          if (!node) return undefined;
+          // Track the declaring rows even when the environment reuses a warm layout.
+          void node.field("entries")?.value;
+          void node.field("frame")?.value;
+          void node.field("choices")?.value;
+          void node.field("space")?.value;
+          // Install the family lazily before using its private reader for this session.
+          void request.environment;
+          return waters?.read?.(request, id);
+        },
       );
       if (watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
         return watered;
@@ -129,21 +144,27 @@ export function installStaging(
         : { success: false, value: watered.value, errors, ...beside };
     },
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
-    (context, staging, motionValue, continuesState) => {
-      const env = activeEnvironment;
+    (context, staging, motionValue, continuesState, timed) => {
+      const env = activeRequest?.environment;
       if (!env) return undefined;
       const outcome = evaluateEnvironmentAxisChanges({
         staging,
+        timed,
         motion: motionValue,
         continues: continuesState,
         readEnvironment: (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
         compileEnvironment: (decl) => env.compile(decl),
+        collisionWorld: (layout) => env.collisionWorld(layout).value,
       });
       const updatedMotion: IAutoMovieStagedMotion =
         outcome.states !== undefined
           ? { ...motionValue, environmentStates: outcome.states }
           : motionValue;
-      return { motion: updatedMotion, findings: outcome.findings };
+      const limits = checkStagedEnvironmentLimits(
+        context, staging, updatedMotion, () => openPartModelQueries(registry),
+        (id, scope) => readEnvironmentDecl(context, id, scope),
+      );
+      return { motion: updatedMotion, findings: [...outcome.findings, ...limits] };
     },
     (context, staging) => {
       const scoped = readPartSceneRidingSupports?.(staging.id);
@@ -261,10 +282,11 @@ export function installStaging(
         told: findings,
       };
     };
+    // Rebind the staging request while evaluating nested environment products.
     return {
       compile(props) {
         const bound = lay(props);
-        const answer = withActiveEnvironment(bound.environment, () =>
+        const answer = withActiveStagingRequest(bound, () =>
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
@@ -280,7 +302,7 @@ export function installStaging(
       },
       motion(props) {
         const bound = lay(props);
-        const answer = withActiveEnvironment(bound.environment, () =>
+        const answer = withActiveStagingRequest(bound, () =>
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
@@ -297,7 +319,7 @@ export function installStaging(
           REPORT_PLAN !== undefined && "withPlan" in bound.run
             ? (bound.run as IBinding).withPlan(REPORT_PLAN)
             : bound.run;
-        return withActiveEnvironment(bound.environment, () =>
+        return withActiveStagingRequest(bound, () =>
           run({ selection: select(props.staging) }, (
             context,
           ) => {
@@ -308,7 +330,7 @@ export function installStaging(
       },
       prepareLoads(props) {
         const bound = lay(props);
-        return withActiveEnvironment(bound.environment, () =>
+        return withActiveStagingRequest(bound, () =>
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
@@ -326,7 +348,7 @@ export function installStaging(
           request: bound,
           staging: { id, scope },
           open: (context) => open(context, props),
-          compile: (context, input) => withActiveEnvironment(bound.environment, () => ask(context, input)),
+          compile: (context, input) => withActiveStagingRequest(bound, () => ask(context, input)),
           storage,
         });
         if (!answer.value || !props.continues) return answer;
@@ -336,7 +358,7 @@ export function installStaging(
       loads(props) {
         const bound = lay(props);
         const { second, side } = props;
-        return withActiveEnvironment(bound.environment, () =>
+        return withActiveStagingRequest(bound, () =>
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
@@ -352,7 +374,7 @@ export function installStaging(
           ? model
           : undefined;
         const bound = local ? laid.with(local) : laid;
-        return withActiveEnvironment(bound.environment, () =>
+        return withActiveStagingRequest(bound, () =>
           bound.run(
             { selection: select(props.staging) },
             (context) => {

@@ -57,7 +57,7 @@ export const productionServices: IServices = Object.freeze({
   parts: installParts,
   environment: (
     registry: IAutoMovieCompilerRegistry,
-    { openPartModelQueries, environmentKinds, scopeRegistry, identify }: IServiceHost,
+    { openPartModelQueries, environmentKinds, scopeRegistry, identify, waters }: IServiceHost,
   ) => {
     const envScope: string =
       environmentKinds !== undefined && environmentKinds.size > 0
@@ -65,8 +65,14 @@ export const productionServices: IServices = Object.freeze({
         : "";
     const envRegistry: IAutoMovieCompilerRegistry =
       envScope === "" ? registry : scopeRegistry(envScope);
+    const bindings = {
+      register: envRegistry.register.bind(envRegistry),
+      registerWaters(read: IServiceHost.ReadWaters) {
+        if (waters) waters.read = read;
+      },
+    };
     return AutoMovieGeometryEnvironment.install(
-      envRegistry,
+      bindings,
       (context, key) => openPartModelQueries(registry).space(context, key),
       (context, key) => openPartModelQueries(registry).partUse(context, key),
       environmentKinds,

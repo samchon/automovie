@@ -37,6 +37,40 @@ function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePar
 }
 
 describe("bindPartSpace AC26", () => {
+  test("binds keyed furniture models by group and piece without treating keys as metadata", () => {
+    using compiler = new AutoMovieCompiler();
+    const model = (id: string): IAutoMoviePartUse => ({
+      part: { type: "reference", target: "part-model", id },
+    });
+    const trial = (key: string, width: number) => {
+      const layout: IAutoMovieEnvironmentDeclaration = {
+        type: "environment", id: "store", entries: [{
+          type: "place", id: "lockers", content: {
+            type: "furnishing", room: { type: "size", width: 12, depth: 6 },
+            rows: [{
+              id: "bank", keys: ["first", key, "last"], lead: "cabinet", wall: "-z", gap: 0.2,
+              pieces: [{ id: "cabinet", model: model("regular"), relation: { type: "at", at: { x: 0, z: 0 } } }],
+              byKey: { [key]: { cabinet: model("wide") }, unused: { cabinet: model("missing") } },
+            }],
+          },
+        }],
+      };
+      assert.ok(compiler.replace([cubeModel("regular", 1), cubeModel("wide", width), layout]).success);
+      const built = compiler.environment.compile("store");
+      assert.ok(built.success, JSON.stringify(built.success ? null : built.errors));
+      const boxes = built.value.placements.filter(({ path }) => path.length === 2);
+      assert.deepEqual(boxes.map(({ path }) => path[1]), ["bank-first", "bank-" + key, "bank-last"]);
+      return boxes.map(({ frame }) => frame.position.x);
+    };
+    for (const key of ["one/two", "location", "__proto__", "constructor"]) {
+      const before = trial(key, 1.4);
+      const after = trial(key, 1.8);
+      assert.equal(after[0], before[0]);
+      assert.ok(Math.abs(Math.abs(after[2]! - before[2]!) - 0.4) < 1e-9);
+      assert.deepEqual(trial(key, 1.4), before);
+    }
+  });
+
   test.each([8, 16])("binds %i keyed root copies before resolving references or drawing", (count) => {
     const copies = Array.from({ length: count }, (_, i) => ({
       key: "key/" + i, frame: CUBE_FRAME, values: { size: i + 1 }, seed: 10 + i,
@@ -142,6 +176,131 @@ describe("bindPartSpace AC26", () => {
         assert.deepEqual(bound.referenceAt(path)?.given?.values, { size });
       }
     }
+  });
+
+  test.each([8, 16])("retains descendant bindings under %i repeated booths", (count) => {
+    const keys = Array.from({ length: count }, (_, index) => "stall/" + index);
+    const cabinet: IAutoMoviePartSpace = {
+      type: "space", id: "cabinet", places: [cube("crate", { scale: 2 })],
+    };
+    const booth: IAutoMoviePartSpace = {
+      type: "space", id: "booth", places: [],
+      children: [{ name: "cabinet", frame: CUBE_FRAME, space: cabinet }],
+    };
+    const invalid: IAutoMoviePartSpace = {
+      type: "space", id: "unused", places: [cube("absent", {
+        part: { type: "reference", target: "part-model", id: "absent" },
+      })],
+    };
+    const bind = (active: string[], overrideAll: boolean) => {
+      const reads: string[] = [];
+      const bound = bindPartSpace({
+        type: "space", id: "market", places: [],
+        children: [{
+          name: "row", space: overrideAll ? invalid : booth,
+          repeat: {
+            keys: active, relation: { type: "grid", columns: 4, stepX: 3, stepZ: 3 },
+            byKey: {
+              stale: { space: invalid },
+              ...Object.fromEntries((overrideAll ? active : []).map((key) => [key, { space: booth }])),
+            },
+          },
+        }],
+      }, {
+        ...MODELS,
+        resolve(id) {
+          reads.push(id);
+          return id === "cube" ? CUBE : null;
+        },
+      });
+      assert.deepEqual(bound.errors, []);
+      assert.deepEqual(reads, active.length ? ["cube"] : []);
+      return bound;
+    };
+    const assertMember = (bound: ReturnType<typeof bind>, key: string, active: boolean) => {
+      const path = ["row", key, "cabinet", "crate"];
+      assert.equal(bound.scaleAt(path), active ? 2 : undefined);
+      assert.equal(bound.referenceAt([JSON.stringify(path)]) !== undefined, active);
+    };
+    const first = bind(keys, false);
+    for (const key of keys) assertMember(first, key, true);
+    const reversed = bind(keys.slice(1).reverse(), true);
+    assertMember(reversed, keys[0]!, false);
+    for (const key of keys.slice(1)) assertMember(reversed, key, true);
+    assertMember(bind([], true), keys[0]!, false);
+    assertMember(first, keys[0]!, true);
+    assertMember(bind(keys, false), keys[0]!, true);
+  });
+
+  test("resolves the seat mount before dependent anchors", () => {
+    using retained = new AutoMovieCompiler();
+    for (const reference of [false, true]) {
+      for (const [height, mounted, turned] of [
+        [0.8, true, false], [0.8, false, false], [1.2, true, true], [0.8, true, false],
+      ] as const) {
+        const part: IAutoMoviePart = {
+          type: "leaf",
+          element: { shape: { type: "box", width: 0.65, height, depth: 0.4 }, weight: { type: "measured", kg: 8 } },
+          ports: {
+            foot: { frame: { ...CUBE_FRAME, xyz: [0, -height / 2, 0] }, accepts: "base" },
+            top: { frame: { ...CUBE_FRAME, xyz: [0, height / 2, 0] }, accepts: "support" },
+          },
+        };
+        const seat: IAutoMoviePartModel = { type: "part-model", id: "seat", root: { part } };
+        const hall: IAutoMovieEnvironmentDeclaration = {
+          type: "environment", id: "hall", entries: [],
+          space: {
+            type: "space", id: "room", places: [{
+              name: "seat", frame: turned ? { ...CUBE_FRAME, xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] } : CUBE_FRAME,
+              use: {
+                part: reference ? { type: "reference", target: "part-model", id: "seat" } : part,
+                ...(mounted && { slot: { demand: { mount: "base" }, names: { ports: { base: "foot", surface: "top" } } } }),
+              },
+            }],
+            stations: [{ id: "sit", anchor: ["seat", mounted ? "surface" : "top"] }],
+          },
+        };
+        const read = (compiler: AutoMovieCompiler) => {
+          assert.ok(compiler.replace([seat, hall]).success);
+          const layout = compiler.environment.compile("hall");
+          assert.ok(layout.success, JSON.stringify(layout.success ? [] : layout.errors));
+          const use = compiler.environment.anchor({ environment: "hall", path: ["sit", "use"] });
+          assert.ok(use.success, JSON.stringify(use.success ? [] : use.errors));
+          const placed = layout.value.placements[0]!;
+          return [placed.frame.position.y, placed.bounds?.max.y, use.value.frame.position.y];
+        };
+        using fresh = new AutoMovieCompiler();
+        const top = mounted ? height : height / 2;
+        assert.deepEqual(read(retained), [mounted ? height / 2 : 0, top, top]);
+        assert.deepEqual(read(fresh), [mounted ? height / 2 : 0, top, top]);
+      }
+    }
+  });
+
+  test("enforces the exact slot maximum and keeps the filling drawable", () => {
+    using compiler = new AutoMovieCompiler();
+    const part: IAutoMoviePart = {
+      type: "leaf",
+      ports: {},
+      element: { shape: { type: "box", width: 1, height: 1, depth: 1 }, weight: { type: "measured", kg: 1 } },
+    };
+    const check = (x: number) => {
+      const result = compiler.environment.compile({
+        type: "environment", id: "room", entries: [],
+        space: { type: "space", id: "inside", places: [
+          { name: "item", frame: CUBE_FRAME, use: { part, slot: { demand: { maxSize: { x } } } } },
+        ] },
+      });
+      assert.ok(result.value);
+      assert.equal(result.value.placements.length, 1);
+      assert.equal(compiler.environment.display(result.value).value?.length, 1);
+      assert.equal(result.success, x >= 1);
+      if (!result.success) {
+        const fault = result.errors.find((item) => item.segments.at(-1) === "x");
+        assert.ok(fault?.reason.includes("1 m") && fault.reason.includes(String(x)));
+      }
+    };
+    for (const x of [1, 1 + Number.EPSILON, 1 - 2 ** -53, 1 - 2 ** -31, 1 - 2 ** -24, 1]) check(x);
   });
 
   test("binds one declared space once and keeps its copies one object", () => {
@@ -865,7 +1024,7 @@ describe("bindPartSpace AC26", () => {
           type: "place",
           content: {
             type: "furnishing",
-            room: { type: "room", room: "hall/ground/room" },
+            room: { type: "room", room: ["hall", "ground", "room"] },
             pieces: [
               { id: "seatA", model: src(stoolPart, "stool", mode), relation: { type: "at", at: { x: -1, z: 0 } } },
               { id: "seatB", model: { part: altStoolPart }, relation: { type: "at", at: { x: 1, z: 0 } } },
@@ -1089,7 +1248,7 @@ describe("bindPartSpace AC26", () => {
           type: "place",
           content: {
             type: "furnishing",
-            room: { type: "room", room: "hall/ground/room" },
+            room: { type: "room", room: ["hall", "ground", "room"] },
             pieces: [
               { id: "pieceA", model: src(mode), relation: { type: "at", at: { x: -1, z: 0 } } },
             ],
@@ -1252,7 +1411,7 @@ describe("bindPartSpace AC26", () => {
           type: "place",
           content: {
             type: "furnishing",
-            room: { type: "room", room: "hall/ground/room" },
+            room: { type: "room", room: ["hall", "ground", "room"] },
             pieces: [
               {
                 id: "desk",

@@ -1,5 +1,11 @@
+import type { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
+  AutoMovieEnvironmentFindingKind,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieResult,
   IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
@@ -9,6 +15,10 @@ import type { IPartModelQueries } from "./part-model/IPartModelQueries";
 
 /** What a session lends to the installer of a family beside its registry. */
 export interface IServiceHost {
+  /** The environment family publishes its selected waters to the staging reader. */
+  readonly waters?: {
+    read?: IServiceHost.ReadWaters;
+  };
   readonly database: IDatabase;
   readonly identity: AutoMovieCompiler.IProps["identity"];
   readonly generators: NonNullable<AutoMovieCompiler.IProps["generators"]>;
@@ -44,4 +54,16 @@ export interface IServiceHost {
   readonly readPartSceneRidingSupports?: (
     stagingId: string,
   ) => readonly IAutoMovieStagingRidingSupport[] | undefined;
+}
+
+export namespace IServiceHost {
+  export type Waters = Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]["waters"];
+  export type ReadWaters = (
+    request: IAutoMovieCompilerRequest,
+    key: IAutoMovieCompilerEnvironment.IKey,
+  ) => IAutoMovieResult<
+    Waters,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    Waters | null
+  >;
 }

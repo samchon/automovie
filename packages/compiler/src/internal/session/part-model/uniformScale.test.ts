@@ -586,6 +586,54 @@ describe("Uniform scale (#8814) Compiler contract and public controls", (): void
     }
   });
 
+  test.each([20, 1 / 87])("scales layout slot bounds with the receiver at %d", (scale) => {
+    using compiler = new AutoMovieCompiler();
+    const base = densityBoxModel("box", 1);
+    assert.ok(compiler.parts.replace([base]).success);
+    const check = (factor: number, expression: boolean) => {
+      const layout: IAutoMoviePartSpace.Layout = {
+        type: "environment", id: "shelf",
+        entries: [1, factor].map((size, i) => ({
+          type: "place", id: i ? "changed" : "fixed",
+          place: { offset: { x: 4 * i, y: 0, z: 0 } },
+          content: {
+            type: "object",
+            model: {
+              part: { type: "reference", target: "part-model", id: "box" }, scale: size,
+              slot: { demand: { maxSize: { x: expression ? { dimension: "width" } : 1.01 } } },
+            },
+          },
+        })),
+      };
+      const result = compiler.environment.compile({
+        type: "environment", id: "gallery", entries: [],
+        space: { type: "space", id: "floor", places: [], children: [{
+          name: "shelf", scale, frame: ORIGIN_FRAME,
+          space: {
+            type: "space", id: "inside", places: [], layout,
+            draw: { family: "unit", units: { width: "m" }, fixed: { width: 1.01 } },
+          },
+        }] },
+      });
+      assert.ok(result.value, JSON.stringify(result.success ? [] : result.errors));
+      const widths = result.value.placements.map(({ bounds }) => bounds!.max.x - bounds!.min.x);
+      assert.equal(widths.length, 2);
+      for (const [index, width] of widths.entries())
+        assert.ok(Math.abs(width - scale * (index ? factor : 1)) < 1e-9, JSON.stringify(widths));
+      assert.equal(result.success, factor <= 1.01, JSON.stringify(result.success ? [] : result.errors));
+      if (!result.success) {
+        assert.equal(result.errors.length, 1);
+        assert.ok(result.errors[0]!.segments.includes("changed") && result.errors[0]!.segments.at(-1) === "x");
+      }
+      return widths;
+    };
+    for (const expression of [false, true]) {
+      const before = check(1, expression);
+      check(1.5, expression);
+      assert.deepEqual(check(1, expression), before);
+    }
+  });
+
   test("deduplicates invalid child.scale findings while keeping sibling spaces intact, scales slot maxSize bounds, and scales nested fills by s^3 (#8814)", (): void => {
     using compiler = new AutoMovieCompiler();
     using fresh = new AutoMovieCompiler({ capacity: 0 });

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieStagingChangeSet,
+  IAutoMovieStagingGroup,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
   IAutoMovieRig,
@@ -23,6 +26,7 @@ import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
 import { read } from "./internal/test/read";
+import { saloonModel } from "./internal/test/saloonRooms";
 import { createRowRig } from "./internal/test/trial/createRowRig";
 import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
 import { evaluateEnvironmentAxisChanges } from "./internal/staging-compilation/evaluateEnvironmentAxisChanges";
@@ -1100,13 +1104,71 @@ describe("What a staging wants to have reported", (): void => {
     }
   });
 
-  test("sets an environment axis at a staged instant", (): void => {
-    const executed: string[] = [];
-    const compiler = new AutoMovieCompiler({
-      observe(event) {
-        if (event.type === "execute") executed.push(event.name);
-      },
+  describe("Timed environment layouts", () => {
+    test("checks root limits across staged door intervals", () => {
+      using compiler = new AutoMovieCompiler();
+      const door = saloonModel();
+      const check = (limit: number, angle: number, missing = false) => {
+        const hall: IAutoMovieEnvironmentDeclaration = {
+          type: "environment", id: "hall", entries: [],
+          controlLimits: [{
+            id: "airlock", maxActive: limit,
+            members: ["a", missing ? "absent" : "b"].map((name) => ({
+              thing: [name], control: "left", active: [10, 90],
+            })),
+          }],
+          space: {
+            type: "space", id: "doors",
+            places: ["a", "b"].map((name, index) => ({
+              name, frame: { xyz: [index * 3, 0, 0], xyzw: [0, 0, 0, 1] },
+              use: { part: { type: "reference", target: "part-model", id: door.id } },
+            })),
+          },
+        };
+        const scene: IAutoMovieStaging = {
+          type: "staging", id: "doors",
+          gravity: { x: 0, y: -9.81, z: 0 },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, clearance: null,
+          end: { type: "instant", id: "end" },
+          bodies: [
+            {
+              id: "room", rig: { type: "reference", target: "environment", id: "hall" }, fixed: true,
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+            },
+            ...["a", "b"].map((id, index): IAutoMovieStaging["bodies"][number] => ({
+              id, fixed: true, rig: { type: "reference", target: "part-model", id: door.id },
+              start: { in: { type: "world" }, place: { position: { x: 3 * index, y: 0, z: 0 }, rotation: still } },
+              replaces: { path: [id], iterations: [] },
+            })),
+          ],
+          statements: [
+            { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+            { type: "instant", id: "end", at: { type: "second", second: 5 } },
+            ...["a", "b"].map((body, index): IAutoMovieStaging["statements"][number] => ({
+              type: "keys", id: "open-" + body, body, pace: { type: "keyed" },
+              keys: ["begin", "end"].map((id) => ({
+                at: { type: "instant", id }, values: [{ of: "left", value: index ? angle : 90, rate: 0 }],
+              })),
+            })),
+          ],
+        };
+        assert.ok(compiler.replace([door, hall, scene]).success);
+        const played = compiler.staging.motion({ staging: scene.id });
+        assert.ok(played.value, JSON.stringify(played.success ? [] : played.errors));
+        const faults = played.success ? [] : played.errors;
+        const expected = missing ? ["reference"] : limit === 1 && angle === 90 ? ["conflict"] : [];
+        assert.deepEqual(faults.map((error) => error.kind), expected, JSON.stringify(faults));
+        if (faults.length) assert.ok(faults[0]!.reason.includes("airlock"));
+        return faults;
+      };
+      check(2, 90);
+      check(1, 0);
+      const first = check(1, 90);
+      check(1, 90, true);
+      check(2, 90);
+      assert.deepEqual(check(1, 90), first);
     });
+
     const finish = { color: "#8899aa" };
     const marketDecl = (
       choices: Readonly<Record<string, string>> = { stall: "open", weather: "dry" },
@@ -1241,6 +1303,370 @@ describe("What a staging wants to have reported", (): void => {
       ],
     });
 
+    const makeShot = (
+      shotId: string,
+      stagingId: string,
+      envId: string,
+      endSec: number,
+    ): IAutoMovieShot => ({
+      type: "shot",
+      id: shotId,
+      name: null,
+      scene: {
+        type: "scene",
+        id: `scene-${shotId}`,
+        name: null,
+        staging: { type: "reference", target: "staging", id: stagingId },
+        environment: { type: "reference", target: "environment", id: envId },
+      },
+      source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: endSec } },
+      subjects: [],
+      placement: {
+        type: "fixed",
+        frame: { position: { x: 0, y: 2, z: 8 }, rotation: still },
+      },
+      solve: { type: "track" },
+      lens: { focalLength: 35, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+      focus: { type: "distance", metres: 8 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+
+    const switchAt = (to: string, at: string = "crash"): IAutoMovieStagingChangeSet => ({
+      type: "set", id: "switch", occurrence: ["market"], axis: "stall", to, at: { type: "instant", id: at },
+    });
+
+    test("orders nearby solved changes before continuation", () => {
+      using compiler = new AutoMovieCompiler();
+      const events = [
+        { ...switchAt("wrecked", "last"), id: "a" },
+        { ...switchAt("rain", "middle"), id: "b", axis: "weather" },
+        { ...switchAt("open"), id: "c" },
+      ];
+      const challenge = (order: readonly number[]) => {
+        const stage = makeMarketStaging("near", 1, [
+          { type: "instant", id: "middle", at: { type: "second", second: 1.006 } },
+          { type: "instant", id: "last", at: { type: "second", second: 1.012 } },
+          ...order.map((i) => events[i]!),
+        ]);
+        assert.ok(compiler.replace([marketDecl({ stall: "wrecked", weather: "dry" }),
+          { ...stage, tolerance: { ...stage.tolerance, time: 0.010 } }]).success);
+        const result = compiler.staging.motion({ staging: stage.id });
+        assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+        const states = result.value.environmentStates!;
+        assert.deepEqual(states.map((state) => state.from), [0, 1, 1.006, 1.012]);
+        assert.equal(evaluateEnvironmentAxisChanges.sampleState(states, 1.012, "left")!.choices['["market"]']!.stall, "open");
+        assert.equal(evaluateEnvironmentAxisChanges.sampleState(states, 1.012, "right")!.choices['["market"]']!.stall, "wrecked");
+        const carried = compiler.staging.motion({
+          staging: makeMarketStaging("continue", 1), continues: { motion: result.value, second: 1.009 },
+        });
+        assert.deepEqual(carried.value?.environmentStates?.[0]?.choices['["market"]'], { stall: "open", weather: "rain" });
+        return states;
+      };
+      const first = challenge([0, 1, 2]);
+      for (const order of [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0], [0, 1, 2]])
+        assert.deepEqual(challenge(order), first);
+    });
+
+    test("changes one repeated environment occurrence", () => {
+      using compiler = new AutoMovieCompiler();
+      const stage = makeMarketStaging("market-row", 1, [
+        { ...switchAt("wrecked"), occurrence: ["market", "row", "B/2"] },
+      ]);
+      const member = { type: "space", id: "stall", places: [], layout: { ...marketDecl(), id: "bay" } } as const;
+      const check = (keys: string[]) => {
+        const environment: IAutoMovieEnvironmentDeclaration = {
+          type: "environment", id: "market", entries: [],
+          space: { type: "space", id: "root", places: [], children: [{
+            name: "row", space: member,
+            repeat: {
+              keys, relation: { type: "grid", columns: 4, stepX: 20, stepZ: 20 },
+              byKey: { "B/2": { space: { ...member, id: "selected" } } },
+            },
+          }] },
+        };
+        const registered = compiler.replace([environment, stage]);
+        assert.ok(registered.success, JSON.stringify(registered.success ? [] : registered.errors));
+        const result = compiler.staging.motion({ staging: stage.id });
+        if (!keys.includes("B/2")) {
+          assert.ok(!result.success && result.errors.some((row) => row.kind === "reference"));
+          return;
+        }
+        assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+        const choices = result.value.environmentStates?.at(-1)?.choices;
+        assert.deepEqual(choices, { '["market","row","B/2"]': { stall: "wrecked", weather: "dry" } });
+        return choices;
+      };
+      const original = check(["A", "B/2"]);
+      check(["B/2", "D", "A"]);
+      check(["A"]);
+      assert.deepEqual(check(["A", "B/2"]), original);
+    });
+
+    // A start transform alone leaves the ball in free fall before the switch.
+    const heldBefore = (x: number): IAutoMovieStaging["statements"] => [
+      { type: "instant", id: "supportStart", at: { type: "second", second: 0 } },
+      {
+        type: "relation",
+        id: "restOnSeat",
+        during: { type: "interval", from: { type: "instant", id: "supportStart" }, to: { type: "instant", id: "crash" } },
+        a: { type: "body", body: "sitter" },
+        b: { type: "offset", from: { type: "world" }, by: { position: { x, y: 0.5, z: 0 }, rotation: still } },
+        meet: "frames",
+      },
+    ];
+
+    test("checks the occupied support at a set transition", () => {
+      using compiler = new AutoMovieCompiler();
+      const check = (position: number, exit: boolean, slide: number, resting = true) => {
+        const stage = makeMarketStaging("seat", 1, [
+          { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+          switchAt("wrecked"),
+          ...(resting ? heldBefore(position) : []),
+        ], [{
+          id: "sitter", rig: { type: "reference", target: "rig", id: "ball" },
+          ...(exit && { exists: {
+            type: "interval" as const, from: { type: "instant" as const, id: "begin" },
+            to: { type: "instant" as const, id: "crash" },
+          } }),
+          start: { in: { type: "world" }, place: { position: { x: position, y: 0.5, z: 0 }, rotation: still } },
+        }]);
+        const env: IAutoMovieEnvironmentDeclaration = {
+          ...marketDecl(), entries: ["open", "wrecked"].map((option, index) => ({
+            type: "place", id: "seat", when: { axis: "stall", option },
+            place: { offset: { x: -3 + slide * index, y: 0, z: 0 } },
+            content: { type: "mass", height: 0.5, finish: { color: index ? "#554433" : "#aabbcc", roughness: 0.5 },
+              outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 } },
+          })),
+        };
+        assert.ok(compiler.replace([env, stage, ball]).success);
+        const result = compiler.staging.motion({ staging: stage.id });
+        assert.ok(result.value);
+        const lost = result.success ? [] : result.errors.filter((row) => row.reason.includes("loses support"));
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: result.value });
+        const at = (side: "left" | "right") => player.value.read({ second: 1, side }).bodies.map(
+          (sample) => sample.type === "present" ? [...sample.frames.slice(0, 7)] : sample.type,
+        );
+        assert.deepEqual(lost.map((row) => row.segments), resting && position === -3 && !exit && slide === 3 ? [["bodies", 1]] : [],
+          JSON.stringify({ left: at("left"), right: at("right"), errors: result.success ? [] : result.errors }));
+      };
+      check(-3, false, 3);
+      check(-3, false, 3, false);
+      check(-3, true, 3);
+      check(-3, false, 0);
+      check(1, false, 3);
+      check(-3, false, 3);
+    });
+
+    test("checks a changed diagonal panel inside equal bounds", () => {
+      using compiler = new AutoMovieCompiler();
+      const check = (z: number, end: number, turn: boolean) => {
+        const env: IAutoMovieEnvironmentDeclaration = {
+          ...marketDecl(), entries: ["open", "wrecked"].map((option, index) => ({
+            type: "place", id: "panel", when: { axis: "stall", option },
+            place: { turn: { x: 0, y: (turn && index ? 1 : -1) * Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) } },
+            content: { type: "mass", height: 1, finish: { color: index ? "#555555" : "#bbbbbb", roughness: 0.5 },
+              outline: { type: "rectangle", x: -2, z: -0.05, width: 4, depth: 0.1 } },
+          })),
+        };
+        const stage = makeMarketStaging("diagonal", 0.5, [
+          { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+          switchAt("wrecked"),
+          {
+            type: "path", id: "walk",
+            during: { type: "interval", from: { type: "instant", id: "begin" }, to: { type: "instant", id: "stop" } },
+            course: {
+              type: "points", frame: { type: "body", body: "walker" }, in: { type: "world" },
+              points: [{ place: { x: -1.1, y: 0.2, z } }, { place: { x: end, y: 0.2, z } }],
+              attitude: { type: "free" },
+            },
+            pace: { type: "even", ramp: 0.1 },
+          },
+        ], [{
+          id: "walker", rig: { type: "reference", target: "rig", id: "ball" },
+          start: { in: { type: "world" }, place: { position: { x: -1.1, y: 0.2, z }, rotation: still } },
+        }]);
+        assert.ok(compiler.replace([env, stage, ball]).success);
+        const result = compiler.staging.motion({ staging: stage.id });
+        assert.ok(result.value);
+        const blocked = result.success ? [] : result.errors.filter((e) => e.reason.includes("remainder"));
+        assert.deepEqual(blocked.map((item) => item.kind), z === 0.8 && turn ? ["missed"] : []);
+      };
+      check(0.8, -0.5, true);
+      check(0.3, -0.9, true);
+      check(0.8, -0.5, false);
+      check(0.8, -0.5, true);
+    });
+
+    test("applies grouped set changes at their solved times", () => {
+      const executed: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        observe(event) { if (event.type === "execute") executed.push(event.name); },
+      });
+      const group = (id: string, second: number, to: string): IAutoMovieStagingGroup => ({
+        type: "group", id, statements: [
+          { type: "instant", id: "hit", at: { type: "second", second } },
+          switchAt(to, "hit"),
+        ],
+      });
+      const first = group("a", 1, "wrecked");
+      const nested = (second: number): IAutoMovieStaging => makeMarketStaging("stalls", 1, [
+        { type: "group", id: "both", statements: [first, group("b", second, "open")] },
+        { type: "choice", id: "choice", at: { type: "instant", id: "crash" }, groups: [
+          { id: "selected", statements: [{ ...switchAt("rain"), axis: "weather" }] },
+          { id: "ignored", statements: [switchAt("bad")] },
+        ] },
+      ]);
+      const sequence: IAutoMovieSequence = {
+        type: "sequence", id: "film", name: null, rate: { numerator: 24, denominator: 1 },
+        entries: [{ type: "play", id: "play", shot: makeShot("s", "stalls", "market", 3),
+          playbackRate: 1, trim: null, transition: null }],
+      };
+      assert.ok(compiler.replace([marketDecl(), nested(2), sequence]).success);
+      const run = (stage: IAutoMovieStaging, restore: number) => {
+        assert.ok(compiler.replace([marketDecl(), stage, sequence]).success);
+        const result = compiler.staging.compile({ staging: "stalls" });
+        assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+        const states = result.value.motion.environmentStates;
+        assert.ok(states, JSON.stringify(result.value.motion.events));
+        assert.deepEqual(states.map((s) => [s.from, s.choices['["market"]']]), [
+          [0, { stall: "open", weather: "dry" }],
+          [1, { stall: "wrecked", weather: "rain" }],
+          [restore, { stall: "open", weather: "rain" }],
+        ]);
+        assert.equal(evaluateEnvironmentAxisChanges.sampleState(states, 1, "left")!.choices['["market"]']!.stall, "open");
+        const next = compiler.staging.motion({
+          staging: makeMarketStaging("next", 1), continues: { motion: result.value.motion, second: 1 },
+        });
+        assert.equal(next.value?.environmentStates?.[0]?.choices['["market"]']?.stall, "wrecked");
+        const film = compiler.film.prepare("film");
+        assert.ok(film.success);
+        executed.length = 0;
+        for (const time of [restore, 1, 0.5, 1]) {
+          const sample: ReturnType<typeof film.value.read> = film.value.read(time);
+          assert.ok(sample.success && sample.value.picture.type === "play");
+          const ids: string[] = sample.value.picture.view.environment!.placements.map((p) => p.path[0]);
+          assert.ok(ids.includes("lamp"));
+          assert.equal(ids.includes("stall_rubble"), time === 1);
+          assert.equal(ids.includes("stall_open"), time !== 1);
+        }
+        assert.equal(executed.filter((name) => name === "environment.layout").length, 0);
+        return states;
+      };
+      const initial = run(nested(2), 2);
+      run(nested(1.5), 1.5);
+      assert.deepEqual(run(nested(2), 2), initial);
+      const flat = makeMarketStaging("stalls", 1, [
+        switchAt("wrecked"), { ...switchAt("open", "restore"), id: "restoreStall" },
+        { ...switchAt("rain"), id: "weather", axis: "weather" },
+      ]);
+      assert.deepEqual(run(flat, 2), initial);
+      const location = { file: "stall.ts", line: 50, column: 2 };
+      const bad = compiler.staging.motion({ staging: makeMarketStaging("bad", 1, [
+        { type: "group", id: "nested", statements: [{ ...switchAt("unknown"), location }] },
+        { ...switchAt("rain"), axis: "weather" },
+      ]) });
+      assert.ok(!bad.success);
+      const error = bad.errors.find((item) => item.value === "unknown");
+      assert.deepEqual(error?.segments, ["statements", 3, "statements", 0, "to"]);
+      assert.deepEqual(error?.sources, [location]);
+      assert.equal(bad.value?.environmentStates?.at(-1)?.choices['["market"]']?.weather, "rain");
+    });
+
+    test("keeps omitted choices absent and checks declared set axes", () => {
+      using compiler = new AutoMovieCompiler();
+      const stage = makeMarketStaging("weather", 1, [{ ...switchAt("rain"), axis: "weather" }]);
+      const env = marketDecl({ lighting: "lit", weather: "dry" });
+      const read = (current: IAutoMovieEnvironmentDeclaration) => {
+        assert.ok(compiler.replace([current, stage]).success);
+        const result = compiler.staging.motion({ staging: stage.id });
+        const states = result.value?.environmentStates;
+        assert.ok(states);
+        assert.deepEqual(states[0]!.choices['["market"]'], current.choices);
+        return result;
+      };
+      const motion = read(env);
+      assert.deepEqual(motion.value!.environmentStates!.at(-1)!.choices['["market"]'], { lighting: "lit", weather: "rain" });
+      const direct = compiler.environment.compile(env);
+      assert.deepEqual(direct.value?.placements.map((p) => p.path[0]), ["lamp"]);
+      const { axes, ...absent } = env;
+      for (const current of [absent, { ...env, axes: {} }, { ...env, axes: { ...axes, stall: ["wrecked", "open"] as const } }]) {
+        const checked = read(current);
+        if (!("axes" in current) || Object.keys(current.axes ?? {}).length === 0) {
+          assert.ok(!checked.success);
+          assert.ok(checked.errors.some((e) => e.segments.at(-1) === "axis" && e.value === "weather"));
+          assert.equal(checked.value!.environmentStates!.length, 1);
+        }
+      }
+      const removed: IAutoMovieEnvironmentDeclaration = { ...env, axes: { weather: ["dry"] } };
+      assert.ok(compiler.replace([removed]).success);
+      const carried = compiler.staging.motion({
+        staging: makeMarketStaging("next", 1), continues: { motion: motion.value!, second: 2 },
+      });
+      assert.ok(!carried.success && carried.errors.some((e) => e.value === "rain"));
+      assert.deepEqual(carried.value?.environmentStates?.[0]?.choices['["market"]'], env.choices);
+      assert.deepEqual(read(env), motion);
+    });
+
+    test("preserves warnings and causes from switched layouts", () => {
+      const executed: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        observe(event) { if (event.type === "execute") executed.push(event.name); },
+      });
+      const stage = makeMarketStaging("switches", 1, [
+        switchAt("wrecked"), { ...switchAt("open", "restore"), id: "restoreStall" },
+        { ...switchAt("wrecked", "again"), id: "againStall" },
+        { type: "instant", id: "again", at: { type: "second", second: 2.5 } },
+      ]);
+      const market = marketDecl({ stall: "open" });
+      const layout = (repair: boolean): IAutoMovieEnvironmentDeclaration => ({
+        ...market,
+        entries: [
+          { type: "place", id: "rubble", when: { axis: "stall", option: "wrecked" },
+            content: { type: "mass", height: 1, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+              finish: { color: "#664433", ...(repair && { roughness: 0.5 }) } } },
+          { type: "place", id: "item", when: { axis: "stall", option: "wrecked" },
+            content: { type: "object", model: { type: "reference", target: "model", id: "missing" } } },
+        ],
+      });
+      const check = (repair: boolean) => {
+        const env = layout(repair);
+        assert.ok(compiler.replace([env, stage]).success);
+        const inactive = compiler.staging.motion({ staging: makeMarketStaging("inactive", 1) });
+        assert.ok(inactive.success && !inactive.warnings?.some((w) => w.producer === "environment.finish"));
+        executed.length = 0;
+        const motion = compiler.staging.motion({ staging: stage.id });
+        const compiled = compiler.staging.compile({ staging: stage.id });
+        assert.ok(executed.filter((name) => name === "environment.layout").length <= 2);
+        const direct = compiler.environment.compile({ ...env, choices: { stall: "wrecked" } });
+        assert.ok(!direct.success && direct.value?.placements.some((p) => p.path[0] === "rubble"));
+        assert.equal(direct.warnings?.length ?? 0, repair ? 0 : 1);
+        for (const result of [motion, compiled]) {
+          assert.ok(!result.success && result.value !== null);
+          const causes = (rows: readonly IAutoMovieCompilerFinding[]) =>
+            rows.flatMap((row) => row.causes ?? []).filter((cause) => cause.producer.startsWith("environment."));
+          const fields = (item: IAutoMovieCompilerFinding) =>
+            [item.severity, item.producer, item.kind, item.value, item.segments, item.reason];
+          const expected = (item: IAutoMovieCompilerFinding) =>
+            fields({ ...item, segments: ["bodies", 0, "rig", ...item.segments] });
+          assert.deepEqual(causes(result.errors).map(fields), direct.errors.map(expected));
+          assert.deepEqual(causes(result.warnings ?? []).map(fields), (direct.warnings ?? []).map(expected));
+        }
+        return motion;
+      };
+      const original = check(false);
+      check(true);
+      assert.deepEqual(check(false), original);
+    });
+
+  test("sets an environment axis at a staged instant", (): void => {
+    const executed: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
     try {
       const mkt = marketDecl();
       assert.ok(compiler.replace([mkt, stallDecl, ball]).success);
@@ -1354,6 +1780,7 @@ describe("What a staging wants to have reported", (): void => {
         1.0,
         [
           { type: "set", id: "wreckBench", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+          ...heldBefore(-3),
         ],
         [
           {
@@ -1402,35 +1829,6 @@ describe("What a staging wants to have reported", (): void => {
 
       // 7. Actual Film reader switches environment across left / exact / right / return with 0
       //    environment.layout executions during frame sampling, keeping untouched lamp id & frame.
-      const makeShot = (
-        shotId: string,
-        stagingId: string,
-        envId: string,
-        endSec: number,
-      ): IAutoMovieShot => ({
-        type: "shot",
-        id: shotId,
-        name: null,
-        scene: {
-          type: "scene",
-          id: `scene-${shotId}`,
-          name: null,
-          staging: { type: "reference", target: "staging", id: stagingId },
-          environment: { type: "reference", target: "environment", id: envId },
-        },
-        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: endSec } },
-        subjects: [],
-        placement: {
-          type: "fixed",
-          frame: { position: { x: 0, y: 2, z: 8 }, rotation: still },
-        },
-        solve: { type: "track" },
-        lens: { focalLength: 35, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
-        focus: { type: "distance", metres: 8 },
-        exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
-        clearance: { type: "refuse", radius: 0.1 },
-        lightSet: null,
-      });
       const marketFilmStaging = makeMarketStaging("market-film-staging", 1.0, [
         { type: "set", id: "wreck", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
         { type: "set", id: "storm", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
@@ -1617,6 +2015,7 @@ describe("What a staging wants to have reported", (): void => {
           [
             { type: "set", id: "wreckBench", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
             replacement,
+            ...heldBefore(-3),
           ],
           [
             {
@@ -2056,6 +2455,8 @@ describe("What a staging wants to have reported", (): void => {
     } finally {
       compiler.close();
     }
+  });
+
   });
 
   test("reuses played motion and checked report across exact revert while invalidating on rig or report edits", () => {

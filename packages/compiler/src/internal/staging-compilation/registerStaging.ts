@@ -59,6 +59,7 @@ export function registerStaging(
     staging: IAutoMovieStaging,
     motion: IAutoMovieStagedMotion,
     continues: IAutoMovieStagedState | null | undefined,
+    timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">,
   ) => {
     readonly motion: IAutoMovieStagedMotion;
     readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
@@ -336,12 +337,16 @@ export function registerStaging(
         let finalValue = result.value;
         let axisFindings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
         if (finalValue !== null && resolveEnvironmentAxes) {
-          const hasSets: boolean = resolvedStaging.statements.some((s) => s.type === "set");
+          const basis = finalValue.reportBasis;
+          const timed = basis.type === "played" ? basis.timed : basis;
+          const hasSets = timed.staging.statements.some(({ statement }) => statement.type === "set");
           const hasInherited: boolean =
             continues?.environmentStates !== undefined &&
             Object.keys(continues.environmentStates).length > 0;
-          if (hasSets || hasInherited) {
-            const axes = resolveEnvironmentAxes(context, resolvedStaging, finalValue.motion, continues);
+          if (hasSets || hasInherited || resolvedStaging.bodies.some(
+            ({ rig }) => rig.type === "reference" && rig.target === "environment",
+          )) {
+            const axes = resolveEnvironmentAxes(context, resolvedStaging, finalValue.motion, continues, timed);
             if (axes) {
               if (axes.motion !== finalValue.motion) {
                 const taggedInput = readPlayedInput(finalValue);
