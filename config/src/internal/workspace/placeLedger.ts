@@ -13,8 +13,8 @@ export const placeLedger = [
     "furnishedRoom", "plannedRoom", "roomSpace",
   ]),
   ...calls("AutoMovieArchetypeEnvironmentFurnishing", "delete", "neither", [
-    "bedroomKit", "bedroomSpace", "cafeKit", "cafeSpace", "gymKit", "gymSpace",
-    "kitchenKit", "kitchenSpace", "livingRoomKit", "livingRoomSpace", "officeKit", "officeSpace",
+    "bedroomKit", "bedroomSpace", "cafeKit", "cafeSpace", "gymKit",
+    "kitchenKit", "livingRoomKit", "livingRoomSpace", "officeKit", "officeSpace",
   ]),
   ...calls("AutoMovieArchetypeEnvironmentRide", "archetypes", "neither", [
     "coasterCar", "coasterCarPart",
@@ -68,7 +68,7 @@ export const placeLedger = [
   ...files("src/internal/room-furnishing", "environments", "template", ["declareFurnishing", "furnishPlan"]),
   ...files("src/internal/space-templates", "archetypes", "neither", ["declareCoasterCarPart"]),
   ...files("src/internal/space-templates", "delete", "neither", [
-    "declareBedroomSpace", "declareCafeSpace", "declareGymSpace", "declareKitchenSpace",
+    "declareBedroomSpace", "declareCafeSpace",
     "declareLivingRoomSpace", "declareOfficeSpace", "refuseRoomGroup",
   ]),
   ...files("src/internal/space-templates", "environments", "template", [

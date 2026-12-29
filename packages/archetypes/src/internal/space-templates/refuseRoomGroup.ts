@@ -11,7 +11,7 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
  */
 export function refuseRoomGroup(
   room: { readonly archetype: string; readonly id: string },
-  axis: "stations" | "tables" | "desks",
+  axis: "tables" | "desks",
   count: number,
 ): IAutoMovieArchetypeError | null {
   if (Number.isInteger(count) && count >= 1 && count <= LONGEST) return null;

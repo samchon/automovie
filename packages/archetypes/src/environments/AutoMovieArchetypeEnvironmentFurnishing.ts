@@ -31,8 +31,6 @@ import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing
 import { furnishPlan } from "../internal/room-furnishing/furnishPlan";
 import { declareBedroomSpace } from "../internal/space-templates/declareBedroomSpace";
 import { declareCafeSpace } from "../internal/space-templates/declareCafeSpace";
-import { declareGymSpace } from "../internal/space-templates/declareGymSpace";
-import { declareKitchenSpace } from "../internal/space-templates/declareKitchenSpace";
 import { declareLivingRoomSpace } from "../internal/space-templates/declareLivingRoomSpace";
 import { declareOfficeSpace } from "../internal/space-templates/declareOfficeSpace";
 import { declareRoomPlacementSet } from "../internal/space-templates/declareRoomPlacementSet";
@@ -640,83 +638,6 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly pitch?: number;
   }
 
-  /** Input composing a gym space and keyed free-weight station placement set. */
-  export interface IGymSpaceProps extends IRoomSpaceEnvelope {
-    /** Replaceable bench part or reference exposing `seat` (e.g. AC35 bench). */
-    readonly bench?: IRoomPartSlot;
-
-    /** Replaceable dumbbell part or reference exposing `grip` (e.g. AC35 dumbbell). */
-    readonly dumbbell?: IRoomPartSlot;
-
-    /**
-     * Positive integer count of keyed stations (`station-1`..`station-N`).
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly stations: number;
-
-    /**
-     * Clear aisle between neighboring stations in metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly aisle: number;
-
-    /**
-     * Side reach from each bench edge to its left and right dumbbell in metres; `0.35` when absent.
-     *
-     * @minimum 0
-     */
-    readonly reach?: number;
-
-    /** Authored bench width in metres; `0.35` when absent. */
-    readonly benchWidth?: number;
-
-    /** Authored bench length in metres; `1.25` when absent. */
-    readonly benchLength?: number;
-
-    /** Center-to-center pitch between keyed stations in metres; `benchWidth + 2 * reach + aisle` when absent. */
-    readonly pitch?: number;
-  }
-
-  /** Input composing a kitchen space and single-wall placement set. */
-  export interface IKitchenSpaceProps extends IRoomKitSpaceBase {
-    /** Replaceable refrigerator part or reference. */
-    readonly refrigerator?: IRoomPartSlot;
-
-    /** Replaceable counter part or reference shared by `counter-1` and `counter-2`. */
-    readonly counter?: IRoomPartSlot;
-
-    /** Replaceable range part or reference. */
-    readonly range?: IRoomPartSlot;
-
-    /** Optional replaceable sink part or reference; omitted leaves no `sink` placement. */
-    readonly sink?: IRoomPartSlot;
-
-    /**
-     * Installed worktop height in metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly counterHeight: number;
-
-    /** Authored run depth along `Z` in metres; `0.65` when absent. */
-    readonly runDepth?: number;
-
-    /** Authored refrigerator width in metres; `0.8` when absent. */
-    readonly refrigeratorWidth?: number;
-
-    /** Authored counter width in metres; `0.9` when absent. */
-    readonly counterWidth?: number;
-
-    /** Authored range width in metres; `0.76` when absent. */
-    readonly rangeWidth?: number;
-
-    /** Authored sink width in metres; `0.8` when absent. */
-    readonly sinkWidth?: number;
-  }
-
   /** Input composing a living room space and placement set. */
   export interface ILivingRoomSpaceProps extends IRoomKitSpaceBase {
     /** Replaceable sofa part or reference. */
@@ -1141,23 +1062,6 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     input: ICafeSpaceProps,
   ): IAutoMovieResult<IAutoMoviePartSpace, IAutoMovieArchetypeError> {
     return declareCafeSpace(input);
-  }
-
-  /**
-   * Compose a gym room kit as a reusable space and keyed bench/dumbbell station placement set.
-   *
-   * @returns The space. When `stations` cannot stand, the result is a failure that reports it,
-   *   and its value is the space without the benches and their dumbbells.
-   */
-  export function gymSpace(
-    input: IGymSpaceProps,
-  ): IAutoMovieResult<IAutoMoviePartSpace, IAutoMovieArchetypeError> {
-    return declareGymSpace(input);
-  }
-
-  /** Compose a single-wall kitchen room kit as a reusable space and placement set. */
-  export function kitchenSpace(input: IKitchenSpaceProps): IAutoMoviePartSpace {
-    return declareKitchenSpace(input);
   }
 
   /** Compose a living room kit as a reusable space and placement set. */

@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerParts,
   IAutoMovieCompilerReference,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentPiece,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAttachment,
@@ -15,6 +16,7 @@ import type {
   IAutoMoviePartPort,
   IAutoMoviePartScene,
   IAutoMoviePartSpace,
+  IAutoMoviePartUse,
   IAutoMovieStagingBindings,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
@@ -1966,27 +1968,89 @@ test("resolves each keyed room placement once and reports duplicate and missing 
   }
 });
 
+function weightStation(
+  bench: AutoMovieArchetypeEnvironmentFurnishing.IRoomPartSlot,
+  dumbbell: AutoMovieArchetypeEnvironmentFurnishing.IRoomPartSlot,
+  offset: number,
+): IAutoMoviePartSpace {
+  return AutoMovieArchetypeEnvironmentFurnishing.roomSpace({
+    id: "weights",
+    pieces: [
+      { name: "bench", part: bench, frame: frame(0, 0, 0) },
+      { name: "dumbbell-left", part: dumbbell, frame: frame(offset, 0, 0) },
+      { name: "dumbbell-right", part: dumbbell, frame: frame(-offset, 0, 0) },
+    ],
+  });
+}
+
+function weightsRoom(
+  repeat: IAutoMoviePartSpace.IChildRepeat,
+  bench: AutoMovieArchetypeEnvironmentFurnishing.IRoomPartSlot,
+  dumbbell: AutoMovieArchetypeEnvironmentFurnishing.IRoomPartSlot,
+  offset: number,
+): IAutoMoviePartSpace {
+  const station = weightStation(bench, dumbbell, offset);
+  return AutoMovieArchetypeEnvironmentFurnishing.roomSpace({
+    id: "gym",
+    children: [{ name: "stations", space: station, repeat }],
+  });
+}
+
+function kitchenRun(
+  width: number,
+  refrigerator: IAutoMoviePartUse,
+  counter: IAutoMoviePartUse,
+  range: IAutoMoviePartUse,
+  sink?: IAutoMoviePartUse,
+): IAutoMovieEnvironmentDeclaration {
+  const pieces: IAutoMovieEnvironmentPiece[] = [
+    { id: "refrigerator", model: refrigerator, relation: { type: "wall", wall: "-z", along: { align: "start" } } },
+    { id: "counter-1", model: counter, relation: { type: "next", piece: "refrigerator" } },
+    { id: "range", model: range, relation: { type: "next", piece: "counter-1" } },
+    { id: "counter-2", model: counter, relation: { type: "next", piece: "range" } },
+  ];
+  if (sink) pieces.push({ id: "sink", model: sink, relation: { type: "next", piece: "counter-2" } });
+  return {
+    type: "environment", id: "kitchen",
+    entries: [{
+      type: "place", id: "run",
+      content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+        room: { type: "size", width, depth: 4 }, pieces,
+      }),
+    }],
+  };
+}
+
+function finishedBlock(width: number, height: number, depth: number): IAutoMoviePartLeaf {
+  const leaf = block(width, height, depth, { base: port(0, -height / 2, 0, "base") });
+  return { ...leaf, element: { ...leaf.element, color: "#867a69", roughness: 0.6 } };
+}
+
+function appliance(width: number): IAutoMoviePartUse {
+  return A.use(finishedBlock(width, 1, 0.5), {
+    slot: { demand: { mount: "base" } },
+  });
+}
+
 test("resolves each keyed room placement after rotating, editing, replacing and restoring a gym", () => {
   const piece = A.leaf({
     ...block(0.25, 0.5, 0.125, { base: port(0, 0, 0, "base") }),
     sites: { grip: { frame: frame(0, 0.25, 0), surface: { type: "round", radius: 0.05 } } },
   });
   const build = (stations: number, reversed: boolean, replace: boolean) => {
-    const room = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
-      id: "gym", stations, aisle: 1, pitch: 3, benchWidth: 0.5, reach: 0.5,
-      bench: piece, dumbbell: piece,
-    }));
-    const places = reversed ? room.places.map(({ use, ...place }) => ({
-      ...place, use: A.repeat(use, [...use.copies!].reverse()),
-    })) : room.places;
+    const keys = Array.from({ length: stations }, (_, i) => `station-${i + 1}`);
+    const room = weightsRoom({
+      keys: reversed ? keys.reverse() : keys,
+      relation: { type: "chain", first: frame(-1.5 * (stations - 1), 0, 0), step: frame(3, 0, 0) },
+    }, piece, piece, 0.75);
     const space = AutoMovieArchetypeSpace.compose({
       id: "club", places: [], children: [{
         name: "weights", frame: { xyz: [7, 2, 3], xyzw: [0, 1, 0, 0] },
-        space: { ...room, places },
+        space: room,
       }],
     });
     let visits = 0;
-    const taken = ["weights", "dumbbell-left", "station-2"];
+    const taken = ["weights", "stations", "station-2", "dumbbell-left"];
     const made = requireArchetypeFixture(AutoMovieGeometryModel.resolvePartSpace({
       space, replacedPaths: replace ? [taken] : [],
       assembleUse: () => { ++visits; return undefined; },
@@ -1999,9 +2063,9 @@ test("resolves each keyed room placement after rotating, editing, replacing and 
     const paths = new Map(made.occurrences.map((one) => [JSON.stringify(one.path), one]));
     for (let i = 1; i <= stations; ++i) {
       for (const [group, offset] of [["bench", 0], ["dumbbell-left", 0.75], ["dumbbell-right", -0.75]] as const) {
-        const key = JSON.stringify(["weights", group, `station-${i}`]);
+        const key = JSON.stringify(["weights", "stations", `station-${i}`, group]);
         const item = paths.get(key)!;
-        const x = 7 - 3 * (i - (stations + 1) / 2) - offset;
+        const x = 7 - (reversed ? -3 : 3) * (i - (stations + 1) / 2) - offset;
         assert.deepEqual(item.partFrame.xyz, [x, 2, 3]);
         assert.ok(item.compiled.sites.grip);
         const active = !replace || group !== "dumbbell-left" || i !== 2;
@@ -2028,10 +2092,10 @@ test("resolves each keyed room placement with independent sites, drawings and wo
       ...block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") }),
       sites: { top: { frame: frame(0, 0.125, 0), surface: { type: "round", radius: 0.1 } } },
     });
-    const gym = requireArchetypeFixture(kit.gymSpace({
-      id: "gym", stations: 2, aisle: 1, pitch: 4, reach: 0.75, benchWidth: 0.5,
-      bench: cube, dumbbell: cube,
-    }));
+    const gym = weightsRoom({
+      keys: ["station-1", "station-2"],
+      relation: { type: "chain", first: frame(-2, 0, 0), step: frame(4, 0, 0) },
+    }, cube, cube, 1);
     const cafe = requireArchetypeFixture(kit.cafeSpace({
       id: "cafe", width: 12, depth: 8, aisle: 1, approach: 2.5, tables: 2, pitch: 4,
       counterDepth: 1, tableWidth: 1, tableDepth: 1, chairOffset: 0.5,
@@ -2070,7 +2134,9 @@ test("resolves each keyed room placement with independent sites, drawings and wo
         ["office", "desks", "desk", 40, 5 - axis],
         ["office", "chairs", "desk", 40, 4 - axis],
       ] as const) {
-        const path = [room, group, `${key}-${i}`] as const;
+        const path = room === "gym"
+          ? [room, "stations", `${key}-${i}`, group] as const
+          : [room, group, `${key}-${i}`] as const;
         const item = placed.get(JSON.stringify(path));
         assert.ok(item?.bounds && drawn.has(item.id));
         assert.deepEqual(item.bounds.min, { x: x - 0.125, y: 2.875, z: z - 0.125 });
@@ -2084,28 +2150,192 @@ test("resolves each keyed room placement with independent sites, drawings and wo
   }
 });
 
+test("lays a kitchen by the size of supplied parts", () => {
+  using compiler = new AutoMovieCompiler();
+  const names = ["refrigerator", "counter-1", "range", "counter-2", "sink"];
+  const read = (
+    wall: number, fridge: number, range: number, edges: readonly number[],
+    first?: "sink" | "counter-2", missing?: number,
+  ) => {
+    const declaration = kitchenRun(
+      wall, appliance(fridge), appliance(0.9), appliance(range),
+      edges.length === 6 ? appliance(0.8) : undefined,
+    );
+    const result = compiler.environment.compile(declaration);
+    assert.deepEqual(result.warnings ?? [], []);
+    if (first === undefined) requireArchetypeFixture(result);
+    else {
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ kind, path, severity }) => [kind, path, severity]), [
+        ["placement", first === "sink"
+          ? "$.entries.run.content.pieces.sink"
+          : '$.entries.run.content.pieces["counter-2"]', "error"],
+      ]);
+      const [error] = result.errors;
+      assert.ok(error!.reason.includes('Wall "-z"'));
+      assert.ok(error!.reason.includes(`first nonfitting piece "${first}"`));
+      assert.ok(typeof error!.value === "number" && missing !== undefined);
+      assert.ok(nclose(error!.value, missing, 0.005 * missing));
+    }
+    assert.ok(result.value);
+    const { placements } = result.value;
+    const drawn = requireArchetypeFixture(compiler.environment.display(result.value));
+    assert.deepEqual(drawn.map(({ placement }) => placement).sort(), placements.map(({ id }) => id).sort());
+    assert.deepEqual(placements.map(({ path }) => path), names.slice(0, edges.length - 1).map((id) => ["run", id]));
+    for (const [i, { bounds }] of placements.entries()) {
+      assert.ok(bounds);
+      const allowance = 0.005 * (edges[i + 1]! - edges[i]!);
+      assert.ok(nclose(bounds.min.x, edges[i]!, allowance));
+      assert.ok(nclose(bounds.max.x, edges[i + 1]!, allowance));
+      assert.ok(nclose(bounds.min.z, -2, 0.005 * 0.5));
+      assert.equal(bounds.min.y, 0);
+      if (i > 0) assert.ok(nclose(bounds.min.x, placements[i - 1]!.bounds!.max.x, allowance));
+    }
+    return placements.map(({ frame }) => frame);
+  };
+  const original = read(4, 0.8, 0.76, [-2, -1.2, -0.3, 0.46, 1.36, 2.16], "sink", 0.16);
+  read(4, 1.5, 0.76, [-2, -0.5, 0.4, 1.16, 2.06, 2.86], "counter-2", 0.86);
+  const wider = read(4, 0.8, 1, [-2, -1.2, -0.3, 0.7, 1.6, 2.4], "sink", 0.4);
+  assert.deepEqual(wider.slice(0, 2), original.slice(0, 2));
+  assert.deepEqual(read(4, 0.8, 0.76, [-2, -1.2, -0.3, 0.46, 1.36, 2.16], "sink", 0.16), original);
+  assert.deepEqual(read(4, 0.8, 0.76, [-2, -1.2, -0.3, 0.46, 1.36]), original.slice(0, 4));
+  read(5, 1.5, 0.76, [-2.5, -1, -0.1, 0.66, 1.56, 2.36]);
+});
+
 test("binds a replacement kitchen appliance and both counters to their explicit widths", () => {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const module = (width: number) => block(width, 1, 0.5, { base: port(0, 0, 0, "base") });
-    for (const scale of [1, 2, 1]) {
-      const space = AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
-        id: "kitchen", width: 8 * scale, depth: 4, runDepth: 0.5, counterHeight: 1,
-        refrigerator: module(1.5 * scale), refrigeratorWidth: 1.5 * scale,
-        counter: module(scale), counterWidth: scale, range: module(0.75 * scale),
-        rangeWidth: 0.75 * scale, sink: module(1.25 * scale), sinkWidth: 1.25 * scale,
-      });
-      const room = requireArchetypeFixture(compiler.environment.compile({
-        type: "environment", id: "run", entries: [], space,
+  using compiler = new AutoMovieCompiler();
+  for (const scale of [1, 2, 1]) {
+    const room = requireArchetypeFixture(compiler.environment.compile(kitchenRun(
+      8 * scale, appliance(1.5 * scale), appliance(scale), appliance(0.75 * scale), appliance(1.25 * scale),
+    )));
+    const edges = [-4, -2.5, -1.5, -0.75, 0.25, 1.5];
+    assert.deepEqual(room.placements.map(({ path }) => path[1]),
+      ["refrigerator", "counter-1", "range", "counter-2", "sink"]);
+    for (const [i, { bounds }] of room.placements.entries()) {
+      const allowance = 0.005 * (edges[i + 1]! - edges[i]!);
+      assert.ok(nclose(bounds!.min.x / scale, edges[i]!, allowance));
+      assert.ok(nclose(bounds!.max.x / scale, edges[i + 1]!, allowance));
+    }
+  }
+});
+
+test("keeps the keys of lockers along a wall when a middle group goes", () => {
+  using compiler = new AutoMovieCompiler();
+  const locker = appliance(0.75);
+  const layout = (keys: readonly string[]) => {
+    const room = requireArchetypeFixture(compiler.environment.compile({
+      type: "environment", id: "corridor",
+      entries: [{
+        type: "place", id: "row",
+        content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+          room: { type: "size", width: 4, depth: 2 },
+          rows: [{
+            id: "locker", keys, wall: "-z", along: { align: "start" }, lead: "case",
+            pieces: [{ id: "case", model: locker, relation: { type: "at", at: { x: 0, z: 0 } } }],
+          }],
+        }),
+      }],
+    }));
+    const edges = [-2, -1.25, -0.5, 0.25];
+    for (const [i, { bounds }] of room.placements.entries()) {
+      assert.ok(nclose(bounds!.min.x, edges[i]!, 0.005 * 0.75));
+      assert.ok(nclose(bounds!.max.x, edges[i + 1]!, 0.005 * 0.75));
+    }
+    return room.placements.map(({ path }) => path);
+  };
+  const a = ["row", "locker-a"];
+  const b = ["row", "locker-b"];
+  const c = ["row", "locker-c"];
+  assert.deepEqual(layout(["a", "b", "c"]), [a, b, c]);
+  assert.deepEqual(layout(["a", "c"]), [a, c]);
+  assert.deepEqual(layout(["c", "a"]), [c, a]);
+  assert.deepEqual(layout([]), []);
+  assert.deepEqual(layout(["a"]), [a]);
+});
+
+for (const count of [8, 16])
+  test(`assembles each definition once for ${count} keyed gym stations`, () => {
+    const keys = Array.from({ length: count }, (_, i) => "bay-" + i);
+    const bench = finishedBlock(0.5, 0.5, 1);
+    const weight = finishedBlock(0.25, 0.25, 0.25);
+    const larger = finishedBlock(0.75, 0.5, 1);
+    const replacement = weightStation(larger, weight, 0.75);
+    let assemblies = 0;
+    let requests = 0;
+    let layouts = 0;
+    const session = () => new AutoMovieCompiler({
+      observe({ name, type }) {
+        if (name === "partModel.space" && type === "execute") ++layouts;
+        if (name !== "partModel.assembleUse") return;
+        if (type === "execute") ++assemblies;
+        if (type === "execute" || type === "reuse") ++requests;
+      },
+    });
+    const run = (compiler: AutoMovieCompiler, members: readonly string[], start: number, edit: boolean) => {
+      const space = weightsRoom({
+        keys: members,
+        relation: { type: "chain", first: frame(start, 0, 0), step: frame(2, 0, 0) },
+        ...(edit && { byKey: { "bay-1": { space: replacement } } }),
+      }, bench, weight, 0.75);
+      const result = compiler.environment.compile({ type: "environment", id: "club", entries: [], space });
+      const room = requireArchetypeFixture(result);
+      assert.deepEqual(result.warnings ?? [], []);
+      const actual = room.placements.map(({ path, bounds }) => [path, bounds!.min.x, bounds!.max.x]);
+      assert.deepEqual(actual, members.flatMap((key, index) => {
+        const x = start + index * 2;
+        const half = edit && key === "bay-1" ? 0.375 : 0.25;
+        return [
+          [["stations", key, "bench"], x - half, x + half],
+          [["stations", key, "dumbbell-left"], x + 0.625, x + 0.875],
+          [["stations", key, "dumbbell-right"], x - 0.875, x - 0.625],
+        ];
       }));
-      assert.deepEqual(room.placements.map(({ path, bounds }) =>
-        [path[0], bounds!.min.x / scale, bounds!.max.x / scale]), [
-        ["refrigerator", -4, -2.5], ["counter-1", -2.5, -1.5], ["range", -1.5, -0.75],
-        ["counter-2", -0.75, 0.25], ["sink", 0.25, 1.5],
+      return actual;
+    };
+    using compiler = session();
+    const original = run(compiler, keys, 0, false);
+    assert.equal(assemblies, 2);
+    assert.equal(layouts, 1);
+    assert.ok(requests <= 3 * count);
+    requests = 0;
+    assert.deepEqual(run(compiler, keys, 0, false), original);
+    assert.deepEqual([assemblies, layouts, requests], [2, 1, 0]);
+    run(compiler, keys, 0, true);
+    assert.equal(assemblies, 3);
+    assert.equal(layouts, 2);
+    assert.ok(requests <= 3 * count);
+    assert.deepEqual(run(compiler, keys, 0, false), original);
+    assert.equal(assemblies, 3);
+    // Each separate session must assemble the very same definitions again.
+    assemblies = 0;
+    assert.deepEqual(keys.flatMap((key, i) => {
+      using cold = session();
+      return run(cold, [key], i * 2, false);
+    }), original);
+    assert.ok(assemblies > 2);
+  });
+
+test("an invalid station count leaves the independent lamp standing", () => {
+  using compiler = new AutoMovieCompiler();
+  const unit = block(0.25, 0.25, 0.25, {});
+  const lamp = AutoMovieArchetypeSpace.placement("lamp", unit, frame(3, 0, 3));
+  for (const count of [1.5, -1, 4_294_967_296, 0, 1]) {
+    const space = weightsRoom({ count, relation: { type: "chain", step: frame(2, 0, 0) } }, unit, unit, 0.75);
+    const result = compiler.environment.compile({
+      type: "environment", id: "club", entries: [], space: { ...space, places: [lamp] },
+    });
+    if (count === 0 || count === 1) requireArchetypeFixture(result);
+    else {
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ kind, path, value }) => [kind, path, value]), [
+        ["dependency", "$.space.children[0].repeat.count", count],
       ]);
     }
-  } finally {
-    compiler.close();
+    assert.ok(result.value);
+    const { placements } = result.value;
+    assert.equal(placements.length, count === 1 ? 4 : 1);
+    assert.deepEqual(placements[0]!.path, ["lamp"]);
+    assert.equal(requireArchetypeFixture(compiler.environment.display(result.value)).length, placements.length);
   }
 });
 
@@ -2124,11 +2354,8 @@ test("a room with an invalid group keeps what the author states besides it and r
     get table() { ++grouped; return cube; },
     get chair() { ++grouped; return cube; },
     get desk() { ++grouped; return cube; },
-    get bench() { ++grouped; return cube; },
-    get dumbbell() { ++grouped; return cube; },
   };
   const rooms = [
-    ["gymSpace", "stations", (count: number) => f.gymSpace(Object.defineProperty(plan, "stations", { value: count, configurable: true }) as typeof plan & { stations: number }), ["lamp"]],
     ["cafeSpace", "tables", (count: number) => f.cafeSpace(Object.defineProperty(plan, "tables", { value: count, configurable: true }) as typeof plan & { tables: number }), ["counter", "lamp"]],
     ["officeSpace", "desks", (count: number) => f.officeSpace(Object.defineProperty(plan, "desks", { value: count, configurable: true }) as typeof plan & { desks: number }), ["filing", "bookcase", "lamp"]],
   ] as const;
@@ -2183,11 +2410,7 @@ test("a room with an invalid group is compiled and drawn with its independent pi
 
 for (const count of [8, 16])
   test(`reads each keyed furnishing plan once for ${count} groups`, () => {
-    const reads = { gym: 0, cafe: 0, office: 0, sides: 0 };
-    const gym = AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
-      id: "gym", aisle: 1,
-      get stations() { ++reads.gym; return count; },
-    });
+    const reads = { cafe: 0, office: 0, sides: 0 };
     const sides = new Proxy(["front", "back", "left", "right"] as const, {
       get(target, key, receiver) {
         if (typeof key === "string" && /^[0-3]$/.test(key)) ++reads.sides;
@@ -2202,12 +2425,12 @@ for (const count of [8, 16])
       id: "office", width: 8, depth: 16, aisle: 1,
       get desks() { ++reads.office; return count; },
     });
-    for (const [room, groups] of [[gym, 3], [cafe, 5], [office, 2]] as const) {
+    for (const [room, groups] of [[cafe, 5], [office, 2]] as const) {
       const repeated = requireArchetypeFixture(room).places.filter(({ use }) => use.copies !== undefined);
       assert.equal(repeated.length, groups);
       for (const place of repeated) assert.equal(place.use.copies!.length, count);
     }
-    assert.deepEqual(reads, { gym: 1, cafe: 1, office: 1, sides: 4 });
+    assert.deepEqual(reads, { cafe: 1, office: 1, sides: 4 });
   });
 
 for (const count of [2, 4]) {
@@ -2217,9 +2440,10 @@ for (const count of [2, 4]) {
       const rig = { type: "reference", target: "part-model", id: "piece" } as const;
       const piece = block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") });
       requireArchetypeFixture(compiler.parts.replace([A.model(rig.id, A.use(piece))]));
-      const gym = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
-        id: "gym", stations: count, pitch: 2, aisle: 1, bench: rig, dumbbell: rig,
-      }));
+      const gym = weightsRoom({
+        keys: Array.from({ length: count }, (_, i) => `station-${i + 1}`),
+        relation: { type: "chain", first: frame(1 - count, 0, 0), step: frame(2, 0, 0) },
+      }, rig, rig, 0.75);
       const cafe = requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
         id: "cafe", width: 16, depth: 10, aisle: 2, tables: count, pitch: 4,
         tableDepth: 1, chairOffset: 0.75, counterDepth: 1,
@@ -2242,7 +2466,7 @@ for (const count of [2, 4]) {
         const play = requireArchetypeFixture(compiler.parts.scene({
           space, body: "bench", seconds: 1,
           bodies: ([
-            { id: "bench", path: ["gym", "bench", `station-${index}`] },
+            { id: "bench", path: ["gym", "stations", `station-${index}`, "bench"] },
             { id: "chair", path: ["cafe", "chairs-near", `table-${index}`] },
             { id: "desk", path: ["office", "desks", `desk-${index}`] },
           ] as const).map(({ id, path }) => ({ id, rig, fixed: true, replaces: { path, iterations: [] } })),
@@ -2275,15 +2499,10 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
       base: port(0, -0.07, 0, "base"),
     });
 
-    const gym: IAutoMoviePartSpace =
-      requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
-        id: "gym",
-        bench: customBench,
-        dumbbell: customDumbbell,
-        stations: 3,
-        aisle: 0.95,
-        reach: 0.35,
-      }));
+    const gym = weightsRoom({
+      keys: ["west", "middle", "east"],
+      relation: { type: "chain", first: frame(-2, 0, 0), step: frame(2, 0, 0) },
+    }, customBench, customDumbbell, 0.55);
     const bedroom: IAutoMoviePartSpace =
       AutoMovieArchetypeEnvironmentFurnishing.bedroomSpace({
         id: "bedroom",
@@ -2300,21 +2519,10 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
         aisle: 1.0,
         seats: ["front", "back", "left"],
       }));
-    const kitchenWithSink: IAutoMoviePartSpace =
-      AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
-        id: "kitchen-sink",
-        width: 5.0,
-        depth: 3.5,
-        counterHeight: 0.9,
-        sink: block(0.8, 0.9, 0.65, { base: port(0, -0.45, 0, "base") }),
-      });
-    const kitchenNoSink: IAutoMoviePartSpace =
-      AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
-        id: "kitchen-plain",
-        width: 5.0,
-        depth: 3.5,
-        counterHeight: 0.9,
-      });
+    const kitchenWithSink = AutoMovieArchetypeEnvironmentFurnishing.roomSpace({
+      id: "kitchen-sink",
+      layout: kitchenRun(5, appliance(0.8), appliance(0.9), appliance(0.76), appliance(0.8)),
+    });
     const living: IAutoMoviePartSpace =
       AutoMovieArchetypeEnvironmentFurnishing.livingRoomSpace({
         id: "living",
@@ -2354,23 +2562,17 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
       });
 
     // Verify keyed copies & optional slot inclusion.
-    const gymBench = gym.places.find(({ name }) => name === "bench");
-    assert.deepEqual(
-      gymBench?.use.copies?.map(({ key }) => key),
-      ["station-1", "station-2", "station-3"],
-    );
+    const gymLayout = requireArchetypeFixture(compiler.environment.compile({
+      type: "environment", id: "club", entries: [], space: gym,
+    }));
+    assert.deepEqual(gymLayout.placements.filter(({ path }) => path[2] === "bench").map(({ path }) => path[1]),
+      ["west", "middle", "east"]);
     assert.deepEqual(
       cafe.places.map(({ name }) => name),
       ["counter", "tables", "chairs-near", "chairs-far", "chairs-left"],
     );
-    assert.equal(
-      kitchenWithSink.places.some(({ name }) => name === "sink"),
-      true,
-    );
-    assert.equal(
-      kitchenNoSink.places.some(({ name }) => name === "sink"),
-      false,
-    );
+    const run = requireArchetypeFixture(compiler.environment.compile(layoutAlone(kitchenWithSink)));
+    assert.equal(run.placements.length, 5);
     assert.deepEqual(
       bedroom.places.map(({ name }) => name),
       ["bed", "wardrobe", "chest"],
@@ -2389,17 +2591,9 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
     );
 
     // Default room kits compose real AC33/AC35 part assemblies (not plain box stubs).
-    const defaultGym: IAutoMoviePartSpace =
-      requireArchetypeFixture(AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
-        id: "gym-default",
-        stations: 2,
-        aisle: 0.95,
-      }));
     for (const [spaceName, space] of [
-      ["gym", defaultGym],
       ["bedroom", bedroom],
       ["cafe", cafe],
-      ["kitchen", kitchenNoSink],
       ["living", living],
       ["office", office],
     ] as const) {
