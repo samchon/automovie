@@ -135,16 +135,18 @@ export function registerPasses(
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
+  type RigKey = string | IAutoMovieResolvedRig;
+  const rigKey = (rig: IAutoMovieResolvedRig): RigKey => rig.digest || rig;
   const prepareRigClearance = records.record<
-    IAutoMovieResolvedRig,
+    { readonly rig: IAutoMovieResolvedRig; readonly key: RigKey },
     AutoMovieKinematicsClearanceMeasuring.IPrepared,
     AutoMovieStagingFindingKind,
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.rigClearance",
     settled: true,
-    key: (rig) => rig.digest || rig,
-    compute: (_context, rig) =>
+    key: ({ key }) => key,
+    compute: (_context, { rig }) =>
       AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }),
   });
 
@@ -153,7 +155,7 @@ export function registerPasses(
   // instead of re-encoding and re-cloning every BVH tree and solid core per pose.
   const prepareClearanceBodies = records.record<
     {
-      readonly rigs: readonly IAutoMovieResolvedRig[];
+      readonly keys: readonly RigKey[];
       readonly parts: readonly ClearancePart[];
     },
     AutoMoviePhysicsClearancePreparing.IPrepared,
@@ -162,7 +164,7 @@ export function registerPasses(
   >({
     name: "stagingCompilation.clearanceBodies",
     settled: true,
-    key: ({ rigs }) => rigs.map((rig) => rig.digest || rig),
+    key: ({ keys }) => keys,
     compute: (_context, { parts }) => ({
       success: true,
       value: AutoMoviePhysicsClearancePreparing.join({
@@ -175,17 +177,28 @@ export function registerPasses(
   // per immutable ordered rig selection so repeated `prepareClearance` calls across legs,
   // steps and pose rounds perform zero re-allocation, parent rebasing, or finding shifting.
   const prepareAssembledClearance = records.record<
-    readonly IAutoMovieResolvedRig[],
+    { readonly rigs: readonly IAutoMovieResolvedRig[]; readonly keys: readonly RigKey[] },
     AutoMovieKinematicsClearanceMeasuring.IPrepared,
     AutoMovieStagingFindingKind,
     AutoMovieKinematicsClearanceMeasuring.IPrepared
   >({
     name: "stagingCompilation.clearanceAssembly",
     settled: true,
-    key: (rigs) => rigs.map((rig) => rig.digest || rig),
-    compute: (context, rigs) => {
-      const parts = rigs.map((rig) => prepareRigClearance(context, rig));
-      const bodies = prepareClearanceBodies(context, { rigs, parts });
+    key: ({ keys }) => keys,
+    compute: (context, { rigs, keys }) => {
+      // Only the single-rig preparation is shared. Joining still needs every
+      // occurrence in order, including its offset and its shifted findings.
+      const prepared = new Map<string, ClearancePart>();
+      const parts = rigs.map((rig, index) => {
+        const key = keys[index]!;
+        if (typeof key !== "string") return prepareRigClearance(context, { rig, key });
+        const known = prepared.get(key);
+        if (known) return known;
+        const part = prepareRigClearance(context, { rig, key });
+        prepared.set(key, part);
+        return part;
+      });
+      const bodies = prepareClearanceBodies(context, { keys, parts });
       return AutoMovieKinematicsClearanceMeasuring.join({
         parts,
         bodies: bodies.value,
@@ -432,8 +445,11 @@ export function registerPasses(
       followLoose: followLoose(context),
       prepareClearance: (_unit, { rigs }) => {
         if (rigs.length === 0) return AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
-        if (rigs.length === 1) return prepareRigClearance(context, rigs[0]!);
-        return prepareAssembledClearance(context, rigs);
+        if (rigs.length === 1) {
+          const rig = rigs[0]!;
+          return prepareRigClearance(context, { rig, key: rigKey(rig) });
+        }
+        return prepareAssembledClearance(context, { rigs, keys: rigs.map(rigKey) });
       },
       // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
       measureClearances: (_unit, props) =>
