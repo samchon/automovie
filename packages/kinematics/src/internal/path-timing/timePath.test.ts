@@ -11,6 +11,7 @@ import { joinCurves } from "../staged-motion/joinCurves";
 import { acceptStaged } from "../test/acceptStaged";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { slopeOnWay } from "../way-playing/slopeOnWay";
+import { lawRun } from "./lawRun";
 import { timingTracks } from "./timingTracks";
 
 for (const [duration, speed, vertical] of [[2.75, 0.24, false], [1.5, -0.6, true], [2, 0.25, false]] as const)
@@ -150,4 +151,35 @@ test("timingTracks omits quartic squaredSlopes work on unconstrained nonscalar t
     tolerance: 0.001,
   }));
   assert.ok(timed.duration > 0);
+});
+
+test("lawRun draws each candidate duration once without re-drawing inside draw(duration) (#8649)", (): void => {
+  const curve = lineCurve("place", 0, 1, [0, 0, 0], [2, 0, 0]);
+  const along = [{ curve, speed: 2, acceleration: 4, braking: null, jerk: null, limit: null }];
+  const tracks = timingTracks({ along, pace: { type: "even", ramp: 0 } });
+  const drawnDurations: number[] = [];
+  const run = acceptStaged(lawRun(
+    along,
+    tracks,
+    {
+      least: 0.5,
+      most: 4,
+      steady: 1,
+      scales: false,
+      draw: (duration: number) => {
+        drawnDurations.push(duration);
+        return {
+          times: Float64Array.of(0, duration),
+          coefficients: Float64Array.of(0, 1 / duration, 0, 0),
+        };
+      },
+      refuse: () => "refused",
+    },
+    1e-4,
+  ));
+  drawnDurations.length = 0;
+  // Calling draw(duration) with duration > least (where known === false) must invoke law.draw exactly ONCE, not twice.
+  const out = acceptStaged(run.draw(run.least + 0.5));
+  assert.equal(out.times.at(-1), run.least + 0.5);
+  assert.equal(drawnDurations.length, 1, `expected 1 law.draw call for candidate duration, got ${drawnDurations.length}`);
 });

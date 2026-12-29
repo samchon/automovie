@@ -13,7 +13,10 @@ import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
 import { readTracks } from "../frame-reading/readTracks";
 import { holdsAt } from "../staged-motion/holdsAt";
+import type { ILooseTrack } from "../staged-motion/ILooseTrack";
 import { liveParts } from "../staged-motion/liveParts";
+import { placeTracks } from "../staged-motion/placeTracks";
+import { trackLoose } from "../staged-motion/trackLoose";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameReading } from "./IFrameReading";
@@ -62,10 +65,18 @@ export function prepareFramePlayer(
   const select: ReturnType<typeof prepareFrameReaders> = context.selectBodies ??
     prepareFrameReaders(context.motion, context.laid);
   const played: IFrameReader = select(context.motion, named, roots);
-  const heldReader: IFrameReader = (second, side) => played(second, side, true);
+  const heldReader: IFrameReader = Object.assign(
+    (second: Parameters<IFrameReader>[0], side: Parameters<IFrameReader>[1]) =>
+      played(second, side, true),
+    played.playback ? { playback: played.playback } : {},
+  );
   const laid: IFrameReader | null = context.laid && rules.some(isLaidFrame)
     ? select(context.laid, named, roots)
     : null;
+  const defaultLooseTracks: readonly ILooseTrack[] =
+    played.playback !== undefined && parts.some((part) => part.type === "loose")
+      ? trackLoose(played.playback, parts)
+      : [];
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(
     context.motion.bodies,
     parts,
@@ -91,7 +102,8 @@ export function prepareFramePlayer(
       (part): part is IAutoMovieResolvedFrameDerived =>
         part.type === "derived" && part.rule.type === "held",
     );
-    return { present, based, delayed, held };
+    const hasLoose: boolean = own.some((part) => part.type === "loose");
+    return { present, based, delayed, held, own, hasLoose };
   };
   const defaultTable: IPreparedAsked = buildAskedTable(frames);
   const canonicalHeld: ReadonlySet<IAutoMovieResolvedFrameDerived> = new Set(
@@ -111,7 +123,7 @@ export function prepareFramePlayer(
     reader: IFrameReader,
     ...[asked, second, side]: Parameters<IFramePlayer["place"]>
   ): ReturnType<IFramePlayer["place"]> => {
-    const { present, based, delayed, held } =
+    const { present, based, delayed, held, own, hasLoose } =
       asked === frames ? defaultTable : buildAskedTable(asked);
     for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
@@ -232,10 +244,20 @@ export function prepareFramePlayer(
         lead: shareBuf[0]!,
       });
     }
+    const looseTracks: readonly ILooseTrack[] =
+      !hasLoose || reader.playback === undefined
+        ? []
+        : asked === frames && reader.playback === played.playback
+          ? defaultLooseTracks
+          : trackLoose(reader.playback, own);
+    const loose: readonly AutoMovieKinematicsFrameReading.ILoose[] =
+      looseTracks.length > 0 && sweptLinks.played !== undefined
+        ? placeTracks(looseTracks, sweptLinks.played)
+        : [];
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies,
       relations: activeRelations,
-      loose: [],
+      loose,
       frames: asked,
       links: sweptLinks.sweeps,
       bases: sweptBases ? sweptBases.sweeps : null,
@@ -253,6 +275,8 @@ interface IPreparedAsked {
   readonly based: ReturnType<typeof basedFrames>;
   readonly delayed: readonly IAutoMovieResolvedFrameDerived[];
   readonly held: readonly IAutoMovieResolvedFrameDerived[];
+  readonly own: readonly IAutoMovieResolvedFrame[];
+  readonly hasLoose: boolean;
 }
 
 /** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */

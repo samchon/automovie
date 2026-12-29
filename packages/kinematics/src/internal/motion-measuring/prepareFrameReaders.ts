@@ -70,15 +70,22 @@ function build(
   const selected = asked.flatMap((keep, body) => keep ? [body] : []);
   const playback: IPlayback = prepareStagedMotion(motion, asked, wants);
   const firstOf = firstExistence(motion);
-  const read: IFrameReader = (second, side, stated = false) => {
-    const played: IPlayedMoment = playMoment(
-      playback, second, side, true, undefined, stated ? firstOf : undefined,
-    );
-    const sweeps: IFrameReading["sweeps"][number][] = [];
-    for (const body of selected)
-      sweeps[body] = played.bodies.get(body)?.links ?? null;
-    return { sweeps, relations: played.section.relations };
-  };
+  const read: IFrameReader = Object.assign(
+    (
+      second: number,
+      side: Parameters<IFrameReader>[1],
+      stated: boolean = false,
+    ): IFrameReading => {
+      const played: IPlayedMoment = playMoment(
+        playback, second, side, true, undefined, stated ? firstOf : undefined,
+      );
+      const sweeps: IFrameReading["sweeps"][number][] = [];
+      for (const body of selected)
+        sweeps[body] = played.bodies.get(body)?.links ?? null;
+      return { sweeps, relations: played.section.relations, played };
+    },
+    { playback },
+  );
   return {
     named: selection,
     roots: roots?.slice() ?? null,

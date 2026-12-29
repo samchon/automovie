@@ -87,14 +87,38 @@ export function partCords(
       if (others === undefined) cordsOf.set(part, [cord]);
       else others.push(cord);
     }
+  /** First cord carrying each part, plus O(1) fallbacks only for sites held by that first cord. */
+  const firstCord: Map<string, ILaidCord> = new Map();
+  const heldFallbacks: Map<string, Map<string, ILaidCord | null>> = new Map();
+  for (const [part, list] of cordsOf) {
+    const first = list[0]!;
+    firstCord.set(part, first);
+    if (first.held.size === 0) continue;
+    const fallbacks: Map<string, ILaidCord | null> = new Map();
+    for (const siteIdHeld of first.held) {
+      let alternate: ILaidCord | null = null;
+      for (let i: number = 1; i < list.length; ++i) {
+        if (!list[i]!.held.has(siteIdHeld)) {
+          alternate = list[i]!;
+          break;
+        }
+      }
+      fallbacks.set(siteIdHeld, alternate);
+    }
+    heldFallbacks.set(part, fallbacks);
+  }
   return {
     parts: new Set(cordsOf.keys()),
     loose: cords.map(({ cord }) => cord),
     sites: sites.map((site): IAutoMovieRigSite => {
       const part: string | undefined = carriers.get(site.id);
       if (site.on.type !== "link" || part === undefined) return site;
-      const on: ILaidCord | undefined = cordsOf.get(part)?.find(({ held }) => !held.has(site.id));
-      if (on === undefined) return site;
+      const first: ILaidCord | undefined = firstCord.get(part);
+      if (first === undefined) return site;
+      const on: ILaidCord | null | undefined = first.held.has(site.id)
+        ? heldFallbacks.get(part)?.get(site.id)
+        : first;
+      if (on === undefined || on === null) return site;
       const { position, rotation } = placeOf(site.on.id, site.on.frame);
       return {
         ...site,
@@ -233,11 +257,19 @@ export function partCords(
         ? "Its transverse rigidity cannot be represented. It bends and touches as a round cord of the same area."
         : "It is taken as even matter where it bends within its flat side, and it touches others with half of its thickness, also where it stands on its edge."]);
     const fixed: Map<string, number[]> = new Map();
-    const seen: Set<number> = new Set();
+    const ownerByPoint: Map<number, string> = new Map();
     for (const { link, way: held } of holds) {
       const point: number = nearestOf(held);
-      if (seen.has(point)) continue;
-      seen.add(point);
+      const owner: string | undefined = ownerByPoint.get(point);
+      if (owner !== undefined) {
+        if (owner !== link)
+          losses.push([
+            id,
+            `Its hold on "${link}" meets the same cord point ${point} as "${owner}", so "${owner}" keeps that point.`,
+          ]);
+        continue;
+      }
+      ownerByPoint.set(point, link);
       const others: number[] | undefined = fixed.get(link);
       if (others === undefined) fixed.set(link, [point]);
       else others.push(point);

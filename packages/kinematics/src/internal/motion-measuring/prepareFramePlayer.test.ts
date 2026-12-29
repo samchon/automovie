@@ -494,3 +494,76 @@ test("delayClock prepares its time index once before the first delayed read and 
   assert.equal(instantReads, 1);
   assert.equal(eventReads, 1);
 });
+
+test("prepareFramePlayer places simulated loose-site frames and reports open when unsimulated (#8048)", (): void => {
+  const cordRig: IAutoMovieRig = {
+    type: "rig",
+    id: "hanging-cord",
+    materials: [{ id: "hemp", friction: 0.5 }],
+    links: [{ id: "root", mass: null, solids: [] }],
+    loose: [{
+      type: "cord",
+      id: "cord",
+      closed: false,
+      rest: Float64Array.of(0, 0, 0, 0.2, 0, 0),
+      fixed: [{ link: "root", points: Uint32Array.of(0) }],
+      material: "hemp",
+      parts: ["cord"],
+      radius: 0.005,
+      density: 0.2,
+      stretch: 2000,
+      bend: 1e-4,
+      twist: 1e-4,
+      damping: 0.1,
+    }],
+    sites: [{
+      id: "tip",
+      on: { type: "loose", id: "cord", points: [{ index: 1, weight: 1 }], rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      surface: { type: "point" },
+    }],
+  };
+  const played = playStated({
+    end: 0.2,
+    bodies: [{ id: "rope", rig: cordRig, place: [0, 1, 0], fixed: true }],
+    statements: [],
+  });
+  const looseFrame: IAutoMovieResolvedFrame = {
+    type: "loose",
+    body: 0,
+    site: 0,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  // Positive control: simulated loose block on body 0 with tip sagging from y=0 to y=-0.05 in root frame (world y=0.95 < 0.999).
+  const simulatedMotion: IAutoMovieStagedMotion = {
+    ...played.motion,
+    bodies: [{
+      ...played.motion.bodies[0]!,
+      loose: [{
+        part: 0,
+        link: 0,
+        interval: { start: 0, end: 0.2 },
+        step: 0.1,
+        points: 2,
+        places: Float32Array.of(
+          0, 0, 0, 0.2, 0, 0,
+          0, 0, 0, 0.193, -0.05, 0,
+          0, 0, 0, 0.173, -0.1, 0,
+        ),
+        speeds: Float32Array.of(
+          0, 0, 0, 0, -0.5, 0,
+          0, 0, 0, -0.14, -0.5, 0,
+          0, 0, 0, -0.26, -0.5, 0,
+        ),
+      }],
+    }],
+  };
+  const simPlayer = prepareFramePlayer(createContext({ ...played, motion: simulatedMotion }, null), [looseFrame]);
+  const placed = simPlayer.place([looseFrame], 0.1, "right");
+  assert.ok(!("type" in placed), "simulated loose site must place instead of returning open/untested");
+  assert.ok(placed[0]!.at.position.y < 0.999 && placed[0]!.at.position.y > 0.9, `expected sagging tip near 0.95, got ${placed[0]!.at.position.y}`);
+
+  // Negative control: unsimulated motion (no loose block) must still report open/missing loose points.
+  const unsimPlayer = prepareFramePlayer(createContext(played, null), [looseFrame]);
+  const missing = unsimPlayer.place([looseFrame], 0.1, "right");
+  assert.ok("type" in missing && missing.type === "open", "unsimulated loose site must remain open");
+});
