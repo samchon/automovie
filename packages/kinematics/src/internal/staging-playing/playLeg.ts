@@ -13,7 +13,9 @@ import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinemati
 import { AutoMovieKinematicsTouchFinding } from "../../services/AutoMovieKinematicsTouchFinding";
 import { AutoMovieKinematicsWayLaying } from "../../services/AutoMovieKinematicsWayLaying";
 import type { ILegPlayed } from "./ILegPlayed";
+import type { IPlayedStaging } from "./IPlayedStaging";
 import { finishedSeconds } from "./finishedSeconds";
+import { keepDemandedBase } from "./keepDemandedBase";
 
 /**
  * Play a staging from the begin of a leg to its end, as if nothing undecided came.
@@ -34,6 +36,7 @@ import { finishedSeconds } from "./finishedSeconds";
 export function playLeg(
   asked: AutoMovieKinematicsStepPlaying.ILegAsked,
   seen: readonly AutoMovieKinematicsStepPlaying.IHistory[] = [],
+  previous: IPlayedStaging | null = null,
 ): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
@@ -172,6 +175,19 @@ export function playLeg(
   );
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
+  if (previous && asked.demand && leg.second === -Infinity && !told.length && !timed.told.length) {
+    const kept = keepDemandedBase(timed, previous);
+    if (kept) {
+      asked.open(timed);
+      return {
+        success: true,
+        value: {
+          timed, state, met: null, played: kept.played, measured: [], looks: [], loose: [],
+          done: new Set(timed.steps.keys()), told: [], written: previous.motion,
+        },
+      };
+    }
+  }
   // What a play has seen before it was given up. The next one tests again only what is otherwise there.
   let looked: AutoMovieKinematicsStepPlaying.ILooked | null = null;
   const looks: AutoMovieKinematicsStepPlaying.IHistory[] = [];

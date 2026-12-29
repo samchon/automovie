@@ -47,25 +47,32 @@ export function compileStagingMotion(
     ? drawnBodies(stagingInput)
     : null;
   // A shared declaration gives every occurrence the same rig, including its offsets.
-  const references = new Set<string>();
+  type Reference = IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>;
+  const references = new Set<Reference | string>();
   const key = (
-    { target, id, scope }: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-  ): string =>
-    JSON.stringify([
-      target,
-      id,
-      (scope ?? []).map((one) => [one.type, one.id]),
-    ]);
+    { target, id, scope }: Reference,
+  ): string => {
+    let out = `${target.length}:${target}:${id.length}:${id}`;
+    if (scope !== undefined && scope.length > 0) {
+      out += `:${scope.length}`;
+      for (const { type, id } of scope) out += `:${type.length}:${type}:${id.length}:${id}`;
+    }
+    return out;
+  };
   if (drawn && drawn.size)
     for (const { id, rig } of stagingInput.bodies)
-      if (drawn.has(id) && rig.type !== "rig") references.add(key(rig));
+      if (drawn.has(id) && rig.type !== "rig" && !references.has(rig)) {
+        references.add(rig);
+        references.add(key(rig));
+      }
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =
     AutoMovieKinematicsStagingOpening.read({
       ...props,
       staging: stagingInput,
       rig: (reference) =>
         props.rig(reference, {
-          drawn: drawn === null || (references.size > 0 && references.has(key(reference))),
+          drawn: drawn === null ||
+            (references.size > 0 && (references.has(reference) || references.has(key(reference)))),
         }),
     });
   if (declared.value === null)
@@ -91,8 +98,8 @@ export function compileStagingMotion(
     readLeg,
     resolvedDemand,
     props.before?.asked && sameInput(props.before.asked, asked)
-      ? (props.before.legs ?? [])
-      : [],
+      ? props.before
+      : null,
     props.ridingSupports,
   );
   if (played.success) {

@@ -210,6 +210,26 @@ export function playSteps(
       movement,
     );
   }
+  // Independent keyed bases already have their curves on the common clock.
+  // Check their full movement once. A demand or a resumed leg can select
+  // only some stretches, so it keeps their separate steps.
+  if (
+    timed.steps.length > 1 && !isResumed && timed.demand === undefined &&
+    timed.begin === 0 && timed.cut === null && timed.staging.staging.clearance === null &&
+    timed.steps.every(({ after, runs, stretches }) => after.length === 0 && runs.length === 0 &&
+      stretches.every(({ from, to }) => from === 0 && to === 1)) &&
+    timed.staging.bodies.every(({ fixed }) => fixed) &&
+    timed.staging.statements.every(({ statement }) =>
+      statement.type === "instant" || (statement.type === "base" && statement.pace.type === "keyed"))
+  ) {
+    const steps: ITimed["steps"] = [{
+      stretches: timed.steps.flatMap((step) => step.stretches),
+      runs: [],
+      after: new Int32Array(),
+    }];
+    timed = { ...timed, steps };
+    begun = { ...begun, steps };
+  }
   timed = settleKept(
     timed,
     movement,
