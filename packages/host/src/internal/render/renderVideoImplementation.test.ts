@@ -1310,6 +1310,27 @@ describe("render delivery", () => {
       });
     });
 
+  test("publishes the original film when the independent detector refuses initialization", async () => {
+    await withHost(async (host) => {
+      let refused = 0;
+      const result = await renderVideoImplementation(host.input, async (binary, args, accept, output) => {
+        if (output?.stdin && args.includes("-xerror")) {
+          ++refused;
+          throw new Error("Detector initialization failed (-34)");
+        }
+        return host.run(binary, args, accept, output);
+      });
+      assert.equal(refused, 1);
+      assert.ok(result.success);
+      assert.deepEqual(await fs.readFile(result.value.video), host.silent());
+      assert.deepEqual(result.warnings?.filter(({ path }) => path === "reference.video")
+        .map(({ reason }) => reason), ["Detector initialization failed (-34)"]);
+      const report = await host.readReport();
+      assert.equal(report.status, "published");
+      assert.ok(report.findings.includes("Detector initialization failed (-34)"));
+    });
+  });
+
   test("streams every opaque frame's bytes to the encoder and the reference decoder", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();

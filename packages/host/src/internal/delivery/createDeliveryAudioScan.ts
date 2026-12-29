@@ -95,7 +95,9 @@ export function createDeliveryAudioScan(
       frames,
       Math.max(0, presented - sampleFrames),
     );
-    if (shown > 0) loudness?.push(samples.subarray(0, shown * channels));
+    // The meter may write its input. Preserve the decoder bytes and the
+    // independent silence measurement, copying only the presented samples.
+    if (shown > 0) loudness?.push(samples.slice(0, shown * channels));
     for (let frame: number = 0; frame < shown; ++frame) {
       const end: number = (frame + 1) * channels;
       let at: number = frame * channels;

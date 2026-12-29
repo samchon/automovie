@@ -108,6 +108,37 @@ function evidence(stream: IAutoMovieDeliveryContentAudit.IStream) {
     : stream;
 }
 
+test("Preserve proof bytes and completed films through independent detector failure", async () => {
+  const original: Buffer[] = [];
+  const received: number[][] = [];
+  const run: AutoMovieHostFfmpeg.IRun = async (binary, args, accept, output) =>
+    runner("both")(binary, args, accept, {
+      ...output,
+      stdout(chunk) {
+        original.push(chunk);
+        output!.stdout!(chunk);
+      },
+    });
+  const result = await decodeDelivery("ffmpeg", file, expected, thresholds, run, () => {
+    let frames = 0;
+    return {
+      push(samples) {
+        assert.ok(samples instanceof Float32Array);
+        frames += samples.length / 2;
+        received.push([...samples]);
+        samples.fill(0.75);
+      },
+      measure: () => ({ integratedLufs: -20, truePeakDbtp: -3, sampleFrames: frames }),
+    };
+  });
+  assert.deepEqual(ends, ["0:a:1", "0:a:0"]);
+  assert.deepEqual(original, [Buffer.alloc(48), Buffer.alloc(48, 0x3f)]);
+  assert.deepEqual(received, [
+    new Array(10).fill(0), new Array(12).fill(Buffer.alloc(4, 0x3f).readFloatLE()),
+  ]);
+  assert.deepEqual(result.audio.map(evidence), [mix, dialogue]);
+});
+
 test("starts listed tracks in order from one header and preserves reverse completions", async () => {
   for (const duration of [6, 4]) {
     data = movie(duration);
