@@ -1,5 +1,6 @@
-import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+import type { IAutoMovieResolvedBody, IAutoMovieResolvedStatement } from "@automovie/interface";
 
+import { relationMomentStart } from "../staging-reading/relationMomentStart";
 import { BEFORE_BEGIN } from "./BEFORE_BEGIN";
 import type { IMomentGroups } from "./IMomentGroups";
 
@@ -20,14 +21,27 @@ export function groupMoments(
   seconds: Float64Array,
   nearest: number,
   statements: readonly IAutoMovieResolvedStatement[] = [],
+  bodies: readonly IAutoMovieResolvedBody[] = [],
 ): IMomentGroups {
   const [begin, end]: Float64Array = seconds;
   // A phase boundary may absorb rounding between adjacent contacts.
   // A keyed sample has its own value and one-sided rates, however close
   // the previous sample is. Preserve aliases at the exact same second.
   const keyed = new Set<number>();
+  // Pickups and environment changes transfer ownership at the solved
+  // instant. A nearby cut cannot stand in for either side of that switch.
+  for (const body of bodies)
+    if ("pickup" in body && typeof body.pickup === "number") keyed.add(seconds[body.pickup]!);
   for (const one of statements) {
     const { statement } = one;
+    if (statement.type === "set") keyed.add(seconds[one.from]!);
+    if (statement.type === "relation") {
+      // Lead, load and cord keys occupy the tail in that order. Merging
+      // a preload with a zero-force release erases the transfer interval.
+      const first = relationMomentStart(statement, one.moments, "lead");
+      for (let i = first; i < one.moments.length; ++i)
+        keyed.add(seconds[one.moments[i]!]!);
+    }
     if ((statement.type === "base" || statement.type === "path") && statement.pace.type === "keyed")
       for (const at of one.moments) keyed.add(seconds[at]!);
   }

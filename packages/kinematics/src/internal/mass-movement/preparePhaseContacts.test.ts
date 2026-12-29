@@ -16,6 +16,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
@@ -146,6 +147,54 @@ const SITE = (body: number, site: number): IAutoMovieResolvedFrame => ({
   link: 0,
   site,
   transform: ORIGIN,
+});
+
+test.each([0.9996, 0.75])("preserve the load of active grip members before release from %s s", (last) => {
+  const related = relateBodies({
+    bodies: ["jaw", "brace", "stand", "crate"].map((id, i) => ({
+      rig: slab(id, { type: "point" }), fixed: i !== 3,
+    })),
+    relations: [
+      { id: "grip", a: SITE(0, 0), b: SITE(3, 0), to: 1 },
+      { id: "brace", a: SITE(1, 0), b: SITE(3, 0), from: 0.5, to: 1 },
+      { id: "land", a: SITE(2, 0), b: SITE(3, 0), from: 1, to: 2 },
+    ],
+    instants: { last, release: 1 }, end: 2,
+  });
+  const [grip, brace, land, preload, release] = related.staging.statements;
+  assert.ok(grip?.statement.type === "relation" && brace?.statement.type === "relation" &&
+    land?.statement.type === "relation" && preload && release);
+  const staging: IAutoMovieResolvedStaging = {
+    ...related.staging,
+    statements: [
+      {
+        ...grip, moments: Int32Array.of(grip.from, grip.to, preload.from, release.from),
+        statement: { ...grip.statement, load: { type: "force", normal: { keys: [
+          { at: atMoment("last"), value: 10 }, { at: atMoment("release"), value: 0 },
+        ] } } },
+      },
+      { ...brace, statement: { ...brace.statement, load: { type: "force", normal: 2 } } },
+      { ...land, statement: { ...land.statement, load: { type: "force", normal: 12 } } },
+      preload, release,
+    ],
+  };
+  const cut = AutoMovieKinematicsPhaseCut.cut({ staging, seconds: related.schedule.seconds, missed: [] });
+  assert.ok(cut.success, JSON.stringify(cut));
+  const pieces = staging.bodies.map((_, body) =>
+    makeSegmentedCurves(body, [0, 2], () => [0, 0, 0], () => [0, 0, 0]));
+  const readers = cut.value.phases.map((_, phase) =>
+    preparePhaseContacts({ staging, schedule: cut.value, pieces, bodies: Int32Array.of(3), phase }));
+  const sample = (phase: number, second: number, side: "left" | "right") => {
+    const instant = readers[phase]!.readInstant(second, side);
+    assert.ok(instant.success, JSON.stringify(instant));
+    return instant.value.map(({ relation, force }) => [relation, force]);
+  };
+  assert.equal(cut.value.phases[1]!.interval.end, 1);
+  assert.deepEqual(sample(2, 1, "right"), [[2, 12]]);
+  assert.deepEqual(sample(1, last, "right"), [[0, 10], [1, 2]]);
+  assert.deepEqual(sample(1, 1, "left"), [[0, 0], [1, 2]]);
+  assert.deepEqual(sample(0, 0.25, "right"), [[0, 10]]);
+  assert.deepEqual(sample(2, 1, "right"), [[2, 12]]);
 });
 
 test("sliding patches can lose and regain area across the edge of the bearer", () => {

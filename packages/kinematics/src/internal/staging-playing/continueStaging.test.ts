@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigLoose,
@@ -7,8 +8,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { playInLegs } from "../test/playInLegs";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
+import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
 import { continueStaging } from "./continueStaging";
 
@@ -41,6 +49,39 @@ const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedSt
   const earlier = withTimed(createDrive([]), (timed) => stateOf(timed.staging));
   withTimed(staging, (timed) => work(timed.staging), earlier);
 };
+
+test("Keep earlier motion unchanged when extending only the idle tail", () => {
+  const arm = placeBody("arm", createReachRig("arm", ["y"], 0.5, 0), {}, true);
+  const before = (end: number) => {
+    const { played } = playInLegs({
+      ...TRIAL_SETTING, id: "turn", end: atMoment("end"), bodies: [arm],
+      statements: [
+        momentAt("start", 0), momentAt("target", 1), momentAt("end", end),
+        goalOnValue({ id: "reach", at: atMoment("target"), body: "arm", of: "h0", axis: "turn", value: 40, spread: 0 }),
+      ],
+    });
+    return Array.from({ length: 33 }, (_, i) => {
+      const second = i / 32;
+      const piece = played.movement.pieces.find(({ body, interval }) =>
+        body === 0 && (i === 0 ? interval.start === 0 && interval.end > 0
+          : interval.start < second && second <= interval.end));
+      const curve = piece?.coordinates[0];
+      assert.ok(curve);
+      const value = new Float64Array(1);
+      const rate = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, i === 0 ? "right" : "left", value, rate, 0);
+      return [value[0]!, rate[0]!] as const;
+    });
+  };
+  const short = before(1.25);
+  near(short[32]![0], 40, 0.06, "the authored goal");
+  assert.ok(short.some(([, rate]) => rate > 0));
+  const long = before(3);
+  for (const [i, [value, rate]] of short.entries()) {
+    near(long[i]![0], value, 1e-9, "value at " + i / 32);
+    near(long[i]![1], rate, 1e-9, "rate at " + i / 32);
+  }
+});
 
 describe("A staging that goes on from an earlier motion", (): void => {
   test("matches each earlier body once even in reverse order", (): void => {

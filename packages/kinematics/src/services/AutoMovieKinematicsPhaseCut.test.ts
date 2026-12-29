@@ -46,9 +46,9 @@ const holds = (id: string, from: number, to: number, a: number, b: number, more:
   stated(id, from, to, [a, b], { type: "relation", ...more });
 const push = (id: string, at: number, body: number): IAutoMovieResolvedStatement =>
   stated(id, at, at, [body, -1], { type: "influence", law: { type: "impulse" } });
-const divide = ({ bodies, statements, seconds }: IStagingParts): IAnswer => {
+const divide = ({ bodies, statements, seconds }: IStagingParts, time = 1e-3): IAnswer => {
   const staging = {
-    staging: { tolerance: { distance: 0.005, angle: 0.5, time: 1e-3 } },
+    staging: { tolerance: { distance: 0.005, angle: 0.5, time } },
     bodies: bodies.map(({ id, fixed = false, from = 0, to = 1, driven = false }) => ({ id, fixed, from, to, start: null, rig: { coordinates: driven ? [{}] : [] } })),
     moments: seconds.map(() => ({ statement: null, side: "at", second: null, between: null, shift: 0 })),
     statements,
@@ -56,6 +56,20 @@ const divide = ({ bodies, statements, seconds }: IStagingParts): IAnswer => {
   return AutoMovieKinematicsPhaseCut.cut({ staging, seconds: Float64Array.from(seconds), missed: [] });
 };
 const ground = { id: "ground", fixed: true };
+
+test("preserves nearby solved set changes and their aliases before continuation", () => {
+  const seconds = [0, 2, 1, 1.006, 1.012, 1.006];
+  for (const order of [[2, 3, 4], [2, 4, 3], [3, 2, 4], [3, 4, 2], [4, 2, 3], [4, 3, 2]]) {
+    const schedule = acceptStaged(divide({
+      bodies: [ground], seconds,
+      statements: order.map((at) => stated("change" + at, at, at, [], {
+        type: "set", occurrence: ["market"], axis: at === 3 ? "weather" : "stall",
+        to: at === 3 ? "rain" : at === 2 ? "open" : "wrecked", at: { type: "instant", id: "at" + at },
+      })),
+    }, 0.01));
+    assert.deepEqual([...schedule.seconds], seconds);
+  }
+});
 /** Numbers from 0 to 1 that are the same in every run. */
 const draws = (seed: number): (() => number) => {
   let state = seed;
@@ -67,6 +81,25 @@ const draws = (seed: number): (() => number) => {
 const relationsOf = ({ phases }: IAutoMovieResolvedSchedule): readonly (readonly number[])[] => phases.map((phase) => [...phase.relations]);
 
 describe("Phases between changes", (): void => {
+  test("a bound phase cut reuses a reading until a clock edit and handles undo", () => {
+    const staging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
+    const seconds = Float64Array.from(staging.moments, (moment, i) => i === 0 ? 0 : moment.second ?? 6);
+    const props = { staging, seconds, missed: [] };
+    let calls = 0;
+    const cut = AutoMovieKinematicsPhaseCut.bind((one) => {
+      ++calls;
+      return AutoMovieKinematicsPhaseCut.cut(one);
+    });
+    const first = cut(props);
+    assert.equal(cut(props), first);
+    assert.equal(calls, 1);
+    const end = seconds[1]!;
+    seconds[1] = end + 1;
+    assert.deepEqual(cut(props), AutoMovieKinematicsPhaseCut.cut(props));
+    seconds[1] = end;
+    assert.deepEqual(cut(props), first);
+    assert.equal(calls, 3);
+  });
   /** Seconds for a staging whose instants are given by name; every other moment gets the end. */
   const seconds = (staging: IAutoMovieResolvedStaging, named: Readonly<Record<string, number>>, end: number): Float64Array =>
     Float64Array.from(staging.moments, (moment, index) => {

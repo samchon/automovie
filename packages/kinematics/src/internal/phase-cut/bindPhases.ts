@@ -36,9 +36,11 @@ function isSame(
   return before.staging === after.staging &&
     isEach(one.seconds, other.seconds, isOne) &&
     isEach(one.missed, other.missed, isAlike) &&
-    isEach(before.moments, after.moments, isAlike) &&
-    isEach(before.bodies, after.bodies, isAlike) &&
-    isEach(before.statements, after.statements, isStated);
+    (before === after || (
+      isEach(before.moments, after.moments, isAlike) &&
+      isEach(before.bodies, after.bodies, isAlike) &&
+      isEach(before.statements, after.statements, isStated)
+    ));
 }
 
 function isEach<Value>(
@@ -46,6 +48,7 @@ function isEach<Value>(
   others: ArrayLike<Value>,
   is: (one: Value, other: Value) => boolean,
 ): boolean {
+  if (some === others) return true;
   if (some.length !== others.length) return false;
   for (let index: number = 0; index < some.length; ++index)
     if (!is(some[index]!, others[index]!)) return false;

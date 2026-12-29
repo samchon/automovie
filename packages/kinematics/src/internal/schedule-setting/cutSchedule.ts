@@ -56,6 +56,7 @@ export function cutSchedule(
     seconds,
     nearestCut(staging.staging.tolerance.time),
     staging.statements,
+    staging.bodies,
   );
   const muted = new Set<number>();
   let current: Cut = whole;
