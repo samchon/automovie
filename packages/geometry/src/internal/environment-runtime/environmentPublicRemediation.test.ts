@@ -127,42 +127,27 @@ function makeRoomDescriptor(
   maxY: number,
   minZ: number,
   maxZ: number,
-  declarationIndex: number,
   openSides: readonly AutoMovieGeometryEnvironment.IRoomOpenSide[] = [],
   onFacesRead?: () => void,
 ): AutoMovieGeometryEnvironment.IRoomRegionDescriptor {
-  const built = buildEnclosedRegion({
+  const cx: number = (minX + maxX) * 0.5;
+  const cy: number = (minY + maxY) * 0.5;
+  const cz: number = (minZ + maxZ) * 0.5;
+  const side: number = maxX - minX;
+  const faces: readonly IAutoMovieEnvironmentRoomFace[] = makeCubeFaces(cx, cy, cz, side);
+  return {
     spaceId,
     path: [spaceId],
-    declarationIndex,
-    spec: {
-      extrude: {
-        outline: { type: "rectangle", x: minX, z: minZ, width: maxX - minX, depth: maxZ - minZ },
-        base: minY,
-        height: maxY - minY,
-      },
+    bounds: {
+      min: { x: minX, y: minY, z: minZ },
+      max: { x: maxX, y: maxY, z: maxZ },
     },
-  }).record;
-  const faces: readonly IAutoMovieEnvironmentRoomFace[] = built.faces.map((f) => ({
-    ...f,
-    openings: f.openings.map((o) => ({ ...o, fill: null })),
-  }));
-  const desc: AutoMovieGeometryEnvironment.IRoomRegionDescriptor = {
-    spaceId,
-    path: built.path,
-    declarationIndex,
-    frame: built.frame,
-    bounds: built.bounds,
-    planOuter: built.planOuter,
-    planHoles: built.planHoles,
-    yRange: built.yRange,
     get faces() {
       onFacesRead?.();
       return faces;
     },
     openSides,
   };
-  return desc;
 }
 
 describe("AutoMovieGeometryEnvironment public remediation controls", () => {
@@ -394,10 +379,9 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
           i * 10,
           i * 10 + 4,
           0,
-          3,
+          4,
           0,
           4,
-          i,
           [],
           () => { ++faceReads; },
         ),
@@ -753,6 +737,7 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
     const regionA: IEnvironmentRegionRecord = {
       spaceId: "skew-a",
       path: ["skew-a"],
+      inside: null,
       declarationIndex: 0,
       frame: environmentFrame(),
       bounds: { min: { x: -2, y: -1, z: -2 }, max: { x: 2, y: 2, z: 2 } },
@@ -772,10 +757,13 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
       }],
       openSides: [],
       enclosed: true,
+      volumeCubicMeters: 0,
+      surfaceSquareMeters: 0,
     };
     const regionB: IEnvironmentRegionRecord = {
       spaceId: "skew-b",
       path: ["skew-b"],
+      inside: null,
       declarationIndex: 1,
       frame: environmentFrame(),
       bounds: { min: { x: -2, y: -1, z: -2 }, max: { x: 2, y: 2, z: 2 } },
@@ -795,6 +783,8 @@ describe("AutoMovieGeometryEnvironment public remediation controls", () => {
       }],
       openSides: [],
       enclosed: true,
+      volumeCubicMeters: 0,
+      surfaceSquareMeters: 0,
     };
     const skewOut = AutoMovieGeometryEnvironment.prepareHollowedMatter({
       hostId: "rock",
