@@ -78,30 +78,24 @@ export function prepareDrawnLoop(
       return sum;
     });
   };
-  const rawByMetres: WeakMap<
-    readonly IAutoMovieVector2[],
-    readonly AutoMovieVector2Tuple[]
-  > = new WeakMap();
+  function through(mm: readonly AutoMovieVector2Tuple[]): (station: number) => IAutoMovieVector2 {
+    const line: ILine = join(markMm, mm);
+    return (station) => inMetres(line(1000 * station));
+  }
   return {
     marks,
     knots,
-    passes: (phase) => {
+    column: (phase) => {
       const mm: readonly AutoMovieVector2Tuple[] = passes(phase);
-      const metres: IAutoMovieVector2[] = mm.map(inMetres);
-      rawByMetres.set(metres, mm);
-      return metres;
+      let line: ((station: number) => IAutoMovieVector2) | undefined;
+      return {
+        points: mm.map(inMetres),
+        get line() {
+          return line ??= through(mm);
+        },
+      };
     },
-    line: (phase) => {
-      const line: ILine = join(markMm, passes(phase));
-      return (station) => inMetres(line(1000 * station));
-    },
-    lineFrom: (passPoints) => {
-      const mm: readonly AutoMovieVector2Tuple[] =
-        rawByMetres.get(passPoints) ??
-        passPoints.map(({ x: px, y: py }): AutoMovieVector2Tuple => [1000 * px, 1000 * py]);
-      const line: ILine = join(markMm, mm);
-      return (station) => inMetres(line(1000 * station));
-    },
+    line: (phase) => through(passes(phase)),
   };
 }
 

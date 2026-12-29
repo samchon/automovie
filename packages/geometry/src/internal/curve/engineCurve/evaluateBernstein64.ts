@@ -8,22 +8,26 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
-// Reused synchronous scratch arrays (no callbacks; overwritten on every call).
-let SCRATCH_CAP: number = 16;
-let SCRATCH_X: Float64Array = new Float64Array(SCRATCH_CAP);
-let SCRATCH_Y: Float64Array = new Float64Array(SCRATCH_CAP);
-let SCRATCH_Z: Float64Array = new Float64Array(SCRATCH_CAP);
-let SCRATCH_WORK: Float64Array = new Float64Array(SCRATCH_CAP);
-let SCRATCH_NORM: Float64Array = new Float64Array(SCRATCH_CAP);
+interface IWorkspace {
+  x: Float64Array;
+  y: Float64Array;
+  z: Float64Array;
+  work: Float64Array;
+  norm: Float64Array;
+}
 
-function ensureScratch(length: number): void {
-  if (length <= SCRATCH_CAP) return;
-  while (SCRATCH_CAP < length) SCRATCH_CAP *= 2;
-  SCRATCH_X = new Float64Array(SCRATCH_CAP);
-  SCRATCH_Y = new Float64Array(SCRATCH_CAP);
-  SCRATCH_Z = new Float64Array(SCRATCH_CAP);
-  SCRATCH_WORK = new Float64Array(SCRATCH_CAP);
-  SCRATCH_NORM = new Float64Array(SCRATCH_CAP);
+let idle: IWorkspace | undefined;
+
+function allocate(length: number): IWorkspace {
+  let capacity = 16;
+  while (capacity < length) capacity *= 2;
+  return {
+    x: new Float64Array(capacity),
+    y: new Float64Array(capacity),
+    z: new Float64Array(capacity),
+    work: new Float64Array(capacity),
+    norm: new Float64Array(capacity),
+  };
 }
 
 /**
@@ -58,12 +62,30 @@ export function evaluateBernstein64(
   if (piece.qInterval !== undefined && piece.qInterval[1] <= piece.qInterval[0])
     throw new Error("Invalid physical path interval");
 
-  ensureScratch(count);
+  // Reading coefficients can invoke another evaluator through a getter.
+  const scratch = idle && idle.x.length >= count ? idle : allocate(count);
+  idle = undefined;
+  try {
+    return evaluate(piece, controls, count, t, scratch);
+  } finally {
+    idle = scratch;
+  }
+}
+
+function evaluate(
+  piece: IAutoMovieBernsteinCurvePiece64,
+  controls: readonly Readonly<AutoMovieVector3Tuple>[],
+  count: number,
+  t: number,
+  scratch: IWorkspace,
+): IAutoMovieEvaluateBernstein64.IResult {
+  const { x, y, z } = scratch;
+  let { work, norm } = scratch;
   for (let i: number = 0; i < count; ++i) {
     const c: Readonly<AutoMovieVector3Tuple> = controls[i]!;
-    SCRATCH_X[i] = c[0];
-    SCRATCH_Y[i] = c[1];
-    SCRATCH_Z[i] = c[2];
+    x[i] = c[0];
+    y[i] = c[1];
+    z[i] = c[2];
   }
 
   if (piece.primitive !== "polynomialBezier") {
@@ -82,7 +104,7 @@ export function evaluateBernstein64(
         const aliasPt: Readonly<AutoMovieVector3Tuple> = cache[i]!;
         for (let k: number = 0; k < 3; k++) {
           const numerator: number =
-            k === 0 ? SCRATCH_X[i]! : k === 1 ? SCRATCH_Y[i]! : SCRATCH_Z[i]!;
+            k === 0 ? x[i]! : k === 1 ? y[i]! : z[i]!;
           const actual: number = numerator / w;
           const alias: number = aliasPt[k]!;
           // An overflowed or underflowed quotient cannot confirm the cache.
@@ -147,18 +169,18 @@ export function evaluateBernstein64(
         return undefined;
       return { point: aLast, derivative: deriv };
     }
-    for (let i: number = 0; i < len; ++i) SCRATCH_WORK[i] = coefficients[i]!;
+    for (let i: number = 0; i < len; ++i) work[i] = coefficients[i]!;
     for (let n: number = degree; n > 1; --n) {
       for (let i: number = 0; i < n; ++i) {
         const next: number =
-          SCRATCH_WORK[i]! + t * (SCRATCH_WORK[i + 1]! - SCRATCH_WORK[i]!);
+          work[i]! + t * (work[i + 1]! - work[i]!);
         // Detects overflow of this code's own step, not an invalid input.
         if (AutoMovieGeometryMath.overflowsBinary64(next)) return undefined;
-        SCRATCH_WORK[i] = next;
+        work[i] = next;
       }
     }
-    const w0: number = SCRATCH_WORK[0]!;
-    const w1: number = SCRATCH_WORK[1]!;
+    const w0: number = work[0]!;
+    const w1: number = work[1]!;
     const diff: number = w1 - w0;
     const point: number = w0 + t * diff;
     const derivative: number = degree * diff;
@@ -175,7 +197,11 @@ export function evaluateBernstein64(
     coefficients: ArrayLike<number>,
     len: number,
   ): IBernsteinSample {
-    ensureScratch(len);
+    // A hybrid's axis can have a higher degree than the numerator.
+    if (len > work.length) {
+      work = scratch.work = new Float64Array(len);
+      norm = scratch.norm = new Float64Array(len);
+    }
     const direct: IBernsteinSample | undefined = singlePass(coefficients, len);
     if (direct !== undefined) return direct;
     // Both evaluation and differentiation are homogeneous in the
@@ -187,8 +213,8 @@ export function evaluateBernstein64(
     }
     if (scale === 0) return { point: 0, derivative: 0 };
     for (let i: number = 0; i < len; ++i)
-      SCRATCH_NORM[i] = coefficients[i]! / scale;
-    const scaled: IBernsteinSample = singlePass(SCRATCH_NORM, len) ?? {
+      norm[i] = coefficients[i]! / scale;
+    const scaled: IBernsteinSample = singlePass(norm, len) ?? {
       point: Infinity,
       derivative: Infinity,
     };
@@ -211,9 +237,9 @@ export function evaluateBernstein64(
     return result;
   }
 
-  const sx: IBernsteinSample = sample(SCRATCH_X, count);
-  const sy: IBernsteinSample = sample(SCRATCH_Y, count);
-  const sz: IBernsteinSample = sample(SCRATCH_Z, count);
+  const sx: IBernsteinSample = sample(x, count);
+  const sy: IBernsteinSample = sample(y, count);
+  const sz: IBernsteinSample = sample(z, count);
   const p: AutoMovieVector3Tuple = [sx.point, sy.point, sz.point];
   const d: AutoMovieVector3Tuple = [
     sx.derivative,

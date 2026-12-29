@@ -63,8 +63,8 @@ export function prepareLoftForm(
       drawn,
       marks.flatMap((at, mark) => (tips.has(at) ? [] : [mark])),
       deviation,
-      (phase, columnPasses) => {
-        lines.push(drawn.lineFrom ? drawn.lineFrom(columnPasses) : drawn.line(phase));
+      (_, column) => {
+        lines.push(column.line);
       },
     );
     walls.push({

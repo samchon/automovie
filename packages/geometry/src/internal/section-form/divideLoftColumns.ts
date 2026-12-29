@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,18 +26,18 @@ const BEND: number = Math.PI / 18;
  * @param deviation Most distance of a chord from its arc, in metres.
  */
 export function divideLoftColumns(
-  loop: Pick<IDrawnLoop, "knots" | "passes">,
+  loop: Pick<IDrawnLoop, "knots" | "column">,
   marks: readonly number[],
   deviation: number,
-  onColumn?: (phase: number, passes: readonly IAutoMovieVector2[]) => void,
+  onColumn?: (phase: number, column: ReturnType<IDrawnLoop["column"]>) => void,
 ): number[] {
   const read = (phase: number): IReadColumn => {
-    const passes: readonly IAutoMovieVector2[] = loop.passes(
+    const column = loop.column(
       phase >= 1 ? phase - 1 : phase,
     );
     return {
-      raw: passes,
-      points: marks.map((mark) => ({ ...passes[mark]!, z: 0 })),
+      raw: column,
+      points: marks.map((mark) => ({ ...column.points[mark]!, z: 0 })),
     };
   };
   const columns: number[] = [];
@@ -97,6 +96,6 @@ export function divideLoftColumns(
 }
 
 interface IReadColumn {
-  readonly raw: readonly IAutoMovieVector2[];
+  readonly raw: ReturnType<IDrawnLoop["column"]>;
   readonly points: IAutoMovieVector3[];
 }

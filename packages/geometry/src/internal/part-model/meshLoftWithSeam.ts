@@ -118,6 +118,7 @@ export function meshLoftWithSeam(
 
     const overriddenPhases: readonly number[] | undefined =
       options.loopPhases?.get(loop.name);
+    const chosen: ((station: number) => IAutoMovieVector2)[] = [];
     const phases: readonly number[] =
       overriddenPhases !== undefined && overriddenPhases.length >= 3
         ? overriddenPhases
@@ -125,6 +126,7 @@ export function meshLoftWithSeam(
             drawn,
             marks.flatMap((at, mark) => (tips.has(at) ? [] : [mark])),
             deviation,
+            (_, column) => chosen.push(column.line),
           );
 
     const ends = options.ends?.filter((end) => end.loop === loop.name) ?? [];
@@ -135,7 +137,7 @@ export function meshLoftWithSeam(
     });
 
     const lines: ((station: number) => IAutoMovieVector2)[] = phases.map(
-      (phase: number): ((station: number) => IAutoMovieVector2) => strips.reduce((baseLine, { end, bend, s0, s1 }) => {
+      (phase: number, index: number): ((station: number) => IAutoMovieVector2) => strips.reduce((baseLine, { end, bend, s0, s1 }) => {
         const span: number = s1 - s0;
         const h: number = Math.min(1e-5, span * 1e-3);
         const pStart: IAutoMovieVector2 = baseLine(s0);
@@ -167,7 +169,7 @@ export function meshLoftWithSeam(
             y: h00 * pStart.y + h10 * slopeStart.y + h01 * pEnd.y + h11 * slopeEnd.y,
           };
         };
-      }, drawn.line(phase)),
+      }, chosen[index] ?? drawn.line(phase)),
     );
 
     const outlineAt = (at: number): IAutoMovieVector2[] =>

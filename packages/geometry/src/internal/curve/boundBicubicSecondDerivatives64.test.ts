@@ -50,3 +50,25 @@ describe("boundBicubicSecondDerivatives64", () => {
     );
   });
 });
+
+test("nested bicubic bounds preserve each enclosing planar grid", () => {
+  const plane = (offset: number): AutoMovieBernsteinGrid64 => Array.from(
+    { length: 4 }, (_, y) => Array.from({ length: 4 }, (_, x): AutoMovieVector3Tuple => [x, y, offset]),
+  );
+  const other = plane(100);
+  let reads = 0;
+  const grid = new Proxy(plane(0), {
+    get(target, key, receiver) {
+      if (key === "2") {
+        ++reads;
+        boundBicubicSecondDerivatives64(other);
+      }
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  for (const n of [8, 16]) {
+    reads = 0;
+    for (let i = 0; i < n; ++i) assert.deepEqual(boundBicubicSecondDerivatives64(grid), [0, 0, 0]);
+    assert.equal(reads, n);
+  }
+});

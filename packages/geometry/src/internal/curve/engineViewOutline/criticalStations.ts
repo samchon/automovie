@@ -34,8 +34,12 @@ export function criticalStations(
       (ys[i + 1]! - ys[i]!) / h - (h * (2 * c0 + c1)) / 6,
       ROOT_SCRATCH,
     );
-    for (let r: number = 0; r < count; ++r)
-      stations.push(stationViewParameter(p, x0 + ROOT_SCRATCH[r]! * h));
+    if (count === 0) continue;
+    // Parameter getters can themselves inspect an outline.
+    const first: number = ROOT_SCRATCH[0]!;
+    const second: number = count === 2 ? ROOT_SCRATCH[1]! : 0;
+    stations.push(stationViewParameter(p, x0 + first * h));
+    if (count === 2) stations.push(stationViewParameter(p, x0 + second * h));
   }
   return [...new Set(stations)].sort((a: number, b: number): number => a - b);
 }

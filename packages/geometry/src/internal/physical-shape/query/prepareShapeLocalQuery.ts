@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+import { packHullVertices } from "../../convex-hull/physical-hull/packHullVertices";
 import { physicalHullFlat } from "../../convex-hull/physical-hull/physicalHullFlat";
 import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepareDeepestHullSegment";
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
@@ -47,6 +48,9 @@ export function prepareShapeLocalQuery(
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;
+  // Supplied face loops can point straight into the editable input. Capture
+  // support coordinates with the planes, even if the first segment comes later.
+  const support = hull?.faces.length ? packHullVertices(hull.vertices) : undefined;
   let hullSegment:
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
     | undefined;
@@ -112,7 +116,7 @@ export function prepareShapeLocalQuery(
       }
       if (!point && hull !== undefined && widening === undefined) {
         if (!hullSegmentBuilt) {
-          hullSegment = prepareSolveHullSegment(hull);
+          hullSegment = prepareSolveHullSegment(hull, support);
           hullSegmentBuilt = true;
         }
         parameter = hullSegment!(la, lb);

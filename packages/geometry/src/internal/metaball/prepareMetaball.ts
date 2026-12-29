@@ -24,21 +24,23 @@ export function prepareMetaball(
   model: IAutoMovieMetaball,
   previous?: AutoMovieGeometryMetaball.IPrepared,
 ): AutoMovieGeometryMetaball.IPrepared {
-  const balls: IAutoMovieMetaball.IBall[] = model.balls.slice().sort(
-    (a, b): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
+  const balls = model.balls
+    .map((ball) => ({ id: ball.id, ball }))
+    .sort((a, b): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   let peak: number = 0;
   let slope: number = 0;
   const supports: IMetaballSupport[] = balls.map(
-    ({ id, center, radius, strength }, index): IMetaballSupport => {
+    ({ id, ball }, index): IMetaballSupport => {
       if (id.trim().length === 0 || balls[index - 1]?.id === id)
         throw new RangeError("Metaball IDs must be nonblank and unique.");
+      const { center, radius, strength } = ball;
       if (
         radius <= 0 ||
         strength <= 0
       )
         throw new RangeError("Metaball radius and strength must be positive.");
       // The largest possible derivative component is bounded by 6w/R.
+      const centre: AutoMovieVector3Tuple = [center[0], center[1], center[2]];
       peak += strength;
       const derivative: number = -6 * (strength / radius);
       slope -= derivative;
@@ -46,16 +48,16 @@ export function prepareMetaball(
       if (
         Math.abs(peak) === Infinity ||
         Math.abs(slope) === Infinity ||
-        center.some(
+        centre.some(
           (x: number): boolean => Math.abs(x) + radius === Infinity,
         )
       )
         throw new RangeError("Metaball support or density is outside the field domain.");
       return {
         id,
-        centre: [...center],
-        low: center.map((x: number): number => x - radius),
-        high: center.map((x: number): number => x + radius),
+        centre,
+        low: centre.map((x: number): number => x - radius),
+        high: centre.map((x: number): number => x + radius),
         radius,
         strength,
         derivative,

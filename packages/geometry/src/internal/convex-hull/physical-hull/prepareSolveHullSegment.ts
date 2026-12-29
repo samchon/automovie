@@ -11,14 +11,8 @@ import { createHullSegmentWorkspace } from "./hullSegment/createHullSegmentWorks
 import { isolateHullSegmentVertex } from "./hullSegment/isolateHullSegmentVertex";
 import { readHullSegmentEnclosingParameter } from "./hullSegment/readHullSegmentEnclosingParameter";
 import { reduceHullSegmentSimplex } from "./hullSegment/reduceHullSegmentSimplex";
+import { packHullVertices } from "./packHullVertices";
 import { prepareDeepestHullSegment } from "./prepareDeepestHullSegment";
-
-// Synchronous leaf workspace shared across hull segment solves.
-const SHARED_WORK: IHullSegmentWorkspace = createHullSegmentWorkspace();
-const SHARED_SUPPORTS: readonly IHullSegmentVertex[] = SHARED_WORK.supports;
-const SHARED_RAY: IAutoMovieVector3 = SHARED_WORK.ray;
-const SHARED_FIRST: IHullSegmentSimplex = SHARED_WORK.first;
-const SHARED_SECOND: IHullSegmentSimplex = SHARED_WORK.second;
 
 /**
  * Prepare the solver of a segment's point nearest a hull, or deepest in it.
@@ -32,6 +26,7 @@ const SHARED_SECOND: IHullSegmentSimplex = SHARED_WORK.second;
  */
 export function prepareSolveHullSegment(
   hull: IAutoMoviePhysicalHullFaces.IHull,
+  captured?: Float64Array,
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
   if (!hull.faces.length)
     return () => {
@@ -39,7 +34,8 @@ export function prepareSolveHullSegment(
   };
   const vertices: readonly IAutoMovieVector3[] = hull.vertices;
   const vertexCount: number = vertices.length;
-  let vertexCoords: Float64Array | undefined;
+  let vertexCoords: Float64Array | undefined = captured;
+  let idle: IHullSegmentWorkspace | undefined;
   const cx: number = hull.centre.x;
   const cy: number = hull.centre.y;
   const cz: number = hull.centre.z;
@@ -51,13 +47,8 @@ export function prepareSolveHullSegment(
 
   function readVertexCoords(): Float64Array {
     if (vertexCoords === undefined) {
-      vertexCoords = new Float64Array(vertexCount * 3);
-      for (let i: number = 0, o: number = 0; i < vertexCount; ++i, o += 3) {
-        const p: IAutoMovieVector3 = vertices[i]!;
-        vertexCoords[o] = p.x;
-        vertexCoords[o + 1] = p.y;
-        vertexCoords[o + 2] = p.z;
-      }
+      const packed = packHullVertices(vertices);
+      vertexCoords ??= packed;
     }
     return vertexCoords;
   }
@@ -93,11 +84,26 @@ export function prepareSolveHullSegment(
   }
 
   return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
+    // A coordinate getter may enter this solver before the current probe ends.
+    const work: IHullSegmentWorkspace = idle ?? createHullSegmentWorkspace();
+    idle = undefined;
+    try {
+      return solve(a, b, work);
+    } finally {
+      idle = work;
+    }
+  };
+
+  function solve(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    work: IHullSegmentWorkspace,
+  ): number {
     const coords: Float64Array = readVertexCoords();
-    const first: IHullSegmentVertex = SHARED_SUPPORTS[0]!;
+    const first: IHullSegmentVertex = work.supports[0]!;
     support(coords, a.x - cx, a.y - cy, a.z - cz, a, b, first);
-    let simplex: IHullSegmentSimplex = SHARED_FIRST;
-    let reduced: IHullSegmentSimplex = SHARED_SECOND;
+    let simplex: IHullSegmentSimplex = work.first;
+    let reduced: IHullSegmentSimplex = work.second;
     isolateHullSegmentVertex(simplex, first);
     let used: number = 1;
     let v: IAutoMovieVector3 = first.w;
@@ -111,7 +117,7 @@ export function prepareSolveHullSegment(
       // Keep active support records intact while adding the fourth possible one.
       let free: number = 0;
       while ((used & (1 << free)) !== 0) ++free;
-      const next: IHullSegmentVertex = SHARED_SUPPORTS[free]!;
+      const next: IHullSegmentVertex = work.supports[free]!;
       support(coords, -vx, -vy, -vz, a, b, next);
       // The difference lies where v.x >= v.w, so |v| - v.w/|v| bounds the gap.
       if (
@@ -129,7 +135,7 @@ export function prepareSolveHullSegment(
       }
       if (duplicate) break;
       simplex.vertices[simplex.size++] = next;
-      if (!reduceHullSegmentSimplex(simplex, reduced, SHARED_WORK))
+      if (!reduceHullSegmentSimplex(simplex, reduced, work))
         return (
           deepest(a, b) ??
           readHullSegmentEnclosingParameter(simplex.vertices) ??
@@ -137,7 +143,7 @@ export function prepareSolveHullSegment(
         );
       const u: IAutoMovieVector3 = combineHullSegmentSimplex(
         reduced,
-        SHARED_RAY,
+        work.ray,
       );
       if (u.x * u.x + u.y * u.y + u.z * u.z >= vv) break;
       const previous: IHullSegmentSimplex = simplex;
@@ -153,5 +159,5 @@ export function prepareSolveHullSegment(
       }
     }
     return Math.min(1, Math.max(0, parameter));
-  };
+  }
 }

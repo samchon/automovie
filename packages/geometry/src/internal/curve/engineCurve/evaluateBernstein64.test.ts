@@ -198,3 +198,26 @@ describe("evaluateBernstein64", () => {
     );
   });
 });
+
+test("nested Bernstein reads leave the outer control rows intact", () => {
+  for (const count of [8, 16]) {
+    const controls = Array.from({ length: count }, (_, i): [number, number, number] => [i, i, i]);
+    let reads = 0;
+    const tracked = new Proxy(controls, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        if (key === "2") evaluateBernstein64(rational, 0.5);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const piece: IAutoMovieBernsteinCurvePiece64 = {
+      primitive: "polynomialBezier", degree: count - 1, controls: tracked,
+    };
+    for (const t of [0, 0.5, 1, 0]) {
+      const { point, derivative } = evaluateBernstein64(piece, t);
+      assert.deepEqual(point, Array(3).fill(t * (count - 1)));
+      assert.deepEqual(derivative, Array(3).fill(count - 1));
+    }
+    assert.equal(reads, 4 * count);
+  }
+});

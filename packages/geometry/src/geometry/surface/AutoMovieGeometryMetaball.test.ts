@@ -289,3 +289,74 @@ describe("AutoMovieGeometryMetaball", () => {
     assert.throws(() => field(ball("a", [0, 0, 0], 1, 0)), RangeError);
   });
 });
+
+test("metaball preparation captures one center per support and shares each hierarchy across probes", () => {
+  for (const n of [16, 32]) {
+    let reads = 0;
+    let builds = 0;
+    let ids = 0;
+    const values = Array.from({ length: n }, (_, i) => 4 * i);
+    const balls = values.map((_, i) => ball(String(i), new Proxy<AutoMovieVector3Tuple>([0, 0, 0], {
+      get(target, key, receiver) {
+        if (key === "0" || key === "1" || key === "2") ++reads;
+        return key === "0" ? values[i]! : Reflect.get(target, key, receiver);
+      },
+    })));
+    balls.forEach((value, i) => Object.defineProperty(value, "id", {
+      get(): string { ++ids; return String(i); },
+    }));
+    const original = globalThis.Float64Array;
+    globalThis.Float64Array = new Proxy(original, {
+      construct(target, args) {
+        // Each non-leaf hierarchy unpacks the low, high and centre XYZ rows once.
+        if (args[0] === 9 * n) ++builds;
+        return Reflect.construct(target, args);
+      },
+    });
+    try {
+      const first = field(...balls);
+      const probe: AutoMovieVector3Tuple = [0, 0, 0];
+      assert.equal(first.sample(probe).density, 8);
+      assert.equal(ids, n);
+      assert.ok(reads <= 3 * n, `${reads} coordinate reads for ${n} balls`);
+      for (const x of [2, 0]) {
+        values[0] = x;
+        const before = builds;
+        reads = 0;
+        const current = AutoMovieGeometryMetaball.prepare({ version: 1, balls }, first);
+        assert.ok(builds - before <= 1);
+        const after = builds;
+        const captured = reads;
+        const names = ids;
+        assert.ok(captured <= 3 * n);
+        for (let i = 0; i < n; ++i) {
+          assert.equal(current.density(probe), x === 0 ? 8 : 0);
+          assert.equal(current.sample(probe).density, current.density(probe));
+          assert.equal(first.density(probe), 8);
+        }
+        assert.equal(builds, after);
+        assert.equal(reads, captured);
+        assert.equal(ids, names);
+        const cold = field(...balls);
+        assert.deepEqual(current.sample(probe), cold.sample(probe));
+        assert.deepEqual(current.extract({ spacing: 0.25, maxEvaluations: 1 }),
+          cold.extract({ spacing: 0.25, maxEvaluations: 1 }));
+        const start = builds;
+        for (let i = 0; i < n; ++i) field(...balls).density(probe);
+        assert.ok(builds - start > 1);
+      }
+    } finally {
+      globalThis.Float64Array = original;
+    }
+  }
+});
+
+test("a changing center getter cannot separate the kernel from its support box", () => {
+  let x = 0;
+  const center: AutoMovieVector3Tuple = [0, 0, 0];
+  Object.defineProperty(center, 0, { get(): number { return 4 * x++; } });
+  const prepared = field(ball("one", center));
+  assert.equal(prepared.density([0, 0, 0]), 8);
+  assert.equal(prepared.density([4, 0, 0]), 0);
+  assert.equal(x, 1);
+});

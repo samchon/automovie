@@ -8,12 +8,17 @@ export interface IDrawnLoop {
   /** Phases of all knots of all sections, increasing. */
   readonly knots: readonly number[];
 
-  /** Where the line of a phase passes each mark. */
-  passes(phase: number): readonly IAutoMovieVector2[];
+  /** Read a candidate column for subdivision. */
+  column(phase: number): IDrawnColumn;
 
   /** The line of a phase through its marks. */
   line(phase: number): (station: number) => IAutoMovieVector2;
+}
 
-  /** Build the line through pre-read mark passes without re-evaluating `passes(phase)`. */
-  lineFrom?(passes: readonly IAutoMovieVector2[]): (station: number) => IAutoMovieVector2;
+interface IDrawnColumn {
+  /** Where the line passes each mark, in metres. */
+  readonly points: readonly IAutoMovieVector2[];
+
+  /** Prepare the line only if subdivision accepts the column. */
+  readonly line: (station: number) => IAutoMovieVector2;
 }

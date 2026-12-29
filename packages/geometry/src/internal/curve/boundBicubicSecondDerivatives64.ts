@@ -2,21 +2,33 @@ import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
-// Synchronous scratch for 16 3D control points (no callbacks; overwritten on every call).
-const FLAT: Float64Array = new Float64Array(48);
+let idle: Float64Array | undefined;
 
 /** Bound the second-derivative Taylor terms of a unit bicubic cell. */
 export function boundBicubicSecondDerivatives64(
   grid: AutoMovieBernsteinGrid64,
+): [number, number, number] {
+  const flat = idle ?? new Float64Array(48);
+  idle = undefined;
+  try {
+    return bound(grid, flat);
+  } finally {
+    idle = flat;
+  }
+}
+
+function bound(
+  grid: AutoMovieBernsteinGrid64,
+  flat: Float64Array,
 ): [number, number, number] {
   for (let row: number = 0; row < 4; ++row) {
     const r = grid[row]!;
     for (let col: number = 0; col < 4; ++col) {
       const p = r[col]!;
       const o: number = (row * 4 + col) * 3;
-      FLAT[o] = p[0];
-      FLAT[o + 1] = p[1];
-      FLAT[o + 2] = p[2];
+      flat[o] = p[0];
+      flat[o + 1] = p[1];
+      flat[o + 2] = p[2];
     }
   }
   let uu: number = 0;
@@ -33,9 +45,9 @@ export function boundBicubicSecondDerivatives64(
       const val: number =
         6 *
         hypotBinary64(
-          FLAT[o2]! - 2 * FLAT[o1]! + FLAT[o0]!,
-          FLAT[o2 + 1]! - 2 * FLAT[o1 + 1]! + FLAT[o0 + 1]!,
-          FLAT[o2 + 2]! - 2 * FLAT[o1 + 2]! + FLAT[o0 + 2]!,
+          flat[o2]! - 2 * flat[o1]! + flat[o0]!,
+          flat[o2 + 1]! - 2 * flat[o1 + 1]! + flat[o0 + 1]!,
+          flat[o2 + 2]! - 2 * flat[o1 + 2]! + flat[o0 + 2]!,
         );
       if (val > uu) uu = val;
     }
@@ -49,9 +61,9 @@ export function boundBicubicSecondDerivatives64(
       const val: number =
         6 *
         hypotBinary64(
-          FLAT[r2 + c]! - 2 * FLAT[r1 + c]! + FLAT[r0 + c]!,
-          FLAT[r2 + c + 1]! - 2 * FLAT[r1 + c + 1]! + FLAT[r0 + c + 1]!,
-          FLAT[r2 + c + 2]! - 2 * FLAT[r1 + c + 2]! + FLAT[r0 + c + 2]!,
+          flat[r2 + c]! - 2 * flat[r1 + c]! + flat[r0 + c]!,
+          flat[r2 + c + 1]! - 2 * flat[r1 + c + 1]! + flat[r0 + c + 1]!,
+          flat[r2 + c + 2]! - 2 * flat[r1 + c + 2]! + flat[r0 + c + 2]!,
         );
       if (val > vv) vv = val;
     }
@@ -65,13 +77,13 @@ export function boundBicubicSecondDerivatives64(
       const val: number =
         9 *
         hypotBinary64(
-          FLAT[r1 + c1]! - FLAT[r1 + c0]! - (FLAT[r0 + c1]! - FLAT[r0 + c0]!),
-          FLAT[r1 + c1 + 1]! -
-            FLAT[r1 + c0 + 1]! -
-            (FLAT[r0 + c1 + 1]! - FLAT[r0 + c0 + 1]!),
-          FLAT[r1 + c1 + 2]! -
-            FLAT[r1 + c0 + 2]! -
-            (FLAT[r0 + c1 + 2]! - FLAT[r0 + c0 + 2]!),
+          flat[r1 + c1]! - flat[r1 + c0]! - (flat[r0 + c1]! - flat[r0 + c0]!),
+          flat[r1 + c1 + 1]! -
+            flat[r1 + c0 + 1]! -
+            (flat[r0 + c1 + 1]! - flat[r0 + c0 + 1]!),
+          flat[r1 + c1 + 2]! -
+            flat[r1 + c0 + 2]! -
+            (flat[r0 + c1 + 2]! - flat[r0 + c0 + 2]!),
         );
       if (val > uv) uv = val;
     }

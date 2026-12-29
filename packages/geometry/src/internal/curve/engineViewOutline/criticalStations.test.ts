@@ -57,3 +57,25 @@ describe("criticalStations", () => {
     assert.ok(Math.abs(roots[0]! - 2) < 1e-12);
   });
 });
+
+test("nested station mapping preserves both roots of the current span", () => {
+  const span = (slope: number): IAutoMovieViewOutline.IOutline => ({
+    ...parabola(undefined),
+    spline: { xs: [0, 1], ys: [0, slope - 0.5], curvatures: [-3, 3] },
+  });
+  const baseline = span(0.5625);
+  assert.deepEqual(criticalStations(baseline), [0.25, 0.75]);
+  let reads = 0;
+  const nested = {
+    ...baseline,
+    parameter: {
+      type: "root" as const, end: "bottom" as const,
+      get pole(): number { ++reads; criticalStations(span(0.25)); return 0; },
+    },
+  };
+  for (const n of [8, 16]) {
+    reads = 0;
+    for (let i = 0; i < n; ++i) assert.deepEqual(criticalStations(nested), [0.0625, 0.5625]);
+    assert.equal(reads, 2 * n);
+  }
+});
