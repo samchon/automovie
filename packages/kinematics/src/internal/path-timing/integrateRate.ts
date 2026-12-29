@@ -52,6 +52,9 @@ export function integrateRate({
     }));
   let worst: number = 0;
   const cubic: Float64Array = new Float64Array(4);
+  const piece: Float64Array = new Float64Array(4);
+  const sampleValues: Float64Array = new Float64Array(1);
+  const sampleChanges: Float64Array = new Float64Array(1);
   let value: number = begin;
   for (const [index, to] of knots.slice(1).entries()) {
     const from: number = knots[index]!;
@@ -107,7 +110,6 @@ export function integrateRate({
       }
       if (parts === 1) worst = Math.max(worst, missed);
     }
-    const piece: Float64Array = new Float64Array(4);
     for (let part: number = 1; part <= parts; ++part) {
       const [low, high]: readonly [number, number] = [
         (seconds * (part - 1)) / parts,
@@ -122,7 +124,7 @@ export function integrateRate({
         value + gone(high),
         speedIn(high),
       );
-      coefficients.push(...piece);
+      coefficients.push(piece[0]!, piece[1]!, piece[2]!, piece[3]!);
       times.push(part === parts ? to : from + high);
     }
     value += gone(seconds);
@@ -146,17 +148,13 @@ export function integrateRate({
   };
 
   function speedAt(second: number, side: AutoMovieCompilerSide): ISpeed {
-    const [values, changes]: readonly [Float64Array, Float64Array] = [
-      new Float64Array(1),
-      new Float64Array(1),
-    ];
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
       rate,
       second,
       side,
-      values,
-      changes,
+      sampleValues,
+      sampleChanges,
     );
-    return { speed: values[0]!, change: changes[0]! };
+    return { speed: sampleValues[0]!, change: sampleChanges[0]! };
   }
 }

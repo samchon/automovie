@@ -38,6 +38,7 @@ export function prepareReader(
     ground.pairs,
   );
   const turnsCache: Map<IAutoMovieStagedCurve, (readonly number[] | undefined)[]> = new Map();
+  const stagePairs: (readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] | undefined)[] = new Array(table.times.length);
   const stages: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = {
     during: (
       interval: IAutoMovieMotionInterval,
@@ -47,7 +48,7 @@ export function prepareReader(
         (
           index: number,
         ): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] =>
-          table.pairsOf(table.during(table.times[index]!), table.moves),
+          (stagePairs[index] ??= table.pairsOf(table.during(table.times[index]!), table.moves)),
         interval,
       ),
     seconds: (interval) =>

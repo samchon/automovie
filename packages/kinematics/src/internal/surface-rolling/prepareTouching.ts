@@ -164,25 +164,58 @@ function passLinks(
   const from: IPlaceState = placeSeenFrom(under, round);
   const { arm, up }: IRoundTouch = meetRound(touch, over, from.at);
   const place: Vector = add(from.at.position, arm);
-  // The place itself runs on while the round side moves for a moment as it does now.
-  const later: IAutoMovieRigidTransform = {
-    position: add(from.at.position, scale(from.velocity.linear, MOMENT)),
-    rotation: AutoMovieGeometryQuaternion.normalize(
-      AutoMovieGeometryQuaternion.multiply(
-        AutoMovieGeometryQuaternion.fromAxisAngleVector(
-          scale(
-            from.velocity.angular,
-            AutoMovieGeometryMath.radians(1) * MOMENT,
+  let runs: Vector | null = null;
+  if (touch === null && over.points.length === 1) {
+    // Analytic contact-point migration over a flat plane (+Y normal) for spheres and cylinders/wheels.
+    const omega: Vector = scale(from.velocity.angular, AutoMovieGeometryMath.radians(1));
+    const centerOffset: Vector = AutoMovieGeometryQuaternion.rotateVector(
+      from.at.rotation,
+      over.points[0]!,
+    );
+    const centerVel: Vector = add(from.velocity.linear, cross(omega, centerOffset));
+    if (over.disc === null) {
+      runs = centerVel;
+    } else {
+      const axis: Vector = AutoMovieGeometryQuaternion.rotateVector(from.at.rotation, over.disc.axis);
+      const dA: number = axis.y;
+      const across: Vector = { x: -dA * axis.x, y: 1 - dA * axis.y, z: -dA * axis.z };
+      const lean: number = length(across);
+      if (lean > 1e-6) {
+        const dAxis: Vector = cross(omega, axis);
+        const dDot: number = dAxis.y;
+        const dAcross: Vector = {
+          x: -dDot * axis.x - dA * dAxis.x,
+          y: -dDot * axis.y - dA * dAxis.y,
+          z: -dDot * axis.z - dA * dAxis.z,
+        };
+        const unitAcross: Vector = scale(across, 1 / lean);
+        const proj: number = dot(unitAcross, dAcross);
+        const dRim: Vector = scale(subtract(dAcross, scale(unitAcross, proj)), -over.disc.radius / lean);
+        runs = add(centerVel, dRim);
+      }
+    }
+  }
+  if (runs === null) {
+    // General curved-on-curved or multi-vertex surface fallback.
+    const later: IAutoMovieRigidTransform = {
+      position: add(from.at.position, scale(from.velocity.linear, MOMENT)),
+      rotation: AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.fromAxisAngleVector(
+            scale(
+              from.velocity.angular,
+              AutoMovieGeometryMath.radians(1) * MOMENT,
+            ),
           ),
+          from.at.rotation,
         ),
-        from.at.rotation,
       ),
-    ),
-  };
-  const runs: Vector = scale(
-    subtract(add(later.position, meetRound(touch, over, later).arm), place),
-    1 / MOMENT,
-  );
+    };
+    runs = scale(
+      subtract(add(later.position, meetRound(touch, over, later).arm), place),
+      1 / MOMENT,
+    );
+  }
   const level = (speed: Vector): number =>
     length(subtract(speed, scale(up, dot(speed, up))));
   const passes: Vector = speedAt(from, place);
@@ -231,21 +264,24 @@ function passLoose(
   if (state.type === "absent") return "One of the bodies does not exist.";
   const [points, speeds] = [state.loose[part], state.looseSpeeds?.[part]];
   if (!points || !speeds) return "The sample has no speeds of a loose part.";
-  const read = (from: Float32Array, index: number): Vector => ({
-    x: from[3 * index]!,
-    y: from[3 * index + 1]!,
-    z: from[3 * index + 2]!,
-  });
-  let [near, least]: [number, number] = [0, Infinity];
-  for (let index: number = 0; 3 * index < points.length; ++index) {
-    const away: number = AutoMovieGeometryVector3.distance(
-      read(points, index),
-      there.at.position,
-    );
-    if (away < least) [near, least] = [index, away];
+  const tx: number = there.at.position.x;
+  const ty: number = there.at.position.y;
+  const tz: number = there.at.position.z;
+  let near: number = 0;
+  let leastSq: number = Infinity;
+  for (let index: number = 0, off: number = 0; off < points.length; ++index, off += 3) {
+    const dx: number = points[off]! - tx;
+    const dy: number = points[off + 1]! - ty;
+    const dz: number = points[off + 2]! - tz;
+    const distSq: number = dx * dx + dy * dy + dz * dz;
+    if (distSq < leastSq) {
+      near = index;
+      leastSq = distSq;
+    }
   }
-  const point: Vector = read(points, near);
-  const soft: Vector = read(speeds, near);
+  const nearOff: number = 3 * near;
+  const point: Vector = { x: points[nearOff]!, y: points[nearOff + 1]!, z: points[nearOff + 2]! };
+  const soft: Vector = { x: speeds[nearOff]!, y: speeds[nearOff + 1]!, z: speeds[nearOff + 2]! };
   const hard: Vector = speedAt(there, point);
   // The place of touch stays under the middle of what lies on the loose part.
   const { linear } = there.velocity;

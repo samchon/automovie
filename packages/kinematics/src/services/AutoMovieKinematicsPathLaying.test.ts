@@ -900,4 +900,51 @@ describe("Ways of every kind", (): void => {
     assert.deepEqual(assumed(half), ["missing", "missing"]);
     near(heading(half, 0.5), 90, 1e-6);
   });
+
+  test("admitLink merges sorted certain/possible and blocked/undecided windows with exact inclusive boundaries (#8813)", (): void => {
+    // Exact closure bracket [1.9, 2.1] over [0, 3]: open at 1.8 s, undecided at 2.0 s, refused at 2.2 s.
+    const base = {
+      domain: { start: 0, end: 3 },
+      blocked: [{ start: 2.1, end: 3 }],
+      undecided: [{ start: 1.9, end: 2.1 }],
+    };
+    const openRes = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 1.8 });
+    assert.equal(openRes.verdict, "open");
+    assert.equal(openRes.admitted, true);
+    assert.equal(openRes.earliest, 0);
+    assert.ok(Math.abs(openRes.longestCertain - 1.9) < 1e-12);
+    assert.ok(Math.abs(openRes.longestPossible - 2.1) < 1e-12);
+
+    const undecidedRes = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 2.0 });
+    assert.equal(undecidedRes.verdict, "undecided");
+    assert.equal(undecidedRes.admitted, false);
+    assert.deepEqual(undecidedRes.bracket, [1.9, 2.1]);
+
+    const refusedRes = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 2.2 });
+    assert.equal(refusedRes.verdict, "refused");
+    assert.equal(refusedRes.admitted, false);
+
+    // Exact inclusive boundary: 1.9 s admitted, 1.9 + 2^-40 s undecided.
+    const exact = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 1.9 });
+    assert.equal(exact.verdict, "open");
+    const justOver = AutoMovieKinematicsPathLaying.admitLink({ ...base, crossingSeconds: 1.9 + 2 ** -40 });
+    assert.equal(justOver.verdict, "undecided");
+
+    // Merging disjoint open + possibleOpen + blocked + undecided scales linearly from N=16 to 2N=32.
+    const buildIntervals = (count: number) => ({
+      domain: { start: 0, end: 4 * count },
+      crossingSeconds: 1,
+      open: Array.from({ length: count }, (_, i) => ({ start: 4 * i, end: 4 * i + 2 })),
+      possibleOpen: Array.from({ length: count }, (_, i) => ({ start: 4 * i + 2, end: 4 * i + 2.5 })),
+      blocked: Array.from({ length: count }, (_, i) => ({ start: 4 * i + 3, end: 4 * i + 3.5 })),
+      undecided: Array.from({ length: count }, (_, i) => ({ start: 4 * i + 1.5, end: 4 * i + 1.8 })),
+    });
+    const r16 = AutoMovieKinematicsPathLaying.admitLink(buildIntervals(16));
+    const r32 = AutoMovieKinematicsPathLaying.admitLink(buildIntervals(32));
+    assert.equal(r16.verdict, "open");
+    assert.equal(r32.verdict, "open");
+    assert.equal(r16.windows.length, 16);
+    assert.equal(r32.windows.length, 32);
+    assert.equal(r32.possibleWindows.length, 32);
+  });
 });

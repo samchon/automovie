@@ -42,10 +42,7 @@ export function admitLinkWindow(
   const possibleAvailable: readonly IAutoMovieMotionInterval[] =
     possibleOpen === undefined
       ? certainAvailable
-      : clipAndMerge(
-          [...(open === undefined ? [domain] : open), ...possibleOpen],
-          domain,
-        );
+      : mergeSortedIntervals(certainAvailable, clipAndMerge(possibleOpen, domain));
 
   if (possibleAvailable.length === 0) return REFUSED;
 
@@ -61,23 +58,20 @@ export function admitLinkWindow(
   const mergedUndecided: readonly IAutoMovieMotionInterval[] =
     undecided.length === 0 && possibleOpen === undefined
       ? []
-      : clipAndMerge(
-          [
-            ...undecided,
-            ...(possibleOpen === undefined
-              ? []
-              : subtractIntervals(possibleAvailable, certainAvailable)),
-          ],
-          domain,
+      : mergeSortedIntervals(
+          clipAndMerge(undecided, domain),
+          possibleOpen === undefined
+            ? []
+            : subtractIntervals(possibleAvailable, certainAvailable),
         );
   const certainSpans: readonly IAutoMovieMotionInterval[] =
     hasCorruptUndecided || certainAvailable.length === 0
       ? []
       : subtractIntervals(
           certainAvailable,
-          undecided.length === 0
+          mergedUndecided.length === 0
             ? mergedBlocked
-            : clipAndMerge([...blocked, ...undecided], domain),
+            : mergeSortedIntervals(mergedBlocked, mergedUndecided),
         );
 
   // Measure longest continuous certain and possible spans BEFORE duration filtering.
@@ -232,6 +226,35 @@ function clipAndMerge(
         merged[merged.length - 1] = { start: last.start, end: next.end };
     } else {
       merged.push(next);
+    }
+  }
+  return merged;
+}
+
+function mergeSortedIntervals(
+  a: readonly IAutoMovieMotionInterval[],
+  b: readonly IAutoMovieMotionInterval[],
+): IAutoMovieMotionInterval[] {
+  if (a.length === 0) return b.length === 0 ? [] : [...b];
+  if (b.length === 0) return [...a];
+  const merged: IAutoMovieMotionInterval[] = [];
+  let i: number = 0;
+  let j: number = 0;
+  while (i < a.length || j < b.length) {
+    const next: IAutoMovieMotionInterval =
+      j >= b.length || (i < a.length && (a[i]!.start < b[j]!.start || (a[i]!.start === b[j]!.start && a[i]!.end <= b[j]!.end)))
+        ? a[i++]!
+        : b[j++]!;
+    if (merged.length === 0) {
+      merged.push(next);
+    } else {
+      const last: IAutoMovieMotionInterval = merged[merged.length - 1]!;
+      if (next.start <= last.end) {
+        if (next.end > last.end)
+          merged[merged.length - 1] = { start: last.start, end: next.end };
+      } else {
+        merged.push(next);
+      }
     }
   }
   return merged;

@@ -203,4 +203,46 @@ describe("What two sides that touch do at one second", (): void => {
       assert.equal(acceptStaged(touch(makeSample(0, 0))).state, "holds");
     }
   });
+
+  test("analytic contact migration for spheres and wheels over a flat plane stays exact even at high spin", (): void => {
+    for (const kind of ["sphere", "cylinder"] as const) {
+      const radius: number = 0.5;
+      const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawWheel({ kind, radius }) }));
+      const wSite = rig.rig.sites!.findIndex((one) => one.id === "tread");
+      const wOn = rig.rig.sites![wSite]!.on;
+      assert.ok(wOn.type === "link");
+      const wTread: IAutoMovieResolvedFrame = { type: "fixed", body: 1, link: rig.sites[wSite]!.link, site: wSite, transform: wOn.frame };
+      const touch = AutoMovieKinematicsSurfaceRolling.prepareTouch({
+        bodies: [{ rig: ground! }, { rig }],
+        a: top,
+        b: wTread,
+        still: 1e-6,
+      });
+      // High spin: omega = -40 rad/s, pure rolling speed v = 20 m/s.
+      const speed: number = 20;
+      const omegaZ: number = -speed / radius;
+      const rolling = acceptStaged(touch({
+        second: 1,
+        side: "right",
+        bodies: [
+          at(0, 0, NONE, NONE),
+          {
+            type: "present",
+            frames: Float64Array.from(rig.links.flatMap(() => [0, radius, 0, 0, 0, 0, 1])),
+            velocities: Float64Array.from(rig.links.flatMap(() => [speed, 0, 0, 0, 0, omegaZ * DEGREE])),
+            values: new Float64Array(0),
+            rates: new Float64Array(0),
+            loose: [],
+            looseSpeeds: [],
+            cells: [],
+          },
+        ],
+        relations: Int32Array.of(0),
+      }));
+      assert.equal(rolling.state, "rolls");
+      assert.ok(rolling.slip < 1e-11, `${kind} high-spin pure rolling slip was ${rolling.slip}`);
+      assert.ok(Math.abs(rolling.along[0]! - speed) < 1e-11, `${kind} along[0] was ${rolling.along[0]}`);
+      assert.ok(Math.abs(rolling.along[1]! - speed) < 1e-11, `${kind} along[1] was ${rolling.along[1]}`);
+    }
+  });
 });
