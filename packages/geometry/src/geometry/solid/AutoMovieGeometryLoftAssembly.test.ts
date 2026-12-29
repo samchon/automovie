@@ -734,3 +734,33 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
   });
 });
+
+it("builds one distance loft per shared sketch across placements and retained probes", () => {
+  for (const count of [4, 8]) {
+    const make = (radius: number) => {
+      const source = ball([0, 0, 0], radius, 0.25);
+      let builds = 0;
+      const sketch = { ...source, get start() { ++builds; return source.start!; } };
+      const read = Assembly.prepareDistance({
+        type: "union", radius: 0,
+        children: Array.from({ length: count }, (_, i) => ({
+          type: "part", name: String(i), sketch,
+          places: [{ axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [5 * i, 0, 0] }],
+        })),
+      });
+      expect(builds).toBe(1);
+      return () => {
+        const values = Array.from({ length: count }, (_, i) => read([5 * i, 2, 0]));
+        expect(builds).toBe(1);
+        for (const distance of values) expect(distance).toBeCloseTo(2 - radius, 10);
+        return values;
+      };
+    };
+    const original = make(1);
+    const before = original();
+    const changed = make(1.5);
+    expect(changed()).toEqual(make(1.5)());
+    expect(original()).toEqual(before);
+    expect(original()).toEqual(make(1)());
+  }
+});

@@ -60,8 +60,8 @@ export function prepareImplicitRegionIndex(
   let regionTris: (Int32Array | null)[] = [];
   let seamTris: Int32Array = new Int32Array(0);
   function scanTriangles(): void {
-    scanned = true;
     if (indices === undefined || indices === null || indices.length < 3) {
+      scanned = true;
       regionTris = new Array<Int32Array | null>(regionCount).fill(null);
       seamTris = new Int32Array(0);
       return;
@@ -108,6 +108,7 @@ export function prepareImplicitRegionIndex(
     }
     regionTris = packed;
     seamTris = seams;
+    scanned = true;
   }
   function regionTrisOf(r: number): Int32Array | null {
     if (!scanned) scanTriangles();
@@ -121,18 +122,20 @@ export function prepareImplicitRegionIndex(
   >(regionCount).fill(null);
   function surfaceFactoryOf(r: number): (() => IRegionSurfaceQuery) | null {
     if (surfaceBuilt[r]) return surfaceFactories[r]!;
-    surfaceBuilt[r] = 1;
-    const factory: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
+    const members = membersOf(r);
+    // Empty regions, point clouds and triangles with normals need no field samples.
+    const factory = members.length === 0 ? null : prepareRegionSurface(
       restPositions,
-      membersOf(r),
+      members,
       vertexRegions,
       r,
-      gridOf(r),
+      (x, y, z, out) => gridOf(r)(x, y, z, out),
       indices,
       input.restNormals,
       regionTrisOf(r) ?? undefined,
     );
     surfaceFactories[r] = factory;
+    surfaceBuilt[r] = 1;
     return factory;
   }
 
@@ -189,7 +192,7 @@ export function prepareImplicitRegionIndex(
   // is opaque to every consumer.
   let vToPhys: Int32Array | undefined;
   /** A welded vertex's node in the region's network, the same for its seam copies. */
-  const place: Int32Array = new Int32Array(vertexRegions.length);
+  let place: Int32Array | undefined;
   const networks: (IRegionNetwork | undefined)[] = [];
   /** The welded edges inside one region, which every partner's search walks. */
   function networkOf(r: number): IRegionNetwork {
@@ -198,11 +201,12 @@ export function prepareImplicitRegionIndex(
     vToPhys ??=
       weldImplicitRegionVertices(restPositions, vertexRegions.length);
     const weld: Int32Array = vToPhys;
+    const nodeOf = place ??= new Int32Array(vertexRegions.length);
     const nodes: Map<number, number> = new Map();
     for (const v of membersOf(r)) {
       let node: number | undefined = nodes.get(weld[v]!);
       if (node === undefined) nodes.set(weld[v]!, (node = nodes.size));
-      place[v] = node;
+      nodeOf[v] = node;
     }
     const tris: Int32Array = regionTrisOf(r)!;
     const head: Int32Array = new Int32Array(nodes.size).fill(-1);
@@ -211,8 +215,8 @@ export function prepareImplicitRegionIndex(
     const next: Int32Array = new Int32Array(2 * tris.length);
     let edges: number = 0;
     const join = (a: number, b: number): void => {
-      const from: number = place[a]!;
-      const end: number = place[b]!;
+      const from: number = nodeOf[a]!;
+      const end: number = nodeOf[b]!;
       if (from === end) return;
       const long: number = hypotBinary64(
         restPositions[3 * b]! - restPositions[3 * a]!,
@@ -258,20 +262,22 @@ export function prepareImplicitRegionIndex(
     const maxDist: number =
       2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius);
     const sources: IShortestPathEntry[] = [];
-    const network: IRegionNetwork = networkOf(selfR);
+    // Keep source vertex ordinals until a reachable seam actually needs the network.
     for (const [u, w] of seamEdgesOf(key)) {
       const d: number = hypotBinary64(
         pos[3 * u]! - pos[3 * w]!,
         pos[3 * u + 1]! - pos[3 * w + 1]!,
         pos[3 * u + 2]! - pos[3 * w + 2]!,
       );
-      if (d < maxDist) sources.push({ node: place[u]!, distance: d });
+      if (d < maxDist) sources.push({ node: u, distance: d });
     }
     if (sources.length === 0) {
       geodesicCache.set(key, null);
       return null;
     }
-    const { count, head, to, length, next } = network;
+    const { count, head, to, length, next } = networkOf(selfR);
+    const nodeOf = place!;
+    for (const source of sources) source.node = nodeOf[source.node]!;
     const physDist: Float64Array = searchShortestPaths({
       count,
       sources,
@@ -289,7 +295,7 @@ export function prepareImplicitRegionIndex(
     const distByVert: Map<number, number> = new Map();
     for (let i: number = 0; i < selfMembers.length; ++i) {
       const v: number = selfMembers[i]!;
-      const d: number = physDist[place[v]!]!;
+      const d: number = physDist[nodeOf[v]!]!;
       if (d < maxDist) distByVert.set(v, d);
     }
     geodesicCache.set(key, distByVert);
@@ -303,11 +309,11 @@ export function prepareImplicitRegionIndex(
     const cached: IImplicitContactRings | null | undefined = ringsCache[r];
     if (cached !== undefined) return cached;
     const triangles: Int32Array | null = regionTrisOf(r);
-    const vertices: Int32Array = membersOf(r);
-    if (triangles === null || triangles.length === 0 || vertices.length === 0) {
+    if (triangles === null || triangles.length === 0) {
       ringsCache[r] = null;
       return null;
     }
+    const vertices = membersOf(r);
     vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length);
     const built: IImplicitContactRings = buildImplicitContactRings(
       restPositions,

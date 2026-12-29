@@ -313,3 +313,74 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
     );
   });
 });
+
+test("prepares only demanded skin regions and reuses a refitted winding tree", () => {
+  for (const n of [8, 16]) {
+    const field: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0], alphas: [1], betas: [0, 0, 0], radius: 1, bounds: [-1, -1, -1, 1, 1, 1],
+    };
+    const points = Array.from({ length: n }, (_, i) => [
+      4 * i, 0, 0, 4 * i + 1, 0, 0, 4 * i, 1, 0, 4 * i, 0, 1,
+    ]).flat();
+    const faces = Array.from({ length: n }, (_, i) =>
+      [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3].map((v) => v + 4 * i)).flat();
+    let reads = 0, scans = 0, grids = 0;
+    const input = {
+      regions: [field, field, field], restPositions: points, indices: faces,
+      vertexRegions: Array.from({ length: 4 * n }, (_, i) => +(i >= 2 * n)), deviation: 0.1,
+    };
+    const index = AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
+      ...input,
+      regions: input.regions.map(() => ({ ...field, get centres() { ++grids; return field.centres; } })),
+      restPositions: new Proxy(points, { get(values, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(values, key, receiver);
+      } }),
+      indices: new Proxy(faces, { get(values, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++scans;
+        return Reflect.get(values, key, receiver);
+      } }),
+    });
+    assert.deepEqual([reads, scans, grids], [0, 0, 0]);
+    assert.equal(index.restSurfaceOf(2), null);
+    assert.equal(index.geodesicToPartner(0, 1), null);
+    assert.equal(index.geodesicToPartner(1, 0), null);
+    assert.deepEqual([reads, scans, grids], [0, 2 * faces.length, 0]);
+    const factory = index.surfaceFactoryOf(0)!;
+    const rest = index.restSurfaceOf(0)!;
+    const built = reads;
+    assert.ok(built > 0);
+    const posed = factory();
+    for (const shift of [0, 2, 0]) {
+      const positions = points.map((value, k) => k % 3 ? value : value + shift);
+      const fresh = AutoMovieGeometryImplicitSkinning.prepareRegionIndex(input).surfaceFactoryOf(0)!();
+      fresh.refit(positions);
+      posed.refit(positions);
+      assert.equal(index.surfaceFactoryOf(0), factory);
+      assert.equal(index.restSurfaceOf(0), rest);
+      assert.equal(rest.signedDistance(0.125, 0.125, 0.125, points), -0.125);
+      for (const x of [0.125, 2.125, 4.125]) {
+        const distance = posed.signedDistance(x, 0.125, 0.125, positions);
+        assert.equal(distance, fresh.signedDistance(x, 0.125, 0.125, positions));
+      }
+      assert.deepEqual([reads, scans, grids], [built, 2 * faces.length, 1]);
+    }
+  }
+});
+
+test("retries failed skin preparations without publishing an incomplete index", () => {
+  const field: IAutoMovieImplicitRegion = {
+    centres: [0, 0, 0], alphas: [1], betas: [0, 0, 0], radius: 1, bounds: [-1, -1, -1, 1, 1, 1],
+  };
+  let fail = true;
+  const index = AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
+    regions: [field], vertexRegions: [0, 0, 0], restPositions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    indices: { length: 3, get 0() { if (fail) throw new Error("interrupted"); return 0; }, 1: 1, 2: 2 },
+    deviation: 0.1,
+  });
+  assert.throws(() => index.surfaceFactoryOf(0), /interrupted/u);
+  fail = false;
+  assert.deepEqual(index.regionTrisOf(0), Int32Array.of(0, 1, 2));
+  const surface = index.restSurfaceOf(0);
+  assert.ok(surface && surface.open);
+});

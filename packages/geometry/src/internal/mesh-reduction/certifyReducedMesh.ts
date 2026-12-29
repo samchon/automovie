@@ -1,9 +1,10 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
+import { fillFastWindingBounds } from "../fast-winding/fillFastWindingBounds";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IReducedMeshCertificate } from "./IReducedMeshCertificate";
+import { measureReductionBounds } from "./measureReductionBounds";
 
 const OUTWARD_SCALE: number = 1 + 4 * Number.EPSILON;
 const COPLANAR_DOT: number = 1 - 1e-12;
@@ -15,6 +16,30 @@ interface IPreparedSurface {
   readonly verts: Int32Array;
   readonly aabb: Float64Array;
   readonly normals: Float64Array;
+  index?: ReturnType<typeof buildIndex>;
+}
+
+/** A hint can certify a point on its own. Only a miss needs the target hierarchy. */
+function searchIndex(surface: IPreparedSurface) {
+  return surface.index ??= buildIndex(surface);
+}
+
+function buildIndex({ count, aabb }: IPreparedSurface) {
+  const tree = buildFastWindingBvh(count, aabb);
+  const bounds = new Float64Array(6 * tree.nodeCount);
+  fillFastWindingBounds(tree, aabb, bounds);
+  // The shared builder caps midpoint levels and halves the remaining ranges.
+  return { tree, bounds, pending: new Int32Array(64) };
+}
+
+function boxDistanceSquared(
+  boxes: Float64Array, index: number, x: number, y: number, z: number,
+): number {
+  const i = 6 * index;
+  const dx = x < boxes[i]! ? boxes[i]! - x : x > boxes[i + 3]! ? x - boxes[i + 3]! : 0;
+  const dy = y < boxes[i + 1]! ? boxes[i + 1]! - y : y > boxes[i + 4]! ? y - boxes[i + 4]! : 0;
+  const dz = z < boxes[i + 2]! ? boxes[i + 2]! - z : z > boxes[i + 5]! ? z - boxes[i + 5]! : 0;
+  return dx * dx + dy * dy + dz * dz;
 }
 
 /**
@@ -35,7 +60,7 @@ export function certifyReducedMesh(
   const vertexCount: number = Math.floor(positions.length / 3);
   const sourceTriangleCount: number = Math.floor(sourceIndices.length / 3);
   const reducedTriangleCount: number = Math.floor(reducedIndices.length / 3);
-  const bounds = computeBounds(positions, vertexCount);
+  const bounds = measureReductionBounds(positions, vertexCount);
 
   const fail = (
     reason: IReducedMeshCertificate["reason"],
@@ -319,22 +344,42 @@ export function certifyReducedMesh(
     let bestTri: number = hintTarget < surf.count ? hintTarget : 0;
     let bestSq: number = distSqPointToTri(px, py, pz, surf, bestTri);
     if (bestSq === 0) return { tri: bestTri, dist: 0 };
-    const aabb: Float64Array = surf.aabb;
-    for (let t: number = 0; t < surf.count; ++t) {
-      if (t === bestTri) continue;
-      const b6: number = 6 * t;
-      const dx: number =
-        px < aabb[b6]! ? aabb[b6]! - px : px > aabb[b6 + 3]! ? px - aabb[b6 + 3]! : 0;
-      const dy: number =
-        py < aabb[b6 + 1]! ? aabb[b6 + 1]! - py : py > aabb[b6 + 4]! ? py - aabb[b6 + 4]! : 0;
-      const dz: number =
-        pz < aabb[b6 + 2]! ? aabb[b6 + 2]! - pz : pz > aabb[b6 + 5]! ? pz - aabb[b6 + 5]! : 0;
-      if (dx * dx + dy * dy + dz * dz >= bestSq) continue;
-      const sq: number = distSqPointToTri(px, py, pz, surf, t);
-      if (sq < bestSq) {
-        bestSq = sq;
-        bestTri = t;
-        if (bestSq === 0) break;
+    const hint = bestTri;
+    const index = searchIndex(surf);
+    const { tree, bounds, pending } = index;
+    let size = 1;
+    pending[0] = 0;
+    while (size) {
+      const node = pending[--size]!;
+      // Min/max select existing endpoints. The same monotone squared box bound
+      // is used at leaves and branches. Keep ties for original ordinal order.
+      if (boxDistanceSquared(bounds, node, px, py, pz) > bestSq * OUTWARD_SCALE) continue;
+      const count = tree.count[node]!;
+      if (count === 0) {
+        const left = tree.left[node]!, right = tree.right[node]!;
+        const a = boxDistanceSquared(bounds, left, px, py, pz);
+        const b = boxDistanceSquared(bounds, right, px, py, pz);
+        if (a < b) {
+          if (b <= bestSq * OUTWARD_SCALE) pending[size++] = right;
+          pending[size++] = left;
+        } else {
+          if (a <= bestSq * OUTWARD_SCALE) pending[size++] = left;
+          pending[size++] = right;
+        }
+        continue;
+      }
+      const start = tree.start[node]!;
+      for (let i = start; i < start + count; ++i) {
+        const t = tree.order[i]!;
+        if (t === hint) continue;
+        const earlier = bestTri !== hint && t < bestTri;
+        const bound = boxDistanceSquared(surf.aabb, t, px, py, pz);
+        if (bound > bestSq || (bound === bestSq && !earlier)) continue;
+        const sq = distSqPointToTri(px, py, pz, surf, t);
+        if (sq < bestSq || (sq === bestSq && earlier)) {
+          bestSq = sq;
+          bestTri = t;
+        }
       }
     }
     hintTarget = bestTri;
@@ -422,14 +467,36 @@ export function certifyReducedMesh(
     ];
     let maxEuclideanOffset: number = 0;
 
-    for (let t: number = 0; t < surf.count && remaining.length > 0; ++t) {
-      const b6: number = 6 * t;
-      if (
-        aabb[b6 + 3]! < minX || aabb[b6]! > maxX ||
-        aabb[b6 + 4]! < minY || aabb[b6 + 1]! > maxY ||
-        aabb[b6 + 5]! < minZ || aabb[b6 + 2]! > maxZ
-      )
+    const { tree, bounds, pending } = searchIndex(surf);
+    const candidates: number[] = [];
+    let size = 1;
+    pending[0] = 0;
+    while (size) {
+      const node = pending[--size]!;
+      const offset = 6 * node;
+      if (bounds[offset + 3]! < minX || bounds[offset]! > maxX ||
+          bounds[offset + 4]! < minY || bounds[offset + 1]! > maxY ||
+          bounds[offset + 5]! < minZ || bounds[offset + 2]! > maxZ) continue;
+      const count = tree.count[node]!;
+      if (!count) {
+        pending[size++] = tree.left[node]!;
+        pending[size++] = tree.right[node]!;
         continue;
+      }
+      const start = tree.start[node]!;
+      for (let i = start; i < start + count; ++i) {
+        const t = tree.order[i]!;
+        const b6 = 6 * t;
+        if (aabb[b6 + 3]! < minX || aabb[b6]! > maxX ||
+            aabb[b6 + 4]! < minY || aabb[b6 + 1]! > maxY ||
+            aabb[b6 + 5]! < minZ || aabb[b6 + 2]! > maxZ) continue;
+        candidates.push(t);
+      }
+    }
+    // Subtraction order controls the intermediate polygon count and normal witnesses.
+    candidates.sort((a, b) => a - b);
+    for (const t of candidates) {
+      if (remaining.length === 0) break;
       const t3: number = 3 * t;
       if (
         nx * surf.normals[t3]! +
@@ -653,46 +720,4 @@ function prepareSurface(
     }
   }
   return { count, verts, aabb, normals };
-}
-
-function computeBounds(
-  positions: ArrayLike<number>,
-  vertexCount: number,
-): IReducedMeshCertificate["bounds"] {
-  if (vertexCount <= 0) {
-    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    return { min: zero, max: zero, sphere: { center: zero, radius: 0 } };
-  }
-  let minX: number = Infinity, minY: number = Infinity, minZ: number = Infinity;
-  let maxX: number = -Infinity, maxY: number = -Infinity, maxZ: number = -Infinity;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const x: number = positions[3 * v]!;
-    const y: number = positions[3 * v + 1]!;
-    const z: number = positions[3 * v + 2]!;
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (z < minZ) minZ = z;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-    if (z > maxZ) maxZ = z;
-  }
-  const cx: number = 0.5 * (minX + maxX);
-  const cy: number = 0.5 * (minY + maxY);
-  const cz: number = 0.5 * (minZ + maxZ);
-  let radiusSq: number = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const dx: number = positions[3 * v]! - cx;
-    const dy: number = positions[3 * v + 1]! - cy;
-    const dz: number = positions[3 * v + 2]! - cz;
-    const sq: number = dx * dx + dy * dy + dz * dz;
-    if (sq > radiusSq) radiusSq = sq;
-  }
-  return {
-    min: { x: minX, y: minY, z: minZ },
-    max: { x: maxX, y: maxY, z: maxZ },
-    sphere: {
-      center: { x: cx, y: cy, z: cz },
-      radius: Math.sqrt(radiusSq) * OUTWARD_SCALE,
-    },
-  };
 }

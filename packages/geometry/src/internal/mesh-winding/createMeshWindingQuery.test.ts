@@ -706,3 +706,35 @@ test("Check lazy winding and reusable triangle work through degenerate and tied 
   assert.equal(edgeSigned.feature, "edge");
   assert.equal(edgeSigned.distance, 0);
 });
+
+test("retains one winding snapshot through interior, surface, edit and undo probes", () => {
+  for (const count of [4, 8]) {
+    const indices = Array.from({ length: count }, (_, i) => CUBE_INDICES.map((v) => v + 8 * i)).flat();
+    const positions = Array.from({ length: count }, (_, i) =>
+      CUBE.map((v, k) => k % 3 ? v : v + 4 * i)).flat();
+    let reads = 0;
+    const counted = new Proxy(positions, {
+      get(values, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(values, key, receiver);
+      },
+    });
+    const original = createMeshWindingQuery(mesh(counted, indices));
+    // One pass for the coordinate scale and three coordinates for each indexed corner.
+    const perBuild = positions.length + 3 * indices.length;
+    assert.equal(reads, perBuild);
+    for (const shift of [0, 2, 0]) {
+      for (let v = 0; v < 24; v += 3) positions[v] = CUBE[v]! + shift;
+      reads = 0;
+      const read = shift ? createMeshWindingQuery(mesh(counted, indices)) : original;
+      const fresh = createMeshWindingQuery(mesh(positions, indices));
+      for (const point of [[0.5, 0.5, 0.5], [shift, 0.5, 0.5], [4.5, 0.5, 0.5], [-1, 0, 0]]) {
+        assert.deepEqual(read(point), fresh(point));
+        assert.deepEqual(read(point), fresh(point));
+      }
+      assert.equal(read([0.5, 0.5, 0.5]).inside, shift === 0);
+      assert.equal(original([0.5, 0.5, 0.5]).winding, 1);
+      assert.equal(reads, shift ? perBuild : 0);
+    }
+  }
+});

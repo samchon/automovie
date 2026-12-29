@@ -6,6 +6,43 @@ import { sampleSimplex } from "../../internal/test/engine/sampleSimplex";
 import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
 import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
 
+test("Certify geometry and projected error separately before mesh reduction", () => {
+  for (const side of [4, 8]) {
+    const { positions, indices } = sheet(side);
+    const groups = indices.filter((_, i: number) => i % 3 === 0).map((v: number) => +(positions[3 * v]! >= side / 2));
+    let reads: number = 0;
+    function counted(values: number[]): number[] {
+      const copy = values.slice();
+      values.forEach((_, i: number) => Object.defineProperty(copy, i, {
+        get(): number { ++reads; return values[i]!; },
+      }));
+      return copy;
+    }
+    const request = {
+      positions: counted(positions), indices: counted(indices), error: 0.001,
+      faceGroups: groups, lockedVertices: [side + 2], expectedUses: 1,
+    };
+    const original = positions[0]!;
+    let before: string | undefined;
+    for (const x of [original, original + 0.25, original]) {
+      positions[0] = x;
+      const reference = AutoMovieGeometryMeshReduction.certify(
+        positions, indices, { vertices: [], indices: [] }, request.error, request,
+      );
+      reads = 0;
+      const { reduced, certificate } = AutoMovieGeometryMeshReduction.reduceCertified(request);
+      assert.equal(reduced, null);
+      assert.deepEqual(certificate, {
+        ...reference, reason: "unprofitable", forwardError: 0, reverseError: 0,
+        twoSidedError: 0, maxNormalAngleDegrees: 0, reducedTriangleCount: indices.length / 3,
+      });
+      before ??= certificate.digest;
+      assert.equal(certificate.digest === before, x === original);
+      assert.equal(reads, positions.length + indices.length);
+    }
+  }
+});
+
 /** A closed ball of rings and spokes with a pole at each end. */
 function ball(radius: number, rings: number, spokes: number): { positions: number[]; indices: number[] } {
   const positions: number[] = [0, radius, 0];
@@ -608,4 +645,36 @@ test("certifies geometric and projected mesh reduction separately with locked se
   assert.equal(tiltedCert.certificate.certified, true);
   assert.equal(tiltedCert.certificate.subdivisions, 0);
   assert.ok(tiltedCert.certificate.twoSidedError <= 1e-6);
+});
+
+test("prunes reduction witnesses in both directions despite opposing face order", () => {
+  const work: number[] = [];
+  for (const count of [128, 256]) {
+    const faces = Array.from({ length: count }, (_, i) => [3 * i, 3 * i + 1, 3 * i + 2]);
+    const vertices = faces.flat();
+    const indices = faces.flatMap((_, i) => faces[i % 2 ? count - (i + 1) / 2 : i / 2]!);
+    const reduced = { vertices, indices: vertices };
+    let digest: string | undefined;
+    for (const shift of [0, 0.25, 0]) {
+      const raw = faces.flatMap((_, i) => [4 * i, 0, shift, 4 * i + 1, 0, shift, 4 * i, 1, shift]);
+      let reads = 0;
+      const positions = new Proxy(raw, {
+        get(values, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(values, key, receiver);
+        },
+      });
+      const result = AutoMovieGeometryMeshReduction.certify(positions, indices, reduced, 0);
+      assert.equal(result.reason, "certified");
+      assert.deepEqual([result.forwardError, result.reverseError, result.maxNormalAngleDegrees, result.subdivisions],
+        [0, 0, 0, 0]);
+      assert.deepEqual(result, AutoMovieGeometryMeshReduction.certify(raw, indices, reduced, 0));
+      digest ??= result.digest;
+      assert.equal(result.digest === digest, shift === 0);
+      // Digest and bounds take three passes. Each direction reads each face for setup and
+      // certification, three hints and at most one leaf on the first corner's hint miss.
+      work.push(reads / raw.length);
+    }
+  }
+  assert.ok(work.every((passes) => passes <= 3 + 2 * (2 + 3 + 4)), JSON.stringify(work));
 });

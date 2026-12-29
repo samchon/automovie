@@ -5,6 +5,86 @@ import { AutoMovieGeometryMeshCrossingQuery } from "./AutoMovieGeometryMeshCross
 import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
 describe("AutoMovieGeometryMeshCrossingQuery", () => {
+  test("prunes resident crossing trees without rereading subject bounds", () => {
+    for (const n of [64, 128]) {
+      let reads = 0;
+      const triangles = (wall: boolean, shift: number) => Array.from({ length: n }, (_, i) => {
+        const x = 4 * i + shift;
+        return wall ? [x + 0.5, 0.25, -1, x + 0.5, 0.75, -1, x + 0.5, 0.5, 1]
+          : [x, 0, 0, x + 2, 0, 0, x, 2, 0];
+      }).flat();
+      const mesh = (positions: number[]): IAutoMovieMesh => ({
+        positions, indices: null, normals: null, uvs: null, skin: null,
+      });
+      const counted = (p: number[]) => new Proxy(p, {
+        get(values, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(values, key, receiver);
+        },
+      });
+      const floor = triangles(false, 0);
+      const wall = triangles(true, 0);
+      const target = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(counted(floor)));
+      const subject = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(counted(wall)));
+      assert.equal(reads, 2 * floor.length);
+      let nodes = 0, boxes = 0, primitives = 0;
+      const tree = target["snapshot"].hierarchy!;
+      function observe(node: typeof tree): void {
+        const low = node.low;
+        Object.defineProperty(node, "low", { get() { ++nodes; return low; } });
+        if (node.type === "leaf") {
+          for (const entry of node.triangles) {
+            const bounds = entry.low, corners = entry.corners;
+            Object.defineProperty(entry, "low", { get() { ++boxes; return bounds; } });
+            Object.defineProperty(entry, "corners", { get() { ++primitives; return corners; } });
+          }
+        } else {
+          observe(node.left);
+          observe(node.right);
+        }
+      }
+      observe(tree);
+      let subjectBoxes = 0;
+      for (const entry of subject["snapshot"].triangles) {
+        const bounds = entry.low;
+        Object.defineProperty(entry, "low", { get() { ++subjectBoxes; return bounds; } });
+      }
+      for (const shift of [0, 4 * n, 0]) {
+        const p = triangles(true, shift);
+        const current = shift ? subject.withPositions(p) : subject;
+        nodes = boxes = primitives = subjectBoxes = 0;
+        assert.equal(target.crosses(current), !shift);
+        assert.equal(reads, 2 * floor.length);
+        assert.ok(subjectBoxes <= 3, String(subjectBoxes));
+        // One branch path, its siblings and a leaf of up to twelve faces.
+        assert.ok(nodes <= 2 + 2 * (32 - Math.clz32(n - 1)), String(nodes));
+        assert.ok(boxes <= 12 && primitives <= 1);
+        const expected = shift ? [] : Array.from({ length: n }, (_, triangle) =>
+          ({ triangle, other: triangle, coplanar: false }));
+        nodes = boxes = primitives = 0;
+        assert.deepEqual(target.measure(mesh(p), { allPairs: true }), expected);
+        assert.ok(nodes <= 1 + n * (1 + 2 * (32 - Math.clz32(n - 1))));
+        assert.ok(boxes <= 12 * n);
+        assert.equal(primitives, expected.length);
+        // The vertical blades have one fixed X coordinate. Only a floor spanning
+        // that coordinate can meet one, and then the two plane hits are interior.
+        let pairs = 0;
+        const brute: IAutoMovieMeshCrossing[] = [];
+        for (let triangle = 0; triangle < n; ++triangle) {
+          const x = p[9 * triangle]!;
+          for (let other = 0; other < n; ++other) {
+            ++pairs;
+            if (x > floor[9 * other]! && x < floor[9 * other + 3]!)
+              brute.push({ triangle, other, coplanar: false });
+          }
+        }
+        assert.deepEqual(brute, expected);
+        assert.ok(pairs > 12 * n);
+        assert.deepEqual(AutoMovieGeometryMeshCrossingQuery.measure(mesh(p), mesh(floor), { allPairs: true }), expected);
+      }
+    }
+  });
+
   test("Prepare physical triangle indices without copying every vertex identity", () => {
     const copies: number[] = [];
     const stable: boolean[] = [];

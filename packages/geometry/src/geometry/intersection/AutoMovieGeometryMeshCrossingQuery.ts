@@ -141,7 +141,7 @@ export class AutoMovieGeometryMeshCrossingQuery {
         undefined,
         options,
         true,
-        first.snapshot.triangles,
+        first.snapshot,
       ).length > 0;
     return measureMeshCrossings(
       this.snapshot.hierarchy,

@@ -4,6 +4,7 @@ import type { IReducedMeshCertificate } from "../../internal/mesh-reduction/IRed
 import { certifyProjectedMeshError } from "../../internal/mesh-reduction/certifyProjectedMeshError";
 import { certifyReducedMesh } from "../../internal/mesh-reduction/certifyReducedMesh";
 import { collectLockedVertices } from "../../internal/mesh-reduction/collectLockedVertices";
+import { measureReductionBounds } from "../../internal/mesh-reduction/measureReductionBounds";
 import { reduceMesh } from "../../internal/mesh-reduction/reduceMesh";
 import { digestSha256Bytes } from "../../internal/picture-encoding/digestSha256Bytes";
 import { encodePlainContent } from "../../internal/plain-content/encodePlainContent";
@@ -77,7 +78,11 @@ export namespace AutoMovieGeometryMeshReduction {
    * below `minUses` so single-use unprofitable sources stay full without setup cost.
    */
   export function reduceCertified(request: ICertifiedRequest): ICertifiedResult {
-    const { positions, indices, error, lockedVertices, faceGroups, expectedUses } = request;
+    const { error, lockedVertices, faceGroups, expectedUses } = request;
+    // The digest needs plain number arrays. Use those same snapshots for
+    // the seam mask, bounds and any reduction rather than reading twice.
+    const positions: number[] = Array.from(request.positions);
+    const indices: number[] = Array.from(request.indices);
     const vertexCount: number = Math.floor(positions.length / 3);
     const minUses: number = request.minUses ?? 2;
     const { locked, lockedCount } = collectLockedVertices(
@@ -88,37 +93,32 @@ export namespace AutoMovieGeometryMeshReduction {
     );
     const digest: string = digestSha256Bytes(
       encodePlainContent({
-        positions: Array.from(positions),
-        indices: Array.from(indices),
+        positions,
+        indices,
         locked: Array.from(locked),
         error,
       }).bytes,
     );
     if (expectedUses !== undefined && expectedUses < minUses) {
+      const bounds = measureReductionBounds(positions, vertexCount);
+      const sourceTriangleCount: number = Math.floor(indices.length / 3);
       const zero = { x: 0, y: 0, z: 0 };
-      const unreduced = certifyReducedMesh(
-        positions,
-        indices,
-        [],
-        [],
-        error,
-        locked,
-        lockedCount,
-        digest,
-      );
       return {
         reduced: null,
         certificate: {
-          ...unreduced,
+          requestedError: error,
+          lockedVertexCount: lockedCount,
+          sourceTriangleCount,
+          digest,
           certified: false,
           reason: "unprofitable",
           forwardError: 0,
           reverseError: 0,
           twoSidedError: 0,
           maxNormalAngleDegrees: 0,
-          reducedTriangleCount: unreduced.sourceTriangleCount,
+          reducedTriangleCount: sourceTriangleCount,
           subdivisions: 0,
-          bounds: unreduced.bounds.min.x === Infinity ? { min: zero, max: zero, sphere: { center: zero, radius: 0 } } : unreduced.bounds,
+          bounds: bounds.min.x === Infinity ? { min: zero, max: zero, sphere: { center: zero, radius: 0 } } : bounds,
         },
       };
     }
