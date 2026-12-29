@@ -42,6 +42,7 @@ import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { playedCue } from "./playedCue";
 import { prepareFilmBodies } from "./prepareFilmBodies";
 import { prepareFilmEnvironmentDrawGroups } from "./prepareFilmEnvironmentDrawGroups";
+import { prepareFilmSurfaceGraphics } from "./prepareFilmSurfaceGraphics";
 import { productionTimeline } from "./productionTimeline";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
@@ -176,6 +177,10 @@ export function selectFilmSubject(
         production.placedSteps?.some(
           (step): boolean => step.id === "planar-mirrors",
         ) === true;
+      const hasCustomSurfaceGraphicsStep: boolean =
+        production.placedSteps?.some(
+          (step): boolean => step.id === "film-surface-graphics",
+        ) === true;
       const planarMirrors: IPlanarMirrorSurface | undefined =
         !hasCustomMirrorStep &&
         (hasPlanarMirrorCandidate(production.scene) ||
@@ -185,6 +190,67 @@ export function selectFilmSubject(
               camera: (): THREE.Camera => production.camera,
             })
           : undefined;
+      function placeAt(seconds: number): void {
+        production.seek(seconds);
+        environmentDrawGroups?.place(seconds);
+        planarMirrors?.sync?.();
+        bodies?.place(seconds);
+      }
+      const placeShot:
+        | ((
+            shot: string,
+            time: number,
+            seconds: number,
+            entryId?: string,
+          ) => void)
+        | undefined =
+        seekShot === undefined
+          ? undefined
+          : (
+              shot: string,
+              time: number,
+              seconds: number,
+              entryId?: string,
+            ): void => {
+              seekShot(shot, time, seconds);
+              environmentDrawGroups?.place(seconds, {
+                shot,
+                time,
+                ...(entryId === undefined ? {} : { entryId }),
+              });
+              planarMirrors?.sync?.();
+              bodies?.place(seconds, {
+                shot,
+                time,
+                ...(entryId === undefined ? {} : { entryId }),
+              });
+            };
+      const placeNestedShot:
+        | ((shot: string, time: number, seconds: number) => void)
+        | undefined =
+        seekShot === undefined
+          ? undefined
+          : (shot: string, time: number, seconds: number): void => {
+              seekShot(shot, time, seconds);
+              planarMirrors?.sync?.();
+            };
+      const filmSurfaceGraphics:
+        | prepareFilmSurfaceGraphics.IHandle
+        | undefined =
+        reader === undefined || playAt === undefined || hasCustomSurfaceGraphicsStep
+          ? undefined
+          : prepareFilmSurfaceGraphics({
+              reader,
+              scene: production.scene,
+              camera: production.camera,
+              playAt,
+              placeAt,
+              ...(placeShot === undefined ? {} : { placeShot }),
+              ...(placeNestedShot === undefined ? {} : { placeNestedShot }),
+              ...(optics === undefined
+                ? {}
+                : { optics: (seconds: number): IAutoMovieFilmOptics => optics(clamp(seconds)) }),
+            });
       const wrappedProductionSteps:
         | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
         | undefined = production.placedSteps?.map(
@@ -201,15 +267,21 @@ export function selectFilmSubject(
                 ): void => step.run(renderer, clamp(seconds)),
               },
       );
+      const automaticSteps: IAutoMovieRenderDrawScene.IPlacedStep[] = [];
+      if (filmSurfaceGraphics !== undefined) {
+        automaticSteps.push(filmSurfaceGraphics.step);
+      }
+      if (planarMirrors !== undefined) {
+        automaticSteps.push(
+          planarMirrors.step as unknown as IAutoMovieRenderDrawScene.IPlacedStep,
+        );
+      }
       const placedSteps:
         | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
         | undefined =
-        planarMirrors === undefined
+        automaticSteps.length === 0
           ? wrappedProductionSteps
-          : [
-              planarMirrors.step as unknown as IAutoMovieRenderDrawScene.IPlacedStep,
-              ...(wrappedProductionSteps ?? []),
-            ];
+          : [...automaticSteps, ...(wrappedProductionSteps ?? [])];
       const collisions: IFilmProductionCollisionCache =
         createFilmProductionCollisionCache();
       const inspectPlaced = (
@@ -231,12 +303,6 @@ export function selectFilmSubject(
           sample,
         });
       };
-      function placeAt(seconds: number): void {
-        production.seek(seconds);
-        environmentDrawGroups?.place(seconds);
-        planarMirrors?.sync?.();
-        bodies?.place(seconds);
-      }
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
         camera: production.camera,
@@ -320,6 +386,7 @@ export function selectFilmSubject(
           const at: number = clamp(seconds);
           await production.ready?.(at);
           placeAt(at);
+          await filmSurfaceGraphics?.ready(at);
         },
         place: (seconds: number): void => placeAt(clamp(seconds)),
         ...(seekShot === undefined
@@ -333,13 +400,16 @@ export function selectFilmSubject(
               ): Promise<void> => {
                 const at: number = clamp(seconds);
                 await production.ready?.(at);
-                seekShot(shot, time, at);
-                environmentDrawGroups?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
-                planarMirrors?.sync?.();
-                bodies?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
+                placeShot!(shot, time, at, entryId);
+                await filmSurfaceGraphics?.ready(at, {
+                  shot,
+                  time,
+                  ...(entryId === undefined ? {} : { entryId }),
+                });
               },
             }),
         dispose: (): void => {
+          filmSurfaceGraphics?.dispose();
           planarMirrors?.dispose();
           environmentDrawGroups?.dispose();
           production.dispose();

@@ -46,6 +46,7 @@ import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame";
+import { createFootageFrameSource } from "./createFootageFrameSource";
 import { cutSurfaceOutline } from "./cutSurfaceOutline";
 import { prepareScreenMediaLayer } from "./prepareScreenMediaLayer";
 import { prepareSurfaceClip } from "./prepareSurfaceClip";
@@ -149,7 +150,10 @@ export async function prepare(
   // Whether the feed targets hold display-encoded pictures from the film
   // response stage, which their materials decode, or plain linear light.
   const encoded: THREE.IUniform<number> = { value: 0 };
+  let footageSource: createFootageFrameSource.IHandle | null = null;
   function release(): void {
+    footageSource?.dispose();
+    footageSource = null;
     for (const root of roots) root.removeFromParent();
     for (const resource of owned) resource.dispose();
     for (const texture of textures.values()) texture.dispose();
@@ -571,6 +575,55 @@ export async function prepare(
     ReadonlyMap<number, IAutoMovieFilmView.IScreenLayer>
   > = new Map();
 
+  if (footageMedias.length > 0 && props.decodeFootageFrame === undefined) {
+    footageSource = createFootageFrameSource(props.readFootageAsset);
+  }
+
+  function ensureFootageController(
+    footageMedia: ISurfaceGraphicFootageMedia,
+  ): ReturnType<typeof prepareScreenMediaLayer<THREE.Texture>> {
+    if (footageMedia.controller !== null) return footageMedia.controller;
+    const totalFrames = (): number | undefined =>
+      footageMedia.layer.source.type === "sequence"
+        ? footageMedia.layer.source.frames.length
+        : (props.footageFrames?.get(footageMedia.layer.source.asset) ??
+          footageSource?.totalFrames(footageMedia.layer.source));
+    footageMedia.controller = prepareScreenMediaLayer<THREE.Texture>({
+      id: `${props.shot.id}:${footageMedia.trackIndex}:${footageMedia.keyIndex}:${footageMedia.layerIndex}`,
+      screenMesh: footageMedia.meshes[0]!,
+      screenMeshes: footageMedia.meshes,
+      layer: footageMedia.layer,
+      totalFrames,
+      decodeFrame: (
+        frameIndex: number,
+        sourceSecond: number,
+      ): THREE.Texture | null => {
+        if (props.decodeFootageFrame !== undefined) {
+          const tex: THREE.Texture | null = props.decodeFootageFrame({
+            source: footageMedia.layer.source,
+            frameIndex,
+            sourceSecond,
+            fps: footageMedia.layer.fps,
+          });
+          if (tex !== null) {
+            assignTextureColorSpace(tex, THREE.SRGBColorSpace);
+            tex.flipY = false;
+            tex.needsUpdate = true;
+          }
+          return tex;
+        }
+        return (
+          footageSource?.decodeFrame(footageMedia.layer.source, frameIndex) ??
+          null
+        );
+      },
+      disposeFrame: (tex: THREE.Texture): void => {
+        tex.dispose();
+      },
+    });
+    return footageMedia.controller;
+  }
+
   function setMeshMaterials(
     meshes: readonly THREE.Mesh<THREE.BufferGeometry, THREE.Material>[],
     material: THREE.Material | readonly THREE.Material[],
@@ -635,6 +688,42 @@ export async function prepare(
         });
         for (const [key, group] of keyGroups[index]!.entries())
           group.visible = key === shown;
+      }
+    },
+    ready: async (viewer?: THREE.Camera, depth: number = 0): Promise<void> => {
+      if (disposed || depth >= 1 || footageSource === null) return;
+      for (const footageMedia of footageMedias) {
+        if (
+          footageMedia.meshes.length === 0 ||
+          !footageMedia.group.visible ||
+          footageMedia.group.parent?.visible !== true
+        ) {
+          continue;
+        }
+        const controller = ensureFootageController(footageMedia);
+        const resolved: IAutoMovieFilmView.IScreenLayer | undefined =
+          resolvedByTrack
+            .get(footageMedia.trackIndex)
+            ?.get(footageMedia.layerIndex);
+        const planned = controller.plan(
+          viewer,
+          activeShotSecond - footageMedia.keyTime,
+          depth,
+          resolved,
+        );
+        if (
+          !planned.visible ||
+          planned.backgroundOnly ||
+          planned.dark ||
+          planned.frameIndex === null
+        ) {
+          continue;
+        }
+        const loaded: boolean = await footageSource.ready(
+          footageMedia.layer.source,
+          planned.frameIndex,
+        );
+        if (loaded) controller.clearMissing();
       }
     },
     renderFeeds: (
@@ -841,45 +930,12 @@ export async function prepare(
       // 3. Decode moving-footage frames lazily on demand when in view at depth 0.
       for (const footageMedia of activeFootages) {
         if (footageMedia.meshes.length === 0) continue;
-        if (footageMedia.controller === null) {
-          const totalFrames: number | undefined =
-            footageMedia.layer.source.type === "sequence"
-              ? footageMedia.layer.source.frames.length
-              : props.footageFrames?.get(footageMedia.layer.source.asset);
-          footageMedia.controller = prepareScreenMediaLayer<THREE.Texture>({
-            id: `${props.shot.id}:${footageMedia.trackIndex}:${footageMedia.keyIndex}:${footageMedia.layerIndex}`,
-            screenMesh: footageMedia.meshes[0]!,
-            screenMeshes: footageMedia.meshes,
-            layer: footageMedia.layer,
-            ...(totalFrames === undefined ? {} : { totalFrames }),
-            decodeFrame: (
-              frameIndex: number,
-              sourceSecond: number,
-            ): THREE.Texture | null => {
-              if (props.decodeFootageFrame === undefined) return null;
-              const tex: THREE.Texture | null = props.decodeFootageFrame({
-                source: footageMedia.layer.source,
-                frameIndex,
-                sourceSecond,
-                fps: footageMedia.layer.fps,
-              });
-              if (tex !== null) {
-                assignTextureColorSpace(tex, THREE.SRGBColorSpace);
-                tex.flipY = false;
-                tex.needsUpdate = true;
-              }
-              return tex;
-            },
-            disposeFrame: (tex: THREE.Texture): void => {
-              tex.dispose();
-            },
-          });
-        }
+        const controller = ensureFootageController(footageMedia);
         const resolved: IAutoMovieFilmView.IScreenLayer | undefined =
           resolvedByTrack
             .get(footageMedia.trackIndex)
             ?.get(footageMedia.layerIndex);
-        const result = footageMedia.controller.update(
+        const result = controller.update(
           viewer,
           activeShotSecond - footageMedia.keyTime,
           0,

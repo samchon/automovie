@@ -23,7 +23,8 @@ export function prepareScreenMediaLayer<TFrame>(props: {
   readonly screenMeshes?: readonly THREE.Mesh[];
   readonly layer: ScreenMediaLayer;
   readonly sourceDuration?: number;
-  readonly totalFrames?: number;
+  readonly totalFrames?: number | (() => number | undefined);
+  readonly maxCachedFrames?: number;
   readonly prepareShot?: (shotId: string, sourceSecond: number) => TFrame | null;
   readonly decodeFrame?: (frameIndex: number, sourceSecond: number) => TFrame | null;
   readonly disposeFrame?: (frame: TFrame) => void;
@@ -32,6 +33,19 @@ export function prepareScreenMediaLayer<TFrame>(props: {
   readonly decodedFrames: number;
   readonly skippedOffscreen: number;
   readonly findings: readonly { readonly path: string; readonly reason: string }[];
+  plan(
+    camera: THREE.Camera | undefined,
+    screenSecond: number,
+    depth?: number,
+    resolved?: IAutoMovieFilmView.IScreenLayer,
+  ): {
+    readonly visible: boolean;
+    readonly backgroundOnly: boolean;
+    readonly dark: boolean;
+    readonly sourceSecond: number | null;
+    readonly frameIndex: number | null;
+  };
+  clearMissing(): void;
   update(
     camera: THREE.Camera | undefined,
     screenSecond: number,
@@ -49,6 +63,12 @@ export function prepareScreenMediaLayer<TFrame>(props: {
   dispose(): void;
 } {
   const { id, screenMesh, layer } = props;
+  const maxCachedFrames: number =
+    props.maxCachedFrames !== undefined &&
+    Number.isInteger(props.maxCachedFrames) &&
+    props.maxCachedFrames > 0
+      ? props.maxCachedFrames
+      : 4;
   const meshes: readonly THREE.Mesh[] =
     props.screenMeshes !== undefined && props.screenMeshes.length > 0
       ? props.screenMeshes
@@ -64,6 +84,35 @@ export function prepareScreenMediaLayer<TFrame>(props: {
   let lastShotFrame: TFrame | null = null;
   let hasShotFrame: boolean = false;
   let disposed: boolean = false;
+
+  function readTotalFrames(): number | undefined {
+    if (typeof props.totalFrames === "function") return props.totalFrames();
+    if (props.totalFrames !== undefined) return props.totalFrames;
+    return layer.kind === "footage" && layer.source.type === "sequence"
+      ? layer.source.frames.length
+      : undefined;
+  }
+
+  function touchCachedFrame(frameIndex: number): TFrame | null {
+    const value: TFrame | null = decodedCache.get(frameIndex) ?? null;
+    decodedCache.delete(frameIndex);
+    decodedCache.set(frameIndex, value);
+    return value;
+  }
+
+  function storeCachedFrame(frameIndex: number, frame: TFrame | null): void {
+    if (decodedCache.has(frameIndex)) decodedCache.delete(frameIndex);
+    decodedCache.set(frameIndex, frame);
+    while (decodedCache.size > maxCachedFrames) {
+      const oldestKey: number | undefined = decodedCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      const evicted: TFrame | null | undefined = decodedCache.get(oldestKey);
+      decodedCache.delete(oldestKey);
+      if (evicted !== null && evicted !== undefined) {
+        props.disposeFrame?.(evicted);
+      }
+    }
+  }
 
   function localBoundsOf(mesh: THREE.Mesh): THREE.Sphere | null {
     if (localSpheres.has(mesh)) return localSpheres.get(mesh) ?? null;
@@ -122,14 +171,13 @@ export function prepareScreenMediaLayer<TFrame>(props: {
     ) {
       return { dark: true, sourceSecond: null };
     }
+    const totalForClock: number | undefined = readTotalFrames();
     const end: number | undefined =
       layer.trimEnd ??
       props.sourceDuration ??
-      (layer.kind === "footage" && props.totalFrames !== undefined
-        ? props.totalFrames / layer.fps
-        : layer.kind === "footage" && layer.source.type === "sequence"
-          ? layer.source.frames.length / layer.fps
-          : undefined);
+      (layer.kind === "footage" && totalForClock !== undefined
+        ? totalForClock / layer.fps
+        : undefined);
     if (end !== undefined && !Number.isFinite(end)) {
       return { dark: true, sourceSecond: null };
     }
@@ -163,6 +211,23 @@ export function prepareScreenMediaLayer<TFrame>(props: {
     return { dark: false, sourceSecond: raw };
   }
 
+  function isInCameraView(camera: THREE.Camera | undefined): boolean {
+    const visibleMeshes: THREE.Mesh[] = meshes.filter(isEffectivelyVisible);
+    if (visibleMeshes.length === 0) return false;
+    if (camera === undefined) return true;
+    const candidates = visibleMeshes.map((mesh, idx) => {
+      const bounds: THREE.Sphere | null = computeWorldBounds(mesh);
+      return {
+        id: `${id}:${idx}`,
+        object: mesh,
+        bounds,
+        unknownBounds: bounds === null,
+      };
+    });
+    const vis = planConservativeVisibility(camera, "beauty", candidates);
+    return vis.decisions.some((decision) => decision.beauty === true);
+  }
+
   return {
     get preparedShots(): number {
       return preparedShots;
@@ -174,6 +239,108 @@ export function prepareScreenMediaLayer<TFrame>(props: {
       return skippedOffscreen;
     },
     findings,
+    plan(
+      camera: THREE.Camera | undefined,
+      screenSecond: number,
+      depth: number = 0,
+      resolved?: IAutoMovieFilmView.IScreenLayer,
+    ) {
+      if (disposed) {
+        return {
+          visible: false,
+          backgroundOnly: false,
+          dark: true,
+          sourceSecond: null,
+          frameIndex: null,
+        };
+      }
+      if (!isInCameraView(camera)) {
+        return {
+          visible: false,
+          backgroundOnly: false,
+          dark: false,
+          sourceSecond: null,
+          frameIndex: null,
+        };
+      }
+      if (depth >= 1 || resolved?.renderBackgroundOnly === true) {
+        return {
+          visible: true,
+          backgroundOnly: true,
+          dark: false,
+          sourceSecond: null,
+          frameIndex: null,
+        };
+      }
+      if (resolved !== undefined && resolved.kind === layer.kind) {
+        if (resolved.dark || resolved.sourceSecond === null) {
+          return {
+            visible: true,
+            backgroundOnly: false,
+            dark: true,
+            sourceSecond: resolved.sourceSecond,
+            frameIndex: null,
+          };
+        }
+        return {
+          visible: true,
+          backgroundOnly: false,
+          dark: layer.kind === "footage" && resolved.frameIndex === null,
+          sourceSecond: resolved.sourceSecond,
+          frameIndex: resolved.frameIndex,
+        };
+      }
+      const clocked = mapClock(screenSecond);
+      if (clocked.dark || clocked.sourceSecond === null) {
+        return {
+          visible: true,
+          backgroundOnly: false,
+          dark: true,
+          sourceSecond: null,
+          frameIndex: null,
+        };
+      }
+      if (layer.kind === "shot") {
+        return {
+          visible: true,
+          backgroundOnly: false,
+          dark: false,
+          sourceSecond: clocked.sourceSecond,
+          frameIndex: null,
+        };
+      }
+      const total: number | undefined = readTotalFrames();
+      let frameIndex: number = Math.floor(clocked.sourceSecond * layer.fps);
+      if (
+        total !== undefined &&
+        total > 0 &&
+        layer.afterEnd === "hold" &&
+        frameIndex >= total
+      ) {
+        frameIndex = total - 1;
+      }
+      if (total !== undefined && (frameIndex < 0 || frameIndex >= total)) {
+        return {
+          visible: true,
+          backgroundOnly: false,
+          dark: true,
+          sourceSecond: clocked.sourceSecond,
+          frameIndex: null,
+        };
+      }
+      return {
+        visible: true,
+        backgroundOnly: false,
+        dark: false,
+        sourceSecond: clocked.sourceSecond,
+        frameIndex,
+      };
+    },
+    clearMissing(): void {
+      for (const [key, value] of decodedCache.entries()) {
+        if (value === null) decodedCache.delete(key);
+      }
+    },
     update(
       camera: THREE.Camera | undefined,
       screenSecond: number,
@@ -191,8 +358,7 @@ export function prepareScreenMediaLayer<TFrame>(props: {
           cached: false,
         };
       }
-      const visibleMeshes: THREE.Mesh[] = meshes.filter(isEffectivelyVisible);
-      if (visibleMeshes.length === 0) {
+      if (!isInCameraView(camera)) {
         ++skippedOffscreen;
         return {
           visible: false,
@@ -203,30 +369,6 @@ export function prepareScreenMediaLayer<TFrame>(props: {
           frame: null,
           cached: false,
         };
-      }
-      if (camera !== undefined) {
-        const candidates = visibleMeshes.map((mesh, idx) => {
-          const bounds: THREE.Sphere | null = computeWorldBounds(mesh);
-          return {
-            id: `${id}:${idx}`,
-            object: mesh,
-            bounds,
-            unknownBounds: bounds === null,
-          };
-        });
-        const vis = planConservativeVisibility(camera, "beauty", candidates);
-        if (!vis.decisions.some((decision) => decision.beauty === true)) {
-          ++skippedOffscreen;
-          return {
-            visible: false,
-            backgroundOnly: false,
-            dark: false,
-            sourceSecond: null,
-            frameIndex: null,
-            frame: null,
-            cached: false,
-          };
-        }
       }
       if (depth >= 1 || resolved?.renderBackgroundOnly === true) {
         return {
@@ -295,14 +437,14 @@ export function prepareScreenMediaLayer<TFrame>(props: {
         let frame: TFrame | null;
         let cached: boolean;
         if (decodedCache.has(resolved.frameIndex)) {
-          frame = decodedCache.get(resolved.frameIndex) ?? null;
+          frame = touchCachedFrame(resolved.frameIndex);
           cached = true;
         } else {
           ++decodedFrames;
           frame =
             props.decodeFrame?.(resolved.frameIndex, resolved.sourceSecond) ??
             null;
-          decodedCache.set(resolved.frameIndex, frame);
+          storeCachedFrame(resolved.frameIndex, frame);
           cached = false;
         }
         return {
@@ -358,11 +500,7 @@ export function prepareScreenMediaLayer<TFrame>(props: {
         };
       }
 
-      const total: number | undefined =
-        props.totalFrames ??
-        (layer.source.type === "sequence"
-          ? layer.source.frames.length
-          : undefined);
+      const total: number | undefined = readTotalFrames();
       let frameIndex: number = Math.floor(clocked.sourceSecond * layer.fps);
       if (
         total !== undefined &&
@@ -391,12 +529,12 @@ export function prepareScreenMediaLayer<TFrame>(props: {
       let frame: TFrame | null;
       let cached: boolean;
       if (decodedCache.has(frameIndex)) {
-        frame = decodedCache.get(frameIndex) ?? null;
+        frame = touchCachedFrame(frameIndex);
         cached = true;
       } else {
         ++decodedFrames;
         frame = props.decodeFrame?.(frameIndex, clocked.sourceSecond) ?? null;
-        decodedCache.set(frameIndex, frame);
+        storeCachedFrame(frameIndex, frame);
         cached = false;
       }
       return {

@@ -72,9 +72,22 @@ export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
   }) => boolean;
 
   /**
+   * Optional raw-byte loader for moving-footage assets (`"decoded"` stream or
+   * `"sequence"` frame paths). Defaults to fetching
+   * `/__automovie/footage?asset=<encodeURIComponent(asset)>` on the same-origin
+   * draw or inspector server lazily on visible demand, decoding Netpbm P6 bytes
+   * in memory via `@automovie/exchange`. Return `null` when an asset is missing.
+   */
+  readFootageAsset?: (asset: string) => Promise<Uint8Array | null>;
+
+  /**
    * Decode or supply one frame texture for a `"footage"` screen layer lazily on
    * first visible demand for `frameIndex`. The graphics handle takes ownership
    * of each returned texture and disposes it on `dispose()`.
+   *
+   * Absent, moving-footage layers automatically load bytes via
+   * {@link readFootageAsset} (or `/__automovie/footage`) during `ready()` and
+   * decode visible frames in memory with `@automovie/exchange`.
    */
   decodeFootageFrame?: (props: {
     readonly source: IAutoMovieSurfaceGraphicLayerFootage["source"];

@@ -23,6 +23,14 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
   ): void;
 
   /**
+   * Lazily fetch and index visible moving-footage assets needed by the last
+   * `apply` view before synchronous `renderFeeds`. Offscreen screens, dark
+   * clocks and `depth >= 1` calls return immediately with zero fetches and
+   * zero frame decodes.
+   */
+  ready?(viewer?: THREE.Camera, depth?: number): Promise<void>;
+
+  /**
    * Draw every shown feed, shot and moving-footage screen layer into its own
    * render target or frame texture at the scene's current placement; call it
    * after `apply` and the scene's own placement, before drawing the frame.
