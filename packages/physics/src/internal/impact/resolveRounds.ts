@@ -1,11 +1,7 @@
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactContact } from "./IImpactContact";
 import type { IImpactPush } from "./IImpactPush";
-import type {
-  IImpactResidual,
-  ImpactResidualKind,
-  ImpactSolvePhase,
-} from "./IImpactResidual";
+import type { IImpactResidual } from "./IImpactResidual";
 import type { IImpactSystem } from "./IImpactSystem";
 import { STILL } from "./STILL";
 import { pushTogether } from "./pushTogether";
@@ -72,8 +68,8 @@ export function resolveRounds(
   const recordAccepted = (
     own: IImpactResidual,
     round: number,
-    phase: ImpactSolvePhase,
-    sourceOverride?: ImpactResidualKind,
+    phase: NonNullable<IImpactResidual["phase"]>,
+    sourceOverride?: NonNullable<IImpactResidual["source"]>,
   ): void => {
     if (!residual) return;
     if (own.max > residual.max || own.max === Infinity) {

@@ -1,12 +1,3 @@
-/** Which phase of `resolveRounds` produced a contact-solver residual. */
-export type ImpactSolvePhase = "compression" | "restitution" | "final-cap";
-
-/** Whether an unresolved residual came from post-projection complementarity, single-touch bracketing, or a compression solve feeding restitution. */
-export type ImpactResidualKind =
-  | "post-projection"
-  | "touch-bracket"
-  | "compression-input";
-
 /**
  * Residual and provenance record for coupled contact solves.
  *
@@ -22,10 +13,10 @@ export interface IImpactResidual {
   round?: number;
 
   /** Solve phase where `max` occurred. */
-  phase?: ImpactSolvePhase;
+  phase?: "compression" | "restitution" | "final-cap";
 
   /** Provenance category of `max`. */
-  source?: ImpactResidualKind;
+  source?: "post-projection" | "touch-bracket" | "compression-input";
 
   /** Local base row index in the group system where the worst mismatch occurred (`-1` if none). */
   row?: number;
