@@ -48,10 +48,13 @@ export function preparePlacedGains(
       const diffuseShare: number =
         metres > halfSpread ? halfSpread / metres : 1;
       const directShare: number = 1 - diffuseShare;
+      // `stage.everywhere` has total power 2 (`sqrt(2 / full.length)` per full-range
+      // speaker) while `stage.place` has total power 1 before the `Math.SQRT2` scale
+      // below; halving `e * e` preserves exact constant total energy across any spread.
       for (let channel: number = 0; channel < out.length; ++channel) {
         const d: number = out[channel]!;
         const e: number = stage.everywhere[channel]!;
-        out[channel] = Math.sqrt(directShare * d * d + diffuseShare * e * e);
+        out[channel] = Math.sqrt(directShare * d * d + diffuseShare * (e * e * 0.5));
       }
     }
     const level: number = Math.SQRT2 *

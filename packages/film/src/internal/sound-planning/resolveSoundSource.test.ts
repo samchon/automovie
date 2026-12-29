@@ -1190,10 +1190,13 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
             spans: [
               {
                 index: 0,
-                activeStart: { numerator: 0n, denominator: 1n },
-                activeEnd: { numerator: 30n, denominator: 24n },
-                origin: { numerator: 0n, denominator: 1n },
-                speed: { numerator: 1n, denominator: 1n },
+                start: { n: 0n, d: 1n },
+                end: { n: 30n, d: 24n },
+                activeStart: { n: 0n, d: 1n },
+                activeEnd: { n: 30n, d: 24n },
+                offset: { n: 0n, d: 1n },
+                origin: { n: 0n, d: 1n },
+                speed: { n: 1n, d: 1n },
               },
             ],
             boundaries: new Map(),
@@ -1210,7 +1213,7 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
             {
               stage: stagedEnv2,
               binding: {
-                range: { start: { numerator: 0n, denominator: 1n }, end: { numerator: 30n, denominator: 24n } },
+                range: { start: { n: 0n, d: 1n }, end: { n: 30n, d: 24n } },
                 shot: {
                   id: "sh0",
                   events: [
@@ -1233,22 +1236,29 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
               }),
               staged: {
                 motion: {
+                  interval: { start: 0, end: 1.25 },
+                  events: [],
                   bodies: [
-                    { id: "bell", rig: { links: [{ id: "root", parent: null }], sites: [], solids: [] } },
-                    { id: "door-body", rig: { links: [{ id: "root", parent: null }], sites: [], solids: [] } },
-                    { id: "sibling-body", rig: { links: [{ id: "root", parent: null }], sites: [], solids: [] } },
+                    { id: "bell", rig: { rig: { links: [{ id: "root", parent: null }], sites: [], solids: [], materials: [] } } },
+                    { id: "door-body", rig: { rig: { links: [{ id: "root", parent: null }], sites: [], solids: [], materials: [] } } },
+                    { id: "sibling-body", rig: { rig: { links: [{ id: "root", parent: null }], sites: [], solids: [], materials: [] } } },
                   ],
                   relations: [],
                 },
                 names: {
-                  body: (id: string) => (id === "bell" ? 0 : id === "door-body" ? 1 : id === "sibling-body" ? 2 : null),
-                  link: () => 0,
-                  site: () => null,
+                  bodies: new Map([
+                    ["bell", 0],
+                    ["door-body", 1],
+                    ["sibling-body", 2],
+                  ]),
+                  links: new Map(),
+                  sites: new Map(),
                 },
                 placed: new Map([
                   ["door-body", doorPlacement],
                   ["sibling-body", siblingPlacement],
                 ]),
+                follow: (second: number) => ({ filmSecond: second, place: () => null }),
                 playerFor: () => ({
                   read: ({ second }: { second: number }) => sampleBodiesAt(second),
                 }),
