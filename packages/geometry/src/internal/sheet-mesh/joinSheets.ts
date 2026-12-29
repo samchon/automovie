@@ -47,11 +47,26 @@ export function joinSheets(
   const points: IAutoMovieVector3[] = corners.map(
     AutoMovieGeometryVector3.mean,
   );
-  let triangles: readonly ITriangle[] = outlines.flatMap(
+  const initial: readonly ITriangle[] = outlines.flatMap(
     (outline: readonly number[], piece: number): readonly ITriangle[] =>
       fan(divide(outline), piece),
   );
-  while (triangles.some(isLong)) triangles = halve(triangles);
+  // Classify each initial triangle once and retain only active parents whose
+  // edges exceed `cell`; finished triangles can never touch a bisected edge.
+  const roots: ITriangleNode[] = initial.map((triangle: ITriangle): ITriangleNode => ({
+    piece: triangle.piece,
+    corners: triangle.corners,
+    children: null,
+  }));
+  let active: ITriangleNode[] = [];
+  for (const node of roots) {
+    if (isLong(node)) active.push(node);
+  }
+  while (active.length > 0) {
+    active = halveActive(active);
+  }
+  const triangles: ITriangle[] = [];
+  flattenNodes(roots, triangles);
   const turned: readonly ITriangle[] | null = turn(triangles);
   return turned === null
     ? null
@@ -151,8 +166,8 @@ export function joinSheets(
     return Math.max(lengthOf(a, b), lengthOf(b, c), lengthOf(c, a)) > cell;
   }
 
-  /** Bisect every edge longer than `cell` across all incident triangles. */
-  function halve(before: readonly ITriangle[]): readonly ITriangle[] {
+  /** Bisect every edge longer than `cell` across active parent triangles only. */
+  function halveActive(parents: readonly ITriangleNode[]): ITriangleNode[] {
     const middles: Map<string, number> = new Map();
     const middleOf = (a: number, b: number): number | null => {
       if (lengthOf(a, b) <= cell) return null;
@@ -166,62 +181,92 @@ export function joinSheets(
       middles.set(key, made);
       return made;
     };
-    return before.flatMap(
-      ({ piece, corners: [a, b, c] }: ITriangle): readonly ITriangle[] => {
-        const middle: readonly (number | null)[] = [
-          middleOf(a, b),
-          middleOf(b, c),
-          middleOf(c, a),
-        ];
-        const cut: number = middle.filter(
-          (one: number | null): boolean => one !== null,
-        ).length;
-        const parts = (): readonly ITriangle["corners"][] => {
-          if (cut === 0) return [[a, b, c]];
-          const [ab, bc, ca] = middle;
-          if (cut === 3)
-            return [
-              [a, ab!, ca!],
-              [ab!, b, bc!],
-              [ca!, bc!, c],
-              [ab!, bc!, ca!],
-            ];
-          const first: number =
-            cut === 1
-              ? middle.findIndex(
-                  (one: number | null): boolean => one !== null,
-                )
-              : (middle.indexOf(null) + 1) % 3;
-          const ring: ITriangle["corners"] = [a, b, c];
-          const [p, q, r]: readonly [number, number, number] = [
-            ring[first]!,
-            ring[(first + 1) % 3]!,
-            ring[(first + 2) % 3]!,
+    const nextActive: ITriangleNode[] = [];
+    for (const parent of parents) {
+      const {
+        piece,
+        corners: [a, b, c],
+      } = parent;
+      const middle: readonly (number | null)[] = [
+        middleOf(a, b),
+        middleOf(b, c),
+        middleOf(c, a),
+      ];
+      const cut: number = middle.filter(
+        (one: number | null): boolean => one !== null,
+      ).length;
+      if (cut === 0) continue;
+      const parts = (): readonly ITriangle["corners"][] => {
+        const [ab, bc, ca] = middle;
+        if (cut === 3)
+          return [
+            [a, ab!, ca!],
+            [ab!, b, bc!],
+            [ca!, bc!, c],
+            [ab!, bc!, ca!],
           ];
-          const pq: number = middle[first]!;
-          if (cut === 1)
-            return [
+        const first: number =
+          cut === 1
+            ? middle.findIndex(
+                (one: number | null): boolean => one !== null,
+              )
+            : (middle.indexOf(null) + 1) % 3;
+        const ring: ITriangle["corners"] = [a, b, c];
+        const [p, q, r]: readonly [number, number, number] = [
+          ring[first]!,
+          ring[(first + 1) % 3]!,
+          ring[(first + 2) % 3]!,
+        ];
+        const pq: number = middle[first]!;
+        if (cut === 1)
+          return [
+            [p, pq, r],
+            [pq, q, r],
+          ];
+        const qr: number = middle[(first + 1) % 3]!;
+        return lengthOf(p, qr) <= lengthOf(pq, r)
+          ? [
+              [pq, q, qr],
+              [p, pq, qr],
+              [p, qr, r],
+            ]
+          : [
+              [pq, q, qr],
               [p, pq, r],
-              [pq, q, r],
+              [pq, qr, r],
             ];
-          const qr: number = middle[(first + 1) % 3]!;
-          return lengthOf(p, qr) <= lengthOf(pq, r)
-            ? [
-                [pq, q, qr],
-                [p, pq, qr],
-                [p, qr, r],
-              ]
-            : [
-                [pq, q, qr],
-                [p, pq, r],
-                [pq, qr, r],
-              ];
-        };
-        return parts().map(
-          (own: ITriangle["corners"]): ITriangle => ({ piece, corners: own }),
-        );
-      },
-    );
+      };
+      const children: ITriangleNode[] = parts().map(
+        (own: ITriangle["corners"]): ITriangleNode => ({
+          piece,
+          corners: own,
+          children: null,
+        }),
+      );
+      parent.children = children;
+      for (const child of children) {
+        if (isLong(child)) nextActive.push(child);
+      }
+    }
+    return nextActive;
+  }
+
+  /** Flatten leaf triangles in exact original pre-order flatMap sequence. */
+  function flattenNodes(
+    nodes: readonly ITriangleNode[],
+    out: ITriangle[],
+  ): void {
+    const stack: ITriangleNode[] = [];
+    for (let i: number = nodes.length - 1; i >= 0; --i) stack.push(nodes[i]!);
+    while (stack.length > 0) {
+      const node: ITriangleNode = stack.pop()!;
+      if (node.children === null) {
+        out.push({ piece: node.piece, corners: node.corners });
+      } else {
+        for (let i: number = node.children.length - 1; i >= 0; --i)
+          stack.push(node.children[i]!);
+      }
+    }
   }
 }
 
@@ -273,4 +318,10 @@ function keyOf(a: number, b: number): string {
 interface ITriangle {
   readonly piece: number;
   readonly corners: readonly [number, number, number];
+}
+
+interface ITriangleNode {
+  readonly piece: number;
+  readonly corners: readonly [number, number, number];
+  children: readonly ITriangleNode[] | null;
 }

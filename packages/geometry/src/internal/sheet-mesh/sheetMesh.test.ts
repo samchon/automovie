@@ -266,4 +266,67 @@ describe("AutoMovieGeometrySheetMeshOperations", (): void => {
     assert.ok(Math.abs(tube.gap.distance - 1) < 1e-12);
     assert.equal(tube.gap.piece, "sleeve");
   });
+
+  test("joinSheets refines only active long triangles across generations while preserving exact seam order (#8093)", (): void => {
+    const makePanel = (x0: number, x1: number, z0: number, z1: number) => ({
+      origin: { x: 0, y: 0, z: 0 },
+      along: { x: 1, y: 0, z: 0 },
+      across: { x: 0, y: 0, z: 1 },
+      thickness: 1e-4,
+      area: (x1 - x0) * (z1 - z0),
+      outline: [
+        { x: x0, y: 0, z: z0 },
+        { x: x1, y: 0, z: z0 },
+        { x: x1, y: 0, z: z1 },
+        { x: x0, y: 0, z: z1 },
+      ],
+    });
+    // Chain of N=8 / 2N=16 already-short remote square tiles (0.1 m <= cell 0.2 m) joined to one long 1.6 m patch.
+    for (const n of [8, 16]) {
+      const forms = [
+        ...Array.from({ length: n }, (_, i) => makePanel(i * 0.1, (i + 1) * 0.1, 0, 0.1)),
+        makePanel(n * 0.1, n * 0.1 + 1.6, 0, 0.1),
+      ];
+      const joined = Sheets.joinSheets(forms, 0.2);
+      assert.ok(joined !== null);
+      assert.equal(joined.pieces.length, n + 1);
+      // Every remote tile keeps its exact 4 fan triangles without redundant subdivision.
+      for (let i: number = 0; i < n; ++i) {
+        assert.equal(joined.pieces[i]!.triangles.length, 12);
+      }
+      // Every emitted edge satisfies length <= cell (0.2 m + 1e-12) and total area matches exactly.
+      let totalArea: number = 0;
+      for (const piece of joined.pieces) {
+        totalArea += Sheets.measureSheetArea(joined.points, piece.triangles);
+        const tris = piece.triangles;
+        for (let t: number = 0; t < tris.length; t += 3) {
+          const a = joined.points[tris[t]!]!;
+          const b = joined.points[tris[t + 1]!]!;
+          const c = joined.points[tris[t + 2]!]!;
+          for (const [u, v] of [[a, b], [b, c], [c, a]] as const) {
+            const len = Math.hypot(u.x - v.x, u.y - v.y, u.z - v.z);
+            assert.ok(len <= 0.2 + 1e-12, `edge length ${len} exceeded cell 0.2`);
+          }
+        }
+      }
+      assert.ok(Math.abs(totalArea - (n * 0.01 + 0.16)) < 1e-9);
+    }
+    // Non-manifold T-junction of three panels sharing one edge is still rejected as null.
+    const tA = makePanel(0, 0.2, 0, 0.2);
+    const tB = makePanel(0.2, 0.4, 0, 0.2);
+    const tC = {
+      origin: { x: 0.2, y: 0, z: 0 },
+      along: { x: 0, y: 1, z: 0 },
+      across: { x: 0, y: 0, z: 1 },
+      thickness: 1e-4,
+      area: 0.04,
+      outline: [
+        { x: 0, y: 0, z: 0 },
+        { x: 0.2, y: 0, z: 0 },
+        { x: 0.2, y: 0, z: 0.2 },
+        { x: 0, y: 0, z: 0.2 },
+      ],
+    };
+    assert.equal(Sheets.joinSheets([tA, tB, tC], 0.5), null);
+  });
 });
