@@ -1260,7 +1260,7 @@ test("trace captures cross-process deterministic tracked dependencies across edi
   }
 
   // Unversioned custom environmentKinds fail closed (`complete: false, digest: null`).
-  type KindEntry = NonNullable<sdk.AutoMovieCompiler.IProps["environmentKinds"]> extends ReadonlyMap<
+  type KindEntry = NonNullable<AutoMovieCompiler.IProps["environmentKinds"]> extends ReadonlyMap<
     string,
     infer Value
   >
