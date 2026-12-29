@@ -133,21 +133,22 @@ export function registerStaging(
     readonly played: IPlayedContentInput;
     readonly report: IAutoMovieStaging["report"];
   }
+  // Session-scoped WeakMap mapping retained `IPlayed` instances to their content key
+  // without attaching a symbol property that `inspectOpaque` would otherwise traverse.
+  const playedInputs = new WeakMap<
+    AutoMovieKinematicsStagingPlaying.IPlayed,
+    IPlayedContentInput
+  >();
   const attachPlayedInput = (
     playedValue: AutoMovieKinematicsStagingPlaying.IPlayed,
     playedInput: IPlayedContentInput,
   ): AutoMovieKinematicsStagingPlaying.IPlayed => {
-    const tagged: AutoMovieKinematicsStagingPlaying.IPlayed = { ...playedValue };
-    Object.defineProperty(tagged, PLAYED_INPUT, {
-      value: playedInput,
-      enumerable: false,
-    });
-    return tagged;
+    playedInputs.set(playedValue, playedInput);
+    return playedValue;
   };
   const readPlayedInput = (
     playedValue: AutoMovieKinematicsStagingPlaying.IPlayed,
-  ): IPlayedContentInput | undefined =>
-    (playedValue as { readonly [PLAYED_INPUT]?: IPlayedContentInput })[PLAYED_INPUT];
+  ): IPlayedContentInput | undefined => playedInputs.get(playedValue);
 
   const playedContent = props.records.record<
     IPlayedContentInput,
@@ -171,11 +172,8 @@ export function registerStaging(
           ? (seen) => props.inspect!(context, seen)
           : undefined,
       });
-      if (answered.value === null) return answered;
-      const tagged = attachPlayedInput(answered.value, input);
-      return answered.success
-        ? { ...answered, value: tagged }
-        : { ...answered, value: tagged };
+      if (answered.value !== null) attachPlayedInput(answered.value, input);
+      return answered;
     },
   });
 
@@ -186,8 +184,8 @@ export function registerStaging(
     AutoMovieKinematicsStagingPlaying.IReported | null
   >({
     name: "stagingCompilation.checkedReportContent",
-    opaque: true,
-    borrowable: true,
+    frozen: true,
+    settled: true,
     identity: ({ unit }) => unit,
     compute: (context, { played: playedInput, report: effectiveReport }) => {
       const drawn = playedContent(context, playedInput);
@@ -309,12 +307,8 @@ export function registerStaging(
               if (axes.motion !== finalValue.motion) {
                 const taggedInput = readPlayedInput(finalValue);
                 finalValue = { ...finalValue, motion: axes.motion };
-                if (taggedInput !== undefined) {
-                  Object.defineProperty(finalValue, PLAYED_INPUT, {
-                    value: taggedInput,
-                    enumerable: false,
-                  });
-                }
+                if (taggedInput !== undefined)
+                  attachPlayedInput(finalValue, taggedInput);
               }
               axisFindings = axes.findings;
             }
@@ -650,6 +644,3 @@ export function registerStaging(
 
 /** Attach the retained playback to its reader for opaque byte accounting. */
 const LOAD_SOURCE: unique symbol = Symbol("loadSource");
-
-/** Attach the content-addressed playback key so `buildReport` reaches `checkedReportContent` without re-reading declarations. */
-const PLAYED_INPUT: unique symbol = Symbol("playedInput");

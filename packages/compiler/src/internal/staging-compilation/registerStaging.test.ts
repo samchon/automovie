@@ -963,4 +963,133 @@ describe("What is asked of a staging", (): void => {
       JSON.stringify(badWave.errors),
     );
   });
+
+  test("avoids redundant opaque walks on played inputs, plain reports and surface lines while isolating translated actors", (): void => {
+    const postBlock = createBlockRig({ id: "post-block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
+    const armBlock = createBlockRig({ id: "arm-block", half: { x: 0.05, y: 0.05, z: 0.25 }, mass: null, sites: [] });
+    const actorRig = (id: string): IAutoMovieRig => ({
+      type: "rig",
+      id,
+      materials: postBlock.materials,
+      links: [
+        { id: "post", mass: null, solids: postBlock.links[0]!.solids },
+        { id: "arm", mass: null, solids: armBlock.links[0]!.solids },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "post",
+          child: "arm",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [{ id: "lift", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -80, most: 80 }, rest: 0 }],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "tip",
+          on: { type: "link", id: "arm", frame: { position: { x: 0, y: 0, z: 0.5 }, rotation: TRIAL_ORIGIN.rotation } },
+          surface: { type: "point" },
+        },
+      ],
+    });
+    const makePairStaging = (targetY0: number, targetY1: number, required: boolean): IAutoMovieStaging => ({
+      ...TRIAL_SETTING,
+      id: "translated-pair",
+      end: atMoment("end"),
+      bodies: [
+        {
+          id: "actor-0",
+          rig: { type: "reference", target: "rig", id: "shared-arm" },
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
+          fixed: true,
+        },
+        {
+          id: "actor-1",
+          rig: { type: "reference", target: "rig", id: "shared-arm" },
+          start: { in: { type: "world" }, place: { position: { x: 3, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
+          fixed: true,
+        },
+      ],
+      statements: [
+        momentAt("start", 0),
+        momentAt("reach", 1),
+        momentAt("end", 2),
+        {
+          ...goalOnHeight("lift-0", atMoment("reach"), onBody("actor-0", "tip"), targetY0),
+          ...(required ? { required: true as const } : {}),
+        },
+        {
+          ...goalOnHeight("lift-1", atMoment("reach"), onBody("actor-1", "tip"), targetY1),
+          ...(required ? { required: true as const } : {}),
+        },
+      ],
+    });
+
+    const events: { readonly type: string; readonly name: string }[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe: (e) => { events.push({ type: e.type, name: e.name }); },
+    });
+    try {
+      assert.ok(compiler.replace([actorRig("shared-arm"), makePairStaging(0.25, 0.25, true)]).success);
+      // Demand-pruned compile with report: false skips reportStaging entirely.
+      const noReport = compiler.staging.compile({
+        staging: "translated-pair",
+        demand: { report: false },
+      });
+      assert.ok(noReport.success);
+      assert.equal(
+        events.filter((e) => e.type === "execute" && e.name === "stagingCompilation.report").length,
+        0,
+      );
+
+      events.length = 0;
+      const first = compiler.staging.compile({ staging: "translated-pair" });
+      assert.ok(first.success);
+      // Canonical rig surface list prepares once across both translated actors.
+      assert.ok(
+        events.filter((e) => e.type === "execute" && e.name === "stagingCompilation.canonicalLineList").length <= 1,
+      );
+
+      // Both actors share the canonical rig yet solve independently at exact +3m X translation.
+      const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion: first.value.motion });
+      assert.ok(prepared.success);
+      const sample = prepared.value.read({ second: 1, side: "right", rates: false });
+      const b0 = sample.bodies[0];
+      const b1 = sample.bodies[1];
+      assert.ok(b0?.type === "present" && b1?.type === "present");
+      assert.ok(Math.abs((b1.frames[0]! - b0.frames[0]!) - 3) < 1e-6);
+      assert.ok(Math.abs(b1.values[0]! - b0.values[0]!) < 1e-6);
+
+      // Edit actor-1 only: actor-0 stays unchanged; impossible hard goals fail symmetrically on both actors.
+      assert.ok(compiler.update(makePairStaging(5, 5, true)).success);
+      const impossible = compiler.staging.compile({ staging: "translated-pair" });
+      assert.equal(impossible.success, false);
+      const failedIds = impossible.value!.report.statements
+        .filter((s) =>
+          s.answers.some((a) => AutoMovieKinematicsStagingPlaying.judge(a, Boolean(s.wish)) === "failed"),
+        )
+        .map((s) => s.statement.path.at(-1));
+      assert.deepEqual(failedIds, ["lift-0", "lift-1"]);
+
+      // Exact revert reuses cached playedContent & plain checkedReportContent with 0 pose/report execs.
+      events.length = 0;
+      assert.ok(compiler.update(makePairStaging(0.25, 0.25, true)).success);
+      const reverted = compiler.staging.compile({ staging: "translated-pair" });
+      assert.ok(reverted.success);
+      assert.equal(
+        events.filter((e) => e.type === "execute" && e.name === "stagingCompilation.pose").length,
+        0,
+      );
+      assert.equal(
+        events.filter((e) => e.type === "execute" && e.name === "stagingCompilation.report").length,
+        0,
+      );
+      assert.deepEqual(reverted.value.report, first.value.report);
+    } finally {
+      compiler.close();
+    }
+  });
 });

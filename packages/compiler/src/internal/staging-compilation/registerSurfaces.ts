@@ -25,6 +25,21 @@ export function registerSurfaces(
 ) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
   const canonicalKey = (rig: IAutoMovieResolvedRig): unknown =>
     (rig.whole?.digest || rig.digest) || rig;
+  const canonicalLineList = records.record<
+    IAutoMovieResolvedRig,
+    readonly AutoMovieKinematicsSurfacePreparing.ILine[],
+    AutoMovieStagingFindingKind,
+    readonly AutoMovieKinematicsSurfacePreparing.ILine[]
+  >({
+    name: "stagingCompilation.canonicalLineList",
+    key: canonicalKey,
+    opaque: true,
+    shareable: true,
+    compute: (_context, rig) => ({
+      success: true,
+      value: AutoMovieKinematicsSurfacePreparing.lines(rig),
+    }),
+  });
   const canonicalLines = records.record<
     IAutoMovieResolvedRig,
     ICanonicalLines,
@@ -35,9 +50,9 @@ export function registerSurfaces(
     key: canonicalKey,
     opaque: true,
     shareable: true,
-    compute: (_context, rig) => {
+    compute: (context, rig) => {
       const lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[] =
-        AutoMovieKinematicsSurfacePreparing.lines(rig);
+        canonicalLineList(context, rig).value;
       return {
         success: true,
         value: {
