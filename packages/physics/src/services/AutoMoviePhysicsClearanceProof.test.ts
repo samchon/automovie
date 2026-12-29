@@ -880,9 +880,9 @@ describe("The distance of solids over time", (): void => {
     const carrierBodies = AutoMoviePhysicsClearancePreparing.prepare({
       links: [
         { parent: -1, line: null, solids: [] }, // 0: moving carrier
-        { parent: 0, line: null, solids: [ball(0.1)] }, // 1: static child A
-        { parent: 0, line: null, solids: [ball(0.1)] }, // 2: static child B
-        { parent: -1, line: null, solids: [ball(0.1)] }, // 3: unrelated dynamic link
+        { parent: 0, line: null, solids: ball(0.1).solids }, // 1: static child A
+        { parent: 0, line: null, solids: ball(0.1).solids }, // 2: static child B
+        { parent: -1, line: null, solids: ball(0.1).solids }, // 3: unrelated dynamic link
       ],
     });
     assert.equal(carrierBodies.success, true);
