@@ -153,6 +153,7 @@ function attachKeyedFaceGroups(
 ): IModelForm[] {
   interface IOuterEdge {
     readonly key: string;
+    readonly index: number;
     readonly ax: number;
     readonly ay: number;
     readonly bx: number;
@@ -178,6 +179,7 @@ function attachKeyedFaceGroups(
       );
       outerEdges.push({
         key: seg.key,
+        index: seg.index,
         ax: a.x,
         ay: a.y,
         bx: b.x,
@@ -200,21 +202,21 @@ function attachKeyedFaceGroups(
     return rx * rx + ry * ry <= e.tol * e.tol;
   };
 
-  const matchSegmentKey = (
+  const matchSegment = (
     p0x: number,
     p0y: number,
     p1x: number,
     p1y: number,
     p2x: number,
     p2y: number,
-  ): string | null => {
+  ): { readonly key: string; readonly index: number } | null => {
     for (const e of outerEdges) {
       if (
         pointOnEdge(p0x, p0y, e) &&
         pointOnEdge(p1x, p1y, e) &&
         pointOnEdge(p2x, p2y, e)
       ) {
-        return e.key;
+        return { key: e.key, index: e.index };
       }
     }
     return null;
@@ -227,19 +229,28 @@ function attachKeyedFaceGroups(
     const positions = mesh.positions;
     const normals = mesh.normals;
     const triCount: number = indices.length / 3;
-    const groupedIndices: Map<string, number[]> = new Map();
+    const groupedIndices: Map<
+      string,
+      { readonly face: string; readonly segmentIndex?: number; readonly list: number[] }
+    > = new Map();
     const ungroupedIndices: number[] = [];
 
     for (let t: number = 0; t < triCount; ++t) {
       const i0: number = indices[3 * t]!;
       const i1: number = indices[3 * t + 1]!;
       const i2: number = indices[3 * t + 2]!;
+      let bucketId: string | null = null;
       let faceKey: string | null = null;
+      let segIdx: number | undefined;
       const nz: number = normals ? normals[3 * i0 + 2]! : 0;
-      if (nz > 0.5) faceKey = "front";
-      else if (nz < -0.5) faceKey = "back";
-      else {
-        faceKey = matchSegmentKey(
+      if (nz > 0.5) {
+        bucketId = "cap:front";
+        faceKey = "front";
+      } else if (nz < -0.5) {
+        bucketId = "cap:back";
+        faceKey = "back";
+      } else {
+        const matched = matchSegment(
           positions[3 * i0]!,
           positions[3 * i0 + 1]!,
           positions[3 * i1]!,
@@ -247,33 +258,46 @@ function attachKeyedFaceGroups(
           positions[3 * i2]!,
           positions[3 * i2 + 1]!,
         );
+        if (matched !== null) {
+          bucketId = `seg:${matched.index}`;
+          faceKey = matched.key;
+          segIdx = matched.index;
+        }
       }
-      if (faceKey === null) {
+      if (bucketId === null || faceKey === null) {
         ungroupedIndices.push(i0, i1, i2);
       } else {
-        let bucket = groupedIndices.get(faceKey);
+        let bucket = groupedIndices.get(bucketId);
         if (!bucket) {
-          bucket = [];
-          groupedIndices.set(faceKey, bucket);
+          bucket = {
+            face: faceKey,
+            ...(segIdx !== undefined ? { segmentIndex: segIdx } : {}),
+            list: [],
+          };
+          groupedIndices.set(bucketId, bucket);
         }
-        bucket.push(i0, i1, i2);
+        bucket.list.push(i0, i1, i2);
       }
     }
 
     if (groupedIndices.size === 0) return form;
     const reordered: number[] = [];
     const faceGroups: IModelForm.IFaceGroup[] = [];
-    for (const [faceKey, list] of groupedIndices) {
+    for (const bucket of groupedIndices.values()) {
       const start: number = reordered.length;
-      for (const idx of list) reordered.push(idx);
-      const zone = paintZoneBySegment?.get(faceKey);
+      for (const idx of bucket.list) reordered.push(idx);
+      const zone =
+        bucket.segmentIndex !== undefined
+          ? paintZoneBySegment?.get(bucket.face)
+          : undefined;
       faceGroups.push({
-        face: faceKey,
+        face: bucket.face,
+        ...(bucket.segmentIndex !== undefined ? { segmentIndex: bucket.segmentIndex } : {}),
         ...(zone !== undefined ? { zoneId: zone.id } : {}),
         ...(zone?.material !== undefined ? { material: zone.material } : {}),
         ...(zone?.color !== undefined ? { color: zone.color } : {}),
         start,
-        count: list.length,
+        count: bucket.list.length,
       });
     }
     for (const idx of ungroupedIndices) reordered.push(idx);

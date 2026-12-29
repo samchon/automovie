@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieKeyedChain,
   IAutoMovieMesh,
+  IAutoMovieModelPart,
   IAutoMovieModelReader,
   IAutoMovieModelRig,
   IAutoMovieModelShapeExtrusion,
@@ -10,6 +11,7 @@ import type {
   IAutoMoviePartFrameOnly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
+  IAutoMoviePartUse,
   IAutoMovieResult,
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
@@ -5269,4 +5271,477 @@ test("Preserve sibling assembly shares, radial cover prefixes and keyed extrusio
   assert.equal(sideTex.transform.scale.y, 1 / 0.04);
   assert.equal(sideTex.transform.offset.x, -0.01 / 0.05);
   assert.equal(sideTex.transform.offset.y, -0.02 / 0.04);
+});
+
+test("named-face density scatter preserves surviving frames under key exclusion, respects trimmed holes, seed precedence, and shares one geometry (#8832)", () => {
+  const tuftLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "cone", radius: 0.004, height: 0.02 },
+      color: "#44aa44",
+      roughness: 0.8,
+      weight: { type: "measured", kg: 0.001 },
+    },
+    ports: {},
+  };
+  const boardLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 1.0, height: 0.04, depth: 0.5 },
+      color: "#886644",
+      roughness: 0.6,
+      weight: { type: "measured", kg: 2.0 },
+    },
+    ports: {},
+  };
+
+  // 1. 2000/m^2 over 0.5 m^2 top face => 1000 copies with 1 shared tuft geometry build.
+  const buildBoard = (
+    exclude?: readonly string[],
+    opts?: {
+      readonly rootSeed?: number;
+      readonly useSeed?: number;
+      readonly scatterSeed?: number;
+      readonly count?: number;
+      readonly yawDegrees?: number;
+      readonly scaleVariation?: number;
+    },
+  ) => {
+    let tuftBuilds: number = 0;
+    const res = AutoMovieGeometryModel.assemblePart({
+      id: "turf-board",
+      root: {
+        ...(opts?.rootSeed !== undefined ? { seed: opts.rootSeed } : {}),
+        part: {
+          type: "assembly",
+          base: "board",
+          joins: {},
+          uses: {
+            board: { part: boardLeaf },
+            tuft: {
+              ...(opts?.useSeed !== undefined ? { seed: opts.useSeed } : {}),
+              part: tuftLeaf,
+              course: {
+                ...(opts?.count !== undefined ? { count: opts.count } : {}),
+                scatter: {
+                  on: "board",
+                  face: "top",
+                  ...(opts?.count === undefined ? { density: 2000 } : {}),
+                  ...(opts?.scatterSeed !== undefined ? { seed: opts.scatterSeed } : {}),
+                  ...(exclude !== undefined ? { exclude } : {}),
+                  ...(opts?.yawDegrees !== undefined ? { yawDegrees: opts.yawDegrees } : {}),
+                  ...(opts?.scaleVariation !== undefined ? { scaleVariation: opts.scaleVariation } : {}),
+                },
+              },
+            },
+          },
+        },
+      },
+      formsOf: (req) => {
+        if (req.shape.type === "cone") ++tuftBuilds;
+        return AutoMovieGeometryModel.buildForms(req);
+      },
+    });
+    return { res, tuftBuilds };
+  };
+
+  const full = buildBoard(undefined, {
+    rootSeed: 7,
+    yawDegrees: 360,
+    scaleVariation: 0.25,
+  });
+  assert.ok(full.res.success, JSON.stringify(full.res));
+  assert.equal(full.tuftBuilds, 1, "1000 scattered copies must share 1 formsOf build");
+  const fullTufts = full.res.value.scene.parts.filter((p) => p.id.startsWith("tuft["));
+  assert.equal(fullTufts.length, 1000);
+  const fullByKey = new Map<string, IAutoMovieModelPart>(
+    fullTufts.map((p) => [p.id.slice(5, p.id.indexOf("]")), p]),
+  );
+  assert.equal(fullByKey.size, 1000);
+  // Every tuft sits on y = +0.02 (top face), inside [-0.5, 0.5] x [-0.25, 0.25], with scale in [0.75, 1.25].
+  for (const p of fullTufts) {
+    assert.ok(p.transform);
+    assert.ok(Math.abs(p.transform.translation.y - 0.02) <= 1e-12);
+    assert.ok(p.transform.translation.x >= -0.5 - 1e-12 && p.transform.translation.x <= 0.5 + 1e-12);
+    assert.ok(p.transform.translation.z >= -0.25 - 1e-12 && p.transform.translation.z <= 0.25 + 1e-12);
+    assert.ok(p.transform.scale.x >= 0.75 - 1e-12 && p.transform.scale.x <= 1.25 + 1e-12);
+  }
+
+  // 2. Excluding interior key "500" leaves all other 999 surviving frames bit-for-bit identical.
+  const omitted = buildBoard(["500"], {
+    rootSeed: 7,
+    yawDegrees: 360,
+    scaleVariation: 0.25,
+  });
+  assert.ok(omitted.res.success, JSON.stringify(omitted.res));
+  assert.equal(omitted.tuftBuilds, 1);
+  const omittedTufts = omitted.res.value.scene.parts.filter((p) => p.id.startsWith("tuft["));
+  assert.equal(omittedTufts.length, 999);
+  for (const p of omittedTufts) {
+    const key: string = p.id.slice(5, p.id.indexOf("]"));
+    assert.notEqual(key, "500");
+    const orig = fullByKey.get(key);
+    assert.ok(orig, `missing original key ${key}`);
+    assert.deepEqual(p.transform, orig.transform);
+  }
+
+  // 3. Negative control: compacted ordinal count 999 shifts key "500" onto the former "500" key,
+  //    proving exclusion does not renumber or backfill.
+  const compacted = buildBoard(undefined, {
+    rootSeed: 7,
+    count: 999,
+    yawDegrees: 360,
+    scaleVariation: 0.25,
+  });
+  assert.ok(compacted.res.success);
+  const compactedHas500 = compacted.res.value.scene.parts.some((p) => p.id.startsWith("tuft[500]"));
+  const compactedHas999 = compacted.res.value.scene.parts.some((p) => p.id.startsWith("tuft[999]"));
+  assert.equal(compactedHas500, true);
+  assert.equal(compactedHas999, false);
+
+  // 4. Seed precedence (#8820): scatter.seed > use.seed > enclosing root seed.
+  const sRoot = buildBoard(undefined, { count: 4, rootSeed: 11 });
+  const sUse = buildBoard(undefined, { count: 4, rootSeed: 11, useSeed: 22 });
+  const sScatter = buildBoard(undefined, { count: 4, rootSeed: 11, useSeed: 22, scatterSeed: 33 });
+  const sScatterOnly = buildBoard(undefined, { count: 4, rootSeed: 99, useSeed: 88, scatterSeed: 33 });
+  assert.ok(sRoot.res.success && sUse.res.success && sScatter.res.success && sScatterOnly.res.success);
+  const posesOf = (m: typeof sRoot) =>
+    m.res.success ? m.res.value.scene.parts.filter((p) => p.id.startsWith("tuft[")).map((p) => p.transform) : [];
+  assert.notDeepEqual(posesOf(sRoot), posesOf(sUse));
+  assert.notDeepEqual(posesOf(sUse), posesOf(sScatter));
+  assert.deepEqual(posesOf(sScatter), posesOf(sScatterOnly));
+
+  // 5. Keyed extrusion face with a trimmed hole: net area is 1.0 - 0.36 = 0.64 m^2 => 64 copies at 100/m^2,
+  //    and zero copies land inside the [0.2, 0.8]^2 hole.
+  const holed = AutoMovieGeometryModel.assemblePart({
+    id: "holed-panel-scatter",
+    root: {
+      seed: 5,
+      part: {
+        type: "assembly",
+        base: "panel",
+        joins: {},
+        uses: {
+          panel: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "extrusion",
+                  depth: 0.02,
+                  outer: [],
+                  keyedOuter: {
+                    start: { x: 0, y: 0 },
+                    closed: true,
+                    segments: [
+                      { key: "b", type: "line", to: { x: 1, y: 0 } },
+                      { key: "r", type: "line", to: { x: 1, y: 1 } },
+                      { key: "t", type: "line", to: { x: 0, y: 1 } },
+                      { key: "l", type: "line", to: { x: 0, y: 0 } },
+                    ],
+                  },
+                  keyedHoles: [
+                    {
+                      start: { x: 0.2, y: 0.2 },
+                      closed: true,
+                      segments: [
+                        { key: "hb", type: "line", to: { x: 0.8, y: 0.2 } },
+                        { key: "hr", type: "line", to: { x: 0.8, y: 0.8 } },
+                        { key: "ht", type: "line", to: { x: 0.2, y: 0.8 } },
+                        { key: "hl", type: "line", to: { x: 0.2, y: 0.2 } },
+                      ],
+                    },
+                  ],
+                },
+                color: "#aaaaaa",
+                roughness: 0.5,
+                weight: { type: "measured", kg: 1.0 },
+              },
+              ports: {},
+            },
+          },
+          pin: {
+            part: tuftLeaf,
+            course: {
+              scatter: { on: "panel", face: "front", density: 100 },
+            },
+          },
+        },
+      },
+    },
+  });
+  assert.ok(holed.success, JSON.stringify(holed));
+  const pins = holed.value.scene.parts.filter((p) => p.id.startsWith("pin["));
+  assert.equal(pins.length, 64);
+  for (const p of pins) {
+    assert.ok(p.transform);
+    const { x, y } = p.transform.translation;
+    const inHole: boolean = x > 0.2 + 1e-9 && x < 0.8 - 1e-9 && y > 0.2 + 1e-9 && y < 0.8 - 1e-9;
+    assert.equal(inHole, false, `scattered point (${x}, ${y}) fell inside trimmed hole`);
+  }
+
+  // 6. Conflicting options and missing target/face are cleanly diagnosed.
+  const bad = AutoMovieGeometryModel.assemblePart({
+    id: "bad-scatter",
+    root: {
+      part: {
+        type: "assembly",
+        base: "board",
+        joins: {},
+        uses: {
+          board: { part: boardLeaf },
+          badTarget: {
+            part: tuftLeaf,
+            course: { scatter: { on: "missing", face: "top", density: 10 } },
+          },
+          badConflict: {
+            part: tuftLeaf,
+            course: {
+              count: 5,
+              scatter: { on: "board", face: "top", density: 10 },
+            },
+          },
+        },
+      },
+    },
+  });
+  assert.equal(bad.success, false);
+  assert.ok(bad.errors.some((e) => e.kind === "reference" && e.value === "missing"));
+  assert.ok(bad.errors.some((e) => e.kind === "conflict" && e.value === 10));
+});
+
+test("equal keyed extrusions with renamed faces, zones, and nested pattern operands reuse one cached geometry build (#8852)", () => {
+  // 1. N=8 and N=16 equal keyed extrusions with distinct renamed segment keys (including a side
+  //    literally named "front"), distinct paintZones, and a mirrored twin call formsOf ONCE.
+  for (const count of [8, 16]) {
+    let extrusionBuilds: number = 0;
+    const uses: Record<string, IAutoMoviePartUse> = {
+      base: { part: { type: "frame", ports: {} } },
+    };
+    for (let i: number = 0; i < count; ++i) {
+      const sideName: string = i === 0 ? "front" : `side_${i}`;
+      const colorHex: string = i % 2 === 0 ? "#cc2222" : "#2244cc";
+      uses[`tile_${i}`] = {
+        ...(i === 1 ? { mirror: "x" as const } : {}),
+        part: {
+          type: "leaf",
+          element: {
+            shape: {
+              type: "extrusion",
+              depth: 0.02,
+              outer: [],
+              keyedOuter: {
+                start: { x: 0, y: 0 },
+                closed: true,
+                segments: [
+                  { key: `bot_${i}`, type: "line", to: { x: 0.1, y: 0 } },
+                  { key: sideName, type: "line", to: { x: 0.1, y: 0.1 } },
+                  { key: `top_${i}`, type: "line", to: { x: 0, y: 0.1 } },
+                  { key: `lft_${i}`, type: "line", to: { x: 0, y: 0 } },
+                ],
+              },
+              paintZones: [{ id: `zone_${i}`, segment: sideName, color: colorHex }],
+            },
+            color: "#eeeeee",
+            roughness: 0.5,
+            weight: { type: "measured", kg: 0.2 },
+          },
+          ports: { mount: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+        },
+        copies: [{ key: "k", frame: { xyz: [i * 0.2, 0, 0], xyzw: [0, 0, 0, 1] } }],
+      };
+    }
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: `renamed-extrusions-${count}`,
+      root: { part: { type: "assembly", base: "base", uses, joins: {} } },
+      formsOf: (req) => {
+        if (req.shape.type === "extrusion") ++extrusionBuilds;
+        return AutoMovieGeometryModel.buildForms(req);
+      },
+    });
+    assert.ok(made.success, JSON.stringify(made));
+    assert.equal(
+      extrusionBuilds,
+      1,
+      `expected 1 extrusion formsOf build across ${count} renamed twins, got ${extrusionBuilds}`,
+    );
+    // Verify tile_0 painted its side named "front" with zone_0 (#cc2222) while keeping the front cap unpainted (#eeeeee).
+    const tile0Groups = (made.value.drawingGroups ?? []).filter((g) => g.occurrence[1] === "tile_0[k]");
+    const zone0 = tile0Groups.find((g) => g.zoneId === "zone_0");
+    assert.ok(zone0, "expected zone_0 on tile_0 side named front");
+    const zone0Mat = made.value.scene.materials.find((m) => m.id === zone0.material);
+    assert.equal(zone0Mat?.baseColor.hex, "#cc2222");
+    const basePart0 = tile0Groups.find((g) => g.zoneId === undefined);
+    assert.ok(basePart0, "expected base unpainted group including front cap");
+    const baseMat0 = made.value.scene.materials.find((m) => m.id === basePart0.material);
+    assert.equal(baseMat0?.baseColor.hex, "#eeeeee");
+  }
+
+  // 2. Invalid keyed twin (missing paintZone segment or duplicate segment key) preserves exact authored key diagnostics.
+  const invalidTwin = AutoMovieGeometryModel.assemblePart({
+    id: "invalid-keyed-twin",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "extrusion",
+            depth: 0.02,
+            outer: [],
+            keyedOuter: {
+              start: { x: 0, y: 0 },
+              closed: true,
+              segments: [
+                { key: "dupEdge", type: "line", to: { x: 0.1, y: 0 } },
+                { key: "dupEdge", type: "line", to: { x: 0.1, y: 0.1 } },
+                { key: "top", type: "line", to: { x: 0, y: 0.1 } },
+                { key: "left", type: "line", to: { x: 0, y: 0 } },
+              ],
+            },
+            paintZones: [{ id: "badZone", segment: "absentEdge", color: "#ff0000" }],
+          },
+          color: "#dddddd",
+          roughness: 0.5,
+          weight: { type: "measured", kg: 0.2 },
+        },
+        ports: {},
+      },
+    },
+  });
+  assert.equal(invalidTwin.success, false);
+  assert.ok(invalidTwin.errors.some((e) => e.reason.includes("dupEdge")), JSON.stringify(invalidTwin.errors));
+  assert.ok(invalidTwin.errors.some((e) => e.reason.includes("absentEdge")), JSON.stringify(invalidTwin.errors));
+
+  // 3. Nested modelForms pattern operands share one cached element build across distinct lattice pitches
+  //    and one nonphysical growth envelope build across distinct growth rules.
+  const sharedTube = {
+    type: "tube" as const,
+    stations: [
+      { y: 0, outer: 0.02, inner: 0.016 },
+      { y: 0.1, outer: 0.02, inner: 0.016 },
+    ],
+    segments: 24,
+  };
+  let tubeBuilds: number = 0;
+  let envelopeBuilds: number = 0;
+  let envelopePhysical: boolean | undefined;
+  const patternAssembly = AutoMovieGeometryModel.assemblePart({
+    id: "shared-pattern-operands",
+    root: {
+      part: {
+        type: "assembly",
+        base: "base",
+        joins: {},
+        uses: {
+          base: { part: { type: "frame", ports: {} } },
+          gridA: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "pattern",
+                  element: sharedTube,
+                  rule: {
+                    type: "lattice",
+                    step: { x: 0.1, y: 0, z: 0 },
+                    row: { x: 0, y: 0.2, z: 0 },
+                    fill: { rows: 1, columns: 2 },
+                  },
+                },
+                color: "#888888",
+                roughness: 0.5,
+                weight: { type: "measured", kg: 0.5 },
+              },
+              ports: {},
+            },
+            copies: [{ key: "a", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } }],
+          },
+          gridB: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "pattern",
+                  element: { ...sharedTube },
+                  rule: {
+                    type: "lattice",
+                    step: { x: 0.25, y: 0, z: 0 },
+                    row: { x: 0, y: 0.2, z: 0 },
+                    fill: { rows: 1, columns: 2 },
+                  },
+                },
+                color: "#888888",
+                roughness: 0.5,
+                weight: { type: "measured", kg: 0.5 },
+              },
+              ports: {},
+            },
+            copies: [{ key: "b", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } }],
+          },
+          bushA: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "pattern",
+                  rule: {
+                    type: "growth",
+                    seed: 1,
+                    first: "stem",
+                    radius: 0.01,
+                    rounds: 1,
+                    limbs: {
+                      stem: { length: 0.08, taper: 0.2, gnarl: 0, twist: 0, sections: 2 },
+                    },
+                    within: { shape: { type: "sphere", radius: 0.5 } },
+                  },
+                },
+                color: "#557733",
+                roughness: 0.9,
+              },
+              ports: {},
+            },
+            copies: [{ key: "a", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } }],
+          },
+          bushB: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "pattern",
+                  rule: {
+                    type: "growth",
+                    seed: 2,
+                    first: "stem",
+                    radius: 0.01,
+                    rounds: 1,
+                    limbs: {
+                      stem: { length: 0.09, taper: 0.2, gnarl: 0, twist: 0, sections: 2 },
+                    },
+                    within: { shape: { type: "sphere", radius: 0.5 } },
+                  },
+                },
+                color: "#557733",
+                roughness: 0.9,
+              },
+              ports: {},
+            },
+            copies: [{ key: "b", frame: { xyz: [3, 0, 0], xyzw: [0, 0, 0, 1] } }],
+          },
+        },
+      },
+    },
+    formsOf: (req) => {
+      if (req.shape.type === "tube") ++tubeBuilds;
+      if (req.shape.type === "sphere") {
+        ++envelopeBuilds;
+        envelopePhysical = req.physical;
+      }
+      return AutoMovieGeometryModel.buildForms(req);
+    },
+  });
+  assert.ok(patternAssembly.success, JSON.stringify(patternAssembly));
+  assert.equal(tubeBuilds, 1, "two lattice rules sharing one tube element must build it once");
+  assert.equal(envelopeBuilds, 1, "two growth rules sharing one envelope must build it once");
+  assert.equal(envelopePhysical, false, "growth envelope demand must stay nonphysical");
 });

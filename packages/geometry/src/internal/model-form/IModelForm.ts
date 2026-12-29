@@ -53,6 +53,8 @@ export namespace IModelForm {
   /** One contiguous triangle index range belonging to a named generating face or paint zone (#8822). */
   export interface IFaceGroup {
     readonly face: string;
+    /** Ordinal segment index in `keyedOuter.segments` when generated from a keyed side, omitted on caps (#8852). */
+    readonly segmentIndex?: number;
     readonly zoneId?: string;
     readonly material?: string;
     readonly color?: string;

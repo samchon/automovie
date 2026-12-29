@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieImage,
+  IAutoMovieKeyedChain,
   IAutoMovieLight,
   IAutoMovieMaterial,
   IAutoMovieModel,
@@ -18,6 +19,8 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieModelRig,
+  IAutoMovieModelShape,
+  IAutoMovieModelShapeExtrusion,
   IAutoMovieModelYield,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
@@ -109,6 +112,7 @@ import { compilePartWeb } from "./compilePartWeb";
 import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
+import { extractPartFaceTriangles } from "./extractPartFaceTriangles";
 import { finalizePartLine } from "./finalizePartLine";
 import { fitPartDrawings } from "./fitPartDrawings";
 import { measureFormRowTravel } from "./measureFormRowTravel";
@@ -927,7 +931,10 @@ export function assemblePartModel(
       enclosingUnits: Readonly<Record<string, string>>,
       issues: ModelIssues,
       copyOverride?: IAutoMoviePartCopy,
+      enclosingSeed?: number,
     ): ISubtree {
+      const effectiveSeed: number | undefined =
+        use.seed ?? use.draw?.seed ?? enclosingSeed;
       const mergedUnits: Readonly<Record<string, string>> = use.draw?.units
         ? { ...enclosingUnits, ...use.draw.units }
         : enclosingUnits;
@@ -1047,6 +1054,8 @@ export function assemblePartModel(
               mergedValues,
               mergedUnits,
               issues,
+              undefined,
+              effectiveSeed,
             ),
           );
         } finally {
@@ -1063,6 +1072,7 @@ export function assemblePartModel(
           mergedValues,
           mergedUnits,
           issues,
+          effectiveSeed,
         ),
       );
     }
@@ -1075,6 +1085,7 @@ export function assemblePartModel(
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
+      enclosingSeed?: number,
     ): ISubtree {
       switch (part.type) {
         case "leaf":
@@ -1084,7 +1095,7 @@ export function assemblePartModel(
         case "import":
           return buildImport(part, occPath, sourcePath, detail, values, units, issues);
         case "assembly": {
-          const built: ISubtree = buildAssembly(part, occPath, sourcePath, detail, values, units, issues);
+          const built: ISubtree = buildAssembly(part, occPath, sourcePath, detail, values, units, issues, enclosingSeed);
           return part.flight !== undefined && "use" in part.flight
             ? built
             : flying(part.flight, built);
@@ -1585,6 +1596,17 @@ export function assemblePartModel(
                 occurrence: occPath,
                 featureIndex: index,
                 sourcePath,
+                ...(grp.face !== null && grp.mesh.indices != null
+                  ? {
+                      faceGroups: [
+                        {
+                          face: grp.face,
+                          start: 0,
+                          count: grp.mesh.indices.length,
+                        },
+                      ],
+                    }
+                  : {}),
               });
               (tree.drawingGroups ??= []).push({
                 partId: grpPartId,
@@ -1612,6 +1634,7 @@ export function assemblePartModel(
               occurrence: occPath,
               featureIndex: index,
               sourcePath,
+              ...(form.faceGroups !== undefined ? { faceGroups: form.faceGroups } : {}),
             });
           }
           const matter = matters[index] ?? matters[0];
@@ -1989,18 +2012,54 @@ export function assemblePartModel(
 
       return tree;
 
+      function resolveFormResult(
+        req: Parameters<typeof modelForms>[0],
+      ): ReturnType<typeof modelForms> {
+        const relabel = canonicalizeKeyedExtrusion(req.shape);
+        if (relabel !== null) {
+          const key: number = identify([req.physical, relabel.canonical]);
+          const cached: readonly IModelForm[] | undefined = formsCache.get(key);
+          if (cached) {
+            return {
+              success: true,
+              value: relabelKeyedForms(cached, relabel.outerKeys, relabel.paintZones),
+            };
+          }
+          const built = (input.formsOf ?? modelForms)({
+            shape: relabel.canonical,
+            physical: req.physical,
+          });
+          if (built.success && !built.warnings?.length) {
+            formsCache.set(key, built.value);
+            return {
+              success: true,
+              value: relabelKeyedForms(built.value, relabel.outerKeys, relabel.paintZones),
+            };
+          }
+          // Preserve exact authored segment keys on rounding, law, or self-intersection faults.
+          return (input.formsOf ?? modelForms)(req);
+        }
+        const key: number = identify([req.physical, req.shape]);
+        const cached: readonly IModelForm[] | undefined = formsCache.get(key);
+        if (cached) return { success: true, value: cached };
+        const hasNestedOperands: boolean =
+          req.shape.type === "pattern" &&
+          ("element" in req.shape ||
+            (req.shape.rule.type === "growth" && req.shape.rule.within !== undefined));
+        const built = hasNestedOperands
+          ? modelForms(req, resolveFormResult)
+          : (input.formsOf ?? modelForms)(req);
+        if (built.success && !built.warnings?.length) formsCache.set(key, built.value);
+        return built;
+      }
+
       function buildForms(
         shape: Parameters<typeof modelForms>[0]["shape"],
         path: readonly (string | number)[],
         physical: boolean,
       ): readonly IModelForm[] {
-        const key = identify([physical, shape]);
-        const cached = formsCache.get(key);
-        if (cached) return cached;
-        const result = (input.formsOf ?? modelForms)({ shape, physical });
-        const forms = issues.attempt("model.form", path, () => issues.take(result, path)) ?? [];
-        if (result.success && !result.warnings?.length) formsCache.set(key, forms);
-        return forms;
+        const result = resolveFormResult({ shape, physical });
+        return issues.attempt("model.form", path, () => issues.take(result, path)) ?? [];
       }
 
       /** The same row coordinates drive the drawing and each moving site, never the solid. */
@@ -2616,6 +2675,7 @@ export function assemblePartModel(
       values: Readonly<Record<string, number>>,
       units: Readonly<Record<string, string>>,
       issues: ModelIssues,
+      enclosingSeed?: number,
     ): ISubtree {
       const tree: ISubtree = emptySubtree();
       // Map<useName, Map<copyKey | undefined, IChildEntry>> admits literal slashes and "__proto__".
@@ -2631,6 +2691,14 @@ export function assemblePartModel(
       let numbered: Map<string, IChildEntry> | undefined;
       const courseUses: Set<string> = new Set();
       const absentCourseUses: Set<string> = new Set();
+      const pendingSurfaceCourses: {
+        readonly useName: string;
+        readonly rawUse: IAutoMoviePartUse;
+        readonly coursePath: readonly (string | number)[];
+        readonly boundCourse: IAutoMoviePartCourse;
+        readonly byKey: Map<string | undefined, IChildEntry>;
+        readonly useShare?: number;
+      }[] = [];
       const chainedCourses: {
         readonly useName: string;
         readonly coursePath: readonly (string | number)[];
@@ -2731,6 +2799,7 @@ export function assemblePartModel(
               units,
               issues,
               copy,
+              enclosingSeed,
             );
             const entry: IChildEntry = {
               useName,
@@ -2776,6 +2845,17 @@ export function assemblePartModel(
                 }
               : boundCourseWithoutChain
             : undefined;
+          if (boundCourse && boundCourse.scatter !== undefined) {
+            pendingSurfaceCourses.push({
+              useName,
+              rawUse,
+              coursePath,
+              boundCourse,
+              byKey,
+              ...(useShare !== undefined ? { useShare } : {}),
+            });
+            continue;
+          }
           let generatedCount: number = 0;
           if (boundCourse) {
             const expanded = expandPartCourse(boundCourse, coursePath, issues);
@@ -2826,6 +2906,8 @@ export function assemblePartModel(
                   copyValues,
                   copyUnits,
                   issues,
+                  undefined,
+                  enclosingSeed,
                 );
                 const travelStations =
                   validTravel
@@ -2889,6 +2971,8 @@ export function assemblePartModel(
             values,
             units,
             issues,
+            undefined,
+            enclosingSeed,
           );
           const entry: IChildEntry = {
             useName,
@@ -3505,6 +3589,177 @@ export function assemblePartModel(
         }
       }
 
+      // Resolve named-face density / keyed scatter courses after target sibling geometry is placed (#8832).
+      for (const pending of pendingSurfaceCourses) {
+        const scatter = pending.boundCourse.scatter!;
+        const scatterPath: readonly (string | number)[] = [
+          ...pending.coursePath,
+          "scatter",
+        ];
+        const targetGroup: Map<string | undefined, IChildEntry> | undefined =
+          children.get(scatter.on);
+        let targetChild: IChildEntry | undefined;
+        if (targetGroup !== undefined) {
+          if (targetGroup.size === 1) {
+            targetChild = [...targetGroup.values()][0];
+          } else {
+            issues.tell(
+              "model.assembly",
+              targetGroup.size === 0 ? "reference" : "conflict",
+              [...scatterPath, "on"],
+              targetGroup.size === 0
+                ? `Surface scatter target "${scatter.on}" has no active occurrence.`
+                : `Surface scatter target "${scatter.on}" names a repeated occurrence with ${targetGroup.size} copies; select a single occurrence.`,
+              scatter.on,
+            );
+            absentCourseUses.add(pending.useName);
+            continue;
+          }
+        } else {
+          targetChild = allChildren.find((entry) => entry.label === scatter.on);
+          if (!targetChild) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...scatterPath, "on"],
+              `Unknown surface scatter target "${scatter.on}".`,
+              scatter.on,
+            );
+            absentCourseUses.add(pending.useName);
+            continue;
+          }
+        }
+        const targetPlaced: IPlacedChild | undefined = placed.get(targetChild);
+        if (!targetPlaced) {
+          issues.tell(
+            "model.assembly",
+            "reference",
+            [...scatterPath, "on"],
+            `Surface scatter target "${targetChild.label}" is not placed in this assembly.`,
+            scatter.on,
+          );
+          absentCourseUses.add(pending.useName);
+          continue;
+        }
+        let targetMountLink: string = targetPlaced.mountLink;
+        const rootParts: readonly ISubtreePart[] = targetChild.subtree.parts.filter(
+          (p) => p.link === targetChild.subtree.rootLink,
+        );
+        let triangles = extractPartFaceTriangles(
+          rootParts,
+          targetPlaced.rootToMount,
+          scatter.face,
+        );
+        if (triangles.length === 0 && targetChild.subtree.links.size > 1) {
+          for (const linkId of targetChild.subtree.links.keys()) {
+            if (linkId === targetChild.subtree.rootLink) continue;
+            const linkParts: readonly ISubtreePart[] = targetChild.subtree.parts.filter(
+              (p) => p.link === linkId,
+            );
+            const candidate = extractPartFaceTriangles(
+              linkParts,
+              identity(),
+              scatter.face,
+            );
+            if (candidate.length > 0) {
+              triangles = candidate;
+              targetMountLink =
+                targetPlaced.linkMap.get(linkId) ?? targetPlaced.mountLink;
+              break;
+            }
+          }
+        }
+        const scatterSeed: number =
+          scatter.seed ??
+          pending.rawUse.seed ??
+          pending.rawUse.draw?.seed ??
+          enclosingSeed ??
+          0;
+        const scopeKey: string = `${occPath.join("/")}/${pending.useName}`;
+        const expanded = expandPartCourse(
+          pending.boundCourse,
+          pending.coursePath,
+          issues,
+          { triangles, seed: scatterSeed, scopeKey },
+        );
+        if (!expanded || expanded.count === 0) {
+          absentCourseUses.add(pending.useName);
+          continue;
+        }
+        const ordinalName: string | undefined = pending.boundCourse.ordinal;
+        let bindOrdinal: boolean = ordinalName !== undefined;
+        if (ordinalName !== undefined && Object.hasOwn(values, ordinalName)) {
+          issues.tell(
+            "model.assembly",
+            "duplicate",
+            [...pending.coursePath, "ordinal"],
+            `Course ordinal "${ordinalName}" duplicates an existing dimension in the draw.`,
+            ordinalName,
+          );
+          bindOrdinal = false;
+        }
+        const firstOrdinal: number = pending.boundCourse.first ?? 0;
+        placedUnjoinedCopy = true;
+        for (let i: number = 0; i < expanded.count; ++i) {
+          const key: string = expanded.keys[i]!;
+          const label: string =
+            pending.boundCourse.first === undefined
+              ? `${pending.useName}[${key}]`
+              : pending.useName + key;
+          const childOccPath: readonly string[] = [...occPath, label];
+          const copyValues: Readonly<Record<string, number>> = bindOrdinal
+            ? { ...values, [ordinalName!]: firstOrdinal + i }
+            : values;
+          const copyUnits: Readonly<Record<string, string>> = bindOrdinal
+            ? { ...units, [ordinalName!]: "" }
+            : units;
+          const sub: ISubtree = buildUse(
+            input.resolveCopy?.(childOccPath) ?? pending.rawUse,
+            childOccPath,
+            pending.coursePath,
+            detail,
+            copyValues,
+            copyUnits,
+            issues,
+            undefined,
+            scatterSeed,
+          );
+          const entry: IChildEntry = {
+            useName: pending.useName,
+            copyKey: key,
+            label,
+            sourcePath: pending.coursePath,
+            subtree: sub,
+            fromCourse: true,
+            courseFrame: expanded.frames[i]!,
+            ...(pending.useShare !== undefined ? { useShare: pending.useShare } : {}),
+          };
+          if (pending.boundCourse.first !== undefined) {
+            if (numbered?.has(label) || allChildren.some((c) => c.label === label)) {
+              issues.tell(
+                "model.assembly",
+                "duplicate",
+                [...pending.coursePath, "first"],
+                `Numbered occurrence "${label}" duplicates a sibling.`,
+                label,
+              );
+              continue;
+            }
+            (numbered ??= new Map()).set(label, entry);
+          }
+          pending.byKey.set(key, entry);
+          allChildren.push(entry);
+          const placement: IPlacedChild = {
+            child: entry,
+            mountLink: targetMountLink,
+            rootToMount: expanded.frames[i]!,
+            linkMap: new Map(),
+          };
+          placed.set(entry, placement);
+          registerChildLinks(entry, placement, tree, usedNames);
+        }
+      }
+
       // Merge placed child subtrees into this assembly's subtree.
       const childPortMaps: Map<IChildEntry, Map<string, ISubtreePort>> = new Map();
       const childControlMaps: Map<IChildEntry, Map<string, ISubtreeControl>> = new Map();
@@ -3533,10 +3788,23 @@ export function assemblePartModel(
         const mapFrame = (
           childLink: string,
           localFrame: IAutoMovieTransform,
-        ): IAutoMovieTransform =>
-          childLink === sub.rootLink
-            ? compose(placedChild.rootToMount, localFrame)
-            : localFrame;
+        ): IAutoMovieTransform => {
+          if (childLink !== sub.rootLink) return localFrame;
+          const composed: IAutoMovieTransform = compose(
+            placedChild.rootToMount,
+            localFrame,
+          );
+          const ps = placedChild.rootToMount.scale;
+          if (ps.x === 1 && ps.y === 1 && ps.z === 1) return composed;
+          return {
+            ...composed,
+            scale: {
+              x: ps.x * composed.scale.x,
+              y: ps.y * composed.scale.y,
+              z: ps.z * composed.scale.z,
+            },
+          };
+        };
 
         // Scope child materials driven by material outputs so sibling copies remain independent.
         const drivenMaterialIds: Set<string> = new Set();
@@ -5789,6 +6057,7 @@ interface ISubtreePart {
   readonly occurrence: readonly string[];
   readonly featureIndex: number;
   readonly sourcePath: readonly (string | number)[];
+  readonly faceGroups?: readonly IModelForm.IFaceGroup[];
 }
 
 type ISubtreeMassItem = IAutoMovieGeometryPartCompiled.IMassItem;
@@ -6789,6 +7058,91 @@ function isPartRef(value: unknown): value is IAutoMoviePartRef {
     typeof (value as { readonly use?: unknown }).use === "string" &&
     typeof (value as { readonly name?: unknown }).name === "string"
   );
+}
+
+/**
+ * Strip per-use segment keys and paint-zone bindings from a valid keyed extrusion so equal
+ * geometries hit the shared `formsCache` regardless of renamed faces or swatches (#8852).
+ *
+ * Returns `null` whenever keys or paint zones contain any invalid reference so the direct
+ * construction path emits exact authored-key diagnostics.
+ */
+function canonicalizeKeyedExtrusion(shape: IAutoMovieModelShape): {
+  readonly canonical: IAutoMovieModelShapeExtrusion;
+  readonly outerKeys: readonly string[];
+  readonly paintZones: ReadonlyMap<string, IAutoMovieModelShapeExtrusion.IPaintZone>;
+} | null {
+  if (shape.type !== "extrusion" || shape.keyedOuter === undefined) return null;
+  const outerKeys: string[] = [];
+  const outerKeySet: Set<string> = new Set();
+  for (const seg of shape.keyedOuter.segments) {
+    if (!seg.key.trim() || outerKeySet.has(seg.key)) return null;
+    outerKeySet.add(seg.key);
+    outerKeys.push(seg.key);
+  }
+  if (shape.keyedHoles !== undefined) {
+    for (const hole of shape.keyedHoles) {
+      const holeKeys: Set<string> = new Set();
+      for (const seg of hole.segments) {
+        if (!seg.key.trim() || holeKeys.has(seg.key)) return null;
+        holeKeys.add(seg.key);
+      }
+    }
+  }
+  const paintZones: Map<string, IAutoMovieModelShapeExtrusion.IPaintZone> = new Map();
+  if (shape.paintZones !== undefined) {
+    for (const zone of shape.paintZones) {
+      if (!outerKeySet.has(zone.segment)) return null;
+      paintZones.set(zone.segment, zone);
+    }
+  }
+  const canonicalChain = (chain: IAutoMovieKeyedChain): IAutoMovieKeyedChain => ({
+    ...chain,
+    segments: chain.segments.map((seg, i) => ({ ...seg, key: String(i) })),
+  });
+  const { paintZones: _omittedZones, ...restShape } = shape;
+  const canonical: IAutoMovieModelShapeExtrusion = {
+    ...restShape,
+    keyedOuter: canonicalChain(shape.keyedOuter),
+    ...(shape.keyedHoles !== undefined
+      ? { keyedHoles: shape.keyedHoles.map(canonicalChain) }
+      : {}),
+  };
+  return { canonical, outerKeys, paintZones };
+}
+
+/**
+ * Bind per-use authored face keys and paint zones back onto cached ordinal-keyed extrusion
+ * forms without duplicating immutable mesh geometry, solids, or cells (#8852).
+ */
+function relabelKeyedForms(
+  baseForms: readonly IModelForm[],
+  outerKeys: readonly string[],
+  paintZones: ReadonlyMap<string, IAutoMovieModelShapeExtrusion.IPaintZone>,
+): readonly IModelForm[] {
+  return baseForms.map((form): IModelForm => {
+    if (!form.faceGroups || form.faceGroups.length === 0) return form;
+    const faceGroups: IModelForm.IFaceGroup[] = form.faceGroups.map(
+      (grp): IModelForm.IFaceGroup => {
+        const face: string =
+          grp.segmentIndex !== undefined
+            ? (outerKeys[grp.segmentIndex] ?? grp.face)
+            : grp.face;
+        const zone: IAutoMovieModelShapeExtrusion.IPaintZone | undefined =
+          grp.segmentIndex !== undefined ? paintZones.get(face) : undefined;
+        return {
+          face,
+          ...(grp.segmentIndex !== undefined ? { segmentIndex: grp.segmentIndex } : {}),
+          ...(zone !== undefined ? { zoneId: zone.id } : {}),
+          ...(zone?.material !== undefined ? { material: zone.material } : {}),
+          ...(zone?.color !== undefined ? { color: zone.color } : {}),
+          start: grp.start,
+          count: grp.count,
+        };
+      },
+    );
+    return { ...form, faceGroups };
+  });
 }
 
 /** 180-degree rotation about local +X (`F_flip^-1 === F_flip`), inverting local +Y and +Z. */

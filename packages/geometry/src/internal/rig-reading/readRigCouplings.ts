@@ -261,10 +261,29 @@ export function readRigCouplings(
       segments,
       coupling,
     );
-    const sound: boolean = [
-      checkNumber(report, [...segments, "crank"], crank, { above: 0, unit: "m" }),
-      checkNumber(report, [...segments, "rod"], rod, { above: (crank > 0 ? crank : 0) + Math.abs(offset), unit: "m" }),
-    ].every(Boolean);
+    const crankOk: boolean = checkNumber(report, [...segments, "crank"], crank, { above: 0, unit: "m" });
+    const minRod: number = (crank > 0 ? crank : 0) + Math.abs(offset);
+    let rodOk: boolean = false;
+    if (rod > minRod && rod < Infinity) {
+      rodOk = true;
+    } else {
+      addFinding(report, {
+        kind: "range",
+        segments: [...segments, "rod"],
+        value: rod,
+        expected: `A number above ${minRod}`,
+        reason: `rod is ${rod} m for follower "${follower.of}" driven by "${leader.of}", which cannot clear crank ${crank} m${offset !== 0 ? ` and offset ${offset} m` : ""}.`,
+        fix: `State rod above ${minRod} m so follower "${follower.of}" stays connected across the stroke.`,
+        feasible: {
+          kind: "range",
+          minimum: minRod,
+          maximum: null,
+          unit: "m",
+          open: "minimum",
+        },
+      });
+    }
+    const sound: boolean = crankOk && rodOk;
     const found: readonly (number | null)[] = ([["leader", leader, "deg", "turns"], ["follower", follower, "m", "slides"]] as const).map(
       ([field, name, unit, does]): number | null => {
         const number: number | null = findRigCoordinate(

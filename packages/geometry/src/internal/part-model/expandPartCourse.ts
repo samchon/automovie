@@ -2,21 +2,33 @@ import type {
   IAutoMovieModelRepeat,
   IAutoMoviePartCourse,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { courseStations } from "../model-runtime/courseStations";
 import { modelCourse } from "../model-runtime/modelCourse";
 import { identity } from "../rigid-transforms/transform/identity";
+import { scatterPartFace } from "./scatterPartFace";
 
 /**
  * Expand a bound `IAutoMoviePartCourse` into deterministic copy keys, rest frames, and
- * optional travel station generators using the shared `modelCourse` engine.
+ * optional travel station generators using the shared `modelCourse` engine or keyed
+ * surface scatter (`scatterPartFace`, #8832).
  */
 export function expandPartCourse(
   spec: IAutoMoviePartCourse,
   path: readonly (string | number)[],
   issues: ModelIssues,
+  surface?: {
+    readonly triangles: readonly {
+      readonly p0: IAutoMovieVector3;
+      readonly p1: IAutoMovieVector3;
+      readonly p2: IAutoMovieVector3;
+    }[];
+    readonly seed: number;
+    readonly scopeKey: string;
+  },
 ): {
   readonly count: number;
   readonly closed: boolean;
@@ -93,6 +105,26 @@ export function expandPartCourse(
         stationsOf: () => [],
       };
     }
+  }
+  if (spec.scatter !== undefined) {
+    if (!surface) {
+      issues.tell(
+        "model.assembly",
+        "reference",
+        [...path, "scatter"],
+        `Surface scatter on "${spec.scatter.on}" face "${spec.scatter.face}" requires resolved face geometry.`,
+        spec.scatter.face,
+      );
+      return null;
+    }
+    return scatterPartFace(
+      surface.triangles,
+      spec,
+      surface.seed,
+      surface.scopeKey,
+      path,
+      issues,
+    );
   }
   if (spec.shape === undefined) {
     if (spec.chain === undefined) {

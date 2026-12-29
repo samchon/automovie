@@ -14,7 +14,7 @@ import type { IAutoMovieModelRepeat } from "../model/declaration/IAutoMovieModel
 export interface IAutoMoviePartCourse {
   /**
    * Course geometry placing each occurrence's frame in the enclosing frame.
-   * Required unless {@link chain} places each later occurrence on its predecessor.
+   * Required unless {@link chain} or {@link scatter} places each occurrence.
    */
   readonly shape?:
     | IAutoMovieModelCourseCircle
@@ -25,7 +25,8 @@ export interface IAutoMoviePartCourse {
   /**
    * Number of occurrences generated along the course. Required on `"circle"` and on a
    * {@link chain} without {@link shape}; optional on `"line"`, `"oval"` and `"path"` when
-   * {@link spacing} determines the count. Zero builds no occurrence without a finding when
+   * {@link spacing} determines the count, and on {@link scatter} when {@link IScatter.density}
+   * determines the candidate count. Zero builds no occurrence without a finding when
    * {@link least} is `0`; negative, fractional, below {@link least} or oversized counts build
    * none and report one finding at the count.
    *
@@ -93,6 +94,14 @@ export interface IAutoMoviePartCourse {
   readonly chain?: IAutoMoviePartCourse.IChain;
 
   /**
+   * Optional keyed surface scatter distributing occurrences uniformly by physical area
+   * across one named face of a sibling occurrence in the enclosing assembly. Mutually
+   * exclusive with {@link shape}, {@link chain}, {@link spacing}, {@link pattern} and
+   * {@link travels}.
+   */
+  readonly scatter?: IAutoMoviePartCourse.IScatter;
+
+  /**
    * Optional motion carrying every occurrence evenly along the course as a local coordinate
    * changes. Absent, each occurrence remains fixed at its course frame.
    */
@@ -100,6 +109,65 @@ export interface IAutoMoviePartCourse {
 }
 
 export namespace IAutoMoviePartCourse {
+  /**
+   * Keyed areal scatter placing occurrences across one named face of a sibling occurrence.
+   *
+   * Candidate keys are assigned across the target count before {@link exclude} filters
+   * omitted keys, and every candidate draws its triangle, surface coordinates and optional
+   * variations independently from its permanent key so removing one key never moves or
+   * renumbers any surviving occurrence.
+   */
+  export interface IScatter {
+    /** Local sibling occurrence key in the enclosing assembly's `uses` map bearing the target face. */
+    readonly on: string;
+
+    /** Named face on the target occurrence's geometry (trimmed holes excluded from sampled area). */
+    readonly face: string;
+
+    /**
+     * Target areal density in occurrences per square metre (`1 / m^2`). Mutually exclusive
+     * with {@link IAutoMoviePartCourse.count}; candidate count is derived from
+     * `faceArea * density` under {@link rounding}.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly density?: number;
+
+    /**
+     * Rounding rule when `faceArea * density` is non-integral. Defaults to `"nearest"`.
+     */
+    readonly rounding?: "nearest" | "floor" | "ceil";
+
+    /**
+     * Optional explicit deterministic seed overriding enclosing use and assembly seeds.
+     */
+    readonly seed?: number;
+
+    /**
+     * Optional permanent candidate keys omitted after key assignment, without backfilling
+     * or renumbering any surviving occurrence.
+     *
+     * @uniqueItems
+     */
+    readonly exclude?: readonly string[];
+
+    /**
+     * Optional symmetric uniform scale variation fraction in `[0, 1)`, drawn independently
+     * per candidate key under its own field stream.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly scaleVariation?: number;
+
+    /**
+     * Optional yaw rotation span in degrees about the face outward normal (`+Y`), drawn
+     * independently per candidate key under its own field stream.
+     *
+     * @minimum 0
+     */
+    readonly yawDegrees?: number;
+  }
   /**
    * Predecessor link attaching each copy `i >= 1` by port {@link to} onto copy `i - 1`'s
    * port {@link from}.
