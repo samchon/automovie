@@ -1,3 +1,4 @@
+import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,6 +7,7 @@ import { prepareFrameReaders } from "../motion-measuring/prepareFrameReaders";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { drawWheel } from "../test/drawWheel";
 import { playStated } from "../test/playStated";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -331,5 +333,228 @@ describe("auditContactSamples material slip path", (): void => {
     assert.ok(!readAt.some(([t, s]) => t === 0.5 && s === "right"));
     assert.ok(readAt.some(([t, s]) => t === 1.5 && s === "right"));
     assert.ok(!readAt.some(([t, s]) => t === 1.5 && s === "left"));
+  });
+
+  test("measures flat-patch material-point corner slip under pure yaw, translation, combined motion, reversed sides, and rotating carrier", (): void => {
+    // Sole patch 0.10 m x 0.24 m (half-extents 0.05 x 0.12 -> corner radius r = 0.13 m)
+    // driven by a yaw hinge around +Y so origin stays fixed while corners scrub in XZ.
+    const halfX = 0.05;
+    const halfZ = 0.12;
+    const cornerRadius = Math.hypot(halfX, halfZ); // 0.13 m exact
+    const soleRig: IAutoMovieRig = {
+      type: "rig",
+      id: "flat-sole",
+      links: [
+        { id: "mount", solids: [], mass: null },
+        { id: "foot", solids: [], mass: null },
+      ],
+      joints: [
+        {
+          id: "yaw",
+          parent: "mount",
+          child: "foot",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "y", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 },
+            ],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "sole",
+          on: { type: "link", id: "foot", frame: TRIAL_ORIGIN },
+          surface: {
+            type: "patch",
+            outline: [
+              { x: -halfX, z: -halfZ },
+              { x: halfX, z: -halfZ },
+              { x: halfX, z: halfZ },
+              { x: -halfX, z: halfZ },
+            ],
+          },
+        },
+      ],
+    };
+    const deckRig: IAutoMovieRig = {
+      type: "rig",
+      id: "spinning-deck",
+      links: [
+        { id: "base", solids: [], mass: null },
+        { id: "plate", solids: [], mass: null },
+      ],
+      joints: [
+        {
+          id: "spin",
+          parent: "base",
+          child: "plate",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "y", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 },
+            ],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "top",
+          on: { type: "link", id: "plate", frame: TRIAL_ORIGIN },
+          surface: {
+            type: "patch",
+            outline: [
+              { x: -10, z: -10 },
+              { x: 10, z: -10 },
+              { x: 10, z: 10 },
+              { x: -10, z: 10 },
+            ],
+          },
+        },
+      ],
+    };
+    const omegaDeg = 180 / Math.PI; // 1 rad/s exact
+    const seconds = Array.from({ length: 17 }, (_, i) => i / 16);
+
+    // 1. Pure yaw twist in place (origin speed = 0, corner speed = r * omega = 0.13 m/s),
+    // checked in BOTH (floor, sole) and (sole, floor) argument orders so the smaller sole patch wins.
+    for (const swapped of [false, true]) {
+      const played = playStated({
+        end: 1,
+        bodies: [
+          { id: "deck", rig: GROUND_RIG, fixed: true },
+          { id: "foot", rig: soleRig, place: [0, 0, 0], values: { yaw: [0, omegaDeg] } },
+        ],
+        statements: [
+          {
+            type: "relation",
+            id: "plant",
+            meet: "surfaces",
+            during: spanOf(atMoment("start")),
+            a: swapped ? onBody("foot", "sole") : onBody("deck", "top"),
+            b: swapped ? onBody("deck", "top") : onBody("foot", "sole"),
+          },
+        ],
+      });
+      const rows = auditContactSamples({
+        context: createContext(played, null),
+        statement: played.numberOf("plant"),
+        seconds,
+        breaks: [],
+      });
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0]!.reason, undefined);
+      assert.ok(
+        Math.abs(rows[0]!.peakSpeed! - cornerRadius) < 1e-12,
+        `pure yaw corner speed (swapped=${swapped}): expected ${cornerRadius}, got ${rows[0]!.peakSpeed}`,
+      );
+      assert.ok(
+        Math.abs(rows[0]!.distance! - cornerRadius) < 1e-12,
+        `pure yaw distance (swapped=${swapped}): expected ${cornerRadius}, got ${rows[0]!.distance}`,
+      );
+    }
+
+    // 2. Pure translation (yaw = 0, origin vx = 0.4 m/s) matches exact origin speed 0.4 m/s.
+    const translated = playStated({
+      end: 1,
+      bodies: [
+        { id: "deck", rig: GROUND_RIG, fixed: true },
+        { id: "foot", rig: soleRig, place: [[0, 0.4], 0, 0] },
+      ],
+      statements: [
+        {
+          type: "relation",
+          id: "slide",
+          meet: "surfaces",
+          during: spanOf(atMoment("start")),
+          a: onBody("deck", "top"),
+          b: onBody("foot", "sole"),
+        },
+      ],
+    });
+    const transRows = auditContactSamples({
+      context: createContext(translated, null),
+      statement: translated.numberOf("slide"),
+      seconds,
+      breaks: [],
+    });
+    assert.ok(Math.abs(transRows[0]!.peakSpeed! - 0.4) < 1e-12);
+    assert.ok(Math.abs(transRows[0]!.distance! - 0.4) < 1e-12);
+
+    // 3. Combined translation (vx = 0.4 m/s) + yaw (1 rad/s): at t = 0, corner (0.05, 0.12)
+    // has v = (0.4 + 0.12, 0, -0.05) -> hypot(0.52, 0.05) > 0.4.
+    const combined = playStated({
+      end: 1,
+      bodies: [
+        { id: "deck", rig: GROUND_RIG, fixed: true },
+        { id: "foot", rig: soleRig, place: [[0, 0.4], 0, 0], values: { yaw: [0, omegaDeg] } },
+      ],
+      statements: [
+        {
+          type: "relation",
+          id: "combo",
+          meet: "surfaces",
+          during: spanOf(atMoment("start")),
+          a: onBody("deck", "top"),
+          b: onBody("foot", "sole"),
+        },
+      ],
+    });
+    const comboRows = auditContactSamples({
+      context: createContext(combined, null),
+      statement: combined.numberOf("combo"),
+      seconds,
+      breaks: [],
+    });
+    const expectedAtZero = Math.hypot(0.4 + halfZ, halfX);
+    assert.ok(
+      comboRows[0]!.peakSpeed! >= expectedAtZero - 1e-12,
+      `combined corner speed must reach at least ${expectedAtZero}, got ${comboRows[0]!.peakSpeed}`,
+    );
+
+    // 4. Rotating carrier: sole riding a spinning deck at offset (0.8, 0, 0) with zero relative yaw
+    // reports exact 0 slip; adding 1 rad/s relative yaw on the spinning deck reports exact 0.13 m/s.
+    for (const [relYaw, expected] of [[0, 0], [omegaDeg, cornerRadius]] as const) {
+      const riding = playStated({
+        end: 1,
+        bodies: [
+          { id: "deck", rig: deckRig, fixed: true, values: { spin: [0, omegaDeg] } },
+          {
+            id: "foot",
+            rig: soleRig,
+            place: [0.8, 0, 0],
+            by: { body: "deck", link: 1, relation: "ride" },
+            values: { yaw: [0, relYaw] },
+          },
+        ],
+        statements: [
+          {
+            type: "relation",
+            id: "ride",
+            meet: "surfaces",
+            during: spanOf(atMoment("start")),
+            a: onBody("deck", "top"),
+            b: onBody("foot", "sole"),
+          },
+        ],
+      });
+      const rideRows = auditContactSamples({
+        context: createContext(riding, null),
+        statement: riding.numberOf("ride"),
+        seconds,
+        breaks: [],
+      });
+      assert.equal(rideRows.length, 1);
+      assert.ok(
+        Math.abs(rideRows[0]!.peakSpeed! - expected) < 1e-12,
+        `rotating carrier relYaw=${relYaw}: expected ${expected}, got ${rideRows[0]!.peakSpeed}`,
+      );
+      assert.ok(
+        Math.abs(rideRows[0]!.distance! - expected) < 1e-12,
+        `rotating carrier distance relYaw=${relYaw}: expected ${expected}, got ${rideRows[0]!.distance}`,
+      );
+    }
   });
 });

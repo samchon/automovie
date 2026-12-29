@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,6 +9,7 @@ import { standCurve } from "../curve-writing/standCurve";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { layBase } from "../root-carrying/layBase";
 import { layStated } from "../root-carrying/layStated";
+import { resolveDemand } from "../staging-playing/resolveDemand";
 import { playSteps } from "./playSteps";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
@@ -16,7 +17,9 @@ import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { stageBases } from "../test/stageBases";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
@@ -491,5 +494,139 @@ describe("layStated demand forwarding", (): void => {
     }).value!;
     const whole = acceptStaged(layBase({ ...timed, demand: omittedLinks }));
     assert.deepEqual(whole.pieces[0], full.pieces[0]);
+  });
+
+  test("playSteps body selection reconciles channel-only, unresolved spelling, root-link, and empty-unknown demands (30277cd108b)", (): void => {
+    const actorRig: IAutoMovieRig = {
+      type: "rig",
+      id: "reconcile-arm",
+      links: [
+        { id: "post", solids: [], mass: null },
+        { id: "arm", solids: [], mass: null },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "post",
+          child: "arm",
+          frame: PLACE_0,
+          motion: {
+            type: "axes",
+            axes: [
+              {
+                id: "lift",
+                motion: "turn",
+                direction: { x: 0, y: 0, z: 1 },
+                range: { least: -90, most: 90 },
+                rest: 0,
+              },
+            ],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "tip",
+          on: { type: "link", id: "arm", frame: { position: { x: 0.5, y: 0, z: 0 }, rotation: STILL_ROT } },
+          surface: { type: "point" },
+        },
+      ],
+    };
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "reconcile-demand-steps",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("actor-0", actorRig, { place: PLACE_0 }, true),
+        placeBody("actor-1", actorRig, { place: { position: { x: 2.5, y: 0, z: 0 }, rotation: STILL_ROT } }, true),
+      ],
+      statements: [
+        momentAt("start", 0),
+        momentAt("reach", 1),
+        momentAt("end", 2),
+        { ...goalOnPlace("lift-0", atMoment("reach"), onBody("actor-0", "tip"), { x: 0.25 * Math.sqrt(3), y: 0.25, z: 0 }), required: true },
+        goalOnPlace("lift-1", atMoment("reach"), onBody("actor-1", "tip"), { x: 2.5 + 0.25 * Math.sqrt(3), y: 0.25, z: 0 }),
+      ],
+    };
+    const runWith = (
+      demand: AutoMovieKinematicsMotionDemand.IDemand | null,
+    ) => {
+      const timed = timeStaging(staging);
+      let solves = 0;
+      const countingPasses: IPasses = {
+        ...timed.passes,
+        solvePose: (unit, request) => {
+          ++solves;
+          return timed.passes.solvePose(unit, request);
+        },
+      };
+      const played = playSteps(
+        {
+          ...timed,
+          passes: countingPasses,
+          ...(demand === null ? {} : { demand }),
+        },
+        { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+        null,
+      );
+      assert.equal(played.type, "played");
+      const angleOf = (body: number): number => {
+        const piece = played.movement.pieces[body]!;
+        const curve = piece.coordinates[0];
+        return curve === null || curve === undefined ? piece.still[0]! : evaluateStagedCurve(curve, 1)[0]!;
+      };
+      return { solves, angle0: angleOf(0), angle1: angleOf(1), demand };
+    };
+    const baseTimed = timeStaging(staging);
+    const lift1Index = baseTimed.staging.statements.findIndex(({ statement }) => statement.id === "lift-1");
+    assert.ok(lift1Index >= 0);
+    const trace = (outputs: Parameters<typeof resolveDemand>[0]) =>
+      resolveDemand(outputs).trace(baseTimed.staging, baseTimed.reads);
+
+    // 1. Valid channel-only demand ("hinge.lift", links: []) selects actor-1 coordinate and solves lift-1.
+    const valid = runWith(trace({
+      outputs: [
+        { body: "actor-0", links: ["post"] },
+        { body: "actor-1", links: [], channels: ["hinge.lift"] },
+      ],
+    }));
+    assert.ok(Math.abs(valid.angle0) > 1e-3);
+    assert.ok(Math.abs(valid.angle1) > 1e-3);
+
+    // 2. Unresolved channel spelling ("hinge:lift", links: []) selects zero unknowns on actor-1:
+    // playSteps skips actor-1's step completely, leaving hinge.lift at 0 while solving required actor-0.
+    const unresolvedDemand = trace({
+      outputs: [
+        { body: "actor-0", links: ["post"] },
+        { body: "actor-1", links: [], channels: ["hinge:lift"] },
+      ],
+    });
+    const unresolved = runWith(unresolvedDemand);
+    assert.ok(Math.abs(unresolved.angle0) > 1e-3);
+    assert.ok(Math.abs(unresolved.angle1) < 1e-9);
+    assert.ok(unresolved.solves < valid.solves, "unresolved channel must skip actor-1 pose solves");
+    assert.ok(unresolvedDemand !== null && unresolvedDemand.unread.includes(lift1Index));
+
+    // 3. Root-link demand (links: ["post"], channels: []) demands actor-1's root unknown via wayToLink,
+    // pulling world-frame goal lift-1 and solving hinge.lift (reconciled with Compiler 30277cd108b).
+    const postOnly = runWith(trace({
+      outputs: [
+        { body: "actor-0", links: ["post"] },
+        { body: "actor-1", links: ["post"], channels: [] },
+      ],
+    }));
+    assert.ok(Math.abs(postOnly.angle1) > 1e-3);
+
+    // 4. Explicit empty-unknown entry for actor-1 must NOT activate actor-1's step in playSteps.
+    const emptyUnknownDemand: AutoMovieKinematicsMotionDemand.IDemand = {
+      ...unresolvedDemand!,
+      unknowns: [
+        ...unresolvedDemand!.unknowns,
+        { unknown: { body: 1, root: false, coordinates: new Int32Array(0) }, from: 0, to: 2 },
+      ],
+    };
+    const emptyUnknown = runWith(emptyUnknownDemand);
+    assert.equal(emptyUnknown.solves, unresolved.solves);
+    assert.ok(Math.abs(emptyUnknown.angle1) < 1e-9);
   });
 });

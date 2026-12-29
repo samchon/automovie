@@ -232,7 +232,11 @@ export function playSteps(
     replay = replayLoads(declared.passes.solvePose);
   const demandedBodies: ReadonlySet<number> | null = timed.demand === undefined
     ? null
-    : new Set(timed.demand.unknowns.map(({ unknown }) => unknown.body));
+    : new Set(
+        timed.demand.unknowns.flatMap(({ unknown }) =>
+          unknown.root || unknown.coordinates.length > 0 ? [unknown.body] : [],
+        ),
+      );
   const demandedSteps: ReadonlySet<number> | null = (() => {
     if (demandedBodies === null) return null;
     const needed = new Set<number>();

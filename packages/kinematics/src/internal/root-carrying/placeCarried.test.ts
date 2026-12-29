@@ -308,17 +308,27 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
     });
 
     // Build a holder-swap motion with payload held by carrierA on [0, 0.5] and carrierB on [0.5, 1],
-    // while `payload` translates its moving form site along +X by +0.1 m/s (single application).
+    // while `payload` drives its `shift` form control (0 -> 1) and both lowered follower slides
+    // (`grip` site and `peg` port, 0 -> +0.1 m) consistently with the rig's table couplings.
     const payloadBody = played.motion.bodies[3]!;
-    const slideIndex = payloadBody.rig.coordinates.findIndex((c) => c.link > 0);
-    assert.ok(slideIndex >= 0);
+    const slideIndices = payloadBody.rig.coordinates.flatMap((c, i) => (c.link > 0 ? [i] : []));
+    assert.equal(slideIndices.length, 2, "moving form must expose separate site and port follower slides");
+    const shiftIndex = payloadBody.rig.coordinates.findIndex((c) => c.of === "shift");
+    assert.ok(shiftIndex >= 0);
+    const shiftControlCurve = {
+      kind: "scalar" as const,
+      width: 1 as const,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 1, 0, 0),
+    };
     const shiftCurve = {
       kind: "scalar" as const,
       width: 1 as const,
       times: Float64Array.of(0, 1),
       coefficients: Float64Array.of(0, 0.1, 0, 0),
     };
-    const swapCurves = [...played.motion.curves, shiftCurve];
+    const swapCurves = [...played.motion.curves, shiftControlCurve, shiftCurve];
+    const shiftControlIdx = swapCurves.length - 2;
     const shiftCurveIdx = swapCurves.length - 1;
     const swappedMotion: IAutoMovieStagedMotion = {
       ...played.motion,
@@ -329,7 +339,11 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
           : {
               ...b,
               coordinates: Int32Array.from(b.coordinates, (c, i) =>
-                i === slideIndex ? shiftCurveIdx : c,
+                i === shiftIndex
+                  ? shiftControlIdx
+                  : slideIndices.includes(i)
+                    ? shiftCurveIdx
+                    : c,
               ),
               placements: [
                 { ...b.placements[0]!, type: "held" as const, body: 1, link: 0, relation: 2, interval: { start: 0, end: 0.5 } },

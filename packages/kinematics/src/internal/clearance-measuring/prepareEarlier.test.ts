@@ -661,14 +661,14 @@ describe("What is known of a pair from an earlier look", (): void => {
       ],
       statements: [
         {
-          type: "relation", id: "carry",
+          type: "relation", id: "carry", lead: 1,
           during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
           meet: "frames", a: { type: "body", body: "holder" }, b: { type: "body", body: "one" },
         },
         {
           type: "meeting", id: "pads",
           during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
-          a: side("a"), b: side("b"), law: { type: "clear", margin: 0.2 },
+          a: { ...side("a"), carried: false }, b: { ...side("b"), carried: false }, law: { type: "clear", margin: 0.2 },
         },
       ],
     });
@@ -695,6 +695,7 @@ describe("What is known of a pair from an earlier look", (): void => {
       const after = carriedMove(0.4, detached);
       const measured = acceptStaged(measureClearances({ ...before, ...carriedWide, last: null }));
       const last: Measuring.ILast = { schedule: carried.schedule, pieces: before.pieces, ...carriedWide, measured };
+      assert.equal(measured.length, 1);
       isNear(measured[0]!.clearance.least!, 0.5 - 2e-6, 1e-9);
       assert.deepEqual(askBehind(after, last), detached ? [interval] : []);
       const warm = acceptStaged(measureClearances({ ...after, ...carriedWide, last }));
