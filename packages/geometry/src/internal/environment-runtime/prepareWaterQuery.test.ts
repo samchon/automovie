@@ -21,7 +21,7 @@ function pool(id: string, x: number): ICompiledWaterBody {
     regionSpaceId: null, unbounded: false, medium,
     bounds: { min: { x: x - 0.1, y: -1, z: -1 }, max: { x: x + 0.1, y: 1, z: 1 } },
     waves: {
-      type: "gerstner", level: 1,
+      type: "gerstner", level: 0,
       waves: [{ direction: { x: 1, y: 0, z: 0 }, length: 2, amplitude: 0.2, steepness: 0, phase: 180 }],
     },
   };
@@ -140,7 +140,7 @@ it("checks the complete wet interval for a wading route", () => {
   assert.ok([0, 2, 4].every((x) => swell.surfaceAt(x, 0)!.level < 0.8));
   const layered = prepare({ waters: [{
     ...pool("layered", 0), unbounded: true, waves: {
-      type: "gerstner", level: 1, waves: [
+      type: "gerstner", level: 0, waves: [
         { direction: { x: 1, y: 0, z: 0 }, length: 2, amplitude: 0.2, steepness: 0, phase: 180 },
         { direction: { x: 1, y: 0, z: 0 }, length: 1, amplitude: 0.1, steepness: 0, phase: 0 },
       ],
@@ -216,6 +216,11 @@ it("keeps unknown wave depth on the crossing without masking a known breach", ()
     { type: "gerstner", level: 0, waves: [{ direction, length: 2, amplitude: 0.125, steepness: 0.5 }] },
   ] as const) {
     const water = { ...pool("unknown", 1), waves };
+    const invalid = { ...water, waves: waves.type === "sea"
+      ? { ...waves, wind: { x: 0, y: 0, z: 0 } }
+      : { ...waves, waves: [{ ...waves.waves[0], steepness: 1 }] } };
+    const unresolved = prepare({ waters: [invalid] });
+    assert.equal(unresolved.faults.length, 1);
     const query = prepare({ waters: [water] });
     for (const outside of [route([2, 4]), route([0, 4], -2)])
       assert.equal(query.fluidDepth(outside.sections[0]!, outside), null);
@@ -229,9 +234,9 @@ it("keeps unknown wave depth on the crossing without masking a known breach", ()
             slope: 0, step: 0, gap: 0, maxWaterDepth,
           },
         });
-      // A vertical cosine or a single wind swell would pass this limit.
       const limit = waves.type === "sea" ? 1.25 : 1;
-      const pending = ask(query.fluidDepth, limit);
+      assert.equal(ask(query.fluidDepth, limit).success, true);
+      const pending = ask(unresolved.fluidDepth, limit);
       assert.equal(pending.success, false);
       assert.deepEqual(pending.errors.map((e) => [e.kind, e.measured, e.bound]), [["depth", null, limit]]);
       if (waves.type === "gerstner") {
@@ -240,20 +245,22 @@ it("keeps unknown wave depth on the crossing without masking a known breach", ()
         assert.equal(ask(query.fluidDepth, 1.125).success, true);
         const trough = ask(query.fluidDepth, 0.75);
         assert.equal(trough.success, false);
-        assert.deepEqual(trough.errors.map((e) => [e.kind, e.measured, e.bound]), [["depth", 0.875, 0.75]]);
+        assert.equal(trough.errors[0]!.kind, "depth");
+        assert.equal(trough.errors[0]!.bound, 0.75);
+        assert.ok(trough.errors[0]!.measured! >= 0.875);
         assert.match(trough.errors[0]!.reason, /at least/);
         const shifted = prepare({ waters: [{ ...water, waves: { ...waves, level: 0.5 } }] });
-        const uncertain = ask(shifted.fluidDepth, 1.125);
-        assert.equal(uncertain.success, false);
-        assert.equal(uncertain.errors[0]!.measured, null);
+        const raised = ask(shifted.fluidDepth, 1.125);
+        assert.equal(raised.success, false);
+        assert.ok(raised.errors[0]!.measured! >= 1.375);
       }
-      for (const waters of [[water, known], [known, water]]) {
+      for (const waters of [[water, known], [known, water], [invalid, known], [known, invalid]]) {
         const both = prepare({ waters });
         const blocked = ask(both.fluidDepth, 1.25);
         assert.equal(blocked.success, false);
         assert.deepEqual(blocked.errors.map((e) => [e.kind, e.measured, e.bound]), [["depth", 1.5, 1.25]]);
         const equal = ask(both.fluidDepth, 1.5);
-        assert.equal(equal.success, waves.type === "gerstner");
+        assert.equal(equal.success, !waters.some((item) => item === invalid));
         if (!equal.success) assert.equal(equal.errors[0]!.measured, null);
       }
     }
@@ -342,6 +349,11 @@ it("keeps the fixed bed, high covers and gravity-horizontal plane independent of
   assert.equal(query.mediumAt({ x: 0, y: 0, z: 0 }), medium);
   assert.equal(query.localWetLineY("basin", 0, 0, frame), 1);
   assert.equal(query.surfaceAt(0, 0)?.level, 0.8);
+  const shifted = prepare({ waters: [{ ...water, waves: { ...water.waves!, level: 1 } }] });
+  assert.equal(shifted.surfaceAt(0, 0)?.level, 1.8);
+  assert.equal(shifted.localWetLineY("basin", 0, 0, frame), 2);
+  assert.equal(shifted.mediumAt({ x: 0, y: 1, z: 0 }), medium);
+  assert.equal(query.mediumAt({ x: 0, y: 1, z: 0 }), null);
   const raised = prepare({
     waters: [water], levelOverrides: new Map([["basin", () => 2_000_000]]),
     covers: [{ id: "lid", bounds: {
@@ -399,7 +411,7 @@ it("retains closed tangent events, sloped exits and sub-ulp stationary excesses 
   }] });
   const crest = prepare({ waters: [{
     ...pool("crest", 0), unbounded: true,
-    waves: { type: "gerstner", level: 1, waves: [
+    waves: { type: "gerstner", level: 0, waves: [
       { direction: { x: 1, y: 0, z: 0 }, length: 2 * Math.PI, amplitude: 1, steepness: 0, phase: 0 },
     ] },
   }] });

@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryEnvironment,
 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieEnvironmentRouteGraph, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -591,6 +591,138 @@ describe("Forces along a known movement", (): void => {
     assert.ok(wetLeft !== null && wetRight !== null && wetLeft > wetRight);
     assert.ok(Math.abs(outSharedFull[0]!) < 1e-12 && Math.abs(outSharedFull[2]!) < 1e-12);
     assert.equal(sharedWater.wavesPreparedCount, 1);
+  });
+
+  test("never admits a wet segment above its limit on a packed sea or displaced wave", () => {
+    const frame = { position: zero, rotation: still };
+    const differences: { field: string; level: number; second: number; physics: number; geometry: number }[] = [];
+    const portals = ["a", "b"].map((id) => ({
+      id, spaceId: id, frame, width: 1, height: null, kind: "path" as const,
+    }));
+    const direction = { x: 1, y: 0, z: 0 };
+    for (const field of [
+      { type: "sea", seed: "bay", wind: { x: 6, y: 0, z: 0 }, shortest: 1, count: 16, choppiness: 0.5 },
+      { type: "gerstner", waves: [{ direction, length: 2, amplitude: 0.125, steepness: 0.5, phase: 180 }] },
+    ] as const) {
+      for (const level of [0, 0.375, 0]) {
+        const waves = { ...field, level };
+        const surface = AutoMoviePhysicsFluidWaves.prepareWater({
+          id: "bay", height: 1, depth: 2, waves,
+          outline: { type: "polygon", vertices: [
+            { x: 0.9, z: -1 }, { x: 1.1, z: -1 }, { x: 1.1, z: 1 }, { x: 0.9, z: 1 },
+          ] },
+          grade: { cut: 0.5, fill: 0.5 }, finish: { color: "#1E6091", material: "water" },
+        }, 9.80665);
+        assert.ok(surface.success);
+        const query = AutoMovieGeometryEnvironment.prepareWaterQuery({ waters: [{
+          id: "bay", path: ["parcel", "bay"], frame, waves,
+          levelAnchor: { x: 1, y: 1, z: 0 }, restLevel: 1, bedDepth: 2,
+          regionSpaceId: null, unbounded: false,
+          bounds: { min: { x: 0.9, y: -1, z: -1 }, max: { x: 1.1, y: 1, z: 1 } },
+        }] });
+        for (const second of [0, 0.625]) {
+          // A single wet interior witness suffices to rule out passage. A
+          // sampled peak is never used to certify the rest of the segment.
+          const witness: number = surface.value.frame(second)(1, 0).height;
+          const geometry: number = query.surfaceAt(1, 0, second)!.level;
+          // Each Eulerian inverse has a height allowance of 5e-5 times
+          // the sum of amplitudes, independent of the water's rest level.
+          if (!(Math.abs(geometry - witness) <= 2 * 5e-5 * surface.value.crest))
+            differences.push({ field: field.type, level, second, physics: witness, geometry });
+          const maxWaterDepth: number = witness - 0.001;
+          assert.ok(maxWaterDepth > 0);
+          for (const xs of [[0, 4], [4, 0], [0, 1, 4]] as const) {
+            const point = (x: number) => ({ x, y: 0, z: 0 });
+            const link: IAutoMovieEnvironmentRouteGraph.ILink = {
+              connectorId: "way", length: 4, from: "a", to: "b", fixtureId: null,
+              sections: [{
+                kind: "level", width: 1, height: null, availableStart: null,
+                surfaceId: null, spaceId: "parcel",
+                points: [point(xs[0]), point(xs[1]), ...xs.slice(2).map(point)],
+              }],
+            };
+            const route = AutoMovieGeometryEnvironment.planLinkRoute({
+              graph: { portals, links: [link] }, from: "a", to: "b",
+              fluidDepth: (section, edge) => query.fluidDepth(section, edge, second),
+              body: {
+                shapes: [], contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] },
+                slope: 0, step: 0, gap: 0, maxWaterDepth,
+              },
+            });
+            assert.equal(route.success, false);
+            assert.deepEqual(route.errors.map((e) => [e.kind, e.bound]), [["depth", maxWaterDepth]]);
+          }
+        }
+        assert.equal(query.wavesPreparedCount, 1);
+      }
+    }
+    assert.deepEqual(differences, []);
+  });
+
+  test("uses occurrence axes for displaced water, buoyancy and camera depth after a seed edit and undo", () => {
+    const rotation = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const frame = { position: { x: 10, y: 2, z: 4 }, rotation };
+    const medium = { scattering: 0.2, absorption: 0.3, anisotropy: 0.5 };
+    const flow = { x: 1, y: 0, z: 0 };
+    const sea = {
+      type: "sea" as const, seed: "bay", wind: { x: 6, y: 0, z: 0 },
+      shortest: 1, count: 16, choppiness: 0.5, level: 0.375,
+    };
+    const levels: number[] = [];
+    const mismatches: string[] = [];
+    for (const waves of [sea, { ...sea, seed: "inlet" }, sea, {
+      type: "gerstner" as const, level: 0.375,
+      waves: [{ direction: flow, amplitude: 0.125, length: 2 * Math.PI, steepness: 0.5 }],
+    }]) {
+      const prepared = AutoMoviePhysicsFluidWaves.prepare(waves, 9.80665);
+      assert.ok(prepared.success);
+      const localX: number = waves.type === "gerstner" ? Math.PI / 2 - 0.5 : 1;
+      const worldZ: number = 4 - localX;
+      const level: number = 3 + prepared.value.at(localX, 0, 0).height;
+      // The particle at pi/2 shifts by -0.5 m and has no vertical rise.
+      if (waves.type === "gerstner")
+        assert.ok(Math.abs(level - 3.375) <= 5e-5 * prepared.value.crest);
+      const query = AutoMovieGeometryEnvironment.prepareWaterQuery({ waters: [{
+        id: "east/water/bay", path: ["east", "water", "bay"], frame, waves, flow, medium,
+        levelAnchor: { x: 10, y: 3, z: 4 }, restLevel: 3, bedDepth: 2,
+        regionSpaceId: null, unbounded: false,
+        bounds: { min: { x: 9, y: 1, z: 0 }, max: { x: 11, y: 3, z: 4 } },
+      }] });
+      const sample = query.surfaceAt(10, worldZ, 0, { waterId: "east/water/bay" });
+      assert.ok(sample && Math.abs(sample.flow.z + 1) < 1e-12);
+      levels.push(sample.level);
+      if (!(Math.abs(sample.level - level) <= 2 * 5e-5 * prepared.value.crest))
+        mismatches.push(`height ${sample.level} vs ${level}`);
+      const rigid = AutoMoviePhysicsInfluencePreparing.prepare({
+        body: { body: 0, links: [{
+          mass: 1, centre: zero, flow: { drag: 0, settles: 0 }, moves: null,
+          solids: [{ kind: "sphere", id: "float", material: "wood", radius: 0.001,
+            transform: { position: zero, rotation: still } }],
+        }] },
+        laws: [{
+          ...base, type: "fluid", on: [0], waves, flow, bounded: true, density: 1000, viscosity: 0,
+          surface: { type: "moves", move: {
+            place: curve("place", [10, 3, 4]),
+            attitude: curve("attitude", [0, rotation.y, 0, rotation.w]),
+          } },
+        }],
+        gravity: { x: 0, y: -9.80665, z: 0 }, interval, tolerance: 0.0001,
+      });
+      assert.ok(rigid.success);
+      for (const wet of [true, false]) {
+        const y: number = level + (wet ? -0.01 : 0.01);
+        const force = new Float64Array(6);
+        rigid.value.read(0, Float64Array.of(10, y, worldZ, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0), force);
+        assert.equal(force[1]! > 0, wet);
+        if ((query.mediumAt({ x: 10, y, z: worldZ }) !== null) !== wet)
+          mismatches.push(`medium at ${y}, wet=${wet}`);
+      }
+      assert.equal(query.mediumAt({ x: 10, y: 0.99, z: worldZ }), null);
+      assert.equal(query.wavesPreparedCount, 1);
+    }
+    assert.equal(levels[0], levels[2]);
+    assert.deepEqual(mismatches, []);
+    assert.notEqual(levels[0], levels[1]);
   });
 
   test("propagates successful wind-limiting sea warnings from prepareWaveFrame into measured warnings", (): void => {

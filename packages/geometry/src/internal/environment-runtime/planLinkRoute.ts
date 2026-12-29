@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import {
+  type IMotionKeyFraction,
   MOTION_KEY_ZERO,
   addMotionKeyFractions,
   compareMotionKeyFractions,
