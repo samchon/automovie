@@ -708,6 +708,22 @@ function neededParts(
         if (owner !== undefined) add(owner);
       }
   }
+  // Satisfied-site ancestor guard (#7890): any downstream part that depends (`after`) on
+  // a part being re-solved reads its moved ancestor/holder and must be retained so a
+  // previously satisfied pin is never silently broken.
+  if (needed.size > 0 && needed.size < parts.length) {
+    let grew: boolean = true;
+    while (grew) {
+      grew = false;
+      for (let index: number = 0; index < parts.length; ++index) {
+        if (needed.has(index)) continue;
+        if (parts[index]!.after.some((dep: number): boolean => needed.has(dep))) {
+          add(index);
+          grew = true;
+        }
+      }
+    }
+  }
   const kept: readonly number[] = [...parts.keys()].filter((number) =>
     needed.has(number),
   );
