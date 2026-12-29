@@ -585,6 +585,46 @@ describe("Dividing the time between solved seconds", (): void => {
     const narrow = { ...missOf(0.5, 0.54, 0.02), worst: 0.52 };
     assert.deepEqual(halveSpan({ ...plain, span: { ...plain.span, bends: rawBends } }, [narrow], IDS, allowed).work.between, [0.5]);
   });
+
+  test("halveSpan reads halving history once across N vs 2N violations while preserving exhausted-gap reports (#7908)", (): void => {
+    const measure = (violationCount: number) => {
+      const gapCount: number = 64;
+      const seconds: number[] = Array.from({ length: gapCount + 1 }, (_, i) => i);
+      // 32 halving records: gaps [0, 1]..[3, 4] are covered 3 times (exhausted), later gaps covered 1 time.
+      const rawHalved = [
+        { start: 0, end: 4 },
+        { start: 0, end: 4 },
+        { start: 0, end: 4 },
+        ...Array.from({ length: 29 }, (_, i) => ({ start: 4 + i * 2, end: 6 + i * 2 })),
+      ];
+      let halvedReads: number = 0;
+      const countedHalved = new Proxy(rawHalved, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++halvedReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const base = spanOf(seconds);
+      const work: ISpanWork = { ...base, halved: countedHalved };
+      const violations = Array.from({ length: violationCount }, (_, i) => {
+        const g: number = i % gapCount;
+        return missOf(g, g + 1, 0.5);
+      });
+      const out = halveSpan(work, violations, IDS);
+      return { halvedReads, between: out.work.between, ended: out.ended };
+    };
+    const rN = measure(32);
+    const r2N = measure(64);
+    // Difference-array prepass reads each halving record once plus one final spread (2 * 32 = 64),
+    // strictly constant across N = 32 and 2N = 64 violations (no per-violation filter scan!).
+    assert.equal(rN.halvedReads, 64);
+    assert.equal(r2N.halvedReads, 64);
+    // Exhausted gaps [0, 1]..[3, 4] retain failed-boundary refinement reports while unexhausted gaps subdivide.
+    assert.equal(rN.ended.length, 4);
+    assert.equal(rN.between.length, 28);
+    assert.equal(r2N.ended.length, 4);
+    assert.equal(r2N.between.length, 60);
+  });
 });
 
 const IDS: readonly string[] = ["a", "b"];

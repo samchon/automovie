@@ -92,6 +92,46 @@ export function halveSpan(
     work.span.interval.start,
     work.span.interval.end,
   ]);
+  // Precompute exact halving counts across every consecutive `solved` gap in a single
+  // O(|halved| log |solved| + |solved|) difference-array pass (#7908), avoiding an O(|halved|)
+  // filter scan per violation.
+  const gapCount: number = Math.max(0, solved.length - 1);
+  const dividedAt: Int32Array = new Int32Array(gapCount);
+  const gapIndexByStart: Map<number, number> = new Map();
+  for (let k: number = 0; k < gapCount; ++k) gapIndexByStart.set(solved[k]!, k);
+  if (gapCount > 0 && work.halved.length > 0) {
+    const diff: Int32Array = new Int32Array(gapCount + 1);
+    for (let h: number = 0; h < work.halved.length; ++h) {
+      const { start: hStart, end: hEnd } = work.halved[h]!;
+      // First k in [0, gapCount] with solved[k] >= hStart.
+      let lo: number = 0;
+      let hi: number = gapCount;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (solved[mid]! < hStart) lo = mid + 1;
+        else hi = mid;
+      }
+      const firstGap: number = lo;
+      // First k in [firstGap, gapCount] with solved[k + 1] > hEnd.
+      lo = firstGap;
+      hi = gapCount;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (solved[mid + 1]! <= hEnd) lo = mid + 1;
+        else hi = mid;
+      }
+      const endGap: number = lo;
+      if (firstGap < endGap) {
+        diff[firstGap] = diff[firstGap]! + 1;
+        diff[endGap] = diff[endGap]! - 1;
+      }
+    }
+    let running: number = 0;
+    for (let k: number = 0; k < gapCount; ++k) {
+      running += diff[k]!;
+      dividedAt[k] = running;
+    }
+  }
   const chosen: Map<
     number,
     {
@@ -138,9 +178,11 @@ export function halveSpan(
     if (of.type === "limit" && of.field === "speed" && !work.copied &&
       work.unreachable?.some((one) => one.start === start && one.end === end &&
         !one.ambiguous && ids[one.body] === of.body && one.part === of.part)) continue;
-    const divided: number = work.halved.filter(
-      (one) => one.start <= start && end <= one.end,
-    ).length;
+    const gapIndex: number | undefined = gapIndexByStart.get(start);
+    const divided: number =
+      gapIndex !== undefined && solved[gapIndex + 1] === end
+        ? dividedAt[gapIndex]!
+        : work.halved.filter((one) => one.start <= start && end <= one.end).length;
     // A jump can keep its height while the interval containing it shrinks.
     const room: number = Math.max(minApart, ROOM * (end - start));
     const bends: readonly IBend[] = work.span.bends ?? [];
@@ -494,9 +536,15 @@ function gapAround(
   seconds: readonly number[],
   second: number,
 ): IAutoMovieMotionInterval | null {
-  const next: number = seconds.findIndex((one) => one > second);
-  if (next < 1) return null;
-  const gap: IAutoMovieMotionInterval = { start: seconds[next - 1]!, end: seconds[next]! };
+  let lo: number = 0;
+  let hi: number = seconds.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (seconds[mid]! <= second) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo < 1 || lo >= seconds.length) return null;
+  const gap: IAutoMovieMotionInterval = { start: seconds[lo - 1]!, end: seconds[lo]! };
   return isBetween(second, gap) ? gap : null;
 }
 

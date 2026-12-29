@@ -37,6 +37,7 @@ export function settleJoint(
   >,
   bases: readonly number[] = [],
   tied: typeof isTied = isTied,
+  freshFrame: boolean = false,
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { staging, part, near } = props;
   const [unknown, ...others] = part.unknowns;
@@ -60,42 +61,52 @@ export function settleJoint(
     return null;
 
   const target = part.statements[0];
-  if (bases.length && part.statements.length === 1 && target !== undefined) {
+  if ((bases.length > 0 || freshFrame) && part.statements.length === 1 && target !== undefined) {
     const { statement, frames, rank } = staging.statements[target]!;
     if (statement.type === "goal" && statement.aim.type === "frame") {
-      // At the stated base posture, departure cost is zero and strictly positive
-      // elsewhere. When every open joint is free of ties/comfort pulls, strictly
-      // interior to its range, and every active row has exact zero residual, the
-      // base pose itself is the unique global optimum without running a search.
-      const baseStated = statedBy(staging, bases);
-      let canSettleAtBase: boolean =
+      // At the near posture, departure cost is zero and strictly positive elsewhere.
+      // When every open joint is free of ties and net comfort pull, strictly interior
+      // to its range, and every active row has exact zero residual, `near` itself is
+      // the unique global optimum without building or searching a pose problem.
+      const baseStated = bases.length > 0 ? statedBy(staging, bases) : null;
+      const habitSet: ReadonlySet<number> | null =
+        props.habits.length > 0 ? new Set(props.habits) : null;
+      let canSettleAtNear: boolean =
         rank !== null &&
         statement.aim.velocity === undefined &&
-        props.habits.length === 0 &&
+        (freshFrame || props.habits.length === 0) &&
         frames.every((frame) => frame.type === "fixed" && (frame.body === body || frame.body < 0));
-      for (let i: number = 0; canSettleAtBase && i < unknown.coordinates.length; ++i) {
+      for (let i: number = 0; canSettleAtNear && i < unknown.coordinates.length; ++i) {
         const coord: number = unknown.coordinates[i]!;
-        const { motion: coordMotion, by: coordBy } = rig.coordinates[coord]!;
+        const { motion: coordMotion, by: coordBy, unit: coordUnit } = rig.coordinates[coord]!;
         if (
           coordBy !== null ||
           coordMotion === "swing-x" ||
           coordMotion === "swing-y" ||
           tied(rig, coord) ||
           !(props.costs[i]! > 0) ||
-          !baseStated(body, coord)
+          (!freshFrame && (baseStated === null || !baseStated(body, coord)))
         ) {
-          canSettleAtBase = false;
+          canSettleAtNear = false;
           break;
         }
         const coordRoom: Room.IRigRoom = Room.roomOf(rig, coord, start.values);
         const value: number = start.values[coord]!;
         const margin: number = AT_LIMIT * (coordRoom.most - coordRoom.least);
         if (!(value - coordRoom.least > margin && coordRoom.most - value > margin)) {
-          canSettleAtBase = false;
+          canSettleAtNear = false;
           break;
         }
+        if (habitSet !== null && habitSet.has(i)) {
+          const coordScale: number = coordUnit === "deg" ? DEGREE : 1;
+          const comfort = prepareComfort(coordinateFreedomOf(rig, coord), 1 / coordScale);
+          if (comfort !== null && slopeAt(comfort.parts, value) !== 0) {
+            canSettleAtNear = false;
+            break;
+          }
+        }
       }
-      if (!canSettleAtBase) return null;
+      if (!canSettleAtNear) return null;
       const measured = measureStatement({
         staging,
         statement: target,

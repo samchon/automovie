@@ -119,9 +119,12 @@ export function solveMoment(
     if (moved !== null)
       for (const unknown of part.unknowns) moved.push(unknown);
   };
-  // Only a fresh position question can take a declared base as its answer.
-  const independent: readonly number[] = props.guess === null && props.former === undefined &&
-    props.rates === undefined && order.carried.length === 0 && !props.hung?.length ? props.bases : [];
+  // Only a fresh position question can settle directly at `near` without a search.
+  const isFreshPosition: boolean = props.guess === null && props.former === undefined &&
+    props.rates === undefined && order.carried.length === 0 && !props.hung?.length &&
+    props.ways.length === 0 && props.rolled.length === 0 && props.tied.length === 0 &&
+    props.tracks.length === 0;
+  const independent: readonly number[] = isFreshPosition ? props.bases : [];
   // The ordering has already joined every writer. When no joint can
   // move the centre, one part must still report the fixed residual,
   // including the velocity of the closed root and closed ancestors.
@@ -170,6 +173,7 @@ export function solveMoment(
           },
           independent,
           passes.isTied,
+          isFreshPosition,
         )
       : null;
     if (known !== null) {

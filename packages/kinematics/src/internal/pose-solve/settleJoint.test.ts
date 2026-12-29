@@ -350,5 +350,81 @@ describe("A joint of which nothing but its own value is asked", (): void => {
       },
     };
     assert.equal(settleJoint(atLimitQuestion, atLimitBase.bases), null);
+
+    // AST-UT-02 exact shape: no active base at t = 2 s (`bases: []`, `stated: () => false`, `lift` in `habits`
+    // with no comfort pull, `near = rest = 0 deg` meeting `y = 0.5` with zero residual) -> 0 solvePose calls!
+    const runUnstated = (built: ReturnType<typeof build>) => {
+      const passes = bindPasses();
+      let poseCalls: number = 0;
+      const countedPasses = {
+        ...passes,
+        solvePose: (unit: string, p: AutoMovieKinematicsPoseSolve.IProps) => {
+          ++poseCalls;
+          return passes.solvePose(unit, p);
+        },
+      };
+      const { staging, part, near, second, side, seconds } = built.question;
+      acceptStaged(
+        solveMoment({
+          passes: countedPasses,
+          staging,
+          reads: built.reads,
+          unit: "crane-unstated",
+          second,
+          side,
+          seconds,
+          order: { parts: [part], carried: [], shared: [], given: new Int32Array(), masses: [] },
+          near,
+          guess: null,
+          kept: [],
+          ways: [],
+          rolled: [],
+          tied: [],
+          masses: [],
+          solids: null,
+          stated: () => false,
+          bases: [],
+          tracks: [],
+        }),
+      );
+      return poseCalls;
+    };
+    assert.equal(runUnstated(met), 0);
+    assert.equal(runUnstated(displaced), 1);
+
+    // Negative control: unstated joint WITH comfort whose current value is away from comfort rest must call solvePose.
+    const comfortRig = drawChain("comfort-crane", [
+      {
+        length: 0.5,
+        motion: {
+          type: "axes",
+          axes: [
+            {
+              id: "lift",
+              motion: "turn",
+              direction: { x: 0, y: 0, z: 1 },
+              range: { least: -90, most: 90 },
+              rest: 10,
+              comfort: EASY,
+            },
+          ],
+        },
+      },
+    ]);
+    const comfortStated = stateBodies({
+      bodies: [{ rig: comfortRig, fixed: true }],
+      statements: [
+        goalOnPlace("tip-y", atMoment("start"), onBody("comfort-crane", "tip"), { x: 0, y: 0.5, z: 0 }),
+      ],
+    });
+    const comfortQ = askPose(comfortStated);
+    const comfortAtZero = {
+      ...comfortQ,
+      habits: Int32Array.of(0),
+      near: {
+        bodies: comfortQ.near.bodies.map((one) => ({ ...one, values: Float64Array.of(0) })),
+      },
+    };
+    assert.equal(settleJoint(comfortAtZero, [], undefined, true), null);
   });
 });
