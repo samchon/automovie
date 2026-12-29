@@ -27,21 +27,41 @@ export function assembleSeparationCore(
 ): ISeparationCore {
   const { position, rotation } = transform;
   const count: number = points.length;
+  const turnedCoords: Float64Array = new Float64Array(3 * count);
   const vertices: Float64Array = new Float64Array(3 * count);
-  const centre: Float64Array = new Float64Array(3);
+  const offsets: Float64Array = new Float64Array(3 * count);
+  let meanX: number = 0;
+  let meanY: number = 0;
+  let meanZ: number = 0;
   for (const [i, point] of points.entries()) {
     const turned: IAutoMovieVector3 = rotateVector(rotation, point);
-    vertices[3 * i] = position.x + turned.x;
-    vertices[3 * i + 1] = position.y + turned.y;
-    vertices[3 * i + 2] = position.z + turned.z;
-    for (let k: number = 0; k < 3; ++k)
-      centre[k]! += vertices[3 * i +
-      k]! / count;
+    const o: number = 3 * i;
+    turnedCoords[o] = turned.x;
+    turnedCoords[o + 1] = turned.y;
+    turnedCoords[o + 2] = turned.z;
+    meanX += turned.x / count;
+    meanY += turned.y / count;
+    meanZ += turned.z / count;
+    vertices[o] = position.x + turned.x;
+    vertices[o + 1] = position.y + turned.y;
+    vertices[o + 2] = position.z + turned.z;
   }
+  const centre: Float64Array = Float64Array.of(
+    position.x + meanX,
+    position.y + meanY,
+    position.z + meanZ,
+  );
   let around: number = 0;
-  for (let i: number = 0; i < count; ++i)
-    around = Math.max(around, hypotBinary64(vertices[3 * i]! - centre[0]!,
-      vertices[3 * i + 1]! - centre[1]!, vertices[3 * i + 2]! - centre[2]!));
+  for (let i: number = 0; i < count; ++i) {
+    const o: number = 3 * i;
+    const ox: number = turnedCoords[o]! - meanX;
+    const oy: number = turnedCoords[o + 1]! - meanY;
+    const oz: number = turnedCoords[o + 2]! - meanZ;
+    offsets[o] = ox;
+    offsets[o + 1] = oy;
+    offsets[o + 2] = oz;
+    around = Math.max(around, hypotBinary64(ox, oy, oz));
+  }
 
   const faces: Float64Array = new Float64Array(4 * loops.length);
   const starts: Int32Array = new Int32Array(loops.length + 1);
@@ -73,9 +93,9 @@ export function assembleSeparationCore(
     face: number,
     other: number,
   ): void {
-    const ex: number = vertices[3 * to]! - vertices[3 * from]!;
-    const ey: number = vertices[3 * to + 1]! - vertices[3 * from + 1]!;
-    const ez: number = vertices[3 * to + 2]! - vertices[3 * from + 2]!;
+    const ex: number = offsets[3 * to]! - offsets[3 * from]!;
+    const ey: number = offsets[3 * to + 1]! - offsets[3 * from + 1]!;
+    const ez: number = offsets[3 * to + 2]! - offsets[3 * from + 2]!;
     const length: number = hypotBinary64(ex, ey, ez);
     // A box without thickness has edges without length.
     if (length === 0) return;
@@ -125,7 +145,7 @@ export function assembleSeparationCore(
   }
   const packed: Float64Array = Float64Array.from(edges);
   const capsule: Float64Array = encloseSeparationCore(
-    vertices,
+    offsets,
     centre,
     packed,
     around,
@@ -142,6 +162,7 @@ export function assembleSeparationCore(
     radius,
     disc,
     centre,
+    offsets,
     reach: around + wide + radius,
     axis: capsule.slice(0, 6),
     girth: capsule[6]! + wide + radius,

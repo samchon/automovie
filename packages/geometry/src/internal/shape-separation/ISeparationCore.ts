@@ -28,6 +28,11 @@ export interface ISeparationCore {
   readonly disc: ISeparationDisc | null;
   /** Centre and radius of a sphere around the grown solid. */
   readonly centre: Float64Array;
+  /**
+   * Three local coordinates per vertex relative to {@link centre}, preserved before
+   * adding large shape-transform translations (e.g. `Y = 2^54`).
+   */
+  readonly offsets?: Float64Array;
   readonly reach: number;
   /** The two ends and the radius of a capsule around the grown solid. */
   readonly axis: Float64Array;

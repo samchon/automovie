@@ -4,13 +4,14 @@ import { separationScale } from "./separationScale";
  * Find a slim capsule around a set of points: the one of least volume whose
  * axis runs through their centre along one of the given edges.
  *
+ * @param offsets Three coordinates per vertex relative to `centre`.
  * @param edges Fifteen numbers per edge, with its unit direction from the
  *   fourth. Without an edge the capsule is a sphere.
  * @param around Distance to the farthest vertex from the centre.
  * @returns The two ends of the axis, then the radius.
  */
 export function encloseSeparationCore(
-  vertices: Float64Array,
+  offsets: Float64Array,
   centre: Float64Array,
   edges: Float64Array,
   around: number,
@@ -26,11 +27,11 @@ export function encloseSeparationCore(
       2] ??
       0;
     let square: number = 0;
-    for (let o: number = 0; o < vertices.length; o += 3)
+    for (let o: number = 0; o < offsets.length; o += 3)
       square = Math.max(square, across(o));
     // A round end covers a point beside the axis before the axis reaches it.
     let from: number = Infinity, to: number = -Infinity;
-    for (let o: number = 0; o < vertices.length; o += 3) {
+    for (let o: number = 0; o < offsets.length; o += 3) {
       const cap: number = Math.sqrt(square - across(o));
       const at: number = along(o);
       from = Math.min(from, at + cap);
@@ -55,15 +56,15 @@ export function encloseSeparationCore(
     ]);
 
     function along(o: number): number {
-      return (vertices[o]! - centre[0]!) * scale * x +
-        (vertices[o + 1]! - centre[1]!) * scale * y +
-        (vertices[o + 2]! - centre[2]!) * scale * z;
+      return offsets[o]! * scale * x +
+        offsets[o + 1]! * scale * y +
+        offsets[o + 2]! * scale * z;
     }
     function across(o: number): number {
       const at: number = along(o);
-      const u: number = (vertices[o]! - centre[0]!) * scale - at * x;
-      const v: number = (vertices[o + 1]! - centre[1]!) * scale - at * y;
-      const w: number = (vertices[o + 2]! - centre[2]!) * scale - at * z;
+      const u: number = offsets[o]! * scale - at * x;
+      const v: number = offsets[o + 1]! * scale - at * y;
+      const w: number = offsets[o + 2]! * scale - at * z;
       return u * u + v * v + w * w;
     }
   }

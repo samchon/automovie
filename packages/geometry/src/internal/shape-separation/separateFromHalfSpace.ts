@@ -33,10 +33,9 @@ export function separateFromHalfSpace(
     4]!, qz: number = placedA[atA +
     5]!, qw: number = placedA[atA +
     6]!;
-  const height: number = x * placedA[atA]! + y * placedA[atA +
-    1]! + z * placedA[atA +
-    2]! -
-    up[3]!;
+  const originDot: number =
+    x * placedA[atA]! + y * placedA[atA + 1]! + z * placedA[atA + 2]!;
+  const negPlane: number = -up[3]!;
   // The plane's normal in the core's frame.
   const hx: number = -2 *
     (qy * z -
@@ -48,25 +47,53 @@ export function separateFromHalfSpace(
   const nx: number = x + qw * hx - (qy * hz - qz * hy);
   const ny: number = y + qw * hy - (qz * hx - qx * hz);
   const nz: number = z + qw * hz - (qx * hy - qy * hx);
-  const { centre, vertices, count } = a;
-  if (
-    height + nx * centre[0]! + ny * centre[1]! + nz * centre[2]! - a.reach >=
-    within
-  )
+  const { centre, vertices, offsets, count } = a;
+  const centreDot: number = nx * centre[0]! + ny * centre[1]! + nz * centre[2]!;
+  // Cancel the two largest-magnitude terms among `originDot`, `centreDot`, and
+  // `-up[3]` before adding local offsets so large-origin cores keep exact height.
+  const absOrigin: number = Math.abs(originDot);
+  const absCentre: number = Math.abs(centreDot);
+  const absPlane: number = Math.abs(negPlane);
+  const centreHeight: number =
+    absPlane <= absOrigin && absPlane <= absCentre
+      ? (originDot + centreDot) + negPlane
+      : absOrigin <= absCentre
+        ? originDot + (centreDot + negPlane)
+        : (originDot + negPlane) + centreDot;
+  const height: number = originDot + negPlane;
+  if (centreHeight - a.reach >= within)
     return false;
+  let leastOffset: number = Infinity;
   let least: number = Infinity;
-  for (let o: number = 0; o < 3 * count; o += 3)
-    least =
-      Math.min(least, nx * vertices[o]! + ny * vertices[o + 1]! + nz * vertices[o + 2]!);
+  if (offsets !== undefined) {
+    for (let o: number = 0; o < 3 * count; o += 3) {
+      leastOffset = Math.min(
+        leastOffset,
+        nx * offsets[o]! + ny * offsets[o + 1]! + nz * offsets[o + 2]!,
+      );
+    }
+  } else {
+    for (let o: number = 0; o < 3 * count; o += 3) {
+      least = Math.min(
+        least,
+        nx * vertices[o]! + ny * vertices[o + 1]! + nz * vertices[o + 2]!,
+      );
+    }
+  }
   if (a.disc !== null) {
     const { axis, radius } = a.disc;
     const cx: number = ny * axis[2]! -
       nz * axis[1]!, cy: number = nz * axis[0]! -
       nx * axis[2]!, cz: number = nx * axis[1]! -
       ny * axis[0]!;
-    least -= radius * Math.sqrt(cx * cx + cy * cy + cz * cz);
+    const discDrop: number = radius * Math.sqrt(cx * cx + cy * cy + cz * cz);
+    if (offsets !== undefined) leastOffset -= discDrop;
+    else least -= discDrop;
   }
-  const distance: number = height + least - a.radius;
+  const distance: number =
+    offsets !== undefined
+      ? centreHeight + leastOffset - a.radius
+      : height + least - a.radius;
   if (distance >= within) return false;
   if (out === null) return true;
 
@@ -97,8 +124,10 @@ export function separateFromHalfSpace(
   );
   readPolygonMiddle(corners, size, middle);
   out.only = size === 1;
-  const u: number = middle[0]!, v: number = middle[1]!, w: number = least -
-    a.radius;
+  const u: number = middle[0]!, v: number = middle[1]!, w: number =
+    offsets !== undefined
+      ? centreDot + (leastOffset - a.radius)
+      : least - a.radius;
   const px: number = u * ux +
     v * vx +
     w * nx, py: number = u * uy +

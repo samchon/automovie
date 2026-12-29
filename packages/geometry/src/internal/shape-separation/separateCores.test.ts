@@ -552,4 +552,44 @@ describe("separateCores", () => {
     assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, baBelow, work, null), false);
     assert.equal(separateCores(bCore, boneB, 0, aCore, boneA, 0, 0.5, work, cutBA), freeBA.distance < 0.5);
   });
+
+  it("preserves local capsule offsets, extent, edges, and girth at a 2^54 local origin", () => {
+    const origin: number = powerOfTwo(54);
+    const upright: IAutoMoviePhysicalShape = {
+      id: "far_upright_capsule",
+      material: "skin",
+      kind: "capsule",
+      halfLength: 1,
+      radius: 0.125,
+      transform: { position: at(0, origin, 0), rotation: STILL },
+    };
+    const core = prepareSeparationCore(upright);
+    assert.ok(core.offsets !== undefined, "expected centre-relative offsets on ISeparationCore");
+    assert.deepEqual(Array.from(core.offsets), [0, -1, 0, 0, 1, 0]);
+    assert.deepEqual(Array.from(core.centre), [0, origin, 0]);
+    assert.equal(core.reach, 1.125);
+    assert.equal(core.girth, 0.125);
+    assert.equal(core.edges.length, 15);
+    assert.equal(core.edges[3], 0);
+    assert.equal(core.edges[4], 1);
+    assert.equal(core.edges[5], 0);
+
+    // Rotated capsule at the same large local origin keeps its rotated local offsets and extent.
+    const sideways: IAutoMoviePhysicalShape = {
+      ...upright,
+      id: "far_sideways_capsule",
+      transform: { position: at(0, origin, 0), rotation: about(0, 0, 1, 90) },
+    };
+    const turnedCore = prepareSeparationCore(sideways);
+    assert.ok(turnedCore.offsets !== undefined);
+    near(turnedCore.offsets[0]!, 1);
+    near(turnedCore.offsets[1]!, 0);
+    near(turnedCore.offsets[2]!, 0);
+    near(turnedCore.offsets[3]!, -1);
+    near(turnedCore.offsets[4]!, 0);
+    near(turnedCore.offsets[5]!, 0);
+    near(turnedCore.reach, 1.125);
+    near(turnedCore.girth, 0.125);
+    assert.equal(turnedCore.edges.length, 15);
+  });
 });

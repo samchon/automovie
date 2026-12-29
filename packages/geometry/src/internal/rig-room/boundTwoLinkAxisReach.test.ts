@@ -80,4 +80,79 @@ describe("AutoMovieGeometryRigRoomOperations.boundTwoLinkAxisReach", (): void =>
     );
     assert.equal(deg.status, "degenerate_axis");
   });
+
+  test("enforces inner reach holes and original constraints at tiny link lengths", (): void => {
+    // Reviewer counterexample: lengths 2e-9 and 1e-9 give inner hole |b - c| = 1e-9.
+    // At zero displacement with limits [0, 0], shift s = 0 lies strictly inside the inner hole.
+    const zeroHole = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: 0, most: 0 },
+      [{ displacement: { x: 0, y: 0, z: 0 }, firstLength: 2e-9, secondLength: 1e-9 }],
+      0,
+    );
+    assert.equal(zeroHole.status, "unreachable");
+    assert.deepEqual(zeroHole.intervals, []);
+    assert.equal(zeroHole.nearest, null);
+
+    // Limits strictly inside the inner hole [-0.5e-9, 0.5e-9] are also unreachable.
+    const insideHole = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -0.5e-9, most: 0.5e-9 },
+      [{ displacement: { x: 0, y: 0, z: 0 }, firstLength: 2e-9, secondLength: 1e-9 }],
+      0,
+    );
+    assert.equal(insideHole.status, "unreachable");
+    assert.deepEqual(insideHole.intervals, []);
+    assert.equal(insideHole.nearest, null);
+
+    // Wider limits recover both legal branches [-3e-9, -1e-9] U [1e-9, 3e-9] and satisfy original reach.
+    const tinyFeasible = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -1e-8, most: 1e-8 },
+      [{ displacement: { x: 0, y: 0, z: 0 }, firstLength: 2e-9, secondLength: 1e-9 }],
+      0.5e-9,
+    );
+    assert.equal(tinyFeasible.status, "feasible");
+    assert.equal(tinyFeasible.intervals.length, 2);
+    assert.ok(Math.abs(tinyFeasible.intervals[0]!.least + 3e-9) < 1e-20);
+    assert.ok(Math.abs(tinyFeasible.intervals[0]!.most + 1e-9) < 1e-20);
+    assert.ok(Math.abs(tinyFeasible.intervals[1]!.least - 1e-9) < 1e-20);
+    assert.ok(Math.abs(tinyFeasible.intervals[1]!.most - 3e-9) < 1e-20);
+    assert.ok(tinyFeasible.nearest !== null && Math.abs(tinyFeasible.nearest - 1e-9) < 1e-20);
+    for (const iv of tinyFeasible.intervals) {
+      for (const s of [iv.least, iv.most]) {
+        const d: number = Math.abs(s);
+        assert.ok(d >= 1e-9 - 1e-20 && d <= 3e-9 + 1e-20);
+      }
+    }
+
+    // Tiny-scale outer radius violation r = 4e-9 > 3e-9 is unreachable.
+    const tinyTooFar = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -1, most: 1 },
+      [{ displacement: { x: 4e-9, y: 0, z: 0 }, firstLength: 2e-9, secondLength: 1e-9 }],
+      0,
+    );
+    assert.equal(tinyTooFar.status, "unreachable");
+    assert.deepEqual(tinyTooFar.intervals, []);
+    assert.equal(tinyTooFar.nearest, null);
+
+    // Tiny-scale offset r = 1.5e-9 lies between inner (1e-9) and outer (3e-9): single feasible interval around 0.
+    const tinyMid = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -1, most: 1 },
+      [{ displacement: { x: 1.5e-9, y: 0, z: 0 }, firstLength: 2e-9, secondLength: 1e-9 }],
+      0,
+    );
+    const expectedHalf: number = Math.sqrt(3e-9 * 3e-9 - 1.5e-9 * 1.5e-9);
+    assert.equal(tinyMid.status, "feasible");
+    assert.equal(tinyMid.intervals.length, 1);
+    assert.ok(Math.abs(tinyMid.intervals[0]!.least + expectedHalf) < 1e-20);
+    assert.ok(Math.abs(tinyMid.intervals[0]!.most - expectedHalf) < 1e-20);
+    assert.equal(tinyMid.nearest, 0);
+    for (const s of [tinyMid.intervals[0]!.least, tinyMid.intervals[0]!.most, tinyMid.nearest]) {
+      const d: number = Math.sqrt(1.5e-9 * 1.5e-9 + s * s);
+      assert.ok(d >= 1e-9 - 1e-20 && d <= 3e-9 + 1e-20);
+    }
+  });
 });

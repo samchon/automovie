@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import type { ISeparationHalfSpace } from "./ISeparationHalfSpace";
 import type { ISeparationSet } from "./ISeparationSet";
 import { createSeparation } from "./createSeparation";
@@ -119,5 +120,54 @@ describe("prepareSeparationSet", () => {
 
   it("refuses a segment that the placement does not hold", () => {
     assert.throws(() => prepareSeparationSet({ bodies: [{ ...chain, bones: ["a", "b"] }], gap: () => 0 }), RangeError);
+  });
+
+  it("keeps exact half-space separation and pruning for a capsule at a 2^54 local origin", () => {
+    const origin: number = powerOfTwo(54);
+    const farCapsule: IAutoMoviePhysicalShape = {
+      id: "far_capsule",
+      material: "skin",
+      kind: "capsule",
+      halfLength: 1,
+      radius: 0.125,
+      transform: { position: at(0, origin, 0), rotation: STILL },
+    };
+    const limb: ISeparationSet.IBody = {
+      bones: ["limb"],
+      segments: [{ bone: "limb", shapes: [farCapsule] }],
+    };
+    const floor: ISeparationSet.IBody = {
+      bones: ["floor"],
+      segments: [{ bone: "floor", shapes: [ground(origin - 2)] }],
+    };
+    const frames: Float64Array[] = [placed(at(0, 0, 0)), placed(at(0, 0, 0))];
+    const set = prepareSeparationSet({ bodies: [limb, floor], gap: () => 0 });
+    const out = createSeparation();
+    set.read(0, frames, out);
+    // Lower tip sits at origin - 1 - 0.125 above ground at origin - 2 -> 0.875 m (not 1.875 m).
+    near(out.distance, 0.875);
+    nearPoint(out.normal, at(0, -1, 0));
+    assert.equal(out.only, true);
+    assert.deepEqual(set.near(frames, 1.0), [0]);
+    assert.deepEqual(set.near(frames, 0.5), []);
+
+    const reversed = prepareSeparationSet({ bodies: [floor, limb], gap: () => 0 });
+    reversed.read(0, frames, out);
+    near(out.distance, 0.875);
+    nearPoint(out.normal, at(0, 1, 0));
+    assert.equal(out.only, true);
+    assert.deepEqual(reversed.near(frames, 1.0), [0]);
+    assert.deepEqual(reversed.near(frames, 0.5), []);
+
+    // Cancelling bone translation (-origin) with local centre (+origin) over ground at y = -2.
+    const lowFloor: ISeparationSet.IBody = {
+      bones: ["floor"],
+      segments: [{ bone: "floor", shapes: [ground(-2)] }],
+    };
+    const cancelledSet = prepareSeparationSet({ bodies: [limb, lowFloor], gap: () => 0 });
+    const cancelledFrames: Float64Array[] = [placed(at(0, -origin, 0)), placed(at(0, 0, 0))];
+    cancelledSet.read(0, cancelledFrames, out);
+    near(out.distance, 0.875);
+    assert.equal(out.only, true);
   });
 });
