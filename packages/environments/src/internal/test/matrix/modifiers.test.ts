@@ -3,7 +3,7 @@ import type { IAutoMoviePartSpace } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieEnvironmentSpine, AutoMovieEnvironmentStack } from "../../../index";
+import { AutoMovieEnvironmentCourt, AutoMovieEnvironmentSpine, AutoMovieEnvironmentStack } from "../../../index";
 import { createWorkCounter } from "../place-changes/createWorkCounter";
 import { plainBox } from "../place-changes/plainBox";
 
@@ -12,6 +12,32 @@ const cell: IAutoMoviePartSpace = {
   type: "space", id: "compartment",
   places: [{ name: "lamp", frame: frame(0), use: { part: plainBox([0.2, 0.2, 0.2]) } }],
 };
+
+test("holds the middle while the surrounding stacks change by key", () => {
+  using compiler = new AutoMovieCompiler();
+  for (const keys of [["north", "east", "south", "west"], ["west", "north", "east"]]) {
+    const stack = AutoMovieEnvironmentStack.compose({
+      id: "tower", cells: { space: cell, name: "floor", keys: ["base", "upper"] },
+      height: 3, links: [],
+    });
+    const space = AutoMovieEnvironmentCourt.compose({
+      id: "square", radius: 5, cells: { space: stack, name: "tower", keys },
+      middle: { name: "center", frame: frame(0), space: cell },
+    });
+    const result = compiler.environment.compile({ type: "environment", id: "court", entries: [], space });
+    assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+    assert.equal(result.value.placements.length, 2 * keys.length + 1);
+    for (const { path, frame: { position } } of result.value.placements) {
+      if (path[0] === "center") {
+        assert.deepEqual(position, { x: 0, y: 0, z: 0 });
+        continue;
+      }
+      assert.ok(keys.includes(path[1]!));
+      assert.ok(Math.abs(Math.hypot(position.x, position.z) - 5) < 0.0005);
+      assert.equal(position.y, path[3] === "upper" ? 3 : 0);
+    }
+  }
+});
 
 test("a carried spine keeps the cells on the moving support in their own order", () => {
   using compiler = new AutoMovieCompiler();

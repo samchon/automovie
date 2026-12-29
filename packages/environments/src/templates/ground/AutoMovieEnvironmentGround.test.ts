@@ -5,6 +5,44 @@ import { test } from "vitest";
 
 import { AutoMovieEnvironmentBuilding, AutoMovieEnvironmentGround, AutoMovieEnvironmentSpace } from "../../index";
 
+test("keeps air with the region whose ceiling supplies its cover", () => {
+  using compiler = new AutoMovieCompiler();
+  const finish = { color: "#978760", roughness: 0.6 };
+  for (const covered of [true, false]) {
+    const air = {
+      covered, portalReach: 0,
+      medium: covered ? { scattering: 0.08, absorption: 0.02, anisotropy: 0 } : null,
+    };
+    const space = AutoMovieEnvironmentGround.compose({
+      id: "court", paths: [],
+      terrain: { width: 12, depth: 12, relief: { type: "plane" }, tolerance: 0.05, finish },
+      landmarks: [{
+        point: { id: "porch", at: { x: 2, z: 3 } },
+        content: {
+          type: "enclosed", air,
+          extrude: {
+            outline: { type: "rectangle", x: 0, z: 0, width: 3, depth: 4 },
+            height: 3, openTop: !covered, floor: finish, wall: finish,
+          },
+        },
+      }],
+    });
+    const porch = space.layout!.entries[1]!;
+    assert.ok(porch.type === "place" && porch.content.type === "enclosed");
+    assert.deepEqual(porch.content.air, air);
+    const result = compiler.environment.compile({ type: "environment", id: "yard", entries: [], space });
+    assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+    const room = result.value.spaces.find(({ path }) => path[0] === "porch");
+    assert.ok(room);
+    const faces = compiler.environment.roomFaces({ environment: result.value, spaceId: room.id });
+    assert.ok(faces.success);
+    assert.equal(faces.value.filter(({ kind }) => kind === "ceiling").length, covered ? 1 : 0);
+    const floor = faces.value.find(({ kind }) => kind === "floor")!;
+    assert.equal(Math.min(...floor.outline.map(({ x }) => x)), 2);
+    assert.equal(Math.min(...floor.outline.map(({ z }) => z)), 3);
+  }
+});
+
 test("keeps a water and the adjoining parcels with their own landmarks", () => {
   using compiler = new AutoMovieCompiler();
   const finish = { color: "#978760", roughness: 0.6 };
