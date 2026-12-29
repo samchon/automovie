@@ -1,10 +1,8 @@
+import type { ILoftRingWorkspace } from "./ILoftRingWorkspace";
 import { THIN_FACE } from "./THIN_FACE";
+import { createLoftRingWorkspace } from "./createLoftRingWorkspace";
 import { faceLoftRing } from "./faceLoftRing";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
-import {
-  type ILoftRingWorkspace,
-  createLoftRingWorkspace,
-} from "./prepareLoftRing";
 import { readLoftRing } from "./readLoftRing";
 
 type Vector = readonly [number, number, number];
@@ -165,7 +163,8 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     const axes: readonly [Vector, Vector] = squareTo(normal);
     const facing: Float64Array = facings.get(id) ?? faceOf(id);
     facings.set(id, facing);
-    const work: ILoftRingWorkspace = (ringWork ??= createLoftRingWorkspace());
+    ringWork ??= createLoftRingWorkspace();
+    const work: ILoftRingWorkspace = ringWork;
     const [[a, b, c], [d, e, f]] = axes;
     let posU: number = 0;
     let posV: number = 0;

@@ -43,7 +43,10 @@ export function preparePinnedElasticaParameter(): (ratio: number) => number {
       bracketLow,
       high,
       false,
-      PINNED_ELASTICA_TOLERANCE,
+      // A fixed parameter interval loses relative precision as m tends
+      // to zero, where hinge curvature is proportional to sqrt(m).
+      // For negative chords the slope is unbounded near the other end.
+      ratio > 0 ? PINNED_ELASTICA_TOLERANCE * (1 - ratio) : 0,
     );
   };
 }

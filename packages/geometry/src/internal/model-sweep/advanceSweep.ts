@@ -196,12 +196,12 @@ export function advanceSweep(
   }
 
   function chainInfo(k: number, link: string): IPieceChainInfo {
-    let byLink = pieceChainCache[k];
-    if (!byLink) pieceChainCache[k] = byLink = new Map();
+    pieceChainCache[k] ??= new Map<string, IPieceChainInfo>();
+    const byLink = pieceChainCache[k];
     const cached = byLink.get(link);
     if (cached !== undefined) return cached;
-    let byJoint = pieceJointCache[k];
-    if (!byJoint) pieceJointCache[k] = byJoint = new Map();
+    pieceJointCache[k] ??= new Map<string, IPieceJointRate>();
+    const byJoint = pieceJointCache[k];
     const a: ISweepMoment = moments[k]!;
     const b: ISweepMoment = moments[k + 1]!;
     const invSpan: number = 1 / (b.phase - a.phase);
@@ -320,13 +320,13 @@ export function advanceSweep(
         let farthest: number;
         if (j === lastIndex) {
           // No moving joint separates the leaf joint from the solid, so pivot reach is invariant.
-          let byShape: number[] | undefined = leafReachByPart[part];
-          const cachedReach: number | undefined = byShape?.[shape];
+          leafReachByPart[part] ??= [];
+          const byShape: number[] = leafReachByPart[part];
+          const cachedReach: number | undefined = byShape[shape];
           if (cachedReach !== undefined) {
             farthest = cachedReach;
           } else {
             farthest = farthestFrom(solid, frame!.translation);
-            if (!byShape) leafReachByPart[part] = byShape = [];
             byShape[shape] = farthest;
           }
         } else {

@@ -36,6 +36,23 @@ const bend = (some: Partial<IAutoMovieModelBend>): IBentPart =>
   bendModel({ ...SPEC, ...some }, BAR, linearForms(BAR));
 
 describe("bendModel", (): void => {
+  test("a nearly straight pinned bar retains the leading curvature at every hinge", () => {
+    for (const count of [8, 16]) {
+      const shortest = 1 - 1e-6;
+      const span = 1 - shortest;
+      const { hinges } = bendModel({
+        id: "pin", part: "bar", length: 2, shortest,
+        about: SPEC.about, longest: 2 / count, halvings: 4,
+      }, BAR, linearForms(BAR));
+      assert.equal(hinges.length, count - 1);
+      // m = span + O(span^2), K(m) = pi/2 + O(span).
+      const leading = 360 * Math.sqrt(span) / count;
+      for (const hinge of hinges)
+        assert.ok(Math.abs(hinge.travel - leading) <= leading * span,
+          JSON.stringify({ leading, travel: hinge.travel }));
+    }
+  });
+
   test("an even bend gives equal hinges that add up to the whole turn", (): void => {
     const { hinges, owners, forms } = bend({});
     assert.equal(forms.length, 4);

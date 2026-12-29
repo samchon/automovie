@@ -376,6 +376,95 @@ describe("boneHeat", () => {
     assert.deepEqual(reused.weights, direct.weights);
   });
 
+  test("Separate visible bone searches from weighted joint lookups", () => {
+    const work: [number, number, number, number][] = [];
+    for (const count of [32, 64]) {
+      const { vertices, triangles } = tetrahedron();
+      const copies = count / 8;
+      const mesh = {
+        positions: Array.from({ length: copies }, () => vertices.flatMap((p) => [p.x, p.y, p.z])).flat(),
+        indices: Array.from({ length: copies }, (_, i) => triangles.map((v) => 4 * i + v)).flat(),
+      };
+      const bars = Array.from({ length: count }, (_, i) => {
+        const x = i < 2 ? 0.375 + i / 4 : 10 + i;
+        return [{ x, y: 0.375, z: 0.25 }, { x: x + 1 / 16, y: 0.375, z: 0.25 }] as const;
+      });
+      const joints = Array.from({ length: count + 1 }, (_, i) => ({
+        at: { x: i ? 20 + i : 0.25, y: 0.125, z: 0.125 }, radius: 1 / 128,
+      }));
+      const read = (n: number) => AutoMovieGeometrySkinning.weighBones(
+        mesh, [[bars[0]!], bars.slice(1, n)], undefined, joints.slice(0, n + 1),
+      );
+      const direct = read(2);
+      let projections = 0;
+      let distances = 0;
+      // Observe reads of packed squared lengths and radii, including setup.
+      const Native = Float64Array;
+      globalThis.Float64Array = new Proxy(Native, {
+        construct(target, args) {
+          const data = Reflect.construct(target, args) as Float64Array;
+          if (data.length !== count && data.length !== count + 1) return data;
+          return new Proxy(data, {
+            get(buffer, key) {
+              if (typeof key === "string" && /^\d+$/u.test(key)) {
+                if (buffer.length === count && buffer[0] === 1 / 256) ++projections;
+                if (buffer.length === count + 1 && buffer[0] === 1 / 128) ++distances;
+              }
+              const value = Reflect.get(buffer, key, buffer);
+              return typeof value === "function" ? value.bind(buffer) : value;
+            },
+          });
+        },
+      });
+      try {
+        assert.deepEqual(read(count), direct);
+      } finally {
+        globalThis.Float64Array = Native;
+      }
+      work.push([projections, distances, count, copies * 4]);
+    }
+    for (const [projections, distances, count, vertices] of work) {
+      assert.ok(projections >= vertices && projections <= count + 8 * vertices, JSON.stringify(work));
+      assert.ok(distances >= vertices && distances <= count + 1 + 8 * vertices, JSON.stringify(work));
+    }
+  });
+
+  test("a hidden nearest group cannot hide deferred visible bars or inclusive ties", () => {
+    for (const count of [16, 32]) {
+      const { vertices, triangles } = tetrahedron();
+      const copies = 2;
+      const run = (visible: boolean) => {
+        const calls: number[][] = Array.from({ length: copies * 4 }, () => []);
+        const result = boneHeat({
+          vertices: [...vertices, ...vertices],
+          triangles: [...triangles, ...triangles.map((v) => v + 4)],
+          bones: Array.from({ length: count }, (_, i) => {
+            const p = { x: i === 0 ? 2 : i >= count - 2 ? 5 : 10 + i, y: 0, z: 0 };
+            return [[p, p] as const];
+          }),
+          tolerance: 1e-9,
+          sees: (vertex, _point, bone) => {
+            calls[vertex]!.push(bone);
+            return visible && bone >= count - 2;
+          },
+        });
+        for (const call of calls) {
+          assert.deepEqual(call.slice(0, 3), [0, count - 2, count - 1]);
+          assert.equal(call.length, visible ? 3 : count);
+        }
+        assert.deepEqual(result.blind, visible ? [] : [0, 4]);
+        for (let v = 0; v < copies * 4; ++v) {
+          assert.equal(result.weights[0]![v], visible ? 0 : 1);
+          assert.equal(result.weights[count - 1]![v], visible ? 0.5 : 0);
+        }
+        return result;
+      };
+      const first = run(true);
+      run(false);
+      assert.deepEqual(run(true), first);
+    }
+  });
+
   test("a shared endpoint casts one ray per vertex and keeps each bone's heat", () => {
     const { vertices, triangles } = tetrahedron();
     const mesh = { positions: vertices.flatMap(({ x, y, z }) => [x, y, z]), indices: triangles };

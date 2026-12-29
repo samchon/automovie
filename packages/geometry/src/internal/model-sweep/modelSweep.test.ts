@@ -88,13 +88,13 @@ test("both hinge stops and independent obstacle faults are reported in request o
   assert.equal(good.value.phase, null);
 });
 
-function slide(ids: string[]): IAutoMovieModelReader {
+function slide(ids: string[], travel: number = 4): IAutoMovieModelReader {
   return reader({
     parts: ids.map((id: string) => ({ id, shape: { type: "box" as const, width: 1, height: 1, depth: 1 } })),
     connections: ids.map((id: string) => ({
       parent: { part: null, offset: { y: id === "upper" ? 1 : -1 } }, child: { part: id },
     })),
-    joints: [{ id: "drive", kind: "slider", at: { part: null }, travel: 4, carries: ["upper", "lower"] }],
+    joints: [{ id: "drive", kind: "slider", at: { part: null }, travel, carries: ["upper", "lower"] }],
   });
 }
 
@@ -341,7 +341,7 @@ test("a thousand balls are met where a scan of ten thousand moments first finds 
 test("exact box sweep yields earlier 0.05 hit over 0.1 hit, breaks equal-time ties by drawing order, and advances 20 rotating pairs accurately (NM36/NM54)", (): void => {
   // NM54: earlier hit at phase 0.05 must override a later hit at phase 0.1 regardless of obstacle order,
   // and equal-time hits follow drawing order across N vs 2N obstacles.
-  const r = slide(["upper", "lower"]);
+  const r = slide(["upper", "lower"], 10);
   // upper/lower have halfExtents 0.5 on X; travelling 0 -> 10 puts 0.05 at x = 0.5 (obstacle center at 1.5),
   // and 0.1 at x = 1.0 (obstacle center at 2.0).
   const hit01 = block(2.0, 1, 0);

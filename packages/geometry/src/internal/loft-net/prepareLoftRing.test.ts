@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { createLoftRingWorkspace } from "./createLoftRingWorkspace";
 import { faceLoftRing } from "./faceLoftRing";
-import { createLoftRingWorkspace, prepareLoftRing } from "./prepareLoftRing";
+import { prepareLoftRing } from "./prepareLoftRing";
 import { readLoftRing } from "./readLoftRing";
 
 test("prepared loft ring matches readLoftRing across open and folded tangent steps while reading neighbor positions once", (): void => {
