@@ -24,8 +24,64 @@ export function collectEvents(
   const { matters, movers, solids, rigids, shifts } = one;
   const events: AutoMoviePhysicsLooseSimulation.IEvent[] = [];
   const assumed: AutoMoviePhysicsLooseSimulation.IAssumed[] = [];
-  const met: Set<string> = new Set();
-  const taken: Set<string> = new Set();
+  const met: Set<number> = new Set();
+  const taken: Map<number, IAssumedRule[]> = new Map();
+  const stride: number = Math.max(1, matters.length + solids.length);
+  const partIds: Map<number, Map<number | null, Map<number | null, number>>> = new Map();
+  let nextPartId: number = 0;
+  let matterParts: (AutoMoviePhysicsLooseSimulation.IPart | undefined)[] | null = null;
+  let matterPartIds: Int32Array | null = null;
+  let solidParts: (AutoMoviePhysicsLooseSimulation.IPart | undefined)[] | null = null;
+  let solidPartIds: Int32Array | null = null;
+  function internPart(part: AutoMoviePhysicsLooseSimulation.IPart): number {
+    const body: number = part.body;
+    const link: number | null = part.link;
+    const loose: number | null = part.loose;
+    let byLink = partIds.get(body);
+    if (!byLink) {
+      byLink = new Map();
+      partIds.set(body, byLink);
+    }
+    let byLoose = byLink.get(link);
+    if (!byLoose) {
+      byLoose = new Map();
+      byLink.set(link, byLoose);
+    }
+    let id: number | undefined = byLoose.get(loose);
+    if (id === undefined) {
+      id = nextPartId++;
+      byLoose.set(loose, id);
+    }
+    return id;
+  }
+  function matterId(cord: number): number {
+    if (!matterPartIds) {
+      matterPartIds = new Int32Array(matters.length).fill(-1);
+      matterParts = new Array(matters.length);
+    }
+    let id: number = matterPartIds[cord]!;
+    if (id < 0) {
+      const part: AutoMoviePhysicsLooseSimulation.IPart = matters[cord]!.part;
+      matterParts![cord] = part;
+      id = internPart(part);
+      matterPartIds[cord] = id;
+    }
+    return id;
+  }
+  function solidId(solid: number): number {
+    if (!solidPartIds) {
+      solidPartIds = new Int32Array(solids.length).fill(-1);
+      solidParts = new Array(solids.length);
+    }
+    let id: number = solidPartIds[solid]!;
+    if (id < 0) {
+      const part: AutoMoviePhysicsLooseSimulation.IPart = solids[solid]!.part;
+      solidParts![solid] = part;
+      id = internPart(part);
+      solidPartIds[solid] = id;
+    }
+    return id;
+  }
   /** The part at an end. Of an end that several parts make the first one stands for all. */
   function side(
     { owners }: ILooseCase,
@@ -53,22 +109,28 @@ export function collectEvents(
         }
       : { body: movers[mover].body, link: movers[mover].link, loose: null };
   }
-  function keyOf(
-    ...parts: readonly AutoMoviePhysicsLooseSimulation.IPart[]
-  ): string {
-    return parts.map(({ body, link, loose }) => `${body}/${link}/${loose}`).join(
-      " ",
-    );
-  }
   function assume(
+    pairKey: number,
     a: AutoMoviePhysicsLooseSimulation.IPart,
     b: AutoMoviePhysicsLooseSimulation.IPart,
     { statement, friction, sliding, restitution }: ILooseRule,
   ): void {
     if (statement >= 0) return;
-    const numbers: string = `${keyOf(a, b)} ${friction}/${sliding}/${restitution}`;
-    if (taken.has(numbers)) return;
-    taken.add(numbers);
+    let list: IAssumedRule[] | undefined = taken.get(pairKey);
+    if (list) {
+      for (let i: number = 0; i < list.length; ++i) {
+        const prev: IAssumedRule = list[i]!;
+        if (
+          prev.friction === friction &&
+          prev.sliding === sliding &&
+          prev.restitution === restitution
+        )
+          return;
+      }
+      list.push({ friction, sliding, restitution });
+    } else {
+      taken.set(pairKey, [{ friction, sliding, restitution }]);
+    }
     assumed.push({ a, b, friction, sliding, restitution });
   }
   function add(
@@ -128,75 +190,102 @@ export function collectEvents(
       const [at, { second, length, touches, hits, strikes, parted, dropped, snapped, loosened, freed, state }] of
       steps.entries()
     ) {
-      const stepTouches: Map<string, {
-        readonly metKey: string;
-        readonly a: AutoMoviePhysicsLooseSimulation.IPart;
-        readonly b: AutoMoviePhysicsLooseSimulation.IPart;
-        readonly statement: number;
-        readonly first: IPoint;
-        readonly sum: IPush;
-      }> = new Map();
-      for (let i: number = 0; i < touches.length; ++i) {
-        const { pair: { cord, solid, rule }, load, normal, approach } = touches[i]!;
-        const a: AutoMoviePhysicsLooseSimulation.IPart = matters[cord]!.part;
-        const b: AutoMoviePhysicsLooseSimulation.IPart = solids[solid]!.part;
-        const key: string = keyOf(a, b);
-        assume(a, b, rule);
-        if (met.has(key)) continue;
-        const groupKey: string = `${cord}\0${key}`;
-        let group = stepTouches.get(groupKey);
-        if (!group) {
-          group = {
-            metKey: key,
-            a,
-            b,
-            statement: rule.statement,
-            first: { place: load.point, normal, approach },
-            sum: createPush(),
-          };
-          stepTouches.set(groupKey, group);
+      if (touches.length > 0) {
+        const stepTouches: Map<number, {
+          readonly metKey: number;
+          readonly a: AutoMoviePhysicsLooseSimulation.IPart;
+          readonly b: AutoMoviePhysicsLooseSimulation.IPart;
+          readonly statement: number;
+          readonly first: IPoint;
+          readonly sum: IPush;
+        }> = new Map();
+        for (let i: number = 0; i < touches.length; ++i) {
+          const { pair: { cord, solid, rule }, load, normal, approach } = touches[i]!;
+          const idA: number = matterId(cord);
+          const idB: number = solidId(solid);
+          const a: AutoMoviePhysicsLooseSimulation.IPart = matterParts![cord]!;
+          const b: AutoMoviePhysicsLooseSimulation.IPart = solidParts![solid]!;
+          const pairKey: number = idA * stride + idB;
+          assume(pairKey, a, b, rule);
+          if (met.has(pairKey)) continue;
+          const groupKey: number = cord * stride + idB;
+          let group = stepTouches.get(groupKey);
+          if (!group) {
+            group = {
+              metKey: pairKey,
+              a,
+              b,
+              statement: rule.statement,
+              first: { place: load.point, normal, approach },
+              sum: createPush(),
+            };
+            stepTouches.set(groupKey, group);
+          }
+          add(group.sum, load.force, { place: load.point, normal, approach }, length);
         }
-        add(group.sum, load.force, { place: load.point, normal, approach }, length);
-      }
-      for (const { metKey, a, b, statement, first, sum } of stepTouches.values()) {
-        if (met.has(metKey)) continue;
-        met.add(metKey);
-        tell(second, statement, a, b, sum, first);
+        for (const { metKey, a, b, statement, first, sum } of stepTouches.values()) {
+          if (met.has(metKey)) continue;
+          met.add(metKey);
+          tell(second, statement, a, b, sum, first);
+        }
       }
 
-      const struck: Map<string, { readonly meet: ILooseMeet; readonly first: IPoint; readonly sum: IPush }> = new Map();
-      function gather(
-        meet: ILooseMeet,
-        force: readonly number[],
-        first: IPoint,
-        share: number,
-      ): void {
-      const key: string = keyOf(solids[meet.a].part, solids[meet.b].part);
-      const own = struck.get(key) ?? { meet, first, sum: createPush() };
-      struck.set(key, own);
-      add(own.sum, force, first, share);
-    }
-      for (const { meet, impulse, ...own } of strikes)
-        gather(meet, impulse, own, 1);
-      const hard: ReadonlySet<string> = new Set(struck.keys());
-      for (const { meet, force, place, normal, approach } of hits) {
-        const key: string = keyOf(solids[meet.a].part, solids[meet.b].part);
-        assume(solids[meet.a].part, solids[meet.b].part, meet.rule);
-        // What two solids do in an impact is known. Else the first touch tells what it hands over.
-        if (!hard.has(key) && !met.has(key))
-          gather(meet, force.map((value) => -value), { place, normal, approach }, length);
-      }
-      for (const [key, { meet: { a, b, rule }, first, sum }] of struck) {
-        met.add(key);
-        tell(
-          second,
-          rule.statement,
-          solids[a].part,
-          solids[b].part,
-          sum,
-          first,
-        );
-        assume(solids[a].part, solids[b].part, rule);
+      if (strikes.length > 0 || hits.length > 0) {
+        const struck: Map<number, {
+          readonly meet: ILooseMeet;
+          readonly a: AutoMoviePhysicsLooseSimulation.IPart;
+          readonly b: AutoMoviePhysicsLooseSimulation.IPart;
+          readonly first: IPoint;
+          readonly sum: IPush;
+        }> = new Map();
+        const gather = (
+          meet: ILooseMeet,
+          pairKey: number,
+          a: AutoMoviePhysicsLooseSimulation.IPart,
+          b: AutoMoviePhysicsLooseSimulation.IPart,
+          force: readonly number[],
+          first: IPoint,
+          share: number,
+        ): void => {
+          let own = struck.get(pairKey);
+          if (!own) {
+            own = { meet, a, b, first, sum: createPush() };
+            struck.set(pairKey, own);
+          }
+          add(own.sum, force, first, share);
+        };
+        for (let i: number = 0; i < strikes.length; ++i) {
+          const { meet, impulse, place, normal, approach } = strikes[i]!;
+          const idA: number = solidId(meet.a);
+          const idB: number = solidId(meet.b);
+          gather(
+            meet,
+            idA * stride + idB,
+            solidParts![meet.a]!,
+            solidParts![meet.b]!,
+            impulse,
+            { place, normal, approach },
+            1,
+          );
+        }
+        const hard: ReadonlySet<number> = new Set(struck.keys());
+        for (let i: number = 0; i < hits.length; ++i) {
+          const { meet, force, place, normal, approach } = hits[i]!;
+          const idA: number = solidId(meet.a);
+          const idB: number = solidId(meet.b);
+          const pairKey: number = idA * stride + idB;
+          const a: AutoMoviePhysicsLooseSimulation.IPart = solidParts![meet.a]!;
+          const b: AutoMoviePhysicsLooseSimulation.IPart = solidParts![meet.b]!;
+          assume(pairKey, a, b, meet.rule);
+          // What two solids do in an impact is known. Else the first touch tells what it hands over.
+          if (!hard.has(pairKey) && !met.has(pairKey))
+            gather(meet, pairKey, a, b, [-force[0]!, -force[1]!, -force[2]!], { place, normal, approach }, length);
+        }
+        for (const [pairKey, { meet: { rule }, a, b, first, sum }] of struck) {
+          met.add(pairKey);
+          tell(second, rule.statement, a, b, sum, first);
+          assume(pairKey, a, b, rule);
+        }
       }
 
       for (const hold of parted) {
@@ -279,6 +368,13 @@ export function collectEvents(
     events: [...events, ...laps.events].sort((a, b) => a.second - b.second),
     assumed: [...assumed, ...laps.assumed],
   };
+}
+
+/** Unstated material triple recorded per ordered part pair. */
+interface IAssumedRule {
+  readonly friction: number;
+  readonly sliding: number;
+  readonly restitution: number;
 }
 
 /** A push of one second, summed over the points of a pair of parts. */
