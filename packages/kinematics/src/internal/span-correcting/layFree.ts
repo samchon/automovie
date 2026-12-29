@@ -23,6 +23,7 @@ import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { scalePieces } from "../motion-addition/scalePieces";
 import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -249,7 +250,11 @@ export function layFree(
         continue;
       }
       tooFast ||= (remaining & 1) !== 0;
-      const repair = addCurves(laid, { ...under, coefficients: under.coefficients.map((one) => -one) });
+      // The fit ends on the left. The outgoing key belongs to the next interval.
+      const repair = addCurves(
+        sum.terminal ? { ...laid, terminal: sum.terminal } : laid,
+        scalePieces(under, -1),
+      );
       while (nextKnot < curve.times.length && curve.times[nextKnot]! < end) ++nextKnot;
       if (curve.repeats === undefined && curve.times[nextKnot] === end &&
           curve.times[0] === part.interval.start && curve.times.at(-1) === part.interval.end &&

@@ -11,6 +11,7 @@ export function scalePieces(
     coefficients: curve.coefficients.map(
       (one: number): number => factor * one,
     ),
+    ...(curve.terminal && { terminal: curve.terminal.map((value) => factor * value) }),
     ...(curve.repeats === undefined
       ? {}
       : {

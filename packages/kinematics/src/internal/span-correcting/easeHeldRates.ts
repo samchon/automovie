@@ -16,6 +16,7 @@ import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { scalePieces } from "../motion-addition/scalePieces";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { easeContactGap } from "./easeContactGap";
 import { fitHeldRates } from "./fitHeldRates";
@@ -208,15 +209,17 @@ export function easeHeldRates(
     if (!answer) return;
     const changes: IAutoMovieStagedCurve[] = [];
     for (
-      const [j, { sum, limits, tolerance, under, curve }] of
+      const [j, { limits, tolerance, under, curve }] of
       tracks.entries()
     ) {
       const coefficients = new Float64Array(4 * (times.length - 1));
       for (let i = 1; i < times.length; ++i)
         Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
           0, answer[i - 1]![j]! - rates[i - 1]![j]!, 0, answer[i]![j]! - rates[i]![j]!);
+      // A change of tangent contributes no displacement on either side of the last key.
       let change = addCurves(coverTime(curve, time), {
-        ...sum,
+        kind: "scalar",
+        width: 1,
         times,
         coefficients,
       });
@@ -226,10 +229,7 @@ export function easeHeldRates(
         if (passed !== 1) return;
         const finished = easeContactGap(result, limits, tolerance);
         if (finished === null) return;
-        change = addCurves(finished, {
-          ...under,
-          coefficients: under.coefficients.map((one) => -one),
-        });
+        change = addCurves(finished, scalePieces(under, -1));
       }
       changes.push(change);
     }

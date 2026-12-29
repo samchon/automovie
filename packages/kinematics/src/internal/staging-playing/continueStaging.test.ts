@@ -8,6 +8,10 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying as Playing } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsStagingPlaying as Staging } from "../../services/AutoMovieKinematicsStagingPlaying";
+import { acceptStaged } from "../test/acceptStaged";
+import { bindPasses } from "../test/bindPasses";
 import { playInLegs } from "../test/playInLegs";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -49,6 +53,59 @@ const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedSt
   const earlier = withTimed(createDrive([]), (timed) => stateOf(timed.staging));
   withTimed(staging, (timed) => work(timed.staging), earlier);
 };
+
+test("Keep earlier motion unchanged when extending only the idle tail through public playback", () => {
+  const passes = bindPasses();
+  let solves = 0;
+  const play = (end: number, before?: Staging.IPlayed) => {
+    const played = acceptStaged(Staging.play({
+      passes: { ...passes, solvePose: (...args) => { ++solves; return passes.solvePose(...args); } },
+      continues: null, ...(before && { before }),
+      rig: () => { throw new Error("The arm is declared in place."); },
+      staging: {
+        ...TRIAL_SETTING, id: "bend", end: atMoment("end"),
+        bodies: [placeBody("elbow", createReachRig("elbow", ["y"], 0.5, 0), {}, true)],
+        statements: [
+          momentAt("start", 0), momentAt("goal", 1), momentAt("end", end),
+          goalOnValue({ id: "bend", at: atMoment("goal"), body: "elbow", of: "h0", axis: "turn", value: 40, spread: 0 }),
+        ],
+      },
+    }));
+    assert.deepEqual(played.findings, []);
+    assert.equal(played.motion.interval.end, end);
+    return played;
+  };
+  const short = play(1.25);
+  const extended = play(3, short);
+  const editions = [short, extended, play(3), play(1.25, extended)];
+  const knots = new Set([0, 1, 1.25]);
+  for (const { motion } of editions)
+    for (const curve of motion.curves)
+      for (const time of curve.times) if (time > 0 && time < 1.25) knots.add(time);
+  const beforeReads = solves;
+  const readers = editions.map(({ motion }) => acceptStaged(Playing.prepare({ motion })));
+  for (const second of [...knots].sort((a, b) => b - a)) {
+    for (const side of ["left", "right"] as const) {
+      if ((second === 0 && side === "left") || (second === 1.25 && side === "right")) continue;
+      const samples = readers.map((reader) => {
+        const body = reader.read({ second, side, rates: true }).bodies[0];
+        assert.ok(body?.type === "present" && body.rates);
+        return [body.values[0]!, body.rates[0]!] as const;
+      });
+      // Values and tangents at both ends determine the entire cubic between adjacent knots.
+      const [value, rate] = samples[0]!;
+      for (const [angle, speed] of samples.slice(1)) {
+        near(angle, value, 1e-9, `angle at ${second} ${side}`);
+        near(speed, rate, 1e-9, `rate at ${second} ${side}`);
+      }
+      if (second >= 1) {
+        near(value, 40, TRIAL_SETTING.tolerance.angle, "held goal");
+        near(rate, 0, 1e-9, "idle joint");
+      }
+    }
+  }
+  assert.equal(solves, beforeReads);
+});
 
 test("Keep earlier motion unchanged when extending only the idle tail", () => {
   const arm = placeBody("arm", createReachRig("arm", ["y"], 0.5, 0), {}, true);

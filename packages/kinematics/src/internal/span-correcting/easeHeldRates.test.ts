@@ -431,6 +431,20 @@ describe("easeHeldRates", (): void => {
       locks: [],
     });
 
+    // A rate-only adjustment moves neither outgoing key, including the track that needs a second split.
+    const stepped = easeHeldRates(timed, [{
+      ...below[0]!,
+      coordinates: [3, -2].map((value) => ({
+        ...standCurve("scalar", [0], life), terminal: Float64Array.of(value),
+      })),
+    }], part, knots, makeMovement({ start: 0, end: 1 }));
+    assert.notEqual(stepped, part);
+    const outgoing = new Float64Array(1);
+    for (const [axis, expected] of [20, 0].entries()) {
+      Cubic.readStagedCurve(stepped.coordinates[axis]!, 3, "right", outgoing);
+      assert.equal(outgoing[0], expected);
+    }
+
     // Disjoint earlier correction on [0, 1] must NOT block easing on [1, 2, 3].
     const eased = easeHeldRates(timed, below, part, knots, makeMovement({ start: 0, end: 1 }));
     assert.notEqual(eased, part);

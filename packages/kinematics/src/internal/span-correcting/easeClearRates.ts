@@ -12,6 +12,7 @@ import { coverTime } from "../curve-writing/coverTime";
 import { addCurves } from "../least-work/addCurves";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
+import { scalePieces } from "../motion-addition/scalePieces";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { boundSpanRates } from "./boundSpanRates";
 import { fitSpanRates } from "./fitSpanRates";
@@ -131,7 +132,7 @@ export function easeClearRates(
       readTerm(old, time.end, "left")[1],
     );
     let oldPeak: number | undefined;
-    const negative = { ...base, coefficients: base.coefficients.map((one) => -one) };
+    const negative = scalePieces(base, -1);
     const tryRates = (chosen: Float64Array): IAutoMovieStagedCurve | null => {
       const coefficients = new Float64Array(4 * count);
       for (let i = 0; i < count; ++i) {

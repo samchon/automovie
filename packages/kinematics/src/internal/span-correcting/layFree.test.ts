@@ -252,7 +252,7 @@ describe("layFree", (): void => {
       }],
       parts: [{ pose, answers: [], limits: [], rounds: 1, stopped: "settled", eased: true, freeRates: Int32Array.of(0) }],
     }));
-    const run = (until: "mid" | "end"): IAutoMovieStagedCurve => {
+    const run = (until: "mid" | "end", step?: number): IAutoMovieStagedCurve => {
       const freedom: IAutoMovieRigFreedom = { range: { least: limits.least, most: limits.most }, rest: 0, speed: limits.speed, acceleration: limits.acceleration };
       const solids = [{ kind: "sphere" as const, id: "pad", material: "steel", radius: 0.05, transform: TRIAL_ORIGIN }];
       const post = createBlockRig({ id: "post", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
@@ -277,12 +277,19 @@ describe("layFree", (): void => {
       const below: IAutoMovieResolvedPieces = {
         body: 0, interval, holder: -1,
         place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
-        coordinates: [standCurve("scalar", [0], interval)], still: new Float64Array(1),
+        coordinates: [{
+          ...standCurve("scalar", [0], interval),
+          ...(step === undefined ? {} : { terminal: Float64Array.of(step) }),
+        }], still: new Float64Array(1),
       };
       const part: IAutoMovieResolvedPieces = { ...below, coordinates: [givenCurve] };
       const laid = layFree(timed, [below], part, [...times], undefined, knots);
       return laid.coordinates[0]!;
     };
+    const stepped = run("end", -0.25);
+    const outgoing = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(stepped, 1.5, "right", outgoing);
+    near(outgoing[0]!, 1.1875, 1e-12, "the outgoing base is excluded from the correction");
     const spanned = run("end");
     assert.equal(countPassed(spanned, limits, 0), 0);
     near(evaluateStagedCurve(spanned, 1, 1)[0]!, 1, 1e-9, "interior free rate eased inside meeting");
@@ -398,6 +405,19 @@ describe("layFree", (): void => {
     for (const [i, at] of [0, h].entries()) {
       near(evaluateStagedCurve(sum, at)[0]!, walkCase.places[i]!, 1e-12, `base end value ${at}`);
       near(evaluateStagedCurve(sum, at, 1)[0]!, walkCase.rates[i]!, 1e-12, `base end rate ${at}`);
+    }
+
+    // An independently stated outgoing base cannot change the incoming repair or its outgoing offset.
+    const stepped = partOf({ ...under.coordinates[0]!, terminal: Float64Array.of(-18) });
+    const offset = partOf({ ...corr.coordinates[0]!, terminal: Float64Array.of(2) });
+    for (const timing of [heldBaseTimed, time(walkCase, [])]) {
+      const repairedStep = layFree(timing, [stepped], offset, [0, h]);
+      assert.notEqual(repairedStep, offset);
+      const together = addCurves(stepped.coordinates[0]!, repairedStep.coordinates[0]!);
+      const value = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(together, h, "right", value);
+      near(value[0]!, -16, 1e-12, "outgoing value after accelerating into a step");
+      near(evaluateStagedCurve(together, h)[0]!, -22.9, 1e-12, "incoming value before the step");
     }
 
     // 3) All three negative controls under base + hold still refuse:

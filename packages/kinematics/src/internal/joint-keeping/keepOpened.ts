@@ -18,6 +18,7 @@ import { followTable } from "../least-work/followTable";
 import { isInsideTable } from "../least-work/isInsideTable";
 import { isolateTableBorders } from "../least-work/isolateTableBorders";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
+import { scalePieces } from "../motion-addition/scalePieces";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { keepRange } from "./keepRange";
 
@@ -193,10 +194,7 @@ export function keepOpened(
       undefined,
       preparedCrossings,
     );
-    const away: IAutoMovieStagedCurve = addCurves(kept, {
-      ...stop,
-      coefficients: stop.coefficients.map((one) => -one),
-    });
+    const away: IAutoMovieStagedCurve = addCurves(kept, scalePieces(stop, -1));
     const stopped: IAutoMovieStagedCurve = keepRange(
       away,
       least,
