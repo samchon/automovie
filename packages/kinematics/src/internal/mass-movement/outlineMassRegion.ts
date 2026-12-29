@@ -25,6 +25,7 @@ import { sumAppliedForces } from "./sumAppliedForces";
  * @param change Acceleration that its contacts give it, in level axes.
  * @param turning Moment that its limbs ask for, newton metres in level axes.
  * @param habit Whether only the parts count that are pressed by habit.
+ * @param round A reader of round cone outlines prepared for this movement.
  * @returns `null` where no place helps, or none is bounded.
  */
 export function outlineMassRegion(
@@ -37,6 +38,7 @@ export function outlineMassRegion(
   burdens: readonly IMassBurden[],
   habit: boolean,
   { frame, gravity, fall, tolerance, close, search }: IMassWorld,
+  round?: Parameters<typeof measureMassSupport>[3],
 ): ILevelRegion | null {
   const { mass, applied } = stretch.source;
   const own: Vector = frame.leave(centre);
@@ -80,6 +82,8 @@ export function outlineMassRegion(
       loads: false,
     },
     search,
+    false,
+    round,
   );
   if (!value?.edges.length) return null;
   // The load moves by less than the mass, because what is fixed stays.
@@ -101,9 +105,14 @@ export function outlineMassRegion(
       ];
     },
   );
-  return sides.length
-    ? { sides, corners: listRegionCorners(sides, close) }
-    : null;
+  if (!sides.length) return null;
+  let corners: ILevelRegion["corners"] | undefined;
+  return {
+    sides,
+    get corners() {
+      return corners ??= listRegionCorners(sides, close);
+    },
+  };
 }
 
 /** Level part of the direction of a side below which it bounds no level place. */

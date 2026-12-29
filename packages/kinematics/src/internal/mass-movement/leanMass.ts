@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { BORNE } from "./BORNE";
+import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILevelSide } from "./ILevelSide";
 import type { ILoadAsk } from "./ILoadAsk";
 import type { IMassBurden } from "./IMassBurden";
@@ -29,11 +30,13 @@ import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { prepareGroundLift } from "./prepareGroundLift";
+import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareShiftLoads } from "./prepareShiftLoads";
 import { pullMassPlace } from "./pullMassPlace";
 import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
 import { readMassWay as readWay } from "./readMassWay";
+import { sameSupportContacts } from "./sameSupportContacts";
 import { solveLeanGains } from "./solveLeanGains";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
@@ -154,6 +157,44 @@ export function leanMass(
   const outlined: Map<string, Region | null> = new Map();
   /** Request-scoped load shifter reusing prepared quadratic solvers across passes in this lean. */
   const shift = prepareShiftLoads();
+  // The contact geometry can stay fixed while pressure and torque change.
+  // Compare after rotation and ray expansion, including all force limits.
+  let lastRound: {
+    readonly contacts: IBearingQuestion["contacts"];
+    readonly read: ReturnType<typeof prepareRoundSupport>;
+  } | undefined;
+  function round(question: IBearingQuestion) {
+    const { contacts } = question;
+    if (!lastRound || !sameSupportContacts(lastRound.contacts, contacts))
+      lastRound = { contacts, read: prepareRoundSupport(contacts, world.tolerance, false) };
+    return lastRound.read(question);
+  }
+  // A new pressure partition changes neither the vertical track nor the
+  // angular momentum curve. Reuse only their original, unmerged cuts.
+  const speeds: number[] = [];
+  let riseKnots: ReadonlySet<number> | undefined;
+  let orderedRise: readonly number[] | undefined;
+  let nextRise = 0;
+  // Pressure corrections move the level way only. Read the fixed height
+  // and speed once per side, even when a new partition splits an interval.
+  type Rise = { readonly height: number; readonly rate: number };
+  const samples = rising ? {
+    left: new Map<number | "-0", Rise>(),
+    right: new Map<number | "-0", Rise>(),
+  } : null;
+  function readRise(second: number, side: AutoMovieCompilerSide): Rise {
+    const values = samples![side];
+    const key = Object.is(second, -0) ? "-0" : second;
+    const known = values.get(key);
+    if (known) return known;
+    const point = rising!.read(second, side);
+    const sample = { height: point.place.y, rate: point.rate.y };
+    values.set(key, sample);
+    return sample;
+  }
+  const liftCuts: (readonly number[])[] = [];
+  const liftKnots: (readonly number[])[] = [];
+  const turns: (readonly number[])[] = [];
   let run: number = 0;
   for (let first: number = 0; first < stretches.length; ++first) {
     if (!heights[first]) continue;
@@ -163,6 +204,8 @@ export function leanMass(
       else if (stretches[next]!.law !== "free") break;
     }
     leadRun(first, after, run++);
+    samples?.left.clear();
+    samples?.right.clear();
     first = after - 1;
   }
   return found;
@@ -306,7 +349,8 @@ export function leanMass(
       found[index] = {
         run: number,
         // A bend of the load is a knot already, so the ones between are counted from there.
-        seconds: mine.flatMap(({ begin, step }, piece) => {
+        seconds: mine.flatMap(({ begin, law, read, lift }, piece) => {
+          const step = stepOf(law, read, lift);
           const over: number = mine[piece + 1]?.begin ?? until;
           // A part too short to be read would take the place of the bend behind it.
           const count: number = Math.max(1, Math.min(Math.ceil((over - begin) / step), Math.floor((over - begin) / world.fine)));
@@ -343,12 +387,12 @@ export function leanMass(
     const frictions: readonly number[] = own.map((index) =>
       heights[index]! > 0 ? maxFrictionOf(index) : Infinity,
     );
-    const active: readonly number[] = own.filter(
-      (index, slot) =>
-        heights[index]! > 0 &&
-        (stretches[index]!.source.inner !== null || frictions[slot]! < Infinity),
+    const active = own.filter((index, slot) =>
+      heights[index]! > 0 &&
+      (stretches[index]!.source.inner !== null || frictions[slot]! < Infinity),
     );
-    if (active.length === 0) return way;
+    if (!active.length) return way;
+    const checksByStretch: (readonly number[])[] = [];
     // A flight couples the pressure before takeoff to the pressure after landing.
     // At release and impact the lift may vanish between two knots of the torque.
     const flies: boolean = own.some((index) => stretches[index]!.law === "free");
@@ -362,17 +406,12 @@ export function leanMass(
       let changed: boolean = false;
       const nextLoads: Map<number, readonly (readonly [number, Vector])[]> = new Map(current);
       let cursor = 0;
-      for (let slot = 0; slot < own.length; ++slot) {
-        const index: number = own[slot]!;
+      for (const index of active) {
+        if (checkStretches && !checkStretches.has(index)) continue;
+        while (cursor < way.length && way[cursor]!.stretch < index) ++cursor;
         const beginPiece = cursor;
         while (cursor < way.length && way[cursor]!.stretch === index) ++cursor;
-        const maxFriction: number = frictions[slot]!;
-        if (
-          !heights[index] ||
-          (stretches[index]!.source.inner === null && maxFriction === Infinity)
-        )
-          continue;
-        if (checkStretches !== null && !checkStretches.has(index)) continue;
+        const maxFriction: number = frictions[index - own[0]!]!;
         const mine = way.slice(beginPiece, cursor);
         const stretch: IMassStretch = stretches[index]!;
         const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
@@ -382,7 +421,7 @@ export function leanMass(
           ? []
           : flies
             ? mine.map(({ begin }) => begin)
-            : sortSeconds(listCurveKnots(inner, sBegin + near, sEnd - near), near);
+            : (checksByStretch[index] ??= sortSeconds(turns[index]!, near));
         let cut = 0;
         for (let i = 0; i < nodes.length; ++i) {
           const [t, p] = nodes[i]!;
@@ -415,128 +454,146 @@ export function leanMass(
           if (constraints) constraints.push(...sides);
           else extra.set(second, [...sides]);
         };
+        // Keep the rate difference on the measured side of the lift.
+        // A short unloading ramp may already have recovered by the end
+        // of the ordinary window. Moving pressure nodes do not change it.
+        const vertical = liftKnots[index] ?? [];
+        const window = Math.min(1e-4, (sEnd - sBegin) / 4);
+        let bend = 0;
         let piece = 0;
         for (const { second, node, existing } of samples) {
+          while (bend < vertical.length && vertical[bend]! < second) ++bend;
+          const before = vertical[bend - 1] ?? sBegin;
+          const after = vertical[vertical[bend] === second ? bend + 1 : bend] ?? sEnd;
           while (piece + 1 < mine.length && mine[piece + 1]!.begin <= second) ++piece;
-          let side: AutoMovieCompilerSide = second === sEnd ? "left" : "right";
-          let sample = sampleWay(mine[piece]!, second);
-          let ay = sampleVerticalAcceleration(sBegin, sEnd, second, side);
-          let lift = Math.max(fall * LIFT_FLOOR, fall + ay);
-          // The two torques at a knot can differ. A pressure node belongs
-          // to both pieces, so use the tighter friction demand there.
-          if (inner && piece > 0 && mine[piece]!.begin === second) {
-            const before = sampleWay(mine[piece - 1]!, second);
-            const priorY = sampleVerticalAcceleration(sBegin, sEnd, second, "left");
-            const priorLift = Math.max(fall * LIFT_FLOOR, fall + priorY);
-            if (V.length(before.acceleration) * lift > V.length(sample.acceleration) * priorLift) {
-              sample = before;
-              side = "left";
-              ay = priorY;
-              lift = priorLift;
-            }
-          }
-          const { place: levelPlace, acceleration: accHoriz } = sample;
-          const turning: Vector = inner
-            ? frame.enter(readInnerRate(inner, second, side))
-            : NONE;
-          const horizAcc: number = Math.sqrt(
-            accHoriz.x * accHoriz.x + accHoriz.z * accHoriz.z,
-          );
-          const exceedsFriction: boolean =
-            maxFriction < Infinity && horizAcc > maxFriction * lift * 0.99;
-          const hasYawCoupling: boolean =
-            (turning.x !== 0 || turning.z !== 0) &&
-            Math.abs(accHoriz.x * turning.x + accHoriz.z * turning.z) / lift >
-              1e-4 * mass * lift * Math.max(world.tolerance, 1e-3);
-          if (!exceedsFriction && !hasYawCoupling) {
-            if (existing) updated.push([second, node]);
-            continue;
-          }
-          const c: Vector = {
-            x: levelPlace.x,
-            y: rising ? rising.read(second, side).place.y : heightAt(second),
-            z: levelPlace.z,
-          };
-          const acc: Vector = { x: accHoriz.x, y: ay, z: accHoriz.z };
-          const raw = outlineMassRegion(
-            stretch,
-            second,
-            side,
-            c,
-            acc,
-            turning,
-            burdens(second, side, c),
-            false,
-            world,
-          );
-          if (!raw) {
-            // No contact placement can bear this horizontal acceleration (e.g., wide-stance
-            // Coulomb friction violation ||a_horiz|| > mu * (g + a_y)): pull `node` radially
-            // toward the centre of mass along `accHoriz` and add the corresponding half-space
-            // so `aimLoads` preserves the friction-cone limit.
-            if (horizAcc > 0 && maxFriction < Infinity) {
-              const omegaSq: number = sample.speed * sample.speed;
-              const targetAcc: number = 0.95 * maxFriction * lift;
-              const ratio: number =
-                horizAcc > targetAcc ? targetAcc / horizAcc : 0.85;
-              const pullScale: number = (1 - ratio) / omegaSq;
-              const targetNode: Vector = {
-                x: node.x + pullScale * accHoriz.x,
-                y: 0,
-                z: node.z + pullScale * accHoriz.z,
-              };
-              const ux: number = accHoriz.x / horizAcc;
-              const uz: number = accHoriz.z / horizAcc;
-              const sideLimit: ILevelSide = {
-                x: -ux,
-                z: -uz,
-                most: -(ux * targetNode.x + uz * targetNode.z),
-              };
-              constrain(second, [sideLimit]);
-              const clamped: Vector = clampBy(
-                targetNode,
-                [regionOf(index, second, side)],
-                "wished",
-              );
-              if (V.distance(clamped, node) > close) {
-                updated.push([second, clamped]);
-                stretchChanged = true;
-                needsFrictionPass = true;
-                continue;
+          const knot = inner && piece > 0 && mine[piece]!.begin === second;
+          const right = sampleWay(mine[piece]!, second);
+          const rightY = second === sEnd
+            ? sampleVerticalAcceleration(Math.max(before, second - window), second)
+            : sampleVerticalAcceleration(second, Math.min(after, second + window));
+          const rightLift = Math.max(fall * LIFT_FLOOR, fall + rightY);
+          const left = knot ? sampleWay(mine[piece - 1]!, second) : null;
+          const leftY = left ? sampleVerticalAcceleration(Math.max(before, second - window), second) : 0;
+          const leftLift = Math.max(fall * LIFT_FLOOR, fall + leftY);
+          const useLeft = left !== null &&
+            V.length(left.acceleration) * rightLift > V.length(right.acceleration) * leftLift;
+          // The larger friction ratio need not give the smaller pressure
+          // reserve. On a grounded run, revisit the other side of a lift
+          // knot after the first correction. Flight ramps couple the two
+          // supports and are checked on their own partition above.
+          const shared = pass > 0 && !flies && left && rising &&
+            leftLift > fall * LIFT_FLOOR && rightLift > fall * LIFT_FLOOR &&
+            (riseKnots ??= new Set(orderedRise!)).has(second);
+          let candidate = node;
+          let prior: Region | undefined;
+          for (let check = 0; check < (shared ? 2 : 1); ++check) {
+            const previous = check === 0 ? useLeft : !useLeft;
+            const side: AutoMovieCompilerSide = previous || second === sEnd ? "left" : "right";
+            const sample = previous ? left! : right;
+            const ay = previous ? leftY : rightY;
+            const lift = previous ? leftLift : rightLift;
+            const { place: levelPlace, acceleration: accHoriz } = sample;
+            const turning: Vector = inner
+              ? frame.enter(readInnerRate(inner, second, side))
+              : NONE;
+            const horizAcc: number = Math.sqrt(
+              accHoriz.x * accHoriz.x + accHoriz.z * accHoriz.z,
+            );
+            const exceedsFriction: boolean =
+              maxFriction < Infinity && horizAcc > maxFriction * lift * 0.99;
+            const hasYawCoupling: boolean =
+              (turning.x !== 0 || turning.z !== 0) &&
+              Math.abs(accHoriz.x * turning.x + accHoriz.z * turning.z) / lift >
+                1e-4 * mass * lift * Math.max(world.tolerance, 1e-3);
+            if (!exceedsFriction && !hasYawCoupling) continue;
+            const c: Vector = {
+              x: levelPlace.x,
+              y: rising ? readRise(second, side).height : heightAt(second),
+              z: levelPlace.z,
+            };
+            const acc: Vector = { x: accHoriz.x, y: ay, z: accHoriz.z };
+            const raw = outlineMassRegion(
+              stretch,
+              second,
+              side,
+              c,
+              acc,
+              turning,
+              burdens(second, side, c),
+              false,
+              world,
+              round,
+            );
+            if (!raw) {
+              // Only the dominant demand sets the radial friction correction.
+              if (check !== 0) continue;
+              // No contact placement can bear this horizontal acceleration (e.g., wide-stance
+              // Coulomb friction violation ||a_horiz|| > mu * (g + a_y)): pull `node` radially
+              // toward the centre of mass along `accHoriz` and add the corresponding half-space
+              // so `aimLoads` preserves the friction-cone limit.
+              if (horizAcc > 0 && maxFriction < Infinity) {
+                const omegaSq: number = sample.speed * sample.speed;
+                const targetAcc: number = 0.95 * maxFriction * lift;
+                const ratio: number =
+                  horizAcc > targetAcc ? targetAcc / horizAcc : 0.85;
+                const pullScale: number = (1 - ratio) / omegaSq;
+                const targetNode: Vector = {
+                  x: node.x + pullScale * accHoriz.x,
+                  y: 0,
+                  z: node.z + pullScale * accHoriz.z,
+                };
+                const ux: number = accHoriz.x / horizAcc;
+                const uz: number = accHoriz.z / horizAcc;
+                const sideLimit: ILevelSide = {
+                  x: -ux,
+                  z: -uz,
+                  most: -(ux * targetNode.x + uz * targetNode.z),
+                };
+                constrain(second, [sideLimit]);
+                const clamped: Vector = clampBy(
+                  targetNode,
+                  [regionOf(index, second, side)],
+                  "wished",
+                );
+                if (V.distance(clamped, node) > close) {
+                  candidate = clamped;
+                  needsFrictionPass = true;
+                  break;
+                }
               }
+              continue;
             }
-            if (existing) updated.push([second, node]);
-            continue;
+            const dx = node.x - c.x;
+            const dz = node.z - c.z;
+            // Test the very same translated sides as the reserve calculation.
+            // Only a miss needs intersections and a nearest-point search.
+            if (raw.sides.every(({ x, z, most }) =>
+              most + x * dx + z * dz - x * node.x - z * node.z >= -close,
+            )) {
+              continue;
+            }
+            const shifted = {
+              sides: raw.sides.map(({ x, z, most }) => ({
+                x,
+                z,
+                most: most + x * dx + z * dz,
+              })),
+              corners: raw.corners.map(({ x, z }) => ({
+                x: x + dx,
+                z: z + dz,
+              })),
+            };
+            const limit = check === 0 ? close : world.tolerance;
+            if (measureRegionReserve(shifted, node, close).reserve >= -limit) continue;
+            constrain(second, shifted.sides);
+            const pressure = { whole: shifted, habit: null };
+            candidate = clampBy(node, [regionOf(index, second, side), prior ?? null, pressure], "wished");
+            prior = pressure;
           }
-          const dx = node.x - c.x;
-          const dz = node.z - c.z;
-          const shifted = {
-            sides: raw.sides.map(({ x, z, most }) => ({
-              x,
-              z,
-              most: most + x * dx + z * dz,
-            })),
-            corners: raw.corners.map(({ x, z }) => ({
-              x: x + dx,
-              z: z + dz,
-            })),
-          };
-          if (measureRegionReserve(shifted, node, close).reserve >= -close) {
-            if (existing) updated.push([second, node]);
-            continue;
-          }
-          constrain(second, shifted.sides);
-          const clamped: Vector = clampBy(
-            node,
-            [regionOf(index, second, side), { whole: shifted, habit: null }],
-            "wished",
-          );
-          if (V.distance(clamped, node) > close) {
-            updated.push([second, clamped]);
+          if (candidate !== node && V.distance(candidate, node) > close) {
+            updated.push([second, candidate]);
             stretchChanged = true;
-          } else if (existing) {
-            updated.push([second, node]);
-          }
+          } else if (existing) updated.push([second, node]);
         }
         if (stretchChanged) {
           nextLoads.set(index, updated);
@@ -590,20 +647,11 @@ export function leanMass(
       return { place, acceleration: V.scale(V.subtract(place, pressure), speed * speed), speed };
     }
 
-    function sampleVerticalAcceleration(
-      sBegin: number,
-      sEnd: number,
-      second: number,
-      side: AutoMovieCompilerSide,
-    ): number {
+    function sampleVerticalAcceleration(t0: number, t1: number): number {
       if (!rising) return 0;
-      const h: number = Math.min(1e-4, (sEnd - sBegin) / 4);
-      if (!(h > 0)) return 0;
-      const t0: number = side === "left" ? Math.max(sBegin, second - h) : second;
-      const t1: number = side === "left" ? second : Math.min(sEnd, second + h);
       const span: number = t1 - t0;
       if (!(span > 0)) return 0;
-      return (rising.read(t1, "left").rate.y - rising.read(t0, "right").rate.y) / span;
+      return (readRise(t1, "left").rate - readRise(t0, "right").rate) / span;
     }
   }
 
@@ -625,9 +673,9 @@ export function leanMass(
         : 1;
       const { inner, mass } = stretch.source;
       const cuts: readonly number[] = heights[index]
-        ? listCuts(stretch, [
+        ? listCuts(index, stretch, [
             ...nodes.get(index)!.map(([second]) => second),
-            ...listLifts(index, stretch, speedOf(index)),
+            ...(liftCuts[index] ??= listLifts(index, stretch, speedOf(index))),
             ...(platforms[index]?.knots ?? []),
           ])
         : [stretch.begin, stretch.end];
@@ -635,18 +683,11 @@ export function leanMass(
         const seconds: number = cuts[part + 1]! - begin;
         owners.push({ stretch: index, begin });
         const speed: number = speedOver(index, begin, cuts[part + 1]!, LIFT_FLOOR);
-        const press: number = mass *
-          speed *
-          speed *
-          tallOver(index, begin, cuts[part + 1]!);
+        const mid = begin + seconds / 2;
+        const node = heights[index] ? readNodeSegment(nodes.get(index)!, begin, mid) : null;
         /** Exact parabola `[place, rate, bend]` of the load over `[begin, begin + seconds]`. */
         const read = (): readonly [Vector, Vector, Vector] => {
-          const mid: number = begin + seconds / 2;
-          const [nodePlace, nodeRate] = readNodeSegment(
-            nodes.get(index)!,
-            begin,
-            mid,
-          );
+          const [nodePlace, nodeRate] = node!;
           if (!inner) return [nodePlace, nodeRate, NONE];
           const spot = Cubic.locateCurvePiece(
             inner.times,
@@ -655,6 +696,7 @@ export function leanMass(
             inner.repeats?.count ?? 1,
           );
           if (spot.outside) return [nodePlace, nodeRate, NONE];
+          const press = mass * speed * speed * tallOver(index, begin, cuts[part + 1]!);
           const u0: number =
             begin - Cubic.curveKnotSecond(inner.times, spot.piece, spot.pass);
           const { coefficients, width } = inner;
@@ -687,21 +729,14 @@ export function leanMass(
           : [0];
         // A mass is beside its load by less than its height.
         lifts.push(
-          Math.max(...changes.map(Math.abs)) * heights[index]! > close
-            ? {
-                node: readNodeSegment(
-                  nodes.get(index)!,
-                  begin,
-                  begin + seconds / 2,
-                ),
-                changes,
-              }
+          node && Math.max(...changes.map(Math.abs)) * heights[index]! > close
+            ? { node, changes }
             : null,
         );
         pieces.push({
           seconds,
           speed,
-          load: heights[index] ? read() : null,
+          load: node ? read() : null,
           kept: part ? 1 : kept,
           shift: part ? NONE : zero,
         });
@@ -762,6 +797,31 @@ export function leanMass(
     return { led, written };
   }
 
+  /**
+   * Seconds between two knots from which the cubics give the load back.
+   *
+   * Beside the way on which it would go along with a load on a parabola the mass moves by `c'' = w^2 c`. The acceleration
+   * of a cubic with both ends right errs by `c'''' t^2 / 12` over the time `t`, so the load errs by `(w t)^2 / 12` of `c`
+   * divided by the lowest relative vertical load `1 + change` on the piece.
+   */
+  function stepOf(
+    { load, seconds, speed }: IWay[number]["law"],
+    read: IWay[number]["read"],
+    lift: ILift | null,
+  ): number {
+    if (!load) return Infinity;
+    const [place, rate, bend] = load;
+    const beside: number = Math.max(...[0, seconds].map((second) => V.distance(
+      read(second).place,
+      V.addScaled(V.addScaled(place, rate, second), bend, second * second + 2 / (speed * speed)),
+    )));
+    const minScale: number = lift
+      ? Math.max(0.1, 1 + Math.min(0, ...lift.changes))
+      : 1;
+    return Math.min(COARSE, Math.sqrt((12 * READ * world.tolerance * minScale) / beside)) /
+      speed;
+  }
+
   /** How the mass goes over a load in a run. */
   function followLoads(
     own: readonly number[],
@@ -787,33 +847,8 @@ export function leanMass(
       ...owner,
       law: led[piece]!,
       read: written[piece]!,
-      step: stepOf(led[piece]!, written[piece]!, lifts[piece]!),
+      lift: lifts[piece]!,
     }));
-
-    /**
-     * Seconds between two knots from which the cubics give the load back.
-     *
-     * Beside the way on which it would go along with a load on a parabola the mass moves by `c'' = w^2 c`. The acceleration
-     * of a cubic with both ends right errs by `c'''' t^2 / 12` over the time `t`, so the load errs by `(w t)^2 / 12` of `c`
-     * divided by the lowest relative vertical load `1 + change` on the piece.
-     */
-    function stepOf(
-      { load, seconds, speed }: typeof pieces[number],
-      read: IWay[number]["read"],
-      lift: ILift | null,
-    ): number {
-      if (!load) return Infinity;
-      const [place, rate, bend] = load;
-      const beside: number = Math.max(...[0, seconds].map((second) => V.distance(
-        read(second).place,
-        V.addScaled(V.addScaled(place, rate, second), bend, second * second + 2 / (speed * speed)),
-      )));
-      const minScale: number = lift
-        ? Math.max(0.1, 1 + Math.min(0, ...lift.changes))
-        : 1;
-      return Math.min(COARSE, Math.sqrt((12 * READ * world.tolerance * minScale) / beside)) /
-        speed;
-    }
 
     /**
      * A support at rest supplies the closing divergent component only where
@@ -1202,13 +1237,14 @@ export function leanMass(
 
   /** The seconds of a stretch at which its load begins a new piece, with both ends. */
   function listCuts(
+    index: number,
     { begin, end: until, source: { inner } }: IMassStretch,
     nodes: readonly number[],
   ): readonly number[] {
     return [
       begin,
       ...sortSeconds(
-        [...nodes, ...(inner ? listCurveKnots(inner, begin + near, until - near) : [])].filter(
+        [...nodes, ...(inner ? (turns[index] ??= listCurveKnots(inner, begin + near, until - near)) : [])].filter(
           (second) => second > begin + near && second < until - near,
         ),
         near,
@@ -1408,6 +1444,7 @@ export function leanMass(
         pushes,
         habit,
         world,
+        round,
       );
     const { y }: Vector = frame.enter(
       readInnerRate(stretch.source.inner, second, side),
@@ -1427,7 +1464,7 @@ export function leanMass(
   /** How fast a mass over a stretch runs away from its load. */
   function speedOf(index: number): number {
     const { begin, end: until } = stretches[index]!;
-    return speedOver(index, begin, until);
+    return speeds[index] ??= speedOver(index, begin, until);
   }
 
   /** The same between two seconds of the stretch, with the force that lifts the mass there or lets it down. */
@@ -1440,7 +1477,7 @@ export function leanMass(
     // A flight needs none. That of a second at one metre keeps the numbers in size.
     if (!heights[index]) return 1;
     const lifted: number = rising
-      ? (rising.read(until, "left").rate.y - rising.read(begin, "right").rate.y) / (until - begin)
+      ? (readRise(until, "left").rate - readRise(begin, "right").rate) / (until - begin)
       : 0;
     return Math.sqrt(
       Math.max(fall * floor, fall + lifted) / tallOver(index, begin, until),
@@ -1456,8 +1493,8 @@ export function leanMass(
   ): readonly number[] {
     const time: number = until - begin;
     const [first, middle, last]: readonly number[] = [
-      rising!.read(begin, "right"), rising!.read(begin + time / 2, "right"), rising!.read(until, "left"),
-    ].map(({ rate }) => rate.y);
+      readRise(begin, "right").rate, readRise(begin + time / 2, "right").rate, readRise(until, "left").rate,
+    ];
     const change = (second: number, lifted: number): number =>
       Math.max(0, fall + lifted) / (tallOver(index, second, second) *
         speed *
@@ -1477,7 +1514,7 @@ export function leanMass(
     if (!rising && !lift) return mean;
     const { begin: from, end: to } = stretches[index]!;
     const mid = (begin + until) / 2;
-    const tall = mean + (rising ? rising.read(mid, "left").place.y : heightAt(mid)) -
+    const tall = mean + (rising ? readRise(mid, "left").height : heightAt(mid)) -
       heightAt((from + to) / 2) - (lift?.read(mid, "left") ?? 0);
     return tall > 0 ? tall : mean;
   }
@@ -1489,33 +1526,36 @@ export function leanMass(
     speed: number,
   ): readonly number[] {
     if (!rising) return [];
-    const knots: readonly number[] = sortSeconds(
-      [
-        begin,
-        ...rising.seconds.filter((one) => one > begin && one < until),
-        until,
-      ],
-      near,
-    );
+    // The first pressure fit visits the stretches in order. Later fits
+    // reuse liftCuts. Merge near neighbours only inside their own stretch.
+    orderedRise ??= [...rising.seconds].sort((a, b) => a - b);
+    const knots: number[] = [begin];
+    while (nextRise < orderedRise.length && orderedRise[nextRise]! < until) {
+      const second = orderedRise[nextRise++]!;
+      if (second - knots[knots.length - 1]! > near) knots.push(second);
+    }
+    if (until - knots[knots.length - 1]! > near) knots.push(until);
+    liftKnots[stretchIndex] = knots;
     return knots.flatMap((since, index) => {
       const next: number | undefined = knots[index + 1];
       if (next === undefined) return [];
       const dt: number = next - since;
-      const [one, other]: readonly [IMassPoint, IMassPoint] = [rising.read(since, "right"), rising.read(next, "left")];
-      const slope: number = (other.place.y - one.place.y) / dt;
+      const one = readRise(since, "right");
+      const other = readRise(next, "left");
+      const slope: number = (other.height - one.height) / dt;
       // An even way up or down asks for no force. Detect steep lift ramps on
       // short spans via velocity spread as well as position sag (which scales as dt^2).
-      const rateSpread: number = Math.abs(one.rate.y - slope) + Math.abs(other.rate.y - slope);
+      const rateSpread: number = Math.abs(one.rate - slope) + Math.abs(other.rate - slope);
       const turns: boolean =
         rateSpread * dt > world.tolerance / 2 ||
         rateSpread > (fall * LIFT_CHANGE * dt) / 8;
       if (!turns) return [since];
-      const midRate: number = rising.read(since + dt / 2, "right").rate.y;
-      const a0: number = (4 * midRate - 3 * one.rate.y - other.rate.y) / dt;
-      const a1: number = (3 * other.rate.y - 4 * midRate + one.rate.y) / dt;
+      const midRate: number = readRise(since + dt / 2, "right").rate;
+      const a0: number = (4 * midRate - 3 * one.rate - other.rate) / dt;
+      const a1: number = (3 * other.rate - 4 * midRate + one.rate) / dt;
       const l0: number = Math.max(0, fall + a0);
       const l1: number = Math.max(0, fall + a1);
-      const meanLift: number = Math.max(fall * LIFT_FLOOR, fall + (other.rate.y - one.rate.y) / dt);
+      const meanLift: number = Math.max(fall * LIFT_FLOOR, fall + (other.rate - one.rate) / dt);
       const localSpeed: number = Math.sqrt(meanLift / tallOver(stretchIndex, since, next));
       const liftParts: number = Math.min(
         MAX_LIFT_PARTS,
@@ -1558,8 +1598,8 @@ type IWay = readonly {
   readonly begin: number;
   readonly law: Parameters<typeof solveMassLean>[0][number];
 
-  /** Seconds between two knots from which cubics give its load back. Without an end in a flight. */
-  readonly step: number;
+  /** Used only to choose the final playback knots. */
+  readonly lift: ILift | null;
 
   /** Where the mass is at some seconds since the begin of the piece. */
   readonly read: (seconds: number) => IMassPoint;

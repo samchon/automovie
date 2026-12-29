@@ -14,17 +14,20 @@ import { refuseMass } from "./refuseMass";
  * Whether they bear it is asked before, since the planes that share a load bound a friction more loosely.
  *
  * @param reserve How far the load lies inside of what they bear, metres, which only a refusal names.
+ * @param flat Whether the flat outline answered this same question, when already checked.
  */
 export function measureContactLoads(
   { frame, asked, centre, line, question, origin }: ISupportQuestion,
   service: string,
   reserve: number,
+  flat?: boolean,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassSupport.ILoad[]> {
   const { contacts, force, twist, near } = question;
   // A single level contact that bears the vertical load and its turn has no share to solve.
   // Its pressure point is the line on the plane.
   const loads: readonly IContactLoad[] | "undecided" | undefined =
-    contacts.length === 1 && twist !== 0 && force.x === 0 && force.z === 0 && force.y > 0 && measureFlatSupport(question)
+    contacts.length === 1 && twist !== 0 && force.x === 0 && force.z === 0 && force.y > 0 &&
+    (flat ?? measureFlatSupport(question))
       ? [
           {
             force,
