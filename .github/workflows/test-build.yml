@@ -11,6 +11,7 @@ on:
       - "packages/*/src/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/*/rolldown.config.ts"
       - "packages/*/package.json"
       - "test/**"
       - "package.json"

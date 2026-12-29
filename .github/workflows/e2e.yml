@@ -16,6 +16,7 @@ on:
       - "packages/*/src/**/*.mts"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/*/rolldown.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scripts/**"
       - "packages/cli/scaffold/**"

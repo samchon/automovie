@@ -9,6 +9,7 @@ on:
       - "!packages/*/src/internal/test/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/*/rolldown.config.ts"
       - "packages/host/fixtures/boundaries/**"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"

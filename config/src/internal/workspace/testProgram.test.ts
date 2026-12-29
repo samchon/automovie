@@ -109,6 +109,8 @@ test("the build leaves out every suite and fixture, and the test program type-ch
   assert.deepEqual(
     unchecked(read("test/tsconfig.json"), [
       ...SUITES,
+      "../config/rolldown.config.ts",
+      "../packages/film/rolldown.config.ts",
       "../config/src/internal/ledger/StepRunner.ts",
       "../config/src/internal/ledger/forgetModules.ts",
       "../config/src/lint/rules.test.ts",
