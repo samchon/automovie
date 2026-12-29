@@ -11,7 +11,6 @@ export type * from "./IAutoMovieEnvironmentCarrierLine";
 export type * from "./IAutoMovieEnvironmentCarrierSection";
 export type * from "./IAutoMovieEnvironmentCarrierStop";
 export type * from "./IAutoMovieEnvironmentContent";
-export type * from "./IAutoMovieEnvironmentContents";
 export type * from "./IAutoMovieEnvironmentControlLimit";
 export type * from "./IAutoMovieEnvironmentCoupling";
 export type * from "./IAutoMovieEnvironmentDeclaration";

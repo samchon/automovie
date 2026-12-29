@@ -1,4 +1,4 @@
-import type { IAutoMovieEnvironmentContents } from "./IAutoMovieEnvironmentContents";
+import type { IAutoMovieEnvironmentContents } from "../../index";
 
 /**
  * What stands in one frame.
