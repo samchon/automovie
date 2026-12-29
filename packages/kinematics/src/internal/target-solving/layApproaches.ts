@@ -503,6 +503,7 @@ function layOnce(
       begin,
       stands,
       life,
+      stands && meets.length ? comingTo(targets[meets[0]!.target]!).bodies.find((one) => one.body === body) : undefined,
       own?.from.root,
     );
     if (!state.success) return state;
@@ -994,6 +995,7 @@ function layOnce(
     second: number,
     stands: boolean,
     life: IAutoMovieMotionInterval,
+    next: IAutoMovieResolvedPose.IBody | undefined,
     hangs?: IAutoMovieRigidTransform,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> {
     const first: IPosedTarget | undefined = targetAt.get(second);
@@ -1120,8 +1122,13 @@ function layOnce(
           const curve = entry.coordinates[coordinate];
           if (!curve || carriedCoords.includes(coordinate)) continue;
           const { least, most } = staging.bodies[body]!.rig.coordinates[coordinate]!;
-          if ((value === least || value === most) &&
-            roundedArrival(curve, second, values[coordinate]!, value, value === most))
+          const incoming = values[coordinate]!;
+          // A hold may repeat an interior value too. A distinct target, even one
+          // rounding step away, still has its own movement.
+          const repeated = next !== undefined && Object.is(next.values[coordinate], value) &&
+            (next.rates?.[coordinate] ?? 0) === 0;
+          if ((repeated || value === least || value === most) &&
+            roundedArrival(curve, second, incoming, value, repeated ? incoming > value : value === most))
             values[coordinate] = value;
         }
       }
