@@ -211,6 +211,7 @@ describe("resolvePartSpace", () => {
 
   it("passes the distinct space segments to both readers when a name contains a slash", () => {
     const crate = saloonSpace("room").places[0]!;
+    const crateFrame = crate.frame as IAutoMoviePartDeclaredFrame;
     const made = assemblePartModel({ id: "crate", root: crate.use });
     assert.ok(made.success);
     const use: typeof crate.use = { part: {
@@ -219,7 +220,7 @@ describe("resolvePartSpace", () => {
         base: crate.use,
         item: {
           part: { type: "reference", target: "part-model", id: "crate" },
-          copies: [{ key: "one", frame: crate.frame as IAutoMoviePartDeclaredFrame }],
+          copies: [{ key: "one", frame: crateFrame }],
         },
       },
     } };
@@ -227,9 +228,9 @@ describe("resolvePartSpace", () => {
     const references: string[][] = [];
     const result = resolvePartSpace({
       space: {
-        type: "space", id: "pair", places: [{ ...crate, name: "a/b", use }],
-        children: [{ name: "a", frame: crate.frame, space: {
-          type: "space", id: "inside", places: [{ ...crate, name: "b", use }],
+        type: "space", id: "pair", places: [{ name: "a/b", frame: crateFrame, use }],
+        children: [{ name: "a", frame: crateFrame, space: {
+          type: "space", id: "inside", places: [{ name: "b", frame: crateFrame, use }],
         } }],
       },
       resolveCopy: (_, path) => {
@@ -249,6 +250,7 @@ describe("resolvePartSpace", () => {
   it("defers mass only on request across repeated and distinct space placements", () => {
     const counts = [8, 16].map((n) => {
       const crate = saloonSpace("plan").places[0]!;
+    const crateFrame = crate.frame as IAutoMoviePartDeclaredFrame;
       const space: IAutoMoviePartSpace = {
         type: "space", id: "room",
         places: Array.from({ length: n }, (_, i) => ({
@@ -456,6 +458,7 @@ describe("resolvePartSpace", () => {
 
   it("Retain repeated space leaves scoped failures fittings and support reads", () => {
     const crate = saloonSpace("plan").places[0]!;
+    const crateFrame = crate.frame as IAutoMoviePartDeclaredFrame;
     const brokenLeaf: IAutoMoviePartSpace["places"][number]["use"] = {
       part: {
         type: "leaf",
@@ -474,7 +477,7 @@ describe("resolvePartSpace", () => {
         type: "space",
         id: `room-${copies}`,
         places: [
-          { name: "crate", frame: crate.frame, use: crate.use },
+          { name: "crate", frame: crateFrame, use: crate.use },
           { name: "broken", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] }, use: brokenLeaf },
         ],
       };

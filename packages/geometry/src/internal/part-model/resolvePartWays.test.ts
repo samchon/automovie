@@ -14,7 +14,7 @@ function ride(rest = 2, length = 8): IAutoMoviePartSpace {
   return {
     type: "space", id: "ride",
     places: [
-      { name: "car", use, frame: { xyz: [0, 0, 2], xyzw: [0, 0, 0, 1] }, along: { way: "rail", rest } },
+      { name: "car", use, along: { way: "rail", rest } },
       { name: "deck/a", use, frame: { xyz: [1, 0, 2], xyzw: [0, 0, 0, 1] } },
     ],
     ways: [{
@@ -103,19 +103,26 @@ describe("resolvePartWays", () => {
   });
 
   it("locates disagreements, unknown routes and invalid stops without losing unrelated placements", () => {
-    const space = ride(3);
+    const space = ride(2);
     const route = space.ways![0]!;
+    const carUse = space.places[0]!.use;
+    const conflicting = {
+      name: "car",
+      use: carUse,
+      frame: { xyz: [0, 0, 2], xyzw: [0, 0, 0, 1] },
+      along: { way: "rail", rest: 3 },
+    } as unknown as IAutoMoviePartSpace["places"][number];
     const result = resolvePartSpace({ space: { ...space,
-      places: [...space.places, { ...space.places[0]!, name: "other", along: { way: "missing", rest: 1 } }],
+      places: [conflicting, space.places[1]!, { name: "other", use: carUse, along: { way: "missing", rest: 1 } }],
       ways: [{ ...route, stops: [...route.stops!,
         { id: "a", place: "deck/a", at: 4 }, { id: "b", place: "gone", at: 4 },
         { id: "c", place: "deck/a", at: 10 }] }],
     } });
     assert.ok(!result.success && result.value);
-    assert.equal(result.value.occurrences.length, 3);
+    assert.equal(result.value.occurrences.length, 2);
     assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [
-      ["conflict", "places", 0, "along", "rest"],
       ["reference", "places", 2, "along", "way"],
+      ["conflict", "places", 0, "along", "rest"],
       ["duplicate", "ways", 0, "stops", 1, "id"],
       ["reference", "ways", 0, "stops", 2, "place"],
       ["range", "ways", 0, "stops", 3, "at"],
@@ -155,7 +162,7 @@ describe("resolvePartWays", () => {
           name: "car",
           use: carUse,
           along: { way: "rail", rest: 3.5, site: "running" },
-        } as unknown as IAutoMoviePartSpace["places"][number],
+        },
         { name: "deck/a", use: deckUse, frame: { xyz: [1, 0, 3.5], xyzw: [0, 0, 0, 1] } },
       ],
       ways: [{
@@ -184,7 +191,7 @@ describe("resolvePartWays", () => {
             name: "car",
             use: carUse,
             along: { way: "rail", rest: 3.5, site: "bogie" },
-          } as unknown as IAutoMoviePartSpace["places"][number],
+          },
           waySpace.places[1]!,
         ],
       },
