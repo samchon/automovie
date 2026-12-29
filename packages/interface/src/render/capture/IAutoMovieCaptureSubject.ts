@@ -44,6 +44,13 @@ export interface IAutoMovieCaptureSubject
   soundEventPreparation?: IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
+   * JSON-serializable pre-resolved trajectories, room spans, and findings for
+   * authored `sound` items that resolve from a `source` without an explicit
+   * `place`.
+   */
+  soundSourcePreparation?: IAutoMovieMixFilmSound.ISourcePreparation | undefined;
+
+  /**
    * The film's cut on the output clock: its sequence entries with their starts
    * and played spans. The delivery host records it against the frames it draws.
    * Absent when the subject has no sequence.

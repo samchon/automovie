@@ -6,6 +6,7 @@ import type { IAutoMovieLoudnessIntent } from "../../production/delivery/IAutoMo
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieProductionSoundPlan } from "../../production/delivery/IAutoMovieProductionSoundPlan";
 import type { IAutoMovieRenderedProductionSound } from "../../production/delivery/IAutoMovieRenderedProductionSound";
+import type { IAutoMovieSoundPlace } from "../../production/delivery/IAutoMovieSoundPlace";
 import type { IAutoMovieProductionTtsReceipt } from "../../production/scene/IAutoMovieProductionTtsReceipt";
 import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
 
@@ -58,6 +59,14 @@ export namespace IAutoMovieMixFilmSound {
      */
     production?: IAutoMovieProductionReader | undefined;
 
+    /**
+     * Optional JSON-serializable pre-resolved trajectories, room spans, and
+     * findings for sound items that declare a `source` without an explicit
+     * `place`, for mixing across a process boundary without a live
+     * `production` reader (`#8847`, `#9001`).
+     */
+    sourcePreparation?: IAutoMovieMixFilmSound.ISourcePreparation | undefined;
+
     /** How the WAVE file stores the samples. Default `pcm16`. */
     samples?: IAutoMovieMixFilmSound.SampleFormat;
   }
@@ -80,6 +89,79 @@ export namespace IAutoMovieMixFilmSound {
 
   /** The sound that could be placed and its original authored findings. */
   export type IEventPreparation = IAutoMovieResult<IEvents, IAutoMovieConstraintError, IEvents | null>;
+
+  /**
+   * One contiguous film-frame span during which a resolved sound source stays
+   * in one declared room, or outside every declared room when `room` is
+   * omitted.
+   */
+  export interface ISourceRoomSpan {
+    /**
+     * Film-global inclusive start frame.
+     *
+     * @type int64
+     * @minimum 0
+     */
+    readonly startFrame: number;
+
+    /**
+     * Film-global exclusive end frame, after `startFrame`.
+     *
+     * @type int64
+     * @minimum 1
+     */
+    readonly endFrame: number;
+
+    /**
+     * Declared room id active over `[startFrame, endFrame)`, or omitted when
+     * outside every declared room.
+     */
+    readonly room?: string | undefined;
+  }
+
+  /**
+   * JSON-serializable spatial trajectory, room assignment, contiguous room
+   * spans, and preparation warnings resolved for one authored sound item.
+   */
+  export interface IResolvedSource {
+    /**
+     * Resolved listener-relative trajectory keys and nominal reference
+     * distance; omitted when the source could not be resolved.
+     */
+    readonly place?: IAutoMovieSoundPlace | undefined;
+
+    /**
+     * Assigned or explicit room id; omitted when no declared room applies.
+     */
+    readonly room?: string | undefined;
+
+    /**
+     * Contiguous film-frame spans tracking room membership while the source
+     * sounds.
+     */
+    readonly roomSpans?: readonly IAutoMovieMixFilmSound.ISourceRoomSpan[] | undefined;
+
+    /**
+     * Non-blocking constraint findings collected while resolving the source.
+     */
+    readonly warnings?: readonly IAutoMovieConstraintError[] | undefined;
+  }
+
+  /**
+   * JSON-serializable prepared trajectories and room spans for items in a
+   * film's sound list that resolve from a scene `source` without an explicit
+   * `place`.
+   */
+  export interface ISourcePreparation {
+    /** Prepared source resolutions keyed by cue id (`sound.cues[i].id`). */
+    readonly cues?: Readonly<Record<string, IAutoMovieMixFilmSound.IResolvedSource>> | undefined;
+
+    /** Prepared source resolutions keyed by dialogue line id (`sound.lines[i].id`). */
+    readonly lines?: Readonly<Record<string, IAutoMovieMixFilmSound.IResolvedSource>> | undefined;
+
+    /** Prepared source resolutions keyed by room-tone bed id (`sound.roomTone[i].id`). */
+    readonly roomTone?: Readonly<Record<string, IAutoMovieMixFilmSound.IResolvedSource>> | undefined;
+  }
 
   /** The mixed soundtrack, the plan it was mixed from, and the adopted lines. */
   export interface IResult {
