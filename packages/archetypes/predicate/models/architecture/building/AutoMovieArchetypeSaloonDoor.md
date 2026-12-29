@@ -14,6 +14,8 @@ No expression in the 20 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.building.test.ts` and `src/executable/cases/openingCases.ts` and `src/executable/cases/openingModels.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/architecture/building/AutoMovieArchetypeSaloonDoor.test.ts#swings both finished saloon leaves to either stop and centres each spring` checks the three catalogue widths, both push sites through either 80 degree stop and the jamb and meeting clearances. The high-detail leaves change geometry. Both hinges expose the stated stiffness, damping, friction and closed home pose. `packages/motions/src/executable/cases/staged/places/placedBuilding.test.ts#hangs any other door by its frame, the place one passes and the joints that open it` also checks installation and the two leaf joints.
 
-- satisfied: true
+The focused Archetypes run on 2026-12-30 at 05:28:25 KST passed with shared edits at `f14074fa53e`. `src/models/architecture/building/AutoMovieArchetypeSaloonDoor.test.ts#returns both saloon leaves after release from opposite sides of the opening` then exercised the loose joints of both assemblies. Released at 55 and −40 degrees, each leaf moved more than a tenth of the way towards the jamb plane in 0.15 s and ended within half a degree of it at 2.9 s. This case passed in the eight selected tests at 06:01 KST on `cf9f92a0f5e` with local changes. Archetypes must verify the revised coverage in a complete unit run.
+
+- satisfied: false

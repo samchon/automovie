@@ -14,9 +14,11 @@ No expression in the 2 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentLayout.create`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
 
@@ -34,9 +36,11 @@ No expression in the source it reaches computes mass, support, clearance, fit or
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.building.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.passage.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`. They expect findings for what cannot be placed or supported. Door declaration source changed after that run and has not been re-run locally.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.building.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.passage.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the door declaration.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentLayout.building`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift
 
@@ -54,9 +58,11 @@ No expression in the 40 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Called by `src/environments/AutoMovieArchetypeEnvironmentLift.test.ts`, which passed in CI run 51805852049 at `5800ea4073` and now also covers `unlocking` (default 0.35 m and custom 0.2 m landing-door coupling zones). The newly added `unlocking` test has not been run locally and awaits CI verification.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentLift.test.ts` in run `51805852049` at `5800ea4073`. That run predates the `unlocking` checks for 0.35 m and 0.2 m coupling zones.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentLayout.lift`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 
@@ -74,9 +80,11 @@ No expression in the 3 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.passage.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.passage.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentFeature.passage`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.model
 
@@ -94,9 +102,11 @@ No expression in the 2 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.create.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.model.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentLift.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.create.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.model.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentLift.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentFeature.model`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.terrain
 
@@ -114,9 +124,11 @@ No expression in the 1 source file it reaches was found to compute mass, support
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentFeature.terrain`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.tree
 
@@ -134,6 +146,8 @@ No expression in the source it reaches computes mass, support, clearance, fit or
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentFeature.tree`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false

@@ -14,6 +14,8 @@ No expression in the 34 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/executable/cases/mountedFixtureCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/architecture/interior/AutoMovieArchetypeMirror.test.ts#builds a fixed cheval mirror with the specified pins, rail and frame finishes` checks a jointless panel, post and pin dimensions, rail thickness, colors and a changed drawing with a stable face site. The tilting case in the same file measures 7 mm clearance at both limits. `packages/motions/src/executable/cases/staged/places/placedSupport.test.ts#hangs a mirror placed by a wall relation on that wall, and floats it 0.1 m off by coordinates` exercises the wall mount separately.
 
-- satisfied: true
+Both Archetypes mirror cases passed at 05:28:25 KST on 2026-12-30 with shared edits at `f14074fa53e`. Archetypes must inspect intermediate clearance and the wall variant with an explicit catalogue size in the full unit suite.
+
+- satisfied: false

@@ -14,9 +14,11 @@ No expression in the source reached by the shipped room plans computes mass, sup
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The old room-plan callback has no entry of its own in the place ledger. Environments must identify the surviving room-plan callers and verify their compiled effects.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.prop
 
@@ -34,9 +36,11 @@ No expression in the 2 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironment.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentFeature.prop`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit
 
@@ -54,9 +58,11 @@ No expression in the 52 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger marks this kit for deletion. Its former tests cannot establish coverage of a current declaration. Keep this record unresolved until the retirement and the replacement coverage of its consumers have been checked.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.officeKit
 
@@ -74,9 +80,11 @@ No expression in the 76 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger marks this kit for deletion. Its former tests cannot establish coverage of a current declaration. Keep this record unresolved until the retirement and the replacement coverage of its consumers have been checked.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.bedroomKit
 
@@ -94,9 +102,11 @@ No expression in the 68 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger marks this kit for deletion. Its former tests cannot establish coverage of a current declaration. Keep this record unresolved until the retirement and the replacement coverage of its consumers have been checked.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom
 
@@ -114,9 +124,11 @@ No expression in the 2 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentRoom.furnishedRoom`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.plannedRoom
 
@@ -134,9 +146,11 @@ No expression in the 3 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentRoom.plannedRoom`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.gymKit
 
@@ -154,9 +168,11 @@ No expression in the source it reaches computes mass, support, clearance, fit or
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger marks this kit for deletion. Its former tests cannot establish coverage of a current declaration. Keep this record unresolved until the retirement and the replacement coverage of its consumers have been checked.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.kitchenKit
 
@@ -174,9 +190,11 @@ No expression in the 73 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger marks this kit for deletion. Its former tests cannot establish coverage of a current declaration. Keep this record unresolved until the retirement and the replacement coverage of its consumers have been checked.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit
 
@@ -194,6 +212,8 @@ No expression in the 74 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. They expect findings for what cannot be placed or supported. Engine packages changed after that run and were not run again.
+The record at `83bf37c29e6` cites `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` for placement and support findings in run `51805852049` at `5800ea4073`. That run predates changes to the engines.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger marks this kit for deletion. Its former tests cannot establish coverage of a current declaration. Keep this record unresolved until the retirement and the replacement coverage of its consumers have been checked.
+
+- satisfied: false

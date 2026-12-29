@@ -14,6 +14,10 @@ No expression in the 1 source file it reaches was found to compute mass, support
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/core/AutoMovieArchetypePaint.test.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`apply` copies the parts, merges a string or `ICoat` into each named part and reports unknown ids with the surviving declaration. It touches only look fields. Callers are model producers' users; the compiler consumes the declaration.
 
-- satisfied: true
+At `f73d0cdea9b` with local changes, `src/models/core/AutoMovieArchetypePaint.test.ts#reports an invalid color without losing a valid coat on another part` first exposed an uncaught sRGB conversion error. Geometry's `modelMaterial` now checks the swatch before conversion. The repeated pillars produce a colour finding while the foot retains its valid coat and the solids match the original. The separate opacity case reports 1.5 at the offending field. A valid translucent coat reaches both pillars without altering their physical properties, even when the same request names an absent part.
+
+All three cases passed in the focused ten-case rerun on that working tree. Archetypes must run the entire unit suite with the Geometry repair and its callers together.
+
+- satisfied: false

@@ -14,9 +14,11 @@ No expression in the 24 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Called by `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` and `src/executable/cases/vehicleColors.test.ts`. `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` now also covers `colors` (`shell`, `upholstery`, `steel`, `wheels`) and `build` (`back`, `seatBehind`, `boardingAhead`, `wheelRoom`, `wheelbase`, `lap`). The newly added test has not been run locally and awaits CI verification.
+The record at `83bf37c29e6` names `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` and `src/executable/cases/vehicleColors.test.ts`. It records no run of the added `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` checks for `colors` (`shell`, `upholstery`, `steel`, `wheels`) and `build` (`back`, `seatBehind`, `boardingAhead`, `wheelRoom`, `wheelbase`, `lap`).
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this model to `AutoMovieArchetypeCoasterCar.create`. Archetypes must verify the build and finish controls through that caller.
+
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.trackedRide
 
@@ -34,6 +36,8 @@ No expression in the source it reaches computes mass, support, clearance, fit or
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Called by `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts`, which now also covers `rail.segments` (positive segmentation count and non-positive `segments: 0` fault). The newly added test has not been run locally and awaits CI verification.
+The record at `83bf37c29e6` names `src/environments/AutoMovieArchetypeEnvironmentRide.test.ts` but records no run checking a positive `rail.segments` count and rejection of zero.
 
-- satisfied: true
+The old `src/environments/` paths no longer exist in Archetypes. The place ledger assigns this operation to `AutoMovieEnvironmentRide.trackedRide`. Environments must trace the inputs to the current callers and verify them against that operation.
+
+- satisfied: false
