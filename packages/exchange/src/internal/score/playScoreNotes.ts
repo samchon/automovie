@@ -43,15 +43,27 @@ export function playScoreNotes(
     ({ track, onset }: IScoreDraft, reason: string): void => {
       unsupported.push({ kind, track, tick: nearest(onset), reason });
     };
-  const nearest = (tick: number): number => Math.round(tick * scale) / scale;
+  const nearest = (tick: number): number => {
+    const whole: number = Math.trunc(tick);
+    return whole + Math.round((tick - whole) * scale) / scale;
+  };
   const drafts: IScoreDraft[] = notes.map((note): IScoreDraft => ({ ...note }));
   const { at, seconds } = prepareScoreTempoMap(ticks, tempos);
+  const fitsEnd = (endTick: number): boolean => {
+    // Ensure terminal grace end ticks remain finite after grid scaling and tempo conversion.
+    if (endTick < Infinity && endTick * scale < Infinity) {
+      const endSec: number | null = seconds(endTick);
+      return endSec === null || endSec < Infinity;
+    }
+    return false;
+  };
   const placed: IScoreDraft[] = playGraceNotes(
     drafts,
     ticks,
     (tick): number | null => at(tick)?.secondsPerQuarter ?? null,
     tell("graceNote"),
     graceTiming,
+    fitsEnd,
   );
   return {
     scale,

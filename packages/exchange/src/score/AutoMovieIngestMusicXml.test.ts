@@ -332,6 +332,58 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     assert.match(mixedDoc.unsupported[0]!.reason, /takes that time from the note after it/u);
     assert.match(mixedDoc.unsupported[1]!.reason, /steal-time-previous.*none ends at this onset/u);
     assert.equal(mixedDoc.unsupported[2]!.reason, "synthetic absent-intent step");
+
+    // Public path: same-tick interleaved A, B, A across voice 1 and voice 2 preserves exact A, B, A
+    // diagnostic order (not A, A, B), and terminal own=0 overflow at ticks<960 refuses overflowing
+    // steps while preserving representable steps and contrasting with bounded own>0 shrinking.
+    const interleavedVoices: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(
+      document(
+        `<measure number="1"><attributes><divisions>4</divisions></attributes><sound tempo="60"/>` +
+          `<note><grace make-time="1"/><pitch><step>C</step><octave>5</octave></pitch><voice>1</voice></note>` +
+          `<note><grace steal-time-previous="25"/><pitch><step>D</step><octave>5</octave></pitch><voice>2</voice></note>` +
+          `<note><grace/><pitch><step>E</step><octave>5</octave></pitch><voice>1</voice></note>` +
+          `<note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice></note>` +
+          `</measure>`,
+      ),
+    );
+    assert.equal(interleavedVoices.unsupported.length, 3);
+    assert.match(interleavedVoices.unsupported[0]!.reason, /takes that time from the note after it/u);
+    assert.match(interleavedVoices.unsupported[1]!.reason, /steal-time-previous.*none ends at this onset/u);
+    assert.match(interleavedVoices.unsupported[2]!.reason, /states no time for a grace note/u);
+
+    // Terminal own=0 with ticks=4 (scale=240): MAX_VALUE make-time overflows scaled ticks and is
+    // refused while an adjacent representable step survives; contrast with own=4 where MAX_VALUE shrinks cleanly.
+    const terminalOverflow: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(
+      document(
+        `<measure number="1"><attributes><divisions>4</divisions></attributes><sound tempo="60"/>` +
+          `<note><grace make-time="2"/><pitch><step>C</step><octave>5</octave></pitch></note>` +
+          `<note><grace make-time="${Number.MAX_VALUE}"/><pitch><step>D</step><octave>5</octave></pitch></note>` +
+          `</measure>`,
+      ),
+    );
+    assert.equal(terminalOverflow.division, 960);
+    assert.deepEqual(
+      terminalOverflow.notes.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [[72, 0, 480]],
+    );
+    assert.equal(terminalOverflow.unsupported.length, 2);
+    assert.match(terminalOverflow.unsupported[0]!.reason, /takes that time from the note after it/u);
+    assert.match(terminalOverflow.unsupported[1]!.reason, /exceeds representable tick range/u);
+
+    const boundedControl: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(
+      document(
+        `<measure number="1"><attributes><divisions>4</divisions></attributes><sound tempo="60"/>` +
+          `<note><grace make-time="${Number.MAX_VALUE}"/><pitch><step>D</step><octave>5</octave></pitch></note>` +
+          `<note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration></note>` +
+          `</measure>`,
+      ),
+    );
+    assert.deepEqual(
+      boundedControl.notes.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [[74, 0, 960], [67, 960, 0]],
+    );
+    assert.equal(boundedControl.unsupported.length, 1);
+    assert.match(boundedControl.unsupported[0]!.reason, /takes that time from the note after it/u);
   });
 
   test("plays out the ornaments that a mark states and keeps the note of one it does not know", () => {

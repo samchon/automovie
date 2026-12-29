@@ -187,6 +187,109 @@ describe("restateScore", (): void => {
     );
   });
 
+  test("guards terminal own=0 overflow across scaling and tempo math while preserving representable steps and A,B,A cross-voice diagnostic order", (): void => {
+    // 1. Terminal own=0 with ticks=4 (scale=240): MAX_VALUE would overflow nearest(tick * 240) and
+    //    restateScore Math.round(duration * 240). The representable step (duration 2) survives while
+    //    the overflowing step is refused cleanly with zero Infinity/NaN outputs.
+    const terminalScaled: IKeyedScoreReading = restateScore({
+      format: "musicxml",
+      clock: { type: "quarter", ticks: 4 },
+      tempos: [{ tick: 0, secondsPerQuarter: 1, second: 0 }],
+      meters: [],
+      bars: [],
+      played: [],
+      beats: [],
+      notes: [
+        { ...note(60, 0, null), grace: { "make-time": "2" }, duration: 0 },
+        { ...note(61, 0, null), grace: { "make-time": String(Number.MAX_VALUE) }, duration: 0 },
+      ],
+      unsupported: [],
+    });
+    assert.equal(terminalScaled.division, 960);
+    assert.deepEqual(
+      terminalScaled.notes.map(({ pitch, onset, duration, seconds }) => [pitch, onset, duration, seconds]),
+      [[60, 0, 480, { start: 0, end: 0.5 }]],
+    );
+    assert.equal(terminalScaled.unsupported.length, 2);
+    assert.match(terminalScaled.unsupported[0]!.reason, /takes that time from the note after it/u);
+    assert.match(terminalScaled.unsupported[1]!.reason, /exceeds representable tick range/u);
+
+    // 2. Terminal own=0 with ticks=960 (scale=1) and two policy-following steps of 1e308:
+    //    first step (end=1e308, finite seconds) is preserved; second step (1e308+1e308=Infinity) is refused.
+    const terminalMulti: IKeyedScoreReading = restateScore(
+      {
+        format: "musicxml",
+        clock: { type: "quarter", ticks: 960 },
+        tempos: [{ tick: 0, secondsPerQuarter: 1, second: 0 }],
+        meters: [],
+        bars: [],
+        played: [],
+        beats: [],
+        notes: [
+          { ...note(60, 0, null), grace: {}, duration: 0 },
+          { ...note(61, 0, null), grace: {}, duration: 0 },
+        ],
+        unsupported: [],
+      },
+      {
+        graceTiming: () => ({
+          placement: "on",
+          duration: 1e308,
+          reason: "synthetic large terminal policy",
+        }),
+      },
+    );
+    assert.equal(terminalMulti.notes.length, 1);
+    assert.equal(terminalMulti.notes[0]!.pitch, 60);
+    assert.equal(terminalMulti.notes[0]!.onset, 0);
+    assert.equal(terminalMulti.notes[0]!.duration, 1e308);
+    assert.ok(terminalMulti.notes[0]!.seconds !== null && terminalMulti.notes[0]!.seconds.end < Infinity);
+    assert.equal(terminalMulti.unsupported.length, 2);
+    assert.equal(terminalMulti.unsupported[0]!.reason, "synthetic large terminal policy");
+    assert.match(terminalMulti.unsupported[1]!.reason, /exceeds representable tick range/u);
+
+    // 3. Terminal own=0 where seconds(endTick) overflows (secondsPerQuarter > ticks): refused cleanly.
+    const tempoOverflow: IKeyedScoreReading = restateScore(
+      {
+        format: "musicxml",
+        clock: { type: "quarter", ticks: 960 },
+        tempos: [{ tick: 0, secondsPerQuarter: 2000, second: 0 }],
+        meters: [],
+        bars: [],
+        played: [],
+        beats: [],
+        notes: [{ ...note(60, 0, null), grace: { "make-time": String(Number.MAX_VALUE) }, duration: 0 }],
+        unsupported: [],
+      },
+    );
+    assert.deepEqual(tempoOverflow.notes, []);
+    assert.equal(tempoOverflow.unsupported.length, 1);
+    assert.match(tempoOverflow.unsupported[0]!.reason, /exceeds representable tick range/u);
+
+    // 4. Same-tick interleaved A, B, A diagnostics across voices preserve exact [A, B, A] source order
+    //    (not [A, A, B] from grouped voice iteration).
+    const interleaved: IKeyedScoreReading = restateScore({
+      format: "musicxml",
+      clock: { type: "quarter", ticks: 4 },
+      tempos: [{ tick: 0, secondsPerQuarter: 1, second: 0 }],
+      meters: [],
+      bars: [],
+      played: [],
+      beats: [],
+      notes: [
+        { ...note(60, 0, null), voice: "1", grace: { "make-time": "1" }, duration: 0 },
+        { ...note(62, 0, null), voice: "2", grace: { "steal-time-previous": "25" }, duration: 0 },
+        { ...note(64, 0, null), voice: "1", grace: {}, duration: 0 },
+        { ...note(67, 0, null), voice: "1", duration: 4 },
+      ],
+      unsupported: [],
+    });
+    assert.equal(interleaved.unsupported.length, 3);
+    assert.match(interleaved.unsupported[0]!.reason, /takes that time from the note after it/u);
+    assert.match(interleaved.unsupported[1]!.reason, /steal-time-previous.*none ends at this onset/u);
+    assert.match(interleaved.unsupported[2]!.reason, /states no time for a grace note/u);
+  });
+
   test("shares one tempo map across N=8 and 2N=16 caller-timed grace runs at synthetic tempo changes", (): void => {
     for (const count of [8, 16]) {
       const reads: number[] = Array<number>(count).fill(0);

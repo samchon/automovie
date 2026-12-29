@@ -22,6 +22,18 @@ export function playOrnaments(
   ticks: number,
   tell: (note: IScoreDraft, reason: string) => void,
 ): IScoreDraft[] {
+  const sourceOrder: Map<IScoreDraft, number> = new Map();
+  for (let i: number = 0; i < notes.length; ++i)
+    sourceOrder.set(notes[i]!, i);
+  const reports: {
+    readonly order: number;
+    readonly note: IScoreDraft;
+    readonly reason: string;
+  }[] = [];
+  const record = (note: IScoreDraft, reason: string): void => {
+    reports.push({ order: sourceOrder.get(note) ?? 0, note, reason });
+  };
+
   const played: Map<IScoreDraft, IScoreDraft[]> = new Map();
   for (const voice of listScoreVoices(notes))
     for (const note of voice) {
@@ -41,9 +53,9 @@ export function playOrnaments(
       const strokes: number = finiteNumber(mark.text) ?? 0;
       const measured: boolean = kind !== "unmeasured" && strokes >= 1;
       if (!measured)
-        tell(note, "an unmeasured tremolo is played as one of three marks, in thirty-second notes");
+        record(note, "an unmeasured tremolo is played as one of three marks, in thirty-second notes");
       if ((kind === "start" && other.length === 0) || kind === "stop")
-        tell(note, "a tremolo between two notes lacks one of them; the other is repeated");
+        record(note, "a tremolo between two notes lacks one of them; the other is repeated");
       const length: number = note.duration +
         Math.max(0, ...other.map(({ duration }): number => duration));
       let count: number = 1;
@@ -68,7 +80,7 @@ export function playOrnaments(
         }
     }
 
-  return notes.flatMap((note): IScoreDraft[] => {
+  const out: IScoreDraft[] = notes.flatMap((note): IScoreDraft[] => {
     const repeated: IScoreDraft[] | undefined = played.get(note);
     if (repeated !== undefined) return repeated;
     const marks: IAutoMovieScore.IMark[] = ornamentsOf(note).filter(
@@ -82,14 +94,14 @@ export function playOrnaments(
       (marks.find(({ type }): boolean => type !== "wavy-line") ?? marks[0])!;
     const plan: ReturnType<typeof planScoreOrnament> = planScoreOrnament(mark);
     if (plan === null) {
-      tell(note, `the notes of the ornament "${mark.type}" are not known; the written note is read`);
+      record(note, `the notes of the ornament "${mark.type}" are not known; the written note is read`);
       return [note];
     }
     const accidental: boolean = ornamentsOf(note).some(
       ({ type }): boolean => type === "accidental-mark",
     );
     if (accidental || mark.attributes["trill-step"] === undefined)
-      tell(note, `the ornament "${mark.type}" is played with ${plan.length} notes; its steps follow the mark and the defaults of MusicXML, not the key${accidental ? " or the accidental" : ""}`);
+      record(note, `the ornament "${mark.type}" is played with ${plan.length} notes; its steps follow the mark and the defaults of MusicXML, not the key${accidental ? " or the accidental" : ""}`);
     return partsOf(
       note,
       plan.map(({ at, offset }, index): ISlot => ({
@@ -99,6 +111,10 @@ export function playOrnaments(
       })),
     );
   });
+
+  reports.sort((a, b): number => a.order - b.order);
+  for (const report of reports) tell(report.note, report.reason);
+  return out;
 }
 
 /** Marks of a tremolo that states none, the common number for one without a measure. */
