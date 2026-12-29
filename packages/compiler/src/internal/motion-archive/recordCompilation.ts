@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
+import { TRACE_PROJECTION } from "../records/traceProjection";
 import { readStaging } from "../staging/readStaging";
 import { COMPILATION } from "./COMPILATION";
 import type { ICompilationInput } from "./ICompilationInput";
@@ -35,7 +36,13 @@ export function recordCompilation(
     name: COMPILATION,
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
+    identity: Object.assign(
+      ({ id, scope }: ICompilationInput) => scopedDeclarationKey(id, scope),
+      { [TRACE_PROJECTION]: {
+        reader: "stagingCompilation.reportResult",
+        source: "stagingCompilation.checkedReport",
+      } },
+    ),
     compute(context, input) {
       if (typeof service !== "function") return service.compile(context, input);
       const { continues, demand } = input;

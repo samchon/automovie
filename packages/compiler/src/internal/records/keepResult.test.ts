@@ -97,6 +97,21 @@ async function made(declarations: readonly IAutoMovieDeclaration[] = DECLARED, v
 }
 
 describe("A result that another process kept", (): void => {
+  test("flattened archive reads cannot certify the original computation graph", async () => {
+    const storage = await made();
+    const session = open(DECLARED);
+    try {
+      accept(await session.keep(storage), "restored", 105);
+      assert.deepEqual(session.runs, []);
+      const reused = session.db.bind("", []).trace(session.sum);
+      assert.equal(reused.value, 105);
+      assert.deepEqual(session.runs, []);
+      assert.deepEqual(reused.dependency, { complete: false, digest: null });
+    } finally {
+      session.db.close();
+    }
+  });
+
   test.each([4, 8])("restoring %i rows reads their shared path once and encodes only a new answer", async (count) => {
     const storage = createStorage();
     const run = async (length: number, mass: number) => {

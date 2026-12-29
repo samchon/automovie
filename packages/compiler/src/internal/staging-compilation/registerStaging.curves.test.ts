@@ -178,6 +178,67 @@ test.each([16, 32])("%i declared strokes have no physical preparations even on a
   assert.deepEqual({ installed, cold, replay: actual(), unwanted }, { installed: zero, cold: zero, replay: zero, unwanted: [] });
 });
 
+test("arbitrary actor names and input orders keep a prescribed channel independent of other edits", () => {
+  const trial = createBarrierStaging();
+  const arm = trial.bodies[1]!;
+  const rig = arm.rig;
+  assert.ok(rig.type === "rig");
+  for (const reversed of [false, true]) {
+    const names = reversed ? ["west-73", "east-42"] : ["barrier", "unused"];
+    const body = names[0]!;
+    const make = (angle: number, other: number): IAutoMovieStaging => {
+      const moments = [momentAt("a1", 0), momentAt("b3", 1), momentAt("c7", 2)];
+      const bodies = names.map((id) => ({ ...arm, id, rig: { ...rig, id: id + "-rig" } }));
+      const bases = names.map((id, i) => baseOf("s-" + id, id, spanOf(atMoment("a1"), atMoment("c7")),
+        moments.map(({ id: at }, j) => ({
+          at: atMoment(at),
+          values: [{ of: "hinge", axis: "lift", value: j === 1 ? (i === 0 ? angle : other) : 0, rate: 0 }],
+        })),
+      ));
+      return {
+        ...trial, id: "take-" + body, end: atMoment("c7"),
+        bodies: reversed ? bodies.reverse() : bodies,
+        statements: [...moments, ...(reversed ? bases.reverse() : bases)],
+      };
+    };
+    const calls: string[] = [];
+    using session = new AutoMovieCompiler({
+      observe({ name, type }) {
+        if (type !== "execute" && type !== "service") return;
+        calls.push(name);
+      },
+    });
+    const demand = { outputs: [{ body, links: [], channels: ["hinge"] }] };
+    for (const [angle, other] of [[24, 12], [24, 12.00001], [24.00001, 12.00001], [24, 12]] as const) {
+      const stage = make(angle, other);
+      const request = { staging: stage.id, demand };
+      calls.length = 0;
+      const installedStage = session.replace([stage]);
+      assert.ok(installedStage.success, JSON.stringify(installedStage.success ? [] : installedStage.errors));
+      assert.equal(calls.length, 0);
+      const actual = session.staging.motion(request);
+      assert.ok(actual.success);
+      const reader = Playing.prepare({ motion: actual.value });
+      assert.ok(reader.success);
+      const sample = reader.value.read({ second: 0.5, side: "left", rates: true }).bodies[reversed ? 1 : 0]!;
+      assert.ok(sample.type === "present");
+      assert.ok(Math.abs(sample.values[0]! - angle / 2) < 1e-9);
+      assert.ok(Math.abs(sample.rates![0]! - angle * 1.5) < 1e-9);
+      assert.equal(actual.value.bodies[reversed ? 0 : 1]!.coordinates[0], -1);
+      for (const name of ["base", "check", "motion"])
+        assert.ok(calls.filter((call) => call === "stagingCompilation." + name).length <= 1, name);
+      for (const name of ["pose", "mass", "flight", "loose", "approach", "report", "clearances"])
+        assert.ok(!calls.includes("stagingCompilation." + name), name);
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([structuredClone(stage)]).success);
+      assert.deepEqual(actual, fresh.staging.motion(request));
+      calls.length = 0;
+      assert.deepEqual(session.staging.motion(request), actual);
+      assert.deepEqual(calls, []);
+    }
+  }
+});
+
 test("declared strokes compile once without a pose or simulation and play by indexed lookup", () => {
   for (const count of [16, 32]) {
     const calls: string[] = [];

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
+import type { TRACE_PROJECTION } from "./traceProjection";
 
 /** One registered computation, with its types taken away. */
 export interface IQuery {
@@ -18,7 +19,9 @@ export interface IQuery {
   readonly shareable: boolean;
   readonly installation?: string;
   readonly key?: (input: unknown) => unknown;
-  readonly identity?: (input: unknown) => string;
+  readonly identity?: ((input: unknown) => string) & {
+    readonly [TRACE_PROJECTION]?: { readonly reader: string; readonly source: string };
+  };
   readonly equals?: (before: unknown, after: unknown) => boolean;
   readonly execute: (
     context: IAutoMovieCompilerQueryContext,

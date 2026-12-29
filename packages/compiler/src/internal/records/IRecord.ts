@@ -34,6 +34,9 @@ export interface IRecord {
   /** The live invariant answers that read nothing and that its computation asked for. */
   lent: IRecord[];
 
+  /** Order-independent digest of invariant reads. Null means some evidence was lost. */
+  loanTrace?: string | null;
+
   /** Surviving parent records retaining this invariant record in `parent.lent`, mapped to its slot index. */
   lenders?: Map<IRecord, number>;
 

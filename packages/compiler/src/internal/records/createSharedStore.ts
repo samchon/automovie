@@ -33,7 +33,7 @@ export function createSharedStore(
   )
     throw new RangeError("Expected a nonnegative byte capacity");
   const version: string = props.version ?? "";
-  const entries: Map<string, IAnswer> = new Map();
+  const entries = new Map<string, { readonly answer: IAnswer; readonly loanTrace?: string | null }>();
   /** The objects that hold the bytes of the answers. One that several of them hold counts once. */
   const charged: Set<object> = new Set();
   /** Per-store identities for custom generator objects and model factory functions. */
@@ -180,7 +180,7 @@ export function createSharedStore(
     codeVersion: string,
     inputVersion: string,
     installation: string = "",
-  ): IAnswer | undefined {
+  ): { readonly answer: IAnswer; readonly loanTrace?: string | null } | undefined {
     return entries.get(
       compositeKey(name, codeVersion, inputVersion, installation),
     );
@@ -193,6 +193,7 @@ export function createSharedStore(
     answer: IAnswer,
     owners: ReadonlyMap<object, number>,
     installation: string = "",
+    loanTrace?: string | null,
   ): void {
     if (closed || capacity === 0) return;
     const key: string = compositeKey(
@@ -204,6 +205,7 @@ export function createSharedStore(
     if (entries.has(key)) return;
     let owned: number = 0;
     let added: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
+    if (loanTrace) added += 2 * loanTrace.length;
     for (const [owner, size] of owners) {
       owned += size;
       if (!charged.has(owner)) added += size;
@@ -212,7 +214,7 @@ export function createSharedStore(
     if (bytes + added > capacity) return;
     for (const owner of owners.keys()) charged.add(owner);
     bytes += added;
-    entries.set(key, answer);
+    entries.set(key, { answer, loanTrace });
   }
 
   function close(): void {

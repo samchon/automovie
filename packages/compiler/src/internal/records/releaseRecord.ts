@@ -2,7 +2,7 @@ import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
-import { measureEdges } from "./measureEdges";
+import { chargeEdges } from "./chargeEdges";
 import { releaseAnswer } from "./releaseAnswer";
 
 /** Frozen empty key placeholder so released records never retain input payloads. */
@@ -51,22 +51,14 @@ export function releaseRecord(store: IStore, record: IRecord): void {
         const idx: number =
           parent.lent[slot] === next ? slot : parent.lent.indexOf(next);
         if (idx === -1) continue;
+        // An unobserved loan cannot later be mistaken for an empty read set.
+        if (parent.loanTrace === undefined) parent.loanTrace = null;
         const last: IRecord = parent.lent.pop()!;
         if (idx < parent.lent.length) {
           parent.lent[idx] = last;
           last.lenders?.set(parent, idx);
         }
-        const edgeBytes: number = measureEdges(
-          parent.edges,
-          parent.scope,
-          parent.lent.length,
-        );
-        charge(
-          store,
-          parent,
-          "edges",
-          edgeBytes > 0 ? new Map([[parent, edgeBytes]]) : NO_OWNERS,
-        );
+        chargeEdges(store, parent);
       }
       next.lenders = undefined;
     }

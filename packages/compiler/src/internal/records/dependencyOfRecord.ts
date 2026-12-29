@@ -8,7 +8,11 @@ import type { IEdge } from "./IEdge";
 import type { IInputEdge } from "./IInputEdge";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { chargeEdges } from "./chargeEdges";
 import type { IRoot } from "./inputs/IRoot";
+import { traceProjection } from "./traceProjection";
+import { versionOf } from "./versionOf";
+import { LOCAL_EDITION } from "./withLocalEdition";
 
 /** Defense-in-depth check that an installation string carries no process-local token. */
 const EPHEMERAL_TOKEN: RegExp = /(?:^|[,=:])[ro]:\d/u;
@@ -35,6 +39,9 @@ export function dependencyOfRecord(
   ) {
     return { complete: cached.complete, digest: cached.digest };
   }
+  if (record.released || record.loanTrace === null) {
+    return { complete: false, digest: null };
+  }
   if (!store.providerIdentity.complete) {
     return cache(store, record, false, null);
   }
@@ -47,7 +54,9 @@ export function dependencyOfRecord(
   active.add(record);
   try {
     const edgeTokens: unknown[] = [];
-    for (let i: number = 0; i < record.edges.length; ++i) {
+    const count = record.edges.length === 2 && traceProjection(record) !== record
+      ? 1 : record.edges.length;
+    for (let i: number = 0; i < count; ++i) {
       const edge: IEdge = record.edges[i]!;
       if (edge.type === "input") {
         edgeTokens.push([
@@ -62,7 +71,7 @@ export function dependencyOfRecord(
       } else {
         const childDep: IAutoMovieCompilerDependency = dependencyOfRecord(
           store,
-          edge.record,
+          traceProjection(edge.record, record),
           active,
         );
         if (!childDep.complete || childDep.digest === null) {
@@ -71,31 +80,45 @@ export function dependencyOfRecord(
         edgeTokens.push(["r", childDep.digest, serializeInner(edge.inner)]);
       }
     }
-    const lentDigests: string[] = [];
-    for (let i: number = 0; i < record.lent.length; ++i) {
-      const lentDep: IAutoMovieCompilerDependency = dependencyOfRecord(
-        store,
-        record.lent[i]!,
-        active,
-      );
-      if (!lentDep.complete || lentDep.digest === null) {
-        return cache(store, record, false, null);
-      }
-      lentDigests.push(lentDep.digest);
+    if (record.loanTrace === undefined && record.lent.length > 0) {
+      const loans = traceLoans(store, record.lent, active);
+      if (loans === null) return cache(store, record, false, null);
+      record.loanTrace = loans;
+      chargeEdges(store, record);
     }
-    lentDigests.sort(AutoMovieGeometryText.compareCodeUnits);
+    let version = record.version;
+    if (record.query.key && LOCAL_EDITION in record.query.key) {
+      const key = record.key.input;
+      if (!Array.isArray(key)) return cache(store, record, false, null);
+      version = versionOf(key[1]);
+    }
     const digest: string = Plain.digestPlainContent([
       record.query.name,
       record.installation,
-      record.version,
+      version,
       record.edges.length > 0 ? 1 : 0,
       edgeTokens,
-      lentDigests,
+      record.loanTrace ?? [],
     ]);
     return cache(store, record, true, digest);
   } finally {
     active.delete(record);
   }
+}
+
+/** Capture values only. A planned eviction can give the same loan two addresses. */
+export function traceLoans(
+  store: IStore,
+  children: Iterable<IRecord>,
+  active: Set<IRecord> = new Set(),
+): string | null {
+  const distinct = new Set<string>();
+  for (const child of children) {
+    const dependency = dependencyOfRecord(store, child, active);
+    if (!dependency.complete || dependency.digest === null) return null;
+    distinct.add(dependency.digest);
+  }
+  return Plain.digestPlainContent([...distinct].sort(AutoMovieGeometryText.compareCodeUnits));
 }
 
 function cache(
