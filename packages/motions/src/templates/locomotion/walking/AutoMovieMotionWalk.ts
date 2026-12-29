@@ -22,6 +22,7 @@ import { foothold as treads } from "../../../internal/whole-body/foothold";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
+import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -354,7 +355,7 @@ export namespace AutoMovieMotionWalk {
     /** Seconds in which weight shifts off the first foot when the first mark states no `waits`. */
     readonly loads: IAutoMovieStagingNumber;
 
-    /** What bears both feet at the begin. The ground on which they stood when absent. */
+    /** What bears each foot without its own rest at the begin. The ground on which it stood when absent. */
     readonly ground?: IAutoMovieFrameReference;
 
     /** Where each sole is at the begin, on something that moves. Where it stood when absent. */
@@ -392,6 +393,7 @@ export namespace AutoMovieMotionWalk {
       `${side}Sole`,
     );
     const feet: footfallsOf.IFootfalls<IMark> = footfallsOf(marks);
+    const bearing = otherOf(footfallsOf.stepAt(feet, 0)!.side);
     /** Where a foot stands before a step. */
     const before = (
       side: AutoMovieBodySide,
@@ -425,7 +427,10 @@ export namespace AutoMovieMotionWalk {
       id, location, from, ...(until === undefined ? {} : { until }),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "off1" }, { bodies: [bodyOf.id(body)], from: `land${marks.length}`, to: null }],
       beats: [
-        beat("off1", marks[0].waits ?? loads),
+        beat("off1", marks[0].waits ?? loads, {
+          sets: "begin",
+          named: [standsOn({ body, stood }).massOver({ [`${bearing}Sole`]: 1 })],
+        }),
         ...marks.flatMap(({ to, waits, lift, leans }, index) => {
           const { side, number } = footfallsOf.stepAt(feet, index)!;
           return [
@@ -438,7 +443,7 @@ export namespace AutoMovieMotionWalk {
       contacts: feet.stands.map(({ side, step, number, leaves }): IContact => {
         const span = { from: step === null ? "begin" : `land${number}`, to: leaves === null ? null : `off${leaves}`, sets: null };
         if (step !== null) return { a: step.to, b: soleOf(side), hold: treads.HOLDS.Sole, ...span };
-        const support: IAutoMovieFrameReference | undefined = ground ?? rests?.[side];
+        const support: IAutoMovieFrameReference | undefined = rests?.[side] ?? ground;
         return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
       }),
     });

@@ -1,0 +1,144 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { facing } from "../../../internal/statement/facing";
+import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
+import { GROUND } from "../../../internal/test/staging/GROUND";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { placeWalker } from "../../../internal/test/staging/placeWalker";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
+
+const ground = onPart("ground", "top");
+const clock = { loads: 0.35, seconds: 0.6, shared: 0.25 };
+const at = (id: string) => ({ type: "instant", id: "@Passage/" + id });
+const motion = { ...clock, id: "cross", from: { ...STAGE_START, offset: 0.15 } };
+const executions = new Map<string, number>();
+useStageCompiler({
+  observe({ type, name }) {
+    if (type === "execute") executions.set(name, (executions.get(name) ?? 0) + 1);
+  },
+});
+
+test.each(["left", "right"] as const)("transfer off the %s foot preserves the other rest and both swing origins", (side) => {
+  const other = side === "left" ? "right" : "left";
+  const sign = side === "left" ? 1 : -1;
+  const mark = shifted(ground, { x: sign * 0.1, z: 0.2 }, rotatedBy("y", sign * 15));
+  const make = (z: number) => {
+    const rest = shifted(onPart("turntable", "top"), { z });
+    const group = AutoMovieMotionWalk.onMarks({
+      ...motion, body: "actor", ground, rests: { [side]: rest },
+      marks: [
+        { side, lift: 0.05, to: mark, waits: 0.4 },
+        { side, lift: 0.05, to: shifted(mark, { z: 0.1 }) },
+        { side: other, lift: 0.05, to: shifted(mark, { x: -sign * 0.2 }) },
+      ],
+    });
+    const release = findStatement(group, "way/named0At0", "goal");
+    assert(release.aim.type === "frame");
+    assert.deepEqual(release.aim.frame, { type: "mass", bodies: ["actor"] });
+    assert.deepEqual(release.aim.in, facing(onPart("actor", other + "Sole")));
+    assert.deepEqual(release.approach?.from, at("begin"));
+    assert.equal(findStatement(group, "off1", "instant").bounds?.[0]?.prefers, 0.4);
+    const initial = [0, 1].map((i) => findStatement(group, "way/touch" + i, "relation"));
+    assert.deepEqual(initial[side === "left" ? 0 : 1]!.a, rest);
+    const stays = initial[side === "left" ? 1 : 0]!;
+    assert.deepEqual(stays.a, ground);
+    assert.deepEqual(stays.during.to, at("off3"));
+    for (const [i, from] of [rest, mark].entries()) {
+      const goal = findStatement(group, "way/named0At" + (3 * i + 1), "goal");
+      assert(goal.aim.type === "frame" && goal.aim.in.type === "between");
+      assert.deepEqual(goal.aim.in.members[0]!.frame, from);
+      assert.deepEqual(goal.approach?.from, at("off" + (i + 1)));
+    }
+    return stays;
+  };
+  assert.deepEqual(make(0), make(0.08));
+});
+
+test.each([1, 2])("walk and onMarks declare their own releases for %i walkers", (count) => {
+  for (let i = 0; i < count; ++i) {
+    const group = AutoMovieMotionWalk.walk({
+      ...motion, body: "actor" + i, by: "scene", on: "Sole", arms: null, lifts: 0.06,
+      steps: [{ side: "left", z: 0.08 }, { side: "left", z: 0.16 }, { side: "right", z: 0.16 }],
+    });
+    for (const [index, part] of ["leftSole", "leftSole", "rightSole"].entries()) {
+      const goal = findStatement(group, "way/named0At" + (3 * index + 1), "goal");
+      assert(goal.aim.type === "frame");
+      assert.deepEqual(goal.aim.frame, onPart("actor" + i, part));
+      assert.deepEqual(goal.approach?.from, at("off" + (index + 1)));
+    }
+  }
+});
+
+test.each([1, 2])("public courses keep planted material through a repeated step with %i walkers", (count) => {
+  const walkers = Array.from({ length: count }, (_, i) => placeWalker({
+    id: "walker" + i, legs: 2, height: 0.52, speed: 0, x: 1.5 * i, sole: { x: 0.03, z: 0.06 },
+  }));
+  const statements = walkers.map(({ id }, i) => {
+    const props = {
+      ...motion, id: id + "Steps", body: { id, names: { leftSole: "foot0", rightSole: "foot1" } },
+    };
+    const steps = [
+      { side: "left", z: 0.08 }, { side: "left", z: 0.16 }, { side: "right", z: 0.16 },
+    ] as const;
+    const target = ({ side, z }: typeof steps[number]) => ({
+      side, lift: 0.04, to: shifted(ground, { x: i * 1.5 + (side === "left" ? 0.1 : -0.1), z }),
+    });
+    return i === 0
+      ? AutoMovieMotionWalk.onMarks({ ...props, ground, marks: [target(steps[0]), target(steps[1]), target(steps[2])] })
+      : AutoMovieMotionWalk.walk({ ...props, steps, by: "scene", on: "Sole", lifts: 0.07, arms: null });
+  });
+  const { played, errors } = drawActs({ bodies: [GROUND, ...walkers], statements, seconds: 2.4 });
+  const before = new Map(executions);
+  const misses: string[] = [];
+  for (const [i, { id }] of walkers.entries()) {
+    const time = (name: string) => played.second(id + "Steps/" + name);
+    const check = (value: number, label: string, tolerance = 0.001) => {
+      if (!(value <= tolerance)) misses.push(id + " " + label + " " + value);
+    };
+    check(Math.abs(time("off1") - 0.5), "delayed transfer");
+    for (const name of ["off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3"]) {
+      const t = time(name);
+      check(distanceOf(played.frame(id, null, t, "left").position, played.frame(id, null, t).position), name);
+    }
+    for (const [foot, begin, end, z] of [
+      [0, "begin", "off1", 0], [1, "begin", "off3", 0],
+      [0, "land1", "off2", 0.08], [0, "land2", null, 0.16], [1, "land3", null, 0.16],
+    ] as const) {
+      const start = time(begin);
+      const stop = end === null ? played.motion.interval.end : time(end);
+      const target = { x: 1.5 * i + (foot === 0 ? 0.1 : -0.1), y: 0, z };
+      const n = Math.ceil(30 * (stop - start));
+      const corners = [-0.03, 0.03].flatMap((x) => [-0.06, 0.06].map((z) => ({
+        position: { x, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      })));
+      const history = corners.map(() => [] as IAutoMovieVector3[]);
+      let gap = 0, slip = 0, miss = 0;
+      for (let j = 0; j <= n; ++j) {
+        const second = j === n ? stop : start + (stop - start) * j / n;
+        const pose = played.frame(id, "foot" + foot, second, j === n ? "left" : "right");
+        miss = Math.max(miss, distanceOf(pose.position, target));
+        const place = AutoMovieGeometryRigidTransform.prepareCompose(pose);
+        for (const [k, corner] of corners.entries()) {
+          const point = place(corner).position;
+          gap = Math.max(gap, Math.abs(point.y));
+          for (const prior of history[k]!) slip = Math.max(slip, Math.hypot(point.x - prior.x, point.z - prior.z));
+          history[k]!.push(point);
+        }
+      }
+      check(miss, begin + " landing");
+      check(gap, begin + " gap or penetration");
+      check(slip, begin + " material slip");
+    }
+  }
+  assert.deepEqual(executions, before);
+  assert.deepEqual({ errors, misses }, { errors: [], misses: [] });
+});

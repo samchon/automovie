@@ -254,7 +254,7 @@ export namespace walkHelpers {
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
         beat(`off${index}`, sum(index === 1 ? loads : { value: own, factor: shared }, waits), index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits !== 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...straight(left)], ...(hanging.length === 0 ? {} : { bends: hanging }) } : {}),
-        beat(`mid${index}`, swings, { root: root(passing, higher, 1), named: [raised(side, leaves, to, up), ...chest(passing)] }),
+        beat(`mid${index}`, swings, { sets: `off${index}`, root: root(passing, higher, 1), named: [raised(side, leaves, to, up), ...chest(passing)] }),
         beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, pelvis === 0 ? 0 : sum({ value: pelvis, factor: [sign, -1] })), named: [...chest(comes, shoulders === 0 ? 0 : sum({ value: shoulders, factor: sign }), anyChest), ...hands(side, last)], ...(endArms.length === 0 ? {} : { bends: endArms }) }),
       ];
     });
