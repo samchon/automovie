@@ -8,3 +8,5 @@ export type * from "./IAutoMovieGeometryPartInput";
 export type * from "./IAutoMovieGeometryPartPoseReader";
 export type * from "./IAutoMovieGeometryPartSpaceCompiled";
 export type * from "./IAutoMovieGeometryPartSpaceInput";
+export type * from "./IAutoMovieGeometryUnreadNames";
+export type * from "./IAutoMovieGeometryUnreadNamesInput";

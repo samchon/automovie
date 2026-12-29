@@ -24,6 +24,7 @@ import { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import { boundRigFormChange as boundRigFormChangeInternal } from "../internal/part-model/boundRigFormChange";
 import { drawPartForm } from "../internal/part-model/drawPartForm";
 import { evaluateRigForm as evaluateRigFormInternal } from "../internal/part-model/evaluateRigForm";
+import { findUnreadNames as findUnreadNamesInternal } from "../internal/part-model/findUnreadNames";
 import { finishPartMass as finishMass } from "../internal/part-model/finishPartMass";
 import { measureFormRowMass as measureFormRowMassInternal } from "../internal/part-model/measureFormRowMass";
 import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
@@ -41,6 +42,7 @@ import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCom
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
 import type { IAutoMovieGeometryPartSpaceCompiled } from "./IAutoMovieGeometryPartSpaceCompiled";
 import type { IAutoMovieGeometryPartSpaceInput } from "./IAutoMovieGeometryPartSpaceInput";
+import type { IAutoMovieGeometryUnreadNamesInput } from "./IAutoMovieGeometryUnreadNamesInput";
 
 /** Model compilation and immutable pose readers for one compiler registry. */
 export namespace AutoMovieGeometryModel {
@@ -70,6 +72,17 @@ export namespace AutoMovieGeometryModel {
     input: IAutoMovieGeometryPartInput,
   ): ReturnType<typeof assemblePartModel> {
     return assemblePartModel(input);
+  }
+
+  /**
+   * Find declared public controls, active sizes and articulated joints that no active
+   * consumer reaches in one pass over the authored part-model tree before binding strips
+   * draw metadata.
+   */
+  export function findUnreadNames(
+    input: IAutoMovieGeometryUnreadNamesInput,
+  ): ReturnType<typeof findUnreadNamesInternal> {
+    return findUnreadNamesInternal(input);
   }
 
   /** Give a path-independent assembly a new root and provenance while sharing its local geometry. */
