@@ -20,6 +20,7 @@ import type { IMassTrack } from "./IMassTrack";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import type { IMovingContact } from "./IMovingContact";
+import { boundUnilateralFall } from "./boundUnilateralFall";
 import { breakFall } from "./breakFall";
 import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
@@ -1225,10 +1226,25 @@ export function layMassTrack(
       },
       level !== null && !base,
     );
+    // Enforce one-sided unilateral vertical acceleration a_0, a_1 >= -most over free interior
+    // rates/passing heights before attempting single-piece interior `breakFall` (#8517).
+    const bounded = !level || base || !(fall > 0)
+      ? eased
+      : boundUnilateralFall(
+          eased,
+          (spanIndex) =>
+            greatestFall(
+              keyAt((eased[spanIndex]!.second + eased[spanIndex + 1]!.second) / 2),
+            ),
+          {
+            pinStart: leaves[first] !== null,
+            pinEnd: arrives[last] !== null,
+          },
+        );
     // No cubic lets the mass fall away from its contacts where the way fits without that. It is braked no harder than a landing.
     const hardest: number = (2 * fall * (1 - BORNE)) / HARD;
-    const keys = !level || base || !(fall > 0) ? eased : eased.flatMap((key, index) => {
-      const before = eased[index - 1];
+    const keys = !level || base || !(fall > 0) ? bounded : bounded.flatMap((key, index) => {
+      const before = bounded[index - 1];
       if (!before) return [key];
       const most: number = greatestFall(keyAt((before.second + key.second) / 2));
       const broken = most < Infinity ? breakFall(before, key, most, hardest) : null;
