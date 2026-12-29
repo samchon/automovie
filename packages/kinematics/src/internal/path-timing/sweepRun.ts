@@ -193,7 +193,10 @@ export function sweepRun(
           const idx: number = lowIdx[k]!;
           const m: number = lowSlope[idx]!;
           const c: number = lowConst[idx]!;
-          if (nL > 0 && lowHullM[nL - 1]! === m) continue;
+          if (nL > 0) {
+            const prevM: number = lowHullM[nL - 1]!;
+            if (prevM === m) continue;
+          }
           while (nL >= 2) {
             const xPrev: number = lowHullX[nL - 2]!;
             const xCurr: number = (lowHullC[nL - 1]! - c) / (m - lowHullM[nL - 1]!);
@@ -218,7 +221,10 @@ export function sweepRun(
           const idx: number = highIdx[k]!;
           const m: number = highSlope[idx]!;
           const c: number = highConst[idx]!;
-          if (nU > 0 && highHullM[nU - 1]! === m) continue;
+          if (nU > 0) {
+            const prevM: number = highHullM[nU - 1]!;
+            if (prevM === m) continue;
+          }
           while (nU >= 2) {
             const xPrev: number = highHullX[nU - 2]!;
             const xCurr: number = (highHullC[nU - 1]! - c) / (m - highHullM[nU - 1]!);
