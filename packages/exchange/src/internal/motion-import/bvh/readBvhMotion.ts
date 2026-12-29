@@ -57,19 +57,25 @@ export function readBvhMotion(
     return rotation === undefined ? v : Quaternion.rotateVector(rotation, v);
   }
   function point(v: IAutoMovieVector3): IAutoMovieVector3 {
-    const p: IAutoMovieVector3 = convert({
-      x: v.x * metersPerUnit,
-      y: v.y * metersPerUnit,
-      z: v.z * metersPerUnit,
-    });
-    // Detect overflow of scaled BVH point coordinates.
+    const sx: number = v.x * metersPerUnit;
+    const sy: number = v.y * metersPerUnit;
+    const sz: number = v.z * metersPerUnit;
+    // Reject scaling overflow before basis rotation so opposite infinities cannot cancel into NaN.
     if (
-      Math.abs(p.x) === Infinity ||
-      Math.abs(p.y) === Infinity ||
-      Math.abs(p.z) === Infinity
-    )
-      throw new ImportFault("BVH point", "It exceeds the metre range.");
-    return p;
+      Math.abs(sx) < Infinity &&
+      Math.abs(sy) < Infinity &&
+      Math.abs(sz) < Infinity
+    ) {
+      const p: IAutoMovieVector3 = convert({ x: sx, y: sy, z: sz });
+      // Detect post-rotation coordinate overflow after basis conversion.
+      if (
+        Math.abs(p.x) < Infinity &&
+        Math.abs(p.y) < Infinity &&
+        Math.abs(p.z) < Infinity
+      )
+        return p;
+    }
+    throw new ImportFault("BVH point", "It exceeds the metre range.");
   }
   const input: IBvhInput = bvhInput(bytes, findings);
   const joints: IBvhJoint[] = readBvhJoints(input, point, findings);

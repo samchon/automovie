@@ -1,34 +1,37 @@
 import { finiteNumber } from "../musicxml/finiteNumber";
+import type { IGraceTimingDecision } from "./IGraceTimingDecision";
+import type { IGraceTimingPolicy } from "./IGraceTimingPolicy";
 import type { IScoreDraft } from "./IScoreDraft";
 import { listScoreVoices } from "./listScoreVoices";
 
 /**
- * Give each grace note the time that it takes from the note before or after it.
+ * Resolve each grace note's tick interval from explicit format attributes or a
+ * caller-supplied performance timing policy.
  *
- * What the file states decides: a percentage of the note before or after, or a time of
- * its own. A time of its own would move all that follows, so it is taken from the note
- * after. A grace note without such a statement is played by convention:
+ * Exchange never invents unstated performance conventions: `steal-time-previous`,
+ * `steal-time-following` and `make-time` are applied literally from the file.
+ * When a grace note states none of them, `policy` decides its timing if supplied;
+ * otherwise the unstated grace note is omitted while preserving surrounding notes
+ * and reporting an ordered `graceNote` diagnostic.
  *
- * - One alone and without a slash is a long appoggiatura. It takes half of the note after
- *   it, or two thirds of a dotted one.
- * - One with a slash, or several in a row, are short. Each lasts `SHORT_SECONDS`, in the
- *   time before the beat. Where the voice has none, they start on the beat.
+ * Members of a chord share one step.
  *
- * Members of a chord share one time.
- *
- * @param notes Notes in score order, moved in place. None is a grace note afterwards.
+ * @param notes Notes in score order.
  * @param ticks Ticks per quarter note.
- * @param pace Seconds that a quarter note lasts at a tick.
- * @param tell Told of each run whose time the file leaves open, at its first note.
- * @reference [MusicXML 4.0, `grace`](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/grace/): the times that a file states
- * @reference C. P. E. Bach, Versuch über die wahre Art das Clavier zu spielen, part 1 (1753), on appoggiaturas: half, and two thirds of a dotted note
+ * @param pace Seconds that a quarter note lasts at a tick, or `null` when absent.
+ * @param tell Told of each run whose timing is omitted or resolved by policy.
+ * @param policy Optional caller-supplied policy for unstated grace timing.
+ * @returns Surviving notes with resolved grace notes cleared of `grace`.
+ * @reference [MusicXML 4.0, `grace`](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/grace/): explicit `steal-time-previous`, `steal-time-following` and `make-time` attributes
  */
 export function playGraceNotes(
   notes: readonly IScoreDraft[],
   ticks: number,
-  pace: (tick: number) => number,
+  pace: (tick: number) => number | null,
   tell: (note: IScoreDraft, reason: string) => void,
-): void {
+  policy?: IGraceTimingPolicy,
+): IScoreDraft[] {
+  const omitted: Set<IScoreDraft> = new Set();
   for (const voice of listScoreVoices(notes)) {
     const end = (note: IScoreDraft): number => note.onset + note.duration;
     const written: Map<IScoreDraft, number> = new Map();
@@ -60,7 +63,8 @@ export function playGraceNotes(
       const own: number = longest(after);
       const last: number = longest(before);
       let free: number = last;
-      let short: number | undefined;
+      let freeMeasured: boolean = before.length > 0;
+      let paceAtOnset: number | null | undefined;
 
       const lead: IStep[] = [];
       const follow: IStep[] = [];
@@ -72,61 +76,78 @@ export function playGraceNotes(
         const previous: number | null = amount("steal-time-previous");
         const following: number | null = amount("steal-time-following");
         const made: number | null = amount("make-time");
-        if (previous !== null && last > 0)
+        if (previous !== null && previous > 0 && last > 0) {
           lead.push({ notes: step, length: (last * previous) / 100 });
-        else if (following !== null && own > 0)
+        } else if (following !== null && following > 0 && own > 0) {
           follow.push({ notes: step, length: (own * following) / 100 });
-        else if (made !== null) {
+        } else if (made !== null && made > 0) {
           follow.push({ notes: step, length: made });
           open =
             "a grace note with a time of its own would move all that follows; it takes that time from the note after it";
-        } else if (steps.length === 1 && stated.slash !== "yes" && own > 0) {
-          let ratio: number = own / ticks / 3;
-          while (ratio > 1) ratio /= 2;
-          while (ratio > 0 && ratio < 1) ratio *= 2;
-          const dotted: boolean = ratio === 1;
-          follow.push({ notes: step, length: own * (dotted ? 2 / 3 : 1 / 2) });
-          open =
-            `the file states no time for a grace note; it takes ${dotted ? "two thirds" : "half"} of the note after it`;
-        } else {
-          if (short === undefined) {
-            if (before.length === 0) {
-              let sounding: number = 0;
-              for (const [note, start] of written)
-                if (start < onset) sounding = Math.max(sounding, end(note));
-              free = Math.max(0, onset - sounding);
-            }
-            // Half of a sounding note stays with it. A rest can be filled whole.
-            const room: number = free > 0
-              ? before.length === 0 ? free : free / 2
-              : own === 0 ? Infinity : own / 2;
-            short = Math.min(
-              (SHORT_SECONDS / pace(onset)) * ticks,
-              room / steps.length,
-            );
+        } else if (policy !== undefined) {
+          if (!freeMeasured) {
+            let sounding: number = 0;
+            for (const [note, start] of written)
+              if (start < onset) sounding = Math.max(sounding, end(note));
+            free = Math.max(0, onset - sounding);
+            freeMeasured = true;
           }
-          const early: boolean = free > 0;
-          (early ? lead : follow).push({ notes: step, length: short });
+          if (paceAtOnset === undefined) paceAtOnset = pace(onset);
+          const decision: IGraceTimingDecision | null = policy({
+            ticks,
+            onset,
+            runLength: steps.length,
+            slashed: stated.slash === "yes",
+            previousDuration: last,
+            followingDuration: own,
+            freeBefore: free,
+            hasPreviousAtOnset: before.length > 0,
+            secondsPerQuarter: paceAtOnset,
+          });
+          if (
+            decision !== null &&
+            decision.duration > 0 &&
+            decision.duration < Infinity
+          ) {
+            (decision.placement === "before" ? lead : follow).push({
+              notes: step,
+              length: decision.duration,
+            });
+            if (decision.reason !== undefined) open = decision.reason;
+          } else {
+            for (const member of step) omitted.add(member);
+            open =
+              "the file states no time for a grace note and the caller policy left it unresolved; it was left out";
+          }
+        } else {
+          for (const member of step) omitted.add(member);
           open =
-            `the file states no time for a grace note; it is played short, ${early ? "before" : "on"} the beat`;
+            "the file states no time for a grace note; supply a performance timing policy to realize it; it was left out";
         }
       }
       if (open !== null) tell(steps[0]![0]!, open);
 
-      const lent: number = lay(lead, free, (length): number => onset - length);
-      for (const note of before)
-        note.duration = Math.max(0, onset - lent - note.onset);
-      const taken: number = lay(
-        follow,
-        own === 0 ? Infinity : own,
-        (): number => onset,
-      );
-      for (const note of after) {
-        note.duration = Math.max(0, note.duration - taken);
-        note.onset += taken;
+      if (lead.length > 0) {
+        const lent: number = lay(lead, free, (length): number => onset - length);
+        for (const note of before)
+          note.duration = Math.max(0, onset - lent - note.onset);
+      }
+      if (follow.length > 0) {
+        const taken: number = lay(
+          follow,
+          own === 0 ? Infinity : own,
+          (): number => onset,
+        );
+        for (const note of after) {
+          note.duration = Math.max(0, note.duration - taken);
+          note.onset += taken;
+        }
       }
     }
   }
+  return omitted.size === 0
+    ? [...notes]
+    : notes.filter((note: IScoreDraft): boolean => !omitted.has(note));
 }
 
 /** Notes of one moment and the ticks that they take. */
@@ -134,15 +155,6 @@ interface IStep {
   notes: readonly IScoreDraft[];
   length: number;
 }
-
-/**
- * Seconds of a short grace note.
- *
- * Pianists played short grace notes of 30 to 160 ms. This is the geometric mean of both.
- *
- * @reference [Timmers, Ashley, Desain, Honing and Windsor](https://www.mcg.uva.nl/mcg-2023/papers/mmm-34/mmm-34.html), Timing of ornaments in the theme from Beethoven's Paisiello Variations (2002): the range
- */
-const SHORT_SECONDS: number = 0.07;
 
 /**
  * Lay steps end to end and return their whole length. They shrink together where they

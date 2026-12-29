@@ -17,25 +17,39 @@ function note(pitch: number, onset: number, seconds: IAutoMovieScore.INote["seco
 }
 
 describe("restateScore", (): void => {
-  test("skips the pace lookup for explicit grace timing", (): void => {
+  test("skips the pace lookup for explicit grace timing and omitted policy", (): void => {
     const drafts: IScoreDraft[] = [
       { ...note(60, 0, null), grace: { "steal-time-following": "25" } },
       { ...note(60, 0, null) },
     ];
     let reads: number = 0;
     const reasons: string[] = [];
-    playGraceNotes(drafts, 960, () => {
+    const placed: IScoreDraft[] = playGraceNotes(drafts, 960, () => {
       ++reads;
       return 0.5;
     }, (_, reason) => { reasons.push(reason); });
     assert.deepEqual(reasons, []);
-    assert.deepEqual(drafts.map(({ onset, duration }) => [onset, duration]), [
+    assert.deepEqual(placed.map(({ onset, duration }) => [onset, duration]), [
       [0, 0.5], [0.5, 1.5],
     ]);
     assert.equal(reads, 0);
+
+    // Without a caller policy, an unstated grace note skips pace lookups, leaves host intact, and emits a diagnostic.
+    const unstated: IScoreDraft[] = [
+      { ...note(60, 0, null), grace: { slash: "yes" }, duration: 0 },
+      { ...note(62, 0, null), duration: 4 },
+    ];
+    const unstatedReasons: string[] = [];
+    const kept: IScoreDraft[] = playGraceNotes(unstated, 960, () => {
+      ++reads;
+      return 0.5;
+    }, (_, reason) => { unstatedReasons.push(reason); });
+    assert.equal(reads, 0);
+    assert.equal(unstatedReasons.length, 1);
+    assert.deepEqual(kept.map(({ pitch, onset, duration }) => [pitch, onset, duration]), [[62, 0, 4]]);
   });
 
-  test("shares one tempo map across short grace runs at tempo changes", (): void => {
+  test("shares one tempo map across N=8 and 2N=16 caller-timed grace runs at synthetic tempo changes", (): void => {
     for (const count of [8, 16]) {
       const reads: number[] = Array<number>(count).fill(0);
       const score: IAutoMovieScore = {
@@ -55,14 +69,19 @@ describe("restateScore", (): void => {
         meters: [], bars: [], played: [], beats: [], unsupported: [],
       };
       const findings: IAutoMovieScore["unsupported"][number][] = [];
-      const played = playScoreNotes(score, findings);
+      // Synthetic nonmusical caller policy: fixed 0.1 s step placed before onset when space exists, else on onset.
+      const played = playScoreNotes(score, findings, (ctx) => ({
+        placement: ctx.freeBefore > 0 ? "before" : "on",
+        duration: (0.1 / (ctx.secondsPerQuarter ?? 1)) * ctx.ticks,
+        reason: "synthetic caller timing policy",
+      }));
       assert.equal(played.scale, 1);
       assert.equal(played.notes.length, 2 * count);
       assert.deepEqual(findings.map(({ kind, tick }) => [kind, tick]),
         reads.map((_, i) => ["graceNote", i * 960]));
       for (const [i, seen] of reads.entries()) {
         const grace = played.notes[2 * i]!;
-        assert.equal(grace.duration, i % 2 === 0 ? 134 : 67);
+        assert.equal(grace.duration, i % 2 === 0 ? 192 : 96);
         assert.equal(grace.onset, i === 0 ? 0 : i * 960 - grace.duration);
         assert.ok(seen <= 1, `${seen} reads at tempo ${i}`);
       }

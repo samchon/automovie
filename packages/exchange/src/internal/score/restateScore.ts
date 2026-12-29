@@ -5,22 +5,26 @@ import type {
 
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import { finiteNumber } from "../musicxml/finiteNumber";
+import type { IGraceTimingPolicy } from "./IGraceTimingPolicy";
 import type { IKeyedScoreReading } from "./IKeyedScoreReading";
 import type { IScoreReading } from "./IScoreReading";
 import { playScoreNotes } from "./playScoreNotes";
 
 /**
- * State the part of a score that a keyboard sounds: MIDI keys, one finger from 1
- * to 5 and ticks per quarter note. Grace notes and ornaments are played out, which divides
- * the quarter note more finely. Whatever that form cannot hold, and what the file leaves
- * open about a grace note or an ornament, is reported in `unsupported`.
+ * State the keyed part of a score: MIDI keys, one finger from 1 to 5 and ticks per
+ * quarter note. Explicit grace timings and ornaments are applied literally; unstated
+ * grace notes require a caller-supplied `graceTiming` policy and are otherwise left out
+ * with an ordered `unsupported` diagnostic.
  *
  * Ticks that divide a second become ticks of quarter notes that last a second each:
  * with `numerator` ticks in `denominator` seconds, a tick times `denominator` is a whole
  * number of ticks of which `numerator` make a second. A note outside the MIDI keys is
  * left out. Both are told in `findings`.
  */
-export function restateScore(score: IScoreReading): IKeyedScoreReading {
+export function restateScore(
+  score: IScoreReading,
+  options?: { readonly graceTiming?: IGraceTimingPolicy },
+): IKeyedScoreReading {
   const findings: IAutoMovieGltfInspection.IFinding[] = [
     ...(score.findings ?? []),
   ];
@@ -31,6 +35,7 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
   const played: ReturnType<typeof playScoreNotes> = playScoreNotes(
     score,
     unsupported,
+    options?.graceTiming,
   );
   const scale: number = clock.type === "quarter"
     ? played.scale

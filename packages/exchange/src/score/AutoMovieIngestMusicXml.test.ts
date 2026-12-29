@@ -59,6 +59,8 @@ describe("AutoMovieIngestMusicXml", () => {
     // 3+3/8 beats once per group of three eighths; the short last bar keeps
     // only its downbeat.
     assert.deepEqual(score.beats.map(({ tick, bar, beat }) => [tick / fine, bar, beat]), [[0, 0, 1], [9, 0, 2], [18, 1, 1]]);
+    // Without a caller graceTiming policy, Exchange never guesses unstated grace timing:
+    // the unstated grace note is omitted with a diagnostic and the following note keeps its full written duration 2.
     assert.deepEqual(
       score.notes.map(({ pitch, onset, duration, staff, voice, fingering }) => [pitch, onset / fine, duration / fine, staff, voice, fingering]),
       [
@@ -68,10 +70,8 @@ describe("AutoMovieIngestMusicXml", () => {
         // <forward> skips an eighth before G2.
         [48, 6, 3, 2, "5", 1],
         [43, 12, 6, 2, "5", null],
-        // Second measure, after a divisions change to 3: a triplet eighth, of which the
-        // grace note before it takes half.
-        [76, 24, 1, 1, "1", null],
-        [74, 25, 1, 1, "1", 4],
+        // Second measure, after a divisions change to 3: full written duration preserved.
+        [74, 24, 2, 1, "1", 4],
       ],
     );
     // The measure's own <sound tempo> is quarter notes per minute.
@@ -203,10 +203,15 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     assert.deepEqual(score.unsupported.map(({ kind }) => kind), ["missingTempo"]);
   });
 
-  /** Key, onset and length in quarter notes of what a measure of 60 quarters per minute sounds. */
-  function played(content: string, tempo: string = `<sound tempo="60"/>`): { notes: (readonly number[])[]; told: string[] } {
+  /** Key, onset and length in quarter notes of a synthetic single-measure timing fixture. */
+  function played(
+    content: string,
+    tempo: string = `<sound tempo="60"/>`,
+    options: AutoMovieIngestMusicXml.IReadOptions = {},
+  ): { notes: (readonly number[])[]; told: string[] } {
     const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(
       document(`<measure number="1"><attributes><divisions>4</divisions></attributes>${tempo}${content}</measure>`),
+      options,
     );
     return {
       notes: score.notes.map(({ pitch, onset, duration }) => [pitch, onset / score.division, duration / score.division]),
@@ -214,29 +219,90 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     };
   }
 
-  test("takes the time of a grace note from the note that the file names, or by convention", () => {
+  test("applies explicit grace attributes literally, refuses to guess unstated timing, and delegates unstated timing to caller policy", () => {
     const grace = (attributes: string, step: string, more: string = ""): string =>
       `<note><grace${attributes}/>${more}<pitch><step>${step}</step><octave>5</octave></pitch></note>`;
     const [before, after] = [note("C", 4, 4, ""), note("G", 4, 4, "")];
-    // What the file states is told by nobody.
+
+    // 1. Explicit format-stated attributes work with zero caller policy and no diagnostic (except make-time shift note).
     assert.deepEqual(played(before + grace(` steal-time-previous="25"`, "A") + after),
       { notes: [[60, 0, 0.75], [81, 0.75, 0.25], [67, 1, 1]], told: [] });
     assert.deepEqual(played(before + grace(` steal-time-following="25"`, "A") + after),
       { notes: [[60, 0, 1], [81, 1, 0.25], [67, 1.25, 0.75]], told: [] });
-    // Two of four divisions of its own come from the note after it.
     assert.deepEqual(played(before + grace(` make-time="2"`, "A") + after),
       { notes: [[60, 0, 1], [81, 1, 0.5], [67, 1.5, 0.5]], told: ["graceNote"] });
-    // An appoggiatura takes half of a plain note and two thirds of a dotted one.
-    assert.deepEqual(played(grace("", "A") + after), { notes: [[81, 0, 0.5], [67, 0.5, 0.5]], told: ["graceNote"] });
-    assert.deepEqual(played(grace("", "A") + note("G", 4, 6, "")), { notes: [[81, 0, 1], [67, 1, 0.5]], told: ["graceNote"] });
-    // A slashed chord sounds together, 70 ms before the beat, or on it where nothing stands before.
-    const [short, rest]: readonly [number, number] = [67 / 960, 893 / 960];
-    const crushed: string = grace(` slash="yes"`, "A") + grace(` slash="yes"`, "C", "<chord/>");
-    assert.deepEqual(played(before + crushed + after),
-      { notes: [[60, 0, rest], [72, rest, short], [81, rest, short], [67, 1, 1]], told: ["graceNote"] });
-    assert.deepEqual(played(crushed + after).notes, [[72, 0, short], [81, 0, short], [67, short, rest]]);
-    // Several in a row keep their written order, whatever their heights.
-    assert.deepEqual(played(before + grace("", "B") + grace("", "A") + after).notes.map(([key]) => key), [60, 83, 81, 67]);
+
+    // 2. Unstated grace timing is NEVER guessed by Exchange by default: surrounding notes stay intact,
+    //    literal decode keeps the grace element, and read reports an ordered graceNote diagnostic.
+    assert.deepEqual(played(grace("", "A") + after), { notes: [[67, 0, 1]], told: ["graceNote"] });
+    assert.deepEqual(played(grace("", "A") + note("G", 4, 6, "")), { notes: [[67, 0, 1.5]], told: ["graceNote"] });
+    const slashedPair: string = grace(` slash="yes"`, "A") + grace(` slash="yes"`, "C", "<chord/>");
+    assert.deepEqual(played(before + slashedPair + after), { notes: [[60, 0, 1], [67, 1, 1]], told: ["graceNote"] });
+
+    // Partial result: one explicit grace step beside one unstated step preserves the explicit step and reports the omitted one.
+    assert.deepEqual(
+      played(before + grace(` steal-time-previous="25"`, "B") + grace("", "A") + after),
+      { notes: [[60, 0, 0.75], [83, 0.75, 0.25], [67, 1, 1]], told: ["graceNote"] },
+    );
+
+    // Literal decode preserves every unstated grace attribute without synthesizing durations.
+    const literal: IAutoMovieScore = AutoMovieIngestMusicXml.decode(
+      document(`<measure number="1"><attributes><divisions>4</divisions></attributes>${before}${slashedPair}${after}</measure>`),
+    );
+    assert.deepEqual(
+      literal.notes.map(({ pitch, onset, duration, grace: g }) => [pitch, onset, duration, g]),
+      [
+        [60, 0, 4, null],
+        [81, 4, 0, { slash: "yes" }],
+        [72, 4, 0, { slash: "yes" }],
+        [67, 4, 4, null],
+      ],
+    );
+
+    // 3. Synthetic nonmusical caller timing policy: caller receives literal facts (including null tempo when absent)
+    //    and decides placement/duration cleanly for both "on" and "before" placements and chords.
+    const seenContexts: AutoMovieIngestMusicXml.IGraceTimingContext[] = [];
+    const syntheticPolicy: AutoMovieIngestMusicXml.IGraceTimingPolicy = (ctx) => {
+      seenContexts.push(ctx);
+      if (ctx.slashed) {
+        const dt: number = ctx.secondsPerQuarter === null ? ctx.ticks / 4 : (0.1 / ctx.secondsPerQuarter) * ctx.ticks;
+        return {
+          placement: ctx.freeBefore > 0 ? "before" : "on",
+          duration: dt,
+          reason: "synthetic caller fixed-interval policy",
+        };
+      }
+      return {
+        placement: "on",
+        duration: ctx.followingDuration * 0.25,
+        reason: "synthetic caller quarter-share policy",
+      };
+    };
+    assert.deepEqual(
+      played(grace("", "A") + after, `<sound tempo="60"/>`, { graceTiming: syntheticPolicy }),
+      { notes: [[81, 0, 0.25], [67, 0.25, 0.75]], told: ["graceNote"] },
+    );
+    // At 60 qpm (1 s/quarter), 0.1 s = 0.1 quarter = 96/960 ticks before beat.
+    assert.deepEqual(
+      played(before + slashedPair + after, `<sound tempo="60"/>`, { graceTiming: syntheticPolicy }),
+      {
+        notes: [[60, 0, 0.9], [72, 0.9, 0.1], [81, 0.9, 0.1], [67, 1, 1]],
+        told: ["graceNote"],
+      },
+    );
+    // Without a tempo, Exchange passes secondsPerQuarter: null (never fabricates 0.5 s/quarter).
+    seenContexts.length = 0;
+    const noTempo = played(slashedPair + after, "", { graceTiming: syntheticPolicy });
+    assert.equal(seenContexts.length, 1);
+    assert.equal(seenContexts[0]!.secondsPerQuarter, null);
+    assert.deepEqual(noTempo.notes, [[72, 0, 0.25], [81, 0, 0.25], [67, 0.25, 0.75]]);
+    assert.deepEqual(noTempo.told, ["graceNote", "missingTempo"]);
+
+    // Returning null from caller policy omits the unstated grace note cleanly and keeps host notes intact.
+    assert.deepEqual(
+      played(before + grace("", "A") + after, `<sound tempo="60"/>`, { graceTiming: (): null => null }),
+      { notes: [[60, 0, 1], [67, 1, 1]], told: ["graceNote"] },
+    );
   });
 
   test("plays out the ornaments that a mark states and keeps the note of one it does not know", () => {

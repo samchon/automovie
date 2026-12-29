@@ -658,6 +658,13 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     assert.ok(withCallerSensor.filmLens !== null);
     assert.ok(AutoMovieFilmCamera.projection(withCallerSensor.filmLens) !== null);
 
+    // Extreme caller sensorHeightMm whose sensorWidthMm product overflows (1.5e308 * 1.5 > MAX_VALUE) yields null rather than Infinity.
+    const overflowSensor = AutoMovieIngestCamera.sample(cam0, 0, {
+      sensorHeightMm: 1.5e308,
+    });
+    assert.equal(overflowSensor.lens.sensorWidthMm, null);
+    assert.equal(overflowSensor.filmLens, null);
+
     // Orthographic camera preserves xmag/ymag/aspectRatio with null filmLens.
     const ortho = AutoMovieIngestCamera.sample(result.cameras[2]!, 0);
     assert.equal(ortho.lens.type, "orthographic");

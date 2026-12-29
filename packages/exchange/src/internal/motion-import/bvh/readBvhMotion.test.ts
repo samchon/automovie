@@ -300,6 +300,12 @@ Frame Time: 0.1
     assert.ok(zeroRows.reading.findings.some(({ reason }) => /exceed maxValues \(4\)/u.test(reason)));
     for (const metersPerUnit of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
       assert.throws((): unknown => read(good, { metersPerUnit }), /metersPerUnit must be positive/u);
+    // Reject scaled point overflow before basis rotation so opposite infinities cannot cancel into NaN.
+    const rotateZ90: IAutoMovieQuaternion = Quaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    assert.throws(
+      (): unknown => read(single("Xposition", ["0"], "1e308 1e308 0"), { metersPerUnit: 10, basis: rotateZ90 }),
+      /exceeds the metre range/u,
+    );
     assert.throws((): unknown => read(good, { maxValues: 0 }), /BVH maxValues/u);
     assert.throws((): unknown => read(good.replace("OFFSET", "ORIGIN")), /BVH needs OFFSET here/u);
     for (const count of ["1000000000", "-1", "1.5"])

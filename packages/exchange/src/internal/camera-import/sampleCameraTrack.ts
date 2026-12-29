@@ -121,7 +121,9 @@ export function sampleCameraTrack(
     zfar = options.defaultFarMeters;
   }
   if (base.type === "orthographic" && xmag !== null && ymag !== null && ymag > 0) {
-    aspectRatio = xmag / ymag;
+    const ratio: number = xmag / ymag;
+    // Guard orthographic aspect quotient overflow on tiny ymag.
+    if (ratio > 0 && ratio < Infinity) aspectRatio = ratio;
   }
 
   const sensorHeightMm: number | null =
@@ -133,15 +135,29 @@ export function sampleCameraTrack(
         ? options.sensorHeightMm
         : null;
   const aspectChanged: boolean = aspectRatio !== base.aspectRatio;
-  const sensorWidthMm: number | null =
+  const rawSensorWidthMm: number | null =
     !aspectChanged && base.sensorWidthMm !== null
       ? base.sensorWidthMm
       : sensorHeightMm !== null && aspectRatio !== null
         ? sensorHeightMm * aspectRatio
         : null;
-  const focalLengthMm: number | null =
+  // Guard sensor-width product overflow on extreme caller dimensions.
+  const sensorWidthMm: number | null =
+    rawSensorWidthMm !== null &&
+    rawSensorWidthMm > 0 &&
+    rawSensorWidthMm < Infinity
+      ? rawSensorWidthMm
+      : null;
+  const rawFocalLengthMm: number | null =
     base.type === "perspective" && yfov !== null && sensorHeightMm !== null
       ? sensorHeightMm / (2 * AutoMovieGeometryMath.tan(yfov / 2))
+      : null;
+  // Guard focal-length quotient overflow on subnormal yfov.
+  const focalLengthMm: number | null =
+    rawFocalLengthMm !== null &&
+    rawFocalLengthMm > 0 &&
+    rawFocalLengthMm < Infinity
+      ? rawFocalLengthMm
       : null;
 
   const lens: IAutoMovieCameraImport.ILens = {
