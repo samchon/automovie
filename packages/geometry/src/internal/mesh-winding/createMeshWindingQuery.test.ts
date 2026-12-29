@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import { countArrayElements } from "../test/countArrayElements";
 import { createMeshWindingQuery } from "./createMeshWindingQuery";
 import { createWindingVertexTable } from "./createWindingVertexTable";
@@ -484,4 +485,220 @@ test("skips eager FWN multipole construction on closed shells while preserving s
   const onVert = query([1, 0, 0]);
   assert.deepEqual([onVert.surface, onVert.inside], [true, false]);
   assert.ok(Number.isFinite(onVert.winding) && onVert.winding > 0.1 && onVert.winding < 0.9);
+});
+
+test("Check lazy winding and reusable triangle work through degenerate and tied inputs", () => {
+  // Build N=1 (128-tri) and 2N=2 (256-tri) closed subdivided octahedra, plus open,
+  // degenerate-padded, split-seam, and reordered equivalents.
+  const buildOctaSphere = (shiftX: number): { readonly positions: number[]; readonly indices: number[] } => {
+    const verts: number[] = [
+      1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1,
+    ];
+    let tris: number[] = [
+      0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4,
+      2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5,
+    ];
+    for (let level: number = 0; level < 2; ++level) {
+      const midCache: Map<string, number> = new Map();
+      const midpoint = (a: number, b: number): number => {
+        const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
+        const hit: number | undefined = midCache.get(key);
+        if (hit !== undefined) return hit;
+        const mx: number = 0.5 * (verts[3 * a]! + verts[3 * b]!);
+        const my: number = 0.5 * (verts[3 * a + 1]! + verts[3 * b + 1]!);
+        const mz: number = 0.5 * (verts[3 * a + 2]! + verts[3 * b + 2]!);
+        const len: number = Math.sqrt(mx * mx + my * my + mz * mz);
+        const id: number = verts.length / 3;
+        verts.push(mx / len, my / len, mz / len);
+        midCache.set(key, id);
+        return id;
+      };
+      const next: number[] = [];
+      for (let t: number = 0; t < tris.length; t += 3) {
+        const a: number = tris[t]!;
+        const b: number = tris[t + 1]!;
+        const c: number = tris[t + 2]!;
+        const ab: number = midpoint(a, b);
+        const bc: number = midpoint(b, c);
+        const ca: number = midpoint(c, a);
+        next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+      }
+      tris = next;
+    }
+    const shifted: number[] = verts.map((v: number, idx: number): number =>
+      idx % 3 === 0 ? v + shiftX : v,
+    );
+    return { positions: shifted, indices: tris };
+  };
+
+  const buildCluster = (shells: number, shiftX: number = 0) => {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let s: number = 0; s < shells; ++s) {
+      const base: number = positions.length / 3;
+      const sphere = buildOctaSphere(shiftX + s * 4);
+      positions.push(...sphere.positions);
+      for (const idx of sphere.indices) indices.push(base + idx);
+    }
+    return { positions, indices };
+  };
+
+  // Startup failure check on empty mesh.
+  assert.throws(() => createMeshWindingQuery(mesh([], [])), /at least one triangle/);
+
+  // 1. N and 2N lazy FWN preparation, zero wasted optional work, and post-edit isolation.
+  const closedSetupCounts: number[] = [];
+  for (const shells of [1, 2]) {
+    const raw = buildCluster(shells);
+    const closedShell = mesh([...raw.positions], [...raw.indices]);
+    const openShell = mesh([...raw.positions], raw.indices.slice(3));
+
+    let closedQuery!: ReturnType<typeof createMeshWindingQuery>;
+    let classifyQuery!: ReturnType<typeof createMeshWindingQuery>;
+    const closedSetup: number = countArrayElements(() => {
+      closedQuery = createMeshWindingQuery(closedShell);
+    });
+    const classifySetup: number = countArrayElements(() => {
+      classifyQuery = createMeshWindingQuery(closedShell, true);
+    });
+    const openSetup: number = countArrayElements(() => {
+      createMeshWindingQuery(openShell);
+    });
+    closedSetupCounts.push(closedSetup);
+
+    // Closed full query and classify share identical setup allocations (no eager FWN, no keptIndices).
+    assert.equal(closedSetup, classifySetup);
+    // Open shell eagerly builds FWN multipoles while closed skips it at both N and 2N.
+    assert.ok(
+      closedSetup < openSetup - 1000 * shells,
+      `shells=${shells}: expected closedSetup (${closedSetup}) << openSetup (${openSetup})`,
+    );
+
+    // Non-surface interior/exterior queries and classify surface/edge/vertex hits allocate zero arrays.
+    const nonSurfaceAllocs: number = countArrayElements(() => {
+      assert.equal(closedQuery([0.1, -0.2, 0.15]).winding, 1);
+      assert.equal(closedQuery([0.9, 0.9, 0.9]).winding, 0);
+      assert.equal(closedQuery([10, 0, 0]).winding, 0);
+      assert.deepEqual(classifyQuery([1, 0, 0]), { surface: true, inside: false });
+      assert.deepEqual(classifyQuery([0.1, -0.2, 0.15]), { surface: false, inside: true });
+    });
+    assert.equal(nonSurfaceAllocs, 0);
+
+    // Malformed query fails cleanly without corrupting subsequent valid lookups.
+    assert.throws(() => closedQuery([0, 0]), /XYZ coordinates/);
+    assert.equal(closedQuery([0.1, -0.2, 0.15]).winding, 1);
+
+    // Counterexample that failed before decoupling `ensureFwn()` from `mesh.positions`:
+    // mutating caller positions BEFORE the first lazy surface query must not corrupt lazy FWN.
+    const freshSurfaceRef = createMeshWindingQuery(mesh([...raw.positions], [...raw.indices]))([1, 0, 0]);
+    closedShell.positions.fill(0);
+    const firstSurfaceAllocs: number = countArrayElements(() => {
+      const afterMutate = closedQuery([1, 0, 0]);
+      assert.deepEqual(afterMutate, freshSurfaceRef);
+      assert.equal(afterMutate.surface, true);
+      assert.equal(afterMutate.inside, false);
+      assert.ok(afterMutate.winding > 0.1 && afterMutate.winding < 0.9);
+    });
+    assert.ok(firstSurfaceAllocs > 0);
+    const repeatSurfaceAllocs: number = countArrayElements(() => {
+      assert.deepEqual(closedQuery([1, 0, 0]), freshSurfaceRef);
+    });
+    assert.equal(repeatSurfaceAllocs, 0);
+
+    // Degenerate (duplicate-vertex & collinear zero-area), split-seam unindexed, and reordered
+    // inputs preserve identical answers and lazy closed-shell behavior.
+    const midCollinearIdx: number = raw.positions.length / 3;
+    const degPositions: number[] = [
+      ...raw.positions,
+      0.5 * (raw.positions[0]! + raw.positions[3]!),
+      0.5 * (raw.positions[1]! + raw.positions[4]!),
+      0.5 * (raw.positions[2]! + raw.positions[5]!),
+    ];
+    const degIndices: number[] = [
+      ...raw.indices,
+      0, 0, 1,
+      0, 1, midCollinearIdx,
+    ];
+    const degQuery = createMeshWindingQuery(mesh(degPositions, degIndices));
+    assert.equal(
+      countArrayElements(() => {
+        assert.equal(degQuery([0.1, -0.2, 0.15]).winding, 1);
+        assert.equal(degQuery([0.9, 0.9, 0.9]).winding, 0);
+      }),
+      0,
+    );
+    const reorderedIndices: number[] = [];
+    for (let t: number = raw.indices.length - 3; t >= 0; t -= 3) {
+      reorderedIndices.push(raw.indices[t]!, raw.indices[t + 1]!, raw.indices[t + 2]!);
+    }
+    const splitPositions: number[] = [];
+    for (const idx of reorderedIndices) {
+      splitPositions.push(
+        raw.positions[3 * idx]!,
+        raw.positions[3 * idx + 1]!,
+        raw.positions[3 * idx + 2]!,
+      );
+    }
+    const splitQuery = createMeshWindingQuery(mesh(splitPositions, null));
+    for (const pt of [[0.1, -0.2, 0.15], [0.9, 0.9, 0.9]] as const) {
+      const a = degQuery(pt);
+      const b = splitQuery(pt);
+      assert.deepEqual(a, b);
+    }
+    const degSurf = degQuery([1, 0, 0]);
+    const splitSurf = splitQuery([1, 0, 0]);
+    assert.equal(degSurf.surface, true);
+    assert.equal(splitSurf.surface, true);
+    assert.equal(degSurf.inside, false);
+    assert.equal(splitSurf.inside, false);
+    assert.ok(Math.abs(degSurf.winding - splitSurf.winding) < 2e-3);
+  }
+  // N -> 2N setup allocation stays linear (<= 2.2x).
+  assert.ok(
+    closedSetupCounts[1]! <= 2.2 * closedSetupCounts[0]!,
+    `expected linear setup scaling N=${closedSetupCounts[0]}, 2N=${closedSetupCounts[1]}`,
+  );
+
+  // 2. Edit and undo parity: cold -> edited shift -> restored undo matches cold bit-for-bit.
+  const baseRaw = buildCluster(1, 0);
+  const editedRaw = buildCluster(1, 3);
+  const coldQ = createMeshWindingQuery(mesh([...baseRaw.positions], [...baseRaw.indices]));
+  const editedQ = createMeshWindingQuery(mesh([...editedRaw.positions], [...editedRaw.indices]));
+  const undoneQ = createMeshWindingQuery(mesh([...baseRaw.positions], [...baseRaw.indices]));
+  assert.equal(coldQ([0.2, 0, 0]).winding, 1);
+  assert.equal(editedQ([0.2, 0, 0]).winding, 0);
+  assert.equal(editedQ([3.2, 0, 0]).winding, 1);
+  assert.deepEqual(undoneQ([0.2, 0, 0]), coldQ([0.2, 0, 0]));
+  assert.deepEqual(undoneQ([1, 0, 0]), coldQ([1, 0, 0]));
+
+  // 3. Exact edge/vertex hits, flat triangles, and closest-hit ordinal ties on closed & open shells.
+  const pairPositions: number[] = [
+    1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1,
+    4, 0, 0, 2, 0, 0, 3, 1, 0, 3, -1, 0, 3, 0, 1, 3, 0, -1,
+  ];
+  const baseOctIndices: readonly number[] = [
+    2, 4, 0, 2, 1, 4, 2, 5, 1, 2, 0, 5, 3, 0, 4, 3, 4, 1, 3, 1, 5, 3, 5, 0,
+  ];
+  const pairIndices: number[] = [
+    ...baseOctIndices,
+    ...baseOctIndices.map((idx: number): number => idx + 6),
+    0, 1, 1,
+  ];
+  const signedPair = createSignedMeshQuery(mesh(pairPositions, pairIndices));
+  assert.deepEqual(signedPair.flat, [16]);
+  // Seed from right octahedron, then query exact midpoint tie (1.5, 0, 0): earliest ordinal (left) must win.
+  signedPair([4.5, 0, 0]);
+  const tieHit = signedPair([1.5, 0, 0]);
+  assert.equal(tieHit.feature, "vertex");
+  assert.ok(Math.abs(tieHit.distance - 0.5) <= 1e-12);
+  assert.ok(Math.abs(tieHit.point[0]! - 1) <= 1e-12);
+  assert.ok(tieHit.triangle < 8);
+  // Exact edge midpoint hit on closed cube shell (winding surface = true, signed distance = 0).
+  const cubeWind = createMeshWindingQuery(mesh(CUBE, CUBE_INDICES));
+  const edgeWind = cubeWind([0.5, 0, 0]);
+  assert.deepEqual([edgeWind.surface, edgeWind.inside], [true, false]);
+  const cubeSigned = createSignedMeshQuery(mesh(CUBE, CUBE_INDICES));
+  const edgeSigned = cubeSigned([0.5, 0, 0]);
+  assert.equal(edgeSigned.feature, "edge");
+  assert.equal(edgeSigned.distance, 0);
 });

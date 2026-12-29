@@ -64,7 +64,6 @@ export function createMeshWindingQuery(
   if (!Number.isSafeInteger(maxEntries))
     throw new RangeError("Mesh winding buffer exceeds representable capacity.");
   const buffer: Float64Array = new Float64Array(maxEntries);
-  const keptIndices: Int32Array = new Int32Array(indices.length);
   let minX: number = Infinity;
   let minY: number = Infinity;
   let minZ: number = Infinity;
@@ -260,9 +259,6 @@ export function createMeshWindingQuery(
     buffer[write + 11] = unz;
     buffer[write + 12] = rounding;
     write += STRIDE;
-    keptIndices[3 * keptTris] = ia;
-    keptIndices[3 * keptTris + 1] = ib;
-    keptIndices[3 * keptTris + 2] = ic;
     ++keptTris;
   }
 
@@ -440,29 +436,35 @@ export function createMeshWindingQuery(
 
   function ensureFwn(): void {
     if (fwn !== null) return;
+    // Build deduplicated FWN vertices directly from snapshotted `triangles` so
+    // construction allocates no `keptIndices` buffer and the query retains no
+    // reference to caller-owned `mesh.positions`.
     const slots: Int32Array = new Int32Array(3 * keptTris);
-    const slotOf: Int32Array = new Int32Array(vertCount).fill(-1);
-    const uniqueVerts: Int32Array = new Int32Array(
-      Math.min(vertCount, 3 * keptTris),
+    const fwnTable = createWindingVertexTable(
+      keptTris * 4,
+      Math.max(16, keptTris * 2),
     );
-    let localCount: number = 0;
-    for (let i: number = 0; i < slots.length; ++i) {
-      const v: number = keptIndices[i]!;
-      let slot: number = slotOf[v]!;
-      if (slot === -1) {
-        slot = localCount++;
-        slotOf[v] = slot;
-        uniqueVerts[slot] = v;
-      }
-      slots[i] = slot;
+    for (let t: number = 0; t < keptTris; ++t) {
+      const row: number = t * STRIDE;
+      slots[3 * t] = fwnTable.intern(
+        triangles[row]!,
+        triangles[row + 1]!,
+        triangles[row + 2]!,
+      );
+      slots[3 * t + 1] = fwnTable.intern(
+        triangles[row + 3]!,
+        triangles[row + 4]!,
+        triangles[row + 5]!,
+      );
+      slots[3 * t + 2] = fwnTable.intern(
+        triangles[row + 6]!,
+        triangles[row + 7]!,
+        triangles[row + 8]!,
+      );
     }
+    const localCount: number = fwnTable.count;
     const positions: Float64Array = new Float64Array(3 * localCount);
-    for (let slot: number = 0; slot < localCount; ++slot) {
-      const v: number = uniqueVerts[slot]!;
-      positions[3 * slot] = p[3 * v]!;
-      positions[3 * slot + 1] = p[3 * v + 1]!;
-      positions[3 * slot + 2] = p[3 * v + 2]!;
-    }
+    fwnTable.copyPositions(positions);
     const multipoles: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
     const leafTri: Float64Array = new Float64Array(bvh.maxLeafCount * 12);
     refitFastWindingNodes(
