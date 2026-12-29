@@ -27,7 +27,9 @@ export function keepStageResults(
   { folder, programs, wrote }: IKeptStages,
 ): IStageKeeper {
   return <I, O>(stage: string, run: (input: I) => O, input: I): O => {
-    const program: string | undefined = programs[stage];
+    const program: string | undefined = Object.hasOwn(programs, stage)
+      ? programs[stage]
+      : undefined;
     if (program === undefined) return run(input);
     const file: string = path.join(
       folder,

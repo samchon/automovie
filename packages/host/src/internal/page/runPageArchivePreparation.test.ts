@@ -13,6 +13,7 @@ import { createStandInChild } from "../test/process/createStandInChild";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
+import { runResolvedArchive } from "./runResolvedArchive";
 
 const IDENTITY: string = `sha256:${"a".repeat(64)}`;
 
@@ -90,6 +91,33 @@ function ending(code: number, lines: readonly string[]): (child: IStandInChild) 
 const report = (value: unknown): string => `automovie.archive.prepare ${JSON.stringify(value)}`;
 
 describe("runPageArchivePreparation", (): void => {
+  test("shares stage storage and reports retained bytes for ordinary and resolved programs", async () => {
+    const folder = path.join(root, "stages");
+    const kept: number[] = [];
+    const stages = { folder, wrote: (bytes: number): void => void kept.push(bytes) };
+    const inputs: string[] = [];
+    const archive = Buffer.alloc(48, 7);
+    fs.mkdirSync(path.dirname(output));
+    play = (child) => {
+      child.stdin!.on("finish", () => {
+        const request = JSON.parse(Buffer.concat(child.input).toString());
+        inputs.push(request.stages);
+        fs.writeFileSync(request.output, archive);
+        child.stdout!.write(report({ identity: IDENTITY, bytes: archive.length, kept: 7 }) + "\n");
+        child.exit(0);
+      });
+    };
+    const result = await prepare({ stages, script: "child();" });
+    assert.ok(result.success);
+    const resolved = await runResolvedArchive(
+      { success: true, root, script: "child();", esbuild: builder() },
+      "paint", { identity: IDENTITY }, { stages, output, timeoutMs: 60_000 },
+    );
+    assert.deepEqual(resolved, { identity: IDENTITY, bytes: new Uint8Array(archive) });
+    assert.deepEqual(inputs, [folder, folder]);
+    assert.deepEqual(kept, [7, 7]);
+  });
+
   test("hands the entry's bundle and the input to a child, and answers with its last report", async (): Promise<void> => {
     const asked: Esbuild.BuildOptions[] = [];
     const forwarded: string[] = [];
