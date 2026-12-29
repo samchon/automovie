@@ -336,18 +336,28 @@ test("avoids repeated brand throws across class instances and verified session s
   wrap(sabGetter, () => { ++sabCalls; }, () => { ++sabThrows; });
 
   try {
-    // 1. With host `brands: types`, plain records at N=8 and N=16 incur ZERO intrinsic
-    //    slot getter calls or throws.
+    // 1. With host `brands: types`, both plain records and non-plain class instances (`Date`,
+    //    custom classes) at N=8 and N=16 incur ZERO intrinsic slot getter calls or throws.
+    class CustomNode {
+      public readonly x: number;
+      public constructor(x: number) {
+        this.x = x;
+      }
+    }
     for (const count of [8, 16] as const) {
-      const items = Array.from({ length: count }, (_, i) => ({ id: `r-${i}`, x: i, y: i * 2 }));
+      const items = [
+        ...Array.from({ length: count }, (_, i) => ({ id: `r-${i}`, x: i })),
+        ...Array.from({ length: count }, (_, i) => new Date(i)),
+        ...Array.from({ length: count }, (_, i) => new CustomNode(i)),
+      ];
       reset();
       inspectOpaque({ handles: new WeakSet(), kept: new Map(), brands: types }, items, () => {});
-      assert.equal(totalThrows(), 0, `brands=types must throw 0 times on ${count} plain records, got ${totalThrows()}`);
+      assert.equal(totalThrows(), 0, `brands=types must throw 0 times on ${count} objects/instances, got ${totalThrows()}`);
       assert.equal(abCalls + sabCalls + mapCalls + setCalls, 0);
     }
 
-    // 2. Proxy safety: `collectionKind` never invokes `getPrototypeOf` (no `instanceof`),
-    //    and unhosted `inspectOpaque` never invokes `getPrototypeOf` on a Proxy.
+    // 2. Proxy safety: neither `collectionKind` nor `inspectOpaque` ever invokes `getPrototypeOf`
+    //    (no `instanceof` and no `Object.getPrototypeOf`) under either `brands: undefined` or `brands: types`.
     for (const brands of [undefined, types] as const) {
       let protoReads = 0;
       const proxy = new Proxy({ a: 1 }, {
@@ -357,11 +367,8 @@ test("avoids repeated brand throws across class instances and verified session s
         },
       });
       assert.equal(collectionKind(proxy, brands, true), null);
+      inspectOpaque({ handles: new WeakSet(), kept: new Map(), brands }, proxy, () => {});
       assert.equal(protoReads, 0);
-      if (brands === undefined) {
-        inspectOpaque({ handles: new WeakSet(), kept: new Map() }, proxy, () => {});
-        assert.equal(protoReads, 0);
-      }
     }
 
     // 3. Within one session (no cross-store or module-level WeakMap), store-verified plain subtrees

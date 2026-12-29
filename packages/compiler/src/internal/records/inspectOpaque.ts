@@ -1,6 +1,5 @@
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
-import { bufferByteLength } from "./inputs/bufferByteLength";
 import { slotKind } from "./inputs/slotKind";
 
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
@@ -114,22 +113,12 @@ export function inspectOpaque(
         for (const v of Set.prototype.values.call(obj)) visit(v);
       } else if (result.kind === "buffer" || result.kind === "shared") {
         retain(obj, result.length);
-      } else if (store.brands !== undefined && !verified && !isRecord(obj)) {
-        // Non-record host/custom objects remain probed against intrinsic buffer slots
-        // when host brands report a non-buffer, matching `isPlainShape` refusal guards.
-        const length = bufferByteLength(obj);
-        if (length !== null) retain(obj, length);
       }
     }
     for (let i: number = first; i < keys.length; ++i)
       if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);
   }
   return bytes;
-}
-
-function isRecord(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 /** Read intrinsic backing buffer of a DataView across realms, or null if `item` is a TypedArray. */

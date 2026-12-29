@@ -221,9 +221,18 @@ test("injected host brand tests and canonical field revision incur zero intrinsi
       value: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }], ...(input === "dated" && { on: new Date(0) }) })),
     }),
   });
+  // Host brand checks establish non-buffer status for both plain records and Date instances without throwing.
   assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "plain" })); }), 0);
-  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); }), 20);
+  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); }), 0);
   db.close();
+  // Positive control: without host brands, Date non-records incur real intrinsic buffer refusals.
+  const unhosted = createDatabase();
+  const askUnhosted = unhosted.register<string, object, never>({
+    name: "test.opaqueShapesUnhostedControl", opaque: true,
+    execute: () => ({ success: true, value: Array.from({ length: 20 }, (_, id) => new Date(id)) }),
+  });
+  assert.equal(countRefusals(() => { read(unhosted, (context) => askUnhosted(context, { input: "dated" })); }), 3 * 21);
+  unhosted.close();
 
   const staged = stage(emptyForest(DECLARATION_KINDS, 1, types), [plain()], 2);
   assert.ok(staged.success);
