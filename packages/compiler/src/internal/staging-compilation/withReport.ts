@@ -49,11 +49,14 @@ export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
     point !== undefined
       ? {
           second: point.second === 0 ? 0 : point.second,
-          ...(point.side !== undefined ? { side: point.side } : {}),
+          // The default and the right side both take the incoming limit at the end.
+          ...(point.side === "left" ? { side: point.side } : {}),
         }
       : undefined;
+  // Only an explicit prefix extends to include its point. A point alone
+  // lets the writer discard the prefix, even at the same second.
   const normalizedHorizon: number | undefined =
-    horizon !== undefined ? (horizon === 0 ? 0 : horizon) : undefined;
+    horizon === undefined ? undefined : Math.max(0, horizon, normalizedPoint?.second ?? 0);
   const nextDemand = {
     ...rest,
     ...(purpose === "compile" && report === false ? { report: false } : {}),

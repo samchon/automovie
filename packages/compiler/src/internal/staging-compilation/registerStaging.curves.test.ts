@@ -1047,7 +1047,12 @@ test("demand.point caps horizon, preserves sided limits across a cut, and trims 
     return { value: body.values[0]!, rate: body.rates![0]! };
   };
 
-  using compiler = new AutoMovieCompiler();
+  const executed: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") executed.push(name);
+    },
+  });
   assert.ok(compiler.replace([stagedCut]).success);
 
   const full = compiler.staging.motion({ staging: stagedCut.id });
@@ -1082,6 +1087,32 @@ test("demand.point caps horizon, preserves sided limits across a cut, and trims 
   assert.ok(rightCurvePieces < fullCurvePieces, `expected fewer pieces (${rightCurvePieces} < ${fullCurvePieces})`);
   assert.deepEqual(sampleAt(rightRes.value, 2, "right"), fullRight);
   assert.notEqual(sampleAt(rightRes.value, 2, "right").value, fullLeft.value);
+
+  // The default side is the outgoing limit here. At the finish it is incoming,
+  // even when the caller asks for the right side.
+  const repeats: string[][] = [];
+  for (const second of [2, 4]) {
+    const explicit = compiler.staging.motion({
+      staging: stagedCut.id, demand: { point: { second, side: "right" } },
+    });
+    assert.ok(explicit.success);
+    executed.length = 0;
+    const implicit = compiler.staging.motion({ staging: stagedCut.id, demand: { point: { second } } });
+    assert.deepEqual(implicit, explicit);
+    repeats.push([...executed]);
+  }
+  // A point beyond an explicit prefix extends it, unlike a point-only request.
+  const extended = compiler.staging.motion({
+    staging: stagedCut.id, demand: { horizon: 1, point: { second: 2 } },
+  });
+  assert.ok(extended.success);
+  assert.equal(extended.value.interval.start, 0);
+  executed.length = 0;
+  assert.deepEqual(compiler.staging.motion({
+    staging: stagedCut.id, demand: { horizon: 2, point: { second: 2 } },
+  }), extended);
+  repeats.push([...executed]);
+  assert.deepEqual(repeats, [[], [], []]);
 
   // Report and compile with demand.point keep full horizon-capped interval [0, 2] for complete report checks.
   const repRes = compiler.staging.report({

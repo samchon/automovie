@@ -30,7 +30,7 @@ import { withReport } from "./withReport";
 
 type Request = Compilation.IRequest | ICompilationInput;
 type PlayedRequest = Request & {
-  readonly reportSeeds?: readonly NonNullable<IAutoMovieStaging["report"]>[number][];
+  readonly reportSeeds?: readonly number[];
 };
 
 type Operation<Value, Input = Request> = (
@@ -291,8 +291,15 @@ export function registerStaging(
         if (!found.success) return found;
         staging = readStaging(found.value, false);
       } else staging = request.staging;
-      if (reportSeeds && reportSeeds.length > 0)
-        staging = { ...staging, report: reportSeeds };
+      // The demand trace reads contact occurrences. Request no measurements
+      // during playback. buildReport supplies the actual times and limits.
+      if (reportSeeds)
+        staging = {
+          ...staging,
+          report: reportSeeds.map((statement) => ({
+            type: "contact-sampling", statement, seconds: [], maxDistance: 0,
+          })),
+        };
       return AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () => {
         const named = resolve?.(context, staging);
         if (named && !named.success && named.value === null)
@@ -471,16 +478,14 @@ export function registerStaging(
           demand: { ...basePlayedRequest.demand, report: true },
         }
       : basePlayedRequest;
-    const reportSeeds =
-      request.demand?.report !== false &&
-      request.demand?.outputs !== undefined &&
-      authoredReport !== undefined
-        ? authoredReport.filter(
-            (part) => typeof part !== "string" && part.type === "contact-sampling",
-          )
-        : undefined;
-    return reportSeeds && reportSeeds.length > 0
-      ? { ...withPointReport, reportSeeds }
+    if (request.demand?.report === false || request.demand?.outputs === undefined || !authoredReport)
+      return withPointReport;
+    const contacts = new Set<number>();
+    for (const part of authoredReport)
+      if (typeof part !== "string" && part.type === "contact-sampling")
+        contacts.add(part.statement);
+    return contacts.size
+      ? { ...withPointReport, reportSeeds: [...contacts].sort((a, b) => a - b) }
       : withPointReport;
   };
 

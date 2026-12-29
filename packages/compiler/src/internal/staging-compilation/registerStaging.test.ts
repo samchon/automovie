@@ -583,6 +583,28 @@ describe("What is asked of a staging", (): void => {
       fullReported.value.samples?.map((row) => ({ ...row, request: 1 })),
     );
     assert.equal(count("stagingCompilation.played"), 1);
+
+    // Sample times, warning thresholds and repeated measurements affect the
+    // report, while the relation whose bodies need solving stays the same.
+    const changed = { ...contactSampling, seconds: [0, 0.5, 1], maxDistance: 2 };
+    const plays: number[] = [];
+    for (const report of [[changed], [changed, contactSampling], [contactSampling]]) {
+      const next = { ...baseStaging, report };
+      assert.ok(compiler.replace([next]).success);
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([next]).success);
+      const request = { staging: next.id, demand: emptyDemand };
+      const compiled = compiler.staging.compile(request);
+      assert.deepEqual(compiled, fresh.staging.compile(request));
+      assert.ok(compiled.success);
+      assert.deepEqual(compiled.value.report.asked, report);
+      assert.equal(compiled.warnings?.some((one) => one.kind === "missed") ?? false, report.includes(contactSampling));
+      plays.push(count("stagingCompilation.played"));
+    }
+    assert.deepEqual(plays, [1, 1, 1]);
+    assert.ok(compiler.replace([{ ...baseStaging, report: [] }]).success);
+    assert.ok(compiler.staging.report({ staging: baseStaging.id, demand: emptyDemand }).success);
+    assert.equal(count("stagingCompilation.played"), 2);
   });
 
   test("AST-UT-04 · Decide a choice on the incoming side without executing both groups (#8560)", (): void => {
