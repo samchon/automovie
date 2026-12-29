@@ -6,18 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Annular shell mass contribution produced by one physical `"cover"` layer (#8822). */
-export interface ICoverMassItem {
-  readonly substance: string;
-  readonly thickness: number;
-  readonly innerRadius: number;
-  readonly outerRadius: number;
-  readonly volume: number;
-  readonly mass: number;
-  readonly unitInertia: IAutoMovieVector3;
-  readonly path: readonly (string | number)[];
-}
-
 /** Resolved active layers, expanded outer cover shape and face-group overrides (#8822). */
 export interface IResolvedPartLayers<
   TShape extends IAutoMovieModelShape = IAutoMovieModelShape,
@@ -32,7 +20,16 @@ export interface IResolvedPartLayers<
   readonly totalCoverThickness: number;
 
   /** Annular physical mass items for each valid whole-part cover (core never double-counted). */
-  readonly coverMasses: readonly ICoverMassItem[];
+  readonly coverMasses: readonly {
+    readonly substance: string;
+    readonly thickness: number;
+    readonly innerRadius: number;
+    readonly outerRadius: number;
+    readonly volume: number;
+    readonly mass: number;
+    readonly unitInertia: IAutoMovieVector3;
+    readonly path: readonly (string | number)[];
+  }[];
 
   /** Resolved whole-part visual coat/cover override fields (if any). */
   readonly wholeLook?: {

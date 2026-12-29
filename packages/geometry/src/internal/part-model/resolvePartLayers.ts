@@ -10,8 +10,10 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { holdsChoice } from "../family/holdsChoice";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
-import type { ICoverMassItem, IResolvedPartLayers } from "./IResolvedPartLayers";
+import type { IResolvedPartLayers } from "./IResolvedPartLayers";
 import { bindPartPayload } from "./bindPartPayload";
+
+type CoverMassItem = IResolvedPartLayers["coverMasses"][number];
 
 /**
  * Validate and resolve inside-out `IAutoMoviePartLayer` declarations (`"coat"` and `"cover"`)
@@ -182,7 +184,7 @@ export function resolvePartLayers<TShape extends IAutoMovieModelShape>(props: {
   let exposedSubstance: string | null = baseSubstance;
   let totalCoverThickness: number = 0;
   let expandedShape: IAutoMovieModelShape = shape;
-  const coverMasses: ICoverMassItem[] = [];
+  const coverMasses: CoverMassItem[] = [];
 
   if (wholeCovers.length > 0) {
     for (const entry of wholeCovers) {
@@ -602,6 +604,7 @@ function substanceDensity(substance: string): number {
   ) {
     return acoustic.density;
   }
+  if (typeof acoustic !== "string") return 0;
   switch (acoustic) {
     case "metal":
       return 7850;
@@ -615,8 +618,6 @@ function substanceDensity(substance: string): number {
       return 2400;
     case "soft":
       return 1150;
-    default:
-      return 0;
   }
 }
 
