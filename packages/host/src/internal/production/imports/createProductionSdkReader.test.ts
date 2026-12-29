@@ -71,7 +71,11 @@ describe("createProductionSdkReader", (): void => {
         reads.push(file);
         return hashPresentFile(file);
       });
-      assert.deepEqual(reads.filter((file) => file.endsWith("main.js")).sort(), [...files].sort());
+      const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
+      assert.deepEqual(
+        reads.filter((file) => file.endsWith("main.js")).sort(compare),
+        [...files].sort(compare),
+      );
       asked.length = 0;
       const reader = createProductionSdkReader(root, "production");
       const together = await Promise.all(imports.map(() => reader()));

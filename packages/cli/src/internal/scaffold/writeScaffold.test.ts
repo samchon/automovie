@@ -14,12 +14,13 @@ import { writeScaffold } from "./writeScaffold";
 const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film", title: "demo film" };
 
 describe("writeScaffold", () => {
+  const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
   const manifest: Record<string, { target: string }[]> = JSON.parse(
     fs.readFileSync(path.join(PACKAGE_ROOT, "generated", "scaffold.json"), "utf8"),
   );
   const paths = [
     ...manifest.instructions!, ...manifest.production!, { target: "pnpm-workspace.yaml" },
-  ].map(({ target }) => target).sort();
+  ].map(({ target }) => target).sort(compare);
 
   test("writes every scaffold file into a missing directory and reports them in code-unit order before the next steps", () => {
     withRoot((root: string): void => {
@@ -29,7 +30,7 @@ describe("writeScaffold", () => {
         .filter((entry) => entry.isFile())
         .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name))
           .split(path.sep).join("/"))
-        .filter((file) => file !== INSTRUCTION_RECORD).sort();
+        .filter((file) => file !== INSTRUCTION_RECORD).sort(compare);
       assert.deepEqual(written, paths);
       assert.deepEqual(report.split("\n\n").slice(0, 2), [
         `Scaffolded ${paths.length} files into ${directory}`,
