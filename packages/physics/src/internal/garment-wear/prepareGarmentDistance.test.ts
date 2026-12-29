@@ -152,21 +152,31 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
       counter.reset();
       const { floats: classifyFloats } = measureFloat64Allocations(() => {
         const classify = createMeshWindingQuery(mesh, true);
-        classify([0, 0, 0.9]);
+        classify([1, 0, 0]);
       });
       const classifyReads: number = counter.count();
       counter.reset();
       const { value: sums, floats: fullFloats } = measureFloat64Allocations(() => {
         const query = createMeshWindingQuery(mesh);
-        query([0, 0, 0.9]);
+        query([1, 0, 0]);
         return query;
       });
       const fullReads: number = counter.count();
       // Both classify and full solid-angle queries read mesh.positions once during setup (ensureFwn
-      // builds from snapshotted triangles); only full sums (or open classify) allocate FWN buffers.
+      // builds from snapshotted triangles). On a closed surface query [1, 0, 0], classify skips FWN
+      // while full sums lazily builds FWN; on an open shell both build FWN.
       assert.equal(classifyReads, fullReads);
-      if (isOpen) assert.equal(classifyFloats, fullFloats);
-      else assert.ok(classifyFloats < fullFloats, `${classifyFloats} Float64 elements instead of ${fullFloats}`);
+      if (isOpen) {
+        assert.equal(classifyFloats, fullFloats);
+      } else {
+        assert.ok(classifyFloats < fullFloats, `${classifyFloats} Float64 elements instead of ${fullFloats}`);
+        // Closed interior full-winding queries also retain the ray-crossing fast path without FWN.
+        const { floats: interiorFullFloats } = measureFloat64Allocations(() => {
+          const interiorQuery = createMeshWindingQuery(mesh);
+          interiorQuery([0, 0, 0.9]);
+        });
+        assert.equal(interiorFullFloats, classifyFloats);
+      }
 
       const tracked = withReadCounter(surface.positions);
       const read = prepareGarmentDistance({ positions: tracked.positions, indices: surface.indices }, isOpen)[garmentProbe]!;
@@ -178,7 +188,8 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
       assert.equal(resolveFloats, classifyFloats, `resolveGap Float64 allocations ${resolveFloats} must match classify-only winding ${classifyFloats}`);
 
       // Post-construction mutation isolation: overwriting caller positions after construction
-      // (before lazy ensureFwn on isolatedSums and subsequent probes on isolatedRead) must not alter answers.
+      // (before lazy ensureFwn on isolatedSums at [1, 0, 0] and subsequent probes on isolatedRead)
+      // must not alter surface solid-angle or interior/exterior answers.
       const mutablePositions: number[] = surface.positions.slice();
       const mutableMesh = {
         positions: mutablePositions, indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
@@ -188,6 +199,11 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
       const isolatedInward = probes.map((probe) => isolatedRead(probe)).find(({ signedDistance }) => signedDistance < 0)!;
       isolatedInward.resolveGap();
       mutablePositions.fill(1e6);
+      const refSurface = sums([1, 0, 0]);
+      const isolatedSurface = isolatedSums([1, 0, 0]);
+      assert.equal(isolatedSurface.surface, refSurface.surface);
+      assert.equal(isolatedSurface.inside, refSurface.inside);
+      assert.equal(isolatedSurface.winding, refSurface.winding);
       for (const probe of probes) {
         const at = read(probe);
         const isolatedAt = isolatedRead(probe);

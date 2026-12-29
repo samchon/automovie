@@ -1107,8 +1107,11 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     },
   });
   assert.ok(highCapBreach.success);
-  assert.equal(highCapBreach.value[0]!.type, "breach");
+  assert.equal(highCapBreach.value[0]!.type, "below");
   assert.ok(Math.abs(highCapBreach.value[0]!.least - 0.875) < 1e-11);
+  assert.ok(highCapBreach.value[0]!.spans.length > 0);
+  const highCapWorst = highCapBreach.value[0]!.spans[0]!.worst;
+  assert.ok(highCapWorst !== null && Math.abs(highCapWorst.distance - 0.875) < 1e-11);
   const highCapClear = Proof.prove({
     bodies: highCapPrep.value,
     pairs: [{ type: "apart", a: 1, b: 0, gap: 0.5 }],
