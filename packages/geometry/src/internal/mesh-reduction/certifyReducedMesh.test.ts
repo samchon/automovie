@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  certifyReducedMesh,
-  prepareReductionSource,
-} from "./certifyReducedMesh";
+import { certifyReducedMesh } from "./certifyReducedMesh";
+import { prepareReductionSource } from "./prepareReductionSource";
 
 function buildDisjointTriangles(
   count: number,

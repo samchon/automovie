@@ -72,7 +72,7 @@ import { primitiveMatter } from "../model-form/primitiveMatter";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { addSubstance } from "../model-runtime/addSubstance";
-import { checkModelSubstance } from "../model-runtime/checkModelMaterials";
+import { checkModelSubstance } from "../model-runtime/checkModelSubstance";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
 import { mirrorFrame } from "../model-runtime/mirrorFrame";

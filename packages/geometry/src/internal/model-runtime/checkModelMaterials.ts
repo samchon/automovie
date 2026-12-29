@@ -7,7 +7,7 @@ import { physicalMaterial } from "../physical-material/physicalMaterial";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { addSubstance } from "./addSubstance";
-import { checkFriction } from "./checkFriction";
+import { checkModelSubstance } from "./checkModelSubstance";
 
 /**
  * Resolve every material the model names, reporting an unknown identifier and a
@@ -44,39 +44,4 @@ export function checkModelMaterials(
       issues.collect(error, "model.material", path);
     }
   }
-}
-
-/** Check a stated substance at the declaring field, retaining its usable measurements. */
-export function checkModelSubstance(
-  material: IAutoMovieModelSubstance,
-  path: readonly (string | number)[],
-  issues: ModelIssues,
-): IAutoMovieModelSubstance {
-  let found = physicalMaterial(material);
-  const pairs = found.friction &&
-    checkFriction(found.friction, [...path, "friction"], issues);
-  if (pairs !== found.friction) found = { ...found, friction: pairs };
-  if (found.density && found.density.value <= 0) {
-    issues.tell(
-      "model.material",
-      "range",
-      [...path, "density", "value"],
-      "Expected a positive density.",
-      found.density.value,
-    );
-    const { density: _density, ...rest } = found;
-    found = rest;
-  }
-  if (found.scraping && !(found.scraping.power <= 0)) {
-    issues.tell(
-      "model.material",
-      "range",
-      [...path, "scraping", "power"],
-      "Expected a power of the frequency of at most 0.",
-      found.scraping.power,
-    );
-    const { scraping: _scraping, ...rest } = found;
-    found = rest;
-  }
-  return found;
 }

@@ -2,12 +2,10 @@ import type { IProjectedMeshErrorCertificate } from "../../internal/mesh-reducti
 import type { IProjectedMeshErrorView } from "../../internal/mesh-reduction/IProjectedMeshErrorView";
 import type { IReducedMeshCertificate } from "../../internal/mesh-reduction/IReducedMeshCertificate";
 import { certifyProjectedMeshError } from "../../internal/mesh-reduction/certifyProjectedMeshError";
-import {
-  certifyReducedMesh,
-  prepareReductionSource,
-} from "../../internal/mesh-reduction/certifyReducedMesh";
+import { certifyReducedMesh } from "../../internal/mesh-reduction/certifyReducedMesh";
 import { collectLockedVertices } from "../../internal/mesh-reduction/collectLockedVertices";
 import { measureReductionBounds } from "../../internal/mesh-reduction/measureReductionBounds";
+import { prepareReductionSource } from "../../internal/mesh-reduction/prepareReductionSource";
 import { reduceMesh } from "../../internal/mesh-reduction/reduceMesh";
 import { digestSha256Bytes } from "../../internal/picture-encoding/digestSha256Bytes";
 import { encodePlainContent } from "../../internal/plain-content/encodePlainContent";

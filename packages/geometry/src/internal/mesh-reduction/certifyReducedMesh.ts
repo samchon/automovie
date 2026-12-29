@@ -3,58 +3,19 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
 import { fillFastWindingBounds } from "../fast-winding/fillFastWindingBounds";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import type { ICertifyReducedMeshObserver } from "./ICertifyReducedMeshObserver";
+import type { IPreparedReductionSource } from "./IPreparedReductionSource";
+import type { IPreparedReductionSurface } from "./IPreparedReductionSurface";
 import type { IReducedMeshCertificate } from "./IReducedMeshCertificate";
 import { measureReductionBounds } from "./measureReductionBounds";
+import { prepareReductionSurface } from "./prepareReductionSurface";
 
 const OUTWARD_SCALE: number = 1 + 4 * Number.EPSILON;
 const COPLANAR_DOT: number = 1 - 1e-12;
 const MAX_SUBDIV_DEPTH: number = 5;
 const RAD2DEG: number = 180 / Math.PI;
 
-export interface ICertifyReducedMeshObserver {
-  readonly onTreeBuild?: (
-    side: "source" | "reduced",
-    triCount: number,
-    nodeCount: number,
-  ) => void;
-  readonly onNodeVisit?: (side: "source" | "reduced") => void;
-  readonly onPrimitiveTest?: (side: "source" | "reduced") => void;
-}
-
-export interface IPreparedReductionSource {
-  readonly bounds: IReducedMeshCertificate["bounds"];
-  readonly surface: IPreparedSurface | null;
-}
-
-interface IPreparedSurface {
-  readonly side: "source" | "reduced";
-  readonly count: number;
-  readonly verts: Int32Array;
-  readonly aabb: Float64Array;
-  readonly normals: Float64Array;
-  index?: ReturnType<typeof buildIndex>;
-}
-
-/**
- * Prepare source surface bounds, per-triangle AABBs, normals, and lazy BVH slot
- * once so repeated or retry certifications against the same source reuse them.
- */
-export function prepareReductionSource(
-  positions: ArrayLike<number>,
-  sourceIndices: ArrayLike<number>,
-): IPreparedReductionSource {
-  const vertexCount: number = Math.floor(positions.length / 3);
-  const bounds = measureReductionBounds(positions, vertexCount);
-  const sourceTriangleCount: number = Math.floor(sourceIndices.length / 3);
-  if (vertexCount <= 0 || sourceTriangleCount <= 0) {
-    return { bounds, surface: null };
-  }
-  const verts: Int32Array =
-    sourceIndices instanceof Int32Array
-      ? sourceIndices
-      : Int32Array.from(sourceIndices);
-  return { bounds, surface: prepareSurface(positions, verts, "source") };
-}
+type IPreparedSurface = IPreparedReductionSurface;
 
 /** A hint can certify a point on its own. Only a miss needs the target hierarchy. */
 function searchIndex(
@@ -166,14 +127,14 @@ export function certifyReducedMesh(
   const sourceSurf: IPreparedSurface | null =
     preparedSource !== undefined
       ? preparedSource.surface
-      : prepareSurface(
+      : prepareReductionSurface(
           positions,
           sourceIndices instanceof Int32Array
             ? sourceIndices
             : Int32Array.from(sourceIndices),
           "source",
         );
-  const reducedSurf: IPreparedSurface | null = prepareSurface(
+  const reducedSurf: IPreparedSurface | null = prepareReductionSurface(
     positions,
     reducedWorld,
     "reduced",
@@ -755,45 +716,4 @@ function clipPolygonHalfPlane(
     }
   }
   return out;
-}
-
-function prepareSurface(
-  positions: ArrayLike<number>,
-  verts: Int32Array,
-  side: "source" | "reduced",
-): IPreparedSurface | null {
-  const count: number = Math.floor(verts.length / 3);
-  const aabb: Float64Array = new Float64Array(6 * count);
-  const normals: Float64Array = new Float64Array(3 * count);
-  for (let f: number = 0; f < count; ++f) {
-    const f3: number = 3 * f;
-    const a3: number = 3 * verts[f3]!;
-    const b3: number = 3 * verts[f3 + 1]!;
-    const c3: number = 3 * verts[f3 + 2]!;
-    const ax: number = positions[a3]!, ay: number = positions[a3 + 1]!, az: number = positions[a3 + 2]!;
-    const bx: number = positions[b3]!, by: number = positions[b3 + 1]!, bz: number = positions[b3 + 2]!;
-    const cx: number = positions[c3]!, cy: number = positions[c3 + 1]!, cz: number = positions[c3 + 2]!;
-    const b6: number = 6 * f;
-    aabb[b6] = Math.min(ax, bx, cx);
-    aabb[b6 + 1] = Math.min(ay, by, cy);
-    aabb[b6 + 2] = Math.min(az, bz, cz);
-    aabb[b6 + 3] = Math.max(ax, bx, cx);
-    aabb[b6 + 4] = Math.max(ay, by, cy);
-    aabb[b6 + 5] = Math.max(az, bz, cz);
-    const e1x: number = bx - ax, e1y: number = by - ay, e1z: number = bz - az;
-    const e2x: number = cx - ax, e2y: number = cy - ay, e2z: number = cz - az;
-    const nx: number = e1y * e2z - e1z * e2y;
-    const ny: number = e1z * e2x - e1x * e2z;
-    const nz: number = e1x * e2y - e1y * e2x;
-    const len: number = hypotBinary64(nx, ny, nz);
-    // Cross-product norm can overflow to Infinity on huge coordinates.
-    if (len > 0 && len < Infinity) {
-      normals[f3] = nx / len;
-      normals[f3 + 1] = ny / len;
-      normals[f3 + 2] = nz / len;
-    } else {
-      return null;
-    }
-  }
-  return { side, count, verts, aabb, normals };
 }
