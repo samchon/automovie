@@ -52,15 +52,19 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
           $result = node $compiler -p tsconfig.refused.json --pretty false 2>&1
           if ($LASTEXITCODE -eq 0) { throw "Private Host imports passed" }
-          $lines = foreach ($diagnostic in $result) {
-            if ($diagnostic -notmatch 'error TS\d+:') { continue }
-            if ($diagnostic -notmatch 'fixtures/boundaries/PrivateInputs\.ts(?:\(|:)([1-5])(?:,|:)\d+\)?:?\s*(?:- )?error TS\d+: \[no-restricted-imports\]') {
-              throw "Unexpected diagnostic: $diagnostic"
-            }
-            $Matches[1]
+          # ttsc can color diagnostic headers even with --pretty false.
+          $text = ($result -join "`n") -replace '\x1b\[[0-9;]*m', ''
+          $fixture = '(?m)^[ \t]*(?:\./)?fixtures/boundaries/PrivateInputs\.ts'
+          $position = '(?:\((?<line>[1-5]),\d+\):|:(?<line>[1-5]):\d+\s*-)'
+          $restricted = $fixture + $position + '\s*error\s+TS9403:\s*\[no-restricted-imports\]'
+          if (($text -creplace $restricted, '') -match '\berror\s+TS\d+:') {
+            throw "Unexpected diagnostic in Host import check: $text"
+          }
+          $lines = foreach ($hit in [regex]::Matches($text, $restricted)) {
+            $hit.Groups['line'].Value
           }
           if (($lines | Sort-Object) -join ',' -ne '1,2,3,4,5') {
-            throw "Expected a restricted import on each line: $result"
+            throw "Expected a restricted import on each line: $text"
           }
           exit 0
       - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
