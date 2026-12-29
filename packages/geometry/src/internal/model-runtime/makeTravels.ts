@@ -30,7 +30,10 @@ export function makeTravels(making: IJointMaking): void {
       "travels",
     ];
     issues.attempt("model.assembly", path, () => {
-      if (!travels.step)
+      const { step } = travels;
+      const metres = step === "distance";
+      const pitch: number = typeof step === "number" ? step : metres ? 1 : 0;
+      if (!pitch)
         throw new RangeError("The copies need a step of the coordinate that moves them");
       const { course } = spec;
       const copies: ReturnType<typeof modelCourse> =
@@ -47,14 +50,22 @@ export function makeTravels(making: IJointMaking): void {
             ),
             closed,
             linear: copies.linear,
-          }, false);
+          }, metres);
       const base: IAutoMovieModelAnchor | undefined = course.type === "places"
         ? course.places[0]
         : spec.at;
       for (let k: number = 0; k < count; ++k) {
-        const places = stationsOf(k).map(({ steps, frame }) => ({ leader: steps * travels.step, frame }));
+        const places = stationsOf(k).map(({ steps, frame }, i, stations) => {
+          if (metres && i > 0 && steps <= stations[i - 1]!.steps)
+            throw new RangeError("Distance travel needs distinct successive frame origins");
+          const leader = steps * pitch;
+          // A long course can overflow the driving coordinate even with a bounded pitch.
+          if (Math.abs(leader) === Infinity)
+            throw new RangeError("Travel exceeds the range of the driving coordinate");
+          return { leader, frame };
+        });
         let still: number = places.findIndex(({ leader }) => leader === 0);
-        if (travels.step < 0) {
+        if (pitch < 0) {
           places.reverse();
           still = places.length - 1 - still;
         }

@@ -22,11 +22,17 @@ export interface IAutoMovieModelTravel {
   by: IAutoMovieRigCoordinate;
 
   /**
-   * How far that coordinate goes while each copy takes the place of the next one, in its
-   * own unit and not 0: 360 degrees over the number of teeth for a chain on its wheel, the
-   * pitch in metres for a slide. A negative value runs them backward.
+   * A finite nonzero number gives the change in the driving coordinate,
+   * in its own unit, that advances each copy by one place. A negative
+   * number reverses travel.
+   *
+   * With `"distance"`, each unit of the coordinate advances the copies by
+   * one metre regardless of their spacing. Measure along an `oval` or
+   * `path`. For other courses and a straight return to the start, use
+   * the distance between successive frame origins. These origins must
+   * be distinct for each such step.
    */
-  step: number;
+  step: number | "distance";
 
   /**
    * States that the last of the `places` lies before the first one again. A `circle` and an

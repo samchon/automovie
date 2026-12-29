@@ -15,6 +15,7 @@ import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { coursePath } from "./coursePath";
 import { modelJoints } from "./modelJoints";
+import { modelReader } from "./modelReader";
 import { placeModel } from "./placeModel";
 
 const PLAIN: IModelInput = {
@@ -187,6 +188,113 @@ describe("modelJoints", (): void => {
       // Once round takes as many steps as there are copies.
       for (const { rows } of turns) assert.ok(Math.abs(rows.at(-1)!.leader - count) < 1e-9);
     }
+  });
+
+  test("distance travel keeps metres and heading across a lap with unequal nominal and fitted pitches", () => {
+    const lap = 4 + Math.PI;
+    const side = [{ length: 2 }, { radius: 0.5, turn: 180 }];
+    const make = (turns: boolean, step: number | "distance") => {
+      const record = assembleTestModel({
+        ...PLAIN,
+        parts: [{ id: "shoe", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+        repeats: [{
+          parts: ["shoe"], spacing: { most: 0.4 },
+          course: { type: "path", closed: true, turns, pieces: [...side, ...side] },
+          travels: { id: "run", by: { of: "motor" }, step },
+        }],
+        rig: { channels: [{ id: "motor", unit: "m", range: null, rest: 0 }], couplings: [] },
+      });
+      const reader = modelReader(record, { tables: ["pose"], sites: [] });
+      return (motor: number, copy = 0) => {
+        const pose = reader.read({ type: "pose", state: { motor: [motor] } });
+        assert.ok(pose.success);
+        return pose.value.parts[copy]!.transform!;
+      };
+    };
+    for (const turns of [true, false]) {
+      const at = make(turns, "distance");
+      for (const run of [lap + 0.6, 0.6 - lap, 0.6, 0, lap, -lap]) {
+        const { translation, rotation } = at(run);
+        assert.ok(Math.abs(translation.z - (run % lap === 0 ? 0 : 0.6)) < 1e-9);
+        assert.ok(Math.abs(translation.x) < 1e-9);
+        assert.ok(Math.abs(rotateVector(rotation, { x: 0, y: 0, z: 1 }).z - 1) < 1e-9);
+      }
+      const back = at(0.6 - lap / 2);
+      assert.ok(Math.abs(back.translation.z - 1.4) < 1e-9);
+      assert.ok(Math.abs(back.translation.x - 1) < 1e-9);
+      assert.ok(Math.abs(rotateVector(back.rotation, { x: 0, y: 0, z: 1 }).z - (turns ? -1 : 1)) < 1e-9);
+      assert.ok(Math.abs(at(lap / 18 + 0.1, 17).translation.z - 0.1) < 1e-9);
+    }
+    for (const pitch of [0.4, -0.4]) {
+      const at = make(true, pitch);
+      assert.ok(Math.abs(at(pitch).translation.z - lap / 18) < 1e-9);
+      assert.ok(Math.abs(at(18 * pitch).translation.z) < 1e-9);
+    }
+  });
+
+  test("distance travel keeps distinct coordinates when both ends of a rigid link sample the lap seam", () => {
+    const lap = 24 + Math.PI / 2;
+    const record = assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "link", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.4 } }],
+      repeats: [{
+        parts: ["link"], spacing: { most: 0.4 },
+        course: { type: "oval", lap, radius: 0.25, link: 0.4 },
+        travels: { id: "run", by: { of: "motor" }, step: "distance" },
+      }],
+    });
+    assert.equal(record.model.parts.length, 64);
+    for (const { rows } of tables(record)) {
+      assert.equal(rows[0]!.leader, 0);
+      assert.ok(Math.abs(rows.at(-1)!.leader - lap) < 1e-12);
+      for (let i = 1; i < rows.length; ++i)
+        assert.ok(rows[i]!.leader > rows[i - 1]!.leader);
+    }
+  });
+
+  test("distance travel measures unequal chords and the return to the first place", () => {
+    const record = assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "leaf", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+      repeats: [{
+        parts: ["leaf"],
+        course: { type: "places", places: [0, 1, 3].map((y) => ({ part: null, offset: { y } })) },
+        travels: { id: "run", by: { of: "motor" }, step: "distance", closed: true },
+      }],
+    });
+    assert.deepEqual(tables(record)[1]!.rows, [
+      { leader: 0, follower: 0 }, { leader: 2, follower: 2 },
+      { leader: 5, follower: -1 }, { leader: 6, follower: 0 },
+    ]);
+  });
+
+  test("distance travel rejects coincident origins while numeric travel allows in-place turns", () => {
+    const make = (course: IAutoMovieModelRepeat["course"], step: number | "distance") =>
+      assembleTestModel({
+        ...PLAIN,
+        indices: { repeats: [3] },
+        parts: [{ id: "leaf", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+        repeats: [{
+          parts: ["leaf"], count: 3, course,
+          travels: { id: "run", by: { of: "motor" }, step, closed: true },
+        }],
+      });
+    const circle = { type: "circle" } as const;
+    assert.equal(tables(make(circle, 1)).length, 3);
+    const invalid = (error: unknown): boolean => {
+      assert.ok(error instanceof ModelIssues);
+      assert.deepEqual(error.errors.map(({ kind, segments }) => [kind, segments]), [
+        ["range", ["repeats", 3, "travels"]],
+      ]);
+      return true;
+    };
+    assert.throws(() => make(circle, 0), invalid);
+    assert.throws(() => make(circle, Number.MAX_VALUE), invalid);
+    assert.throws(() => make(circle, "distance"), invalid);
+    for (const heights of [[0, 0, 1], [0, 1, 0]])
+      assert.throws(() => make({
+        type: "places", places: heights.map((y) => ({ part: null, offset: { y } })),
+      }, "distance"), invalid);
   });
 
   test("a stiff link lies on a path with both of its ends at exact chord length", (): void => {
