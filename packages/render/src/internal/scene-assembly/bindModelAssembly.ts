@@ -1,6 +1,7 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderDrawingGroup } from "../../scene/mesh/IAutoMovieRenderDrawingGroup";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { readCollisionAssemblyContacts } from "../collision-inspection/readCollisionAssemblyContacts";
 import { setDrawFault } from "../draw-faults/setDrawFault";
@@ -20,6 +21,7 @@ export function bindModelAssembly(
   group: THREE.Object3D,
   parts: ReadonlyMap<string, THREE.Object3D>,
   known?: IModelAssembly,
+  drawingGroups?: readonly IAutoMovieRenderDrawingGroup[],
 ): IModelAssembly {
   const assembly: IModelAssembly = known === undefined ? read() : follow(known);
   for (const fault of assembly.overlaps) setDrawFault(group, fault);
@@ -32,7 +34,10 @@ export function bindModelAssembly(
         id,
       ]),
     );
-    const depthOf: ReturnType<typeof readModelFits> = readModelFits(model);
+    const depthOf: ReturnType<typeof readModelFits> = readModelFits(
+      model,
+      drawingGroups,
+    );
     const overlaps = bindCollisionAssembly(
       group, parts.values(), 0, (first, second) => depthOf(ids.get(first)!, ids.get(second)!),
     ).map(({ first, second, depth }) => ({ first: ids.get(first)!, second: ids.get(second)!, depth }));

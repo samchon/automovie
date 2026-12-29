@@ -12,9 +12,11 @@ import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMo
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
+import type { IAutoMovieRenderLookUpdate } from "../../scene/mesh/IAutoMovieRenderLookUpdate";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderPreparedModelOptions } from "../../scene/mesh/IAutoMovieRenderPreparedModelOptions";
 import type { IAutoMovieRenderWindBendObject } from "../../scene/mesh/IAutoMovieRenderWindBendObject";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
@@ -36,6 +38,7 @@ import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
 import { measureMorphUploadStats } from "./measureMorphUploadStats";
 import { mountModelTemplate } from "./mountModelTemplate";
 import { mountModelWindBend } from "./mountModelWindBend";
+import { prepareApplyLook } from "./prepareApplyLook";
 import { prepareApplyShape } from "./prepareApplyShape";
 import { prepareModelRest } from "./prepareModelRest";
 
@@ -50,14 +53,20 @@ import { prepareModelRest } from "./prepareModelRest";
 export function prepareSceneModel(
   model: IAutoMovieModel,
   resolveTexture?: AutoMovieRenderTextureResolver,
+  options?: IAutoMovieRenderPreparedModelOptions,
 ): IAutoMovieRenderPreparedModel {
   const shared: IOwnedResource[] = [];
   const template: IModelTemplate = constructOwnedSceneResources(
     (own): IModelTemplate =>
-      buildModelTemplate(model, resolveTexture, (resource) => {
-        shared.push(resource);
-        return own(resource);
-      }),
+      buildModelTemplate(
+        model,
+        resolveTexture,
+        (resource) => {
+          shared.push(resource);
+          return own(resource);
+        },
+        options?.drawingGroups,
+      ),
   );
   const { geometryFindings, morphBytes }: IModelTemplate = template;
 
@@ -107,6 +116,7 @@ export function prepareSceneModel(
         bones,
         skeletons,
         shapeParts,
+        drivenMaterials,
       }: IMountedModel = constructOwnedSceneResources((own): IMountedModel => {
         own({
           dispose: (): void => {
@@ -167,6 +177,8 @@ export function prepareSceneModel(
         );
 
       let instanceDisposed: boolean = false;
+      const ownedLookMaterials: Set<THREE.MeshStandardMaterial> = new Set();
+      let lookFn: ((update: IAutoMovieRenderLookUpdate) => void) | null = null;
       const ownedWindBends: Set<IAutoMovieRenderWindBendObject> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
@@ -250,6 +262,19 @@ export function prepareSceneModel(
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           shapeFn(shape);
         },
+        applyLook(update: IAutoMovieRenderLookUpdate): void {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          lookFn ??= prepareApplyLook(
+            model,
+            template,
+            built,
+            drivenMaterials,
+            resolveTexture,
+            ownedLookMaterials,
+          );
+          lookFn(update);
+        },
         applyWebs(
           reader: Pick<IAutoMoviePartReader, "webs">,
           values: Readonly<Record<string, number>>,
@@ -295,6 +320,7 @@ export function prepareSceneModel(
             (): void => void group.removeFromParent(),
             ...[
               ...ownedWindBends,
+              ...ownedLookMaterials,
               ...ownedMorphLayouts,
               ...ownedContactGeometries,
               ...owned,

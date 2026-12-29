@@ -12,6 +12,7 @@ import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRen
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderBody } from "./IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "./IAutoMovieRenderBodyBinding";
+import type { IAutoMovieRenderLookUpdate } from "./IAutoMovieRenderLookUpdate";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderWindBendObject } from "./IAutoMovieRenderWindBendObject";
 
@@ -114,6 +115,19 @@ export interface IAutoMovieRenderModelInstance {
    *   optional rig of that shape. An empty update does nothing.
    */
   applyShape(shape: IAutoMovieRenderShapeUpdate): void;
+
+  /**
+   * Update this instance's materials, metric texture transforms, and clipped
+   * band bounds in place from a revised appearance model without rebuilding
+   * geometry, creating new meshes, or uploading vertex positions (#8822).
+   *
+   * Unchanged parts reuse their existing materials with zero rebuilds; sibling
+   * instances keep their shared template materials untouched; retired
+   * instance-owned materials are disposed automatically.
+   *
+   * @throws {Error} If this model instance has been disposed.
+   */
+  applyLook(update: IAutoMovieRenderLookUpdate): void;
 
   /**
    * Evaluate compiled drawn-only webs from a prepared part-model reader at the
