@@ -33,6 +33,7 @@ import { sceneTriangles } from "./sceneTriangles";
  */
 export function roomViews(
   state: Pick<IEnvironmentState, "layout" | "drawings" | "rooms"> & {
+    readonly regions?: IEnvironmentState["regions"];
     readonly instances?: IEnvironmentState["instances"];
     readonly instanceModels?: IEnvironmentState["instanceModels"];
   },
@@ -118,11 +119,12 @@ export function roomViews(
     state.drawings.map((row) => [row.placement, row.model]),
   );
   // The walls and the slabs of the building are the faces already.
-  const building: readonly string[] = state.layout.spaces.find((space) => space.id === spaceId)!.path.slice(
-    0,
-    -2,
-  );
+  const spaceEntry = state.layout.spaces.find((space) => space.id === spaceId);
+  const spacePath: readonly string[] = spaceEntry?.path ?? [];
+  const building: readonly string[] =
+    spacePath.length >= 3 ? spacePath.slice(0, -2) : spacePath;
   const isFace = (path: readonly string[]): boolean => {
+    if (!building.length) return false;
     if (building.some((name, i) => path[i] !== name)) return false;
     const own: string = path.slice(building.length).join("/");
     return room.faces.some(({ id }) => own === id || own.startsWith(id + "/"));
@@ -208,17 +210,34 @@ export function roomViews(
       }
     }
   }
-  const floor = room.faces.find((face) => face.kind === "floor")!;
+  const regionRecord = state.regions?.find((row) => row.spaceId === spaceId);
+  const hasOpenSide: boolean = (regionRecord?.openSides.length ?? 0) > 0;
+  const floor = room.faces.find((face) => face.kind === "floor");
   const plan = (ring: readonly V[]): IAutoMovieVector2[] => ring.map(
     ({ x, z }) => ({ x, y: z }),
   );
-  const ground = { outer: plan(floor.outline), holes: floor.holes.map(plan) };
+  const ground = floor
+    ? { outer: plan(floor.outline), holes: floor.holes.map(plan) }
+    : null;
   const { least, most } = extent[1]!;
   const chosen = chooseViewpoints({
     ...asked,
     mesh: { positions, indices },
     triangles: [...owners.keys()],
-    stands: (eye) => eye.y > least && eye.y < most && inPlanarRegion({ x: eye.x, y: eye.z }, ground) && (stands?.(eye) ?? true),
+    stands: (eye) => {
+      if (stands && !stands(eye)) return false;
+      if (hasOpenSide) {
+        return eye.y > least && eye.y < most;
+      }
+      if (ground) {
+        return eye.y > least && eye.y < most && inPlanarRegion({ x: eye.x, y: eye.z }, ground);
+      }
+      return (
+        eye.x > extent[0]!.least && eye.x < extent[0]!.most &&
+        eye.y > least && eye.y < most &&
+        eye.z > extent[2]!.least && eye.z < extent[2]!.most
+      );
+    },
   });
   if (!chosen.success)
     throw new AggregateError(chosen.errors.map(({ path, reason }) =>

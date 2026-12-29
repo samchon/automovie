@@ -4,13 +4,22 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
+import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
+import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { buildEnclosedRegion } from "./buildEnclosedRegion";
+import { checkRegionOverlaps } from "./checkRegionOverlaps";
+import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentLayout } from "./environmentLayout";
+import { measureRoomAcoustics } from "./measureRoomAcoustics";
 import { placedModelPath } from "./placedModelPath";
 import { roomFaces } from "./roomFaces";
+import { roomOfPoint } from "./roomOfPoint";
 
 type Face = IAutoMovieEnvironmentRoomFace;
 type Building = Extract<IEnvironmentInput["source"]["entries"][number]["content"], { type: "building" }>;
@@ -201,5 +210,197 @@ describe("roomFaces", () => {
 
   it("has no face for a space that no building encloses", () => {
     assert.deepEqual(roomFaces({ ...build({ levels: [{ id: "low", height: 3, rooms: [HALL] }] }), rooms: [] }, "yard/lawn"), []);
+  });
+
+  it("answers for a region that no building encloses", () => {
+    const kinds = new Map<string, IEnvironmentKind<unknown>>([
+      ["enclosed", enclosedRegionKind as IEnvironmentKind<unknown>],
+    ]);
+    const faults: EnvironmentFault[] = [];
+    // 5 m cube enclosed region (no building!) + nested inner booth + open-sided tent + overlapping annex.
+    const state = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        kinds,
+        source: {
+          type: "environment",
+          id: "camp",
+          entries: [
+            {
+              type: "place",
+              id: "vault",
+              place: {},
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 5, depth: 5 },
+                  height: 5,
+                  floor: { color: "#888888", material: "stone" },
+                  wall: { color: "#aaaaaa", material: "wood" },
+                  ceiling: { color: "#cccccc", material: "stone" },
+                },
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+            {
+              type: "place",
+              id: "booth",
+              place: {},
+              content: {
+                type: "enclosed",
+                inside: ["vault"],
+                extrude: {
+                  outline: { type: "rectangle", x: 1, z: 1, width: 2, depth: 2 },
+                  height: 2.5,
+                  floor: { color: "#888888", material: "wood" },
+                },
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+            {
+              type: "place",
+              id: "tent",
+              place: { offset: { x: 20, y: 0, z: 0 } },
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 3, depth: 3 },
+                  height: 2.2,
+                  wall: { color: "#ddccaa", material: "fabric" },
+                },
+                sides: [{ id: "flap", edgeIndex: 0, openWidth: 0.4 }],
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+            {
+              type: "place",
+              id: "annexA",
+              place: { offset: { x: 40, y: 0, z: 0 } },
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 2 },
+                  height: 3,
+                },
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+            {
+              type: "place",
+              id: "annexB",
+              place: { offset: { x: 43, y: 0, z: 0 } },
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 2 },
+                  height: 3,
+                },
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+          ],
+        },
+      },
+      digestTestContent,
+      (f) => {
+        faults.push(f);
+      },
+    );
+
+    // 1. Standalone 5 m cube region answers through roomFaces and public acoustic volume/surface helper (#8812 + #8835).
+    const vaultFaces = roomFaces(state, "camp/vault");
+    encloses(vaultFaces, 125);
+    const acoustics = AutoMovieGeometryEnvironment.measureRoomFacesVolume(vaultFaces);
+    assert.equal(acoustics.enclosed, true);
+    near(acoustics.volumeCubicMeters, 125, "vault volume");
+    near(acoustics.surfaceSquareMeters, 150, "vault surface");
+    const stateAcoustics = measureRoomAcoustics(state, "camp/vault");
+    assert.ok(stateAcoustics);
+    near(stateAcoustics!.volumeCubicMeters, 125);
+    near(stateAcoustics!.surfaceSquareMeters, 150);
+
+    // 2. Open side of tent stays open and is listed with exact 0.4 m width.
+    const tentAcoustics = measureRoomAcoustics(state, "camp/tent");
+    assert.ok(tentAcoustics);
+    assert.equal(tentAcoustics!.enclosed, false);
+    assert.equal(tentAcoustics!.openSides.length, 1);
+    assert.equal(tentAcoustics!.openSides[0]!.id, "flap");
+    near(tentAcoustics!.openSides[0]!.width, 0.4, "tent open side width");
+
+    // 3. Moving closing walls from 4 m to 1 m leave exactly 1.2 m at 14/15 of travel.
+    const moving = buildEnclosedRegion({
+      spaceId: "camp/press",
+      path: ["press"],
+      declarationIndex: 0,
+      spec: {
+        extrude: {
+          outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 3 },
+          height: 2.5,
+        },
+        sides: [
+          {
+            id: "sliding-walls",
+            edgeIndex: 0,
+            travel: { start: 4, end: 1, fraction: 14 / 15 },
+          },
+        ],
+      },
+    });
+    near(moving.movingGaps["sliding-walls"]!, 1.2, "moving wall gap at 14/15");
+    near(moving.record.openSides[0]!.width, 1.2, "moving wall open side");
+
+    // 4. Swept section along a 3D path encloses a tube volume without any building.
+    const swept = buildEnclosedRegion({
+      spaceId: "camp/tunnel",
+      path: ["tunnel"],
+      declarationIndex: 0,
+      spec: {
+        sweep: {
+          path: [
+            { x: 0, y: 1, z: 0 },
+            { x: 0, y: 1, z: 10 },
+          ],
+          section: [
+            { x: -1, y: -1 },
+            { x: 1, y: -1 },
+            { x: 1, y: 1 },
+            { x: -1, y: 1 },
+          ],
+          closed: true,
+        },
+      },
+    });
+    encloses(
+      swept.record.faces.map((f) => ({ ...f, openings: [] })),
+      40,
+    );
+
+    // 5. Point in both outer vault and inner booth belongs to inner booth (`inside`).
+    assert.equal(roomOfPoint(state, { x: 2, y: 1, z: 2 })?.spaceId, "camp/booth");
+    assert.equal(roomOfPoint(state, { x: 4.5, y: 1, z: 4.5 })?.spaceId, "camp/vault");
+
+    // 6. Undeclared overlap between annexA and annexB reports exact shared volume (1 * 2 * 3 = 6 m³)
+    //    and first declared region (annexA) answers in the overlap.
+    assert.equal(faults.length, 1);
+    assert.ok(faults[0]!.message.includes("6 m³"), faults[0]!.message);
+    assert.equal(roomOfPoint(state, { x: 43.5, y: 1, z: 1 })?.spaceId, "camp/annexA");
+
+    // 7. Work bound: spatially separated regions do 0 face comparisons at N=8 and 2N=16 (vs O(N^2) all-pairs).
+    for (const n of [8, 16]) {
+      const disjoint: IEnvironmentRegionRecord[] = Array.from({ length: n }, (_, idx) =>
+        buildEnclosedRegion({
+          spaceId: `camp/cell-${idx}`,
+          path: [`cell-${idx}`],
+          declarationIndex: idx,
+          spec: {
+            extrude: {
+              outline: { type: "rectangle", x: idx * 10, z: 0, width: 2, depth: 2 },
+              height: 2,
+            },
+          },
+        }).record,
+      );
+      const checked = checkRegionOverlaps(disjoint);
+      assert.equal(checked.faceComparisons, 0);
+      assert.equal(checked.overlaps.length, 0);
+      const allPairsControl = (n * (n - 1)) / 2;
+      assert.ok(allPairsControl > checked.faceComparisons);
+    }
   });
 });

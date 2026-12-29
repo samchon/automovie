@@ -14,6 +14,7 @@ import type {
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
 
 export interface IEnvironmentInput {
   /** Complete layout digest when no external publication is needed. */
@@ -30,6 +31,8 @@ export interface IEnvironmentInput {
   readonly ways?: IAutoMovieGeometryPartSpaceCompiled["ways"];
   /** Demanded sight relations declared on the environment's space hierarchy. */
   readonly spaceSights?: readonly IEnvironmentInput.ISpaceSight[];
+  /** Optional open registry of additional environment content kinds resolved in O(1) per entry (#8827). */
+  readonly kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>;
 }
 
 export namespace IEnvironmentInput {

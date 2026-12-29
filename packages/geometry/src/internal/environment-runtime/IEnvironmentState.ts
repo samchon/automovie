@@ -27,6 +27,7 @@ import type {
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
 import type { IRoomFace } from "./IRoomFace";
 import type { environmentSight } from "./environmentSight";
@@ -56,6 +57,8 @@ export interface IEnvironmentState {
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];
   readonly layers: IAutoMovieSpaceLayer[];
   readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
+  /** Compiled enclosed or partially open region records for spatial containment, overlap and acoustic queries. */
+  readonly regions?: IEnvironmentRegionRecord[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
   readonly mechanism: IEnvironmentState.IMechanism;

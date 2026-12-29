@@ -5,7 +5,9 @@ import { describe, it } from "vitest";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentLayout } from "./environmentLayout";
 import { roomViews } from "./roomViews";
 
@@ -68,5 +70,54 @@ describe("roomViews", () => {
 
   it("owes no view to a space without faces", () => {
     assert.deepEqual(roomViews({ ...corner(), rooms: [] }, "yard/lawn", LIMITS, refuse), { views: [], area: 0, read: 0, unread: [] });
+  });
+
+  it("looks into a region with an open side", () => {
+    const kinds = new Map<string, IEnvironmentKind<unknown>>([
+      ["enclosed", enclosedRegionKind as IEnvironmentKind<unknown>],
+    ]);
+    const state: IEnvironmentState = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        kinds,
+        source: {
+          type: "environment",
+          id: "camp",
+          entries: [
+            {
+              type: "place",
+              id: "tent",
+              place: {},
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 3, depth: 2 },
+                  height: 2.4,
+                  wall: { color: "#ddccaa", material: "fabric" },
+                  floor: { color: "#887766", material: "earth" },
+                  ceiling: { color: "#ddccaa", material: "fabric" },
+                },
+                sides: [{ id: "front-flap", edgeIndex: 0, openWidth: 2.2 }],
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+          ],
+        },
+      },
+      digestTestContent,
+      refuse,
+    );
+    const region = state.regions?.find((r) => r.spaceId === "camp/tent");
+    assert.ok(region);
+    assert.equal(region!.openSides.length, 1);
+    assert.ok(Math.abs(region!.openSides[0]!.width - 2.2) < 1e-9);
+
+    // No wall is fabricated across the 2.2 m open side: interior area is floor (6) + ceiling (6) + back (7.2) + 2 sides (9.6) + 2 jambs (0.8 * 2.4 = 1.92).
+    const result = roomViews(state, "camp/tent", LIMITS, refuse);
+    const expectedArea: number = 6 + 6 + 3 * 2.4 + 2 * 2 * 2.4 + 0.8 * 2.4;
+    assert.ok(Math.abs(result.area - expectedArea) < 1e-9);
+    assert.equal(result.read, result.area);
+    assert.deepEqual(result.unread, []);
+    assert.ok(result.views.length > 0);
   });
 });

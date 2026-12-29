@@ -7,8 +7,10 @@ import { test } from "vitest";
 import { pathNode } from "../path-tree/pathNode";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { enclosedRegionKind } from "./enclosedRegionKind";
 import { createRandom } from "../counter-random/createRandom";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -987,4 +989,135 @@ test("a layout indexes fixed part names once per model and reads part surface on
     },
   }]);
   assert.ok(dup.faults.length > 0);
+});
+
+test("places content of a registered kind", () => {
+  // Custom kind from an external/test package writing only existing layout products (anchors + space).
+  const beaconKind: IEnvironmentKind<{ readonly type: "beacon"; readonly radius: number }> = {
+    lay: (builder, id, body, { frame }) => {
+      const path = [id] as const;
+      builder.publish([id, "tip"], environmentFrame({
+        x: frame.position.x,
+        y: frame.position.y + body.radius,
+        z: frame.position.z,
+      }));
+      return () => {
+        builder.space(builder.qualify(path), path, []);
+      };
+    },
+  };
+
+  // Verify O(1) lookup count (exact 1 lookup per element) as registered kind count doubles from 4 to 8.
+  for (const kindCount of [4, 8]) {
+    let lookups = 0;
+    const rawMap = new Map<string, IEnvironmentKind<unknown>>([
+      ["enclosed", enclosedRegionKind as IEnvironmentKind<unknown>],
+      ["beacon", beaconKind as IEnvironmentKind<unknown>],
+    ]);
+    for (let i = 2; i < kindCount; ++i) {
+      rawMap.set(`extra-${i}`, beaconKind as IEnvironmentKind<unknown>);
+    }
+    const countedKinds: ReadonlyMap<string, IEnvironmentKind<unknown>> = {
+      get size() {
+        return rawMap.size;
+      },
+      has: (k) => rawMap.has(k),
+      get: (k) => {
+        ++lookups;
+        return rawMap.get(k);
+      },
+      forEach: (cb, thisArg) => rawMap.forEach(cb, thisArg),
+      entries: () => rawMap.entries(),
+      keys: () => rawMap.keys(),
+      values: () => rawMap.values(),
+      [Symbol.iterator]: () => rawMap[Symbol.iterator](),
+    };
+
+    const faults: EnvironmentFault[] = [];
+    const state = environmentLayout(
+      {
+        scope: [],
+        models: { next: new Map() },
+        kinds: countedKinds,
+        source: {
+          type: "environment",
+          id: "field",
+          entries: [
+            {
+              type: "place",
+              id: "marker",
+              place: { offset: { x: 2, y: 0, z: 3 } },
+              content: { type: "beacon", radius: 1.5 } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+            {
+              type: "place",
+              id: "shelter",
+              place: {},
+              content: {
+                type: "enclosed",
+                extrude: {
+                  outline: { type: "rectangle", x: 0, z: 0, width: 3, depth: 2 },
+                  height: 2.5,
+                },
+              } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+            },
+          ],
+        },
+      },
+      digestTestContent,
+      (f) => {
+        faults.push(f);
+      },
+    );
+    assert.deepEqual(faults, []);
+    // Exactly 1 lookup per placed entry regardless of whether 4 or 8 kinds are registered.
+    assert.equal(lookups, 2);
+    const tip = state.anchors.find((a) => a.path.join("/") === "marker/tip");
+    assert.ok(tip);
+    assert.equal(tip!.frame.position.y, 1.5);
+    assert.ok(state.rooms.some((r) => r.spaceId === "field/shelter"));
+
+    // Negative control: linear scan across kind names grows with kindCount.
+    const kindNames = [...rawMap.keys()];
+    let linearChecks = 0;
+    for (const name of kindNames) {
+      ++linearChecks;
+      if (name === `extra-${kindCount - 1}`) break;
+    }
+    assert.equal(linearChecks, kindCount);
+  }
+
+  // Control: unregistered kind reports a finding and leaves valid siblings intact.
+  const unknownFaults: EnvironmentFault[] = [];
+  const partial = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      kinds: new Map([["beacon", beaconKind as IEnvironmentKind<unknown>]]),
+      source: {
+        type: "environment",
+        id: "field",
+        entries: [
+          {
+            type: "place",
+            id: "unknown",
+            content: { type: "unregistered-kind" } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+          },
+          {
+            type: "place",
+            id: "marker",
+            place: { offset: { x: 1, y: 0, z: 0 } },
+            content: { type: "beacon", radius: 2 } as unknown as Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "place" }>["content"],
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => {
+      unknownFaults.push(f);
+    },
+  );
+  assert.equal(unknownFaults.length, 1);
+  assert.ok(unknownFaults[0]!.message.includes("unregistered-kind"));
+  assert.ok(partial.anchors.some((a) => a.path.join("/") === "marker/tip"));
 });

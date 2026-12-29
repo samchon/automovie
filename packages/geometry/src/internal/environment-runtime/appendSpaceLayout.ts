@@ -70,6 +70,8 @@ export function appendSpaceLayout(
   }
   state.layers.push(...child.layers);
   state.rooms.push(...child.rooms);
+  if (child.regions?.length && state.regions)
+    state.regions.push(...child.regions);
   state.mounts.push(...child.mounts);
 
   function include<T>(root: IPathTree<string, T>, local: IPathTree<string, T>): void {

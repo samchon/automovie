@@ -33,10 +33,10 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
+import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
-import { environmentKind } from "./environmentKind";
 import { environmentLights } from "./environmentLights";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
@@ -45,6 +45,7 @@ import { isUprightFrame } from "./isUprightFrame";
 import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelBoxes } from "./prepareModelBoxes";
+import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -60,7 +61,7 @@ import { prepareModelBoxes } from "./prepareModelBoxes";
  * frames before their poses
  */
 export function environmentLayout(
-  { source, scope, models, unavailable, layouts, parts, ways }: IEnvironmentInput, digest: (
+  { source, scope, models, unavailable, layouts, parts, ways, kinds }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
   tell: (fault: EnvironmentFault) => void,
@@ -100,6 +101,7 @@ export function environmentLayout(
     links: [],
     layers: [],
     rooms: [],
+    regions: [],
     mounts: [],
     sweeps: { leaves: [], obstacles: [] },
     mechanism: { joints: [], laws: [], slides: [], ways: [] },
@@ -238,6 +240,10 @@ export function environmentLayout(
   state.anchors.push(...anchors);
   if (state.props.length)
     attempt(["entries"], () => environmentProps(state, report));
+  if (state.regions && state.regions.length > 1) {
+    const overlapCheck = checkRegionOverlaps(state.regions);
+    for (const fault of overlapCheck.faults) report(fault);
+  }
   const worldKey: string = digest(state.collisions);
   return {
     ...state,
@@ -421,7 +427,13 @@ export function environmentLayout(
       return;
     }
     const body = entry.content;
-    const kind = environmentKind(body.type);
+    const kind = resolveEnvironmentKind(body.type, kinds);
+    if (!kind) {
+      throw new EnvironmentFault(
+        [...at, "content", "type"],
+        `Unknown environment content kind "${String(body.type)}"`,
+      );
+    }
     let request = entry.place;
     const local: ReadonlyMap<string, Frame> = kind.anchors?.(builder, id, body, request?.by !== undefined) ??
       new Map();
@@ -548,7 +560,7 @@ export function environmentLayout(
     if (
       extent &&
       bounds &&
-      (part || environmentKind(entries.get(path[0])!.content.type).obstacle)
+      (part || resolveEnvironmentKind(entries.get(path[0])!.content.type, kinds)?.obstacle)
     ) {
       const { min, max } = extent;
       const center = {

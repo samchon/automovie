@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentGround,
+  IAutoMovieEnvironmentRoomFace,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieErrorBase,
   IAutoMovieGeometryError,
@@ -13,13 +14,17 @@ import type {
   IAutoMovieRoutePlan,
   IAutoMovieSurface,
   IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { environmentFrame } from "../internal/environment-runtime/environmentFrame";
 import { environmentGround } from "../internal/environment-runtime/environmentGround";
 import { environmentSight } from "../internal/environment-runtime/environmentSight";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
+import { measureRegionVolume } from "../internal/environment-runtime/measureRegionVolume";
 import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
+import { regionAtPoint } from "../internal/environment-runtime/regionAtPoint";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
 import { expandPartSpaceRepeat as expandPartSpaceRepeatInternal } from "../internal/part-model/expandPartSpaceRepeat";
 import { digestPlainContent } from "../internal/plain-content/digestPlainContent";
@@ -197,5 +202,84 @@ export namespace AutoMovieGeometryEnvironment {
     readonly manner: string | null;
     readonly measured: number | null;
     readonly bound: number | null;
+  }
+
+  /** One unclosed side of an enclosed region, carrying its open width in metres. */
+  export interface IRoomOpenSide {
+    readonly id: string;
+    readonly width: number;
+    readonly outline?: readonly IAutoMovieVector3[];
+  }
+
+  /** Geometric room measures exported for acoustic decay consumers (#8812 / #8835). */
+  export interface IRoomAcousticsSummary {
+    readonly enclosed: boolean;
+    readonly volumeCubicMeters: number;
+    readonly surfaceSquareMeters: number;
+    readonly faces: readonly IAutoMovieEnvironmentRoomFace[];
+    readonly openSides: readonly IRoomOpenSide[];
+  }
+
+  /** Public region descriptor accepted by `roomOfPoint` (#8812 / #8835). */
+  export interface IRoomRegionDescriptor {
+    readonly spaceId: string;
+    readonly path: readonly [string, ...string[]];
+    readonly inside?: readonly [string, ...string[]] | null;
+    readonly bounds: IAutoMovieWorldBounds;
+    readonly faces: readonly IAutoMovieEnvironmentRoomFace[];
+    readonly openSides?: readonly IRoomOpenSide[];
+  }
+
+  /**
+   * Measure enclosed volume (m³) and total interior surface area (m²) from inward-facing
+   * room or enclosed-region faces (#8812 / #8835).
+   */
+  export function measureRoomFacesVolume(
+    faces: readonly IAutoMovieEnvironmentRoomFace[],
+    openSides: readonly IRoomOpenSide[] = [],
+  ): IRoomAcousticsSummary {
+    const measured = measureRegionVolume(faces);
+    const enclosed: boolean =
+      openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
+    return {
+      enclosed,
+      volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
+      surfaceSquareMeters: measured.surfaceSquareMeters,
+      faces,
+      openSides,
+    };
+  }
+
+  /**
+   * Resolve which compiled room or enclosed region contains a world-space point (#8812 / #8835).
+   *
+   * Inner `inside` regions take precedence over enclosing regions; undeclared overlaps
+   * resolve to the earliest declared region.
+   */
+  export function roomOfPoint(
+    regions: readonly IRoomRegionDescriptor[],
+    point: IAutoMovieVector3,
+  ): { readonly spaceId: string; readonly enclosed: boolean } | null {
+    const records = regions.map((region, index) => {
+      const openSides = region.openSides ?? [];
+      const measured = measureRegionVolume(region.faces);
+      const enclosed: boolean =
+        openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
+      return {
+        spaceId: region.spaceId,
+        path: region.path,
+        inside: region.inside ?? null,
+        declarationIndex: index,
+        bounds: region.bounds,
+        frame: environmentFrame(),
+        faces: region.faces,
+        openSides,
+        enclosed,
+        volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
+        surfaceSquareMeters: measured.surfaceSquareMeters,
+      };
+    });
+    const hit = regionAtPoint(records, point);
+    return hit ? { spaceId: hit.spaceId, enclosed: hit.enclosed } : null;
   }
 }
