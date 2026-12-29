@@ -660,6 +660,34 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
     readonly terminal?: boolean;
+    /** Optional planar mirror reflection geometry checked for reflected visibility/framing. */
+    readonly mirror?: IAutoMovieCompilerFilm.IMirror;
+  }
+
+  /** Planar mirror surface frame and extent used by reflected camera inspection checks. */
+  export interface IMirror {
+    /** World-space mirror center, metres. */
+    readonly center: IAutoMovieVector3;
+    /** Unit outward mirror normal in world space. */
+    readonly normal: IAutoMovieVector3;
+    /** Unit horizontal right axis on the mirror plane in world space. */
+    readonly right: IAutoMovieVector3;
+    /** Unit vertical up axis on the mirror plane in world space. */
+    readonly up: IAutoMovieVector3;
+    /**
+     * Mirror width along {@link right}, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+    /**
+     * Mirror height along {@link up}, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+    /** Optional surface identifier naming the mirror surface in diagnostics. */
+    readonly surfaceId?: string;
   }
 
   /** The subjects of one drawn frame, as `AutoMovieFilmExposure.measure` gives them. */

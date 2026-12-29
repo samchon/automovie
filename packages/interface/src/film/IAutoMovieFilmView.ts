@@ -80,6 +80,30 @@ export namespace IAutoMovieFilmView {
      */
     readonly key: number;
     readonly graphic: IAutoMovieSurfaceGraphic;
+    /** Resolved playback state for each screen layer (`feed`, `shot`, `footage`) on this graphic. */
+    readonly screenLayers?: readonly IAutoMovieFilmView.IScreenLayer[];
+  }
+
+  /** Resolved playback state of one screen layer (`feed`, `shot`, or `footage`) at the view instant. */
+  export interface IScreenLayer {
+    /**
+     * Zero-based layer index inside {@link IGraphic.graphic}'s `layers` array.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly index: number;
+    readonly kind: "feed" | "shot" | "footage";
+    /** True when recursion or cyclic self-feed suppresses nested display rendering. */
+    readonly renderBackgroundOnly: boolean;
+    /** True when playback is outside source bounds or unavailable and renders dark. */
+    readonly dark: boolean;
+    /** Target shot id for `feed` or `shot` layers when present. */
+    readonly shot?: string;
+    /** Resolved source second in the target shot or footage, or `null` when dark. */
+    readonly sourceSecond: number | null;
+    /** Resolved source frame index, or `null` when dark or unquantized. */
+    readonly frameIndex: number | null;
   }
 
   /** A flame ready to draw on a particular moving placement. */

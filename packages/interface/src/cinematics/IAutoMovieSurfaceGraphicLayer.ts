@@ -1,6 +1,8 @@
 import type { IAutoMovieSurfaceGraphicLayerFeed } from "./IAutoMovieSurfaceGraphicLayerFeed";
+import type { IAutoMovieSurfaceGraphicLayerFootage } from "./IAutoMovieSurfaceGraphicLayerFootage";
 import type { IAutoMovieSurfaceGraphicLayerImage } from "./IAutoMovieSurfaceGraphicLayerImage";
 import type { IAutoMovieSurfaceGraphicLayerRect } from "./IAutoMovieSurfaceGraphicLayerRect";
+import type { IAutoMovieSurfaceGraphicLayerShot } from "./IAutoMovieSurfaceGraphicLayerShot";
 import type { IAutoMovieSurfaceGraphicLayerText } from "./IAutoMovieSurfaceGraphicLayerText";
 
 /**
@@ -18,7 +20,9 @@ export type IAutoMovieSurfaceGraphicLayer =
   | IAutoMovieSurfaceGraphicLayerRect
   | IAutoMovieSurfaceGraphicLayerImage
   | IAutoMovieSurfaceGraphicLayerText
-  | IAutoMovieSurfaceGraphicLayerFeed;
+  | IAutoMovieSurfaceGraphicLayerFeed
+  | IAutoMovieSurfaceGraphicLayerShot
+  | IAutoMovieSurfaceGraphicLayerFootage;
 
 /** The closed layer kinds a surface graphic draws. */
 export namespace IAutoMovieSurfaceGraphicLayer {
