@@ -67,6 +67,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const resolution: number = props.resolution[0]!;
   const moves: Float64Array = new Float64Array(3 * links.length);
   let rates: Float64Array | undefined;
+  let spanBendsKnown: boolean = false;
   const scratch: Float64Array = new Float64Array(3);
   const excludes: ReturnType<typeof sweptApart> | undefined =
     closed.length === 0 ? sweptApart(links.length) : undefined;
@@ -390,8 +391,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           : span));
     }
   }
-
-  let spanBendsKnown: boolean = false;
 
   /** Close a pair over a span when it is clear there, or when halving would tell no more. */
   function settles(
