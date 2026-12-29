@@ -34,9 +34,6 @@ import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
 import { bindRidingSupports } from "./bindRidingSupports";
-import { readLayoutControlModels } from "./readLayoutControlModels";
-import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
-import { resolveOccurrenceScale } from "./resolveOccurrenceScale";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { compileOpeningWalls } from "./compileOpeningWalls";
@@ -45,6 +42,9 @@ import { defaultPartSceneTolerance } from "./defaultPartSceneTolerance";
 import { evaluateSpaceControlLimits } from "./evaluateSpaceControlLimits";
 import { measurePartClearance } from "./measurePartClearance";
 import { playedOpenings } from "./playedOpenings";
+import { prepareReplacementPaths } from "./prepareReplacementPaths";
+import { readLayoutControlModels } from "./readLayoutControlModels";
+import { resolveOccurrenceScale } from "./resolveOccurrenceScale";
 import { standForPlacement } from "./standForPlacement";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 import { validatePartPoseRequest } from "./validatePartPoseRequest";
@@ -108,11 +108,12 @@ export function stagePartScene(
   const warnings: IAutoMovieError[] = [];
   const controlLimits = collectSpaceControlLimits(space);
   let layoutModels: ReadonlyMap<string, IAutoMovieGeometryPartCompiled> | undefined;
+  const pathOf = prepareReplacementPaths(space);
   const standsFor: ReadonlyMap<string, string> = new Map(
     bodies.flatMap(({ id, replaces }) =>
       replaces === undefined
         ? []
-        : [[JSON.stringify(resolveOccurrencePathForReplacement(replaces, space)), id] as const],
+        : [[JSON.stringify(pathOf(replaces)), id] as const],
     ),
   );
   const barePose: boolean =
@@ -140,10 +141,7 @@ export function stagePartScene(
         const replacedInfo =
           replaces === undefined
             ? null
-            : resolveOccurrenceScale(
-                space,
-                resolveOccurrencePathForReplacement(replaces, space),
-              );
+            : resolveOccurrenceScale(space, pathOf(replaces));
         const replacedScale: number = replacedInfo?.scale ?? 1;
         if (rig.type === "rig") {
           if (replacedScale !== 1) {
@@ -303,7 +301,7 @@ export function stagePartScene(
           replaced: bodies.flatMap(({ replaces }) =>
             replaces === undefined
               ? []
-              : [resolveOccurrencePathForReplacement(replaces, space)],
+              : [pathOf(replaces)],
           ),
         });
         kept.placed = laid.value;
@@ -371,7 +369,7 @@ export function stagePartScene(
       const faults: IAutoMovieCompilerFinding[] = [...scaleFaults];
       const invalid = validatePartPoseRequest(compiled, input.request);
       if (invalid.length > 0) errors.push(...invalid);
-      const standingRaw = standForPlacement(bodies, kept.placed, faults, space);
+      const standingRaw = standForPlacement(bodies, kept.placed, faults, pathOf);
       const standing: readonly IAutoMovieStagingBody[] =
         scaledRigByBody.size === 0
           ? standingRaw
@@ -427,7 +425,7 @@ export function stagePartScene(
       const riding = bindRidingSupports({
         bodies: standing,
         placed: kept.placed,
-        space,
+        pathOf,
         standsFor,
         compiledByBody,
         internalId,

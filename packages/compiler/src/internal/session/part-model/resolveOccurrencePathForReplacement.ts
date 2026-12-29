@@ -15,6 +15,7 @@ import type {
 export function resolveOccurrencePathForReplacement(
   replaces: IAutoMovieStagingBody.IPlacement,
   space?: IAutoMoviePartSpace,
+  expanded?: Map<IAutoMoviePartSpace.IChildRepeat, readonly string[]>,
 ): readonly string[] {
   const { path, iterations } = replaces;
   if (iterations.length === 0 || space === undefined) return path;
@@ -33,7 +34,11 @@ export function resolveOccurrencePathForReplacement(
     if ("repeat" in child && child.repeat !== undefined) {
       if (iterIdx < iterations.length) {
         const index: number = iterations[iterIdx++]!;
-        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
+        let keys = expanded?.get(child.repeat);
+        if (!keys) {
+          keys = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat).keys;
+          expanded?.set(child.repeat, keys);
+        }
         const key: string | undefined = keys[index];
         if (key !== undefined) {
           resolved.push(key);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryModel } from "@automovie/geometry";
+import { AutoMovieGeometryEnvironment, AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMoviePartLeaf,
@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { createBlockRig } from "../../test/trial/createBlockRig";
@@ -36,6 +36,46 @@ const leafPart = (
 });
 
 describe("bindRidingSupports (#8811)", (): void => {
+  test.each([8, 16])("binds %i occupied cabins in one pass over their paths and repeat", (count) => {
+    const space: IAutoMoviePartSpace = {
+      type: "space", id: "yard",
+      places: [{ name: "train", frame: { xyz: [3, 0, 0], xyzw: UNIT_Q }, use: { part: leafPart(1) } }],
+      children: [{
+        name: "cabin", ride: { part: ["train"] },
+        repeat: { count, relation: {
+          type: "chain", first: { xyz: [3, 1, 0], xyzw: UNIT_Q }, step: { xyz: [2, 0, 0], xyzw: UNIT_Q },
+        } },
+        space: {
+          type: "space", id: "cab",
+          places: [{ name: "seat", frame: { xyz: [0.25, 0, 0], xyzw: UNIT_Q }, use: { part: leafPart(0.2) } }],
+        },
+      }],
+    };
+    const result = AutoMovieGeometryModel.resolvePartSpace({ space });
+    assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+    let paths = 0;
+    const ridingPlaces = result.value.ridingPlaces!.map((ride) => ({
+      ...ride,
+      get path() {
+        ++paths;
+        return ride.path;
+      },
+    }));
+    const rig = { type: "reference", target: "rig", id: "block" } as const;
+    const bodies = Array.from({ length: count }, (_, i): IAutoMovieStagingBody => ({
+      id: "seat" + i, rig, replaces: { path: ["cabin", "seat"], iterations: [i] },
+    }));
+    bodies.push({ id: "train", rig, fixed: true, replaces: { path: ["train"], iterations: [] } });
+    using expansions = vi.spyOn(AutoMovieGeometryEnvironment, "expandPartSpaceRepeat");
+    const bound = bindRidingSupports({
+      bodies, space, placed: { ...result.value, ridingPlaces }, internalId: (stem) => stem,
+    });
+    assert.deepEqual(bound.supports.map(({ rider, carrier, localOffset }) => [
+      rider, carrier, localOffset.position.x,
+    ]), Array.from({ length: count }, (_, i) => ["seat" + i, "train", 0.25 + 2 * i]));
+    assert.deepEqual([expansions.mock.calls.length, paths], [1, count]);
+  });
+
   test("binds ports, repeated cabins, delayed from, and keeps default support alongside future seats or unrelated goals", (): void => {
     const space: IAutoMoviePartSpace = {
       type: "space",

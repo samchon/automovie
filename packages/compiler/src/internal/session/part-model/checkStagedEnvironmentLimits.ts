@@ -10,8 +10,8 @@ import type {
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { evaluateSpaceControlLimits } from "./evaluateSpaceControlLimits";
+import { prepareReplacementPaths } from "./prepareReplacementPaths";
 import { readLayoutControlModels } from "./readLayoutControlModels";
-import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
 import { stagedControlModels } from "./stagedControlModels";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
@@ -47,9 +47,10 @@ export function checkStagedEnvironmentLimits(
     for (const { path } of placed?.occurrences ?? []) available.add(JSON.stringify(path));
     for (const { path } of placed?.openings ?? []) available.add(JSON.stringify(path));
     const standsFor = new Map<string, string>();
+    const pathOf = prepareReplacementPaths(space);
     for (const { id, replaces } of staging.bodies) {
       if (!replaces) continue;
-      const key = JSON.stringify(resolveOccurrencePathForReplacement(replaces, space));
+      const key = JSON.stringify(pathOf(replaces));
       if (available.has(key)) standsFor.set(key, id);
     }
     for (const error of evaluateSpaceControlLimits({

@@ -12,7 +12,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
+import { prepareReplacementPaths } from "./prepareReplacementPaths";
 
 function toRigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
   return { position: frame.translation, rotation: frame.rotation };
@@ -32,6 +32,7 @@ export function bindRidingSupports(props: {
   readonly bodies: readonly IAutoMovieStagingBody[];
   readonly placed: IAutoMovieGeometryPartSpaceCompiled;
   readonly space?: IAutoMoviePartSpace;
+  readonly pathOf?: (placement: IAutoMovieStagingBody.IPlacement) => readonly string[];
   readonly standsFor?: ReadonlyMap<string, string>;
   readonly compiledByBody?: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>;
   readonly internalId: (stem: string) => string;
@@ -58,10 +59,11 @@ export function bindRidingSupports(props: {
   }
 
   // Build occurrence-key -> staged body id map supporting both direct paths and `iterations`.
+  const pathOf = props.pathOf ?? prepareReplacementPaths(props.space);
   const standsFor = new Map<string, string>(props.standsFor ?? []);
   for (const body of props.bodies) {
     if (body.replaces === undefined) continue;
-    const occPath = resolveOccurrencePathForReplacement(body.replaces, props.space);
+    const occPath = pathOf(body.replaces);
     const key = JSON.stringify(occPath);
     if (!standsFor.has(key) && occByKey.has(key)) {
       standsFor.set(key, body.id);
@@ -69,12 +71,26 @@ export function bindRidingSupports(props: {
   }
 
   const carrierLinksByBody = new Map<string, Set<string>>();
-  const ridingByKey = new Map<
-    string,
-    IAutoMovieGeometryPartSpaceCompiled.IRidingPlace
-  >();
+  // Index literal segments so a single name containing "/" stays distinct
+  // from two nested names. Each rider follows only its own branch.
+  type Ride = IAutoMovieGeometryPartSpaceCompiled.IRidingPlace;
+  interface IBranch {
+    children?: Map<string, IBranch>;
+    ride?: Ride;
+  }
+  const root: IBranch = {};
   for (const ride of ridingPlaces) {
-    ridingByKey.set(ride.path.join("/"), ride);
+    let branch = root;
+    for (const segment of ride.path) {
+      branch.children ??= new Map();
+      let next: IBranch | undefined = branch.children.get(segment);
+      if (!next) {
+        next = {};
+        branch.children.set(segment, next);
+      }
+      branch = next;
+    }
+    branch.ride = ride;
     const carrierKey = JSON.stringify(ride.part);
     const carrierBodyId = standsFor.get(carrierKey);
     if (carrierBodyId === undefined) continue;
@@ -100,24 +116,17 @@ export function bindRidingSupports(props: {
 
   for (const body of props.bodies) {
     if (body.fixed || body.replaces === undefined) continue;
-    const occPath = resolveOccurrencePathForReplacement(body.replaces, props.space);
+    const occPath = pathOf(body.replaces);
     const bodyOcc = occByKey.get(JSON.stringify(occPath));
     if (!bodyOcc) continue;
 
     // Locate deepest riding ancestor space strictly containing `occPath`.
-    let deepest: IAutoMovieGeometryPartSpaceCompiled.IRidingPlace | undefined;
-    for (const ride of ridingPlaces) {
-      if (ride.path.length >= occPath.length) continue;
-      let match: boolean = true;
-      for (let s: number = 0; s < ride.path.length; ++s) {
-        if (ride.path[s] !== occPath[s]) {
-          match = false;
-          break;
-        }
-      }
-      if (match && (!deepest || ride.path.length > deepest.path.length)) {
-        deepest = ride;
-      }
+    let branch: IBranch | undefined = root;
+    let deepest: Ride | undefined = root.ride;
+    for (let i = 0; i < occPath.length - 1; ++i) {
+      branch = branch.children?.get(occPath[i]!);
+      if (!branch) break;
+      if (branch.ride) deepest = branch.ride;
     }
     if (!deepest) continue;
 
@@ -136,10 +145,10 @@ export function bindRidingSupports(props: {
         carrierBodyId = candidateBody;
         break;
       }
-      cursor =
-        cursor.parentPath !== null
-          ? ridingByKey.get(cursor.parentPath.join("/"))
-          : undefined;
+      if (cursor.parentPath === null) break;
+      let parent: IBranch | undefined = root;
+      for (const segment of cursor.parentPath) parent = parent?.children?.get(segment);
+      cursor = parent?.ride;
     }
     if (carrierRide === undefined || carrierBodyId === undefined) continue;
 
