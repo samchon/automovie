@@ -2,12 +2,15 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
 import { collectEvents } from "./collectEvents";
+import { prepareLag } from "./prepareLag";
 import { prepareLoose } from "./prepareLoose";
+import { pullPoints } from "./pullPoints";
 import { readLooseRule } from "./readLooseRule";
 import { readWetting } from "./readWetting";
 import { runLoose } from "./runLoose";
@@ -693,7 +696,7 @@ describe("what was found at rest before the play", (): void => {
     }
   });
 
-  test("prepareLoose propagates successful wind-limiting sea warnings on moving point matter and deduplicates mixed-body findings", (): void => {
+  function waveInputs() {
     const ball = { kind: "sphere", id: "float", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
     const flatCurve = (kind: IAutoMovieStagedCurve["kind"], vals: readonly number[]): IAutoMovieStagedCurve =>
       curve(kind, [0, 2], [vals.map((v) => [v, 0] as const)]);
@@ -800,6 +803,76 @@ describe("what was found at rest before the play", (): void => {
       },
     });
 
+    return { makeProps, cordBody, rigidBody, seaLaw };
+  }
+
+  test.each([8, 16])("shares one displaced surface for wetting and flow across %i wave probes", (count) => {
+    const { makeProps, cordBody, seaLaw } = waveInputs();
+    const fluid = seaLaw(7, 0.5);
+    const gravity = 9.80665;
+    const reads: number[] = [];
+    for (const waves of [
+      { ...fluid.waves, count },
+      { type: "gerstner" as const, waves: [{
+        direction: { x: 1, y: 0, z: 0 }, length: 2, amplitude: 0.125, steepness: 0.5,
+      }] },
+    ]) {
+      for (const level of [0, 0.375, 0]) {
+        const law = {
+          ...fluid, waves: { ...waves, level },
+          surface: { ...fluid.surface, move: {
+            ...fluid.surface.move, place: curve("place", [0, 2], [[[0, 0], [1, 0], [0, 0]]]),
+          } },
+        };
+        const one = prepareLoose(createFindingReport("prepareLoose"), makeProps([cordBody(0)], [law]));
+        const lag = prepareLag(one);
+        assert.equal(lag.points.length, 1);
+        const { point, faces, takes } = lag.points[0]!;
+        const active = one.laws[0]!;
+        const wave = active.wave;
+        assert.ok(wave);
+        let samples = 0;
+        const counted = { ...one, laws: [{
+          ...active, wave: (second: number, place: readonly number[], frame: Float64Array) => {
+            ++samples;
+            wave(second, place, frame);
+          },
+        }] };
+        const prepared = AutoMoviePhysicsFluidWaves.prepareWater({
+          id: "pool", height: 1, depth: 2, waves: law.waves,
+          outline: { type: "polygon", vertices: [
+            { x: 0, z: -1 }, { x: 4, z: -1 }, { x: 4, z: 1 }, { x: 0, z: 1 },
+          ] },
+          grade: { cut: 0.5, fill: 0.5 }, finish: { color: "#1E6091", material: "water" },
+        }, gravity);
+        assert.ok(prepared.success);
+        const places = one.rest.slice();
+        const speeds = new Float64Array(places.length);
+        for (let i = 0; i < count; ++i) {
+          const x = 4 * i / (count - 1);
+          const second = i % 2 === 0 ? 0 : 0.625;
+          const { height, velocity } = prepared.value.at(x, 0, second);
+          const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
+          const drag = law.density * faces * speed;
+          for (const wet of [false, true]) {
+            places.set([x, height + (wet ? -0.001 : 0.001), 0], 3 * point);
+            const pull = pullPoints(counted, lag, places, speeds, second, "right");
+            const expected = wet ? [
+              drag * velocity.x, drag * velocity.y + (law.density * takes - 1) * gravity,
+              drag * velocity.z,
+            ] : [0, -gravity, 0];
+            for (let axis = 0; axis < 3; ++axis)
+              assert.ok(Math.abs(pull[3 * point + axis]! - expected[axis]!) < 1e-12);
+          }
+        }
+        reads.push(samples);
+      }
+    }
+    assert.deepEqual(reads, Array(6).fill(2 * count));
+  });
+
+  test("prepareLoose propagates successful wind-limiting sea warnings on moving point matter and deduplicates mixed-body findings", (): void => {
+    const { makeProps, cordBody, rigidBody, seaLaw } = waveInputs();
     // 1. Isolated moving point-matter path (zero free rigids -> exercises prepareLoose.ts directly):
     //    two wind-limited statements produce two distinct prepareLoose severity:"warning" findings,
     //    leave report.left untouched, and bind active wave frames on both point-matter laws.

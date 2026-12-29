@@ -74,8 +74,9 @@ export function pullPoints(
         const place: readonly number[] = [
           ...places.subarray(3 * point, 3 * point + 3),
         ];
+        // Wetting and drag use the same displaced particle at this point.
+        const surface = readSurface(wave, frame, second, place);
         if (bounded) {
-          const surface: Float64Array = readSurface(wave, frame, second, place);
           const above: number = place.reduce(
             (sum, value, axis) => sum + surface[4 + 3 * axis] * (value - surface[axis]),
             0,
@@ -83,7 +84,7 @@ export function pullPoints(
           if (above > 0) continue;
         }
         taken[point] = 1;
-        const stream: readonly number[] = readFluid(pull, law, frame, second, place).map(
+        const stream: readonly number[] = readFluid(pull, law, frame, second, place, surface).map(
           (value, axis) => value - speeds[3 * point + axis],
         );
         const speed: number = Math.sqrt(
