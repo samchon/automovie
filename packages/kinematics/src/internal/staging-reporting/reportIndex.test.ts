@@ -97,6 +97,30 @@ test.each([8, 16])("limit checks visit each handed violation once for %i bodies"
   assert.deepEqual(limits.map(({ limit }) => limit.body), bodies.map(({ id }) => id));
 });
 
+test("opponents from another edition use this reading's statement addresses and keep their passes", () => {
+  const { context, numberOf } = prepare(2);
+  const statement = numberOf("arm0base");
+  const current = context.staging.statements[numberOf("arm1base")]!.address;
+  const prior = structuredClone(current);
+  const other = { ...prior, passes: [1] };
+  const held: IAutoMovieStagingHeld[] = [{
+    type: "nearest", reason: null, statement, second: 0.5,
+    against: [prior, other].map((address) => ({ type: "statement", statement: address })),
+  }];
+  const [answer] = reportHeld({ context, held }, statement, [], [{
+    part: null, interval: { start: 0, end: 1 }, worst: 0.5,
+    outcome: { type: "nearest", remains: { value: 1, unit: "deg" }, against: [] },
+  }]);
+  assert.ok(answer?.outcome.type === "nearest");
+  const [same, different] = answer.outcome.against;
+  assert.ok(same?.type === "statement" && different?.type === "statement");
+  assert.equal(same.statement, current);
+  assert.equal(different.statement, other);
+  const original = held[0]!.against[0]!;
+  assert.ok(original.type === "statement");
+  assert.equal(original.statement, prior);
+});
+
 test.each([8, 16])("held rows and shifting statements are indexed for %i missed answers", (count) => {
   const { context, numberOf } = prepare(count);
   const statement = numberOf("arm0base");
