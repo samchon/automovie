@@ -293,8 +293,13 @@ function settleSkin(
       }
     }
   }
+  // A sharp difference guarded by the part itself (`difference(0, outer, ..., part)`)
+  // has distance `max(d_outer, -0) >= 0` at every vertex of `part` and can never cut it.
+  const ownCutters: readonly ILoftComposition[] = cutters.length === 0
+    ? cutters
+    : cutters.filter((cut) => !isSelfGuardedCut(cut, part));
   const { others, depth }: ReturnType<typeof readLoftBeside> =
-    readLoftBeside({ part, joins: nearJoins, cutters, open: baseOpen });
+    readLoftBeside({ part, joins: nearJoins, cutters: ownCutters, open: baseOpen });
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
   const [start, end] = [
@@ -341,7 +346,24 @@ function settleSkin(
   // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
   let foldRadii: Float64Array | null = null;
   if (anyFold) {
+    // Map each vertex once to an incident triangle of `solid`. On convex/flat vertices,
+    // `c = p + lim * n` lies at distance `<= lim` from any triangle containing `p`,
+    // collapsing `nearestLoftTrianglePacket`'s initial ceiling from `(lim + rise)^2`
+    // straight down to `lim^2` before descending the BVH (bit-exact witness & ties).
+    const { triangles } = solid;
+    const vertexTri: Int32Array = new Int32Array(count).fill(-1);
+    const triCount: number = triangles.length / 3;
+    for (let t: number = 0; t < triCount; ++t) {
+      const t3: number = 3 * t;
+      const a: number = triangles[t3]!;
+      const b: number = triangles[t3 + 1]!;
+      const c: number = triangles[t3 + 2]!;
+      if (vertexTri[a] === -1) vertexTri[a] = t;
+      if (vertexTri[b] === -1) vertexTri[b] = t;
+      if (vertexTri[c] === -1) vertexTri[c] = t;
+    }
     const foldHint: Int32Array = new Int32Array(1).fill(-1);
+    let prevShrunk: boolean = false;
     const FOLD_PACKET: number = 8;
     const packetScratch = createPacketScratch(FOLD_PACKET);
     const foldScratch = createFoldScratch();
@@ -350,6 +372,7 @@ function settleSkin(
     const fY: Float64Array = new Float64Array(FOLD_PACKET);
     const fZ: Float64Array = new Float64Array(FOLD_PACKET);
     const fLimit: Float64Array = new Float64Array(FOLD_PACKET);
+    const fHints: Int32Array = new Int32Array(FOLD_PACKET);
     const fNearest: Int32Array = new Int32Array(FOLD_PACKET);
     const fBest: Float64Array = new Float64Array(FOLD_PACKET);
     const fS1: Float64Array = new Float64Array(FOLD_PACKET);
@@ -361,7 +384,10 @@ function settleSkin(
     let fCount: number = 0;
     const flushFoldPacket = (): void => {
       if (fCount === 0) return;
-      if (foldHint[0]! >= 0) foldPart.hint = foldHint[0]!;
+      const oppositeHint: number = prevShrunk ? foldHint[0]! : -1;
+      for (let i: number = 0; i < fCount; ++i) {
+        fHints[i] = oppositeHint >= 0 ? oppositeHint : vertexTri[fVerts[i]!]!;
+      }
       nearestLoftTrianglePacket(
         foldPart,
         fX,
@@ -373,9 +399,10 @@ function settleSkin(
         fBest,
         fS1,
         fS2,
-        undefined,
+        fHints,
         packetScratch,
       );
+      let anyShrunk: boolean = false;
       for (let i: number = 0; i < fCount; ++i) {
         const v: number = fVerts[i]!;
         const lim: number = fLimit[i]!;
@@ -388,8 +415,10 @@ function settleSkin(
         if (r < lim) {
           foldRadii ??= new Float64Array(count).fill(Infinity);
           foldRadii[v] = r;
+          anyShrunk = true;
         }
       }
+      prevShrunk = anyShrunk;
       fCount = 0;
     };
     for (let v: number = 0; v < count; ++v) {
@@ -636,7 +665,11 @@ function areCutterTreesMirrored(
     return arePartsMirrored(a, b as ILoftComposition.IPart, isSelfMirroredX);
   }
   const blendB = b as ILoftComposition.IBlend;
-  if (a.radius !== blendB.radius || a.children.length !== blendB.children.length)
+  if (
+    a.radius !== blendB.radius ||
+    a.detail !== blendB.detail ||
+    a.children.length !== blendB.children.length
+  )
     return false;
   let exactOrder: boolean = true;
   for (let i: number = 0; i < a.children.length; ++i) {
@@ -1047,4 +1080,38 @@ function linkVertices({ positions, triangles }: ILoftSolid): ILoftLinks {
     neighbors: rawTo.subarray(0, write),
     weights: rawWeights.subarray(0, write),
   };
+}
+
+function isSelfGuardedCut(
+  cut: ILoftComposition,
+  part: ILoftComposition.IPart,
+): boolean {
+  if (cut.type !== "difference" || cut.radius !== 0) return false;
+  for (let i: number = 1; i < cut.children.length; ++i) {
+    if (containsGuardingPart(cut.children[i]!, part)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * True when `node` is guaranteed to satisfy `d(node) <= 0` on every vertex of `part`:
+ * either `part` itself (where `d = 0`), or any `union` containing such a child
+ * (since `d(union(r, A, B)) <= min(d(A), d(B)) <= 0` for all `r >= 0`, covering
+ * symmetric paired guards such as `difference(0, pair(earHollow), pair(ear))`).
+ */
+function containsGuardingPart(
+  node: ILoftComposition,
+  part: ILoftComposition.IPart,
+): boolean {
+  if (node.type === "part") {
+    return node.solid === part.solid && isSameLoftFrame(node.frame, part.frame);
+  }
+  if (node.type === "union") {
+    for (let i: number = 0; i < node.children.length; ++i) {
+      if (containsGuardingPart(node.children[i]!, part)) return true;
+    }
+  }
+  return false;
 }

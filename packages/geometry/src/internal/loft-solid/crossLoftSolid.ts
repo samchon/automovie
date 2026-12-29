@@ -1,5 +1,8 @@
 import type { ILoftSolid } from "./ILoftSolid";
 
+// Non-re-entrant traversal stack reused across flat BVH ray-segment walks.
+let crossStack: Int32Array = new Int32Array(256);
+
 /**
  * How many more times a segment leaves a solid than it enters it, among the
  * triangles under one hierarchy node.
@@ -166,7 +169,7 @@ export function crossLoftSolid(
     return sum;
   }
 
-  const stack: number[] = [];
+  let stack: Int32Array = crossStack;
   let top: number = 0;
   stack[top++] = root;
   while (top > 0) {
@@ -243,6 +246,12 @@ export function crossLoftSolid(
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     if (second > 0) {
+      if (top + 2 > stack.length) {
+        const grown: Int32Array = new Int32Array(stack.length * 2);
+        grown.set(stack);
+        crossStack = grown;
+        stack = grown;
+      }
       stack[top++] = first;
       stack[top++] = second;
       continue;

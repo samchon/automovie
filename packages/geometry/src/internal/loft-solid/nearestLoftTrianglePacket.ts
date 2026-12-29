@@ -239,7 +239,7 @@ export function nearestLoftTrianglePacket(
             ceiling,
             shared,
           );
-          if (compareLoftWitness(
+          if (d < Infinity && compareLoftWitness(
             solid,
             k,
             px[i]!,

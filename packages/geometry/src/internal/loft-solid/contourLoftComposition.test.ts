@@ -1209,6 +1209,475 @@ test("splices certified clear off-plane tube runs with m+n collars and preserves
   assert.ok(symQuery([0, 0, 0]).signedDistance > 10);
 });
 
+test("conservative local blend refinement resolves narrow ear-like cuts without global retessellation, origin rephasing, cracks, or turned faces (#9083)", () => {
+  // Mirrors HUMAN_SKIN_ASSEMBLY.ts:52-57:
+  //   (head union_6.97 ear) difference_0.40 (earHollow difference_0 ear)
+  // alongside a remote coarse body to prove zero `.31 * solidUnit` grid rephasing.
+  const headSolid: ILoftSolid = bulb(1.4, 14, 12, 12);
+  const headFine: ILoftSolid = bulb(0.4, 14, 12, 12);
+  const earCoarse: ILoftSolid = bulb(0.75, 7, 4, 6);
+  const earFine: ILoftSolid = bulb(0.4, 7, 4, 6);
+  const hollowSolid: ILoftSolid = bulb(1.9, 5, 4.5, 4.5);
+  const hollowFine: ILoftSolid = bulb(0.4, 5, 4.5, 4.5);
+  const remoteSolid: ILoftSolid = bulb(1.4, 4, 4, 4);
+
+  // Ear protrudes from side of head; earHollow overlaps both head (carving an open
+  // hollow with a 0.40 mm rounded rim) and ear (so `earHollow difference_0 ear`
+  // leaves an `A = ear, B = -ear` bowl coincidence zone plus the exposed cut rim).
+  const earFrame: ILoftFrame = standAt(12.5, 0, -2.0);
+  const hollowFrame: ILoftFrame = standAt(12.5, 0, 2.5);
+  const remoteFrame: ILoftFrame = standAt(-24, 0, 0);
+
+  const runVariant = (
+    ear: ILoftSolid,
+    cutRadius: number,
+    cutDetail?: number,
+    head: ILoftSolid = headSolid,
+    hollow: ILoftSolid = hollowSolid,
+  ): {
+    readonly mesh: ILoftMesh;
+    readonly tree: ILoftComposition;
+    readonly earSlabs: number;
+    readonly earCoeffs: number;
+    readonly ms: number;
+  } => {
+    let earSlabs: number = 0;
+    let earCoeffs: number = 0;
+    const countedEar: ILoftSolid = {
+      ...ear,
+      get nodeSlabs(): Float64Array | undefined {
+        ++earSlabs;
+        return ear.nodeSlabs;
+      },
+      triangleCoeffs: new Proxy(ear.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 0) ++earCoeffs;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const earPart: ILoftComposition.IPart = part("ear", countedEar, earFrame);
+    const tree: ILoftComposition = {
+      type: "union",
+      radius: 0,
+      children: [
+        {
+          type: "difference",
+          radius: cutRadius,
+          ...(cutDetail !== undefined && { detail: cutDetail }),
+          children: [
+            {
+              type: "union",
+              radius: 6.97,
+              children: [part("head", head), earPart],
+            },
+            {
+              type: "difference",
+              radius: 0,
+              children: [part("earHollow", hollow, hollowFrame), earPart],
+            },
+          ],
+        },
+        part("remote", remoteSolid, remoteFrame),
+      ],
+    };
+    const t0: number = performance.now();
+    const mesh: ILoftMesh = contourLoftComposition(tree);
+    const ms: number = performance.now() - t0;
+    return { mesh, tree, earSlabs, earCoeffs, ms };
+  };
+
+  const widened = runVariant(earCoarse, 0.75, undefined);
+  const unrefined = runVariant(earCoarse, 0.4, undefined);
+  const local = runVariant(earCoarse, 0.4, 0.4);
+  const globalRef = runVariant(earFine, 0.4, undefined);
+  const allFineTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      {
+        type: "union",
+        radius: 6.97,
+        children: [part("head", headFine), part("ear", earFine, earFrame)],
+      },
+      {
+        type: "difference",
+        radius: 0,
+        children: [part("earHollow", hollowFine, hollowFrame), part("ear", earFine, earFrame)],
+      },
+    ],
+  };
+
+  // Measure topology, cracks, turned faces, crumbs, and cut-rim accuracy across all variants.
+  const verifyClosed = (label: string, mesh: ILoftMesh): { verts: number; faces: number; euler: number } => {
+    assert.deepEqual(mesh.turned, { count: 0, at: null }, `${label}: turned faces`);
+    assert.deepEqual(mesh.crumbs, { count: 0, at: null }, `${label}: crumbs`);
+    assert.equal(countDoubled(mesh), 0, `${label}: open or non-manifold edges`);
+    const verts: number = mesh.positions.length / 3;
+    const faces: number = mesh.indices.length / 3;
+    const undirected: Set<string> = new Set();
+    for (let i: number = 0; i < mesh.indices.length; i += 3) {
+      const a: number = mesh.indices[i]!;
+      const b: number = mesh.indices[i + 1]!;
+      const c: number = mesh.indices[i + 2]!;
+      for (const [u, v] of [[a, b], [b, c], [c, a]] as const) {
+        undirected.add(u < v ? `${u},${v}` : `${v},${u}`);
+      }
+    }
+    const euler: number = verts - undirected.size + faces;
+    // Two disjoint closed components (head+ear + remote) => Euler chi = 4.
+    assert.equal(euler, 4, `${label}: expected Euler chi = 4 for 2 closed bodies, got ${euler}`);
+    return { verts, faces, euler };
+  };
+
+  const mWidened = verifyClosed("widened", widened.mesh);
+  const mUnrefined = verifyClosed("unrefined", unrefined.mesh);
+  const mLocal = verifyClosed("local", local.mesh);
+  const mGlobal = verifyClosed("globalRef", globalRef.mesh);
+
+  // 1. Remote body must remain BIT-EXACT (zero `.31 * solidUnit` origin rephasing!).
+  const remoteCoords = (mesh: ILoftMesh): number[] => {
+    const out: number[] = [];
+    for (let v: number = 0; v < mesh.owners.length; ++v) {
+      if (mesh.parts[mesh.owners[v]!] === "remote") {
+        out.push(mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!);
+      }
+    }
+    return out;
+  };
+  const remoteUnrefined = remoteCoords(unrefined.mesh);
+  const remoteLocal = remoteCoords(local.mesh);
+  assert.ok(remoteUnrefined.length > 0);
+  assert.deepEqual(remoteLocal, remoteUnrefined, "remote coarse body must be bit-identical without origin rephasing");
+
+  // 2. Cut-rim triangle midpoint error against the all-fine 0.40 mm SDF and each variant's own SDF.
+  const rimMidpointError = (
+    mesh: ILoftMesh,
+    refTree: ILoftComposition,
+  ): { maxErr: number; meanErr: number; rimFaces: number } => {
+    let maxErr: number = 0;
+    let sumErr: number = 0;
+    let rimFaces: number = 0;
+    for (let i: number = 0; i < mesh.indices.length; i += 3) {
+      const a: number = mesh.indices[i]!;
+      const b: number = mesh.indices[i + 1]!;
+      const c: number = mesh.indices[i + 2]!;
+      const names = [mesh.parts[mesh.owners[a]!], mesh.parts[mesh.owners[b]!], mesh.parts[mesh.owners[c]!]];
+      if (!names.includes("earHollow")) continue;
+      ++rimFaces;
+      const mx: number = (mesh.positions[3 * a]! + mesh.positions[3 * b]! + mesh.positions[3 * c]!) / 3;
+      const my: number = (mesh.positions[3 * a + 1]! + mesh.positions[3 * b + 1]! + mesh.positions[3 * c + 1]!) / 3;
+      const mz: number = (mesh.positions[3 * a + 2]! + mesh.positions[3 * b + 2]! + mesh.positions[3 * c + 2]!) / 3;
+      const err: number = Math.abs(readLoftComposition(refTree, mx, my, mz)!.distance);
+      if (err > maxErr) maxErr = err;
+      sumErr += err;
+    }
+    return { maxErr, meanErr: rimFaces ? sumErr / rimFaces : 0, rimFaces };
+  };
+  const rimWidened = rimMidpointError(widened.mesh, allFineTree);
+  const rimUnrefined = rimMidpointError(unrefined.mesh, allFineTree);
+  const rimLocal = rimMidpointError(local.mesh, allFineTree);
+  const rimLocalOwn = rimMidpointError(local.mesh, local.tree);
+  const rimGlobal = rimMidpointError(globalRef.mesh, allFineTree);
+  assert.ok(rimLocalOwn.maxErr < 0.15, `expected tight local own-SDF maxErr, got ${rimLocalOwn.maxErr}`);
+  assert.ok(rimLocalOwn.meanErr < 0.025, `expected tight local own-SDF meanErr, got ${rimLocalOwn.meanErr}`);
+
+  // Local refinement must resolve the 0.40 mm cut rim substantially tighter than coarse unrefined/widened.
+  assert.ok(mWidened.faces > 0);
+  assert.ok(rimLocal.rimFaces > rimUnrefined.rimFaces, `expected local rim refinement: ${JSON.stringify({ rimUnrefined, rimLocal, rimGlobal })}`);
+  assert.ok(
+    rimLocal.meanErr < rimUnrefined.meanErr,
+    `expected tighter mean rim error with local refinement: ${JSON.stringify({ rimWidened, rimUnrefined, rimLocal, rimGlobal })}`,
+  );
+  assert.ok(
+    rimLocal.meanErr < rimWidened.meanErr,
+    `expected tighter mean rim error than widened 0.75 cut: ${JSON.stringify({ rimWidened, rimLocal })}`,
+  );
+
+  // 3. Work-count guard: local refinement must stay well below global ear retessellation cost.
+  assert.ok(
+    mLocal.faces < mGlobal.faces,
+    `expected fewer total faces than global ear refinement: ${JSON.stringify({ mUnrefined, mLocal, mGlobal })}`,
+  );
+  assert.ok(
+    local.earCoeffs < globalRef.earCoeffs,
+    `expected fewer ear triangle projections than global ear refinement: local=${local.earCoeffs}, global=${globalRef.earCoeffs}, unrefined=${unrefined.earCoeffs}`,
+  );
+
+  // 3b. Full-proportion auricle control (larger ear shell vs localized 0.40 mm concha cut)
+  // plus m-average scale (ear.detail = 0.8081, cut = 0.4241) and shifted translation (+50, -30, +20).
+  const largeEarCoarse: ILoftSolid = bulb(0.8081, 15, 7, 11);
+  const largeEarFine: ILoftSolid = bulb(0.4241, 15, 7, 11);
+  const runLarge = (
+    ear: ILoftSolid,
+    cutDetail?: number,
+    offset: readonly [number, number, number] = [0, 0, 0],
+  ) => {
+    let slabs: number = 0;
+    let coeffs: number = 0;
+    const counted: ILoftSolid = {
+      ...ear,
+      get nodeSlabs(): Float64Array | undefined {
+        ++slabs;
+        return ear.nodeSlabs;
+      },
+      triangleCoeffs: new Proxy(ear.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 0) ++coeffs;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const [dx, dy, dz] = offset;
+    const ePart = part("ear", counted, standAt(14 + dx, dy, -3 + dz));
+    const mesh = contourLoftComposition({
+      type: "difference",
+      radius: 0.4241,
+      ...(cutDetail !== undefined && { detail: cutDetail }),
+      children: [
+        {
+          type: "union",
+          radius: 6.97,
+          children: [part("head", headSolid, standAt(dx, dy, dz)), ePart],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [part("earHollow", hollowSolid, standAt(12.5 + dx, dy, 2.5 + dz)), ePart],
+        },
+      ],
+    });
+    return { mesh, slabs, coeffs, faces: mesh.indices.length / 3 };
+  };
+  const largeUnref = runLarge(largeEarCoarse, undefined);
+  const largeLocal = runLarge(largeEarCoarse, 0.4241);
+  const largeGlobal = runLarge(largeEarFine, undefined);
+  const largeShifted = runLarge(largeEarCoarse, 0.4241, [50, -30, 20]);
+  assert.equal(largeShifted.faces, largeLocal.faces);
+  assert.equal(largeShifted.slabs, largeLocal.slabs);
+  assert.equal(largeShifted.coeffs, largeLocal.coeffs);
+  for (const [tag, run] of [["largeLocal", largeLocal], ["largeShifted", largeShifted]] as const) {
+    assert.deepEqual(run.mesh.turned, { count: 0, at: null }, `${tag}: turned`);
+    assert.deepEqual(run.mesh.crumbs, { count: 0, at: null }, `${tag}: crumbs`);
+    assert.equal(countDoubled(run.mesh), 0, `${tag}: doubled`);
+  }
+  // On a full-proportion auricle, local blend refinement avoids the bulk of global ear retessellation.
+  assert.ok(
+    largeLocal.faces < 0.85 * largeGlobal.faces,
+    `expected large-ear local faces << global: local=${largeLocal.faces}, global=${largeGlobal.faces}, unref=${largeUnref.faces}`,
+  );
+  assert.ok(
+    largeLocal.slabs < 0.7 * largeGlobal.slabs,
+    `expected large-ear local slabs << global: local=${largeLocal.slabs}, global=${largeGlobal.slabs}, unref=${largeUnref.slabs}`,
+  );
+  assert.ok(
+    largeLocal.coeffs < 0.65 * largeGlobal.coeffs,
+    `expected large-ear local coeffs << global: local=${largeLocal.coeffs}, global=${largeGlobal.coeffs}, unref=${largeUnref.coeffs}`,
+  );
+
+  // 4. Edit/restore parity: contouring `detail: undefined` after `detail: 0.4` matches fresh `unrefined` bit-for-bit.
+  const restored = runVariant(earCoarse, 0.4, undefined);
+  assert.deepEqual(restored.mesh, unrefined.mesh);
+
+  // 5. Shifted-grid & symmetric parity with local blend detail = 0.4 on acute/oblique difference cuts.
+  const acuteCut = (k: number): ILoftMesh => {
+    const shift: number = 14 + k * 0.75 / 4;
+    return contourLoftComposition({
+      type: "union",
+      radius: 0,
+      children: [
+        {
+          type: "difference",
+          radius: 0.4,
+          detail: 0.4,
+          children: [part("ear", earCoarse), part("hollow", hollowSolid, standAt(2.8, 0, 0))],
+        },
+        part("grain", bulb(0.75, 1, 1, 1), standAt(shift, shift, shift)),
+      ],
+    });
+  };
+  for (const k of [0, 2, 5, 7]) {
+    const m: ILoftMesh = acuteCut(k);
+    assert.deepEqual(m.turned, { count: 0, at: null }, `acute shift k=${k}`);
+    assert.equal(countDoubled(m), 0, `acute shift k=${k} doubled edges`);
+  }
+
+  // Symmetric mirror across x = 0 with paired ear/hollow cut.
+  const symMesh: ILoftMesh = contourLoftComposition(
+    {
+      type: "difference",
+      radius: 0.4,
+      detail: 0.4,
+      children: [
+        {
+          type: "union",
+          radius: 6.97,
+          children: [
+            part("head", headSolid),
+            part("ear", earCoarse, earFrame),
+            part("ear.right", earCoarse, reflectLoftFrame(earFrame)),
+          ],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [
+            part("earHollow", hollowSolid, hollowFrame),
+            part("ear", earCoarse, earFrame),
+          ],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [
+            part("earHollow.right", hollowSolid, reflectLoftFrame(hollowFrame)),
+            part("ear.right", earCoarse, reflectLoftFrame(earFrame)),
+          ],
+        },
+      ],
+    },
+    true,
+  );
+  assert.deepEqual(symMesh.turned, { count: 0, at: null });
+  assert.deepEqual(symMesh.crumbs, { count: 0, at: null });
+  assert.equal(countDoubled(symMesh), 0);
+  const symHalf: number = symMesh.positions.length / 2;
+  for (let i: number = 0; i < symHalf; i += 3) {
+    assert.equal(symMesh.positions[symHalf + i], -symMesh.positions[i]!);
+    assert.equal(symMesh.positions[symHalf + i + 1], symMesh.positions[i + 1]);
+    assert.equal(symMesh.positions[symHalf + i + 2], symMesh.positions[i + 2]);
+  }
+
+  // Public Assembly.mesh and Assembly.prepareDistance parity with IBlend.detail.
+  const pubHead: Assembly.ISketch = bulbSketch(1.4, 10, 9, 9);
+  const pubCut: Assembly.ISketch = bulbSketch(1.9, 5, 4, 4);
+  const pubTree: Assembly.INode = {
+    type: "difference",
+    radius: 0.4,
+    detail: 0.4,
+    children: [
+      { type: "part", name: "head", sketch: pubHead },
+      { type: "part", name: "cut", sketch: pubCut, places: [standAt(7, 0, 0)] },
+    ],
+  };
+  const pubMesh: Assembly.IMesh = Assembly.mesh(pubTree);
+  const pubDist = Assembly.prepareDistance(pubTree);
+  assert.deepEqual(pubMesh.turned, { count: 0, at: null });
+  assert.equal(countDoubled(pubMesh), 0);
+  let maxPubDist: number = 0;
+  for (let i: number = 0; i < pubMesh.positions.length; i += 3) {
+    const d: number = Math.abs(
+      pubDist([pubMesh.positions[i]!, pubMesh.positions[i + 1]!, pubMesh.positions[i + 2]!]),
+    );
+    if (d > maxPubDist) maxPubDist = d;
+  }
+  assert.ok(maxPubDist < 0.05, `expected Assembly.mesh vertices on prepareDistance zero-set, got ${maxPubDist}`);
+
+  // Invalid blend detail rejected by contourLoftComposition.
+  assert.throws(
+    () =>
+      contourLoftComposition({
+        type: "difference",
+        radius: 0.4,
+        detail: 0,
+        children: [part("head", headSolid), part("hollow", hollowSolid, hollowFrame)],
+      }),
+    RangeError,
+  );
+});
+
+test("distant fine parts inside a local-blend base incur zero extra reads and do not lower ear cut detail (#9083)", () => {
+  const bulbSketch = (
+    detail: number,
+    rx: number,
+    ry: number,
+    rz: number,
+    rings: number = 9,
+    cols: number = 14,
+  ): Assembly.ISketch => ({
+    detail,
+    rows: Array.from({ length: rings }, (_, i) => {
+      const phi: number = (Math.PI * (i + 1)) / (rings + 1);
+      const s: number = sinBinary64(phi);
+      const c: number = -cosBinary64(phi);
+      return Array.from({ length: cols }, (_, j): AutoMovieVector3Tuple => {
+        const theta: number = (2 * Math.PI * j) / cols;
+        return [rx * s * cosBinary64(theta), ry * c, rz * s * sinBinary64(theta)];
+      });
+    }),
+    start: [0, -ry, 0],
+    end: [0, ry, 0],
+  });
+  const headSolid: ILoftSolid = prepareLoftSolid(bulbSketch(1.2, 12, 12, 12));
+  const earSolid: ILoftSolid = prepareLoftSolid(bulbSketch(0.7484, 3.8, 6.2, 4.4));
+  const hollowSolid: ILoftSolid = prepareLoftSolid(bulbSketch(1.9, 3.2, 4.4, 3.4));
+  const lidSolid: ILoftSolid = prepareLoftSolid(bulbSketch(0.307, 2.2, 1.8, 1.8));
+  const earFrame: ILoftFrame = standAt(13.2, 0, 0);
+  const hollowFrame: ILoftFrame = standAt(10.8, 0, 0);
+  const lidFrame: ILoftFrame = standAt(0, 2.0, 12.2);
+
+  const measure = (
+    cutDetail: number | undefined,
+  ): { readonly mesh: ILoftMesh; readonly lidSlabs: number; readonly headSlabs: number } => {
+    let lidSlabs: number = 0;
+    let headSlabs: number = 0;
+    const countedLid: ILoftSolid = {
+      ...lidSolid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++lidSlabs;
+        return lidSolid.nodeSlabs;
+      },
+    };
+    const countedHead: ILoftSolid = {
+      ...headSolid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++headSlabs;
+        return headSolid.nodeSlabs;
+      },
+    };
+    const earPart: ILoftComposition.IPart = part("ear", earSolid, earFrame);
+    const tree: ILoftComposition = {
+      type: "difference",
+      radius: cutDetail !== undefined ? 0.4 : 0.7484,
+      ...(cutDetail !== undefined ? { detail: cutDetail } : {}),
+      children: [
+        {
+          type: "union",
+          radius: 4.5,
+          children: [
+            {
+              type: "union",
+              radius: 0.9,
+              children: [part("head", countedHead), part("lid", countedLid, lidFrame)],
+            },
+            earPart,
+          ],
+        },
+        {
+          type: "difference",
+          radius: 0,
+          children: [part("hollow", hollowSolid, hollowFrame), earPart],
+        },
+      ],
+    };
+    return { mesh: contourLoftComposition(tree), lidSlabs, headSlabs };
+  };
+  const lidBase = measure(undefined);
+  const lidLocal = measure(0.4);
+  assert.deepEqual(lidLocal.mesh.turned, { count: 0, at: null });
+  assert.deepEqual(lidLocal.mesh.crumbs, { count: 0, at: null });
+  assert.equal(countDoubled(lidLocal.mesh), 0);
+  assert.equal(
+    lidLocal.lidSlabs,
+    lidBase.lidSlabs,
+    `distant fine lid must incur zero extra slab reads (base=${lidBase.lidSlabs}, local=${lidLocal.lidSlabs})`,
+  );
+  assert.ok(
+    lidLocal.headSlabs < lidBase.headSlabs * 1.2,
+    `head slab reads should grow minimally with local ear cut (base=${lidBase.headSlabs}, local=${lidLocal.headSlabs})`,
+  );
+});
+
 /**
  * Triangles that face against every exact ball of radius 10 whose skin they span, by their
  * corners and those of the faces beside them. A ball that is taken away shows its inside.

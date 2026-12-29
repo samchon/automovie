@@ -48,8 +48,16 @@ export function projectLoftTriangle(
     return measureLoftTriangle(solid, k, x, y, z, shared, limit2);
   const pu: number = px * ux + py * uy + pz * uz;
   const pv: number = px * vx + py * vy + pz * vz;
-  const lower: number = pp -
-    Math.max(0, pu, pv, 2 * pu - uu, 2 * pv - vv, pu + pv - uv);
+  let maxTerm: number = 0;
+  if (pu > maxTerm) maxTerm = pu;
+  if (pv > maxTerm) maxTerm = pv;
+  const t2u: number = 2 * pu - uu;
+  if (t2u > maxTerm) maxTerm = t2u;
+  const t2v: number = 2 * pv - vv;
+  if (t2v > maxTerm) maxTerm = t2v;
+  const tuv: number = pu + pv - uv;
+  if (tuv > maxTerm) maxTerm = tuv;
+  const lower: number = pp - maxTerm;
   // Three-term dots and coefficient differences cost under 16 eps of
   // scale by Cauchy-Schwarz. The face sum test and divisions can put the
   // weights at most 4 eps outside the simplex. Allow 64 eps for that

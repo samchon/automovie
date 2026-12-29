@@ -10,10 +10,14 @@ import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
+import type { ILoftSolidReadCache } from "./ILoftSolidReadCache";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
+import { assertLoftBlendDetail } from "./assertLoftBlendDetail";
+import { checkLoftManifold } from "./checkLoftManifold";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { faceLoftCreases } from "./faceLoftCreases";
+import { findActiveBlendDetail } from "./findActiveBlendDetail";
 import { findClearLoftRuns } from "./findClearLoftRuns";
 import { findFinestLoftDetail } from "./findFinestLoftDetail";
 import { findLoftCrumbs } from "./findLoftCrumbs";
@@ -36,6 +40,7 @@ import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { resolveLoftBlendDetail } from "./resolveLoftBlendDetail";
 import { smoothLoftVertices } from "./smoothLoftVertices";
 import { solveLoftPlanes } from "./solveLoftPlanes";
 import { spliceClearLoftRuns } from "./spliceClearLoftRuns";
@@ -109,7 +114,7 @@ export function contourLoftComposition(
   tree: ILoftComposition,
   symmetric: boolean = false,
 ): ILoftMesh {
-  return contourLoftTree(tree, symmetric, true, [], 0);
+  return contourLoftTree(tree, symmetric, true, [], 0, 0, 0);
 }
 
 function contourLoftTree(
@@ -118,14 +123,36 @@ function contourLoftTree(
   allowClearRuns: boolean,
   priorRestarts: readonly LoftContourRestartReason[],
   priorClearRunsFound: number,
+  priorCollarProbesFailed: number,
+  priorFacesDiscarded: number,
 ): ILoftMesh {
   const cellGatherStack: number[] = [];
   const cellGatherKept = new Int32Array(CELL_LEAF_CAP);
   const scratch = { nearest: createNearestScratch(), hit: new Float64Array(3) };
+  const makeReadCache = (): ILoftSolidReadCache => ({
+    count: 0,
+    solids: [],
+    frames: [],
+    limits: [],
+    readings: [],
+    turns: [],
+    nearests: [],
+    clears: [],
+  });
+  const pointCache: ILoftSolidReadCache = makeReadCache();
+  const centreCache: ILoftSolidReadCache = makeReadCache();
   const readBatch = (
     near: ILoftComposition, x: number, y: number, z: number, limit = Infinity,
     winds?: Map<ILoftComposition.IPart, ILoftWindingEvidence>, skipDeepInside = false,
-  ) => readLoftComposition(near, x, y, z, limit, winds, skipDeepInside, scratch);
+    cache?: ILoftSolidReadCache,
+  ) => {
+    let useCache: ILoftSolidReadCache | undefined = cache;
+    if (useCache === undefined && near.type !== "part") {
+      pointCache.count = 0;
+      useCache = pointCache;
+    }
+    return readLoftComposition(near, x, y, z, limit, winds, skipDeepInside, scratch, useCache);
+  };
   const names: string[] = [];
   const placed: ILoftComposition.IPart[] = [];
   const placedSolids: ILoftSolid[] = [];
@@ -138,21 +165,39 @@ function contourLoftTree(
     -Infinity,
     -Infinity,
   ];
-  let unit: number = Infinity;
-  /** Coarsest cell of the parts that were walked last. */
+  let solidUnit: number = Infinity;
+  let blendUnit: number = Infinity;
+  let hasLocalBlend: boolean = false;
+  /** Coarsest and finest cell of the parts that were walked last. */
   let coarsest: number = 0;
+  let finestSubtree: number = Infinity;
   // One walk collects the parts and prepares the tree for many readings. A blend holds the room between
   // its children, and a part a place outside from which its winding is counted.
   const rooted: ILoftComposition = (function seed(node: ILoftComposition): ILoftComposition {
     if (node.type !== "part") {
+      assertLoftBlendDetail(node.detail);
       const cells: number[] = [];
+      let subFinest: number = Infinity;
       const children: readonly ILoftComposition[] = node.children.map((child) => {
         const seeded: ILoftComposition = seed(child);
         cells.push(coarsest);
+        if (finestSubtree < subFinest) subFinest = finestSubtree;
         return seeded;
       });
       coarsest = cells.reduce((most, cell) => Math.max(most, cell), 0);
-      return { type: node.type, radius: node.radius, room: node.room ?? widestLoftRoom(cells), children };
+      finestSubtree = subFinest;
+      if (node.detail !== undefined) {
+        if (node.detail < coarsest) hasLocalBlend = true;
+        const local: number = resolveLoftBlendDetail(node.detail, subFinest);
+        if (local < blendUnit) blendUnit = local;
+      }
+      return {
+        type: node.type,
+        radius: node.radius,
+        ...(node.detail !== undefined && { detail: node.detail }),
+        room: node.room ?? widestLoftRoom(cells, node.detail),
+        children,
+      };
     }
     const solid: ILoftSolid = node.solid;
     const part: ILoftComposition.IPart = node.middle ? node : { ...node, middle: placeBeyondLoft(solid) };
@@ -160,7 +205,8 @@ function contourLoftTree(
     placed.push(part);
     placedSolids.push(solid);
     coarsest = solid.detail;
-    unit = Math.min(unit, coarsest);
+    finestSubtree = solid.detail;
+    solidUnit = Math.min(solidUnit, coarsest);
     // The skin rises above the triangles that the bounds hold. Beyond the grid its crossings
     // would find no cells and be lost.
     const { bounds: b, rise } = solid;
@@ -197,11 +243,12 @@ function contourLoftTree(
 
   // Cells are cubes at whole multiples of the finest size.
   // Retain explicit level sizes to avoid 32-bit bit-shift overflow and repeated octave scans.
-  const levelSizes: number[] = [1];
-  let span: number = 1;
-  let maxOctave: number = 0;
+  // Compute root span and `.31 * solidUnit` origin from `solidUnit` so optional local blend
+  // refinement sub-octaves never rephase remote cells.
+  let solidSpan: number = 1;
+  let solidOctaves: number = 0;
   // Scale by 0.5 before subtracting opposite extents so binary64 width cannot overflow prematurely.
-  const halfRoom: number = unit + Math.max(
+  const halfRoom: number = solidUnit + Math.max(
     0.5 * box[3]! - 0.5 * box[0]!,
     0.5 * box[4]! - 0.5 * box[1]!,
     0.5 * box[5]! - 0.5 * box[2]!,
@@ -210,22 +257,35 @@ function contourLoftTree(
   if (halfRoom === Infinity) {
     throw new RangeError("Loft composition extent exceeds binary64 grid representability.");
   }
-  while (0.5 * span * unit < halfRoom) {
-    const next: number = span * 2;
-    // Prevent non-terminating doubling when span or span * unit overflows binary64.
-    if (next === Infinity || next * unit === Infinity) {
+  while (0.5 * solidSpan * solidUnit < halfRoom) {
+    const next: number = solidSpan * 2;
+    // Prevent non-terminating doubling when span or span * solidUnit overflows binary64.
+    if (next === Infinity || next * solidUnit === Infinity) {
       throw new RangeError("Loft composition grid span exceeds binary64 grid representability.");
     }
-    span = next;
-    ++maxOctave;
-    levelSizes.push(span);
+    solidSpan = next;
+    ++solidOctaves;
   }
+  let subDiv: number = 1;
+  let extraOctaves: number = 0;
+  while (blendUnit < solidUnit / subDiv && subDiv < 4) {
+    subDiv *= 2;
+    ++extraOctaves;
+  }
+  const unit: number = solidUnit / subDiv;
+  const span: number = solidSpan * subDiv;
+  if (span === Infinity || span * unit === Infinity) {
+    throw new RangeError("Loft composition grid span exceeds binary64 grid representability.");
+  }
+  const maxOctave: number = solidOctaves + extraOctaves;
+  const levelSizes: number[] = [1];
+  for (let o: number = 1; o <= maxOctave; ++o) levelSizes.push(levelSizes[o - 1]! * 2);
   const origin: number[] = [0, 1, 2].map(
     // Aside of the middle by an uneven share of a cell, so that a face through the middle of a body lies on no side of a cell.
-    (a) => 0.5 * box[a]! + 0.5 * box[a + 3]! - (span * unit) / 2 + 0.31 * unit,
+    (a) => 0.5 * box[a]! + 0.5 * box[a + 3]! - (solidSpan * solidUnit) / 2 + 0.31 * solidUnit,
   );
   // The plane that reflects a symmetric body parts cells from cells.
-  if (symmetric) origin[0] = -(span * unit) / 2;
+  if (symmetric) origin[0] = -(solidSpan * solidUnit) / 2;
   const ox: number = origin[0]!;
   const oy: number = origin[1]!;
   const oz: number = origin[2]!;
@@ -478,8 +538,8 @@ function contourLoftTree(
    * step. Where two sheets meet, cells shrink two octaves further to keep them apart.
    */
   const tooLarge = (
-    // Distance and normal at the middle, the finest detail there, and the size over it down to which two sheets are parted.
-    [distance, fx, fy, fz, finest, parting]: readonly [number, number, number, number, number, number],
+    // Distance and normal at the middle, the finest detail there, the size over it down to which two sheets are parted, and the minimum cell size floor.
+    [distance, fx, fy, fz, finest, parting, floor]: readonly [number, number, number, number, number, number, number],
     [x, y, z]: ILoftCell["corner"], size: number, mark: readonly number[],
   ): boolean => {
     const turn: number = fx * mark[3]! + fy * mark[4]! + fz * mark[5]!;
@@ -487,7 +547,10 @@ function contourLoftTree(
       + fx * (mark[0]! - x - size / 2) + fy * (mark[1]! - y - size / 2) + fz * (mark[2]! - z - size / 2));
     return (turn < TURN.bent || off > STEP * size) &&
       // A mark ends with the parts that shape the surface there.
-      size * unit > (turn < TURN.opposed && mark.length === 8 ? parting : COARSE.turning) * Math.min(finest, mark[6]!);
+      size * unit > Math.max(
+        (turn < TURN.opposed && mark.length === 8 ? parting : COARSE.turning) * Math.min(finest, mark[6]!),
+        floor,
+      );
   };
   /** Cells whose middle looks too far from the surface (codes only, without retaining pruned trees). */
   const passedByOct: Set<number | string>[] = Array.from(
@@ -513,7 +576,7 @@ function contourLoftTree(
           rooted,
           placed,
           symmetric,
-          unit,
+          solidUnit,
           chartsOf,
           placedSolids,
           placedBoxes,
@@ -614,6 +677,13 @@ function contourLoftTree(
       }
     }
     centerWinds.clear();
+    // Capture call-local solid readings at `(cx, cy, cz)` when local blend probing may run,
+    // so `findActiveBlendDetail` evaluates `baseNode`/`cutterNode` explicitly with zero duplicate BVH work.
+    let activeCentreCache: ILoftSolidReadCache | undefined;
+    if (hasLocalBlend && !isPart) {
+      centreCache.count = 0;
+      activeCentreCache = centreCache;
+    }
     // For a single part, no triangle within reach * (1 + 1e-12) + rise guarantees |distance| > reach
     // even inside, skipping the unbounded root-0 retry.
     const centre: ILoftComposition.IReading | null = readBatch(
@@ -624,6 +694,7 @@ function contourLoftTree(
       isPart ? reach * (1 + 1e-12) : reach,
       centerWinds,
       isPart,
+      activeCentreCache,
     );
     if (!centre || Math.abs(centre.distance) > reach) {
       centerWinds.clear();
@@ -651,26 +722,32 @@ function contourLoftTree(
         ++shaping;
       }
     const parting: number = shaping > 1 ? COARSE.turning : COARSE.parting;
-    if (near.type !== "part" && size * unit <= COARSE.flat * finest)
-      finest = findFinestLoftDetail(near, cx, cy, cz, size * unit, Math.sqrt(3) / 2 * size * unit, finest, unit, COARSE.turning);
+    const side: number = size * unit;
+    if (near.type !== "part" && side <= COARSE.flat * finest)
+      finest = findFinestLoftDetail(near, cx, cy, cz, side, Math.sqrt(3) / 2 * side, finest, solidUnit, COARSE.turning);
     slopeInto(centre, slopeScratch);
     const fx: number = slopeScratch[0]!;
     const fy: number = slopeScratch[1]!;
     const fz: number = slopeScratch[2]!;
-    const middle: readonly [number, number, number, number, number, number] = [
-      centre.distance,
-      fx,
-      fy,
-      fz,
-      finest,
-      parting,
-    ];
-    let split: boolean = size * unit > COARSE.flat * finest || x < from0;
-    if (!split && size > 1) {
-      const side: number = size * unit;
-      const minDetail: number = Math.min(finest, minDetailOf(near));
-      const checkCorners: boolean = side > parting * finest;
-      const checkEdges: boolean = side > parting * minDetail;
+    let split: boolean = side > COARSE.flat * finest || x < from0;
+    const checkSplit = (
+      effectiveFinest: number,
+      floor: number,
+      alreadyCheckedCorners: boolean,
+      alreadyCheckedEdges: boolean,
+    ): { readonly checkedCorners: boolean; readonly checkedEdges: boolean } => {
+      const middle: readonly [number, number, number, number, number, number, number] = [
+        centre.distance,
+        fx,
+        fy,
+        fz,
+        effectiveFinest,
+        parting,
+        floor,
+      ];
+      const minDetail: number = Math.min(effectiveFinest, minDetailOf(near));
+      const checkCorners: boolean = side > Math.max(parting * effectiveFinest, floor);
+      const checkEdges: boolean = side > Math.max(parting * minDetail, floor);
       if (checkCorners || checkEdges) {
         // Ephemeral cell-scoped candidate leaf packet for single-part cells whose
         // wider pruned tree exceeded LEAF_LIST_CAP (never retained in leavesByOct).
@@ -700,7 +777,7 @@ function contourLoftTree(
         const halfSize: number = size / 2;
         // A gap or a wall thinner than the cell may lie between its edges. The
         // distances at the corners then leave the plane through the centre.
-        if (checkCorners) {
+        if (checkCorners && !alreadyCheckedCorners) {
           for (let k = 0; k < 8 && !split; ++k) {
             const dx: number = k & 1 ? size : 0;
             const dy: number = k & 2 ? size : 0;
@@ -717,7 +794,7 @@ function contourLoftTree(
               && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * side;
           }
         }
-        if (checkEdges && !split) {
+        if (checkEdges && !split && !alreadyCheckedEdges) {
           for (let axis = 0; axis < 3 && !split; ++axis)
             for (let k = 0; k < 4 && !split; ++k) {
               const d1: number = k & 1 ? size : 0;
@@ -736,6 +813,31 @@ function contourLoftTree(
               );
               split = mark !== null && tooLarge(middle, [x, y, z], size, mark);
             }
+        }
+      }
+      return {
+        checkedCorners: alreadyCheckedCorners || checkCorners,
+        checkedEdges: alreadyCheckedEdges || (checkEdges && !split),
+      };
+    };
+    if (!split && size > 1) {
+      const checked = checkSplit(finest, solidUnit, false, false);
+      // Only probe active local blend boundaries when the pruned cell tree actually carries
+      // an opted-in `detail` node and would otherwise stop at `finest`.
+      if (!split && hasLocalBlend && near.type !== "part" && hasBlendDetail(near)) {
+        const activeBlendDetail: number = findActiveBlendDetail(
+          near,
+          side,
+          Math.sqrt(3) / 2 * side,
+          finest,
+          STEEPEST,
+          (sub, lim) => readBatch(sub, cx, cy, cz, lim, undefined, false, activeCentreCache),
+        );
+        if (activeBlendDetail < finest) {
+          split = side > COARSE.flat * activeBlendDetail;
+          if (!split) {
+            checkSplit(activeBlendDetail, 0, checked.checkedCorners, false);
+          }
         }
       }
     }
@@ -1535,6 +1637,10 @@ function contourLoftTree(
   for (let rIdx: number = 0; rIdx < clearRuns.length; ++rIdx) {
     if (skippedByRun[rIdx] === 1) activeRuns.push(clearRuns[rIdx]!);
   }
+  const spliceAccounting = {
+    collarProbesFailed: priorCollarProbesFailed,
+    facesDiscarded: priorFacesDiscarded,
+  };
   const spliced =
     activeRuns.length > 0
       ? spliceClearLoftRuns({
@@ -1546,13 +1652,19 @@ function contourLoftTree(
           owners,
           charts,
           creased,
+          accounting: spliceAccounting,
         })
       : null;
   if (activeRuns.length > 0 && spliced === null) {
-    return contourLoftTree(tree, symmetric, false, [
-      ...priorRestarts,
-      "splice-failed",
-    ], Math.max(priorClearRunsFound, clearRuns.length));
+    return contourLoftTree(
+      tree,
+      symmetric,
+      false,
+      [...priorRestarts, "splice-failed"],
+      Math.max(priorClearRunsFound, clearRuns.length),
+      spliceAccounting.collarProbesFailed,
+      spliceAccounting.facesDiscarded,
+    );
   }
 
   let effectiveCount: number = count;
@@ -1659,10 +1771,15 @@ function contourLoftTree(
         const srcOwner: number = spliced.addedOwners[i]!;
         const twinOwner: number = twins[srcOwner]!;
         if (twinOwner < 0)
-          return contourLoftTree(tree, symmetric, false, [
-            ...priorRestarts,
-            "missing-mirror-twin",
-          ], Math.max(priorClearRunsFound, clearRuns.length));
+          return contourLoftTree(
+            tree,
+            symmetric,
+            false,
+            [...priorRestarts, "missing-mirror-twin"],
+            Math.max(priorClearRunsFound, clearRuns.length),
+            spliceAccounting.collarProbesFailed,
+            spliceAccounting.facesDiscarded,
+          );
         refHalfOwners.push(twinOwner);
         refHalfCharts.push(
           spliced.addedCharts[2 * i]!,
@@ -1683,11 +1800,17 @@ function contourLoftTree(
         effectiveDropped.add(v + effectiveCount);
       }
     }
-    if (!isClosedOrientedManifold(indices, effectiveTotal)) {
-      return contourLoftTree(tree, symmetric, false, [
-        ...priorRestarts,
-        "nonmanifold-splice",
-      ], Math.max(priorClearRunsFound, clearRuns.length));
+    const preMendTopology = checkLoftManifold(indices, effectiveTotal);
+    if (!preMendTopology.manifold) {
+      return contourLoftTree(
+        tree,
+        symmetric,
+        false,
+        [...priorRestarts, "nonmanifold-splice"],
+        Math.max(priorClearRunsFound, clearRuns.length),
+        spliceAccounting.collarProbesFailed,
+        spliceAccounting.facesDiscarded,
+      );
     }
   }
   const sizes: number[] = Array.from(
@@ -1748,10 +1871,28 @@ function contourLoftTree(
     mesh.normals,
   );
   if (spliced !== null && finalTurned.count > 0) {
-    return contourLoftTree(tree, symmetric, false, [
-      ...priorRestarts,
-      "turned-faces-after-splice",
-    ], Math.max(priorClearRunsFound, clearRuns.length));
+    return contourLoftTree(
+      tree,
+      symmetric,
+      false,
+      [...priorRestarts, "turned-faces-after-splice"],
+      Math.max(priorClearRunsFound, clearRuns.length),
+      spliceAccounting.collarProbesFailed,
+      spliceAccounting.facesDiscarded,
+    );
+  }
+  const postMendTopology =
+    spliced !== null ? checkLoftManifold(mesh.indices, left) : null;
+  if (postMendTopology !== null && !postMendTopology.manifold) {
+    return contourLoftTree(
+      tree,
+      symmetric,
+      false,
+      [...priorRestarts, "nonmanifold-splice"],
+      Math.max(priorClearRunsFound, clearRuns.length),
+      spliceAccounting.collarProbesFailed,
+      spliceAccounting.facesDiscarded,
+    );
   }
   return {
     ...mesh,
@@ -1778,35 +1919,17 @@ function contourLoftTree(
       clearRunsSpliced: spliced !== null ? activeRuns.length : 0,
       cellsSkipped,
       restarts: priorRestarts,
+      ...(spliceAccounting.collarProbesFailed > 0
+        ? { collarProbesFailed: spliceAccounting.collarProbesFailed }
+        : {}),
+      ...(spliceAccounting.facesDiscarded > 0
+        ? { facesDiscarded: spliceAccounting.facesDiscarded }
+        : {}),
+      ...(postMendTopology !== null
+        ? { shellComponents: postMendTopology.components }
+        : {}),
     },
   };
-}
-
-/** Verify every directed edge in a triangle soup appears once and cancels its opposite twin. */
-function isClosedOrientedManifold(
-  indices: readonly number[],
-  vertexCount: number,
-): boolean {
-  const directed: Set<number> = new Set();
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const a: number = indices[i]!;
-    const b: number = indices[i + 1]!;
-    const c: number = indices[i + 2]!;
-    if (a === b || b === c || c === a) return false;
-    const e0: number = a * vertexCount + b;
-    const e1: number = b * vertexCount + c;
-    const e2: number = c * vertexCount + a;
-    if (directed.has(e0) || directed.has(e1) || directed.has(e2)) return false;
-    directed.add(e0);
-    directed.add(e1);
-    directed.add(e2);
-  }
-  for (const edge of directed) {
-    const a: number = Math.floor(edge / vertexCount);
-    const b: number = edge - a * vertexCount;
-    if (!directed.has(b * vertexCount + a)) return false;
-  }
-  return true;
 }
 
 /**
@@ -1959,4 +2082,13 @@ function gatherCellLeaves(
     }
   }
   return cellGatherKept.slice(0, kept);
+}
+
+function hasBlendDetail(node: ILoftComposition): boolean {
+  if (node.type === "part") return false;
+  if (node.detail !== undefined) return true;
+  for (let i: number = 0; i < node.children.length; ++i) {
+    if (hasBlendDetail(node.children[i]!)) return true;
+  }
+  return false;
 }

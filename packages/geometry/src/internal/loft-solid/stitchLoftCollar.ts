@@ -99,62 +99,43 @@ export function stitchLoftCollar(
   let j: number = 0;
 
   while (i < m || j < n) {
-    const advanceA: boolean =
+    const preferA: boolean =
       i === m
         ? false
         : j === n
           ? true
           : uA[i + 1]! <= uB[j + 1]!;
-    let v0: number;
-    let v1: number;
-    let v2: number;
-    let det: number;
-    if (advanceA) {
-      det = chartDeterminant(
-        uA[i]!,
-        sA[i]!,
-        uA[i + 1]!,
-        sA[i + 1]!,
-        uB[j]!,
-        sB[j]!,
-      );
-      if (!(det > 0)) return null;
-      v0 = idA[i]!;
-      v1 = idA[i + 1]!;
-      v2 = idB[j]!;
-      ++i;
-    } else {
-      det = chartDeterminant(
-        uA[i]!,
-        sA[i]!,
-        uB[j + 1]!,
-        sB[j + 1]!,
-        uB[j]!,
-        sB[j]!,
-      );
-      if (!(det > 0)) return null;
-      v0 = idA[i]!;
-      v1 = idB[j + 1]!;
-      v2 = idB[j]!;
-      ++j;
-    }
-
-    const isClosure: boolean = i === m && j === n;
-    const spanKey: number = (i % m) * n + (j % n);
-    if (!isClosure) {
-      if (visitedSpans[spanKey] !== 0) return null;
-      visitedSpans[spanKey] = 1;
-    } else if (spanKey !== 0) {
-      return null;
-    }
-
-    const a: number = v0;
-    const b: number = reverseWinding ? v2 : v1;
-    const c: number = reverseWinding ? v1 : v2;
-    if (!facesOutward3D(positions, normals, a, b, c)) return null;
-    out[write++] = a;
-    out[write++] = b;
-    out[write++] = c;
+    const tryStep = (advanceA: boolean): boolean => {
+      if (advanceA ? i === m : j === n) return false;
+      const nextI: number = advanceA ? i + 1 : i;
+      const nextJ: number = advanceA ? j : j + 1;
+      const isClosure: boolean = nextI === m && nextJ === n;
+      const spanKey: number = (nextI % m) * n + (nextJ % n);
+      if (!isClosure) {
+        if (visitedSpans[spanKey] !== 0) return false;
+      } else if (spanKey !== 0) {
+        return false;
+      }
+      const det: number = advanceA
+        ? chartDeterminant(uA[i]!, sA[i]!, uA[i + 1]!, sA[i + 1]!, uB[j]!, sB[j]!)
+        : chartDeterminant(uA[i]!, sA[i]!, uB[j + 1]!, sB[j + 1]!, uB[j]!, sB[j]!);
+      if (!(det > 0)) return false;
+      const v0: number = idA[i]!;
+      const v1: number = advanceA ? idA[i + 1]! : idB[j + 1]!;
+      const v2: number = idB[j]!;
+      const a: number = v0;
+      const b: number = reverseWinding ? v2 : v1;
+      const c: number = reverseWinding ? v1 : v2;
+      if (!facesOutward3D(positions, normals, a, b, c)) return false;
+      if (!isClosure) visitedSpans[spanKey] = 1;
+      out[write++] = a;
+      out[write++] = b;
+      out[write++] = c;
+      i = nextI;
+      j = nextJ;
+      return true;
+    };
+    if (!tryStep(preferA) && !tryStep(!preferA)) return null;
   }
 
   return write === 3 * totalFaces ? out : null;

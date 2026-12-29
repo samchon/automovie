@@ -112,6 +112,7 @@ export function findClearLoftRuns(
     const ringValid: Uint8Array = new Uint8Array(rings);
     const ringWorldBoxes: Float64Array = new Float64Array(6 * rings);
     const ringLocalCenters: Float64Array = new Float64Array(3 * rings);
+    const ringPerimeters: Float64Array = new Float64Array(rings);
     // Matches `contourLoftComposition`'s `2 * side` query limit for cells up to `side <= 2 * detail`.
     const queryLimit: number = 4 * detail + rise;
 
@@ -129,6 +130,7 @@ export function findClearLoftRuns(
       let sumLx: number = 0;
       let sumLy: number = 0;
       let sumLz: number = 0;
+      let ringPerimeter: number = 0;
 
       for (let c: number = 0; ok && c < wide; ++c) {
         const v: number = base + c;
@@ -147,14 +149,16 @@ export function findClearLoftRuns(
         const nextV: number = base + ((c + 1) % wide);
         const o: number = 3 * v;
         const on: number = 3 * nextV;
-        if (
-          positions[o] === positions[on] &&
-          positions[o + 1] === positions[on + 1] &&
-          positions[o + 2] === positions[on + 2]
-        ) {
+        const colStep: number = hypotBinary64(
+          positions[on]! - positions[o]!,
+          positions[on + 1]! - positions[o + 1]!,
+          positions[on + 2]! - positions[o + 2]!,
+        );
+        if (!(colStep > 0)) {
           ok = false;
           break;
         }
+        ringPerimeter += colStep;
         sumLx += positions[o]!;
         sumLy += positions[o + 1]!;
         sumLz += positions[o + 2]!;
@@ -177,6 +181,7 @@ export function findClearLoftRuns(
       }
       if (ok && r > 0 && !(st > ringStations[r - 1]!)) ok = false;
       ringValid[r] = ok ? 1 : 0;
+      ringPerimeters[r] = ringPerimeter;
       ringLocalCenters[3 * r] = sumLx / wide;
       ringLocalCenters[3 * r + 1] = sumLy / wide;
       ringLocalCenters[3 * r + 2] = sumLz / wide;
@@ -380,6 +385,56 @@ export function findClearLoftRuns(
       }
       if (rCoreEnd - rCoreStart + 1 < MIN_CORE_RINGS) continue;
 
+      // Bound splice benefit locally against prospective coarsened octree dual-contouring
+      // density and reject dense or nonuniformly compressed raw loft grids:
+      // 1. Every individual core band must stay non-compressed circumferentially and axially.
+      // 2. Total materialized core vertices must not significantly exceed the prospective
+      //    coarsened DC vertex budget estimated from `min(4 * detail, 2 * R * sin(15 deg))`.
+      let coreArea: number = 0;
+      let estimatedDcCoreVerts: number = 0;
+      let coreDensityOk: boolean = true;
+      const minColPerim: number = 0.5 * wide * detail;
+      const minBandStep: number = 0.5 * detail;
+      const minBandArea: number = 0.65 * wide * detail * detail;
+      for (let r: number = rCoreStart; r < rCoreEnd; ++r) {
+        const p0: number = ringPerimeters[r]!;
+        const p1: number = ringPerimeters[r + 1]!;
+        const bandStep: number = centerDistance(ringLocalCenters, r, r + 1);
+        const meanPerim: number = 0.5 * (p0 + p1);
+        const bandArea: number = meanPerim * bandStep;
+        if (
+          !(p0 >= minColPerim) ||
+          !(p1 >= minColPerim) ||
+          !(bandStep >= minBandStep) ||
+          !(bandArea >= minBandArea)
+        ) {
+          coreDensityOk = false;
+          break;
+        }
+        coreArea += bandArea;
+        const ringRadius: number = meanPerim / (2 * Math.PI);
+        // Match octree DC's power-of-two cell coarsening (`detail`, `2 * detail`, `4 * detail`)
+        // capped by circumferential curvature (`TURN.bent`: `2 * R * sin(15 deg) ≈ 0.52 * R`),
+        // with the `4 / pi` axis-aligned dual-cell factor on a circular cross-section.
+        const maxCurvSide: number = 0.52 * ringRadius;
+        const dcSide: number =
+          maxCurvSide >= 4 * detail
+            ? 4 * detail
+            : maxCurvSide >= 2 * detail
+              ? 2 * detail
+              : detail;
+        estimatedDcCoreVerts += (4 / Math.PI) * (bandArea / (dcSide * dcSide));
+      }
+      const coreQuads: number = (rCoreEnd - rCoreStart) * wide;
+      const coreVerts: number = (rCoreEnd - rCoreStart + 1) * wide;
+      if (
+        !coreDensityOk ||
+        !(coreArea >= 0.75 * coreQuads * detail * detail) ||
+        !(coreVerts <= 1.35 * estimatedDcCoreVerts)
+      ) {
+        continue;
+      }
+
       // Require minimum axial length across the core (>= 4 * detail) so short runs stay on DC.
       const coreBox = unionRingBoxes(ringWorldBoxes, rCoreStart, rCoreEnd);
       const coreExtent: number = hypotBinary64(
@@ -551,6 +606,7 @@ interface IBoundedNode {
   readonly maxY: number;
   readonly maxZ: number;
   readonly owner: number;
+  readonly ownerSet: ReadonlySet<number>;
   readonly part: ILoftComposition.IPart | null;
   readonly radius: number;
   readonly room: number;
@@ -558,6 +614,7 @@ interface IBoundedNode {
   readonly maxRoom: number;
   readonly left: IBoundedNode | null;
   readonly right: IBoundedNode | null;
+  readonly blendChildren: readonly IBoundedNode[] | null;
 }
 
 function computePartWorldBoxes(
@@ -620,6 +677,7 @@ function buildBoundedNode(
       maxY: partBoxes[o + 4]!,
       maxZ: partBoxes[o + 5]!,
       owner,
+      ownerSet: new Set([owner]),
       part: node,
       radius: 0,
       room: 0,
@@ -627,23 +685,29 @@ function buildBoundedNode(
       maxRoom: 0,
       left: null,
       right: null,
+      blendChildren: null,
     };
   }
   const built: IBoundedNode[] = [];
   for (let i: number = 0; i < node.children.length; ++i) {
     const childPositive: boolean =
       positive && (node.type === "union" || i === 0);
-    const child: IBoundedNode | null = buildBoundedNode(
-      node.children[i]!,
+    const child: ILoftComposition = node.children[i]!;
+    const childNode: IBoundedNode | null = buildBoundedNode(
+      child,
       partQueues,
       partBoxes,
       partPositive,
       childPositive,
     );
-    if (child !== null) built.push(child);
+    if (childNode !== null) built.push(childNode);
   }
   if (built.length === 0) return null;
-  const childTree: IBoundedNode = buildBoundedTree(built, 0, built.length);
+  const ownerSet: Set<number> = new Set();
+  for (let i: number = 0; i < built.length; ++i) {
+    for (const id of built[i]!.ownerSet) ownerSet.add(id);
+  }
+  const childTree: IBoundedNode = buildBoundedTree([...built], 0, built.length);
   const room: number = measureLoftRoom(node);
   const radius: number = node.radius;
   return {
@@ -654,6 +718,7 @@ function buildBoundedNode(
     maxY: childTree.maxY,
     maxZ: childTree.maxZ,
     owner: -1,
+    ownerSet,
     part: null,
     radius,
     room,
@@ -661,6 +726,7 @@ function buildBoundedNode(
     maxRoom: Math.max(room + childTree.maxRadiusSum, childTree.maxRoom),
     left: childTree,
     right: null,
+    blendChildren: built,
   };
 }
 
@@ -704,6 +770,9 @@ function buildBoundedTree(
   const mid: number = (start + end) >> 1;
   const left: IBoundedNode = buildBoundedTree(items, start, mid);
   const right: IBoundedNode = buildBoundedTree(items, mid, end);
+  const ownerSet: Set<number> = new Set();
+  for (const id of left.ownerSet) ownerSet.add(id);
+  for (const id of right.ownerSet) ownerSet.add(id);
   return {
     minX: Math.min(left.minX, right.minX),
     minY: Math.min(left.minY, right.minY),
@@ -712,6 +781,7 @@ function buildBoundedTree(
     maxY: Math.max(left.maxY, right.maxY),
     maxZ: Math.max(left.maxZ, right.maxZ),
     owner: -1,
+    ownerSet,
     part: null,
     radius: 0,
     room: 0,
@@ -719,6 +789,7 @@ function buildBoundedTree(
     maxRoom: Math.max(left.maxRoom, right.maxRoom),
     left,
     right,
+    blendChildren: null,
   };
 }
 
@@ -731,6 +802,23 @@ function hasOtherPartInReach(
   spread: number,
   limit: number,
 ): boolean {
+  // Along the path to `owner`, once every sibling branch of a blend is proven outside
+  // `max(limit + node.radius, node.room)`, the blend reduces identically to `owner`'s
+  // own branch without compounding unrelated ancestor radii into deeper joins.
+  if (node.blendChildren !== null && node.ownerSet.has(owner)) {
+    const siblingLimit: number =
+      node.radius > 0 || node.room > 0
+        ? Math.max(limit + node.radius, node.room)
+        : limit;
+    for (let i: number = 0; i < node.blendChildren.length; ++i) {
+      const child: IBoundedNode = node.blendChildren[i]!;
+      const childLimit: number = child.ownerSet.has(owner) ? limit : siblingLimit;
+      if (hasOtherPartInReach(child, owner, cx, cy, cz, spread, childLimit)) {
+        return true;
+      }
+    }
+    return false;
+  }
   const pad: number =
     spread + Math.max(limit + node.maxRadiusSum, node.maxRoom);
   if (

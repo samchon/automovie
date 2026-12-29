@@ -8,8 +8,8 @@ interface IPacketScratch {
   readonly ceilings: Float64Array;
   readonly reaches: Float64Array;
   readonly hints: Float64Array;
-  readonly stack: number[];
-  readonly least: number[];
+  readonly stack: Int32Array;
+  readonly least: Float64Array;
   readonly hit: Float64Array;
   readonly shared: Float64Array;
   readonly winners: (ILoftExactWitness | undefined)[];
@@ -25,8 +25,8 @@ export function createPacketScratch(capacity: number): IPacketScratch {
     ceilings: new Float64Array(capacity),
     reaches: new Float64Array(capacity),
     hints: new Float64Array(capacity),
-    stack: [],
-    least: [],
+    stack: new Int32Array(256),
+    least: new Float64Array(256),
     hit: new Float64Array(3),
     shared: new Float64Array(3),
     winners: [],

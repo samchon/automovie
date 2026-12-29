@@ -11,4 +11,7 @@ export interface ILoftContourAccounting {
   readonly clearRunsSpliced: number;
   readonly cellsSkipped: number;
   readonly restarts: readonly LoftContourRestartReason[];
+  readonly collarProbesFailed?: number;
+  readonly facesDiscarded?: number;
+  readonly shellComponents?: number;
 }

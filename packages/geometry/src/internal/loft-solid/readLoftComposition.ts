@@ -1,9 +1,12 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftGapSkin } from "./ILoftGapSkin";
+import type { ILoftSolidReadCache } from "./ILoftSolidReadCache";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
+import { assertLoftBlendDetail } from "./assertLoftBlendDetail";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { cutLoftReading } from "./cutLoftReading";
+import { isSameLoftFrame } from "./isSameLoftFrame";
 import { measureLoftGap } from "./measureLoftGap";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
@@ -24,9 +27,27 @@ export function readLoftComposition(
   windingEvidence?: Map<ILoftComposition.IPart, ILoftWindingEvidence>,
   skipDeepInside: boolean = false,
   scratch?: Parameters<typeof readLoftSolid>[7],
+  pointCache?: ILoftSolidReadCache,
 ): ILoftComposition.IReading | null {
   const windSlot: Float64Array | undefined =
-    windingEvidence !== undefined ? new Float64Array(3) : undefined;
+    windingEvidence !== undefined || pointCache !== undefined
+      ? new Float64Array(3)
+      : undefined;
+  const activeCache: ILoftSolidReadCache | undefined =
+    pointCache !== undefined
+      ? pointCache
+      : tree.type !== "part"
+        ? {
+            count: 0,
+            solids: [],
+            frames: [],
+            limits: [],
+            readings: [],
+            turns: [],
+            nearests: [],
+            clears: [],
+          }
+        : undefined;
   return readNode(
     tree,
     x,
@@ -37,6 +58,7 @@ export function readLoftComposition(
     windSlot,
     scratch,
     skipDeepInside,
+    activeCache,
   );
 }
 
@@ -50,6 +72,7 @@ function readNode(
   windSlot: Float64Array | undefined,
   scratch: Parameters<typeof readLoftSolid>[7],
   skipDeepInside: boolean,
+  pointCache: ILoftSolidReadCache | undefined,
 ): ILoftComposition.IReading | null {
   if (tree.type === "part") {
     let px: number = x;
@@ -64,6 +87,71 @@ function readNode(
       px = p[0] * a + p[1] * b + p[2] * c;
       py = q[0] * a + q[1] * b + q[2] * c;
       pz = r[0] * a + r[1] * b + r[2] * c;
+    }
+    // Call-local dedup at the exact same `(x, y, z)`: when a placed solid `(solid, frame)`
+    // appears multiple times in one composition (e.g. `ear` in both `union(head, ear)` and
+    // `difference(0, earHollow, ear)`), reuse its exact solid reading while still applying
+    // this occurrence's own `holds` and `folds`.
+    let cacheIndex: number = -1;
+    if (pointCache !== undefined && tree.root !== null && !skipDeepInside) {
+      const { count, solids, frames, limits, readings, turns, nearests, clears } = pointCache;
+      for (let i: number = 0; i < count; ++i) {
+        if (solids[i] === tree.solid && isSameLoftFrame(frames[i]!, frame)) {
+          cacheIndex = i;
+          const cached: ILoftSolidReading | null = readings[i]!;
+          if (cached !== null) {
+            if (
+              windingEvidence !== undefined &&
+              nearests[i]! >= -1 &&
+              Number.isInteger(turns[i])
+            ) {
+              windingEvidence.set(tree, {
+                solid: tree.solid,
+                root: tree.root,
+                middle: tree.middle,
+                leaves: tree.leaves,
+                reach: tree.reach,
+                x: px,
+                y: py,
+                z: pz,
+                turns: turns[i]!,
+                nearest: nearests[i]!,
+                clear: clears[i]!,
+              });
+            }
+            if (cached.distance >= limit) return null;
+            return {
+              distance: cached.distance,
+              hold: readShare(tree.holds, cached, 1),
+              fold: readShare(tree.folds, cached, 0),
+              parts: [{ part: tree, weight: 1, reading: cached }],
+            };
+          }
+          if (limit <= limits[i]!) {
+            if (
+              windingEvidence !== undefined &&
+              nearests[i]! >= -1 &&
+              Number.isInteger(turns[i])
+            ) {
+              windingEvidence.set(tree, {
+                solid: tree.solid,
+                root: tree.root,
+                middle: tree.middle,
+                leaves: tree.leaves,
+                reach: tree.reach,
+                x: px,
+                y: py,
+                z: pz,
+                turns: turns[i]!,
+                nearest: nearests[i]!,
+                clear: clears[i]!,
+              });
+            }
+            return null;
+          }
+          break;
+        }
+      }
     }
     // A box rejection (-2) has no winding. A triangle miss (-1) can
     // still establish a winding, including on an inside retry.
@@ -100,17 +188,30 @@ function readNode(
         clear: windSlot[2]!,
       });
     }
-    if (!reading || reading.distance >= limit) return null;
-    if (frame !== null)
-      reading.normal = turnLoftFrame(frame, ...reading.normal);
+    const within: boolean = reading !== null && reading.distance < limit;
+    if (within && frame !== null) {
+      reading!.normal = turnLoftFrame(frame, ...reading!.normal);
+    }
+    if (pointCache !== undefined && tree.root !== null && !skipDeepInside) {
+      const slot: number = cacheIndex >= 0 ? cacheIndex : pointCache.count++;
+      pointCache.solids[slot] = tree.solid;
+      pointCache.frames[slot] = frame;
+      pointCache.limits[slot] = limit;
+      pointCache.readings[slot] = within ? reading : null;
+      pointCache.turns[slot] = windSlot !== undefined ? windSlot[0]! : 0;
+      pointCache.nearests[slot] = windSlot !== undefined ? windSlot[1]! : -2;
+      pointCache.clears[slot] = windSlot !== undefined ? windSlot[2]! : 0;
+    }
+    if (!within) return null;
     return {
-      distance: reading.distance,
-      hold: readShare(tree.holds, reading, 1),
-      fold: readShare(tree.folds, reading, 0),
-      parts: [{ part: tree, weight: 1, reading }],
+      distance: reading!.distance,
+      hold: readShare(tree.holds, reading!, 1),
+      fold: readShare(tree.folds, reading!, 0),
+      parts: [{ part: tree, weight: 1, reading: reading! }],
     };
   }
-  const { radius, children } = tree;
+  const { radius, detail, children } = tree;
+  assertLoftBlendDetail(detail);
   // Skins that face each other matter as long as the distances to both add up to less.
   const room: number = measureLoftRoom(tree);
   if (tree.type === "union") {
@@ -138,6 +239,7 @@ function readNode(
         windSlot,
         scratch,
         false,
+        pointCache,
       );
       if (!other) continue;
       nearest = Math.min(nearest, other.distance);
@@ -151,7 +253,16 @@ function readNode(
         joined = [whole];
       }
       const skin: ILoftGapSkin = prepareLoftGapSkin(other);
-      result = blendLoftReadings(result, other, radius, true, whole, skin, measureLoftGap(joined!, skin, true, nearest));
+      result = blendLoftReadings(
+        result,
+        other,
+        radius,
+        true,
+        whole,
+        skin,
+        measureLoftGap(joined!, skin, true, nearest, detail),
+        detail,
+      );
       if (result !== whole.reading)
         whole = result === other ? skin : { reading: result, cell: Math.min(whole.cell, skin.cell), slope: null };
       joined!.push(skin);
@@ -168,6 +279,7 @@ function readNode(
     windSlot,
     scratch,
     false,
+    pointCache,
   );
   for (let i: number = 1; i < children.length; ++i) {
     if (!result) return null;
@@ -186,8 +298,9 @@ function readNode(
       windSlot,
       scratch,
       false,
+      pointCache,
     );
-    if (cut) result = cutLoftReading(result, cut, radius);
+    if (cut) result = cutLoftReading(result, cut, radius, detail);
   }
   return result;
 }

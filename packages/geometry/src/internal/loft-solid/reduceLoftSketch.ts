@@ -31,6 +31,10 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   /** The sketches that stay, with their points settled on the skin. */
   places: AutoMovieVector3Tuple[][];
 } {
+  if (!Number.isFinite(tolerance) || tolerance < 0)
+    throw new RangeError(
+      "A sketch reduction tolerance must be finite and nonnegative.",
+    );
   const { rows, corners = [], start, end } = sketch;
   const { mirror, pinned = [], prominence = Infinity, slack } = options;
   const n: number = rows.length;
@@ -58,16 +62,17 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   const opposite: ReturnType<typeof listOppositeLoftPoints>[] = tips
     ? rows.map((row) => listOppositeLoftPoints(row, corners))
     : [];
+  const oppositePlaces: AutoMovieVector3Tuple[][] = opposite.map((row) =>
+    row.map(({ place }) => place),
+  );
   const lines: AutoMovieVector3Tuple[][] = rows[0]!.map((_, j) =>
-    run(
-      rows,
-      opposite.map((row) => row.map(({ place }) => place)),
-      tips,
-      j,
-    ),
+    run(rows, oppositePlaces, tips, j),
   );
   const facing: ILoftFacing[][] = measureLoftFacing(sketch)
     .map((row, r) => (slack ? row.map((entry, j) => ({ ...entry, slack: slack[r]![j]! })) : row));
+  const oppositeFacing: ILoftFacing[][] = opposite.map((row, r) =>
+    row.map(({ nearest }) => facing[r]![nearest]!),
+  );
   // The sketch on the plane of a reflection stays.
   const sketches: number[][] = mirror === "rows"
     ? Array.from({ length: (n - 1) / 2 }, (_, r) => [r, n - 1 - r])
@@ -75,7 +80,7 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   const along: ReturnType<typeof reduceCubicKnots> = reduceCubicKnots(lines, {
     // The tips keep their places, so no deviation is read there.
     facing: rows[0]!.map((_, j) => run(
-      facing, opposite.map((row, r) => row.map(({ nearest }) => facing[r]![nearest]!)),
+      facing, oppositeFacing,
       tips && [facing[0]![j]!, facing[n - 1]![j]!], j,
     )),
     tolerance, own: false, minimum: tips ? 6 : 4, fixed: tips ? [0, n + 1] : [],

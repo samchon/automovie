@@ -149,6 +149,7 @@ export function nearestLoftTriangle(
               shared,
             );
             if (
+              d < Infinity &&
               compareLoftWitness(
                 vertices,
                 k,
@@ -189,6 +190,7 @@ export function nearestLoftTriangle(
               limit2,
             );
             if (
+              d < Infinity &&
               compareLoftWitness(
                 vertices,
                 k,

@@ -22,6 +22,12 @@ export namespace ILoftNode {
     readonly type: "union" | "difference";
     /** Width of the round transition between children. Zero leaves an edge. */
     readonly radius: number;
+    /**
+     * Optional local cell-size ceiling along this operation's active transition
+     * boundary, independent of each child solid's own sampling `detail`.
+     * Clamped conservatively to at least one quarter of the local part detail.
+     */
+    readonly detail?: number;
     readonly children: readonly ILoftNode[];
   }
 }

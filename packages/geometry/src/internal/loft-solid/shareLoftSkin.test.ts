@@ -1044,3 +1044,119 @@ test("suppresses same-neighbor buriedSteep cliffs and underground hold reactivat
     );
   }
 });
+
+test("skips self-guarded sharp difference cutters on the guarded part while preserving cutter reads on sibling parts", () => {
+  const headPart: ILoftComposition.IPart = ball("head", [0, 0, 0], 14);
+  const earPart: ILoftComposition.IPart = ball("ear", [13, 0, 0], 5);
+  const hollowHeadBase: ILoftComposition.IPart = ball("hollow", [11, 0, 0], 4);
+  const hollowEarBase: ILoftComposition.IPart = ball("hollow", [10, 0, 0], 3.5);
+  let hollowReadsTotal: number = 0;
+  let hollowReadsDuringEar: number = 0;
+  const countedHeadHollow: ILoftComposition.IPart = {
+    ...hollowHeadBase,
+    solid: {
+      ...hollowHeadBase.solid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++hollowReadsTotal;
+        return hollowHeadBase.solid.nodeSlabs;
+      },
+    },
+  };
+  const countedEarHollow: ILoftComposition.IPart = {
+    ...hollowEarBase,
+    solid: {
+      ...hollowEarBase.solid,
+      get nodeSlabs(): Float64Array | undefined {
+        ++hollowReadsDuringEar;
+        return hollowEarBase.solid.nodeSlabs;
+      },
+    },
+  };
+  const guardedTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      { type: "union", radius: 6, children: [headPart, earPart] },
+      { type: "difference", radius: 0, children: [countedHeadHollow, earPart] },
+    ],
+  };
+  const settledGuarded = shareLoftSkin(guardedTree);
+  const findPart = (node: ILoftComposition, name: string): ILoftComposition.IPart => {
+    if (node.type === "part") return node.name === name ? node : (undefined as never);
+    for (const child of node.children) {
+      const hit = findPart(child, name);
+      if (hit) return hit;
+    }
+    return undefined as never;
+  };
+  // `head` legitimately reads `hollow` to detect vertices carved by the ear hollow.
+  assert.ok(hollowReadsTotal > 0);
+  const earSettledGuarded = findPart(settledGuarded, "ear");
+  const headSettledGuarded = findPart(settledGuarded, "head");
+
+  // With `ear` joined to an overlapping peer at x = 19 (disjoint from `hollowEar` at x <= 13.5),
+  // `ear` enters `readLoftBeside` with buried vertices (`hold < 1`), yet its
+  // self-guarded cutter `difference(0, hollowEar, ear)` must cause ZERO reads of `countedEarHollow`.
+  hollowReadsDuringEar = 0;
+  const isolatedGuardTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      { type: "union", radius: 1, children: [earPart, ball("peer", [19, 0, 0], 5)] },
+      { type: "difference", radius: 0, children: [countedEarHollow, earPart] },
+    ],
+  };
+  const isolatedSettled = shareLoftSkin(isolatedGuardTree);
+  assert.equal(hollowReadsDuringEar, 0, `self-guarded cutter caused ${hollowReadsDuringEar} reads on hollow`);
+  const isolatedEar = findPart(isolatedSettled, "ear");
+  assert.ok(isolatedEar.holds!.some((h) => h < 1));
+  // Parity: removing the self-guarded cutter yields bit-identical holds and folds on `ear`.
+  const unguardedSettled = shareLoftSkin({
+    type: "union",
+    radius: 1,
+    children: [earPart, ball("peer", [19, 0, 0], 5)],
+  });
+  assert.deepEqual(isolatedEar.holds, findPart(unguardedSettled, "ear").holds);
+  assert.deepEqual(isolatedEar.folds, findPart(unguardedSettled, "ear").folds);
+  assert.ok(earSettledGuarded.holds!.length > 0 && headSettledGuarded.holds!.length > 0);
+
+  // Real symmetric paired-ear `union` guard (`difference(0, union(hollowL, hollowR), union(earL, earR))`):
+  // `earL` must ALSO skip `countedEarHollow` with ZERO reads and stay bit-identical to unguarded.
+  const reflected = reflectLoftFrame(null);
+  const earRight: ILoftComposition.IPart = { ...earPart, name: "ear.right", frame: reflected };
+  const hollowRight: ILoftComposition.IPart = { ...countedEarHollow, name: "hollow.right", frame: reflected };
+  const peerPart: ILoftComposition.IPart = ball("peer", [19, 0, 0], 5);
+  const peerRight: ILoftComposition.IPart = { ...peerPart, name: "peer.right", frame: reflected };
+  hollowReadsDuringEar = 0;
+  const pairedGuardTree: ILoftComposition = {
+    type: "difference",
+    radius: 0.4,
+    children: [
+      {
+        type: "union",
+        radius: 1,
+        children: [
+          { type: "union", radius: 0, children: [earPart, earRight] },
+          { type: "union", radius: 0, children: [peerPart, peerRight] },
+        ],
+      },
+      {
+        type: "difference",
+        radius: 0,
+        children: [
+          { type: "union", radius: 0, children: [countedEarHollow, hollowRight] },
+          { type: "union", radius: 0, children: [earPart, earRight] },
+        ],
+      },
+    ],
+  };
+  const pairedSettled = shareLoftSkin(pairedGuardTree, true);
+  assert.equal(
+    hollowReadsDuringEar,
+    0,
+    `paired union self-guarded cutter caused ${hollowReadsDuringEar} reads on hollow`,
+  );
+  const pairedEar = findPart(pairedSettled, "ear");
+  assert.deepEqual(pairedEar.holds, isolatedEar.holds);
+  assert.deepEqual(pairedEar.folds, isolatedEar.folds);
+});

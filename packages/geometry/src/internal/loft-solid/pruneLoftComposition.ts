@@ -14,6 +14,33 @@ import { windLoftSolid } from "./windLoftSolid";
  */
 const LEAF_LIST_CAP: number = 16;
 
+// Module-level non-re-entrant scratch for flat leaf gathering in `pruneLoftComposition`
+// (never read across calls; eliminates 3 per-call JS array allocations and closure capture).
+const PRUNE_GATHER_STACK: Int32Array = new Int32Array(8 * LEAF_LIST_CAP);
+const PRUNE_GATHER_PROVEN: Uint8Array = new Uint8Array(8 * LEAF_LIST_CAP);
+const PRUNE_GATHER_KEPT: Int32Array = new Int32Array(LEAF_LIST_CAP);
+
+function nodeInReach(
+  bounds: Float64Array,
+  node: number,
+  px: number,
+  py: number,
+  pz: number,
+  reach: number,
+  reach2: number,
+): boolean {
+  return loftBoxInReach(
+    bounds,
+    node,
+    px,
+    py,
+    pz,
+    reach,
+    reach2,
+    loftBoxDistance(bounds, node, px, py, pz),
+  );
+}
+
 /**
  * Leave out of a composition what cannot shape it at one place. Null means that
  * the place is outside.
@@ -57,18 +84,6 @@ export function pruneLoftComposition(
     // Leave boxes with indistinguishable squares for the search by length.
     if (needsLoftLength(solid.bounds, px, py, pz, reach, reach2)) return tree;
     const bounds: Float64Array = solid.bounds;
-    function inReach(node: number): boolean {
-      return loftBoxInReach(
-        bounds,
-        node,
-        px,
-        py,
-        pz,
-        reach,
-        reach2,
-        loftBoxDistance(bounds, node, px, py, pz),
-      );
-    }
     let canFilterLeaves: boolean = false;
     if (
       tree.leaves !== undefined &&
@@ -83,15 +98,16 @@ export function pruneLoftComposition(
     let leaves: Int32Array | undefined;
     if (canFilterLeaves) {
       const parentLeaves: Int32Array = tree.leaves!;
-      const gatherKept: number[] = [];
       let keptCount: number = 0;
       for (let i: number = 0; i < parentLeaves.length; ++i) {
         const leaf: number = parentLeaves[i]!;
-        if (inReach(leaf)) gatherKept[keptCount++] = leaf;
+        if (nodeInReach(bounds, leaf, px, py, pz, reach, reach2)) {
+          PRUNE_GATHER_KEPT[keptCount++] = leaf;
+        }
       }
       if (keptCount > 0) {
-        root = keptCount === 1 ? gatherKept[0]! : tree.root;
-        leaves = Int32Array.from(gatherKept);
+        root = keptCount === 1 ? PRUNE_GATHER_KEPT[0]! : tree.root;
+        leaves = PRUNE_GATHER_KEPT.slice(0, keptCount);
       }
     } else {
       const { nodes } = solid;
@@ -100,7 +116,7 @@ export function pruneLoftComposition(
       let node: number = tree.root;
       let forkFirst: number = -1;
       let forkSecond: number = -1;
-      if (inReach(node)) {
+      if (nodeInReach(bounds, node, px, py, pz, reach, reach2)) {
         for (;;) {
           const first: number = nodes[2 * node]!;
           const second: number = nodes[2 * node + 1]!;
@@ -108,8 +124,8 @@ export function pruneLoftComposition(
             root = node;
             break;
           }
-          const hitFirst: boolean = inReach(first);
-          const hitSecond: boolean = inReach(second);
+          const hitFirst: boolean = nodeInReach(bounds, first, px, py, pz, reach, reach2);
+          const hitSecond: boolean = nodeInReach(bounds, second, px, py, pz, reach, reach2);
           if (hitFirst && hitSecond) {
             root = node;
             forkFirst = first;
@@ -128,13 +144,10 @@ export function pruneLoftComposition(
           // Bounded leaf gather: abort immediately if > LEAF_LIST_CAP leaves
           // overlap, avoiding large allocations and linear scans on upper cells.
           // `root` was expanded above (1 step) and both direct children are already proven in reach.
-          const gatherStack: number[] = [];
-          const gatherProven: number[] = [];
-          const gatherKept: number[] = [];
-          gatherStack[0] = forkSecond;
-          gatherProven[0] = 1;
-          gatherStack[1] = forkFirst;
-          gatherProven[1] = 1;
+          PRUNE_GATHER_STACK[0] = forkSecond;
+          PRUNE_GATHER_PROVEN[0] = 1;
+          PRUNE_GATHER_STACK[1] = forkFirst;
+          PRUNE_GATHER_PROVEN[1] = 1;
           let stackTop: number = 2;
           let keptCount: number = 0;
           let overflow: boolean = false;
@@ -145,9 +158,9 @@ export function pruneLoftComposition(
               overflow = true;
               break;
             }
-            const cur: number = gatherStack[--stackTop]!;
-            const proven: number = gatherProven[stackTop]!;
-            if (proven === 0 && !inReach(cur)) continue;
+            const cur: number = PRUNE_GATHER_STACK[--stackTop]!;
+            const proven: number = PRUNE_GATHER_PROVEN[stackTop]!;
+            if (proven === 0 && !nodeInReach(bounds, cur, px, py, pz, reach, reach2)) continue;
             const first: number = nodes[2 * cur]!;
             const second: number = nodes[2 * cur + 1]!;
             if (second < 0) {
@@ -155,21 +168,21 @@ export function pruneLoftComposition(
                 overflow = true;
                 break;
               }
-              gatherKept[keptCount++] = cur;
+              PRUNE_GATHER_KEPT[keptCount++] = cur;
             } else {
               // Visit `first` before `second` in canonical ascending leaf/triangle order.
-              gatherStack[stackTop] = second;
-              gatherProven[stackTop++] = 0;
-              gatherStack[stackTop] = first;
-              gatherProven[stackTop++] = 0;
+              PRUNE_GATHER_STACK[stackTop] = second;
+              PRUNE_GATHER_PROVEN[stackTop++] = 0;
+              PRUNE_GATHER_STACK[stackTop] = first;
+              PRUNE_GATHER_PROVEN[stackTop++] = 0;
             }
           }
           if (!overflow) {
             if (keptCount === 0) {
               root = null;
             } else {
-              if (keptCount === 1) root = gatherKept[0]!;
-              leaves = Int32Array.from(gatherKept);
+              if (keptCount === 1) root = PRUNE_GATHER_KEPT[0]!;
+              leaves = PRUNE_GATHER_KEPT.slice(0, keptCount);
             }
           }
         }

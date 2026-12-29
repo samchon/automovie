@@ -47,46 +47,51 @@ export function measureLoftFold(
   const nx: number = normals[o]!;
   const ny: number = normals[o + 1]!;
   const nz: number = normals[o + 2]!;
-  // A fixed exterior point strictly outside the solid's root AABB avoids
-  // full solid-angle summation on every shrinking-ball step.
-  const standoff: number = 1 + 0.13 * (bounds[3]! - bounds[0]! + 1);
-  const middle = {
-    x: bounds[3]! + standoff,
-    y: bounds[1]! + 0.37 * (bounds[4]! - bounds[1]! + 1),
-    z: bounds[2]! + 0.29 * (bounds[5]! - bounds[2]! + 1),
-    turns: 0,
-  };
-  const middleClear: number = standoff * (1 - 1e-12);
-  const middleClear2: number = middleClear * middleClear;
-  const initialHint: number | undefined =
-    hintSlot !== undefined && hintSlot[0]! >= 0 ? hintSlot[0]! : undefined;
-  // Share the vertex and index tables across exact witness comparisons.
-  // Winding still reads the solid only when the sign can change the result.
-  const query: Pick<ILoftSolid, "positions" | "triangles"> & {
+  // Reuse the fixed exterior point and query shell across vertices of the same solid
+  // to avoid per-vertex object allocation while keeping bit-identical distances and winding.
+  let middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
+  let middleClear: number;
+  let middleClear2: number;
+  let query: Pick<ILoftSolid, "positions" | "triangles"> & {
     readonly solid: ILoftSolid;
     readonly root: number;
     readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
     readonly middleClear: number;
     hint?: number;
-  } = {
-    solid,
-    positions,
-    triangles,
-    root: 0,
-    middle,
-    middleClear,
-    ...(initialHint !== undefined ? { hint: initialHint } : {}),
   };
-  let leafQuery:
-    | {
-        readonly solid: ILoftSolid;
-        readonly root: number;
-        readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
-        readonly leaves: Int32Array;
-        readonly reach: number;
-        hint?: number;
-      }
-    | undefined;
+  if (scratch.solid === solid && scratch.query !== undefined && scratch.middle !== undefined) {
+    middle = scratch.middle;
+    middleClear = scratch.middleClear!;
+    middleClear2 = scratch.middleClear2!;
+    query = scratch.query;
+  } else {
+    const standoff: number = 1 + 0.13 * (bounds[3]! - bounds[0]! + 1);
+    middle = {
+      x: bounds[3]! + standoff,
+      y: bounds[1]! + 0.37 * (bounds[4]! - bounds[1]! + 1),
+      z: bounds[2]! + 0.29 * (bounds[5]! - bounds[2]! + 1),
+      turns: 0,
+    };
+    middleClear = standoff * (1 - 1e-12);
+    middleClear2 = middleClear * middleClear;
+    query = {
+      solid,
+      positions,
+      triangles,
+      root: 0,
+      middle,
+      middleClear,
+    };
+    scratch.solid = solid;
+    scratch.middle = middle;
+    scratch.middleClear = middleClear;
+    scratch.middleClear2 = middleClear2;
+    scratch.query = query;
+  }
+  query.hint =
+    hintSlot !== undefined && hintSlot[0]! >= 0 ? hintSlot[0]! : undefined;
+  let hasLeafQuery: boolean = false;
+  let leafQuery = scratch.leafQuery;
   const { hitScratch: foldHitScratch, gatherStack: foldGatherStack, gatherKept: foldGatherKept } =
     scratch;
   let radius: number = limit;
@@ -104,7 +109,7 @@ export function measureLoftFold(
       s1 = step0.s1;
       s2 = step0.s2;
     } else {
-      if (step === 1 && leafQuery === undefined) {
+      if (step === 1 && !hasLeafQuery) {
         const nScale: number = Math.max(
           1,
           Math.sqrt(nx * nx + ny * ny + nz * nz),
@@ -120,20 +125,39 @@ export function measureLoftFold(
           foldGatherKept,
         );
         if (shrunkLeaves !== undefined) {
-          leafQuery = {
-            solid,
-            root: 0,
-            middle: { x: cx, y: cy, z: cz, turns: 0 },
-            leaves: shrunkLeaves,
-            reach: foldReach,
-            ...(query.hint !== undefined ? { hint: query.hint } : {}),
-          };
+          let lm = scratch.leafMiddle;
+          if (lm === undefined) {
+            lm = { x: cx, y: cy, z: cz, turns: 0 };
+            scratch.leafMiddle = lm;
+          } else {
+            lm.x = cx;
+            lm.y = cy;
+            lm.z = cz;
+          }
+          if (leafQuery === undefined) {
+            leafQuery = {
+              solid,
+              root: 0,
+              middle: lm,
+              leaves: shrunkLeaves,
+              reach: foldReach,
+              hint: query.hint,
+            };
+            scratch.leafQuery = leafQuery;
+          } else {
+            leafQuery.solid = solid;
+            leafQuery.leaves = shrunkLeaves;
+            leafQuery.reach = foldReach;
+            leafQuery.hint = query.hint;
+          }
+          hasLeafQuery = true;
         }
       }
-      if (leafQuery !== undefined && query.hint !== undefined)
+      if (hasLeafQuery && leafQuery !== undefined) {
         leafQuery.hint = query.hint;
+      }
       nearest =
-        nearestLoftTriangle(leafQuery ?? query, cx, cy, cz, radius, foldHitScratch, query, scratch.nearest);
+        nearestLoftTriangle(hasLeafQuery ? leafQuery! : query, cx, cy, cz, radius, foldHitScratch, query, scratch.nearest);
       best = foldHitScratch[0]!;
       s1 = foldHitScratch[1]!;
       s2 = foldHitScratch[2]!;
@@ -298,5 +322,5 @@ function gatherSphereLeaves(
       foldGatherStack[stackTop++] = first;
     }
   }
-  return foldGatherKept.slice(0, kept);
+  return foldGatherKept.subarray(0, kept);
 }

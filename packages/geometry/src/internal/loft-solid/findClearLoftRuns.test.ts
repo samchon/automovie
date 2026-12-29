@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
+import { contourLoftComposition } from "./contourLoftComposition";
 import { findClearLoftRuns } from "./findClearLoftRuns";
 import { placeBeyondLoft } from "./placeBeyondLoft";
 import { prepareLoftSolid } from "./prepareLoftSolid";
@@ -164,5 +166,130 @@ describe("findClearLoftRuns", () => {
       children: [limb, limb],
     };
     assert.equal(findClearLoftRuns(dupTree, [limb, limb], false, 1.0).length, 0);
+  });
+
+  test("rejects oversampled raw loft sketches denser than detail so coarsened DC avoids vertex bloat", () => {
+    // 48-column slender digit (`r = 4`, circumference `25.1`, `colStep = 0.52 < detail = 1.5`)
+    // and densely ringed limb (`ringStep = 0.8 < detail = 2.0`) must never certify as clear runs.
+    const denseColSolid: ILoftSolid = prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 16 }, (_, i) => {
+        const y: number = -22 + 3 * i;
+        return Array.from({ length: 48 }, (_, j): AutoMovieVector3Tuple => {
+          const t: number = (2 * Math.PI * j) / 48;
+          return [20 + 4 * cosBinary64(t), y, 4 * sinBinary64(t)];
+        });
+      }),
+      start: [20, -26, 0],
+      end: [20, 27, 0],
+    });
+    const denseColPart: ILoftComposition.IPart = makePart("digit", denseColSolid);
+    assert.equal(findClearLoftRuns(denseColPart, [denseColPart], false, 1.5).length, 0);
+
+    const denseRingSolid: ILoftSolid = prepareLoftSolid({
+      detail: 2.0,
+      rows: Array.from({ length: 40 }, (_, i) => {
+        const y: number = -16 + 0.8 * i;
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+          const t: number = (2 * Math.PI * j) / 16;
+          return [30 + 8 * cosBinary64(t), y, 8 * sinBinary64(t)];
+        });
+      }),
+      start: [30, -24, 0],
+      end: [30, 24, 0],
+    });
+    const denseRingPart: ILoftComposition.IPart = makePart("limb", denseRingSolid);
+    assert.equal(findClearLoftRuns(denseRingPart, [denseRingPart], false, 2.0).length, 0);
+
+    // Nonuniformly compressed rings (sparse ends hiding dense middle rings `bandStep = 0.4 < 0.5 * detail`)
+    // and large-radius smooth shafts (`R = 55, detail = 3.0`, where DC coarsens to `4 * detail = 12`)
+    // must both be rejected so raw-grid splicing cannot bloat vertex count.
+    const nonuniformYs: number[] = [
+      -30, -24, -18, -12, -6, -1.6, -1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2, 1.6, 6, 12, 18, 24, 30,
+    ];
+    const nonuniformSolid: ILoftSolid = prepareLoftSolid({
+      detail: 1.5,
+      rows: nonuniformYs.map((y) =>
+        Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+          const t: number = (2 * Math.PI * j) / 12;
+          return [25 + 4 * cosBinary64(t), y, 4 * sinBinary64(t)];
+        }),
+      ),
+      start: [25, -34, 0],
+      end: [25, 34, 0],
+    });
+    const nonuniformPart: ILoftComposition.IPart = makePart("nonuniform", nonuniformSolid);
+    assert.equal(findClearLoftRuns(nonuniformPart, [nonuniformPart], false, 1.5).length, 0);
+
+    const wideThighSolid: ILoftSolid = prepareLoftSolid({
+      detail: 3.0,
+      rows: Array.from({ length: 30 }, (_, i) => {
+        const y: number = -120 + (240 * i) / 29;
+        return Array.from({ length: 48 }, (_, j): AutoMovieVector3Tuple => {
+          const t: number = (2 * Math.PI * j) / 48;
+          return [80 + 55 * cosBinary64(t), y, 55 * sinBinary64(t)];
+        });
+      }),
+      start: [80, -175, 0],
+      end: [80, 175, 0],
+    });
+    const wideThighPart: ILoftComposition.IPart = makePart("thigh", wideThighSolid);
+    assert.equal(findClearLoftRuns(wideThighPart, [wideThighPart], false, 3.0).length, 0);
+  });
+
+  test("certifies and splices tilted coarse off-plane limbs without splice-failed restarts", () => {
+    // Tilted 35-degree coarse off-plane limb (`colStep >= detail`, `ringStep >= detail`, `folds = 0`)
+    // joined to a midline trunk at the proximal end and a distal cap.
+    const angle: number = (35 * Math.PI) / 180;
+    const ca: number = cosBinary64(angle);
+    const sa: number = sinBinary64(angle);
+    const armSolid: ILoftSolid = prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 18 }, (_, i) => {
+        const y: number = -36 + (72 * i) / 17;
+        const r: number = 3.8 - 0.5 * (i / 17);
+        return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+          const t: number = (2 * Math.PI * j) / 12;
+          return [r * cosBinary64(t), y, r * sinBinary64(t)];
+        });
+      }),
+      start: [0, -40, 0],
+      end: [0, 39.5, 0],
+    });
+    const shoulderFrame: ILoftFrame = {
+      axes: [
+        [ca, sa, 0],
+        [-sa, ca, 0],
+        [0, 0, 1],
+      ],
+      origin: [34, 0, 0],
+    };
+    const trunkSolid: ILoftSolid = ball([0, 29.5, 0], 14, 2.0);
+    const distalCap: ILoftSolid = ball([55.5, -30.5, 0], 3.2, 1.5);
+    const armLeft: ILoftComposition.IPart = makePart("arm", armSolid, { frame: shoulderFrame });
+    const armRight: ILoftComposition.IPart = makePart("arm.right", armSolid, {
+      frame: reflectLoftFrame(shoulderFrame),
+    });
+    const tree: ILoftComposition = {
+      type: "union",
+      radius: 4.5,
+      children: [
+        makePart("trunk", trunkSolid),
+        { type: "union", radius: 3.0, children: [armLeft, makePart("cap", distalCap)] },
+        {
+          type: "union",
+          radius: 3.0,
+          children: [
+            armRight,
+            makePart("cap.right", distalCap, { frame: reflectLoftFrame(null) }),
+          ],
+        },
+      ],
+    };
+    const mesh = contourLoftComposition(tree, true);
+    assert.deepEqual(mesh.turned, { count: 0, at: null });
+    assert.deepEqual(mesh.crumbs, { count: 0, at: null });
+    assert.ok((mesh.contour?.clearRunsSpliced ?? 0) >= 1, JSON.stringify(mesh.contour));
+    assert.deepEqual(mesh.contour?.restarts, []);
   });
 });

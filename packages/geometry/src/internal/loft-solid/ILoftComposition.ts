@@ -46,6 +46,11 @@ export namespace ILoftComposition {
      * an edge, but for skins that face each other so closely that no cell fits between them.
      */
     readonly radius: number;
+    /**
+     * Optional local cell-size ceiling along this operation's active transition
+     * boundary, clamped conservatively to at least one quarter of the local part detail.
+     */
+    readonly detail?: number;
     /** What `measureLoftRoom` finds, kept where a composition is read many times. */
     readonly room?: number;
     readonly children: readonly ILoftComposition[];
