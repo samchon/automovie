@@ -42,6 +42,7 @@ import { masterProductionSound as masterProductionSoundInternal } from "../inter
 import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
+import { prepareFilmSoundSources as prepareFilmSoundSourcesInternal } from "../internal/sound-planning/prepareFilmSoundSources";
 import { resolveScoreGraceTiming as resolveScoreGraceTimingInternal } from "../internal/sound-planning/resolveScoreGraceTiming";
 import { deriveSoundPropagation as deriveSoundPropagationInternal } from "../internal/sound-propagation/deriveSoundPropagation";
 import { assertRasterInput as assertRasterInputInternal } from "../internal/sound-rasters/assertRasterInput";
@@ -269,6 +270,24 @@ export namespace AutoMovieFilmSound {
     /** An asset that a cue or event plays. */
     export type IAsset = IFilmRecordingList.IAsset;
   }
+
+  /**
+   * Pre-resolves JSON-serializable spatial trajectories, room spans, and
+   * findings for authored sound items declaring a `source` without an explicit
+   * `place`, for mixing across a process boundary without a live production
+   * reader.
+   *
+   * Returns `undefined` with zero production reads when no item needs source
+   * resolution.
+   */
+  export function prepareSoundSources(
+    props: IPrepareSoundSourcesProps,
+  ): IAutoMovieMixFilmSound.ISourcePreparation | undefined {
+    return prepareFilmSoundSourcesInternal(props);
+  }
+
+  /** Inputs for serializable spatial sound source preparation. */
+  export type IPrepareSoundSourcesProps = prepareFilmSoundSourcesInternal.IProps;
 
   /**
    * Plans, mixes and masters a film's soundtrack from decoded recordings.

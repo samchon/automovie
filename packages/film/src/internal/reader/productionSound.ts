@@ -37,6 +37,7 @@ import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropag
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { preparePlaceAcoustics } from "../sound-rooms/preparePlaceAcoustics";
+import { resolveConstructionLossDb } from "../sound-rooms/resolveConstructionLossDb";
 import { addressText } from "../staged/addressText";
 import { prepareSolidSearch } from "../staged/prepareSolidSearch";
 import { slides } from "../staged/slides";
@@ -256,6 +257,8 @@ export function productionSound(
         }
         return res.value ?? null;
       },
+      undefined,
+      { constructionLossDb: resolveConstructionLossDb },
     );
     placeAcousticsCache.set(stage, handle);
     return handle;

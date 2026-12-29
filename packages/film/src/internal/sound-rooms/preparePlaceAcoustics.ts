@@ -7,7 +7,9 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieCompiledEnvironment,
+  IAutoMovieConstraintError,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentRoomFace,
   IAutoMovieProductionAcousticResponse,
@@ -16,6 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { resolveConstructionLossDb } from "./resolveConstructionLossDb";
 
 const { cross, length, subtract } = AutoMovieGeometryVector3;
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -58,6 +62,7 @@ interface IAcousticEdge {
   readonly openingArea: number;
   readonly restFilledArea: number;
   readonly lossDb: readonly [number, number, number];
+  readonly measured: boolean;
 }
 
 interface IPreparedPlaceRoom {
@@ -165,16 +170,24 @@ export function preparePlaceAcoustics(
     spaceId: string,
     targetId: string | null,
     faceId: string,
+    faceMaterial: AutoMovieModelMaterial | null,
     opening?: IAutoMovieEnvironmentRoomFace.IOpening,
-  ): readonly [number, number, number] {
-    if (kind === "hole") return [0, 0, 0];
-    const custom = options?.constructionLossDb?.({
+  ): { readonly lossDb: readonly [number, number, number]; readonly measured: boolean } {
+    if (kind === "hole") return { lossDb: [0, 0, 0], measured: true };
+    if (kind === "opening" && (opening === undefined || opening.fill.length === 0)) {
+      return { lossDb: [0, 0, 0], measured: true };
+    }
+    const edgeDesc = {
       kind,
       spaceId,
       targetId,
       faceId,
+      faceMaterial,
       opening,
-    });
+    };
+    const custom =
+      options?.constructionLossDb?.(edgeDesc) ??
+      resolveConstructionLossDb(edgeDesc);
     if (custom !== undefined && custom.length >= 3) {
       const d0 = custom[0]!;
       const d1 = custom[1]!;
@@ -184,10 +197,13 @@ export function preparePlaceAcoustics(
         d1 >= 0 && d1 < Infinity &&
         d2 >= 0 && d2 < Infinity
       ) {
-        return [d0, d1, d2];
+        return { lossDb: [d0, d1, d2], measured: true };
       }
     }
-    return kind === "opening" ? DEFAULT_DOOR_LOSS_DB : DEFAULT_WALL_LOSS_DB;
+    return {
+      lossDb: kind === "opening" ? DEFAULT_DOOR_LOSS_DB : DEFAULT_WALL_LOSS_DB,
+      measured: false,
+    };
   }
 
   function ensureSpaceLoaded(spaceId: string): IPreparedPlaceRoom | null {
@@ -269,6 +285,7 @@ export function preparePlaceAcoustics(
           openingArea: holeArea,
           restFilledArea: 0,
           lossDb: [0, 0, 0],
+          measured: true,
         });
       }
       for (const opening of face.openings) {
@@ -282,6 +299,14 @@ export function preparePlaceAcoustics(
           ),
         );
         const targetNode: string = opening.to ?? OUTDOOR_NODE;
+        const resolved = resolveLossDb(
+          "opening",
+          space.id,
+          opening.to,
+          face.id,
+          face.material,
+          opening,
+        );
         addEdge({
           order: nextEdgeOrder++,
           from: space.id,
@@ -291,17 +316,19 @@ export function preparePlaceAcoustics(
           opening,
           openingArea,
           restFilledArea,
-          lossDb: resolveLossDb(
-            "opening",
-            space.id,
-            opening.to,
-            face.id,
-            opening,
-          ),
+          lossDb: resolved.lossDb,
+          measured: resolved.measured,
         });
       }
       if (face.kind === "wall" && face.behind !== null) {
         const targetNode: string = face.behind;
+        const resolved = resolveLossDb(
+          "wall",
+          space.id,
+          face.behind,
+          face.id,
+          face.material,
+        );
         addEdge({
           order: nextEdgeOrder++,
           from: space.id,
@@ -310,7 +337,8 @@ export function preparePlaceAcoustics(
           faceId: face.id,
           openingArea: 0,
           restFilledArea: 0,
-          lossDb: resolveLossDb("wall", space.id, face.behind, face.id),
+          lossDb: resolved.lossDb,
+          measured: resolved.measured,
         });
       }
     }
@@ -439,6 +467,8 @@ export function preparePlaceAcoustics(
     bandIndex: number,
     dynamicFillScale: preparePlaceAcoustics.DynamicFillScale | undefined,
     dynamicScaleCache: Map<string, number>,
+    unmeasuredRefs: Set<string>,
+    lossTags: Set<string>,
   ): number {
     // Fallback direct solid-wall transmission when no opening or explicit wall connects start and goal.
     const fallbackGain: number = Math.sqrt(
@@ -453,6 +483,8 @@ export function preparePlaceAcoustics(
       readonly cost: number;
       readonly hops: number;
       readonly maxOrder: number;
+      readonly unmeasuredEdges: readonly string[];
+      readonly lossSignatures: readonly string[];
     }
 
     const bestByNode: Map<string, IState> = new Map();
@@ -461,6 +493,8 @@ export function preparePlaceAcoustics(
       cost: 0,
       hops: 0,
       maxOrder: -1,
+      unmeasuredEdges: [],
+      lossSignatures: [],
     };
     bestByNode.set(startNode, initial);
     const frontier: IState[] = [initial];
@@ -478,6 +512,8 @@ export function preparePlaceAcoustics(
       cost: fallbackCost,
       hops: MAX_TRANSMISSION_HOPS + 1,
       maxOrder: Number.MAX_SAFE_INTEGER,
+      unmeasuredEdges: [`wall:${startNode}->${goalNode}`],
+      lossSignatures: [`fallback:${DEFAULT_WALL_LOSS_DB.join("/")}`],
     };
 
     while (frontier.length > 0) {
@@ -519,11 +555,21 @@ export function preparePlaceAcoustics(
         if (gain <= 0) continue;
         const stepCost: number =
           gain >= 1 ? 0 : -AutoMovieGeometryMath.log(Math.max(gain, 1e-12));
+        const edgeTag: string = `${edge.faceId}:${edge.opening?.id ?? edge.kind}:${edge.lossDb.join("/")}`;
+        const unmeasuredEdge: string | null =
+          !edge.measured && gain < 1
+            ? `${edge.kind}:${edge.faceId}${edge.opening ? `/${edge.opening.id}` : ""}`
+            : null;
         const candidate: IState = {
           node: edge.to,
           cost: current.cost + stepCost,
           hops: current.hops + 1,
           maxOrder: Math.max(current.maxOrder, edge.order),
+          unmeasuredEdges:
+            unmeasuredEdge === null
+              ? current.unmeasuredEdges
+              : [...current.unmeasuredEdges, unmeasuredEdge],
+          lossSignatures: [...current.lossSignatures, edgeTag],
         };
         if (candidate.cost > bestGoal.cost + 1e-12) continue;
         const existing = bestByNode.get(edge.to);
@@ -533,6 +579,9 @@ export function preparePlaceAcoustics(
         }
       }
     }
+
+    for (const ref of bestGoal.unmeasuredEdges) unmeasuredRefs.add(ref);
+    for (const sig of bestGoal.lossSignatures) lossTags.add(sig);
 
     if (bestGoal.hops > MAX_TRANSMISSION_HOPS) {
       return fallbackGain;
@@ -643,6 +692,8 @@ export function preparePlaceAcoustics(
       }
     }
     const dynamicScaleCache: Map<string, number> = new Map();
+    const unmeasuredRefs: Set<string> = new Set();
+    const lossTags: Set<string> = new Set();
     const bands: IAutoMovieProductionAcousticResponse.ITransmissionBand[] =
       TRANSMISSION_BANDS_HZ.map((hz, bandIndex) => ({
         hz,
@@ -652,6 +703,8 @@ export function preparePlaceAcoustics(
           bandIndex,
           dynamicFillScale,
           dynamicScaleCache,
+          unmeasuredRefs,
+          lossTags,
         ),
       }));
     const inputRevision: string = digestResolveInputs(
@@ -664,7 +717,23 @@ export function preparePlaceAcoustics(
       distanceMeters,
       referenceMeters,
       dynamicScaleCache,
+      lossTags,
     );
+    const warnings: IAutoMovieConstraintError[] = [...unmeasuredRefs]
+      .sort((a, b) => AutoMovieGeometryText.compareCodeUnits(a, b))
+      .map(
+        (ref): IAutoMovieConstraintError => ({
+          ...productionSoundFinding(
+            "coverage",
+            `$input.environment.acoustics[${JSON.stringify(ref)}]`,
+            ref,
+            "Measured physical construction material on every traversed partition or filled opening.",
+            `Partition "${ref}" lacks a measured construction material, so fallback transmission loss was used.`,
+            "Assign a physical material or measured density substance to the room wall or opening fill.",
+          ),
+          severity: "warning",
+        }),
+      );
     return {
       success: true,
       value: {
@@ -677,6 +746,7 @@ export function preparePlaceAcoustics(
         transmissionGain: bands[1]!.gain,
         transmissionBands: bands,
       },
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
 
@@ -738,6 +808,7 @@ function digestResolveInputs(
   distanceMeters: number,
   referenceMeters: number,
   dynamicScaleCache: ReadonlyMap<string, number> | undefined,
+  lossTags?: ReadonlySet<string>,
 ): string {
   let dynamicSig: string = "";
   if (dynamicScaleCache !== undefined && dynamicScaleCache.size > 0) {
@@ -748,8 +819,14 @@ function digestResolveInputs(
       .map(([k, v]): string => `${k}=${fmtNum(v)}`)
       .join(";");
   }
+  let lossSig: string = "";
+  if (lossTags !== undefined && lossTags.size > 0) {
+    lossSig = [...lossTags]
+      .sort((a, b) => AutoMovieGeometryText.compareCodeUnits(a, b))
+      .join(";");
+  }
   return AutoMovieGeometryTextDigest.sha256(
-    `${baseRevision}|${path}|${sourceNode}|${listenerNode}|${fmtVec(emitter)}|${fmtVec(listener)}|${fmtNum(distanceMeters)}|${fmtNum(referenceMeters)}|${dynamicSig}`,
+    `${baseRevision}|${path}|${sourceNode}|${listenerNode}|${fmtVec(emitter)}|${fmtVec(listener)}|${fmtNum(distanceMeters)}|${fmtNum(referenceMeters)}|${dynamicSig}|${lossSig}`,
   );
 }
 
@@ -887,6 +964,7 @@ export namespace preparePlaceAcoustics {
       readonly spaceId: string;
       readonly targetId: string | null;
       readonly faceId: string;
+      readonly faceMaterial?: AutoMovieModelMaterial | null;
       readonly opening?: IAutoMovieEnvironmentRoomFace.IOpening;
     }) => readonly [number, number, number] | undefined;
   }

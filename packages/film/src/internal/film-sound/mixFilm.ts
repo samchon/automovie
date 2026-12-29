@@ -14,7 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { masterMixedSound } from "../sound-limiting/masterMixedSound";
+import {
+  clipResolvedSoundSource,
+  toSerializableResolvedSource,
+} from "../sound-planning/prepareFilmSoundSources";
 import { prepareProductionSoundSampler } from "../sound-planning/prepareProductionSoundSampler";
+import { resolveSoundSource } from "../sound-planning/resolveSoundSource";
 import { mixProductionSound } from "../sound-rendering/mixProductionSound";
 import { FILM_SOUND_RATE } from "./FILM_SOUND_RATE";
 import type { IFilmRecordings } from "./IFilmRecordings";
@@ -117,12 +122,217 @@ export function mixFilm(
     if (recording.samples !== null) assets.set(asset, recording.samples);
   }
 
+  const activeCues = single.filter(({ cue }): boolean => assets.has(cue.asset));
+  const needsSourceResolution: boolean =
+    activeCues.some(
+      ({ cue }): boolean => cue.place === undefined && cue.source !== undefined,
+    ) ||
+    lines.some(
+      ({ line }): boolean =>
+        line.place === undefined && line.source !== undefined,
+    ) ||
+    (sound.roomTone?.some((bed): boolean => bed.source !== undefined) ?? false);
+
+  let effectiveSources: IAutoMovieMixFilmSound.ISourcePreparation | undefined;
+  let trajectoryFingerprintInput:
+    | {
+        readonly cues?: Readonly<
+          Record<
+            string,
+            Pick<
+              IAutoMovieMixFilmSound.IResolvedSource,
+              "place" | "room" | "roomSpans"
+            >
+          >
+        >;
+        readonly lines?: Readonly<
+          Record<
+            string,
+            Pick<
+              IAutoMovieMixFilmSound.IResolvedSource,
+              "place" | "room" | "roomSpans"
+            >
+          >
+        >;
+        readonly roomTone?: Readonly<
+          Record<
+            string,
+            Pick<
+              IAutoMovieMixFilmSound.IResolvedSource,
+              "place" | "room" | "roomSpans"
+            >
+          >
+        >;
+      }
+    | undefined;
+
+  if (
+    needsSourceResolution &&
+    (props.production !== undefined || props.sourcePreparation !== undefined)
+  ) {
+    const liveSampler: resolveSoundSource.ISampler | undefined =
+      props.production !== undefined
+        ? prepareProductionSoundSampler({
+            production: props.production,
+            frameRate: props.frameRate,
+            speakers: sound.speakers,
+            rooms: sound.rooms,
+          })
+        : undefined;
+    const prepared = props.sourcePreparation;
+    const resolvedCues: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
+      {};
+    const fpCues: Record<
+      string,
+      Pick<IAutoMovieMixFilmSound.IResolvedSource, "place" | "room" | "roomSpans">
+    > = {};
+    let cueCount: number = 0;
+    for (let i: number = 0; i < activeCues.length; ++i) {
+      const { cue } = activeCues[i]!;
+      if (cue.place !== undefined || cue.source === undefined) continue;
+      let entry: IAutoMovieMixFilmSound.IResolvedSource | undefined;
+      if (liveSampler !== undefined) {
+        entry = toSerializableResolvedSource(
+          resolveSoundSource({
+            path: `$input.plan.cues[${i}]`,
+            startFrame: cue.startFrame,
+            endFrame: cue.startFrame + cue.durationFrames,
+            explicitPlace: cue.place,
+            explicitRoom: cue.room,
+            source: cue.source,
+            sampler: liveSampler,
+          }),
+        );
+      } else if (prepared?.cues?.[cue.id] !== undefined) {
+        entry = clipResolvedSoundSource(
+          prepared.cues[cue.id]!,
+          cue.startFrame,
+          cue.startFrame + cue.durationFrames,
+          cue.room,
+        );
+      }
+      if (entry !== undefined) {
+        resolvedCues[cue.id] = entry;
+        fpCues[cue.id] = {
+          ...(entry.place === undefined ? {} : { place: entry.place }),
+          ...(entry.room === undefined ? {} : { room: entry.room }),
+          ...(entry.roomSpans === undefined ? {} : { roomSpans: entry.roomSpans }),
+        };
+        ++cueCount;
+      }
+    }
+
+    const resolvedLines: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
+      {};
+    const fpLines: Record<
+      string,
+      Pick<IAutoMovieMixFilmSound.IResolvedSource, "place" | "room" | "roomSpans">
+    > = {};
+    let lineCount: number = 0;
+    for (let i: number = 0; i < lines.length; ++i) {
+      const { line } = lines[i]!;
+      if (line.place !== undefined || line.source === undefined) continue;
+      let entry: IAutoMovieMixFilmSound.IResolvedSource | undefined;
+      if (liveSampler !== undefined) {
+        entry = toSerializableResolvedSource(
+          resolveSoundSource({
+            path: `$input.plan.dialogue[${i}]`,
+            startFrame: line.startFrame,
+            endFrame: line.endFrame,
+            explicitPlace: line.place,
+            explicitRoom: line.room,
+            source: line.source,
+            sampler: liveSampler,
+          }),
+        );
+      } else if (prepared?.lines?.[line.id] !== undefined) {
+        entry = clipResolvedSoundSource(
+          prepared.lines[line.id]!,
+          line.startFrame,
+          line.endFrame,
+          line.room,
+        );
+      }
+      if (entry !== undefined) {
+        resolvedLines[line.id] = entry;
+        fpLines[line.id] = {
+          ...(entry.place === undefined ? {} : { place: entry.place }),
+          ...(entry.room === undefined ? {} : { room: entry.room }),
+          ...(entry.roomSpans === undefined ? {} : { roomSpans: entry.roomSpans }),
+        };
+        ++lineCount;
+      }
+    }
+
+    const resolvedBeds: Record<string, IAutoMovieMixFilmSound.IResolvedSource> =
+      {};
+    const fpBeds: Record<
+      string,
+      Pick<IAutoMovieMixFilmSound.IResolvedSource, "place" | "room" | "roomSpans">
+    > = {};
+    let bedCount: number = 0;
+    if (sound.roomTone !== undefined) {
+      for (let i: number = 0; i < sound.roomTone.length; ++i) {
+        const bed = sound.roomTone[i]!;
+        if (bed.source === undefined) continue;
+        const startFrame: number = Math.max(0, bed.startFrame);
+        const endFrame: number = Math.min(props.totalFrames, bed.endFrame);
+        if (startFrame >= endFrame) continue;
+        let entry: IAutoMovieMixFilmSound.IResolvedSource | undefined;
+        if (liveSampler !== undefined) {
+          entry = toSerializableResolvedSource(
+            resolveSoundSource({
+              path: `$input.plan.roomTone[${i}]`,
+              startFrame,
+              endFrame,
+              source: bed.source,
+              sampler: liveSampler,
+            }),
+          );
+        } else if (prepared?.roomTone?.[bed.id] !== undefined) {
+          entry = clipResolvedSoundSource(
+            prepared.roomTone[bed.id]!,
+            startFrame,
+            endFrame,
+          );
+        }
+        if (entry !== undefined) {
+          resolvedBeds[bed.id] = entry;
+          fpBeds[bed.id] = {
+            ...(entry.place === undefined ? {} : { place: entry.place }),
+            ...(entry.room === undefined ? {} : { room: entry.room }),
+            ...(entry.roomSpans === undefined
+              ? {}
+              : { roomSpans: entry.roomSpans }),
+          };
+          ++bedCount;
+        }
+      }
+    }
+
+    if (cueCount > 0 || lineCount > 0 || bedCount > 0) {
+      effectiveSources = {
+        ...(cueCount === 0 ? {} : { cues: resolvedCues }),
+        ...(lineCount === 0 ? {} : { lines: resolvedLines }),
+        ...(bedCount === 0 ? {} : { roomTone: resolvedBeds }),
+      };
+      trajectoryFingerprintInput = {
+        ...(cueCount === 0 ? {} : { cues: fpCues }),
+        ...(lineCount === 0 ? {} : { lines: fpLines }),
+        ...(bedCount === 0 ? {} : { roomTone: fpBeds }),
+      };
+    }
+  }
+
   const fingerprint: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize({
       sound,
       lines: lines.map(({ receipt }): string => receipt.pcmDigest),
       assets: digests,
       ...(events === undefined ? {} : { events }),
+      ...(trajectoryFingerprintInput === undefined
+        ? {}
+        : { sourceTrajectories: trajectoryFingerprintInput }),
     }),
   );
   const plan: IAutoMovieProductionSoundPlan = {
@@ -141,7 +351,7 @@ export function mixFilm(
     ...(sound.rooms === undefined ? {} : { rooms: structuredClone(sound.rooms) }),
     events: (events?.events ?? []).filter(({ sound: own }): boolean =>
       own?.source?.type !== "recording" || assets.has(own.source.asset)),
-    cues: single.filter(({ cue }): boolean => assets.has(cue.asset)).map(
+    cues: activeCues.map(
       ({ cue }): IAutoMovieProductionSoundPlan["cues"][number] => ({
         ...cue,
         seed: Number.parseInt(
@@ -168,22 +378,6 @@ export function mixFilm(
         }),
   };
 
-  const needsSourceSampler: boolean =
-    props.production !== undefined &&
-    (plan.cues.some((cue) => cue.place === undefined && cue.source !== undefined) ||
-      plan.dialogue.some(
-        (line) => line.place === undefined && line.source !== undefined,
-      ) ||
-      (plan.roomTone?.some((bed) => bed.source !== undefined) ?? false));
-  const sourceSampler = needsSourceSampler
-    ? prepareProductionSoundSampler({
-        production: props.production!,
-        frameRate: props.frameRate,
-        speakers: sound.speakers,
-        rooms: plan.rooms,
-      })
-    : undefined;
-
   // The mix levels each line to the dialogue target. The master stage then
   // meets the integrated target under the true-peak ceiling without analyzing
   // the intermediate mix twice.
@@ -197,7 +391,8 @@ export function mixFilm(
       ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
     },
     undefined,
-    sourceSampler,
+    undefined,
+    effectiveSources,
   );
   take(mix);
   const master: ReturnType<typeof masterMixedSound> = masterMixedSound(

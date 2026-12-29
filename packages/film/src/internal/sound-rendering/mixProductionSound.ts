@@ -5,6 +5,7 @@ import {
   IAutoMovieProductionSoundCue,
   type AutoMovieEventSoundSource,
   type IAutoMovieConstraintError,
+  type IAutoMovieMixFilmSound,
   type IAutoMovieProductionSoundEvent,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
@@ -20,6 +21,7 @@ import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
+import { clipResolvedSoundSource } from "../sound-planning/prepareFilmSoundSources";
 import { resolveSoundSource } from "../sound-planning/resolveSoundSource";
 import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
@@ -64,6 +66,7 @@ export function mixProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
   fourier?: IFourier,
   sourceSampler?: resolveSoundSource.ISampler,
+  preparedSources?: IAutoMovieMixFilmSound.ISourcePreparation,
 ): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
   const errors: IAutoMovieConstraintError[] = [];
   const warnings: IAutoMovieConstraintError[] = [
@@ -327,12 +330,26 @@ export function mixProductionSound(
       }, echoes?.order);
     if (!reverberates) direct(signalOf(event));
   }
-  const hasSoundSources: boolean =
-    cues.some(({ cue }) => cue.place === undefined && cue.source !== undefined) ||
-    dialogue.some(({ line }) => line.place === undefined && line.source !== undefined) ||
-    (plan.roomTone?.some((bed) => bed.source !== undefined) ?? false);
+  const hasUnpreparedSoundSources: boolean =
+    cues.some(
+      ({ cue }) =>
+        cue.place === undefined &&
+        cue.source !== undefined &&
+        preparedSources?.cues?.[cue.id] === undefined,
+    ) ||
+    dialogue.some(
+      ({ line }) =>
+        line.place === undefined &&
+        line.source !== undefined &&
+        preparedSources?.lines?.[line.id] === undefined,
+    ) ||
+    (plan.roomTone?.some(
+      (bed) =>
+        bed.source !== undefined &&
+        preparedSources?.roomTone?.[bed.id] === undefined,
+    ) ?? false);
   let planSourceSampler: resolveSoundSource.ISampler | undefined = sourceSampler;
-  if (hasSoundSources && planSourceSampler === undefined) {
+  if (hasUnpreparedSoundSources && planSourceSampler === undefined) {
     // Without a bound production reader, only declared plan rooms exist as
     // spatial regions; never fabricate moving body or site poses from events.
     const roomCenters = new Map<string, { x: number; y: number; z: number }>();
@@ -378,31 +395,49 @@ export function mixProductionSound(
   for (const { cue, range, source } of cues) {
     const cueIndex: number = plan.cues.indexOf(cue);
     let effectiveCue: IAutoMovieProductionSoundCue = cue;
-    let cueRoomSpans: readonly resolveSoundSource.IRoomSpan[] | undefined;
-    if (
-      cue.place === undefined &&
-      cue.source !== undefined &&
-      planSourceSampler !== undefined
-    ) {
-      const resolved = resolveSoundSource({
-        path: `$input.plan.cues[${cueIndex}]`,
-        startFrame: cue.startFrame,
-        endFrame: cue.startFrame + cue.durationFrames,
-        explicitPlace: cue.place,
-        explicitRoom: cue.room,
-        source: cue.source,
-        sampler: planSourceSampler,
-      });
-      warnings.push(...resolved.warnings);
-      if (resolved.roomSpans.length > 1) {
-        cueRoomSpans = resolved.roomSpans;
-      }
-      if (resolved.place !== undefined || resolved.room !== cue.room) {
-        effectiveCue = {
-          ...cue,
-          ...(resolved.place === undefined ? {} : { place: resolved.place }),
-          ...(resolved.room === undefined ? {} : { room: resolved.room }),
-        };
+    let cueRoomSpans: readonly IAutoMovieMixFilmSound.ISourceRoomSpan[] | undefined;
+    if (cue.place === undefined && cue.source !== undefined) {
+      const preResolved = preparedSources?.cues?.[cue.id];
+      if (preResolved !== undefined) {
+        if (preResolved.warnings !== undefined) {
+          warnings.push(...preResolved.warnings);
+        }
+        if (
+          preResolved.roomSpans !== undefined &&
+          preResolved.roomSpans.length > 1
+        ) {
+          cueRoomSpans = preResolved.roomSpans;
+        }
+        if (preResolved.place !== undefined || preResolved.room !== cue.room) {
+          effectiveCue = {
+            ...cue,
+            ...(preResolved.place === undefined
+              ? {}
+              : { place: preResolved.place }),
+            ...(preResolved.room === undefined ? {} : { room: preResolved.room }),
+          };
+        }
+      } else if (planSourceSampler !== undefined) {
+        const resolved = resolveSoundSource({
+          path: `$input.plan.cues[${cueIndex}]`,
+          startFrame: cue.startFrame,
+          endFrame: cue.startFrame + cue.durationFrames,
+          explicitPlace: cue.place,
+          explicitRoom: cue.room,
+          source: cue.source,
+          sampler: planSourceSampler,
+        });
+        warnings.push(...resolved.warnings);
+        if (resolved.roomSpans.length > 1) {
+          cueRoomSpans = resolved.roomSpans;
+        }
+        if (resolved.place !== undefined || resolved.room !== cue.room) {
+          effectiveCue = {
+            ...cue,
+            ...(resolved.place === undefined ? {} : { place: resolved.place }),
+            ...(resolved.room === undefined ? {} : { room: resolved.room }),
+          };
+        }
       }
     }
     const envelope: Float32Array | undefined = effectiveCue.bus === "music"
@@ -473,22 +508,35 @@ export function mixProductionSound(
     }
   }
   const roomTonePlaces: Map<string, IAutoMovieSoundPlace> = new Map();
-  if (plan.roomTone !== undefined && planSourceSampler !== undefined) {
+  if (
+    plan.roomTone !== undefined &&
+    (preparedSources?.roomTone !== undefined || planSourceSampler !== undefined)
+  ) {
     for (const [bedIndex, bed] of plan.roomTone.entries()) {
       if (bed.source === undefined) continue;
       const startFrame: number = Math.max(0, bed.startFrame);
       const endFrame: number = Math.min(plan.totalFrames, bed.endFrame);
       if (startFrame >= endFrame) continue;
-      const resolved = resolveSoundSource({
-        path: `$input.plan.roomTone[${bedIndex}]`,
-        startFrame,
-        endFrame,
-        source: bed.source,
-        sampler: planSourceSampler,
-      });
-      warnings.push(...resolved.warnings);
-      if (resolved.place !== undefined) {
-        roomTonePlaces.set(bed.id, resolved.place);
+      const preResolved = preparedSources?.roomTone?.[bed.id];
+      if (preResolved !== undefined) {
+        if (preResolved.warnings !== undefined) {
+          warnings.push(...preResolved.warnings);
+        }
+        if (preResolved.place !== undefined) {
+          roomTonePlaces.set(bed.id, preResolved.place);
+        }
+      } else if (planSourceSampler !== undefined) {
+        const resolved = resolveSoundSource({
+          path: `$input.plan.roomTone[${bedIndex}]`,
+          startFrame,
+          endFrame,
+          source: bed.source,
+          sampler: planSourceSampler,
+        });
+        warnings.push(...resolved.warnings);
+        if (resolved.place !== undefined) {
+          roomTonePlaces.set(bed.id, resolved.place);
+        }
       }
     }
   }
@@ -503,31 +551,52 @@ export function mixProductionSound(
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
   for (const { index, line: rawLine, source, start } of dialogue) {
     let line: IAutoMovieProductionDialogueLine = rawLine;
-    let lineRoomSpans: readonly resolveSoundSource.IRoomSpan[] | undefined;
-    if (
-      rawLine.place === undefined &&
-      rawLine.source !== undefined &&
-      planSourceSampler !== undefined
-    ) {
-      const resolved = resolveSoundSource({
-        path: `$input.plan.dialogue[${index}]`,
-        startFrame: rawLine.startFrame,
-        endFrame: rawLine.endFrame,
-        explicitPlace: rawLine.place,
-        explicitRoom: rawLine.room,
-        source: rawLine.source,
-        sampler: planSourceSampler,
-      });
-      warnings.push(...resolved.warnings);
-      if (resolved.roomSpans.length > 1) {
-        lineRoomSpans = resolved.roomSpans;
-      }
-      if (resolved.place !== undefined || resolved.room !== rawLine.room) {
-        line = {
-          ...rawLine,
-          ...(resolved.place === undefined ? {} : { place: resolved.place }),
-          ...(resolved.room === undefined ? {} : { room: resolved.room }),
-        };
+    let lineRoomSpans:
+      | readonly IAutoMovieMixFilmSound.ISourceRoomSpan[]
+      | undefined;
+    if (rawLine.place === undefined && rawLine.source !== undefined) {
+      const preResolvedRaw = preparedSources?.lines?.[rawLine.id];
+      if (preResolvedRaw !== undefined) {
+        const clipped = clipResolvedSoundSource(
+          preResolvedRaw,
+          rawLine.startFrame,
+          rawLine.endFrame,
+          rawLine.room,
+        );
+        if (clipped.warnings !== undefined) {
+          warnings.push(...clipped.warnings);
+        }
+        if (clipped.roomSpans !== undefined && clipped.roomSpans.length > 1) {
+          lineRoomSpans = clipped.roomSpans;
+        }
+        if (clipped.place !== undefined || clipped.room !== rawLine.room) {
+          line = {
+            ...rawLine,
+            ...(clipped.place === undefined ? {} : { place: clipped.place }),
+            ...(clipped.room === undefined ? {} : { room: clipped.room }),
+          };
+        }
+      } else if (planSourceSampler !== undefined) {
+        const resolved = resolveSoundSource({
+          path: `$input.plan.dialogue[${index}]`,
+          startFrame: rawLine.startFrame,
+          endFrame: rawLine.endFrame,
+          explicitPlace: rawLine.place,
+          explicitRoom: rawLine.room,
+          source: rawLine.source,
+          sampler: planSourceSampler,
+        });
+        warnings.push(...resolved.warnings);
+        if (resolved.roomSpans.length > 1) {
+          lineRoomSpans = resolved.roomSpans;
+        }
+        if (resolved.place !== undefined || resolved.room !== rawLine.room) {
+          line = {
+            ...rawLine,
+            ...(resolved.place === undefined ? {} : { place: resolved.place }),
+            ...(resolved.room === undefined ? {} : { room: resolved.room }),
+          };
+        }
       }
     }
     // The line is measured and mixed from the same faded samples in the same

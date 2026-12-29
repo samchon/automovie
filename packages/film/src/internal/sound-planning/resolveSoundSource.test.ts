@@ -1340,5 +1340,87 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
       failedFacesResult.errors.some((e) => e.reason === "Room faces failed to compile"),
       "expected roomFaces compiler failure to be forwarded instead of discarded",
     );
+
+    // 6. Measured physical construction transmission loss (#9007):
+    //    - Real `productionSound` consumer uses actual wall/fill materials (`concrete` vs `wood` vs `fabric`,
+    //      plus custom `IAutoMovieModelSubstance` mass-law density and composite multi-material `opening.fill`),
+    //      changing both `transmissionBands` and `inputRevision`.
+    //    - Declared physical materials emit ZERO missing-loss warnings; unmeasured `material: null` emits a typed warning!
+    const fabricResult = productionSound(
+      makeDoorProduction((_stage, spaceId) => ({
+        success: true,
+        value:
+          spaceId === "A"
+            ? makeRoomBox(
+                "A",
+                0,
+                4,
+                [{ id: "curtain", to: "B", placement: "leaf-sibling", outline: door2m2, fill: [{ area: 2, material: "fabric" }] }],
+                "B",
+              ).map((f) => ({ ...f, material: "concrete" as const }))
+            : makeRoomBox("B", 4, 8).map((f) => ({ ...f, material: "concrete" as const })),
+      })),
+    );
+    const concreteWallResult = productionSound(
+      makeDoorProduction((_stage, spaceId) => ({
+        success: true,
+        value:
+          spaceId === "A"
+            ? makeRoomBox("A", 0, 4, [], "B").map((f) => ({ ...f, material: "concrete" as const }))
+            : makeRoomBox("B", 4, 8).map((f) => ({ ...f, material: "concrete" as const })),
+      })),
+    );
+    const customDensityResult = productionSound(
+      makeDoorProduction((_stage, spaceId) => ({
+        success: true,
+        value:
+          spaceId === "A"
+            ? makeRoomBox(
+                "A",
+                0,
+                4,
+                [
+                  {
+                    id: "composite-door",
+                    to: "B",
+                    placement: "leaf-sibling",
+                    outline: door2m2,
+                    fill: [
+                      {
+                        area: 1,
+                        material: {
+                          id: "heavy-lead-core",
+                          density: { value: 11340, source: "handbook" },
+                        },
+                      },
+                      { area: 1, material: "glass" },
+                    ],
+                  },
+                ],
+                "B",
+              ).map((f) => ({ ...f, material: "brick" as const }))
+            : makeRoomBox("B", 4, 8).map((f) => ({ ...f, material: "brick" as const })),
+      })),
+    );
+    assert.ok(fabricResult.success && concreteWallResult.success && customDensityResult.success);
+    const fabResp = fabricResult.value!.events[0]!.acousticResponse;
+    const concResp = concreteWallResult.value!.events[0]!.acousticResponse;
+    const compResp = customDensityResult.value!.events[0]!.acousticResponse;
+    assert.ok(fabResp?.success && concResp?.success && compResp?.success);
+    // Declared physical materials produce ZERO missing-loss warnings!
+    assert.equal(fabResp.warnings, undefined);
+    assert.equal(concResp.warnings, undefined);
+    assert.equal(compResp.warnings, undefined);
+    // Unmeasured `material: null` fallback (from `siblingResult` above) emits a typed advisory warning!
+    assert.ok(
+      (sibMid.warnings ?? []).some((w) => w.kind === "coverage" && w.reason.includes("lacks a measured construction material")),
+      "unmeasured material: null partition must emit typed advisory warning",
+    );
+    // Physical ordering: fabric curtain (10 dB @ 1 kHz -> ~0.316) >> composite lead+glass >> solid concrete wall (52 dB -> ~0.0025)!
+    const fab1k = fabResp.value.transmissionBands![1]!.gain;
+    const comp1k = compResp.value.transmissionBands![1]!.gain;
+    const conc1k = concResp.value.transmissionBands![1]!.gain;
+    assert.ok(fab1k > 0.25 && fab1k > comp1k && comp1k > conc1k && conc1k < 0.01, `fab=${fab1k} > comp=${comp1k} > conc=${conc1k}`);
+    assert.notEqual(fabResp.value.inputRevision, concResp.value.inputRevision);
   });
 });

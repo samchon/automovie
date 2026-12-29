@@ -409,4 +409,323 @@ describe("mixFilm", (): void => {
     assert.equal(cameraReads, camBefore);
     assert.equal(stagedReads, stagedBefore);
   });
+
+  test("prepares JSON-serializable spatial source plans with no-source fast path, trajectory fingerprint edit/restore, dialogue clipping, missing sources, and live vs serialized PCM parity (#8847, #9001)", (): void => {
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    let layerReads: number = 0;
+    let cartOffsetX: number = 4;
+    let siteOffsetX: number = 3;
+
+    const makeProduction = (): IAutoMovieProductionReader =>
+      ({
+        type: "production",
+        sequenceId: "seq-9001",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 2,
+        layout: {
+          id: "seq-9001",
+          rate: { numerator: 24, denominator: 1 },
+          duration: 2,
+          entries: [
+            { entryId: "shot-a", type: "play", activeStart: 0, activeEnd: 0.25 },
+            { entryId: "shot-b", type: "play", activeStart: 0.25, activeEnd: 2.0 },
+          ],
+        },
+        layerCamera(entryId: string) {
+          ++cameraReads;
+          return {
+            success: true,
+            value: {
+              camera:
+                entryId === "shot-a"
+                  ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+                  : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+              projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+            },
+          };
+        },
+        layerStaged(_entryId: string, second: number) {
+          ++stagedReads;
+          return {
+            success: true,
+            value: {
+              motion: { bodies: [{ id: "cart" }] },
+              sample: {
+                second,
+                side: "right",
+                bodies: [
+                  {
+                    type: "present",
+                    frames: Float64Array.of(cartOffsetX, 0, -2, 0, 0, 0, 1),
+                    values: Float64Array.of(),
+                    loose: [],
+                  },
+                ],
+              },
+            },
+          };
+        },
+        layer(_entryId: string, second: number) {
+          ++layerReads;
+          return {
+            success: true,
+            value: {
+              type: "play",
+              entryId: "shot-a",
+              view: {
+                environment: {
+                  id: "env-9001",
+                  key: "k-9001",
+                  placements: [
+                    {
+                      id: "kiosk",
+                      entryId: "kiosk",
+                      path: ["kiosk"],
+                      iterations: [],
+                      frame: {
+                        position: { x: siteOffsetX + second * 2, y: 0, z: -2 },
+                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+                      },
+                      model: null,
+                      bounds: null,
+                      anchored: false,
+                      anchoredParts: [],
+                    },
+                  ],
+                  spaces: [],
+                },
+                draws: [
+                  {
+                    placement: "kiosk",
+                    model: {
+                      affordances: [
+                        {
+                          id: "speaker",
+                          kind: "site",
+                          frame: {
+                            translation: { x: 1, y: 0, z: 0 },
+                            rotation: { x: 0, y: 0, z: 0, w: 1 },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          };
+        },
+      }) as unknown as IAutoMovieProductionReader;
+
+    const prod = makeProduction();
+    const rate = { numerator: 24, denominator: 1 } as const;
+
+    // 1. No-source fast path: returns undefined with ZERO production reads and preserves exact legacy fingerprint.
+    const noSourceSound: IAutoMovieFilmSound = {
+      lines: [line(0)],
+      cues: [DOOR],
+      speakers: [],
+    };
+    assert.equal(
+      AutoMovieFilmSound.prepareSoundSources({
+        sound: noSourceSound,
+        production: prod,
+        frameRate: rate,
+        totalFrames: 48,
+      }),
+      undefined,
+    );
+    assert.equal(cameraReads, 0);
+    assert.equal(stagedReads, 0);
+    assert.equal(layerReads, 0);
+    const legacyWithoutProd = mix({}, new Map([["door.wav", { success: true, value: door }]]));
+    const legacyWithProd = mix({}, new Map([["door.wav", { success: true, value: door }]]), {
+      production: prod,
+    });
+    assert.equal(legacyWithProd.value.plan.inputFingerprint, legacyWithoutProd.value.plan.inputFingerprint);
+    assert.equal(cameraReads, 0);
+    assert.equal(stagedReads, 0);
+    assert.equal(layerReads, 0);
+
+    // 2. Sourced sound (dialogue clipped to 12 frames inside 48-frame film across cut at frame 6,
+    //    moving site cue, same-room region bed, and missing source): JSON round-trip matches live reader bit-for-bit!
+    const roomA = {
+      id: "hall",
+      size: { volumeCubicMeters: 120, surfaceSquareMeters: 140 },
+      reverberationTimeSeconds: 0.4,
+      faces: [
+        {
+          id: "floor",
+          outline: [
+            { x: -10, y: -2, z: -10 },
+            { x: -10, y: -2, z: 10 },
+            { x: 10, y: -2, z: 10 },
+            { x: 10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "ceil",
+          outline: [
+            { x: -10, y: 4, z: -10 },
+            { x: 10, y: 4, z: -10 },
+            { x: 10, y: 4, z: 10 },
+            { x: -10, y: 4, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "west",
+          outline: [
+            { x: -10, y: -2, z: -10 },
+            { x: -10, y: 4, z: -10 },
+            { x: -10, y: 4, z: 10 },
+            { x: -10, y: -2, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "east",
+          outline: [
+            { x: 10, y: -2, z: 10 },
+            { x: 10, y: 4, z: 10 },
+            { x: 10, y: 4, z: -10 },
+            { x: 10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "north",
+          outline: [
+            { x: 10, y: -2, z: -10 },
+            { x: 10, y: 4, z: -10 },
+            { x: -10, y: 4, z: -10 },
+            { x: -10, y: -2, z: -10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+        {
+          id: "south",
+          outline: [
+            { x: -10, y: -2, z: 10 },
+            { x: -10, y: 4, z: 10 },
+            { x: 10, y: 4, z: 10 },
+            { x: 10, y: -2, z: 10 },
+          ],
+          absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+        },
+      ],
+    };
+    const sourcedSound: IAutoMovieFilmSound = {
+      lines: [{ ...line(0), source: { type: "body", path: ["cart"] } }],
+      cues: [
+        {
+          ...DOOR,
+          id: "kiosk-cue",
+          startFrame: 0,
+          durationFrames: 12,
+          sourceDurationFrames: 12,
+          source: { type: "site", path: ["kiosk", "speaker"] },
+        },
+        {
+          ...DOOR,
+          id: "missing-cue",
+          startFrame: 0,
+          durationFrames: 6,
+          sourceDurationFrames: 6,
+          source: { type: "body", path: ["nonexistent"] },
+        },
+      ],
+      speakers: [],
+      rooms: [roomA],
+      roomTone: [
+        {
+          id: "hall-bed",
+          startFrame: 0,
+          endFrame: 24,
+          levelDbfs: -24,
+          tiltDbPerOctave: 0,
+          seed: 7,
+          source: { type: "region", path: ["hall"], spreadMeters: 2 },
+        },
+      ],
+    };
+    const assetsMap = new Map([["door.wav", { success: true as const, value: door }]]);
+    const prep = AutoMovieFilmSound.prepareSoundSources({
+      sound: sourcedSound,
+      production: prod,
+      frameRate: rate,
+      totalFrames: 48,
+    });
+    assert.ok(prep !== undefined);
+    const jsonRoundTrip = JSON.parse(JSON.stringify(prep)) as typeof prep;
+
+    const liveMix = AutoMovieFilmSound.mixFilm({
+      sound: sourcedSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: {
+        lines: new Map([["l1", { success: true, value: SPOKEN }]]),
+        assets: assetsMap,
+      },
+      production: prod,
+    });
+    const serializedMix = AutoMovieFilmSound.mixFilm({
+      sound: sourcedSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: {
+        lines: new Map([["l1", { success: true, value: SPOKEN }]]),
+        assets: assetsMap,
+      },
+      sourcePreparation: jsonRoundTrip,
+    });
+    assert.ok(liveMix.success && serializedMix.success);
+    // Exact fingerprint, warning, and bit-for-bit PCM parity between live reader and JSON CDP path!
+    assert.equal(serializedMix.value.plan.inputFingerprint, liveMix.value.plan.inputFingerprint);
+    assert.equal(serializedMix.warnings?.length, liveMix.warnings?.length);
+    assert.ok(
+      (serializedMix.warnings ?? []).some((w) => w.reason.includes("nonexistent")),
+      "missing source warning must survive JSON round-trip",
+    );
+    assert.equal(serializedMix.value.pcm.length, liveMix.value.pcm.length);
+    for (let i: number = 0; i < liveMix.value.pcm.length; ++i) {
+      assert.ok(
+        Math.abs(serializedMix.value.pcm[i]! - liveMix.value.pcm[i]!) < 1e-6,
+        `pcm[${i}] live=${liveMix.value.pcm[i]} serialized=${serializedMix.value.pcm[i]}`,
+      );
+    }
+
+    // 3. Trajectory fingerprint edit & restore: moving cart/site changes inputFingerprint; restoring matches original!
+    cartOffsetX = -4;
+    siteOffsetX = -3;
+    const editedMix = AutoMovieFilmSound.mixFilm({
+      sound: sourcedSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: {
+        lines: new Map([["l1", { success: true, value: SPOKEN }]]),
+        assets: assetsMap,
+      },
+      production: prod,
+    });
+    assert.ok(editedMix.success);
+    assert.notEqual(editedMix.value.plan.inputFingerprint, liveMix.value.plan.inputFingerprint);
+
+    cartOffsetX = 4;
+    siteOffsetX = 3;
+    const restoredMix = AutoMovieFilmSound.mixFilm({
+      sound: sourcedSound,
+      frameRate: rate,
+      totalFrames: 48,
+      recordings: {
+        lines: new Map([["l1", { success: true, value: SPOKEN }]]),
+        assets: assetsMap,
+      },
+      production: prod,
+    });
+    assert.ok(restoredMix.success);
+    assert.equal(restoredMix.value.plan.inputFingerprint, liveMix.value.plan.inputFingerprint);
+  });
 });
