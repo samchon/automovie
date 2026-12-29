@@ -10,6 +10,7 @@ import type {
 
 import type { ISceneReader } from "../reader/ISceneReader";
 import { placementMatches } from "../reader/placementMatches";
+import type { prepareRidingPlaces } from "../reader/prepareRidingPlaces";
 import type { resolveShotFlames } from "./resolveShotFlames";
 
 /**
@@ -17,7 +18,9 @@ import type { resolveShotFlames } from "./resolveShotFlames";
  *
  * A light keeps its place about its emitter, so a carried lamp lights from where it
  * is. A light whose emitter is no affordance of the model goes with the model as a
- * whole. Where an emitter stands at rest is found once for all seconds.
+ * whole. Lights mounted inside a moving riding place follow the shared posed riding
+ * table without double-transforming staged bodies. Where an emitter stands at rest is
+ * found once for all seconds.
  */
 export function prepareCarriedLights(
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[],
@@ -26,6 +29,7 @@ export function prepareCarriedLights(
 ): (
   lighting: IAutoMovieFilmView["lighting"],
   moved: ISceneReader.ISample["moved"],
+  ridingTable?: prepareRidingPlaces.IPosedTable | null,
 ) => IAutoMovieFilmView["lighting"] {
   let placementsById: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement> | undefined =
     index?.placementsById;
@@ -105,8 +109,12 @@ export function prepareCarriedLights(
     return emitter;
   }
 
-  return (lighting, moved): IAutoMovieFilmView["lighting"] => {
-    if (!lighting || !moved.length) return lighting;
+  return (lighting, moved, ridingTable): IAutoMovieFilmView["lighting"] => {
+    const hasRidingDeltas: boolean =
+      ridingTable !== undefined &&
+      ridingTable !== null &&
+      ridingTable.deltas !== null;
+    if (!lighting || (!moved.length && !hasRidingDeltas)) return lighting;
     let carried: boolean = false;
     const lights: IAutoMovieEnvironmentLightSet.IEmitter[] = lighting.lights.map(
       (item): IAutoMovieEnvironmentLightSet.IEmitter => {
@@ -115,29 +123,57 @@ export function prepareCarriedLights(
         const body: ISceneReader.IMoved | null | undefined =
           emitter &&
           moved.find((one): boolean => placementMatches(emitter.placement, one.placement));
-        if (!emitter || !body) return item;
-        const now: IAutoMovieRigidTransform | null = emitter.site
-          ? body.carried(emitter.site)
-          : null;
-        const place: IAutoMovieRigidTransform =
-          AutoMovieGeometryRigidTransform.prepareCompose(now ?? body.root)(
-            (now ? emitter.siteRelative! : emitter.place)({
-              position: light.transform.translation,
-              rotation: light.transform.rotation,
-            }),
-          );
-        carried = true;
-        return {
-          ...item,
-          light: {
-            ...light,
-            transform: {
-              translation: place.position,
-              rotation: place.rotation,
-              scale: light.transform.scale,
+        if (emitter && body) {
+          const now: IAutoMovieRigidTransform | null = emitter.site
+            ? body.carried(emitter.site)
+            : null;
+          const place: IAutoMovieRigidTransform =
+            AutoMovieGeometryRigidTransform.prepareCompose(now ?? body.root)(
+              (now ? emitter.siteRelative! : emitter.place)({
+                position: light.transform.translation,
+                rotation: light.transform.rotation,
+              }),
+            );
+          carried = true;
+          return {
+            ...item,
+            light: {
+              ...light,
+              transform: {
+                translation: place.position,
+                rotation: place.rotation,
+                scale: light.transform.scale,
+              },
             },
-          },
-        };
+          };
+        }
+        if (hasRidingDeltas) {
+          const delta: IAutoMovieRigidTransform | undefined =
+            practical !== null && practical !== undefined
+              ? ridingTable!.deltaForPlacement(practical.entryId)
+              : (ridingTable!.deltaForPlacement(light.id) ??
+                ridingTable!.deltaForPath(light.id.split("/")));
+          if (delta !== undefined) {
+            const place: IAutoMovieRigidTransform =
+              AutoMovieGeometryRigidTransform.prepareCompose(delta)({
+                position: light.transform.translation,
+                rotation: light.transform.rotation,
+              });
+            carried = true;
+            return {
+              ...item,
+              light: {
+                ...light,
+                transform: {
+                  translation: place.position,
+                  rotation: place.rotation,
+                  scale: light.transform.scale,
+                },
+              },
+            };
+          }
+        }
+        return item;
       },
     );
     return carried ? { ...lighting, lights } : lighting;

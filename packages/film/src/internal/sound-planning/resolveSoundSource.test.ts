@@ -591,5 +591,57 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
     assert.ok(overrideMix.success);
     assert.equal(cameraReads, beforeCam);
     assert.equal(stagedReads, beforeStaged);
+
+    // 4) Riding site source reads already-posed `environment.placements` ONCE without double-applying `ridingPlacementDeltas`.
+    const ridingProduction = {
+      ...production,
+      layer() {
+        return {
+          success: true,
+          value: {
+            type: "play",
+            entryId: "shot-a",
+            view: {
+              environment: {
+                id: "env",
+                key: "k-env",
+                placements: [
+                  {
+                    id: "cabin/speaker",
+                    entryId: "cabin",
+                    path: ["cabin", "speaker"],
+                    iterations: [],
+                    // Already posed at +6 X (rest +2 X + delta +4 X) by `prepareShot`.
+                    frame: {
+                      position: { x: 6, y: 0, z: -2 },
+                      rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    },
+                    model: null,
+                    bounds: null,
+                    anchored: false,
+                    anchoredParts: [],
+                  },
+                ],
+                spaces: [],
+              },
+              ridingPlacementDeltas: {
+                "cabin/speaker": {
+                  position: { x: 4, y: 0, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+              draws: [],
+            },
+          },
+        };
+      },
+    } as unknown as IAutoMovieProductionReader;
+    const ridingSampler = prepareProductionSoundSampler({
+      production: ridingProduction,
+      frameRate: { numerator: 24, denominator: 1 },
+    });
+    const siteSample = ridingSampler.siteAt(["cabin", "speaker"], 0);
+    assert.ok(siteSample !== null);
+    assert.deepEqual(siteSample.position, { x: 6, y: 0, z: -2 });
   });
 });

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlainContentOperations,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompiledEnvironment,
@@ -498,8 +501,13 @@ export function prepareShot(
         }).value
       : null;
   const replacedPaths: (readonly string[])[] = [];
-  for (const placedBody of played.placed.values()) {
-    replacedPaths.push(placedBody.path);
+  for (const [bodyId, placedBody] of played.placed) {
+    // Only unconditional replacements (without `replaces.from`) are excluded statically
+    // from rest riding placement buckets; timed `replaces.from` placements ride before
+    // takeover and are dynamically excluded once present in `sample.moved`.
+    if (staging.replaces.get(bodyId)?.from === undefined) {
+      replacedPaths.push(placedBody.path);
+    }
   }
   const ridingPlaces: prepareRidingPlaces.IPrepared | null =
     baseDecl !== null && stage !== null
@@ -637,27 +645,61 @@ export function prepareShot(
   const hasRidingSafeAnchor: boolean =
     safeAnchorPath !== null &&
     ridingPlaces?.ownsAnchor(safeAnchorPath) === true;
+  const hasRidingEnvironmentTarget: boolean =
+    hasRidingPlaces &&
+    [...inputs.environmentTargets.values()].some((targets): boolean =>
+      targets.some((target): boolean => ridingPlaces!.ownsAnchor(target.path)),
+    );
+  const needsRidingCameraRead: boolean =
+    hasRidingCameraParent || hasRidingEnvironmentTarget;
 
-  function ridingDeltasAt(
+  function ridingTableAt(
     second: number,
     side?: AutoMovieCompilerSide,
     existingSample?: ISceneReader.ISample | null,
-  ): ReadonlyMap<string, IAutoMovieRigidTransform> | null {
+  ): prepareRidingPlaces.IPosedTable | null {
     if (!hasRidingPlaces) return null;
     const s: ISceneReader.ISample | null =
       existingSample !== undefined ? existingSample : scene.read(second, side);
     if (!s) return null;
-    return ridingPlaces!.deltasAt(s.moved);
+    return ridingPlaces!.poseTableAt(s.moved);
+  }
+
+  function posedCameraSample(
+    sample: ICameraSample,
+    table: prepareRidingPlaces.IPosedTable | null,
+  ): ICameraSample {
+    if (
+      table === null ||
+      table.deltas === null ||
+      !hasRidingEnvironmentTarget ||
+      sample.environmentPoints === undefined
+    ) {
+      return sample;
+    }
+    const basePoints = sample.environmentPoints;
+    return {
+      ...sample,
+      environmentPoints: (
+        path: readonly [string, ...string[]],
+      ): readonly IAutoMovieVector3[] | null => {
+        const pts = basePoints(path);
+        if (pts === null) return null;
+        const delta = table.deltaForPath(path);
+        if (delta === undefined) return pts;
+        const apply = AutoMovieGeometryRigidTransform.preparePoint(delta);
+        return pts.map(apply);
+      },
+    };
   }
 
   function activeParentsFor(
-    deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null,
+    table: prepareRidingPlaces.IPosedTable | null,
   ): Map<object, IAutoMovieRigidTransform> {
     if (
-      deltas === null ||
-      deltas.size === 0 ||
-      !hasRidingCameraParent ||
-      ridingPlaces === null
+      table === null ||
+      table.deltas === null ||
+      !hasRidingCameraParent
     ) {
       return parents;
     }
@@ -666,9 +708,7 @@ export function prepareShot(
       const path = parentPaths.get(station);
       posedParents.set(
         station,
-        path === undefined
-          ? restFrame
-          : ridingPlaces.transformAnchor(path, restFrame, deltas),
+        path === undefined ? restFrame : table.transformFrame(path, restFrame),
       );
     }
     return posedParents;
@@ -676,27 +716,27 @@ export function prepareShot(
 
   function desired(
     sample: ICameraSample,
-    deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null,
+    table: prepareRidingPlaces.IPosedTable | null = null,
   ): IAutoMovieResolvedCamera | null {
     return through(sample.filmSecond, sample.side)?.evaluate(
-      sample,
-      activeParentsFor(deltas),
+      posedCameraSample(sample, table),
+      activeParentsFor(table),
       (key) => take("placement", "This camera placement is unavailable.", queries.placement(request, key)),
     ) ?? null;
   }
   const openingSecond: number = held ?? interval[0];
   const opening: ISceneReader.ISample | null = scene.read(openingSecond);
-  const openingDeltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null =
-    hasRidingCameraParent
-      ? ridingDeltasAt(openingSecond, undefined, opening)
+  const openingTable: prepareRidingPlaces.IPosedTable | null =
+    needsRidingCameraRead
+      ? ridingTableAt(openingSecond, undefined, opening)
       : null;
   // A camera that follows nobody has its place without a pose of the scene.
   const initial: IAutoMovieResolvedCamera | null = desired(
     opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
-    openingDeltas,
+    openingTable,
   );
   const rests: boolean =
-    (held !== null || placement.type === "fixed") && !hasRidingCameraParent;
+    (held !== null || placement.type === "fixed") && !needsRidingCameraRead;
   const unresolved = placement.type === "group"
     ? "The group cannot be framed at this orientation. Check its extent and the near and far clipping planes."
     : "The camera placement is unresolved at this time.";
@@ -733,27 +773,23 @@ export function prepareShot(
         ? opening
         : scene.read(second);
       if (!sample) return give("clearance", "The scene has no pose there.");
-      const sampleDeltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null =
-        hasRidingCameraParent || hasRidingSafeAnchor
+      const sampleTable: prepareRidingPlaces.IPosedTable | null =
+        needsRidingCameraRead || hasRidingSafeAnchor
           ? second === openingSecond
-            ? openingDeltas ?? ridingDeltasAt(second, undefined, sample)
-            : ridingDeltasAt(second, undefined, sample)
+            ? openingTable ?? ridingTableAt(second, undefined, sample)
+            : ridingTableAt(second, undefined, sample)
           : null;
       const pose: IAutoMovieResolvedCamera | null = fixed ??
-        (sample === opening ? initial : desired(sample.camera, sampleDeltas));
+        (sample === opening ? initial : desired(sample.camera, sampleTable));
       if (!pose)
         return give("placement", "The intended camera has no place there.");
       const from: IAutoMovieVector3 | null = safe.type === "anchor"
         ? (safeAnchor === null
             ? null
-            : hasRidingSafeAnchor && safeAnchorPath !== null && ridingPlaces !== null
-              ? ridingPlaces.transformAnchor(
-                  safeAnchorPath,
-                  safeAnchor,
-                  sampleDeltas,
-                ).position
+            : hasRidingSafeAnchor && safeAnchorPath !== null && sampleTable !== null
+              ? sampleTable.transformFrame(safeAnchorPath, safeAnchor).position
               : safeAnchor.position)
-        : targetPoint(inputs, sample.camera, safe);
+        : targetPoint(inputs, posedCameraSample(sample.camera, sampleTable), safe);
       if (!from) return give("clearance", "The safe point is unavailable.");
       sweep = sample.sweep({
         from,
@@ -788,14 +824,20 @@ export function prepareShot(
     { evaluate }: ILens,
     second: number,
     side?: AutoMovieCompilerSide,
-    deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null,
+    table: prepareRidingPlaces.IPosedTable | null = null,
   ): IAutoMovieResolvedCamera | null {
     const ridingActive: boolean =
-      deltas !== null && deltas.size > 0 && hasRidingCameraParent;
+      table !== null && table.deltas !== null && needsRidingCameraRead;
     let pose: IAutoMovieResolvedCamera | null = ridingActive
       ? null
       : (fixed ?? (!side && second === openingSecond ? initial : null));
-    if (!pose) pose = evaluate(sample, activeParentsFor(deltas), placeCamera);
+    if (!pose) {
+      pose = evaluate(
+        posedCameraSample(sample, table),
+        activeParentsFor(table),
+        placeCamera,
+      );
+    }
     if (!pose) return null;
     const position: IAutoMovieVector3 | null | undefined = pushAt(second, side)?.position;
     return { ...pose, position: position ?? pose.position };
@@ -811,13 +853,13 @@ export function prepareShot(
       ...(side ? { side } : {}),
       ...NOBODY,
     };
-    let deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null;
-    if (hasRidingCameraParent) {
+    let table: prepareRidingPlaces.IPosedTable | null = null;
+    if (needsRidingCameraRead) {
       const full: ISceneReader.ISample | null = scene.read(second, side);
       if (!full)
         return nothing("source", "The requested pose or limit is unavailable.");
       sample = full.camera;
-      deltas = ridingDeltasAt(second, side, full);
+      table = ridingTableAt(second, side, full);
     } else if (follows) {
       const posed: ICameraSample | null = scene.camera(second, side);
       if (!posed)
@@ -831,7 +873,7 @@ export function prepareShot(
       at,
       second,
       side,
-      deltas,
+      table,
     );
     return pose
       ? { success: true, value: { camera: pose, projection: at.projection } }
@@ -853,20 +895,25 @@ export function prepareShot(
       hasFlames || hasPracticalLights || hasRidingPlaces ? sample.moved : [];
     const posed = hasRidingPlaces
       ? ridingPlaces!.poseAt(moved, activeVisual.stage)
-      : { stage: activeVisual.stage, deltas: null, placementDeltas: undefined };
+      : {
+          stage: activeVisual.stage,
+          table: null,
+          deltas: null,
+          placementDeltas: undefined,
+        };
     const pose: IAutoMovieResolvedCamera | null = place(
       sample.camera,
       at,
       second,
       side,
-      posed.deltas,
+      posed.table,
     );
     if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
-      focusAt(sample.camera, pose, second - start);
+      focusAt(posedCameraSample(sample.camera, posed.table), pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
     const fire: ReturnType<typeof burn> = hasFlames
-      ? burn(second - start, side, moved)
+      ? burn(second - start, side, moved, posed.table)
       : { flames: [], lighting };
     const posedStage: IAutoMovieFilmView["environment"] = posed.stage;
     const screenErrors: IFilmFinding[] = [];
@@ -892,7 +939,10 @@ export function prepareShot(
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,
-      lighting: hasPracticalLights ? carryLights(fire.lighting, moved) : fire.lighting,
+      lighting:
+        hasPracticalLights || (hasRidingPlaces && fire.lighting !== null)
+          ? carryLights(fire.lighting, moved, posed.table)
+          : fire.lighting,
     }, { errors: [...at.errors, ...screenErrors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }
@@ -903,13 +953,13 @@ export function prepareShot(
     if (!covers(second))
       return nothing("source", "The requested pose lies outside the source.");
     let camSample: ICameraSample | null;
-    let deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null;
-    if (hasRidingCameraParent) {
+    let table: prepareRidingPlaces.IPosedTable | null = null;
+    if (needsRidingCameraRead) {
       const full: ISceneReader.ISample | null = scene.read(second, side);
       if (!full)
         return nothing("source", "The requested pose or limit is unavailable.");
       camSample = full.camera;
-      deltas = ridingDeltasAt(second, side, full);
+      table = ridingTableAt(second, side, full);
     } else {
       camSample = scene.camera(second, side);
       if (!camSample)
@@ -922,11 +972,11 @@ export function prepareShot(
       at,
       second,
       side,
-      deltas,
+      table,
     );
     if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
-      focusAt(camSample, pose, second - start);
+      focusAt(posedCameraSample(camSample, table), pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
     return conclude<true | null>(true, {
       errors: [

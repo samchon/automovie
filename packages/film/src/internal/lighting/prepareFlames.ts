@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -17,6 +18,7 @@ import type {
 import type { IBinding } from "../binding/IBinding";
 import type { ISceneReader } from "../reader/ISceneReader";
 import { placementMatches } from "../reader/placementMatches";
+import type { prepareRidingPlaces } from "../reader/prepareRidingPlaces";
 import type { IFlameSurface } from "./IFlameSurface";
 import { prepareFlameSurface } from "./prepareFlameSurface";
 import type { resolveShotFlames } from "./resolveShotFlames";
@@ -41,6 +43,7 @@ export function prepareFlames(
   second: number,
   side: AutoMovieCompilerSide | undefined,
   moved: ISceneReader.ISample["moved"],
+  ridingTable?: prepareRidingPlaces.IPosedTable | null,
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {
   const prepared = resolved !== undefined
     ? resolved.map(({ cue, site, light, placement }) => {
@@ -103,7 +106,7 @@ export function prepareFlames(
           };
         });
       })();
-  return (second, side, moved) => {
+  return (second, side, moved, ridingTable) => {
     const intensities: Map<string, number> = new Map();
     const flames: IAutoMovieFilmView.IFlame[] = prepared.map((
       { cue, surface, site, light, emission, placement },
@@ -117,7 +120,20 @@ export function prepareFlames(
         placement && moved.length > 0
           ? moved.find((item): boolean => placementMatches(placement, item.placement))
           : undefined;
-      const root: IAutoMovieRigidTransform | undefined = body?.root ?? placement?.frame;
+      const ridingDelta: IAutoMovieRigidTransform | undefined =
+        body === undefined &&
+        placement !== undefined &&
+        ridingTable !== undefined &&
+        ridingTable !== null
+          ? ridingTable.deltaForPlacement(placement.id)
+          : undefined;
+      const root: IAutoMovieRigidTransform | undefined =
+        body?.root ??
+        (ridingDelta !== undefined && placement !== undefined
+          ? AutoMovieGeometryRigidTransform.prepareCompose(ridingDelta)(
+              placement.frame,
+            )
+          : placement?.frame);
       const rootInv: IAutoMovieQuaternion | null = root
         ? AutoMovieGeometryQuaternion.inverse(root.rotation)
         : null;

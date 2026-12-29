@@ -260,12 +260,9 @@ export function prepareProductionSoundSampler(
       (p): boolean => p.id === placementId || p.id === joined,
     );
     if (placement === undefined) return null;
-    const delta: IAutoMovieRigidTransform | undefined =
-      layer.view.ridingPlacementDeltas?.[placement.id];
-    const worldFrame: IAutoMovieRigidTransform =
-      delta === undefined
-        ? placement.frame
-        : AutoMovieGeometryRigidTransform.prepareCompose(delta)(placement.frame);
+    // `layer.view.environment.placements` is already posed in world space by `prepareShot`;
+    // never re-apply `ridingPlacementDeltas` on top of `placement.frame`.
+    const worldFrame: IAutoMovieRigidTransform = placement.frame;
     if (affordanceId !== undefined && placement.id === placementId) {
       const draw = layer.view.draws.find(
         (d): boolean => d.placement === placement.id,

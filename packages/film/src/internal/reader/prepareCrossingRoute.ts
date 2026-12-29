@@ -4,6 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { prepareRidingPlaces } from "./prepareRidingPlaces";
+
 /**
  * Prepare a Film cross-place crossing route evaluator over separately declared
  * spaces joined by moving ports and timed controls (#8813).
@@ -14,8 +16,11 @@ import type {
  * only when reach, sill, gap, width, height, direction, and control windows
  * hold for the ENTIRE crossing rather than only at `start`.
  *
- * Static space occurrences and link declarations are prepared once per handle
- * and reused across all crossing queries with zero global caches.
+ * When `state.riding` is supplied, reads each riding space's port frames from
+ * one shared `prepareRidingPlaces.IPosedTable` per instant without recomposing
+ * riding links per portal. Static space occurrences and link declarations are
+ * prepared once per handle and reused across all crossing queries with zero
+ * global caches.
  */
 export function prepareCrossingRoute(
   props: prepareCrossingRoute.IProps,
@@ -34,13 +39,24 @@ export function prepareCrossingRoute(
     >;
     readonly linkRefusals: readonly AutoMovieGeometryEnvironment.IJoinedLinkRefusal[];
   } {
+    const ridingTable: prepareRidingPlaces.IPosedTable | null =
+      state.riding !== undefined ? state.riding.tableAt(second, side) : null;
     const joined: AutoMovieGeometryEnvironment.IJoinedRouteAnswer =
       AutoMovieGeometryEnvironment.joinEnvironmentLinks({
         spaces,
         links,
         state: {
-          portFrame: (occurrenceId: string, portalId: string) =>
-            state.portFrame(occurrenceId, portalId, second, side),
+          portFrame: (occurrenceId: string, portalId: string) => {
+            if (state.riding !== undefined) {
+              const rest = state.riding.restPortFrame(occurrenceId, portalId);
+              if (rest !== undefined) {
+                return ridingTable !== null
+                  ? ridingTable.portFrame(occurrenceId, rest)
+                  : rest;
+              }
+            }
+            return state.portFrame?.(occurrenceId, portalId, second, side);
+          },
           ...(state.controlValue === undefined
             ? {}
             : {
@@ -203,12 +219,22 @@ export namespace prepareCrossingRoute {
   }
 
   export interface ITimedState {
-    readonly portFrame: (
+    readonly portFrame?: (
       occurrenceId: string,
       portalId: string,
       second: number,
       side: AutoMovieCompilerSide | undefined,
     ) => IAutoMovieRigidTransform | undefined;
+    readonly riding?: {
+      readonly tableAt: (
+        second: number,
+        side: AutoMovieCompilerSide | undefined,
+      ) => prepareRidingPlaces.IPosedTable | null;
+      readonly restPortFrame: (
+        occurrenceId: string,
+        portalId: string,
+      ) => IAutoMovieRigidTransform | undefined;
+    };
     readonly controlValue?: (
       name: string,
       second: number,

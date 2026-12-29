@@ -10,6 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { prepareRidingPlaces } from "./prepareRidingPlaces";
+
 /**
  * Resolve a place-bound population's member slots across declared seats/sites,
  * lanes, ground elevation, clear-area exclusions, and timed hero replacements
@@ -20,12 +22,20 @@ import type {
  * - Honors timed hero slot handoff (`hero.from <= second < hero.to`) so a crowd
  *   slot and its hero actor never both occupy the same slot at the same instant.
  * - Samples ground elevation and normal once per placed member when `ground`
- *   (or `design.grounded`) is enabled.
+ *   (or `design.grounded`) is enabled, reusing `ridingTable` when seats, lanes
+ *   or ground ride on moving places (`#8811`).
  */
 export function preparePlacePopulation(
   props: preparePlacePopulation.IProps,
 ): preparePlacePopulation.IResult {
-  const { design, second, resolveAnchor, sampleGround, clearBoxes = [] } = props;
+  const {
+    design,
+    second,
+    resolveAnchor,
+    sampleGround,
+    clearBoxes = [],
+    ridingTable = null,
+  } = props;
   const binding = design.place;
   if (binding === undefined) {
     return { members: [], omittedHeroes: [], excludedSites: [] };
@@ -74,11 +84,15 @@ export function preparePlacePopulation(
       excludedSites.push(key);
       continue;
     }
-    const anchor: IAutoMovieRigidTransform | null = resolveAnchor(sitePath);
-    if (anchor === null) {
+    const restAnchor: IAutoMovieRigidTransform | null = resolveAnchor(sitePath);
+    if (restAnchor === null) {
       excludedSites.push(key);
       continue;
     }
+    const anchor: IAutoMovieRigidTransform =
+      ridingTable !== null
+        ? ridingTable.transformFrame(sitePath, restAnchor)
+        : restAnchor;
     const pos: IAutoMovieVector3 = anchor.position;
     const inClearBox: boolean = clearBoxes.some(
       (box) =>
@@ -98,10 +112,18 @@ export function preparePlacePopulation(
     let finalPos: IAutoMovieVector3 = pos;
     let groundNormal: IAutoMovieVector3 | null = null;
     if (shouldGround && sampleGround !== undefined) {
-      const ground = sampleGround(pos);
-      if (ground !== null) {
-        finalPos = { x: pos.x, y: ground.height, z: pos.z };
-        groundNormal = ground.normal ?? null;
+      if (ridingTable !== null) {
+        const posedGround = ridingTable.sampleGround(sitePath, pos, sampleGround);
+        if (posedGround !== null) {
+          finalPos = posedGround.worldPosition;
+          groundNormal = posedGround.normal;
+        }
+      } else {
+        const ground = sampleGround(pos);
+        if (ground !== null) {
+          finalPos = { x: pos.x, y: ground.height, z: pos.z };
+          groundNormal = ground.normal ?? null;
+        }
       }
     }
 
@@ -141,6 +163,7 @@ export namespace preparePlacePopulation {
       readonly min: IAutoMovieVector3;
       readonly max: IAutoMovieVector3;
     }[];
+    readonly ridingTable?: prepareRidingPlaces.IPosedTable | null;
   }
 
   export interface IMember {

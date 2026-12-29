@@ -195,7 +195,41 @@ test("riding camera parent maintains exact camera, probe, push and read parity a
         compile: () => ({ success: true as const, value: compiledEnv }),
         display: () => ({ success: true as const, value: [] }),
         instances: () => ({ success: true as const, value: [] }),
-        lights: () => ({ success: true as const, value: null }),
+        lights: () => ({
+          success: true as const,
+          value: {
+            id: "cabin-lights",
+            image: null,
+            lights: [
+              {
+                light: {
+                  id: "cabin-lamp-light",
+                  type: "point" as const,
+                  color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+                  intensity: 50,
+                  transform: {
+                    translation: { x: 3, y: 2, z: 3 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    scale: { x: 1, y: 1, z: 1 },
+                  },
+                  range: 8,
+                  castShadow: false,
+                },
+                practical: {
+                  entryId: "cabin/lamp",
+                  partId: "bulb",
+                  materialId: "emissive",
+                  affordanceId: "bulb",
+                  frame: {
+                    position: { x: 0, y: 0, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                },
+                channels: [],
+              },
+            ],
+          },
+        }),
         lightSets: () => ({ success: true as const, value: [] }),
         anchor: ({ path }: { readonly path: readonly string[] }) => {
           const key = path.join("/");
@@ -276,14 +310,27 @@ test("riding camera parent maintains exact camera, probe, push and read parity a
   assert.deepEqual(lay2.value.view.camera.position, { x: 2, y: 6, z: 5 });
   assert.deepEqual(cam2.value.camera.position, lay2.value.view.camera.position);
   assert.deepEqual(lay2.value.view.ridingPlacementDeltas?.["cabin/lamp"]?.position, { x: 0, y: 4, z: 0 });
+  assert.deepEqual(lay2.value.view.lighting?.lights[0]?.light.transform.translation, { x: 3, y: 6, z: 3 });
   assert.equal(probe2.value, 2.0);
 
-  // Return to rest at t = 0.0: exact parity & empty ridingPlacementDeltas!
+  // Between-sample post (t = 1.25 between 2 fps grid samples 1.0 and 1.5 -> car at +2.5 Y):
+  // exact parity across layer, layerCamera, lighting and probe!
+  const layMid = noPush.layer("p0", 1.25);
+  const camMid = noPush.layerCamera("p0", 1.25);
+  const probeMid = noPush.layerTime("p0", 1.25);
+  assert.ok(layMid.success && camMid.success && probeMid.success);
+  assert.deepEqual(layMid.value.view.camera.position, { x: 2, y: 4.5, z: 5 });
+  assert.deepEqual(camMid.value.camera.position, layMid.value.view.camera.position);
+  assert.deepEqual(layMid.value.view.lighting?.lights[0]?.light.transform.translation, { x: 3, y: 4.5, z: 3 });
+  assert.equal(probeMid.value, 1.25);
+
+  // Return to rest at t = 0.0: exact parity, rest lighting & empty ridingPlacementDeltas!
   const lay0 = noPush.layer("p0", 0.0);
   const cam0 = noPush.layerCamera("p0", 0.0);
   assert.ok(lay0.success && cam0.success);
   assert.deepEqual(lay0.value.view.camera.position, { x: 2, y: 2, z: 5 });
   assert.deepEqual(cam0.value.camera.position, lay0.value.view.camera.position);
+  assert.deepEqual(lay0.value.view.lighting?.lights[0]?.light.transform.translation, { x: 3, y: 2, z: 3 });
   assert.deepEqual(lay0.value.view.ridingPlacementDeltas, {});
 
   // 2. With push: at t = 2.0 beam at y=6, z=3.8..4.2 intercepts moving safe->camera ray, pushing z < 5 identically for layer & layerCamera;

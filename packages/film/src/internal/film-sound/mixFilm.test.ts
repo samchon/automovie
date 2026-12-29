@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmSound,
+  IAutoMovieProductionReader,
   IAutoMovieProductionSoundEvent,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
@@ -269,5 +270,143 @@ describe("mixFilm", (): void => {
     assert.ok(twice.success);
     assert.equal(twice.value.analysis.eventAlignment.length, 2);
     assert.ok(reads <= 2, `two events took ${reads} reads`);
+  });
+
+  test("propagates line.source through spokenLineSpan and placeFilmDialogue to mixFilm production spatialization (#8847)", (): void => {
+    const mutablePath: [string, ...string[]] = ["cart"];
+    const lineSource: NonNullable<IAutoMovieFilmSound.ILine["source"]> = {
+      type: "body",
+      path: mutablePath,
+    };
+    const sourcedLine: IAutoMovieFilmSound.ILine = {
+      ...line(0),
+      source: lineSource,
+    };
+    const placed = place([sourcedLine]);
+    assert.ok(placed.success);
+    assert.deepEqual(placed.value[0]?.line.source, {
+      type: "body",
+      path: ["cart"],
+    });
+    // Mutating the input source array must not mutate the planned dialogue line.
+    mutablePath[0] = "mutated";
+    assert.deepEqual(placed.value[0]?.line.source?.path, ["cart"]);
+    // Lines without `source` omit the field cleanly.
+    assert.equal("source" in (place([line(0)]).value[0]?.line ?? {}), false);
+
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    const production = {
+      duration: 1,
+      layout: {
+        id: "seq-8847-dialogue",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 1,
+        entries: [
+          { entryId: "shot-a", type: "play", activeStart: 0, activeEnd: 0.25 },
+          { entryId: "shot-b", type: "play", activeStart: 0.25, activeEnd: 1.0 },
+        ],
+      },
+      layerCamera(entryId: string) {
+        ++cameraReads;
+        return {
+          success: true,
+          value: {
+            camera:
+              entryId === "shot-a"
+                ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+                : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+          },
+        };
+      },
+      layerStaged() {
+        ++stagedReads;
+        return {
+          success: true,
+          value: {
+            motion: { bodies: [{ id: "cart" }] },
+            sample: {
+              second: 0,
+              side: "right",
+              bodies: [
+                { type: "present", frames: Float64Array.of(4, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+              ],
+            },
+          },
+        };
+      },
+      layer() {
+        return { success: true, value: { type: "play", entryId: "shot-a", view: { draws: [] } } };
+      },
+    } as unknown as IAutoMovieProductionReader;
+
+    const mixed = AutoMovieFilmSound.mixFilm({
+      production,
+      sound: {
+        lines: [{ ...line(0), source: { type: "body", path: ["cart"] } }],
+        cues: [],
+        speakers: [],
+      },
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 24,
+      recordings: {
+        lines: new Map([["l1", { success: true, value: SPOKEN }]]),
+        assets: new Map(),
+      },
+    });
+    assert.ok(mixed.success);
+    assert.deepEqual(mixed.value.plan.dialogue[0]?.source, {
+      type: "body",
+      path: ["cart"],
+    });
+    assert.ok(cameraReads > 0 && stagedReads > 0);
+    // 0..0.25 s (frames 0..12000): cart at (+4,0,-2) is to camera's RIGHT (R > L).
+    // 0.25..0.5 s (frames 12000..24000): camera flips 180 deg so cart is to camera's LEFT (L > R).
+    let preL: number = 0;
+    let preR: number = 0;
+    let postL: number = 0;
+    let postR: number = 0;
+    for (let f: number = 2_000; f < 10_000; ++f) {
+      const l = mixed.value.pcm[f * 2]!;
+      const r = mixed.value.pcm[f * 2 + 1]!;
+      preL += l * l;
+      preR += r * r;
+    }
+    for (let f: number = 14_000; f < 22_000; ++f) {
+      const l = mixed.value.pcm[f * 2]!;
+      const r = mixed.value.pcm[f * 2 + 1]!;
+      postL += l * l;
+      postR += r * r;
+    }
+    assert.ok(preR > preL, `pre-cut right=${preR} should exceed left=${preL}`);
+    assert.ok(postL > postR, `post-cut left=${postL} should exceed right=${postR}`);
+
+    // Explicit `place` overrides `source` without sampling production.
+    const camBefore = cameraReads;
+    const stagedBefore = stagedReads;
+    const overridden = AutoMovieFilmSound.mixFilm({
+      production,
+      sound: {
+        lines: [
+          {
+            ...line(0),
+            place: { keys: [{ frame: 0, position: { x: -3, y: 0, z: -2 } }] },
+            source: { type: "body", path: ["cart"] },
+          },
+        ],
+        cues: [],
+        speakers: [],
+      },
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 24,
+      recordings: {
+        lines: new Map([["l1", { success: true, value: SPOKEN }]]),
+        assets: new Map(),
+      },
+    });
+    assert.ok(overridden.success);
+    assert.equal(cameraReads, camBefore);
+    assert.equal(stagedReads, stagedBefore);
   });
 });

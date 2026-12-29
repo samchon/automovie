@@ -1,12 +1,15 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieMaterial,
   IAutoMoviePracticalSurfaceTrack,
+  IAutoMovieRigidTransform,
   IAutoMovieSurfaceGraphicLayerFootage,
   IAutoMovieSurfaceGraphicLayerShot,
   IAutoMovieSurfaceGraphicTrack,
@@ -17,8 +20,12 @@ import { test } from "vitest";
 import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { mirrorPicturePoint } from "../camera/mirrorPicturePoint";
+import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
+import { prepareFlames } from "../lighting/prepareFlames";
 import { postMotion } from "../test/staged/postMotion";
 import { practicalMaterials } from "./practicalMaterials";
+import { prepareCrossingRoute } from "./prepareCrossingRoute";
+import { preparePlacePopulation } from "./preparePlacePopulation";
 import { prepareRidingPlaces } from "./prepareRidingPlaces";
 import { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -1023,4 +1030,500 @@ test("prepareRidingPlaces composes 3-level nested riding places with rotations, 
   assert.equal(returned.stage, restStage);
   assert.equal(returned.deltas, null);
   assert.deepEqual(returned.placementDeltas, {});
+});
+
+test("prepareRidingPlaces composes once per link on nested 5 deg off-axis turns, shares posed table across routes/ground/anchors/lights/flames, handles release and timed replacement exclusion (#8811)", (): void => {
+  const rad5: number = (5 * Math.PI) / 180;
+  // Off-axis unit vector (1, 2, -1) / sqrt(6) turned by 5 degrees.
+  const axisNorm: number = Math.sqrt(6);
+  const offAxis5 = {
+    x: (1 / axisNorm) * Math.sin(rad5 / 2),
+    y: (2 / axisNorm) * Math.sin(rad5 / 2),
+    z: (-1 / axisNorm) * Math.sin(rad5 / 2),
+    w: Math.cos(rad5 / 2),
+  };
+  // Pure Z-axis 5 degree roll for independent nested deck tilt control.
+  const rollZ5 = {
+    x: 0,
+    y: 0,
+    z: Math.sin(rad5 / 2),
+    w: Math.cos(rad5 / 2),
+  };
+
+  const makePartUse = (portXyz?: [number, number, number]) => ({
+    part: {
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: 1, height: 1, depth: 1 },
+        weight: { type: "measured" as const, kg: 100 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports: portXyz
+        ? {
+            mount: {
+              frame: {
+                xyz: portXyz,
+                xyzw: [0, 0, 0, 1] as [number, number, number, number],
+              },
+              accepts: "both" as const,
+            },
+          }
+        : {},
+    },
+  });
+
+  const decl = {
+    type: "environment" as const,
+    id: "ship-offaxis",
+    entries: [],
+    space: {
+      type: "space" as const,
+      id: "root",
+      places: [
+        {
+          name: "hull",
+          use: makePartUse([1, 2, 0]),
+          frame: {
+            xyz: [10, 0, 0] as [number, number, number],
+            xyzw: [0, 0, 0, 1] as [number, number, number, number],
+          },
+        },
+      ],
+      children: [
+        {
+          name: "ship",
+          frame: {
+            xyz: [12, 2, 0] as [number, number, number],
+            xyzw: [0, 0, 0, 1] as [number, number, number, number],
+          },
+          ride: { part: ["hull"] as [string, ...string[]], port: "mount" },
+          space: {
+            type: "space" as const,
+            id: "ship-space",
+            places: [
+              {
+                name: "elevator",
+                use: makePartUse(),
+                frame: {
+                  xyz: [8, 0, 0] as [number, number, number],
+                  xyzw: [0, 0, 0, 1] as [number, number, number, number],
+                },
+              },
+            ],
+            children: [
+              {
+                name: "deck",
+                frame: {
+                  xyz: [8, 0, 0] as [number, number, number],
+                  xyzw: [0, 0, 0, 1] as [number, number, number, number],
+                },
+                ride: { part: ["elevator"] as [string, ...string[]] },
+                space: { type: "space" as const, id: "deck-space", places: [] },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  const restStage = {
+    id: "ship-offaxis",
+    key: "k-ship-offaxis",
+    placements: [
+      {
+        id: "ship/deck/lamp",
+        entryId: "deck",
+        path: ["ship", "deck", "lamp"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: {
+          position: { x: 22, y: 2, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        model: null,
+        bounds: null,
+        anchored: false,
+        anchoredParts: [],
+      },
+      {
+        id: "ship/deck/candle",
+        entryId: "deck",
+        path: ["ship", "deck", "candle"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: {
+          position: { x: 20, y: 2, z: 1 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        model: null,
+        bounds: null,
+        anchored: false,
+        anchoredParts: [],
+      },
+      {
+        // Timed replacement: rides before `from`, excluded once live in `moved`!
+        id: "ship/deck/cargo",
+        entryId: "deck",
+        path: ["ship", "deck", "cargo"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: {
+          position: { x: 21, y: 2, z: -1 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        model: null,
+        bounds: null,
+        anchored: false,
+        anchoredParts: [],
+      },
+    ],
+    spaces: [],
+  };
+
+  const prepared = prepareRidingPlaces(
+    decl as unknown as Parameters<typeof prepareRidingPlaces>[0],
+    restStage,
+  );
+  assert.ok(prepared !== null);
+  assert.equal(prepared.ridingCount, 2);
+
+  // Rotate hull 5 deg around off-axis u=(1,2,-1)/sqrt(6) at hull origin (10,0,0):
+  // Port mount at rest local (1,2,0) moves to hullRoot * localPort.
+  const hullRoot: IAutoMovieRigidTransform = {
+    position: { x: 10, y: 0, z: 0 },
+    rotation: offAxis5,
+  };
+  const portWorld: IAutoMovieRigidTransform =
+    AutoMovieGeometryRigidTransform.prepareCompose(hullRoot)({
+      position: { x: 1, y: 2, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    });
+
+  // Count carrier reads on the input boundary: must be read ONCE per staged carrier per instant.
+  let hullCarriedReads: number = 0;
+  const movedOffAxis = [
+    {
+      placement: { path: ["hull"] as readonly [string, ...string[]], iterations: [] },
+      root: hullRoot,
+      carried: (s: { readonly id: string }) => {
+        if (s.id === "mount") {
+          ++hullCarriedReads;
+          return portWorld;
+        }
+        return null;
+      },
+    },
+  ];
+
+  // 1) Single composition per instant, shared posed table across placements, anchors, routes, ground, lights, flames!
+  const posed = prepared.poseAt(movedOffAxis, restStage);
+  assert.equal(hullCarriedReads, 1, "staged carrier port read exactly once per instant");
+  assert.ok(posed.stage !== null && posed.table.deltas !== null);
+
+  // Independent closed-form expectation:
+  // Rest port world was (11,2,0) -> delta = portWorld * inverse((11,2,0), I).
+  const expectedDelta = AutoMovieGeometryRigidTransform.prepareCompose(portWorld)(
+    AutoMovieGeometryRigidTransform.inverse({
+      position: { x: 11, y: 2, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }),
+  );
+  const expectedLamp = AutoMovieGeometryRigidTransform.prepareCompose(
+    expectedDelta,
+  )(restStage.placements[0]!.frame);
+  const expectedCandle = AutoMovieGeometryRigidTransform.prepareCompose(
+    expectedDelta,
+  )(restStage.placements[1]!.frame);
+  const actualLamp = posed.stage.placements[0]!.frame;
+  const actualCandle = posed.stage.placements[1]!.frame;
+  assert.ok(Math.abs(actualLamp.position.x - expectedLamp.position.x) < 1e-12);
+  assert.ok(Math.abs(actualLamp.position.y - expectedLamp.position.y) < 1e-12);
+  assert.ok(Math.abs(actualLamp.position.z - expectedLamp.position.z) < 1e-12);
+  assert.ok(Math.abs(actualCandle.position.x - expectedCandle.position.x) < 1e-12);
+  assert.ok(Math.abs(actualCandle.position.y - expectedCandle.position.y) < 1e-12);
+  assert.ok(Math.abs(actualCandle.position.z - expectedCandle.position.z) < 1e-12);
+  // Exact interior distance conservation under 5 deg off-axis rigid turn.
+  const restDist = Math.hypot(22 - 20, 2 - 2, 0 - 1);
+  const posedDist = Math.hypot(
+    actualLamp.position.x - actualCandle.position.x,
+    actualLamp.position.y - actualCandle.position.y,
+    actualLamp.position.z - actualCandle.position.z,
+  );
+  assert.ok(Math.abs(posedDist - restDist) < 1e-12);
+
+  // 2) Lights consumer shares posed.table -> lamp practical light moves with deck, zero extra carrier reads!
+  const lampLighting: IAutoMovieEnvironmentLightSet = {
+    id: "deck-lights",
+    image: null,
+    lights: [
+      {
+        light: {
+          id: "lamp-bulb",
+          type: "point",
+          color: { r: 1, g: 0.9, b: 0.8, a: 1, hex: null },
+          intensity: 100,
+          transform: {
+            translation: { x: 22, y: 2, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          range: 10,
+          castShadow: false,
+        },
+        practical: {
+          entryId: "ship/deck/lamp",
+          partId: "bulb",
+          materialId: "emissive",
+          affordanceId: "socket",
+          frame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+        channels: [],
+      },
+    ],
+  };
+  const carryLights = prepareCarriedLights([], restStage.placements);
+  const posedLighting = carryLights(lampLighting, movedOffAxis, posed.table);
+  assert.ok(posedLighting !== null);
+  assert.ok(
+    Math.abs(
+      posedLighting.lights[0]!.light.transform.translation.x -
+        expectedLamp.position.x,
+    ) < 1e-12,
+  );
+  assert.ok(
+    Math.abs(
+      posedLighting.lights[0]!.light.transform.translation.y -
+        expectedLamp.position.y,
+    ) < 1e-12,
+  );
+  assert.ok(
+    Math.abs(
+      posedLighting.lights[0]!.light.transform.translation.z -
+        expectedLamp.position.z,
+    ) < 1e-12,
+  );
+
+  // 3) Flame consumer shares posed.table -> rising flame keeps world vertical orientation on tilted deck!
+  const candleDraw: IAutoMovieCompilerEnvironment.IDraw = {
+    placement: "ship/deck/candle",
+    model: {
+      id: "candle",
+      name: null,
+      origin: "generated",
+      asset: null,
+      body: null,
+      parts: [],
+      materials: [],
+      affordances: [
+        {
+          id: "wick",
+          width: 0.02,
+          depth: 0.02,
+          extent: null,
+          frame: {
+            translation: { x: 0, y: 0.1, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        },
+      ],
+    },
+  };
+  const burn = prepareFlames(
+    [
+      {
+        id: "candle-flame",
+        node: "ship/deck/candle",
+        emitter: "wick",
+        seed: 1,
+        size: { radius: 0.01, height: 0.08 },
+        emission: {
+          color: { r: 1, g: 0.6, b: 0.2, a: 1, hex: null },
+          luminance: 1000,
+        },
+      },
+    ],
+    [candleDraw],
+    restStage.placements,
+    null,
+  );
+  const restFire = burn(0, undefined, [], null);
+  const tiltedFire = burn(0, undefined, movedOffAxis, posed.table);
+  // Tilted deck flame local rotation compensates the 5 deg off-axis tilt so flame rises along world +Y!
+  const worldFlameUp = AutoMovieGeometryRigidTransform.prepareDirection({
+    position: { x: 0, y: 0, z: 0 },
+    rotation: actualCandle.rotation,
+  })(
+    AutoMovieGeometryRigidTransform.prepareDirection({
+      position: { x: 0, y: 0, z: 0 },
+      rotation: tiltedFire.flames[0]!.frame.rotation,
+    })({ x: 0, y: 1, z: 0 }),
+  );
+  assert.ok(Math.abs(worldFlameUp.x) < 1e-9);
+  assert.ok(Math.abs(worldFlameUp.y - 1) < 1e-9);
+  assert.ok(Math.abs(worldFlameUp.z) < 1e-9);
+  assert.notDeepEqual(
+    tiltedFire.flames[0]!.frame.rotation,
+    restFire.flames[0]!.frame.rotation,
+  );
+
+  // 4) Ground & anchor population consumer shares posed.table on 5 deg tilted deck!
+  const deckRollTable = prepared.poseTableAt([
+    {
+      placement: { path: ["ship", "elevator"] as readonly [string, ...string[]], iterations: [] },
+      root: { position: { x: 20, y: 2, z: 0 }, rotation: rollZ5 },
+      carried: () => null,
+    },
+  ]);
+  const pop = preparePlacePopulation({
+    design: {
+      type: "population",
+      id: "deck-crew",
+      seed: 7,
+      count: 1,
+      grounded: true,
+      place: {
+        environment: "ship-offaxis",
+        sites: [["ship", "deck", "seat0"]],
+        ground: true,
+      },
+    } as unknown as Parameters<typeof preparePlacePopulation>[0]["design"],
+    second: 0,
+    resolveAnchor: () => ({
+      position: { x: 22, y: 2, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }),
+    sampleGround: () => ({ height: 2, normal: { x: 0, y: 1, z: 0 } }),
+    ridingTable: deckRollTable,
+  });
+  assert.equal(pop.members.length, 1);
+  // 2 m out along +X from elevator pivot (20,2,0) rotated +5 deg around Z -> y = 2 + 2*sin(5 deg), normal = (-sin 5 deg, cos 5 deg, 0)!
+  assert.ok(Math.abs(pop.members[0]!.position.y - (2 + 2 * Math.sin(rad5))) < 1e-12);
+  assert.ok(Math.abs(pop.members[0]!.groundNormal.x - -Math.sin(rad5)) < 1e-12);
+  assert.ok(Math.abs(pop.members[0]!.groundNormal.y - Math.cos(rad5)) < 1e-12);
+
+  // 5) Crossing route consumer shares posed.table ONCE per instant via `state.riding`!
+  let tableLookups: number = 0;
+  const crossing = prepareCrossingRoute({
+    spaces: [
+      {
+        occurrenceId: "ship/deck",
+        graph: {
+          portals: [
+            {
+              id: "gangway",
+              spaceId: "ship/deck",
+              frame: {
+                position: { x: 20, y: 2, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              width: 1.5,
+              height: 2.2,
+            },
+          ],
+          links: [],
+        },
+      },
+      {
+        occurrenceId: "pier",
+        graph: {
+          portals: [
+            {
+              id: "dock",
+              spaceId: "pier",
+              frame: {
+                position: { x: 20.4, y: 2, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              width: 1.5,
+              height: 2.2,
+            },
+          ],
+          links: [],
+        },
+      },
+    ],
+    links: [
+      {
+        id: "board",
+        fromOccurrence: "ship/deck",
+        fromPortal: "gangway",
+        toOccurrence: "pier",
+        toPortal: "dock",
+        reach: 1.0,
+        direction: "both",
+      },
+    ],
+  });
+  const routeResult = crossing.cross({
+    from: "ship/deck/gangway",
+    to: "pier/dock",
+    interval: { start: 0, end: 1 },
+    stepSeconds: 1,
+    state: {
+      riding: {
+        tableAt: () => {
+          ++tableLookups;
+          return deckRollTable;
+        },
+        restPortFrame: (occId, portalId) => {
+          if (occId === "ship/deck" && portalId === "gangway") {
+            return { position: { x: 20, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+          }
+          if (occId === "pier" && portalId === "dock") {
+            return { position: { x: 20.4, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+          }
+          return undefined;
+        },
+      },
+    },
+  });
+  assert.equal(routeResult.admitted, true);
+  assert.equal(tableLookups, routeResult.instantsEvaluated);
+  // Zero additional hull carrier reads across all downstream consumers!
+  assert.equal(hullCarriedReads, 1);
+
+  // 6) Release control: elevator released at rest world (20,2,0) while parent hull moves +5 X -> deck stays at rest (zero ghost carry!).
+  const released = prepared.poseAt(
+    [
+      {
+        placement: { path: ["hull"], iterations: [] },
+        root: { position: { x: 15, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: (s) =>
+          s.id === "mount"
+            ? { position: { x: 16, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : null,
+      },
+      {
+        placement: { path: ["ship", "elevator"], iterations: [] },
+        root: { position: { x: 20, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: () => null,
+      },
+    ],
+    restStage,
+  );
+  assert.ok(released.stage !== null);
+  assert.deepEqual(released.stage.placements[0]!.frame.position, { x: 22, y: 2, z: 0 });
+  assert.equal(released.placementDeltas["ship/deck/lamp"], undefined);
+
+  // 7) Timed `replaces.from` exclusion: cargo rides before takeover (absent from `moved`),
+  //    then once live in `moved` is excluded from placement deltas (zero double-transform!).
+  assert.ok(posed.placementDeltas["ship/deck/cargo"] !== undefined);
+  const afterTakeover = prepared.poseAt(
+    [
+      ...movedOffAxis,
+      {
+        placement: { path: ["ship", "deck", "cargo"], iterations: [] },
+        root: { position: { x: 30, y: 5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: () => null,
+      },
+    ],
+    restStage,
+  );
+  assert.ok(afterTakeover.stage !== null);
+  assert.equal(afterTakeover.placementDeltas["ship/deck/cargo"], undefined);
+  assert.deepEqual(afterTakeover.stage.placements[2]!.frame.position, { x: 21, y: 2, z: -1 });
+  assert.ok(afterTakeover.placementDeltas["ship/deck/lamp"] !== undefined);
 });
