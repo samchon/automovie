@@ -824,16 +824,17 @@ describe("walking from a stated pose", () => {
   test("cancelling a swing keeps the outgoing pose and velocity at the cut", () => {
     const leftStart = rest.frame("a", "leftSole", 0).position;
     const rightStart = rest.frame("a", "rightSole", 0).position;
-    const cut = playActs({
+    const cancel = (advance: number) => playActs({
       seconds: 1.5, bodies: [GROUND, body],
       statements: [AutoMovieMotionWalk.onMarks({
         id: "cut", from: STAGE_START, until: { ...STAGE_START, offset: 0.4 }, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
         marks: [
           { side: "left", to: worldAt({ x: leftStart.x, y: 0, z: leftStart.z + 0.4 }), lift: 0.06 },
-          { side: "right", to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + 0.8 }), lift: 0.06 },
+          { side: "right", to: worldAt({ x: rightStart.x, y: 0, z: rightStart.z + advance }), lift: 0.06 },
         ],
       })],
     });
+    const cut = cancel(0.8);
     assert.deepEqual(cut.motion.relations.map(({ statement }) => statement.path.join("/")), ["cut/way/touch0", "cut/way/touch1"]);
     assertNear(cut.motion.relations[0]!.interval.end, cut.second("cut/off1"), "first foot leaves before cancellation");
     assertNear(cut.motion.relations[1]!.interval.end, 0.4, "last contact ends at cancellation");
@@ -849,7 +850,15 @@ describe("walking from a stated pose", () => {
     const after = speeds("right");
     assert.ok(before.some((speed) => Math.abs(speed) > 1e-8), "the swing was moving");
     before.forEach((speed, i) => assertNear(after[i]!, speed, `velocity ${i} at the cut`, 1e-8));
-    assert.ok(cut.frame("a", "rightSole", 1.3).position.z < rightStart.z + 0.5, "until cancels remaining marks");
+    // Both feet are free after the cut. Momentum can still carry them forward,
+    // but redirecting a step that never starts must change neither pose nor speed.
+    const redirected = cancel(-0.8);
+    for (const second of [0.4, 0.9, 1.3, 1.5]) {
+      const request = { second, side: "right", rates: true } as const;
+      const sample = cut.reader.read(request).bodies[walker];
+      assert.ok(sample?.type === "present" && sample.rates && sample.velocities);
+      assert.deepEqual(sample, redirected.reader.read(request).bodies[walker], `cancelled right step affects the walker at ${second} s`);
+    }
   });
 });
 

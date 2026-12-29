@@ -3,7 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
+import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { GROUND } from "../../../internal/test/staging/GROUND";
@@ -14,6 +16,7 @@ import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 const ground = onPart("ground", "top");
@@ -82,7 +85,15 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
   const walkers = Array.from({ length: count }, (_, i) => placeWalker({
     id: "walker" + i, legs: 2, height: 0.52, speed: 0, x: 1.5 * i, sole: { x: 0.03, z: 0.06 },
   }));
-  const statements = walkers.map(({ id }, i) => {
+  const statements = walkers.flatMap(({ id }, i) => {
+    // Both courses take their rests from the soles at the delayed begin.
+    const stand = AutoMovieMotionContact.bear({
+      id: id + "Wait", from: STAGE_START, lasts: motion.from, balanced: [id], pose: UNSTATED,
+      ends: [
+        { a: ground, b: onPart(id, "foot0"), hold: keptFrom(STAGE_START) },
+        { a: ground, b: onPart(id, "foot1"), hold: keptFrom(STAGE_START) },
+      ],
+    });
     const props = {
       ...motion, id: id + "Steps", body: { id, names: { leftSole: "foot0", rightSole: "foot1" } },
     };
@@ -92,9 +103,10 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
     const target = ({ side, z }: typeof steps[number]) => ({
       side, lift: 0.04, to: shifted(ground, { x: i * 1.5 + (side === "left" ? 0.1 : -0.1), z }),
     });
-    return i === 0
+    const course = i === 0
       ? AutoMovieMotionWalk.onMarks({ ...props, ground, marks: [target(steps[0]), target(steps[1]), target(steps[2])] })
       : AutoMovieMotionWalk.walk({ ...props, steps, by: "scene", on: "Sole", lifts: 0.07, arms: null });
+    return [stand, course];
   });
   const { played, errors } = drawActs({ bodies: [GROUND, ...walkers], statements, seconds: 2.4 });
   const before = new Map(executions);
@@ -104,6 +116,7 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
     const check = (value: number, label: string, tolerance = 0.001) => {
       if (!(value <= tolerance)) misses.push(id + " " + label + " " + value);
     };
+    check(Math.abs(time("begin") - 0.15), "delayed begin");
     check(Math.abs(time("off1") - 0.5), "delayed transfer");
     for (const name of ["off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3"]) {
       const t = time(name);
@@ -116,15 +129,13 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
       const start = time(begin);
       const stop = end === null ? played.motion.interval.end : time(end);
       const target = { x: 1.5 * i + (foot === 0 ? 0.1 : -0.1), y: 0, z };
-      const n = Math.ceil(30 * (stop - start));
       const corners = [-0.03, 0.03].flatMap((x) => [-0.06, 0.06].map((z) => ({
         position: { x, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 },
       })));
       const history = corners.map(() => [] as IAutoMovieVector3[]);
       let gap = 0, slip = 0, miss = 0;
-      for (let j = 0; j <= n; ++j) {
-        const second = j === n ? stop : start + (stop - start) * j / n;
-        const pose = played.frame(id, "foot" + foot, second, j === n ? "left" : "right");
+      const sample = (second: number, side: "left" | "right") => {
+        const pose = played.frame(id, "foot" + foot, second, side);
         miss = Math.max(miss, distanceOf(pose.position, target));
         const place = AutoMovieGeometryRigidTransform.prepareCompose(pose);
         for (const [k, corner] of corners.entries()) {
@@ -133,7 +144,14 @@ test.each([1, 2])("public courses keep planted material through a repeated step 
           for (const prior of history[k]!) slip = Math.max(slip, Math.hypot(point.x - prior.x, point.z - prior.z));
           history[k]!.push(point);
         }
-      }
+      };
+      const interval = (from: number, to: number) => {
+        const n = Math.ceil(30 * (to - from));
+        for (let j = 0; j < n; ++j) sample(from + (to - from) * j / n, "right");
+        sample(to, "left");
+      };
+      if (begin === "begin") interval(0, start);
+      interval(start, stop);
       check(miss, begin + " landing");
       check(gap, begin + " gap or penetration");
       check(slip, begin + " material slip");
