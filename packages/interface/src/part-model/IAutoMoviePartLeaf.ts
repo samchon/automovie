@@ -5,6 +5,7 @@ import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieMode
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
 import type { IAutoMoviePartForm } from "./IAutoMoviePartForm";
+import type { IAutoMoviePartLayer } from "./IAutoMoviePartLayer";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
 import type { IAutoMoviePartYield } from "./IAutoMoviePartYield";
@@ -42,6 +43,12 @@ export interface IAutoMoviePartLeaf {
 
   /** Shapes between which a control of the leaf takes it. Absent, it keeps its own. */
   readonly form?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartForm, string>;
+
+  /**
+   * Optional ordered inside-out surface layers (zero-thickness visual `"coat"` layers and
+   * positive-thickness physical `"cover"` layers) on the whole part or named face zones (#8822).
+   */
+  readonly layers?: readonly IAutoMovieModelDeclaration.IBind<IAutoMoviePartLayer, string>[];
 
   /**
    * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the

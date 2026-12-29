@@ -68,6 +68,16 @@ export interface IAutoMoviePartUse {
   readonly mirror?: "x" | "y" | "z";
 
   /**
+   * Optional positive relative mass share of an open child assembly (one without its own
+   * `totalKg`) within its enclosing assembly's `totalKg` residual (#8822). Normalizes the
+   * child assembly's internal allocated leaves locally so scaling inner shares leaves the
+   * parent sibling split invariant.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly share?: IAutoMovieModelDeclaration.IExpression<string>;
+
+  /**
    * Optional slot capability demand (authored by the receiving slot) and explicit
    * name map (authored by the caller filling the slot). Supplied models satisfy
    * slot demands through an {@link IAutoMoviePartImport}. Absent, no slot check

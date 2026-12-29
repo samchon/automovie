@@ -937,4 +937,101 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.equal(badProps.success, false);
     assert.ok(badProps.errors.some((e) => e.kind === "range"));
   });
+
+  test("recolours without assembly (#8822)", (): void => {
+    const makeMug = (
+      color: `#${string}`,
+      roughness: number,
+      width: number = 0.08,
+      coatColor?: `#${string}`,
+      coverThickness?: number,
+    ): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "mug-8822",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width, height: 0.1, depth: width },
+            material: "ceramic",
+            color,
+            roughness,
+            weight: { type: "measured", kg: 0.35 },
+          },
+          ports: {},
+          ...(coatColor !== undefined || coverThickness !== undefined
+            ? {
+                layers: [
+                  ...(coverThickness !== undefined
+                    ? [{ type: "cover" as const, order: 0, thickness: coverThickness, substance: "rubber" }]
+                    : []),
+                  ...(coatColor !== undefined
+                    ? [
+                        {
+                          type: "coat" as const,
+                          order: 1,
+                          color: coatColor,
+                          image: { id: "band-art", chart: "cylinder" as const, scaleMeters: [0.05, 0.03] as const },
+                        },
+                      ]
+                    : []),
+                ],
+              }
+            : {}),
+        },
+      },
+    });
+
+    const execs: string[] = [];
+    const count = (name: string): number => execs.filter((n) => n === name).length;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") execs.push(name);
+      },
+    });
+    const ref = { type: "reference" as const, target: "part-model" as const, id: "mug-8822" };
+
+    // 1. Cold compile + appearance + scene + dimensions + properties.
+    assert.ok(compiler.parts.replace([makeMug("#cc3322", 0.4, 0.08, "#ffaa00")]).success);
+    const coldApp = compiler.parts.appearance("mug-8822");
+    const coldScene = compiler.model.product(ref, { type: "scene" });
+    const coldDims = compiler.model.product(ref, { type: "dimensions" });
+    const coldProps = compiler.model.product(ref, { type: "properties" });
+    assert.ok(coldApp.success && coldScene.success && coldDims.success && coldProps.success);
+    assert.equal(coldApp.value.materials[0]?.baseColor.hex, "#ffaa00");
+    assert.equal(count("partModel.compile"), 1);
+
+    // 2. Swatch, roughness, and coat image/color edits run ZERO assemblies, solid builds, or mass passes.
+    for (const [nextColor, nextRough, nextCoat] of [
+      ["#2255cc", 0.4, "#ffaa00"],
+      ["#2255cc", 0.85, "#ffaa00"],
+      ["#2255cc", 0.85, "#11aa44"],
+    ] as const) {
+      execs.length = 0;
+      assert.ok(compiler.parts.replace([makeMug(nextColor, nextRough, 0.08, nextCoat)]).success);
+      const app = compiler.parts.appearance("mug-8822");
+      const scene = compiler.model.product(ref, { type: "scene" });
+      const dims = compiler.model.product(ref, { type: "dimensions" });
+      const props = compiler.model.product(ref, { type: "properties" });
+      assert.ok(app.success && scene.success && dims.success && props.success);
+      assert.equal(count("partModel.compile"), 0);
+      assert.equal(count("partModel.forms"), 0);
+      assert.equal(count("partModel.bodyMass"), 0);
+      assert.equal(count("partModel.mass"), 0);
+      assert.equal(app.value.materials[0]?.baseColor.hex, nextCoat);
+      assert.equal(app.value.materials[0]?.roughness, nextRough);
+      assert.deepEqual(scene.value, app.value);
+    }
+
+    // 3. Positive controls: physical width or physical cover thickness edit DOES re-assemble.
+    execs.length = 0;
+    assert.ok(compiler.parts.replace([makeMug("#2255cc", 0.85, 0.1, "#11aa44")]).success);
+    assert.ok(compiler.parts.appearance("mug-8822").success);
+    assert.equal(count("partModel.compile"), 1);
+
+    execs.length = 0;
+    assert.ok(compiler.parts.replace([makeMug("#2255cc", 0.85, 0.1, "#11aa44", 0.002)]).success);
+    assert.ok(compiler.parts.appearance("mug-8822").success);
+    assert.equal(count("partModel.compile"), 1);
+  });
 });

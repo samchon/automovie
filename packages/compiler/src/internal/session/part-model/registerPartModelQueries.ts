@@ -39,6 +39,12 @@ import { checkPartSlot } from "./checkPartSlot";
 import { createSlotExtentCache } from "./createSlotExtentCache";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
+import {
+  applyPartLookMap,
+  extractPartLookMap,
+  type IPartLookEntry,
+  projectPartUseStructure,
+} from "./projectPartStructure";
 import { readPartFacts } from "./readPartFacts";
 import { rebaseCompiledPart } from "./rebaseCompiledPart";
 import { toRelativePartFinding } from "./toRelativePartFinding";
@@ -171,6 +177,96 @@ export function registerPartModelQueries(
     },
   });
 
+  // Project bound trees into structural-only records before assembly (#8822) so
+  // editing visual swatches, roughness, opacity, emissive, `paintZones`, or `"coat"`
+  // layers backdates `partModel.structure` and skips `partModel.compile` / `partModel.forms`.
+  const structureQuery = registry.register<
+    Omit<IPartModelKey, "reference">,
+    IBoundPartRecord,
+    Finding,
+    IBoundPartRecord | null
+  >({
+    name: "partModel.structure",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const boundRes = bindQuery(context, { input });
+      if (boundRes.value === null) return boundRes;
+      const record: IBoundPartRecord = boundRes.value;
+      const value: IBoundPartRecord = {
+        root: projectPartUseStructure(record.root),
+        copies: record.copies.map(
+          ([path, copyUse]) => [path, projectPartUseStructure(copyUse)] as const,
+        ),
+        references: record.references,
+        coursePaths: record.coursePaths,
+        ...(record.dropped && { dropped: record.dropped }),
+      };
+      const beside = boundRes.warnings ? { warnings: boundRes.warnings } : {};
+      return boundRes.success
+        ? { success: true, value, ...beside }
+        : { success: false, value, errors: boundRes.errors, ...beside };
+    },
+  });
+
+  // Structural root projection for `openModels.resolve` so referenced look edits never
+  // dirty a parent model's structural assembly (#8822).
+  const structureRootQuery = registry.register<
+    Pick<IPartModelKey, "id" | "scope">,
+    IAutoMoviePartUse | null,
+    Finding
+  >({
+    name: "partModel.structureRoot",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { id, scope } }) {
+      const raw = rootOf(context, id, scope);
+      return { success: true, value: raw === null ? null : projectPartUseStructure(raw) };
+    },
+  });
+
+  // Lightweight per-occurrence visual look overlay separated from structural assembly (#8822).
+  const lookQuery = registry.register<
+    Omit<IPartModelKey, "reference">,
+    readonly (readonly [string, IPartLookEntry])[],
+    Finding
+  >({
+    name: "partModel.look",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const boundRes = bindQuery(context, { input });
+      if (boundRes.value === null) return { success: true, value: [] };
+      const record = boundRes.value;
+      const entries = new Map<string, IPartLookEntry>(
+        extractPartLookMap(input.id, record.root, new Map(record.copies)),
+      );
+      // Merge visual look overlays from referenced child part models under their occurrence prefixes.
+      for (const [pathKey, ref] of record.references) {
+        if (ref.id === input.id) continue;
+        const path = JSON.parse(pathKey) as readonly string[];
+        const refLook = lookQuery(context, {
+          input: {
+            id: ref.id,
+            ...(input.scope !== undefined && { scope: input.scope }),
+            ...(ref.given !== undefined && { given: ref.given }),
+          },
+        }).value;
+        const prefix = path.length <= 1 ? "" : path.slice(1).join(":");
+        for (const [childPartId, lookEntry] of refLook) {
+          const qualified =
+            childPartId === ref.id
+              ? prefix || ref.id
+              : prefix
+                ? `${prefix}:${childPartId}`
+                : childPartId;
+          entries.set(qualified, lookEntry);
+        }
+      }
+      return { success: true, value: [...entries.entries()] };
+    },
+  });
+
   const compileQuery = registry.register<
     IPartModelKey,
     IAutoMovieGeometryPartCompiled,
@@ -181,7 +277,7 @@ export function registerPartModelQueries(
     frozen: true,
     settled: true,
     execute(context, { input }) {
-      const boundRes = bindQuery(context, {
+      const boundRes = structureQuery(context, {
         input: {
           id: input.id,
           ...(input.scope !== undefined && { scope: input.scope }),
@@ -355,6 +451,23 @@ export function registerPartModelQueries(
     },
   });
 
+  const assembleUseStructure = registry.register<
+    IAutoMoviePartUse,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.assembleUseStructure",
+    frozen: true,
+    settled: true,
+    execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
+      id: "root",
+      mass: "omit",
+      root: input,
+      formsOf: (shape) => formsQuery(context, { input: shape }),
+    }),
+  });
+
   // A copy or a registered reference can depend on its occurrence. Only a fully
   // bound tree can share its local geometry across placements and frame edits.
   const assembleUse = registry.register<
@@ -366,12 +479,16 @@ export function registerPartModelQueries(
     name: "partModel.assembleUse",
     frozen: true,
     settled: true,
-    execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
-      id: "root",
-      mass: "omit",
-      root: input,
-      formsOf: (shape) => formsQuery(context, { input: shape }),
-    }),
+    execute: (context, { input }) => {
+      const structural = projectPartUseStructure(input);
+      const assembled = assembleUseStructure(context, { input: structural });
+      if (assembled.value === null || structural === input) return assembled;
+      const looks = extractPartLookMap("root", input);
+      const nextScene = applyPartLookMap(assembled.value.scene, looks);
+      return nextScene === assembled.value.scene
+        ? assembled
+        : { ...assembled, value: { ...assembled.value, scene: nextScene } };
+    },
   });
 
   const spaceQuery = registry.register<
@@ -500,7 +617,7 @@ export function registerPartModelQueries(
     const resolve = (id: string): IAutoMoviePartUse | null => {
       let root: IAutoMoviePartUse | null | undefined = roots.get(id);
       if (root === undefined) {
-        root = rootOf(context, id, scope);
+        root = structureRootQuery(context, { input: { id, ...scoped } }).value;
         roots.set(id, root);
       }
       return root;
@@ -612,6 +729,18 @@ export function registerPartModelQueries(
           ...(failedPriorDraw ? { allowEmpty: true } : {}),
         },
       );
+      const lookEntries = lookQuery(context, {
+        input: {
+          id: input.id,
+          ...(input.scope !== undefined && { scope: input.scope }),
+          ...(input.given !== undefined && { given: input.given }),
+        },
+      }).value;
+      const lookMap = new Map<string, IPartLookEntry>(lookEntries);
+      const coloredRealized =
+        realized.value !== null
+          ? applyPartLookMap(realized.value, lookMap)
+          : null;
       const errors: Relative[] = [
         ...(compiled.success ? [] : compiled.errors),
         ...(realized.success ? [] : realized.errors.map(toRelativePartFinding)),
@@ -621,11 +750,11 @@ export function registerPartModelQueries(
         ...(realized.warnings ? realized.warnings.map(toRelativePartFinding) : []),
       ];
       const beside = warnings.length > 0 ? { warnings } : {};
-      if (errors.length === 0 && realized.value !== null)
-        return { success: true, value: realized.value, ...beside };
+      if (errors.length === 0 && coloredRealized !== null)
+        return { success: true, value: coloredRealized, ...beside };
       return {
         success: false,
-        value: realized.value ?? compiled.value.scene,
+        value: coloredRealized ?? applyPartLookMap(compiled.value.scene, lookMap),
         errors,
         ...beside,
       };
@@ -879,16 +1008,30 @@ export function registerPartModelQueries(
       };
       const { models, readers, told } = openModels(context, scope, null, occurrences);
       const bound: IBoundPartTree = bindPartTree(id, use, models, given);
+      const structuralRoot = projectPartUseStructure(bound.root);
       const assembled = AutoMovieGeometryModel.assemblePart({
         id,
         mass: "omit",
-        root: bound.root,
+        root: structuralRoot,
         ...readers,
       });
-      if (assembled.value === null || bound.root.slot === undefined)
-        return joined(assembled, [bound, told]);
+      const assembledWithLook =
+        assembled.value !== null && structuralRoot !== bound.root
+          ? {
+              ...assembled,
+              value: {
+                ...assembled.value,
+                scene: applyPartLookMap(
+                  assembled.value.scene,
+                  extractPartLookMap(id, bound.root),
+                ),
+              },
+            }
+          : assembled;
+      if (assembledWithLook.value === null || bound.root.slot === undefined)
+        return joined(assembledWithLook, [bound, told]);
       const outcome = checkPartSlot(
-        assembled.value,
+        assembledWithLook.value,
         bound.root.slot,
         { x: 0, y: 0, z: 0, w: 1 },
         [],
@@ -898,9 +1041,9 @@ export function registerPartModelQueries(
         outcome.mountPort !== undefined
           ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
           : outcome.compiled;
-      const next = mounted === assembled.value
-        ? assembled
-        : { ...assembled, value: mounted };
+      const next = mounted === assembledWithLook.value
+        ? assembledWithLook
+        : { ...assembledWithLook, value: mounted };
       return joined(next, [bound, told, { errors: outcome.errors, warnings: [] }]);
     },
   });

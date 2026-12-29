@@ -21,6 +21,7 @@ export type * from "./IAutoMoviePartFrameOnly";
 export type * from "./IAutoMoviePartFrameTurns";
 export type * from "./IAutoMoviePartGuide";
 export type * from "./IAutoMoviePartImport";
+export type * from "./IAutoMoviePartLayer";
 export type * from "./IAutoMoviePartLeaf";
 export type * from "./IAutoMoviePartLight";
 export type * from "./IAutoMoviePartLine";
