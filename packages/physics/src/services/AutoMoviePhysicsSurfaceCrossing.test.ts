@@ -755,4 +755,118 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       assert.ok(hit.tests > 0);
     }
   });
+
+  test("skips partner Sets at cold prepare, avoids Map/Set/Float64Array churn at rest, and skips vertex reads on unbent place at N=8 and 2N=16", () => {
+    const OrigMap = globalThis.Map;
+    const OrigSet = globalThis.Set;
+    const OrigFloat64 = globalThis.Float64Array;
+
+    // 1. Unbent place() performs 0 vertex reads on shape positions.
+    let shapePosReads: number = 0;
+    const trackedPos = new Proxy(Array.from(BIG.positions), {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++shapePosReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const trackedShape = AutoMoviePhysicsSurfaceCrossing.prepareShape({
+      positions: trackedPos,
+      indices: BIG.indices,
+      closed: true,
+    });
+    const readsAfterShape: number = shapePosReads;
+    assert.ok(readsAfterShape > 0);
+    const unbentA = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: trackedShape,
+      frame: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    });
+    const unbentB = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: trackedShape,
+      frame: [1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 0],
+    });
+    assert.equal(shapePosReads, readsAfterShape, "unbent place() must read 0 shape vertices");
+    assert.equal(
+      AutoMoviePhysicsSurfaceCrossing.judge({
+        a: { surface: unbentA },
+        b: { surface: unbentB },
+        tolerance: TOLERANCE,
+        budget: PLENTY,
+      }).tests,
+      0,
+    );
+    assert.equal(shapePosReads, readsAfterShape);
+
+    // 2. Cold session prepare() allocates bounded O(1) Sets (lazy partners), and at-rest read()
+    //    allocates 0 Maps, 0 Sets, and 0 Float64Arrays at N=8 and 2N=16.
+    for (const count of [8, 16]) {
+      let prepSets: number = 0;
+      (globalThis as { Set: typeof Set }).Set = new Proxy(OrigSet, {
+        construct(target, argArray, newTarget) {
+          ++prepSets;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      let session: AutoMoviePhysicsSurfaceCrossing.ISession;
+      try {
+        session = AutoMoviePhysicsSurfaceCrossing.prepare({
+          parts: Array.from({ length: count }, () => ({ shape: trackedShape, error: 0 })),
+          exclusions: [],
+          gives: [],
+          tolerance: TOLERANCE,
+        });
+      } finally {
+        (globalThis as { Set: typeof Set }).Set = OrigSet;
+      }
+      // Only excluded + reusable moved Sets (never N eager partner Sets).
+      assert.ok(prepSets <= 2, `N=${count}: cold prepare allocated ${prepSets} Sets (expected <= 2)`);
+      assert.equal(shapePosReads, readsAfterShape, `N=${count}: cold prepare must read 0 vertices`);
+
+      const places = new Float64Array(12 * count);
+      for (let i: number = 0; i < count; ++i) {
+        const base: number = 12 * i;
+        places[base] = 1;
+        places[base + 4] = 1;
+        places[base + 8] = 1;
+        places[base + 9] = i * 4;
+      }
+      const firstRead = session.read({ places, budget: PLENTY });
+      assert.equal(firstRead.coverage.pairs, 0);
+
+      // Subsequent rest read with empty allowances allocates 0 Maps, 0 Sets, 0 Float64Arrays.
+      let restMaps: number = 0;
+      let restSets: number = 0;
+      let restF64s: number = 0;
+      (globalThis as { Map: typeof Map }).Map = new Proxy(OrigMap, {
+        construct(target, argArray, newTarget) {
+          ++restMaps;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      (globalThis as { Set: typeof Set }).Set = new Proxy(OrigSet, {
+        construct(target, argArray, newTarget) {
+          ++restSets;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+        construct(target, argArray, newTarget) {
+          ++restF64s;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      let restRead: AutoMoviePhysicsSurfaceCrossing.IRead;
+      try {
+        restRead = session.read({ places, allowances: [], budget: PLENTY });
+      } finally {
+        (globalThis as { Map: typeof Map }).Map = OrigMap;
+        (globalThis as { Set: typeof Set }).Set = OrigSet;
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      }
+      assert.equal(restRead.coverage.judged, 0);
+      assert.equal(restRead.coverage.tests, 0);
+      assert.equal(restMaps, 0, `N=${count}: rest read allocated ${restMaps} Maps`);
+      assert.equal(restSets, 0, `N=${count}: rest read allocated ${restSets} Sets`);
+      assert.equal(restF64s, 0, `N=${count}: rest read allocated ${restF64s} Float64Arrays`);
+    }
+  });
 });

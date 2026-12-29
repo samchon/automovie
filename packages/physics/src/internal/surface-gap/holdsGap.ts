@@ -21,16 +21,19 @@ export function holdsGap({ proof, a, b }: AutoMoviePhysicsSurfaceGap.IHeld): boo
   const nowB: ICrossingSlot = (b as ICrossingSurface).slot;
   if (!isSame(one, nowA) || !isSame(other, nowB)) return false;
   if (gap === Infinity) return true;
-  const inverse: Float64Array | null = invertGapFrame(nowA.place);
+  const inverse: Float64Array | null = invertGapFrame(nowA.place, HOLD_INV);
   if (inverse === null) return false;
-  const back: Float64Array = joinGapFrames(
-    joinGapFrames(one.place, inverse),
-    nowB.place,
-  );
+  const mid: Float64Array = joinGapFrames(one.place, inverse, HOLD_MID);
+  const back: Float64Array = joinGapFrames(mid, nowB.place, HOLD_BACK);
   const unsure: number =
     boundGapRounding(nowA.extent, nowA.place) + boundGapRounding(nowB.extent, nowB.place);
   return gap - measureGapShift(nowB.extent, other.place, back) > unsure;
 }
+
+/** Synchronous call-local scratch frames (never exposed; holdsGap makes no callbacks). */
+const HOLD_INV: Float64Array = new Float64Array(12);
+const HOLD_MID: Float64Array = new Float64Array(12);
+const HOLD_BACK: Float64Array = new Float64Array(12);
 
 /** Whether both have the same vertices in their frames. */
 function isSame(one: ICrossingSlot, other: ICrossingSlot): boolean {

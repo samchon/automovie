@@ -2,8 +2,8 @@
 export function joinGapFrames(
   outer: ArrayLike<number>,
   inner: ArrayLike<number>,
+  out: Float64Array = new Float64Array(12),
 ): Float64Array {
-  const out: Float64Array = new Float64Array(12);
   for (let from: number = 0; from < 12; from += 3)
     for (let axis: number = 0; axis < 3; ++axis)
       out[from + axis] =

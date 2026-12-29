@@ -34,12 +34,12 @@ export function boundTurningMeeting(
   const other: IGapTurn | null = b.turn();
   if (one === null || other === null) return { from: 0, to: 1 };
   const least: number = a.unsure + b.unsure + one.off + other.off;
-  const way: Float64Array = other.way.map(
-    (value: number, i: number): number => value - one.way[i]!,
-  );
+  const wx: number = other.way[0]! - one.way[0]!;
+  const wy: number = other.way[1]! - one.way[1]!;
+  const wz: number = other.way[2]! - one.way[2]!;
   /** Metres by which the gap may close in the whole time. */
   const speed: number =
-    Math.sqrt(way[0]! * way[0]! + way[1]! * way[1]! + way[2]! * way[2]!) +
+    Math.sqrt(wx * wx + wy * wy + wz * wz) +
     one.angle * one.radius +
     other.angle * other.radius;
 
@@ -60,11 +60,15 @@ export function boundTurningMeeting(
 
   const sideA: IGapSide = readGapSide(a.slots[0]);
   const sideB: IGapSide = readGapSide(b.slots[0]);
+  const posedSideA: IGapSide = { tree: sideA.tree, points: sideA.points, frame: TURN_FRAME_A };
+  const posedSideB: IGapSide = { tree: sideB.tree, points: sideB.points, frame: TURN_FRAME_B };
   /** Metres that they keep at a moment beyond the least, 0 where that is not known. */
   function measureRoom(share: number, enough: number): number {
+    placeGapTurn(one!, share, TURN_FRAME_A);
+    placeGapTurn(other!, share, TURN_FRAME_B);
     const gap: number | null = measureSurfaceGap(
-      { ...sideA, frame: placeGapTurn(one!, share) },
-      { ...sideB, frame: placeGapTurn(other!, share) },
+      posedSideA,
+      posedSideB,
       least,
       enough + least,
     );
@@ -101,8 +105,15 @@ function moveAsOne(
   [b, toB]: readonly [ICrossingSlot, ICrossingSlot],
   tolerance: number,
 ): boolean {
-  const inverse: Float64Array | null = invertGapFrame(toA.place);
+  const inverse: Float64Array | null = invertGapFrame(toA.place, TURN_INV);
   if (inverse === null) return false;
-  const back: Float64Array = joinGapFrames(joinGapFrames(a.place, inverse), toB.place);
+  const mid: Float64Array = joinGapFrames(a.place, inverse, TURN_MID);
+  const back: Float64Array = joinGapFrames(mid, toB.place, TURN_BACK);
   return measureGapShift(b.extent, b.place, back) <= tolerance;
 }
+
+const TURN_INV: Float64Array = new Float64Array(12);
+const TURN_MID: Float64Array = new Float64Array(12);
+const TURN_BACK: Float64Array = new Float64Array(12);
+const TURN_FRAME_A: Float64Array = new Float64Array(12);
+const TURN_FRAME_B: Float64Array = new Float64Array(12);

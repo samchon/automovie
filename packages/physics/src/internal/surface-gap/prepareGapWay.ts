@@ -17,27 +17,38 @@ export function prepareGapWay({
   const first: ICrossingSlot = (from as ICrossingSurface).slot;
   const last: ICrossingSlot = (to as ICrossingSurface).slot;
   const slots: readonly [ICrossingSlot, ICrossingSlot] = [first, last];
-  const unbent: boolean = slots.every(isUnbent);
-  const turn: () => IGapTurn | null = once(() =>
-    readGapTurn(first.extent, first.place, last.place),
+  const unbent: boolean = isUnbent(first) && isUnbent(last);
+  const unsure: number = Math.max(
+    first.error + boundGapRounding(first.extent, first.place),
+    last.error + boundGapRounding(last.extent, last.place),
   );
+  let turnReady: boolean = false;
+  let turnValue: IGapTurn | null = null;
+  let arcReady: boolean = false;
+  let arcValue: number | null = null;
+  let sweepValue: ReturnType<typeof sweepGapWay> | undefined;
+  const readTurn = (): IGapTurn | null => {
+    if (!turnReady) {
+      turnValue = readGapTurn(first.extent, first.place, last.place);
+      turnReady = true;
+    }
+    return turnValue;
+  };
   return {
     slots,
-    unsure: Math.max(
-      ...slots.map(({ error, extent, place }): number => error + boundGapRounding(extent, place)),
-    ),
+    unsure,
     unbent,
-    turn,
-    arc: once(() => (unbent ? measureTurnArc(turn()) : 0)),
-    sweep: once(() => sweepGapWay(slots)),
-  };
-}
-
-/** Work something out when it is first asked for, and keep it. */
-function once<T>(make: () => T): () => T {
-  const held: T[] = [];
-  return (): T => {
-    if (held.length === 0) held.push(make());
-    return held[0]!;
+    turn: readTurn,
+    arc: (): number | null => {
+      if (!arcReady) {
+        arcValue = unbent ? measureTurnArc(readTurn()) : 0;
+        arcReady = true;
+      }
+      return arcValue;
+    },
+    sweep: (): ReturnType<typeof sweepGapWay> => {
+      sweepValue ??= sweepGapWay(slots);
+      return sweepValue;
+    },
   };
 }

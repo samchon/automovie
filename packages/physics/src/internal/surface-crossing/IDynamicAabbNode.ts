@@ -24,4 +24,6 @@ export interface IDynamicAabbNode {
   height: number;
   /** Non-negative proxy index for a leaf node, or `-1` for an internal node. */
   proxyId: number;
+  /** Optional exact 6-double tight bounds stored directly on a leaf to avoid Map lookups during visit. */
+  exactBox?: Float64Array;
 }

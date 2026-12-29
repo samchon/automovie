@@ -30,9 +30,9 @@ export function proveGap({
   if (boxes > least + unsure) return { gap: boxes - unsure, nested: false, a: one, b: other };
   const sideA: IGapSide = readGapSide(one);
   const sideB: IGapSide = readGapSide(other);
-  const invA: Float64Array | null = invertGapFrame(sideA.frame);
+  const invA: Float64Array | null = invertGapFrame(sideA.frame, PROVE_INV);
   const betweenAB: Float64Array | null =
-    invA === null ? null : joinGapFrames(invA, sideB.frame);
+    invA === null ? null : joinGapFrames(invA, sideB.frame, PROVE_BETWEEN);
   const gap: number | null = measureSurfaceGap(
     sideA,
     sideB,
@@ -52,3 +52,7 @@ export function proveGap({
         b: other,
       };
 }
+
+/** Synchronous call-local scratch frames (never retained by measureSurfaceGap or doesPieceLieWithin). */
+const PROVE_INV: Float64Array = new Float64Array(12);
+const PROVE_BETWEEN: Float64Array = new Float64Array(12);

@@ -111,4 +111,48 @@ describe("AutoMoviePhysicsBoxTree", () => {
     tree.drop(3);
     assert.deepEqual(meet(tree, cube(0, 0, 1)), []);
   });
+
+  test("reuses Float64Array buffers on put updates and prunes disjoint subtrees at N=8 and 2N=16", () => {
+    const OrigFloat64 = globalThis.Float64Array;
+    for (const count of [8, 16]) {
+      const tree = AutoMoviePhysicsBoxTree.prepare();
+      for (let i: number = 0; i < count; ++i) {
+        tree.put(i, cube(i * 4, 0, 1));
+      }
+      // Updating existing parts allocates 0 Float64Arrays (reusing held.box in place).
+      let f64Allocs: number = 0;
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+        construct(target, argArray, newTarget) {
+          ++f64Allocs;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      try {
+        for (let step: number = 1; step <= 4; ++step) {
+          for (let i: number = 0; i < count; ++i) {
+            tree.put(i, cube(i * 4 + 0.05 * step, 0, 1));
+          }
+        }
+        // Visit over one localized box hits strictly 1 part (pruning the other N-1 disjoint boxes)
+        // with 0 Float64Array allocations.
+        let hits: number = 0;
+        tree.visit(cube(0.2, 0, 1), (id) => {
+          assert.equal(id, 0);
+          ++hits;
+        });
+        assert.equal(hits, 1);
+
+        // Drop removes every part with 0 Float64Array allocations and releases all leaves.
+        for (let i: number = 0; i < count; ++i) tree.drop(i);
+        let afterDrop: number = 0;
+        tree.visit(cube(-10, -10, 200), () => {
+          ++afterDrop;
+        });
+        assert.equal(afterDrop, 0);
+      } finally {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      }
+      assert.equal(f64Allocs, 0, `N=${count}: put updates/visit/drop allocated ${f64Allocs} Float64Arrays`);
+    }
+  });
 });

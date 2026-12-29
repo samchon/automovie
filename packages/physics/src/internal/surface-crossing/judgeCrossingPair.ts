@@ -18,7 +18,7 @@ export function judgeCrossingPair({
   a,
   b,
   give = 0,
-  allowances = [],
+  allowances,
   tolerance,
   budget: stated,
 }: AutoMoviePhysicsSurfaceCrossing.IJudgeProps): AutoMoviePhysicsSurfaceCrossing.IVerdict {
@@ -39,7 +39,9 @@ export function judgeCrossingPair({
     label(poseCrossingPart(second), b),
     prepareCrossingLaw(
       give,
-      allowances.map((one) => ({ one: one.a, other: one.b, depth: one.depth })),
+      allowances === undefined || allowances.length === 0
+        ? EMPTY_JUDGED_ALLOWANCES
+        : allowances.map((one) => ({ one: one.a, other: one.b, depth: one.depth })),
       a.only,
       b.only,
     ),
@@ -61,6 +63,12 @@ export function judgeCrossingPair({
     cut: answer.type === "beyond" ? answer.line : null,
   };
 }
+
+const EMPTY_JUDGED_ALLOWANCES: readonly {
+  readonly one: readonly number[] | undefined;
+  readonly other: readonly number[] | undefined;
+  readonly depth: number;
+}[] = [];
 
 /** Give a surface the labels that this pair asks by. */
 function label(

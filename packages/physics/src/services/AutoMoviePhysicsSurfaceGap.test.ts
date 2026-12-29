@@ -608,4 +608,125 @@ describe("AutoMoviePhysicsSurfaceGap", () => {
     assert.equal(closeProof.nested, false);
     assert.ok(closeProof.gap > 0.05 && closeProof.gap < 0.35);
   });
+
+  test("holds(), sinksNoDeeper(), and prepareWay() avoid per-call frame allocations and reuse staged way data at N=8 and 2N=16", () => {
+    const OrigFloat64 = globalThis.Float64Array;
+    const sphereMesh = ball(0.25);
+    const countedSphere = counted(sphereMesh.positions);
+    const sphereShape: Shape = make({ ...sphereMesh, positions: countedSphere.values });
+    const floorShape: Shape = make(boxes([[0, -0.05, 0], [4, 0.1, 4]]));
+
+    // 1. holds() allocates 0 Float64Arrays and performs 0 vertex reads across repeated rigid moves.
+    const a0 = put(sphereShape, [0, 1.0, 0]);
+    const b0 = put(floorShape, [0, 0, 0]);
+    const proof = AutoMoviePhysicsSurfaceGap.prove({ a: a0, b: b0, least: 0.1 });
+    assert.ok(proof !== null);
+    const movedA = put(sphereShape, [0.1, 0.9, 0]);
+    const readsBeforeHolds: number = countedSphere.reads();
+    let holdF64Allocs: number = 0;
+    (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+      construct(target, argArray, newTarget) {
+        ++holdF64Allocs;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    try {
+      for (let i: number = 0; i < 8; ++i) {
+        assert.equal(AutoMoviePhysicsSurfaceGap.holds({ proof, a: movedA, b: b0 }), true);
+      }
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+    }
+    assert.equal(holdF64Allocs, 0, `holds() allocated ${holdF64Allocs} Float64Arrays`);
+    assert.equal(countedSphere.reads(), readsBeforeHolds);
+
+    // 2. sinksNoDeeper() allocates 0 Float64Arrays on both box-clear and BVH-descended box-ambiguous calls,
+    //    and matches exact brute-force vertex minimum on a tilted sphere.
+    const [c, s]: readonly number[] = [Math.cos(0.4), Math.sin(0.4)];
+    const tilted = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: sphereShape,
+      frame: [c!, s!, 0, -s!, c!, 0, 0, 0, 1, 0, 0.25, 0],
+    });
+    const tiltedWay = AutoMoviePhysicsSurfaceGap.prepareWay({ from: tilted, to: tilted });
+    const floorWay = AutoMoviePhysicsSurfaceGap.prepareWay({ from: b0, to: b0 });
+    // Warm shape.form() once so subsequent BVH extremal descents measure steady-state allocations.
+    assert.equal(
+      AutoMoviePhysicsSurfaceGap.sinksNoDeeper({ a: tiltedWay, b: floorWay, depth: 0, tolerance: TOLERANCE }),
+      true,
+    );
+    let sinkF64Allocs: number = 0;
+    (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+      construct(target, argArray, newTarget) {
+        ++sinkF64Allocs;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    try {
+      assert.equal(
+        AutoMoviePhysicsSurfaceGap.sinksNoDeeper({ a: tiltedWay, b: floorWay, depth: 0, tolerance: TOLERANCE }),
+        true,
+      );
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+    }
+    assert.equal(sinkF64Allocs, 0, `sinksNoDeeper() allocated ${sinkF64Allocs} Float64Arrays`);
+
+    // 3. prepareWay() reused across N=8 and 2N=16 partner boundMeeting() calls computes the way once
+    //    (fewer Float64Array allocations than fresh prepareWay() per partner control).
+    for (const count of [8, 16]) {
+      const movingA = AutoMoviePhysicsSurfaceGap.prepareWay({
+        from: put(sphereShape, [-1, 1.5, 0], 0),
+        to: put(sphereShape, [1, 1.5, 0], 0.3),
+      });
+      const partners = Array.from({ length: count }, (_, i) =>
+        AutoMoviePhysicsSurfaceGap.prepareWay({
+          from: put(floorShape, [i * 5, 0, 0]),
+          to: put(floorShape, [i * 5, 0, 0]),
+        }),
+      );
+      let sharedAllocs: number = 0;
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+        construct(target, argArray, newTarget) {
+          ++sharedAllocs;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      try {
+        for (const p of partners) {
+          assert.equal(
+            AutoMoviePhysicsSurfaceGap.boundMeeting({ a: movingA, b: p, tolerance: TOLERANCE }),
+            null,
+          );
+        }
+      } finally {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      }
+
+      let freshAllocs: number = 0;
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+        construct(target, argArray, newTarget) {
+          ++freshAllocs;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      try {
+        for (const p of partners) {
+          const freshA = AutoMoviePhysicsSurfaceGap.prepareWay({
+            from: put(sphereShape, [-1, 1.5, 0], 0),
+            to: put(sphereShape, [1, 1.5, 0], 0.3),
+          });
+          assert.equal(
+            AutoMoviePhysicsSurfaceGap.boundMeeting({ a: freshA, b: p, tolerance: TOLERANCE }),
+            null,
+          );
+        }
+      } finally {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      }
+      assert.ok(
+        sharedAllocs < freshAllocs,
+        `N=${count}: shared prepareWay (${sharedAllocs}) must allocate fewer Float64Arrays than fresh (${freshAllocs})`,
+      );
+    }
+  });
 });

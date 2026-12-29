@@ -10,8 +10,10 @@
  *
  * @param frame Its x, y and z axis and its origin, twelve numbers.
  */
-export function invertGapFrame(frame: ArrayLike<number>): Float64Array | null {
-  const out: Float64Array = new Float64Array(12);
+export function invertGapFrame(
+  frame: ArrayLike<number>,
+  out: Float64Array = new Float64Array(12),
+): Float64Array | null {
   let sizes: number = 0;
   for (let axis: number = 0; axis < 3; ++axis) {
     const one: number = 3 * ((axis + 1) % 3);
