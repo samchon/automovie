@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { ILeg } from "../internal/leg-solving/ILeg";
@@ -64,6 +65,7 @@ export namespace AutoMovieKinematicsTimeSetting {
     readonly ways: readonly IWay[];
     readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
     readonly leg?: ILeg;
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   }): IAutoMovieStagingResult<ITimed> {
     return setTimes(props);
   }

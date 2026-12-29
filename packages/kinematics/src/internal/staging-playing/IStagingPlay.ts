@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagingBody,
   IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
@@ -25,6 +26,12 @@ export interface IStagingPlay {
 
   /** The part of the motion that is read. Absent, all of it. */
   readonly demand?: IAutoMovieStagingDemand;
+
+  /**
+   * Default riding supports bound by Compiler across direct staging and part-space playback (#8811).
+   * Kinematics resolves each active interval after choices and clocks without auto-return.
+   */
+  readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
 
   /**
    * The answer for another edition of the staging. The bodies that both move in the same way keep its

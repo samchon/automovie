@@ -97,6 +97,9 @@ export function playLeg(
         ...rest,
         ways,
         state,
+        ...(asked.ridingSupports?.length
+          ? { ridingSupports: asked.ridingSupports }
+          : {}),
       },
     );
     return timed.success

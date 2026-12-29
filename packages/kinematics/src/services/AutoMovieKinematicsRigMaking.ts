@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IEnvironmentRidingPlace } from "../internal/rig-making/IEnvironmentRidingPlace";
 import type { IMadeRig } from "../internal/rig-making/IMadeRig";
 import type { IModelSource } from "../internal/rig-making/IModelSource";
 import { anchoredSolid } from "../internal/rig-making/anchoredSolid";
@@ -31,6 +32,9 @@ import { partModelRig } from "../internal/rig-making/partModelRig";
 export namespace AutoMovieKinematicsRigMaking {
   /** A rig without the place in a file from which it is asked. */
   export type IMade = IMadeRig;
+
+  /** One riding child place attached to a moving link of an environment rig. */
+  export type IRidingPlace = IEnvironmentRidingPlace;
 
   /** The products of one model that a rig is made of. */
   export type ISource = IModelSource;
@@ -98,16 +102,17 @@ export namespace AutoMovieKinematicsRigMaking {
   }
 
   /**
-   * Make the rig of an environment: one link that never moves, with a solid for each fixed thing
-   * and a site for each named place. Its mass is unknown. Things that can be moved are left out.
+   * Make the rig of an environment: a static ground link for fixed things and optional moving
+   * riding-place links for child spaces carried by moving parts or ports. Its mass is unknown.
    */
   export function environment(
     id: string,
     world: IAutoMovieEnvironmentCollisionWorld,
     anchors: readonly IAutoMovieEnvironmentAnchor[],
     placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations">[] = [],
+    ridingPlaces: readonly IRidingPlace[] = [],
   ): IMade {
-    return environmentRig(id, world, anchors, placements);
+    return environmentRig(id, world, anchors, placements, ridingPlaces);
   }
 
   /**

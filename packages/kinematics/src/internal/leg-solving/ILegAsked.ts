@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingRidingSupport,
+} from "@automovie/interface";
 
 import type { ILooseLeg } from "../loose-running/ILooseLeg";
 import type { ILeg } from "./ILeg";
@@ -25,6 +28,9 @@ export interface ILegAsked extends ILegRead {
 
   /** What the rounds of earlier legs have found, in the numbers of this reading. */
   readonly state: IPassState;
+
+  /** Default riding supports resolved after choices and clocks in each leg (#8811). */
+  readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
 
   /**
    * Tell where the movement goes on. It is asked each time that the seconds were set, before the first

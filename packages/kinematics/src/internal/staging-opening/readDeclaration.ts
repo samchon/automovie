@@ -44,7 +44,7 @@ export function readDeclaration(props: {
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
   const replaced = new Set<string>();
   for (const { replaces } of props.staging.bodies)
-    if (replaces) replaced.add(placementKey(replaces));
+    if (replaces && replaces.from === undefined) replaced.add(placementKey(replaces));
   const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
     props.staging,
   );
@@ -122,16 +122,34 @@ function placementKey({ path, iterations }: IAutoMovieStagingBody.IPlacement): s
   return JSON.stringify([path, iterations]);
 }
 
-/** Keep the shared environment intact. Only this staging admits the remaining solids. */
+/** Keep the shared environment intact. Only this staging admits the remaining solids across all links. */
 function remainingObstacles(rig: IMadeRig, replaced: ReadonlySet<string>): IAutoMovieRig {
-  const { obstacles, ...declaration } = rig;
-  if (!obstacles) return rig;
-  const link = rig.links[0]!;
-  const solids = link.solids.filter((_, index) => {
-    const owner = obstacles[index];
-    return !owner || !replaced.has(placementKey(owner));
+  const { obstacles, linkObstacles, ...declaration } = rig;
+  if (!obstacles && !linkObstacles) return rig;
+  const removedSolids = new Set<string>();
+  let changed = false;
+  const links = rig.links.map((link, linkIndex) => {
+    const owners =
+      linkObstacles?.[linkIndex] ?? (linkIndex === 0 ? obstacles : undefined);
+    if (!owners) return link;
+    const solids = link.solids.filter((solid, index) => {
+      const owner = owners[index];
+      if (owner && replaced.has(placementKey(owner))) {
+        removedSolids.add(solid.id);
+        return false;
+      }
+      return true;
+    });
+    if (solids.length === link.solids.length) return link;
+    changed = true;
+    return { ...link, solids };
   });
-  return solids.length === link.solids.length ? rig : { ...declaration, links: [{ ...link, solids }] };
+  if (!changed) return rig;
+  const sites = declaration.sites?.filter(
+    (site) =>
+      site.surface.type !== "solid" || !removedSolids.has(site.surface.solid),
+  );
+  return { ...declaration, links, ...(sites === undefined ? {} : { sites }) };
 }
 
 /** A staging in numbers, with what each of its statements depends on. */

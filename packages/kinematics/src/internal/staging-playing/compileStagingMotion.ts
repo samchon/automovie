@@ -93,6 +93,7 @@ export function compileStagingMotion(
     props.before?.asked && sameInput(props.before.asked, asked)
       ? (props.before.legs ?? [])
       : [],
+    props.ridingSupports,
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };

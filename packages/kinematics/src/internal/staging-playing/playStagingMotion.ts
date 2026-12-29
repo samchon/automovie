@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedDecision,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
@@ -35,6 +36,7 @@ export function playStagingMotion(
   >,
   resolved: Pick<resolveDemand.IResolved, "horizon" | "point" | "pointOnly" | "trace">,
   edition: readonly IEditionLeg[],
+  ridingSupports?: readonly IAutoMovieStagingRidingSupport[],
 ): IAutoMovieStagingResult<
   IPlayedStaging,
   {
@@ -59,7 +61,13 @@ export function playStagingMotion(
         asked.staging,
         asked.reads,
       );
-      return playLeg(demand === null ? asked : { ...asked, demand }, seen);
+      const withDemand = demand === null ? asked : { ...asked, demand };
+      return playLeg(
+        ridingSupports?.length
+          ? { ...withDemand, ridingSupports }
+          : withDemand,
+        seen,
+      );
     },
     write: (timed, movement, loose, end, ties, point) =>
       AutoMovieKinematicsMovementWriting.write(timed, movement, {

@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
+  IAutoMovieStagingRidingSupport,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
@@ -40,6 +41,7 @@ import { boundBanks } from "./boundBanks";
 import { boundKeys } from "./boundKeys";
 import { boundRateKeys } from "./boundRateKeys";
 import { boundWays } from "./boundWays";
+import { applyRidingSupports } from "./applyRidingSupports";
 import { cutSchedule } from "./cutSchedule";
 import { fastestNeed } from "./fastestNeed";
 import { findFree } from "./findFree";
@@ -94,6 +96,7 @@ export function setTimes(props: ILegRead & {
   readonly ways: readonly IWay[];
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
   readonly leg?: ILeg;
+  readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
 }): IAutoMovieStagingResult<ITimed> {
   return runSetTimes(props);
 }
@@ -113,6 +116,7 @@ function runSetTimes(
     readonly ways: readonly IWay[];
     readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
     readonly leg?: ILeg;
+    readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   },
   carried?: IPreparedTimes,
 ): IAutoMovieStagingResult<ITimed> {
@@ -206,14 +210,24 @@ function runSetTimes(
   );
   if (!times.success) tellContradictions(times);
 
+  const withRides: IAutoMovieResolvedStaging = props.ridingSupports?.length
+    ? applyRidingSupports(
+        playedAt,
+        plan.seconds,
+        props.ridingSupports,
+        passes,
+      )
+    : playedAt;
   const { staging: settled, schedule }: ICut = cutSchedule(
     passes,
-    playedAt,
+    withRides,
     plan,
   );
-  const isWhole: boolean = settled.statements.every(
-    ({ statement }, number) => statement === staging.statements[number]!.statement,
-  );
+  const isWhole: boolean =
+    settled.statements.length === staging.statements.length &&
+    settled.statements.every(
+      ({ statement }, number) => statement === staging.statements[number]!.statement,
+    );
   const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = isWhole
     ? { success: true, value: props.reads }
     : passes.findReads(`${unit}/settled`, { staging: settled });
