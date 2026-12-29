@@ -64,6 +64,11 @@ export function courseStations(
   const length = returns ? end + (metres
     ? distance(copyFrame(0).translation, copyFrame(count - 1).translation)
     : spacing) : end;
+  // Check the chord before seam sampling can hide a return of zero length.
+  if (returns && metres && length === end)
+    return () => {
+      throw new RangeError("Distance travel needs a straight return of positive length");
+    };
   const same = weldDistance(length);
   const turningIndex = new Map<number, number>();
   const turningWays: number[] = [];
@@ -80,6 +85,9 @@ export function courseStations(
   };
   for (const way of path.ways) {
     if (way > end || (path.closed && way === end)) break;
+    // Both ends of a lap can yield the same link sample a few ulps apart.
+    // Merge them before subtracting each copy's position rounds them together.
+    if (metres && turningWays.length && way - turningWays.at(-1)! <= same) continue;
     const index = Math.round(way / spacing);
     recordTurning(way, index < count && index * spacing === way ? copyFrame(index) : frame(way));
   }

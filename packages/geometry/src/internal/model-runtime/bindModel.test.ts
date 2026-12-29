@@ -6,6 +6,8 @@ import type { IModelDraw } from "../model-draw/IModelDraw";
 import type { IModelInput } from "./IModelInput";
 import { ModelIssues } from "./ModelIssues";
 import { bindModel } from "./bindModel";
+import { modelJoints } from "./modelJoints";
+import { placeModel } from "./placeModel";
 
 type Member = IAutoMovieCompilerQueryContext.IMember<IAutoMovieModelDeclaration>;
 type Part = IAutoMovieModelDeclaration["parts"][number];
@@ -30,6 +32,36 @@ function bind(declared: object, models: Record<string, string> = {}): { input: I
     (): never => assert.fail("no other model is read"), issues);
   return { input, issues };
 }
+
+test("bound travel keeps the distance word and a pitch expression after invalid steps", () => {
+  const { input, issues } = bind({
+    repeats: [
+      ...[2, 3].map((count) => ({
+        count,
+        course: { type: "path", pieces: [{ radius: 0.5, turn: 360 }] },
+        travels: { id: "loop" + count, by: { of: "motor" }, step: "distance", closed: true },
+      })),
+      ...["unknown", 0, NaN, Infinity, "distance", rise].map((step, index) => ({
+        count: 2,
+        course: { type: "path", pieces: [{ length: 3 }] },
+        travels: { id: "run" + index, by: { of: "motor" }, step, closed: true },
+      })),
+    ],
+  });
+  const layout = placeModel(input, (): never => assert.fail("No part to place"), issues);
+  const { ties } = modelJoints(layout.input, layout, [], issues);
+  assert.deepEqual(issues.errors.map(({ kind, segments }) => [kind, segments]), [
+    ["range", ["repeats", 0, "travels"]],
+    ["range", ["repeats", 1, "travels"]],
+    ["range", ["repeats", 2, "travels"]],
+    ["range", ["repeats", 3, "travels"]],
+    ["range", ["repeats", 4, "travels"]],
+    ["range", ["repeats", 5, "travels"]],
+  ]);
+  assert.deepEqual(ties.filter((tie) => tie.type === "table").map(
+    ({ rows }) => rows.map(({ leader }) => leader),
+  ), [[0, 3, 6], [0, 3, 6], [0, 0.2, 0.4], [0, 0.2, 0.4]]);
+});
 
 function refusal(declared: object): { at: string; reason: string } {
   const { errors } = bind(declared).issues;
