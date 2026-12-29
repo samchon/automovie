@@ -3,14 +3,16 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { cutHumanArmRows } from "../../test/skin-rig/cutHumanArmRows";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
-test.each(["smallWoman", "averageWoman", "heavyMan"] as const)("the drawn arm of %s fits the tape across the humerus at the armpit", (name): void => {
-  const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
+test.each(["smallWoman", "averageWoman", "heavyMan", "imani"] as const)("the drawn arm of %s fits the tape across the humerus at the armpit", (name): void => {
+  const params = name === "imani" ? HUMAN_CAST[name]!.parameters : HUMAN_TEST_PEOPLE[name].params;
+  const { joints, body, sketches } = drawHumanTestBody(params, undefined, "arm");
   const { point, normal } = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
   const side = V.unit(V.cross(normal, [0, 0, 1]))!;
   const front = V.cross(side, normal);

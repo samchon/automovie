@@ -43,6 +43,22 @@ const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
 };
 
 describe("layHumanShoulder", (): void => {
+  test("the buried arm fits the shoulder opening without resizing the axillary tape", () => {
+    const opening = BODY.acromialHeight - BODY.axillaHeight;
+    for (const diameter of [opening - 1, opening, opening + 1, 2 * opening]) {
+      const girth = Math.PI * diameter;
+      const body = { ...BODY, axillaryArmCircumference: girth };
+      const { stations } = layHumanShoulder(HUMAN_ARM_FORM, ARM, body);
+      for (let i = 0; i < ARMPIT - 1; ++i) {
+        const own = HUMAN_ARM_FORM.stations[i]!.girth.axillaryArmCircumference!;
+        const drawn = stations[i]!.girth.axillaryArmCircumference! * girth / Math.PI;
+        assert.ok(Math.abs(drawn - own * Math.min(opening, diameter)) < 1e-9, `${diameter} at ${i}: ${drawn}`);
+      }
+      assert.equal(stations[ARMPIT]!.girth.axillaryArmCircumference, 1);
+      assert.equal(stations[ARMPIT + 2]!.girth.upperArmCircumference, 1);
+    }
+  });
+
   test.each([225, 245])("the forearm calipers follow a %i mm survey without moving a custom station", (length) => {
     const pick = (form: IHumanLimbForm, forearmBreadth?: number) => layHumanShoulder(
       form, ARM, { ...BODY, forearmLength: length, forearmBreadth, forearmDepth: undefined },

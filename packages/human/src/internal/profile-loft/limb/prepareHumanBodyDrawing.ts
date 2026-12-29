@@ -641,19 +641,34 @@ function drawLimb(
   const index = held === undefined ? -1 : places.indexOf(held);
   if (pit && index > 0 && index + 1 < places.length) {
     const distance = (point: AutoMovieVector3Tuple): number => V.dot(V.sub(point, pit.point), pit.normal);
-    // If another row also cuts the plane, moving only this row would
-    // distort part of the ring. Keep the existing crossings in that case.
-    if (rows[index - 1]!.every((point) => distance(point) < 0) &&
-      rows[index + 1]!.every((point) => distance(point) > 0)) {
-      const row = rows[index]!;
-      for (let i = 0; i < row.length; ++i) {
-        const here = distance(row[i]!);
-        if (here === 0) continue;
-        const next = index + (here > 0 ? -1 : 1);
-        const change = here - distance(rows[next]![i]!);
-        const place = places[index]! + Math.min(0.5, here / change) * (places[next]! - places[index]!);
-        const turn = turns[i]!;
-        row[i] = buryHumanEnd(limb, place, turn, limb.at(place, turn));
+    const together: boolean = rows[index - 1]!.every((point) => distance(point) < 0) &&
+      rows[index + 1]!.every((point) => distance(point) > 0);
+    for (const [i, turn] of turns.entries()) {
+      let from: number = index;
+      let here: number = distance(rows[from]![i]!);
+      if (here === 0) continue;
+      const stride: number = here > 0 ? -1 : 1;
+      for (let to = from + stride; to > 0 && to < places.length - 1; to += stride) {
+        if (!together && (places[to]! <= 1 || places[to]! >= 1.5 || limb.tapes!.includes(places[to]!))) break;
+        const there: number = distance(rows[to]![i]!);
+        if (there === 0) break;
+        if ((here > 0) !== (there > 0)) {
+          const cut: number = here / (here - there);
+          // If the tape crosses several rows, use the closer end of
+          // each chord. Ease its travel to zero where the ends swap.
+          // For f in [0, 1/2], f(1 - 2f) moves at most 1/8 of a span.
+          const near: number = together || cut <= 0.5 ? from : to;
+          const far: number = near === from ? to : from;
+          const f: number = near === from ? cut : 1 - cut;
+          const move: number = together ? Math.min(0.5, f) : f * (1 - 2 * f);
+          if (move > 0) {
+            const place: number = places[near]! + move * (places[far]! - places[near]!);
+            rows[near]![i] = buryHumanEnd(limb, place, turn, limb.at(place, turn));
+          }
+          break;
+        }
+        from = to;
+        here = there;
       }
     }
   }

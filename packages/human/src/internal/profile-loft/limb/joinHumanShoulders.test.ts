@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
@@ -551,6 +551,53 @@ test("the shoulder round distinguishes a flat, a 3-4-5 arc and a reversing pair 
   assert.ok(Math.abs(shoulderRound(4, 5, 4) - 5) < 1e-12);
   assert.equal(shoulderRound(-4, 0, -4), 0);
 });
+
+test.each(["heavyMan", "averageWoman", "averageMan", "jun"] as const)(
+  "the posterior arm of %s stays buried until the shoulder exit",
+  (name) => {
+    const params = name === "jun" ? HUMAN_CAST[name]!.parameters : HUMAN_TEST_PEOPLE[name].params;
+    const body = humanBodyAnatomyResolve(params);
+    const joints = humanCanonicalJointsOf(params);
+    const floor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params, body));
+    const source = layHumanTrunk(joints, body, [], undefined, floor);
+    const draw = prepareHumanBodyDrawing(body);
+    const tube = draw.arm(joints, [], undefined, source.form.shoulder);
+    const { arm } = draw.hand(tube, joints, {});
+    const joined = joinHumanShoulders(source, [{ joints, rows: arm.rows, half: arm.half }], body);
+    // The trunk rows tilt. Read the two curved parts independently,
+    // before assembly can hide a second crossing behind the shoulder.
+    const distance = Loft.prepareDistance(draw.torso(joined.trunk));
+    const turns = [0.5857, 0.6365];
+    const end = arm.places!.findIndex((place) => place >= 2);
+    assert.ok(end > 0);
+    const charts: number[] = [];
+    for (let i = 0; i <= end; ++i) for (const turn of turns) charts.push(i, turn);
+    const points = Loft.sample({ ...arm, rows: joined.arms[0]! }, Float64Array.from(charts));
+    const faults: string[] = [];
+    const check = (line: number, at: (i: number) => AutoMovieVector3Tuple): void => {
+      let exit: number | undefined;
+      for (let i = 0; i <= end; ++i) {
+        const place = arm.places![i]!;
+        const gap = distance(at(i));
+        assert.ok(Number.isFinite(gap));
+        if (gap >= 0) exit ??= place;
+        else if (exit !== undefined) {
+          faults.push(`Line ${line} left at ${exit} and returned at ${place} with a gap of ${gap} mm`);
+          break;
+        }
+      }
+      if (exit === undefined || exit <= 0.6) faults.push(`Line ${line} left at ${exit}`);
+    };
+    for (const [k, turn] of turns.entries()) check(turn, (i) => {
+      const j = 3 * (i * turns.length + k);
+      return [points[j]!, points[j + 1]!, points[j + 2]!];
+    });
+    // The two neighbouring wrist bearings also cross the armpit.
+    // One leaves above the tape and the other below on a thick arm.
+    for (const column of [26, 27]) check(column, (i) => joined.arms[0]![i]![column]!);
+    assert.deepEqual(faults, []);
+  },
+);
 
 test.each(["averageMan", "averageWoman", "luiza", "karim"] as const)(
   "the shoulder of %s rounds over the acromion on both triangulations",

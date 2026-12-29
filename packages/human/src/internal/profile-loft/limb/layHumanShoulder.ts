@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
@@ -126,6 +127,20 @@ export function layHumanShoulder(
     [biacromialBreadth / 2, acromialHeight, forward],
     shoulder,
   );
+  // ESTIMATE: the round section that sizes the buried root fits between
+  // the acromion and armpit, but must still span the humeral head to
+  // the acromion in front view. Beyond that, extra girth belongs to the
+  // free arm. Keep the full deltoid breadth and both measured tapes.
+  const opening: number = body.axillaHeight === undefined ? 0 : acromialHeight - body.axillaHeight;
+  let scale: number = 1;
+  if (form === HUMAN_ARM_FORM && opening > 0 && axillaryArmCircumference > Math.PI * opening) {
+    const diameter: number = 2 * AutoMovieGeometryMath.hypot(acromion[0], acromion[1]);
+    scale = Math.min(1, Math.PI * Math.max(opening, diameter) / axillaryArmCircumference);
+    for (let i = 0; i < armpit - 1; ++i) {
+      const station: IHumanLimbForm.IStation = stations[i]!;
+      stations[i] = { ...station, girth: { axillaryArmCircumference: station.girth.axillaryArmCircumference! * scale } };
+    }
+  }
   const offset: number = V.dot(acromion, front);
   /** Where the line starts, along the humerus from its joint and out from it. */
   const [from, start]: [number, number] = [
@@ -174,7 +189,10 @@ export function layHumanShoulder(
     const depth = at < usual
       ? head.front + (crest.front - head.front) * at / usual
       : crest.front + (pit.front - crest.front) * (at - usual) / (1 - usual);
-    stations[armpit - 1] = { ...stations[armpit - 1]!, front: depth };
+    // The rear offset still follows the root here. Scaling it with
+    // the full arm would push the fold through the back again just
+    // before the measured section returns inside the trunk.
+    stations[armpit - 1] = { ...stations[armpit - 1]!, front: depth * scale };
   }
   const arc = (way: number): AutoMovieVector3Tuple => {
     const up: number = way < level ? (level - way) / (level - from) : 0;
