@@ -23,6 +23,7 @@ import { readClearanceEnd } from "./readClearanceEnd";
 import { readClosedDistance } from "./readClosedDistance";
 import { sweptApart } from "./sweptApart";
 import { turnsInItself } from "./turnsInItself";
+import { upperSum } from "./upperSum";
 
 /**
  * Walk a domain of one parameter from its two ends.
@@ -191,7 +192,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           (shapes === undefined || !shapes.isDynamic(pair, start, end));
         const endEnough: number =
           first.near > 0 && enough < Infinity
-            ? Math.max(0, enough - first.near)
+            ? Math.max(0, upperSum(enough, -first.near))
             : enough;
         return {
           index,
@@ -260,7 +261,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         const floorNear: number = Math.min(first.near, last.near);
         const midEnough: number =
           floorNear > 0 && travel < Infinity
-            ? Math.max(0, travel - floorNear)
+            ? Math.max(0, upperSum(travel, -floorNear))
             : travel;
         return read(index, between, midEnough);
       });
@@ -411,7 +412,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.done = true;
       return true;
     }
-    let low: number = first.near / 2 + second.near / 2 - travel / 2;
+    const midNear: number = -upperSum(-(first.near / 2), -(second.near / 2));
+    let low: number = -upperSum(-midNear, travel / 2);
     if (low < -slack) {
       const widened: number = straight(index, first, second, span, bends);
       if (widened > low) low = widened;
@@ -513,7 +515,20 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     bends.known = true;
     const acceleration: number = accelerations.of(index);
     const time: number = span.to.at[0]! - span.from.at[0]!;
-    const along: number = width - (time * time * acceleration) / 8;
+    let sag: number = 0;
+    if (time > 0 && acceleration > 0) {
+      const t2Raw: number = time * time;
+      const t2Hi: number =
+        t2Raw === Infinity
+          ? Infinity
+          : AutoMovieGeometryMath.adjacentFloat64(t2Raw, true);
+      const sagRaw: number = (t2Hi * acceleration) / 8;
+      sag =
+        sagRaw === Infinity
+          ? Infinity
+          : AutoMovieGeometryMath.adjacentFloat64(sagRaw, true);
+    }
+    const along: number = -upperSum(-width, sag);
     // Try a separating axis once for the entire sweep. A rotating hull
     // may have constant reach even where its bending bound is large.
     if (along < 0 && span.from === start && span.to.at[0] === to &&

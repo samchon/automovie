@@ -1,8 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePart } from "./IClearancePart";
 import { placePoint } from "./placePoint";
 import { readLever } from "./readLever";
 import { turnsInItself } from "./turnsInItself";
+import { upperSum } from "./upperSum";
 
 /**
  * Bound the way of every point of a part, seen from a link that carries it.
@@ -49,7 +52,7 @@ export function boundPartTravel(
         return Infinity;
     } else return -1;
     if (turn === 0) {
-      inner += slide;
+      inner = upperSum(inner, slide);
       continue;
     }
     if (!placed) {
@@ -69,10 +72,14 @@ export function boundPartTravel(
       }
       placed = true;
     }
-    const lever: number =
-      (readLever(links[link]!, link, first, x0, y0, z0, scratch) +
-        readLever(links[link]!, link, last, x1, y1, z1, scratch)) / 2 +
-      share * inner + offset;
+    const avgLever: number = upperSum(
+      readLever(links[link]!, link, first, x0, y0, z0, scratch) / 2,
+      readLever(links[link]!, link, last, x1, y1, z1, scratch) / 2,
+    );
+    const lever: number = upperSum(
+      upperSum(avgLever, share * inner),
+      offset,
+    );
     // Up to here nothing has moved the part against this link, so its shape may stay.
     if (
       inner > 0 ||
@@ -83,10 +90,21 @@ export function boundPartTravel(
           ? turnsCheck(link, part, first)
           : turnsInItself(links, link, part, first, scratch))
     )
-      turns += turn;
-    inner += slide + lever * turn;
+      turns = upperSum(turns, turn);
+    const arcRaw: number = lever * turn;
+    const arc: number =
+      arcRaw === 0 || arcRaw === Infinity
+        ? arcRaw
+        : AutoMovieGeometryMath.adjacentFloat64(arcRaw, true);
+    inner = upperSum(inner, upperSum(slide, arc));
   }
   // A ground has no end and never turns.
-  const total: number = turns === 0 ? inner : inner + ball[3]! * turns;
+  if (turns === 0) return inner >= 0 ? inner : -1;
+  const spinRaw: number = ball[3]! * turns;
+  const spin: number =
+    spinRaw === 0 || spinRaw === Infinity
+      ? spinRaw
+      : AutoMovieGeometryMath.adjacentFloat64(spinRaw, true);
+  const total: number = upperSum(inner, spin);
   return total >= 0 ? total : -1;
 }

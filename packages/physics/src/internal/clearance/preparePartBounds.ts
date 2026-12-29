@@ -1,6 +1,7 @@
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IPartBounds } from "./IPartBounds";
+import { upperSum } from "./upperSum";
 
 /**
  * Add a bound of both sides of each pair, with the bound of one part worked out once for a span.
@@ -58,7 +59,7 @@ export function preparePartBounds(
       of: (index) => {
         const a: number = read(first[index]!);
         const b: number = read(second[index]!);
-        return a < 0 || b < 0 ? -1 : a + b;
+        return a < 0 || b < 0 ? -1 : upperSum(a, b);
       },
       renew: () => {
         ++span;

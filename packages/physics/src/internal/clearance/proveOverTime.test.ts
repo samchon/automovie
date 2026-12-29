@@ -403,3 +403,125 @@ test("defers bend allocation on zero-budget and travel-certified walking spans w
   assert.equal(stridePoses[0], stridePoses[1]);
   assert.equal(strideBends[0], strideBends[1]);
 });
+
+test("certifies relative clearance over common carriers with outward-rounded bounds while preserving world motion against external obstacles", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const prep = Preparing.prepare({
+    links: [
+      // 0: moving carrier (world root)
+      { parent: -1, line: null, solids: [] },
+      // 1 & 2: two limbs carried by link 0 (common link = 0)
+      {
+        parent: 0,
+        line: null,
+        solids: [{ kind: "sphere", id: "left", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+      {
+        parent: 0,
+        line: null,
+        solids: [{ kind: "sphere", id: "right", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+      // 3: external world obstacle (common link with 1 or 2 is -1)
+      {
+        parent: -1,
+        line: null,
+        solids: [{ kind: "sphere", id: "post", material: "wood", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+  });
+  assert.ok(prep.success);
+
+  // 1. Common-carrier pair (1, 2) rides 5 m along +X with zero relative motion: clears in 2 root poses
+  //    (zero halvings) while world obstacle pair (1, 3) crosses the post at t = 0.5 and catches the breach!
+  let placeCalls: number = 0;
+  const both = Proof.prove({
+    bodies: prep.value,
+    pairs: [
+      { type: "apart", a: 1, b: 2, gap: 0.05 },
+      { type: "apart", a: 1, b: 3, gap: 0.05 },
+    ],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 400,
+    place: ([t], out) => {
+      ++placeCalls;
+      const x: number = 5 * t!;
+      out.set([
+        x, 0, 0, 0, 0, 0, 1,
+        x, 0, 0, 0, 0, 0, 1,
+        x, 0.35, 0, 0, 0, 0, 1,
+        2.5, 0, 0, 0, 0, 0, 1,
+      ]);
+    },
+    vary: ([a], [b], out) => {
+      out.fill(0);
+      out[0] = 5 * (b! - a!); // carrier world translation only; links 1 & 2 have 0 relative slide/turn
+    },
+  });
+  assert.ok(both.success);
+  assert.equal(both.value[0]!.type, "clear");
+  assert.ok(Math.abs(both.value[0]!.least - 0.15) < 1e-12);
+  assert.equal(both.value[1]!.type, "below");
+  assert.ok(both.value[1]!.spans.length === 1 && both.value[1]!.spans[0]!.worst !== null);
+  assert.ok(Math.abs(both.value[1]!.spans[0]!.worst.at[0]! - 0.5) <= 0.01);
+
+  // Relative pair alone needs only the 2 endpoint poses (zero subdivision despite 5 m world travel).
+  let relativeOnlyCalls: number = 0;
+  const relOnly = Proof.prove({
+    bodies: prep.value,
+    pairs: [{ type: "apart", a: 1, b: 2, gap: 0.05 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 400,
+    place: ([t], out) => {
+      ++relativeOnlyCalls;
+      const x: number = 5 * t!;
+      out.set([
+        x, 0, 0, 0, 0, 0, 1,
+        x, 0, 0, 0, 0, 0, 1,
+        x, 0.35, 0, 0, 0, 0, 1,
+        2.5, 0, 0, 0, 0, 0, 1,
+      ]);
+    },
+    vary: ([a], [b], out) => {
+      out.fill(0);
+      out[0] = 5 * (b! - a!);
+    },
+  });
+  assert.ok(relOnly.success && relOnly.value[0]!.type === "clear");
+  assert.equal(relativeOnlyCalls, 2);
+  assert.ok(placeCalls > relativeOnlyCalls);
+
+  // 2. Outward-rounded travel sum: sub-ulp travel added to exact distance cannot falsely overestimate `low`.
+  const eps: number = Number.EPSILON;
+  const tight = Proof.prove({
+    bodies: prep.value,
+    pairs: [{ type: "apart", a: 1, b: 2, gap: 0 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: eps / 4,
+    resolution: Float64Array.of(0.25),
+    until: "each",
+    most: 16,
+    place: (_at, out) => {
+      out.set([
+        0, 0, 0, 0, 0, 0, 1,
+        0, 0, 0, 0, 0, 0, 1,
+        0, 1.2, 0, 0, 0, 0, 1,
+        5, 0, 0, 0, 0, 0, 1,
+      ]);
+    },
+    vary: (_a, _b, out) => {
+      out.fill(0);
+      // Two tiny slides summing to 2 + eps/2 (rounds down to 2 in float64 unless outward-rounded).
+      out[3] = 2;
+      out[6] = eps / 2;
+    },
+  });
+  assert.ok(tight.success);
+  // True excess at ends is 1.0, travel is 2 + eps/2, so true low = -eps/4; outward rounding keeps least <= -eps/4.
+  assert.ok(tight.value[0]!.least <= -eps / 4, `expected outward-rounded least <= ${-eps / 4}, got ${tight.value[0]!.least}`);
+});
