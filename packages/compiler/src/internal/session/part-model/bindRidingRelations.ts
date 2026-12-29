@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
   type IAutoMovieGeometryPartSpaceCompiled,
@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieFrameReference,
   IAutoMoviePartAttachment,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
   IAutoMovieStagingRelation,
@@ -153,7 +154,7 @@ export function bindRidingRelations(props: {
       type: "body",
       body: carrierBodyId,
     };
-    let localOffset: IAutoMovieTransform;
+    let localOffset: IAutoMovieRigidTransform;
     if (
       carrierRide.port !== null &&
       Object.hasOwn(carrierCompiled.ports, carrierRide.port)
@@ -163,22 +164,19 @@ export function bindRidingRelations(props: {
         carrierOcc.worldFrame,
         portSpec.restFrame,
       );
-      const relFromPort = AutoMovieGeometryTransform.compose(
-        invertRigid(carrierPortRestWorld),
-        bodyOcc.worldFrame,
-      );
-      localOffset = AutoMovieGeometryTransform.compose(
-        portSpec.frame,
-        relFromPort,
-      );
+      const relFromPort = AutoMovieGeometryRigidTransform.prepareRelative(
+        toRigid(carrierPortRestWorld),
+      )(toRigid(bodyOcc.worldFrame));
+      localOffset = AutoMovieGeometryRigidTransform.prepareCompose(
+        toRigid(portSpec.frame),
+      )(relFromPort);
       if (portSpec.link !== carrierCompiled.rootLink) {
         fromLink = { type: "body", body: carrierBodyId, frame: portSpec.link };
       }
     } else {
-      localOffset = AutoMovieGeometryTransform.compose(
-        invertRigid(carrierOcc.worldFrame),
-        bodyOcc.worldFrame,
-      );
+      localOffset = AutoMovieGeometryRigidTransform.prepareRelative(
+        toRigid(carrierOcc.worldFrame),
+      )(toRigid(bodyOcc.worldFrame));
     }
 
     const relationId = props.internalId(`__part_ride_${body.id}`);
@@ -194,10 +192,7 @@ export function bindRidingRelations(props: {
       a: {
         type: "offset",
         from: fromLink,
-        by: {
-          position: localOffset.translation,
-          rotation: localOffset.rotation,
-        },
+        by: localOffset,
       },
       b: { type: "body", body: body.id },
       meet: "frames",
@@ -251,7 +246,19 @@ function collectTargetedBodies(
           if (stmt.roots) for (const r of stmt.roots) targeted.add(r);
           if (stmt.by) for (const c of stmt.by) targeted.add(c.body);
           break;
-        default:
+        case "addition":
+        case "condition":
+        case "coupling":
+        case "cut":
+        case "influence":
+        case "instant":
+        case "lock":
+        case "manner":
+        case "meeting":
+        case "release":
+        case "replace":
+        case "set":
+        case "shape":
           break;
       }
     }
@@ -260,13 +267,6 @@ function collectTargetedBodies(
   return targeted;
 }
 
-function invertRigid(frame: IAutoMovieTransform): IAutoMovieTransform {
-  const r = frame.rotation;
-  const invRot = { x: -r.x, y: -r.y, z: -r.z, w: r.w };
-  const t = AutoMovieGeometryQuaternion.rotateVector(invRot, frame.translation);
-  return {
-    translation: { x: -t.x, y: -t.y, z: -t.z },
-    rotation: invRot,
-    scale: { x: 1, y: 1, z: 1 },
-  };
+function toRigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
+  return { position: frame.translation, rotation: frame.rotation };
 }
