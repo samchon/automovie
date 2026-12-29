@@ -3,11 +3,14 @@ import { describe, test } from "vitest";
 
 import type {
   IAutoMovieEnvironmentRoomFace,
+  IAutoMovieProductionReader,
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
+import { mixFilm } from "../film-sound/mixFilm";
 import { mixProductionSound } from "../sound-rendering/mixProductionSound";
 import { preparePlaceAcoustics } from "../sound-rooms/preparePlaceAcoustics";
+import { prepareProductionSoundSampler } from "./prepareProductionSoundSampler";
 import { resolveSoundSource } from "./resolveSoundSource";
 
 describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands (#8846)", (): void => {
@@ -335,5 +338,258 @@ describe("resolveSoundSource (#8847) and preparePlaceAcoustics transmissionBands
       rightEnergy += mixed.value.pcm[i + 1]! * mixed.value.pcm[i + 1]!;
     }
     assert.ok(rightEnergy > leftEnergy, `right=${rightEnergy} should exceed left=${leftEnergy}`);
+  });
+
+  test("mixFilm binds real staged bodies, camera cuts, multi-actor sets, explicit overrides and roomTone beds without sound events (#8847)", (): void => {
+    let cameraReads: number = 0;
+    let stagedReads: number = 0;
+    const production = {
+      type: "production",
+      sequenceId: "seq-8847",
+      rate: { numerator: 24, denominator: 1 },
+      duration: 1,
+      layout: {
+        id: "seq-8847",
+        rate: { numerator: 24, denominator: 1 },
+        duration: 1,
+        entries: [
+          { entryId: "shot-a", type: "play", activeStart: 0, activeEnd: 0.5 },
+          { entryId: "shot-b", type: "play", activeStart: 0.5, activeEnd: 1.0 },
+        ],
+      },
+      layerCamera(entryId: string) {
+        ++cameraReads;
+        return {
+          success: true,
+          value: {
+            camera:
+              entryId === "shot-a"
+                ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+                : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+            projection: { fovDegrees: 45, near: 0.1, far: 100, aspect: 16 / 9, focalLengthMillimeters: 50 },
+          },
+        };
+      },
+      layerStaged() {
+        ++stagedReads;
+        return {
+          success: true,
+          value: {
+            motion: {
+              bodies: [{ id: "cart" }, { id: "singer-a" }, { id: "singer-b" }],
+            },
+            sample: {
+              second: 0,
+              side: "right",
+              bodies: [
+                { type: "present", frames: Float64Array.of(4, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+                { type: "present", frames: Float64Array.of(-3, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+                { type: "present", frames: Float64Array.of(3, 0, -2, 0, 0, 0, 1), values: Float64Array.of(), loose: [] },
+              ],
+            },
+          },
+        };
+      },
+      layer() {
+        return { success: true, value: { type: "play", entryId: "shot-a", view: { draws: [] } } };
+      },
+    } as unknown as IAutoMovieProductionReader;
+
+    const tone = Float32Array.from({ length: 48_000 }, (_, i) =>
+      0.25 * Math.sin((2 * Math.PI * 500 * i) / 48_000),
+    );
+
+    // 1) Zero sound events: prepareProductionSoundSampler + mixProductionSound resolve staged body "cart" across the camera cut, multi-actor choir ambiguity, and spatialized roomTone bed.
+    const rooms = [
+      {
+        id: "east-hall",
+        size: { volumeCubicMeters: 64, surfaceSquareMeters: 96 },
+        reverberationTimeSeconds: 0.5,
+        faces: [
+          {
+            id: "f0",
+            outline: [
+              { x: 5, y: 0, z: -2 },
+              { x: 9, y: 0, z: -2 },
+              { x: 9, y: 4, z: -2 },
+              { x: 5, y: 4, z: -2 },
+            ],
+            absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+          },
+        ],
+      },
+    ];
+    const sampler = prepareProductionSoundSampler({
+      production,
+      frameRate: { numerator: 24, denominator: 1 },
+      speakers: [
+        { speaker: "choir", actor: "singer-a" },
+        { speaker: "choir", actor: "singer-b" },
+      ],
+      rooms,
+    });
+    const cutMix = mixProductionSound(
+      {
+        plan: {
+          version: 1,
+          inputFingerprint: "sha256:" + "1".repeat(64),
+          fps: 24,
+          frameRate: { numerator: 24, denominator: 1 },
+          sampleRate: 48_000,
+          totalFrames: 24,
+          channels: 2,
+          rooms,
+          events: [],
+          cues: [
+            {
+              id: "cart-cue",
+              asset: "cart.wav",
+              startFrame: 0,
+              durationFrames: 24,
+              sourceOffsetFrame: 0,
+              sourceDurationFrames: 24,
+              gain: 1,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+              source: { type: "body", path: ["cart"] },
+              seed: 1,
+            },
+            {
+              id: "choir-ambiguous",
+              asset: "cart.wav",
+              startFrame: 0,
+              durationFrames: 4,
+              sourceOffsetFrame: 0,
+              sourceDurationFrames: 24,
+              gain: 0.2,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+              source: { type: "body", path: ["choir"] },
+              seed: 2,
+            },
+          ],
+          dialogue: [],
+          roomTone: [
+            {
+              id: "hall-bed",
+              startFrame: 0,
+              endFrame: 24,
+              levelDbfs: -24,
+              tiltDbPerOctave: 0,
+              seed: 42,
+              source: { type: "region", path: ["east-hall"], spreadMeters: 2 },
+            },
+          ],
+        },
+        assets: new Map([["cart.wav", tone]]),
+      },
+      undefined,
+      sampler,
+    );
+    assert.equal(cutMix.success, true);
+    assert.ok(cameraReads > 0 && stagedReads > 0);
+    assert.ok(
+      (cutMix.warnings ?? []).some((w) =>
+        w.reason.includes("matches 2 actors without an actor selector"),
+      ),
+      "expected multi-actor ambiguity warning",
+    );
+    let preL = 0;
+    let preR = 0;
+    let postL = 0;
+    let postR = 0;
+    for (let f = 4_000; f < 16_000; ++f) {
+      const l = cutMix.value.pcm[f * 2]!;
+      const r = cutMix.value.pcm[f * 2 + 1]!;
+      preL += l * l;
+      preR += r * r;
+    }
+    for (let f = 32_000; f < 44_000; ++f) {
+      const l = cutMix.value.pcm[f * 2]!;
+      const r = cutMix.value.pcm[f * 2 + 1]!;
+      postL += l * l;
+      postR += r * r;
+    }
+    assert.ok(preR > preL, `pre-cut right=${preR} should exceed left=${preL}`);
+    assert.ok(postL > postR, `post-cut left=${postL} should exceed right=${postR}`);
+
+    // 2) Real mixFilm consumer wires production sampler to roomTone beds cleanly.
+    const bedMix = mixFilm({
+      production,
+      frameRate: { numerator: 24, denominator: 1 },
+      totalFrames: 12,
+      sound: {
+        lines: [],
+        speakers: [],
+        cues: [],
+        rooms,
+        roomTone: [
+          {
+            id: "hall-bed",
+            startFrame: 0,
+            endFrame: 12,
+            levelDbfs: -20,
+            tiltDbPerOctave: 0,
+            seed: 42,
+            source: { type: "region", path: ["east-hall"], spreadMeters: 2 },
+          },
+        ],
+      },
+      recordings: { lines: new Map(), assets: new Map() },
+    });
+    assert.ok(bedMix.success);
+    let bedL = 0;
+    let bedR = 0;
+    for (let f = 2_000; f < 16_000; ++f) {
+      const l = bedMix.value.pcm[f * 2]!;
+      const r = bedMix.value.pcm[f * 2 + 1]!;
+      bedL += l * l;
+      bedR += r * r;
+    }
+    assert.ok(bedR > bedL, `spatialized east-hall roomTone bed right=${bedR} should exceed left=${bedL}`);
+
+    // 3) Explicit `place` override on a cue skips production sampling completely.
+    const beforeCam = cameraReads;
+    const beforeStaged = stagedReads;
+    const overrideMix = mixProductionSound(
+      {
+        plan: {
+          version: 1,
+          inputFingerprint: "sha256:" + "2".repeat(64),
+          fps: 24,
+          frameRate: { numerator: 24, denominator: 1 },
+          sampleRate: 48_000,
+          totalFrames: 12,
+          channels: 2,
+          events: [],
+          cues: [
+            {
+              id: "explicit-cue",
+              asset: "cart.wav",
+              startFrame: 0,
+              durationFrames: 6,
+              sourceOffsetFrame: 0,
+              sourceDurationFrames: 24,
+              gain: 1,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+              place: { keys: [{ frame: 0, position: { x: -2, y: 0, z: -1 } }] },
+              source: { type: "body", path: ["cart"] },
+              seed: 3,
+            },
+          ],
+          dialogue: [],
+        },
+        assets: new Map([["cart.wav", tone]]),
+      },
+      undefined,
+      sampler,
+    );
+    assert.ok(overrideMix.success);
+    assert.equal(cameraReads, beforeCam);
+    assert.equal(stagedReads, beforeStaged);
   });
 });

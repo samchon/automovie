@@ -56,7 +56,8 @@ export function resolveSoundSource(
   const warnings: IAutoMovieConstraintError[] = [];
   if (
     source.referenceMeters !== undefined &&
-    (!(source.referenceMeters > 0) || source.referenceMeters === Infinity)
+    // Reject nonpositive or infinite reference distance before dividing.
+    (source.referenceMeters <= 0 || source.referenceMeters === Infinity)
   ) {
     warnings.push({
       ...productionSoundFinding(
@@ -72,7 +73,8 @@ export function resolveSoundSource(
   }
   if (
     source.spreadMeters !== undefined &&
-    (!(source.spreadMeters >= 0) || source.spreadMeters === Infinity)
+    // Reject negative or infinite spatial spread before scaling.
+    (source.spreadMeters < 0 || source.spreadMeters === Infinity)
   ) {
     warnings.push({
       ...productionSoundFinding(
@@ -87,12 +89,27 @@ export function resolveSoundSource(
     });
   }
 
-  const frames: readonly number[] =
-    sampleFrames !== undefined && sampleFrames.length > 0
-      ? sampleFrames
-      : endFrame > startFrame + 1
-        ? [startFrame, endFrame - 1]
-        : [startFrame];
+  let frames: readonly number[];
+  if (sampleFrames !== undefined && sampleFrames.length > 0) {
+    frames = sampleFrames;
+  } else if (endFrame > startFrame + 1) {
+    const cuts: readonly number[] =
+      sampler.cutFrames?.(startFrame, endFrame) ?? [];
+    if (cuts.length === 0) {
+      frames = [startFrame, endFrame - 1];
+    } else {
+      const set: Set<number> = new Set([startFrame, endFrame - 1]);
+      for (const cut of cuts) {
+        if (cut > startFrame && cut < endFrame) {
+          set.add(cut - 1);
+          set.add(cut);
+        }
+      }
+      frames = [...set].sort((a, b): number => a - b);
+    }
+  } else {
+    frames = [startFrame];
+  }
 
   let ambiguityWarned: boolean = false;
   let derivedRoom: string | undefined = explicitRoom;
@@ -247,6 +264,7 @@ export namespace resolveSoundSource {
 
   export interface ISampler {
     listenerAt(frame: number): IAutoMovieRigidTransform | null;
+    cutFrames?(startFrame: number, endFrame: number): readonly number[];
     bodyAt(
       path: readonly [string, ...string[]],
       frame: number,

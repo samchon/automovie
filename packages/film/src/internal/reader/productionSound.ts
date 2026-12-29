@@ -273,7 +273,7 @@ export function productionSound(
     if (!span) continue;
     const [start, end] = filmInterval(span);
     const rate: number = displayTime(span.speed);
-    for (const slide of slides(play.staged, { start, end }, rate / fps)) {
+    for (const slide of slides(play.staged, { start, end }, rate / fps, search)) {
       const { second } = slide;
       const id: string = `${addressText(slide.relation.statement)}@slide`;
       const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;

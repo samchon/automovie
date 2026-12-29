@@ -107,3 +107,66 @@ test("shares one player and one sample series across repeated scraping relations
   assert.ok(trackedThird.read.includes("curb"));
   assert.equal(trackedThird.read.length, 4);
 });
+
+test("shares prepared solid search across slides and stops sampling at the first decisive unread sample (#8296)", (): void => {
+  const base: IAutoMovieStagedMotion = pass(2, { scraping: -1 });
+  const rel = base.relations[0]!;
+  const multi: IAutoMovieStagedMotion = {
+    ...base,
+    relations: [0, 1, 2, 3].map((i) => ({
+      ...rel,
+      statement: { path: [`scrape-${i}`], passes: [] },
+    })),
+  };
+
+  let solidPreparations: number = 0;
+  const preparedByRig = new WeakMap<
+    object,
+    ReturnType<typeof AutoMovieKinematicsRigAdmission.admit>
+  >();
+  const sharedSearch = (rig: Parameters<NonNullable<Parameters<typeof slides>[3]>>[0]) => {
+    if (!preparedByRig.has(rig)) {
+      ++solidPreparations;
+      preparedByRig.set(rig, {} as never);
+    }
+    return () => ({ solid: { material: "wood" } } as never);
+  };
+
+  const results = slides(
+    { motion: multi, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 } },
+    { start: 0, end: 2 },
+    1 / 24,
+    sharedSearch,
+  );
+  assert.equal(results.length, 4);
+  // Only body 0 has scraping material, and its solids are prepared ONCE across all 4 scraping relations!
+  assert.equal(solidPreparations, 1);
+
+  // When a sample is unreadable at i=0 (absent body), lazy sampling stops immediately at sample 0 instead of reading all 25 samples!
+  let sampleReads: number = 0;
+  const unreadResult = slides(
+    {
+      motion: base,
+      tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
+      playerFor: () => ({
+        key: "absent-player",
+        read: (at) => {
+          ++sampleReads;
+          return {
+            second: at.second,
+            side: at.side ?? "right",
+            bodies: [{ type: "absent" as const }, { type: "absent" as const }],
+          } as unknown as ReturnType<
+            ReturnType<NonNullable<Parameters<typeof slides>[0]["playerFor"]>>["read"]
+          >;
+        },
+      }),
+    },
+    { start: 0, end: 2 },
+    1 / 24,
+    sharedSearch,
+  );
+  assert.equal(unreadResult.length, 1);
+  assert.ok(unreadResult[0]!.unread !== null);
+  assert.equal(sampleReads, 1);
+});

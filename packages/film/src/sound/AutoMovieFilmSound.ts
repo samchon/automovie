@@ -42,6 +42,7 @@ import { masterProductionSound as masterProductionSoundInternal } from "../inter
 import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
+import { resolveScoreGraceTiming as resolveScoreGraceTimingInternal } from "../internal/sound-planning/resolveScoreGraceTiming";
 import { deriveSoundPropagation as deriveSoundPropagationInternal } from "../internal/sound-propagation/deriveSoundPropagation";
 import { assertRasterInput as assertRasterInputInternal } from "../internal/sound-rasters/assertRasterInput";
 import { soundSpectrogram as soundSpectrogramInternal } from "../internal/sound-rasters/soundSpectrogram";
@@ -327,4 +328,29 @@ export namespace AutoMovieFilmSound {
 
   /** What measuring the lip-sync of adopted dialogue reads. */
   export type IMeasureDialogueLipSyncProps = IMeasureDialogueLipSyncPropsInternal;
+
+  /**
+   * Resolves Film's inferred performance timing policy for a score grace step
+   * whose source declaration omits explicit timing (`steal-time-previous`,
+   * `steal-time-following`, `make-time`).
+   *
+   * Structurally compatible with Exchange's `IGraceTimingPolicy` callback so a
+   * production caller may pass `AutoMovieFilmSound.resolveScoreGraceTiming`
+   * directly without duplicating timing heuristics or guessing a missing tempo.
+   */
+  export function resolveScoreGraceTiming(
+    context: IScoreGraceTimingContext,
+    options?: IScoreGraceTimingOptions,
+  ): IScoreGraceTimingDecision | null {
+    return resolveScoreGraceTimingInternal(context, options);
+  }
+
+  /** Literal score context supplied for one unstated grace step. */
+  export type IScoreGraceTimingContext = resolveScoreGraceTimingInternal.IContext;
+
+  /** Placement and tick duration returned by Film's inferred grace timing policy. */
+  export type IScoreGraceTimingDecision = resolveScoreGraceTimingInternal.IDecision;
+
+  /** Optional arithmetic parameters overriding Film's default grace timing shares. */
+  export type IScoreGraceTimingOptions = resolveScoreGraceTimingInternal.IOptions;
 }

@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { masterMixedSound } from "../sound-limiting/masterMixedSound";
+import { prepareProductionSoundSampler } from "../sound-planning/prepareProductionSoundSampler";
 import { mixProductionSound } from "../sound-rendering/mixProductionSound";
 import { FILM_SOUND_RATE } from "./FILM_SOUND_RATE";
 import type { IFilmRecordings } from "./IFilmRecordings";
@@ -167,17 +168,37 @@ export function mixFilm(
         }),
   };
 
+  const needsSourceSampler: boolean =
+    props.production !== undefined &&
+    (plan.cues.some((cue) => cue.place === undefined && cue.source !== undefined) ||
+      plan.dialogue.some(
+        (line) => line.place === undefined && line.source !== undefined,
+      ) ||
+      (plan.roomTone?.some((bed) => bed.source !== undefined) ?? false));
+  const sourceSampler = needsSourceSampler
+    ? prepareProductionSoundSampler({
+        production: props.production!,
+        frameRate: props.frameRate,
+        speakers: sound.speakers,
+        rooms: plan.rooms,
+      })
+    : undefined;
+
   // The mix levels each line to the dialogue target. The master stage then
   // meets the integrated target under the true-peak ceiling without analyzing
   // the intermediate mix twice.
-  const mix: ReturnType<typeof mixProductionSound> = mixProductionSound({
-    plan,
-    dialogue: new Map(
-      lines.map(({ line, samples }): [string, Float32Array] => [line.id, samples]),
-    ),
-    assets,
-    ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
-  });
+  const mix: ReturnType<typeof mixProductionSound> = mixProductionSound(
+    {
+      plan,
+      dialogue: new Map(
+        lines.map(({ line, samples }): [string, Float32Array] => [line.id, samples]),
+      ),
+      assets,
+      ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
+    },
+    undefined,
+    sourceSampler,
+  );
   take(mix);
   const master: ReturnType<typeof masterMixedSound> = masterMixedSound(
     plan,

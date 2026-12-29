@@ -6,11 +6,13 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieProductionRoomTone,
   IAutoMovieProductionSoundPlan,
+  IAutoMovieSoundPlace,
 } from "@automovie/interface";
 
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
+import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
 import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneSlope } from "./IRoomToneSlope";
@@ -48,6 +50,7 @@ export function mixProductionRoomTone(
   pcm: Float32Array,
   plan: IAutoMovieProductionSoundPlan,
   stage: ISoundStage = prepareSoundStage(plan.layout),
+  places?: ReadonlyMap<string, IAutoMovieSoundPlace>,
 ): IAutoMovieConstraintError[] {
   const { channels, everywhere }: ISoundStage = stage;
   const rate: number = plan.sampleRate;
@@ -186,6 +189,13 @@ export function mixProductionRoomTone(
     });
     const level: number = powBinary64(10, bed.levelDbfs / 20);
     const loopLength: number = loop.length;
+    const bedPlace: IAutoMovieSoundPlace | undefined = places?.get(bed.id);
+    const placedGainsAt:
+      | ReturnType<typeof preparePlacedGains>
+      | undefined =
+      bedPlace === undefined
+        ? undefined
+        : preparePlacedGains(stage, bedPlace, startFrame, tick);
     const fadeInEnd: number = fadeIn + rise;
     const steadyStart: number = Math.min(last, Math.max(first, fadeInEnd));
     const steadyEnd: number = Math.max(steadyStart, Math.min(last, fadeOut));
@@ -234,16 +244,28 @@ export function mixProductionRoomTone(
         outCos = nextCos;
         outSin = nextSin;
       }
+      const weights: ArrayLike<number> =
+        placedGainsAt === undefined ? everywhere : placedGainsAt(Math.max(0, at - start));
       const base: number = at * channels;
       for (let channel: number = 0; channel < channels; ++channel)
         pcm[base +
           channel] =
           pcm[base +
-          channel]! + value * everywhere[channel]!;
+          channel]! + value * weights[channel]!;
     }
 
     // Branchless steady-state interior (no trig or modulo per sample).
-    if (channels === 2) {
+    if (placedGainsAt !== undefined) {
+      let base: number = steadyStart * channels;
+      for (let at: number = steadyStart; at < steadyEnd; ++at) {
+        const value: number = level * loop[loopIndex]!;
+        if (++loopIndex === loopLength) loopIndex = 0;
+        const weights: ArrayLike<number> = placedGainsAt(Math.max(0, at - start));
+        for (let channel: number = 0; channel < channels; ++channel)
+          pcm[base + channel] = pcm[base + channel]! + value * weights[channel]!;
+        base += channels;
+      }
+    } else if (channels === 2) {
       const w0: number = everywhere[0]!;
       const w1: number = everywhere[1]!;
       let out: number = steadyStart * 2;
@@ -295,12 +317,14 @@ export function mixProductionRoomTone(
         tailOutCos = nextCos;
         tailOutSin = nextSin;
       }
+      const weights: ArrayLike<number> =
+        placedGainsAt === undefined ? everywhere : placedGainsAt(Math.max(0, at - start));
       const base: number = at * channels;
       for (let channel: number = 0; channel < channels; ++channel)
         pcm[base +
           channel] =
           pcm[base +
-          channel]! + value * everywhere[channel]!;
+          channel]! + value * weights[channel]!;
     }
   }
   return warnings;

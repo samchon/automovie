@@ -63,6 +63,7 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 export function mixProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
   fourier?: IFourier,
+  sourceSampler?: resolveSoundSource.ISampler,
 ): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
   const errors: IAutoMovieConstraintError[] = [];
   const warnings: IAutoMovieConstraintError[] = [
@@ -328,9 +329,12 @@ export function mixProductionSound(
   }
   const hasSoundSources: boolean =
     cues.some(({ cue }) => cue.place === undefined && cue.source !== undefined) ||
-    dialogue.some(({ line }) => line.place === undefined && line.source !== undefined);
-  let planSourceSampler: resolveSoundSource.ISampler | undefined;
-  if (hasSoundSources) {
+    dialogue.some(({ line }) => line.place === undefined && line.source !== undefined) ||
+    (plan.roomTone?.some((bed) => bed.source !== undefined) ?? false);
+  let planSourceSampler: resolveSoundSource.ISampler | undefined = sourceSampler;
+  if (hasSoundSources && planSourceSampler === undefined) {
+    // Without a bound production reader, only declared plan rooms exist as
+    // spatial regions; never fabricate moving body or site poses from events.
     const roomCenters = new Map<string, { x: number; y: number; z: number }>();
     for (const room of plan.rooms ?? []) {
       if (!room.faces || room.faces.length === 0) continue;
@@ -350,60 +354,25 @@ export function mixProductionSound(
         roomCenters.set(room.id, { x: sx / count, y: sy / count, z: sz / count });
       }
     }
-    const nearestEventAt = (
-      frame: number,
-      predicate?: (ev: IAutoMovieProductionSoundEvent) => boolean,
-    ): IAutoMovieProductionSoundEvent | undefined => {
-      let best: IAutoMovieProductionSoundEvent | undefined;
-      let bestDist: number = Infinity;
-      for (const ev of plan.events) {
-        if (predicate !== undefined && !predicate(ev)) continue;
-        const d: number = Math.abs(ev.frame - frame);
-        if (d < bestDist) {
-          bestDist = d;
-          best = ev;
-        }
-      }
-      return best;
-    };
     planSourceSampler = {
-      listenerAt(frame: number) {
-        const ev = nearestEventAt(frame);
+      listenerAt() {
         return {
-          position: ev ? ev.listener : { x: 0, y: 0, z: 0 },
-          rotation: ev?.listenerRotation ?? { x: 0, y: 0, z: 0, w: 1 },
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
         };
       },
-      bodyAt(path, frame) {
-        const targetId: string = path[path.length - 1]!;
-        const ev = nearestEventAt(
-          frame,
-          (e) =>
-            e.contact?.participants.some((p) => p.subject === targetId) === true ||
-            e.id === targetId,
-        );
-        if (!ev) return null;
-        const room: string | null = rooms.locate(ev);
-        return {
-          candidates: [{ id: targetId, position: ev.emitter }],
-          ...(room !== null ? { room } : {}),
-        };
+      bodyAt() {
+        return null;
       },
-      siteAt(path, frame) {
-        const joined: string = path.join("/");
-        const ev = nearestEventAt(frame, (e) => e.id === joined);
-        if (!ev) return null;
-        const room: string | null = rooms.locate(ev);
-        return {
-          position: ev.emitter,
-          ...(room !== null ? { room } : {}),
-        };
+      siteAt() {
+        return null;
       },
       regionAt(path) {
-        const id: string = path[path.length - 1]!;
-        const center = roomCenters.get(id);
+        const joined: string = path.join("/");
+        const leaf: string = path[path.length - 1]!;
+        const center = roomCenters.get(joined) ?? roomCenters.get(leaf);
         if (!center) return null;
-        return { center, room: id };
+        return { center, room: roomCenters.has(joined) ? joined : leaf };
       },
     };
   }
@@ -459,7 +428,34 @@ export function mixProductionSound(
         ),
     );
   }
-  warnings.push(...mixProductionRoomTone(pcm, plan, stage));
+  const roomTonePlaces: Map<string, IAutoMovieSoundPlace> = new Map();
+  if (plan.roomTone !== undefined && planSourceSampler !== undefined) {
+    for (const [bedIndex, bed] of plan.roomTone.entries()) {
+      if (bed.source === undefined) continue;
+      const startFrame: number = Math.max(0, bed.startFrame);
+      const endFrame: number = Math.min(plan.totalFrames, bed.endFrame);
+      if (startFrame >= endFrame) continue;
+      const resolved = resolveSoundSource({
+        path: `$input.plan.roomTone[${bedIndex}]`,
+        startFrame,
+        endFrame,
+        source: bed.source,
+        sampler: planSourceSampler,
+      });
+      warnings.push(...resolved.warnings);
+      if (resolved.place !== undefined) {
+        roomTonePlaces.set(bed.id, resolved.place);
+      }
+    }
+  }
+  warnings.push(
+    ...mixProductionRoomTone(
+      pcm,
+      plan,
+      stage,
+      roomTonePlaces.size > 0 ? roomTonePlaces : undefined,
+    ),
+  );
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
   for (const { index, line: rawLine, source, start } of dialogue) {
     let line: IAutoMovieProductionDialogueLine = rawLine;

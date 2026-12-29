@@ -36,9 +36,11 @@ export function resolveScoreGraceTiming(
     secondsPerQuarter,
   } = context;
   if (
-    !(ticks > 0) ||
+    ticks <= 0 ||
+    // Reject infinite tick bases before ratio scaling.
     ticks === Infinity ||
-    !(runLength >= 1) ||
+    runLength < 1 ||
+    // Reject infinite run lengths before dividing budgets.
     runLength === Infinity
   ) {
     return null;
@@ -54,13 +56,14 @@ export function resolveScoreGraceTiming(
     options?.maxStealShare ?? DEFAULT_MAX_STEAL_SHARE;
 
   if (
-    !(binaryShare > 0) ||
+    binaryShare <= 0 ||
     binaryShare >= 1 ||
-    !(ternaryShare > 0) ||
+    ternaryShare <= 0 ||
     ternaryShare >= 1 ||
-    !(shortSeconds > 0) ||
+    shortSeconds <= 0 ||
+    // Reject infinite short-step durations before scaling by pace.
     shortSeconds === Infinity ||
-    !(maxStealShare > 0) ||
+    maxStealShare <= 0 ||
     maxStealShare > 1
   ) {
     return null;
@@ -79,7 +82,8 @@ export function resolveScoreGraceTiming(
       oddPart(followingDuration) === 3 * oddPart(ticks);
     const share: number = isTernary ? ternaryShare : binaryShare;
     const duration: number = followingDuration * share;
-    if (!(duration > 0) || duration === Infinity) return null;
+    // Reject overflowed products when scaling large finite durations.
+    if (duration <= 0 || duration === Infinity) return null;
     return { placement: "on", duration };
   }
 
@@ -88,30 +92,36 @@ export function resolveScoreGraceTiming(
     secondsPerQuarter !== null
       ? secondsPerQuarter
       : (options?.fallbackSecondsPerQuarter ?? null);
-  if (pace === null || !(pace > 0) || pace === Infinity) return null;
+  // Reject nonpositive or infinite paces before dividing shortSeconds by pace.
+  if (pace === null || pace <= 0 || pace === Infinity) return null;
 
   const targetStepTicks: number = (shortSeconds / pace) * ticks;
-  if (!(targetStepTicks > 0) || targetStepTicks === Infinity) return null;
+  // Reject overflowed step durations from small pace and large ticks.
+  if (targetStepTicks <= 0 || targetStepTicks === Infinity) return null;
 
   // Prefer placing before the onset when prior space exists, bounding total steal when a note ends at onset.
   if (freeBefore > 0 && freeBefore < Infinity) {
     const budget: number = hasPreviousAtOnset
       ? freeBefore * maxStealShare
       : freeBefore;
-    if (!(budget > 0) || budget === Infinity) return null;
+    // Reject overflowed prior-space steal budgets.
+    if (budget <= 0 || budget === Infinity) return null;
     const perStepCap: number = budget / runLength;
     const duration: number = Math.min(targetStepTicks, perStepCap);
-    if (!(duration > 0) || duration === Infinity) return null;
+    // Guard against underflow to zero or overflow to Infinity.
+    if (duration <= 0 || duration === Infinity) return null;
     return { placement: "before", duration };
   }
 
   // Fall back to stealing on the onset from the following span when no prior space is available.
   if (followingDuration > 0 && followingDuration < Infinity) {
     const budget: number = followingDuration * maxStealShare;
-    if (!(budget > 0) || budget === Infinity) return null;
+    // Reject overflowed following-span steal budgets.
+    if (budget <= 0 || budget === Infinity) return null;
     const perStepCap: number = budget / runLength;
     const duration: number = Math.min(targetStepTicks, perStepCap);
-    if (!(duration > 0) || duration === Infinity) return null;
+    // Guard against underflow to zero or overflow to Infinity.
+    if (duration <= 0 || duration === Infinity) return null;
     return { placement: "on", duration };
   }
 

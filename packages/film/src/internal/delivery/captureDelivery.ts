@@ -20,6 +20,9 @@ export function captureDelivery(
   null
 > {
   const readable: number = request.limits.samples ?? Number.MAX_SAFE_INTEGER;
+  const spatialDocuments: ReadonlySet<string> = new Set(
+    influences.map((study): string => study.document),
+  );
   const takes: IAutoMovieFilmDeliveryCapture.ITake[] = [];
   const warnings: IAutoMovieCompilerLocated<IAutoMovieExportError>[] = [];
   let samples: number = 0;
@@ -32,7 +35,7 @@ export function captureDelivery(
       writer,
       remaining: readable - samples,
       prior: samples,
-      spatial: influences.some((study): boolean => study.document === document),
+      spatial: spatialDocuments.has(document),
     });
     if (!captured.success) return captured;
     if (captured.warnings) warnings.push(...captured.warnings);

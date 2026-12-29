@@ -10,6 +10,7 @@ import type {
 
 import type { ISceneReader } from "../reader/ISceneReader";
 import { placementMatches } from "../reader/placementMatches";
+import type { resolveShotFlames } from "./resolveShotFlames";
 
 /**
  * Prepare what takes each practical light along with the emitter it stands at.
@@ -21,10 +22,57 @@ import { placementMatches } from "../reader/placementMatches";
 export function prepareCarriedLights(
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[],
   placements: readonly IAutoMovieEnvironment.IPlacement[],
+  index?: resolveShotFlames.IIndex,
 ): (
   lighting: IAutoMovieFilmView["lighting"],
   moved: ISceneReader.ISample["moved"],
 ) => IAutoMovieFilmView["lighting"] {
+  let placementsById: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement> | undefined =
+    index?.placementsById;
+  let drawsByPlacement: ReadonlyMap<
+    string,
+    readonly IAutoMovieCompilerEnvironment.IDraw[]
+  > | undefined = index?.drawsByPlacement;
+  const localAffordances: WeakMap<
+    IAutoMovieCompilerEnvironment.IDraw,
+    Map<string, IAutoMovieModelPlace>
+  > = new WeakMap();
+  function ensureIndexes(): void {
+    if (placementsById === undefined) {
+      const map = new Map<string, IAutoMovieEnvironment.IPlacement>();
+      for (const placement of placements) {
+        if (!map.has(placement.id)) map.set(placement.id, placement);
+      }
+      placementsById = map;
+    }
+    if (drawsByPlacement === undefined) {
+      const map = new Map<string, IAutoMovieCompilerEnvironment.IDraw[]>();
+      for (const draw of draws) {
+        const list = map.get(draw.placement);
+        if (list === undefined) map.set(draw.placement, [draw]);
+        else list.push(draw);
+      }
+      drawsByPlacement = map;
+    }
+  }
+  function siteFor(
+    draw: IAutoMovieCompilerEnvironment.IDraw | undefined,
+    affordanceId: string,
+  ): IAutoMovieModelPlace | undefined {
+    if (draw === undefined) return undefined;
+    if (index !== undefined) {
+      return index.affordancesFor(draw).get(affordanceId)?.[0];
+    }
+    let map = localAffordances.get(draw);
+    if (map === undefined) {
+      map = new Map();
+      for (const site of draw.model.affordances ?? []) {
+        if (!map.has(site.id)) map.set(site.id, site);
+      }
+      localAffordances.set(draw, map);
+    }
+    return map.get(affordanceId);
+  }
   const emitters: Map<string, Map<string, IEmitterAtRest | null>> = new Map();
   function emitterOf(
     { entryId, affordanceId }: NonNullable<IAutoMovieEnvironmentLightSet.IEmitter["practical"]>,
@@ -35,11 +83,12 @@ export function prepareCarriedLights(
     if (known === undefined) emitters.set(entryId, known = new Map());
     let emitter: IEmitterAtRest | null | undefined = known.get(affordanceId);
     if (emitter === undefined) {
+      ensureIndexes();
       const placement: IAutoMovieEnvironment.IPlacement | undefined =
-        placements.find(({ id }): boolean => id === entryId);
-      const site: IAutoMovieModelPlace | undefined = placement && draws
-        .find((draw): boolean => draw.placement === placement.id)
-        ?.model.affordances?.find(({ id }): boolean => id === affordanceId);
+        placementsById!.get(entryId);
+      const draw: IAutoMovieCompilerEnvironment.IDraw | undefined =
+        placement === undefined ? undefined : drawsByPlacement!.get(entryId)?.[0];
+      const site: IAutoMovieModelPlace | undefined = siteFor(draw, affordanceId);
       emitter = placement === undefined ? null : {
         placement,
         site,

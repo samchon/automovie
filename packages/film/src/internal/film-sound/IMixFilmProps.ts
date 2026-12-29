@@ -1,4 +1,7 @@
-import type { IAutoMovieMixFilmSound } from "@automovie/interface";
+import type {
+  IAutoMovieMixFilmSound,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 import type { IFilmRecordings } from "./IFilmRecordings";
 
@@ -14,4 +17,10 @@ export interface IMixFilmProps extends Pick<
 > {
   /** What was read of each recording that `listFilmRecordings` names. */
   readonly recordings: IFilmRecordings;
+
+  /**
+   * Optional compiled production reader supplying live staged body poses,
+   * shot cameras across cuts, and environment sites for `#8847` sound sources.
+   */
+  readonly production?: IAutoMovieProductionReader;
 }

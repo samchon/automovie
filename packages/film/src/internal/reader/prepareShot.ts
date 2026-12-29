@@ -7,12 +7,12 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
-  IAutoMovieModelPlace,
   IAutoMoviePartSpace,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
@@ -51,9 +51,9 @@ import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { checkShotBackdropDistance } from "../inspection/checkShotBackdropDistance";
-import { flameFindings } from "../lighting/flameFindings";
 import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
 import { prepareFlames } from "../lighting/prepareFlames";
+import { resolveShotFlames } from "../lighting/resolveShotFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
 import type { IStages } from "../staged/IStages";
 import { carrySite } from "../staged/carrySite";
@@ -319,20 +319,21 @@ export function prepareShot(
   const cues: NonNullable<typeof shot.flames> = display
     ? (shot.flames ?? [])
     : [];
-  const faults: ReturnType<typeof flameFindings> = flameFindings(
+  const placements: readonly IAutoMovieEnvironment.IPlacement[] =
+    stage?.placements ?? [];
+  const resolvedFlames: resolveShotFlames.IResult = resolveShotFlames(
     cues,
     draws,
+    placements,
     lighting,
     end - start,
   );
-  for (const fault of faults)
+  for (const fault of resolvedFlames.errors)
     found.errors.push({ ...fault, reason: `${fault.reason} The flame is left out.` });
-  const burning: typeof cues = cues.filter(
-    (_, i): boolean => !faults.some(({ segments }): boolean => segments[1] === i),
-  );
-  for (const { id, node, emitter } of burning) {
-    const site: IAutoMovieModelPlace = draws.find((draw): boolean => draw.placement === node)!
-      .model.affordances!.find((item): boolean => item.id === emitter)!;
+  const burningResolved: readonly resolveShotFlames.IResolvedCue[] =
+    resolvedFlames.burning;
+  const burning: typeof cues = burningResolved.map(({ cue }) => cue);
+  for (const { cue: { id, node, emitter }, site } of burningResolved) {
     const body: number | null = stagedBody(played, node);
     if (
       site.rides !== undefined &&
@@ -365,11 +366,12 @@ export function prepareShot(
   const burn: ReturnType<typeof prepareFlames> = prepareFlames(
     burning,
     draws,
-    stage?.placements ?? [],
+    placements,
     lighting,
+    burningResolved,
   );
   const carryLights: ReturnType<typeof prepareCarriedLights> =
-    prepareCarriedLights(draws, stage?.placements ?? []);
+    prepareCarriedLights(draws, placements, resolvedFlames);
 
   // Precompile distinct timed environment layouts once when D2 `environmentStates` are active
   // (0 work when absent; 0 layouts compiled during frame sampling). Matches ONLY occurrence paths
