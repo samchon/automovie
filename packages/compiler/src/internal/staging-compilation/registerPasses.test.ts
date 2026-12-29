@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
@@ -620,8 +621,15 @@ describe("The recorded passes of a compilation", (): void => {
     };
     const small = block(0.125);
     const wide = block(0.5);
-    for (const count of [4, 8]) {
-      const db = createDatabase();
+    const costs: number[][] = [];
+    for (const count of [4, 8, 16]) {
+      let lookups = 0;
+      const db = createDatabase({
+        observe({ name, type }) {
+          if (name === "stagingCompilation.rigClearance" && (type === "execute" || type === "reuse"))
+            ++lookups;
+        },
+      });
       // A record computes only what it cannot find again.
       const computed: { readonly name: string; readonly input: unknown; readonly value: unknown }[] = [];
       const computedBy = (name: string) => computed.filter((one) => one.name === `stagingCompilation.${name}`);
@@ -670,12 +678,19 @@ describe("The recorded passes of a compilation", (): void => {
           assert.equal(expected.value[0]!.type, edited === count - 1 ? "below" : "clear");
           assert.equal(expected.value[1]!.type, edited === 1 ? "below" : "clear");
           computed.length = 0;
-          const answer = read(db, (context) => prepare(context).prepareClearance("assembly", { rigs }));
+          let readsOfDigest = 0;
+          const tracked = rigs.map((rig) => ({
+            ...rig,
+            get digest() { ++readsOfDigest; return rig.digest; },
+          }));
+          lookups = 0;
+          const answer = read(db, (context) => prepare(context).prepareClearance("assembly", { rigs: tracked }));
+          costs.push([lookups, readsOfDigest]);
           assert.deepEqual(answer, fresh);
           assert.deepEqual(prove(answer.value.bodies), expected);
           // Only a rig that is new is prepared, each by itself.
           assert.deepEqual(
-            computedBy("rigClearance").map(({ input }) => input),
+            computedBy("rigClearance").map(({ input }) => (input as { rig: IAutoMovieResolvedRig }).rig),
             builds ? [edited === -1 ? small : wide] : [],
           );
           assert.deepEqual(
@@ -731,6 +746,9 @@ describe("The recorded passes of a compilation", (): void => {
         db.close();
       }
     }
+    assert.deepEqual(costs, [4, 8, 16].flatMap((n) => [
+      [1, n], [0, n], [2, n], [2, n], [0, n],
+    ]));
   });
 
   test("a single rig keeps its clearance and ordered faults without assembling bodies", () => {
@@ -804,7 +822,7 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
-  test("one clearance assembly asks once per rig occurrence across bodies, offsets and findings", (): void => {
+  test("one clearance assembly looks up each distinct digest once and retains every occurrence", (): void => {
     const lookups: string[] = [];
     const db = createDatabase({
       observe({ type, name }) {
@@ -819,17 +837,38 @@ describe("The recorded passes of a compilation", (): void => {
         rig: { ...HINGED, id: "pole", links: [HINGED.links[1]!], joints: [], sites: [] },
       });
       assert.ok(a.success && b.success);
+      const damaged = (id: string): IAutoMovieResolvedRig => ({
+        ...a.value, digest: "",
+        rig: {
+          ...a.value.rig,
+          links: a.value.rig.links.map((link) => link.id !== "limb" ? link : {
+            ...link,
+            solids: [{ kind: "sphere", id, material: "steel", radius: -1, transform: origin }],
+          }),
+        },
+      });
+      const first = damaged("first");
+      const second = damaged("second");
+      const identified = { ...first, digest: Plain.digestPlainContent(first.rig) };
       const groups = [
         [a.value, b.value, a.value],
         [a.value, b.value, a.value],
         [b.value, a.value, a.value],
         [b.value],
         [],
+        [first, a.value, second, structuredClone(a.value), first],
+        [second, a.value, first, a.value, second],
+        [identified, b.value, structuredClone(identified), identified],
       ];
       const observations = groups.map((rigs) => {
         const reference = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
         const answer = read(db, (context) => prepare(context).prepareClearance("assembly", { rigs }));
         assert.equal(answer.success, reference.success);
+        if (!reference.success) {
+          assert.ok(!answer.success);
+          assert.equal(reference.errors.length, 3);
+          assert.deepEqual(answer.errors, reference.errors);
+        }
         assert.deepEqual(answer.warnings, reference.warnings);
         assert.deepEqual(answer.value.first, reference.value.first);
         assert.deepEqual(answer.value.rules, reference.value.rules);
@@ -837,11 +876,14 @@ describe("The recorded passes of a compilation", (): void => {
         return lookups.splice(0);
       });
       assert.deepEqual(observations, [
-        ["execute", "execute", "reuse"],
+        ["execute", "execute"],
         [],
-        ["reuse", "reuse", "reuse"],
+        ["reuse", "reuse"],
         ["reuse"],
         [],
+        ["execute", "reuse", "execute", "reuse"],
+        ["reuse", "reuse", "reuse", "reuse"],
+        ["execute", "reuse"],
       ]);
     } finally {
       db.close();
