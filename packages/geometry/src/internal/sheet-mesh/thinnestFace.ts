@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import type { IThinnestFace } from "./IThinnestFace";
 
@@ -18,6 +17,32 @@ import type { IThinnestFace } from "./IThinnestFace";
 export function thinnestFace(solid: IAutoMovieRigSolid): IThinnestFace | null {
   if (solid.kind !== "box" && solid.kind !== "hull") return null;
   const { count, vertices, faces } = prepareSeparationCore(solid);
+  if (count === 0 || faces.length === 0) return null;
+  let bestThickness: number = Infinity;
+  let bestMiddle: number = 0;
+  let bestNormal: IAutoMovieVector3 | null = null;
+  for (let face: number = 0; face < faces.length; face += 4) {
+    const nx: number = faces[face]!;
+    const ny: number = faces[face + 1]!;
+    const nz: number = faces[face + 2]!;
+    let minH: number = Infinity;
+    let maxH: number = -Infinity;
+    for (let i: number = 0; i < count; ++i) {
+      const h: number =
+        nx * vertices[3 * i]! +
+        ny * vertices[3 * i + 1]! +
+        nz * vertices[3 * i + 2]!;
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }
+    const thickness: number = maxH - minH;
+    if (bestNormal === null || thickness < bestThickness) {
+      bestThickness = thickness;
+      bestMiddle = maxH - thickness / 2;
+      bestNormal = { x: nx, y: ny, z: nz };
+    }
+  }
+  if (bestNormal === null) return null;
   const corners: readonly IAutoMovieVector3[] = Array.from(
     { length: count },
     (_, index: number): IAutoMovieVector3 => ({
@@ -26,21 +51,10 @@ export function thinnestFace(solid: IAutoMovieRigSolid): IThinnestFace | null {
       z: vertices[3 * index + 2]!,
     }),
   );
-  let best: IThinnestFace | null = null;
-  for (let face: number = 0; face < faces.length; face += 4) {
-    const normal: IAutoMovieVector3 = {
-      x: faces[face]!,
-      y: faces[face + 1]!,
-      z: faces[face + 2]!,
-    };
-    const heights: readonly number[] = corners.map(
-      (corner: IAutoMovieVector3): number =>
-        AutoMovieGeometryVector3.dot(normal, corner),
-    );
-    const top: number = Math.max(...heights);
-    const thickness: number = top - Math.min(...heights);
-    if (best === null || thickness < best.thickness)
-      best = { corners, normal, middle: top - thickness / 2, thickness };
-  }
-  return best;
+  return {
+    corners,
+    normal: bestNormal,
+    middle: bestMiddle,
+    thickness: bestThickness,
+  };
 }

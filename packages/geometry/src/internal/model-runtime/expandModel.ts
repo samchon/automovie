@@ -56,6 +56,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform | undefined;
   path(node: object): readonly (string | number)[];
+  courses?: ReadonlyMap<number, ReturnType<typeof modelCourse>>;
 } {
   type Course = ReturnType<typeof modelCourse>;
   type Path = readonly (string | number)[];
@@ -86,6 +87,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   const frames: Map<object, { course: Course; index: number }> = new Map();
   const templates = new Map(input.parts.map((part) => [part.id, part]));
   const rows: Row[] = [];
+  const courses: Map<number, Course> = new Map();
   let mass: number | undefined;
   for (const [i, spec] of input.repeats.entries()) {
     const at: Path = ["repeats", input.indices?.repeats?.[i] ?? i];
@@ -97,6 +99,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       for (const name of spec.parts ?? []) issues.block(name, from);
       continue;
     }
+    courses.set(i, course);
     const contacts = new Set(
       [...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id),
     );
@@ -304,6 +307,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       return value?.course.frame(value.index, resolve);
     },
     path,
+    courses,
   };
 
   /** A repeated part by all its copies, and any other name as it is. */

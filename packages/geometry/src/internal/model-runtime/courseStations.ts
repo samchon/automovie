@@ -1,6 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { searchSorted } from "../sorted-search/searchSorted";
 import { distance } from "../vectors/vector3/distance";
 import type { ICoursePath } from "./ICoursePath";
 
@@ -64,38 +65,62 @@ export function courseStations(
     ? distance(copyFrame(0).translation, copyFrame(count - 1).translation)
     : spacing) : end;
   const same = weldDistance(length);
-  const turning = new Map<number, IAutoMovieTransform>();
+  const turningIndex = new Map<number, number>();
+  const turningWays: number[] = [];
+  const turningFrames: IAutoMovieTransform[] = [];
+  const recordTurning = (way: number, place: IAutoMovieTransform): void => {
+    const existing: number | undefined = turningIndex.get(way);
+    if (existing !== undefined) {
+      turningFrames[existing] = place;
+      return;
+    }
+    turningIndex.set(way, turningWays.length);
+    turningWays.push(way);
+    turningFrames.push(place);
+  };
   for (const way of path.ways) {
     if (way > end || (path.closed && way === end)) break;
     const index = Math.round(way / spacing);
-    turning.set(way, index < count && index * spacing === way ? copyFrame(index) : frame(way));
+    recordTurning(way, index < count && index * spacing === way ? copyFrame(index) : frame(way));
   }
-  if (returns && !turning.has(end)) turning.set(end, copyFrame(count - 1));
+  if (returns && !turningIndex.has(end)) recordTurning(end, copyFrame(count - 1));
   return (copy) => {
     const own = Math.min(end, copy * spacing);
-    const rest = turning.get(own) ?? copyFrame(copy);
+    const restIdx: number | undefined = turningIndex.get(own);
+    const rest = restIdx !== undefined ? turningFrames[restIdx]! : copyFrame(copy);
     const rows: IStation[] = [];
     const start = { steps: 0, frame: rest };
-    if (closed) rows.push(start);
-    let inserted = closed;
-    for (const [way, place] of turning) {
-      if (closed && way <= own + same) continue;
-      if (!inserted && way > own) {
-        rows.push(start);
-        inserted = true;
-      }
-      if (Math.abs(way - own) > same && (!closed || way <= own + length - same))
-        rows.push({ steps: (way - own) / unit, frame: place });
-    }
-    if (!inserted) rows.push(start);
     if (closed) {
+      rows.push(start);
+      // Binary-search past the leading prefix instead of linearly scanning every turning row.
+      const firstAfter: number = searchSorted(turningWays, own + same, "right");
+      const upper: number = own + length - same;
+      for (let i: number = firstAfter; i < turningWays.length; ++i) {
+        const way: number = turningWays[i]!;
+        if (way > upper) break;
+        if (Math.abs(way - own) > same)
+          rows.push({ steps: (way - own) / unit, frame: turningFrames[i]! });
+      }
       // The portion before this copy follows the end in the same sorted order.
-      for (const [way, place] of turning) {
-        if (way >= own - same) break;
+      const wrapLimit: number = own - same;
+      for (let i: number = 0; i < turningWays.length; ++i) {
+        const way: number = turningWays[i]!;
+        if (way >= wrapLimit) break;
         const on = way + length;
-        if (on - own > same) rows.push({ steps: (on - own) / unit, frame: place });
+        if (on - own > same) rows.push({ steps: (on - own) / unit, frame: turningFrames[i]! });
       }
       rows.push({ steps: length / unit, frame: rest });
+      return rows;
+    }
+    const split: number = searchSorted(turningWays, own, "right");
+    for (let i: number = 0; i < split; ++i) {
+      const way: number = turningWays[i]!;
+      if (own - way > same) rows.push({ steps: (way - own) / unit, frame: turningFrames[i]! });
+    }
+    rows.push(start);
+    for (let i: number = split; i < turningWays.length; ++i) {
+      const way: number = turningWays[i]!;
+      if (way - own > same) rows.push({ steps: (way - own) / unit, frame: turningFrames[i]! });
     }
     return rows;
   };

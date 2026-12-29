@@ -6,14 +6,23 @@ import type {
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import type { IMetaballFrontier } from "./IMetaballFrontier";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { evaluateMetaball } from "./evaluateMetaball";
 import { extractMetaball } from "./extractMetaball";
 import { sampleMetaball } from "./sampleMetaball";
 
+/** Instance-local non-enumerable slot carrying the latest immutable extraction frontier. */
+const METABALL_FRONTIER: unique symbol = Symbol("metaball.frontier");
+
+interface IPreparedWithFrontier extends AutoMovieGeometryMetaball.IPrepared {
+  readonly [METABALL_FRONTIER]?: () => IMetaballFrontier | undefined;
+}
+
 /** Build the shared median hierarchy once, with an ID tie-break for equal centres. */
 export function prepareMetaball(
   model: IAutoMovieMetaball,
+  previous?: AutoMovieGeometryMetaball.IPrepared,
 ): AutoMovieGeometryMetaball.IPrepared {
   const balls: IAutoMovieMetaball.IBall[] = model.balls.slice().sort(
     (a, b): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
@@ -43,6 +52,7 @@ export function prepareMetaball(
       )
         throw new RangeError("Metaball support or density is outside the field domain.");
       return {
+        id,
         centre: [...center],
         low: center.map((x: number): number => x - radius),
         high: center.map((x: number): number => x + radius),
@@ -54,7 +64,11 @@ export function prepareMetaball(
   );
   const root: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
     buildMeshQueryHierarchy(supports);
-  return {
+  const inheritedFrontier: IMetaballFrontier | undefined = (
+    previous as IPreparedWithFrontier | undefined
+  )?.[METABALL_FRONTIER]?.();
+  let latestFrontier: IMetaballFrontier | undefined;
+  const prepared: AutoMovieGeometryMetaball.IPrepared = {
     density(point: Readonly<AutoMovieVector3Tuple>): number {
       return evaluateMetaball(root, point);
     },
@@ -64,6 +78,19 @@ export function prepareMetaball(
       return sampleMetaball(root, point);
     },
     extract: (options: AutoMovieGeometryMetaball.IOptions) =>
-      extractMetaball(root, supports, options),
+      extractMetaball(root, supports, options, {
+        previous: latestFrontier ?? inheritedFrontier,
+        onStore: (next: IMetaballFrontier): void => {
+          latestFrontier = next;
+        },
+      }),
   };
+  Object.defineProperty(prepared, METABALL_FRONTIER, {
+    enumerable: false,
+    configurable: false,
+    writable: false,
+    value: (): IMetaballFrontier | undefined =>
+      latestFrontier ?? inheritedFrontier,
+  });
+  return prepared;
 }

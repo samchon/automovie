@@ -94,6 +94,7 @@ export function placeModel(
   /** The place in the declaration of an entry of one of its lists. */
   path: (node: object) => Path;
   partPath: (id: string) => Path;
+  courses?: ReturnType<typeof expandModel>["courses"];
 } {
   const expanded = expandModel(source, issues);
   const { frame: copy } = expanded;
@@ -341,9 +342,10 @@ export function placeModel(
       anchor: (a, measure) => compose(transform, anchor(a, measure)),
       path,
       partPath,
+      courses: expanded.courses,
     };
   }
-  return { input: compiled, images, placed: ordered, anchor, path, partPath };
+  return { input: compiled, images, placed: ordered, anchor, path, partPath, courses: expanded.courses };
 
   /** The parts whose lowest point comes to the floor. Where no named one is there, all of them. */
   function standing(stands: IModelInput["stands"]): readonly IModelPlacement[] {

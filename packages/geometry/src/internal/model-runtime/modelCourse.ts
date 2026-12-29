@@ -127,16 +127,28 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       distances.push(distances[i]! + spacing * (pattern?.[i % pattern.length] ?? 1));
   const turn = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const cache: Map<number, IAutoMovieTransform> = new Map();
+  let lastResolve: ((at: IAutoMovieModelAnchor) => IAutoMovieTransform) | undefined;
   let base: IAutoMovieTransform | undefined;
   let end: IAutoMovieTransform | undefined;
   let active: boolean = false;
   const linear = course.type === "line" && !pattern && typeof course.space !== "object";
   return { count: size, closed, linear, path, step, suffix, frame, frameAt };
 
+  function syncResolve(
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): void {
+    if (lastResolve === resolve) return;
+    lastResolve = resolve;
+    base = undefined;
+    end = undefined;
+    cache.clear();
+  }
+
   function frameAt(
     way: number,
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform {
+    syncResolve(resolve);
     base ??= spec.at ? resolve(spec.at) : identity();
     return compose(base, path!.at(way));
   }
@@ -156,6 +168,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     index: number,
     resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
   ): IAutoMovieTransform {
+    syncResolve(resolve);
     const known = cache.get(index);
     if (known) return known;
     if (active) throw new RangeError("Cyclic repeat placement");

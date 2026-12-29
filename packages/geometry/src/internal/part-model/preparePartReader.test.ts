@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMetaball,
+  IAutoMovieModelRepeat,
   IAutoMoviePartAssembly,
   IAutoMoviePartCopy,
   IAutoMoviePartLeaf,
@@ -7,9 +9,20 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import type { IMetaballFrontier } from "../metaball/IMetaballFrontier";
+import type { IMetaballSupport } from "../metaball/IMetaballSupport";
+import { extractMetaball } from "../metaball/extractMetaball";
+import { modelForms } from "../model-form/modelForms";
+import { ModelIssues } from "../model-runtime/ModelIssues";
+import { assembleModel } from "../model-runtime/assembleModel";
+import { courseStations } from "../model-runtime/courseStations";
+import { modelCourse } from "../model-runtime/modelCourse";
+import { thinnestFace } from "../sheet-mesh/thinnestFace";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -619,5 +632,247 @@ describe("preparePartReader", () => {
     assert.equal(missingLink.success, false);
     assert.equal(missingLink.value, null);
     assert.equal(missingLink.errors[0]!.kind, "reference");
+  });
+
+  test("Retain mesh frontiers and indexed path lengths under local edits", () => {
+    // 1. Metaball frontier retention: editing one far ball among N vs 2N balls re-walks O(1) dirty tiles
+    //    and matches fresh cold extraction bit-for-bit across edit, undo, and public AutoMovieGeometryMetaball.prepare.
+    const tileCounts: number[] = [];
+    for (const n of [8, 16]) {
+      const makeSupports = (editedRadius: number): IMetaballSupport[] =>
+        Array.from({ length: n }, (_, i): IMetaballSupport => {
+          const cx: number = i * 4;
+          const r: number = i === n - 2 ? editedRadius : 1.0;
+          return {
+            id: `b${String(i).padStart(2, "0")}`,
+            centre: [cx, 0, 0],
+            low: [cx - r, -r, -r],
+            high: [cx + r, r, r],
+            radius: r,
+            strength: 8,
+            derivative: -48 / r,
+          };
+        });
+      const initialSupports = makeSupports(1.0);
+      let storedFrontier: IMetaballFrontier | undefined;
+      let coldTiles: number = 0;
+      const cold = extractMetaball(
+        buildMeshQueryHierarchy(initialSupports),
+        initialSupports,
+        { spacing: 0.25 },
+        {
+          onStore: (f) => {
+            storedFrontier = f;
+          },
+          onTileEvaluated: () => {
+            ++coldTiles;
+          },
+        },
+      );
+      assert.ok(cold.success && storedFrontier !== undefined, JSON.stringify(cold));
+      assert.ok(coldTiles > 0);
+
+      // Local edit on an interior far ball only (same grid extent: radius 1.0 -> 0.92).
+      const editedSupports = makeSupports(0.92);
+      let editedTiles: number = 0;
+      let editedFrontier: IMetaballFrontier | undefined;
+      const incremental = extractMetaball(
+        buildMeshQueryHierarchy(editedSupports),
+        editedSupports,
+        { spacing: 0.25 },
+        {
+          previous: storedFrontier,
+          onStore: (f) => {
+            editedFrontier = f;
+          },
+          onTileEvaluated: () => {
+            ++editedTiles;
+          },
+        },
+      );
+      const freshEdited = extractMetaball(
+        buildMeshQueryHierarchy(editedSupports),
+        editedSupports,
+        { spacing: 0.25 },
+      );
+      assert.ok(incremental.success && freshEdited.success, JSON.stringify({ incremental, freshEdited }));
+      assert.deepEqual(incremental.value, freshEdited.value);
+      assert.ok(
+        editedTiles < coldTiles,
+        `expected fewer dirty tiles (${editedTiles}) than cold (${coldTiles}) at n=${n}`,
+      );
+      tileCounts.push(editedTiles);
+
+      // Undo back to initial radius using edited frontier matches original cold mesh bit-for-bit.
+      const undone = extractMetaball(
+        buildMeshQueryHierarchy(initialSupports),
+        initialSupports,
+        { spacing: 0.25 },
+        { previous: editedFrontier },
+      );
+      assert.ok(undone.success);
+      assert.deepEqual(undone.value, cold.value);
+      // Fresh mutable outputs: mutating returned positions does not corrupt subsequent re-extracts.
+      undone.value.positions[0] = 999;
+      const reRead = extractMetaball(
+        buildMeshQueryHierarchy(initialSupports),
+        initialSupports,
+        { spacing: 0.25 },
+        { previous: storedFrontier },
+      );
+      assert.ok(reRead.success);
+      assert.deepEqual(reRead.value, cold.value);
+    }
+    // Dirty tile work for editing one isolated ball is constant between N=8 and 2N=16.
+    assert.equal(tileCounts[0], tileCounts[1], `expected constant O(1) dirty tile count across N/2N, got ${tileCounts.join(",")}`);
+
+    // Public AutoMovieGeometryMetaball.prepare(edited, previous) parity + budgeted cold fallback.
+    const baseModel: IAutoMovieMetaball = {
+      version: 1,
+      balls: [
+        { id: "a", center: [0, 0, 0], radius: 1.0, strength: 8 },
+        { id: "b", center: [4, 0, 0], radius: 1.0, strength: 8 },
+        { id: "c", center: [8, 0, 0], radius: 1.0, strength: 8 },
+      ],
+    };
+    const editedModel: IAutoMovieMetaball = {
+      version: 1,
+      balls: [
+        { id: "a", center: [0, 0, 0], radius: 1.0, strength: 8 },
+        { id: "b", center: [4, 0, 0], radius: 0.92, strength: 8 },
+        { id: "c", center: [8, 0, 0], radius: 1.0, strength: 8 },
+      ],
+    };
+    const p1 = AutoMovieGeometryMetaball.prepare(baseModel);
+    const r1 = p1.extract({ spacing: 0.25 });
+    const p2 = AutoMovieGeometryMetaball.prepare(editedModel, p1);
+    const r2 = p2.extract({ spacing: 0.25 });
+    const r2Cold = AutoMovieGeometryMetaball.prepare(editedModel).extract({ spacing: 0.25 });
+    assert.ok(r1.success && r2.success && r2Cold.success);
+    assert.deepEqual(r2.value, r2Cold.value);
+    const budgeted = p2.extract({ spacing: 0.25, maxEvaluations: 1 });
+    assert.equal(budgeted.success, false);
+    assert.equal(budgeted.errors[0]!.type, "budget");
+
+    // 2. Indexed route stations on closed/open paths + shared modelCourse across expandModel & makeTravels
+    //    with nonzero floor shift (rootTransform) so raw pre-shift frames never leak into travel joints.
+    const ovalSpec: IAutoMovieModelRepeat = {
+      course: { type: "oval", lap: 4, radius: 0.5 },
+      count: 8,
+      travels: { id: "ride", by: { of: "drive" }, step: 1, closed: true },
+    };
+    const course = modelCourse(ovalSpec);
+    assert.ok(course.path !== null);
+    const stationsOf = courseStations(
+      {
+        path: course.path,
+        closed: true,
+        count: course.count,
+        spacing: course.step,
+        copyFrame: (i) => course.frame(i, () => ({ translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } })),
+        frame: (at) => course.frameAt(at, () => ({ translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } })),
+      },
+      false,
+    );
+    for (let copy: number = 0; copy < course.count; ++copy) {
+      const rows = stationsOf(copy);
+      assert.equal(rows[0]!.steps, 0);
+      assert.ok(rows.length >= 3);
+      assert.ok(Math.abs(rows.at(-1)!.steps - course.path.length / course.step) <= 1e-12);
+      for (let j: number = 1; j < rows.length; ++j)
+        assert.ok(rows[j]!.steps > rows[j - 1]!.steps);
+    }
+
+    // Traveling repeat with nonzero floor shift (stands: true lowers part from y=0.5 to y=0.1):
+    // reuse prepared course from expandModel without leaking pre-shift anchor frames to makeTravels.
+    let repeatCourseReads: number = 0;
+    const travelIssues = new ModelIssues();
+    const assembledTravel = assembleModel(
+      {
+        id: "travel-oval",
+        name: "travel-oval",
+        family: "prop",
+        stands: true,
+        parts: [
+          {
+            id: "car",
+            shape: { type: "box", width: 0.1, height: 0.2, depth: 0.1 },
+            mass: 0.5,
+            material: "steel",
+          },
+        ],
+        materials: [
+          {
+            id: "steel",
+            name: "steel",
+            baseColor: { r: 0.6, g: 0.6, b: 0.6, a: 1, hex: "#999999" },
+            roughness: 0.5,
+            metallic: 0.2,
+            emissive: null,
+            opacity: 1,
+            baseColorTexture: null,
+          },
+        ],
+        connections: [],
+        sites: [],
+        joints: [],
+        fragments: [],
+        lines: [],
+        images: [],
+        outputs: [],
+        fits: [],
+        dimensions: {},
+        provenance: { bands: {}, models: {}, figures: {}, units: {} },
+        physics: { material: "steel" },
+        rig: {
+          channels: [{ id: "drive", unit: "1", range: { least: 0, most: 8 }, rest: 0 }],
+        },
+        repeats: [
+          {
+            parts: ["car"],
+            get course() {
+              ++repeatCourseReads;
+              return { type: "oval" as const, lap: 2, radius: 0.25 };
+            },
+            count: 4,
+            at: { part: null, offset: { x: 0, y: 0.5, z: 0 } },
+            travels: { id: "ride", by: { of: "drive" }, step: 1, closed: true },
+          },
+        ],
+      },
+      (shape, physical) => modelForms({ shape, physical }).value ?? [],
+      travelIssues,
+    );
+    assert.equal(travelIssues.errors.length, 0, JSON.stringify(travelIssues.errors));
+    // expandModel builds modelCourse once; makeTravels reuses layout.courses without rebuilding modelCourse.
+    assert.ok(repeatCourseReads <= 3, `expected shared course without duplicate build, got ${repeatCourseReads} reads`);
+    // Floor standing lowered y from 0.5 down to 0.1 (half box height); travel joint rest must match shifted part y.
+    const car0Part = assembledTravel.scene.parts.find((p) => p.id === "car-0");
+    assert.ok(car0Part !== undefined && car0Part.transform !== null);
+    assert.ok(Math.abs(car0Part.transform.translation.y - 0.1) < 1e-6);
+    const ride0Joint = assembledTravel.joints.find((j) => j.id.startsWith("ride0"));
+    assert.ok(ride0Joint !== undefined);
+    assert.ok(Math.abs(ride0Joint.rest.translation.y - 0.1) < 1e-6);
+
+    // 3. Scalar thinnestFace search matches exact box thickness without per-face allocations.
+    const thin = thinnestFace({
+      id: "panel",
+      kind: "box",
+      material: "wood",
+      halfExtents: { x: 0.5, y: 0.01, z: 0.25 },
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    assert.ok(thin !== null);
+    assert.ok(Math.abs(thin.thickness - 0.02) < 1e-12);
+    assert.equal(
+      thinnestFace({
+        id: "ball",
+        kind: "sphere",
+        material: "wood",
+        radius: 0.1,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }),
+      null,
+    );
   });
 });

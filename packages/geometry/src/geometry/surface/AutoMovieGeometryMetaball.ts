@@ -16,13 +16,25 @@ export namespace AutoMovieGeometryMetaball {
    * The hierarchy visits overlapping supports in a fixed order. A query
    * inside every support costs linear time in the number of balls.
    *
+   * Ownership & demand: Geometry owns immutable support snapshots and optional
+   * caller-retained tile frontiers without module-level caches; passing `previous`
+   * reuses unchanged tiles on compatible unbounded extractions.
+   * Calculation, accuracy & efficiency: local ball edits only re-traverse tiles
+   * meeting old or new changed support boxes plus a two-cell halo, preserving
+   * exact triangle winding, normals, topology checks and findings in O(dirty tiles).
+   *
    * @param model Editable version-one coefficients.
+   * @param previous Optional prior prepared snapshot from which unchanged tile
+   *   frontiers may be reused after local edits.
    * @returns A reader independent of subsequent edits.
    * @throws RangeError for blank or duplicate keys, nonpositive coefficients
    *   or overflow in the support, density or gradient bounds.
    */
-  export function prepare(model: IAutoMovieMetaball): IPrepared {
-    return prepareMetaball(model);
+  export function prepare(
+    model: IAutoMovieMetaball,
+    previous?: IPrepared,
+  ): IPrepared {
+    return prepareMetaball(model, previous);
   }
 
   /** Queries over one fixed set of coefficients. */

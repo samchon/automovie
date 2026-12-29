@@ -33,7 +33,8 @@ export function makeTravels(making: IJointMaking): void {
       if (!travels.step)
         throw new RangeError("The copies need a step of the coordinate that moves them");
       const { course } = spec;
-      const copies: ReturnType<typeof modelCourse> = modelCourse(spec);
+      const copies: ReturnType<typeof modelCourse> =
+        layout.courses?.get(n) ?? modelCourse(spec);
       const { count, path: way } = copies;
       const closed: boolean = copies.closed || !!travels.closed;
       const stationsOf = courseStations(way
