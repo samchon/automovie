@@ -311,7 +311,7 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
 
     // Build a holder-swap motion with payload held by carrierA on [0, 0.5] and carrierB on [0.5, 1],
     // while `payload` drives its `shift` form control (0 -> 1) and both lowered follower slides
-    // (`grip` site and `peg` port, 0 -> +0.1 m) consistently with the rig's table couplings.
+    // (`grip` site and rotated `peg` port) according to each slide's actual rig table coupling rows.
     const payloadBody = played.motion.bodies[3]!;
     const slideIndices = payloadBody.rig.coordinates.flatMap((c, i) => (c.link > 0 ? [i] : []));
     assert.equal(slideIndices.length, 2, "moving form must expose separate site and port follower slides");
@@ -323,15 +323,33 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
       times: Float64Array.of(0, 1),
       coefficients: Float64Array.of(0, 1, 0, 0),
     };
-    const shiftCurve = {
-      kind: "scalar" as const,
-      width: 1 as const,
-      times: Float64Array.of(0, 1),
-      coefficients: Float64Array.of(0, 0.1, 0, 0),
-    };
-    const swapCurves = [...played.motion.curves, shiftControlCurve, shiftCurve];
-    const shiftControlIdx = swapCurves.length - 2;
-    const shiftCurveIdx = swapCurves.length - 1;
+    const swapCurves = [...played.motion.curves, shiftControlCurve];
+    const shiftControlIdx = swapCurves.length - 1;
+    const followerCurveIdx = new Map<number, number>();
+    const followerEndValues: number[] = [];
+    for (const slideCoord of slideIndices) {
+      const table = payloadBody.rig.couplings.find(
+        (c): c is Extract<(typeof payloadBody.rig.couplings)[number], { readonly type: "table" }> =>
+          c.type === "table" && c.follower === slideCoord,
+      );
+      assert.ok(table !== undefined && table.rows.length >= 4, `missing table coupling for follower slide ${slideCoord}`);
+      assert.equal(table.rows[0], 0);
+      assert.equal(table.rows[table.rows.length - 2], 1);
+      const startVal = table.rows[1]!;
+      const endVal = table.rows[table.rows.length - 1]!;
+      followerEndValues.push(endVal);
+      swapCurves.push({
+        kind: "scalar" as const,
+        width: 1 as const,
+        times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(startVal, endVal - startVal, 0, 0),
+      });
+      followerCurveIdx.set(slideCoord, swapCurves.length - 1);
+    }
+    // Unrotated `grip` slides +0.1 m along +X; +90 deg Z rotated `peg` slides -0.1 m along rotated +Y (= +0.1 m in carrier +X).
+    followerEndValues.sort((a, b) => a - b);
+    near(followerEndValues[0]!, -0.1, 1e-12, "rotated port follower end");
+    near(followerEndValues[1]!, 0.1, 1e-12, "unrotated site follower end");
     const swappedMotion: IAutoMovieStagedMotion = {
       ...played.motion,
       curves: swapCurves,
@@ -343,9 +361,7 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
               coordinates: Int32Array.from(b.coordinates, (c, i) =>
                 i === shiftIndex
                   ? shiftControlIdx
-                  : slideIndices.includes(i)
-                    ? shiftCurveIdx
-                    : c,
+                  : (followerCurveIdx.get(i) ?? c),
               ),
               placements: [
                 { ...b.placements[0]!, type: "held" as const, body: 1, link: 0, relation: 2, interval: { start: 0, end: 0.5 } },

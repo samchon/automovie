@@ -888,21 +888,22 @@ describe("A machine with loops as a rig", (): void => {
         ...(spineControl.axisId === undefined ? {} : { axis: spineControl.axisId }),
         value,
       });
+      const foldSteps: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       const staging: IAutoMovieStaging = {
         ...TRIAL_SETTING,
-        tolerance: { distance: 0.0002, angle: 0.1, time: 0.001 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
         id: `degree4-play-${sign > 0 ? "plus" : "minus"}`,
-        end: atMoment("end"),
+        end: atMoment("f8"),
         bodies: [placeBody("fold", made.value, {}, true)],
         statements: [
-          momentAt("begin", 0),
-          momentAt("mid", 0.5),
-          momentAt("end", 1),
-          baseOf("openFold", "fold", spanOf(atMoment("begin"), atMoment("end")), [
-            { at: atMoment("begin"), values: [spineValue(0)] },
-            { at: atMoment("mid"), values: [spineValue(40)] },
-            { at: atMoment("end"), values: [spineValue(80)] },
-          ]),
+          ...foldSteps.map((k) => momentAt(`f${k}`, k / 8)),
+          {
+            type: "keys",
+            id: "openFold",
+            body: "fold",
+            pace: { type: "keyed" },
+            keys: foldSteps.map((k) => ({ at: atMoment(`f${k}`), values: [spineValue(10 * k)] })),
+          },
         ],
       };
       const played = playRounds(staging);

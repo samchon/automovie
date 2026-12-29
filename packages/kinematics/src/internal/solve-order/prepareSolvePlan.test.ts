@@ -1252,8 +1252,8 @@ test("real mass edit/undo keeps equal weighRig costs while shifting mass-coupled
       stated,
       solved: [],
     }));
-    const goalIndices = timed.staging.statements.flatMap(({ statement }, idx) =>
-      statement.type === "goal" ? [idx] : [],
+    const statementIndices = timed.staging.statements.flatMap(({ statement }, idx) =>
+      statement.type === "goal" || statement.type === "relation" ? [idx] : [],
     );
     const spanWork = acceptStaged(solveSpan(timed, below, {
       span: {
@@ -1262,7 +1262,7 @@ test("real mass edit/undo keeps equal weighRig costs while shifting mass-coupled
         violations: new Int32Array(),
         worst: 0,
         seconds: Float64Array.of(0),
-        statements: Int32Array.from(goalIndices),
+        statements: Int32Array.from(statementIndices),
         unknowns: open,
       },
       between: [], knots: [], corrections: [], findings: [], swings: [], halved: [], under: null,
@@ -1360,7 +1360,22 @@ test("real mass edit/undo keeps equal weighRig costs while shifting mass-coupled
     statements: [
       momentAt("start", 0),
       momentAt("end", 1),
-      wishFrame({ id: "apart", of: onBody("arm-1", "tip"), around: onBody("arm-2", "tip"), hold: { z: 0.5 } }),
+      {
+        type: "relation",
+        id: "apart",
+        during: spanOf(atMoment("start"), atMoment("end")),
+        meet: "frames",
+        a: onBody("arm-1", "tip"),
+        b: onBody("arm-2", "tip"),
+        hold: {
+          x: { type: "open" },
+          y: { type: "open" },
+          z: { type: "held", value: 0.5 },
+          turnX: { type: "open" },
+          turnY: { type: "open" },
+          turnZ: { type: "open" },
+        },
+      },
       wishFrame({ id: "aside", of: onBody("arm-3", "tip"), hold: { z: 0.25 } }),
     ],
   });
