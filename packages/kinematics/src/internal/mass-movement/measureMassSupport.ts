@@ -31,10 +31,15 @@ import { turnSupportQuestion } from "./turnSupportQuestion";
  * else the region of static equilibrium with round friction cones. Where the size of a force
  * is limited, pyramids inside those cones stand for them. The centre keeps its reserve
  * exactly when the line does.
+ *
+ * @param witnesses Whether the caller needs the relations that bind at the nearest edge.
+ * @param round Optional prepared reader for outlines without load witnesses.
  */
 export function measureMassSupport(
   props: AutoMovieKinematicsMassSupport.IProps,
   prepareSearch?: IBoundedSupportSolver["search"],
+  witnesses: boolean = true,
+  round?: (question: IBearingQuestion) => ILoadRegion,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> {
   const { contacts, tolerance } = props;
   if (!contacts.length)
@@ -82,7 +87,11 @@ export function measureMassSupport(
     : listRayContacts(question.contacts);
   const pressed: IBearingQuestion = { ...question, contacts: bearers };
   const region: ILoadRegion | undefined = flat ??
-    (bearers.some(isLimitedContact) ? measureBoundedSupport(pressed, tolerance, true, prepareSearch) : measureSupportRegion(pressed, tolerance));
+    (bearers.some(isLimitedContact)
+      ? measureBoundedSupport(pressed, tolerance, witnesses, prepareSearch)
+      : !witnesses && round
+        ? round(pressed)
+        : measureSupportRegion(pressed, tolerance, witnesses));
   if (!region)
     return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search for the borders of ${contacts.length} contacts, some of which have a limit, ended without an answer.`, "Ask with a greater `tolerance`, or take the limit out of the relation.");
   if (!region.bears) {
@@ -104,14 +113,16 @@ export function measureMassSupport(
   const reserve: IRegionReserve = measureRegionReserve(region, line, near);
   const origin = frame.enter(asked.origin);
   const loads: ReturnType<typeof measureContactLoads> | null = props.loads && reserve.reserve >= 0
-    ? measureContactLoads(asked, SERVICE, reserve.reserve)
+    ? measureContactLoads(asked, SERVICE, reserve.reserve, flat !== undefined)
     : null;
   if (loads && !loads.success) return loads;
   const binding = new Set<number>();
-  const slack = Math.max(near, flat ? 0 : tolerance);
-  for (const corner of region.corners)
-    if (touches(region, reserve.side, corner, slack))
-      for (const index of corner.bearers) binding.add(index);
+  if (witnesses) {
+    const slack = Math.max(near, flat ? 0 : tolerance);
+    for (const corner of region.corners)
+      if (touches(region, reserve.side, corner, slack))
+        for (const index of corner.bearers) binding.add(index);
+  }
   return {
     success: true,
     value: {
@@ -122,7 +133,7 @@ export function measureMassSupport(
         most: most + x * (origin.x - shift.x) + z * (origin.z - shift.z),
       })),
       loads: loads && loads.value,
-      binding: listRelations(bearers.filter((_, index) => binding.has(index))),
+      binding: witnesses ? listRelations(bearers.filter((_, index) => binding.has(index))) : new Int32Array(),
     },
   };
 }

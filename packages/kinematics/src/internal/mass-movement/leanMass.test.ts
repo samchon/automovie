@@ -10,6 +10,8 @@ import type { IMassPoint } from "./IMassPoint";
 import type { IMassWorld } from "./IMassWorld";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
+import { measureRegionReserve } from "./measureRegionReserve";
+import { outlineMassRegion } from "./outlineMassRegion";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { readMassCourses } from "./readMassCourses";
 
@@ -81,6 +83,56 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test.each([8, 16])("a pressure fit over %i stretches reads each side of the lift once", (count) => {
+  const base = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const one = base.stretches[0]!;
+  const stretches = Array.from({ length: count }, (_, phase) => {
+    const begin = phase / count;
+    const end = (phase + 1) / count;
+    return { ...one, begin, end, source: { ...one.source, phase, interval: { start: begin, end } } };
+  });
+  const clock = Array.from({ length: count * 4 + 1 }, (_, k) => k / (count * 4));
+  const run = (rise: number, seconds: number[]) => {
+    let reads = 0;
+    let knots = 0;
+    const seen = new Set<string>();
+    const ways = leanMass({
+      ...base, stretches,
+      wants: [{ rank: 1, weight: 1, second: 0.5, along: [{ direction: { ...ZERO, z: 1 }, place: 0.1 }] }],
+    }, makeWorld(), () => [], {
+      seconds: new Proxy(seconds, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++knots;
+          return Reflect.get(target, key);
+        },
+      }),
+      read: (second, side) => {
+        ++reads;
+        seen.add(second + side);
+        return {
+          place: { ...ZERO, y: 1 + rise * second * (1 - second) },
+          rate: { ...ZERO, y: rise * (1 - 2 * second) },
+        };
+      },
+    });
+    const before = reads;
+    const samples = ways.map((way, i) => {
+      assert.ok(way);
+      return [way.seconds, way.read((i + 1) / count, "left"), way.read(i / count, "right")];
+    });
+    assert.equal(reads, before);
+    assert.ok(seen.has("0.5left") && seen.has("0.5right"));
+    return { samples, reads, distinct: seen.size, knots };
+  };
+  const original = run(0.1, clock);
+  const edited = run(-0.1, clock);
+  assert.notDeepEqual(edited.samples, original.samples);
+  assert.deepEqual(run(0.1, clock.slice().reverse()).samples, original.samples);
+  assert.deepEqual([original.reads, original.knots], [original.distinct, clock.length]);
+});
+
 test.each(["left", "right"] as const)("a short torque peak on the %s of an inner knot stays within friction", (side) => {
   const peak = 3 / 16;
   const span = 1 / 64;
@@ -114,6 +166,99 @@ test.each(["left", "right"] as const)("a short torque peak on the %s of an inner
   const x = (after.x - before.x) / dt;
   const z = (after.z - before.z) / dt;
   assert.ok(Math.sqrt(x * x + z * z) <= friction * world.fall, JSON.stringify({ x, z }));
+});
+
+test.each(["left", "right"] as const)("a short unloading ramp on the %s of a torque peak uses its own lift", (side) => {
+  const peak = 3 / 16;
+  const span = 1 / 64;
+  const sign = side === "left" ? -1 : 1;
+  const from = side === "left" ? peak - span : peak;
+  const torque = 58;
+  const coefficients = new Float64Array(36);
+  coefficients[13] = side === "left" ? 0 : torque;
+  coefficients[14] = -sign * torque / (2 * span);
+  coefficients[24] = torque * span / 2;
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, from, from + span, 1), coefficients,
+  });
+  const stretch = course.stretches[0]!;
+  const friction = 0.08;
+  const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
+  const world = makeWorld();
+  const drop = 4;
+  // Equal and opposite accelerations return to rest before the ordinary
+  // difference window ends. Averaging both would hide the lighter side.
+  for (const width of [1 / 32768, 1 / 16384, 1 / 4096]) {
+    const [way] = leanMass({
+      ...course, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }],
+    }, world, () => [], {
+      seconds: [0, peak, peak + sign * width, peak + 2 * sign * width, 1].sort((a, b) => a - b),
+      read: (second) => {
+        const t = Math.min(2 * width, Math.max(0, sign * (second - peak)));
+        const u = Math.max(0, t - width);
+        return {
+          place: { ...ZERO, y: 1 - drop * (t * t - 2 * u * u) / 2 },
+          rate: { ...ZERO, y: -sign * drop * (t - 2 * u) },
+        };
+      },
+    });
+    assert.ok(way);
+    const dt = sign * width / 64;
+    const a = way.read(peak, side).rate;
+    const b = way.read(peak + dt, side).rate;
+    const shear = Math.hypot((b.x - a.x) / dt, (b.z - a.z) / dt);
+    assert.ok(shear <= friction * (world.fall - drop), String(shear / (world.fall - drop)));
+  }
+});
+
+test("the lighter side of a lift change can run out of pressure before the side with more shear", () => {
+  const world = makeWorld();
+  const turning = { x: -17, y: 0, z: 1 };
+  const course = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.of(
+      0, -17, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+      -8.5, -17, 0, 0, 0, 0, 0, 0, 0.5, 1, 0, 0,
+    ),
+  });
+  const [way] = leanMass({
+    ...course,
+    wants: [{
+      second: 0.5, rank: 1, weight: 1,
+      along: [
+        { direction: { ...ZERO, x: 1 }, place: 0.12 },
+        { direction: { ...ZERO, z: 1 }, place: 0.1 },
+      ],
+    }],
+  }, world, () => [], {
+    // A short dip starts halfway through the turn and ends at rest.
+    seconds: [0, 0.5, 2 / 3, 5 / 6, 1],
+    read: (second) => {
+      const t = Math.max(0, second - 0.5);
+      const u = Math.max(0, second - 2 / 3);
+      const v = Math.max(0, second - 5 / 6);
+      return {
+        place: { ...ZERO, y: 1 - 3.25 * (t * t - 3 * u * u + 3 * v * v) },
+        rate: { ...ZERO, y: -6.5 * (t - 3 * u + 3 * v) },
+      };
+    },
+  });
+  assert.ok(way);
+  for (const dt of [-1e-6, 1e-6]) {
+    const side = dt < 0 ? "left" : "right";
+    const point = way.read(0.5, side);
+    const rate = way.read(0.5 + dt, side).rate;
+    const centre = { ...point.place, y: 1 };
+    const change = {
+      x: (rate.x - point.rate.x) / dt,
+      y: dt < 0 ? 0 : -6.5,
+      z: (rate.z - point.rate.z) / dt,
+    };
+    const region = outlineMassRegion(course.stretches[0]!, 0.5, side, centre, change, turning, [], false, world);
+    assert.ok(region);
+    const { reserve } = measureRegionReserve(region, centre, world.close);
+    assert.ok(reserve >= -world.tolerance, JSON.stringify({ side, reserve }));
+  }
 });
 
 test.each([8, 16])("Check how uneven hull sampling affects the chosen support center at %i points", (count) => {
