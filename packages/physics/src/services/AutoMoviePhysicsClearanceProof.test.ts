@@ -827,4 +827,186 @@ describe("The distance of solids over time", (): void => {
       }
     });
   });
+
+  test("reuses grounds and workspace across prepare() calls, isolates re-entrant proofs, and keeps static common-ancestor cancellation under shapes", (): void => {
+    // 1. prepare() reuses prepared parts across repeated proofs and isolates re-entrant proofs.
+    const bodies = prepare([ball(0.1), ball(0.1), ball(0.1)]);
+    const prepareGrounds = AutoMoviePhysicsClearanceProof.prepare();
+    const ask = prepareGrounds(bodies);
+    let nestedCalled: boolean = false;
+    const baseAsked = (
+      pairA: number,
+      pairB: number,
+      onPlace?: () => void,
+    ): AutoMoviePhysicsClearanceProof.IAsked => ({
+      pairs: [{ type: "apart", a: pairA, b: pairB, gap: 0.05 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.01,
+      resolution: Float64Array.of(0.01),
+      until: "first",
+      most: 64,
+      place: ([t], out) => {
+        onPlace?.();
+        lay(out, [
+          [0, 0, 0],
+          [0.5 + 0.1 * t!, 0, 0],
+          [1.2, 0, 0],
+        ]);
+      },
+      vary: ([a], [b], out) => out.set([0, 0, 0, 0.1 * (b! - a!), 0, 0, 0, 0, 0]),
+    });
+    const outer = ask(
+      baseAsked(0, 1, () => {
+        if (!nestedCalled) {
+          nestedCalled = true;
+          const inner = ask(baseAsked(1, 2));
+          assert.equal(inner.success, true);
+          assert.equal(inner.value[0]!.type, "clear");
+        }
+      }),
+    );
+    assert.equal(outer.success, true);
+    assert.equal(outer.value[0]!.type, "clear");
+    assert.equal(nestedCalled, true);
+
+    // Adding a newly demanded equal-capacity link (0-2) reuses the existing workspace without rebuilding.
+    const repeat = ask(baseAsked(0, 2));
+    assert.equal(repeat.success, true);
+    assert.equal(repeat.value[0]!.type, "clear");
+
+    // 2. Static pair under common carrier retains common-ancestor cancellation even when
+    //    `shapes` is supplied for an unrelated dynamic link; repeated immutable solids array
+    //    references avoid solid rebuilds.
+    const carrierBodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [] }, // 0: moving carrier
+        { parent: 0, line: null, solids: [ball(0.1)] }, // 1: static child A
+        { parent: 0, line: null, solids: [ball(0.1)] }, // 2: static child B
+        { parent: -1, line: null, solids: [ball(0.1)] }, // 3: unrelated dynamic link
+      ],
+    });
+    assert.equal(carrierBodies.success, true);
+    let dynTransformReads: number = 0;
+    const dynTf = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    const dynSolid: AutoMoviePhysicsClearancePreparing.ILink["solids"][number] = {
+      kind: "sphere",
+      id: "dyn-ball",
+      material: "stone",
+      radius: 0.1,
+      get transform() {
+        ++dynTransformReads;
+        return dynTf;
+      },
+    };
+    const sharedDynList = [dynSolid] as const;
+    let staticPoses: number = 0;
+    const withShapes = AutoMoviePhysicsClearanceProof.prove({
+      bodies: carrierBodies.value,
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0.05 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.01,
+      resolution: Float64Array.of(0.01),
+      until: "first",
+      most: 64,
+      place: ([t], out) => {
+        ++staticPoses;
+        const x: number = 100 * t!;
+        lay(out, [
+          [x, 0, 0],
+          [x, 0, 0],
+          [x + 0.5, 0, 0],
+          [0, 5, 0],
+        ]);
+      },
+      vary: ([a], [b], out) =>
+        out.set([100 * (b! - a!), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      shapes: {
+        solids: (link) => (link === 3 ? sharedDynList : null),
+        change: (link, from, to) => (link === 3 ? 0.5 * (to[0]! - from[0]!) : 0),
+      },
+    });
+    assert.equal(withShapes.success, true);
+    assert.equal(withShapes.value[0]!.type, "clear");
+    // Common-ancestor cancellation keeps poses to 1 (invariant clear: zero relative motion!).
+    assert.ok(staticPoses <= 2, `static pair under shapes took ${staticPoses} poses instead of <= 2`);
+
+    // Repeated identical array reference on dynamic link builds the solid once (bounded reads).
+    dynTransformReads = 0;
+    const dynProof = AutoMoviePhysicsClearanceProof.prove({
+      bodies: carrierBodies.value,
+      pairs: [{ type: "apart", a: 1, b: 3, gap: 0.05 }],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.01,
+      resolution: Float64Array.of(0.05),
+      until: "first",
+      most: 64,
+      place: ([t], out) => {
+        lay(out, [
+          [0, 0, 0],
+          [0, 0, 0],
+          [0.5, 0, 0],
+          [0, 0.5 + 0.5 * t!, 0],
+        ]);
+      },
+      vary: ([a], [b], out) =>
+        out.set([0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5 * (b! - a!), 0, 0]),
+      shapes: {
+        solids: (link) => (link === 3 ? sharedDynList : null),
+        change: (link, from, to) => (link === 3 ? 0.5 * (to[0]! - from[0]!) : 0),
+      },
+    });
+    assert.equal(dynProof.success, true);
+    assert.equal(dynProof.value[0]!.type, "clear");
+    const firstDynReads: number = dynTransformReads;
+    assert.ok(firstDynReads > 0 && firstDynReads <= 6);
+
+    // 3. N=8 vs 2N=16 pair-ball packing allocates a single contiguous pair-ball buffer,
+    //    not N separate Float64Array(8) buffers.
+    const OrigFloat64 = globalThis.Float64Array;
+    for (const count of [8, 16]) {
+      const manyBodies = prepare([
+        ball(0.1),
+        ...Array.from({ length: count }, () => ball(0.1)),
+      ]);
+      const manyPairs = Array.from({ length: count }, (_, i) => ({
+        type: "apart" as const,
+        a: 0,
+        b: i + 1,
+        gap: 0.05,
+      }));
+      let eightSlotAllocs: number = 0;
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+        construct(target, argArray, newTarget) {
+          const inst = Reflect.construct(target, argArray, newTarget) as Float64Array;
+          if (inst.length === 8) ++eightSlotAllocs;
+          return inst;
+        },
+      });
+      let res: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove>;
+      try {
+        res = AutoMoviePhysicsClearanceProof.prove({
+          bodies: manyBodies,
+          pairs: manyPairs,
+          domain: [{ from: 0, to: 1 }],
+          slack: 0.01,
+          resolution: Float64Array.of(0.05),
+          until: "first",
+          most: 64,
+          place: (_at, out) => {
+            out.fill(0);
+            out[6] = 1;
+            for (let i: number = 1; i <= count; ++i) {
+              out[7 * i] = 1 + i;
+              out[7 * i + 6] = 1;
+            }
+          },
+          vary: (_a, _b, out) => out.fill(0),
+        });
+      } finally {
+        (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      }
+      assert.equal(res.success, true);
+      assert.equal(eightSlotAllocs, 0, `N=${count}: must not allocate per-pair Float64Array(8)`);
+    }
+  });
 });

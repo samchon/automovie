@@ -1,8 +1,10 @@
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearanceGrounds } from "./IClearanceGrounds";
 import type { IClearancePart } from "./IClearancePart";
+import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { prepareClearancePart } from "./prepareClearancePart";
@@ -14,35 +16,45 @@ import { turnsInItself } from "./turnsInItself";
  * What a proof reads of a link follows from its solids and the slack alone. So links of several sets
  * that have the same list of solids share it, whatever carries them and whatever their numbers are.
  * Only whether the turn of a link leaves its solids where they are hangs on the link too.
+ *
+ * Retention maps are bounded per slack and solid list; the shared `IClearanceWorkspace` is retained
+ * across newly demanded links whenever its separation buffer capacity already covers them.
  */
 export function prepareClearanceGrounds(): (
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
 ) => IClearanceGrounds {
-  /** By the solids of a link, for each slack. */
+  /** By the solids of a link, for each slack (bounded). */
   const shapes: Map<number, Map<readonly IAutoMovieRigSolid[], IShape>> = new Map();
   return (bodies) => {
-    /** By link, for each slack. */
+    /** By link, for each slack (bounded). */
     const parts: Map<number, Map<number, IClearancePart>> = new Map();
-    const parents: Int32Array = Int32Array.from(
-      bodies.links,
-      ({ parent }) => parent,
-    );
+    const parents: Int32Array = new Int32Array(bodies.links.length);
+    for (let k: number = 0; k < bodies.links.length; ++k)
+      parents[k] = bodies.links[k]!.parent;
     let still: Float64Array | null = null;
     const scratch: Float64Array = new Float64Array(3);
     let work: IClearanceWorkspace | null = null;
+    const allSolids: IClearanceSolid[] = [];
+    let workEdges: number = 0;
+    let workFaces: number = 0;
+    let workCorners: number = 0;
+    let workHasDisc: boolean = false;
     return {
       bodies,
       parents,
       partOf: (link, slack) => {
-        const own: Map<number, IClearancePart> = ownOf(parts, slack);
+        const own: Map<number, IClearancePart> = boundedSlackMap(parts, slack);
         let part: IClearancePart | undefined = own.get(link);
         if (part === undefined) {
-          const known: Map<readonly IAutoMovieRigSolid[], IShape> = ownOf(shapes, slack);
+          const known: Map<readonly IAutoMovieRigSolid[], IShape> = boundedSlackMap(
+            shapes,
+            slack,
+          );
           const { solids } = bodies.links[link]!;
           let shape: IShape | undefined = known.get(solids);
           if (shape === undefined) {
             shape = prepareClearancePart(bodies, link, slack);
-            known.set(solids, shape);
+            rememberBounded(known, MAX_SHAPES_PER_SLACK, solids, shape);
           }
           if (still === null) {
             still = new Float64Array(7 * bodies.links.length);
@@ -57,34 +69,112 @@ export function prepareClearanceGrounds(): (
             spins: turnsInItself(bodies.links, link, shaped, still, scratch),
           };
           own.set(link, part);
-          work = null;
+          // Grow workspace only when a new solid exceeds existing separation buffer capacities;
+          // otherwise register new solids in `overlaps` in place without cross-slack flattening.
+          let needsRebuild: boolean = false;
+          for (let i: number = 0; i < part.solids.length; ++i) {
+            const solid: IClearanceSolid = part.solids[i]!;
+            allSolids.push(solid);
+            if (solid.type === "convex") {
+              if (exceedsCapacity(solid.corners, workEdges, workFaces, workCorners, workHasDisc)) {
+                needsRebuild = true;
+              }
+            }
+            if (work !== null && !needsRebuild && !work.overlaps.has(solid)) {
+              work.overlaps.set(solid, new Set());
+            }
+          }
+          if (needsRebuild) {
+            work = null;
+          }
         }
         return part;
       },
       workspace: () => {
-        work ??= createClearanceWorkspace(
-          [...parts.values()].flatMap((own) => [...own.values()].flatMap((
-            { solids },
-          ) => solids)),
-        );
+        if (work === null) {
+          work = createClearanceWorkspace(allSolids);
+          workEdges = 0;
+          workFaces = 0;
+          workCorners = 0;
+          workHasDisc = false;
+          for (let i: number = 0; i < allSolids.length; ++i) {
+            const solid: IClearanceSolid = allSolids[i]!;
+            if (solid.type === "convex") {
+              const core = solid.corners;
+              updateCoreCapacity(core);
+              if (core.disc !== null) {
+                workHasDisc = true;
+                updateCoreCapacity(core.disc.outer);
+              }
+            }
+          }
+        }
         return work;
       },
     };
+
+    function updateCoreCapacity(
+      core: AutoMovieGeometrySeparationOperations.ISeparationCore,
+    ): void {
+      if (core.edges.length > workEdges) workEdges = core.edges.length;
+      if (core.faces.length > workFaces) workFaces = core.faces.length;
+      if (core.count > workCorners) workCorners = core.count;
+    }
   };
 }
+
+/** Maximum distinct slack buckets retained by one `prepareClearanceGrounds` instance. */
+const MAX_SLACKS: number = 64;
+
+/** Maximum distinct solid lists retained per slack bucket. */
+const MAX_SHAPES_PER_SLACK: number = 512;
 
 /** What the solids of a link give, whatever carries it. */
 type IShape = ReturnType<typeof prepareClearancePart>;
 
-/** What is known for one slack. */
-function ownOf<Key, Value>(
+function exceedsCapacity(
+  core: AutoMovieGeometrySeparationOperations.ISeparationCore,
+  maxEdges: number,
+  maxFaces: number,
+  maxCorners: number,
+  hasDisc: boolean,
+): boolean {
+  if (
+    core.edges.length > maxEdges ||
+    core.faces.length > maxFaces ||
+    core.count > maxCorners
+  )
+    return true;
+  if (core.disc !== null) {
+    if (!hasDisc) return true;
+    const outer = core.disc.outer;
+    if (
+      outer.edges.length > maxEdges ||
+      outer.faces.length > maxFaces ||
+      outer.count > maxCorners
+    )
+      return true;
+  }
+  return false;
+}
+
+function rememberBounded<K, V>(map: Map<K, V>, max: number, key: K, value: V): void {
+  if (map.size >= max && !map.has(key)) {
+    const oldest: K | undefined = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, value);
+}
+
+/** What is known for one slack (with bounded slack-bucket eviction). */
+function boundedSlackMap<Key, Value>(
   known: Map<number, Map<Key, Value>>,
   slack: number,
 ): Map<Key, Value> {
   let own: Map<Key, Value> | undefined = known.get(slack);
   if (own === undefined) {
     own = new Map();
-    known.set(slack, own);
+    rememberBounded(known, MAX_SLACKS, slack, own);
   }
   return own;
 }

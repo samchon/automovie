@@ -118,7 +118,9 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     assert.ok(mixed.minimumLowerBound >= 0.29);
     assert.deepEqual(mixed.undecided, [{ start: 0, end: 2, pair: 1, reason: "unsupported" }]);
 
-    // 3. Exhausted pose budget produces ordered budget undecided brackets (never falsely clear).
+    // 3. Exhausted pose budget produces ordered budget undecided brackets (never falsely clear)
+    //    and strictly enforces the custom `most` pose cap.
+    let cappedPlaces: number = 0;
     const spent = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
       ask,
       pairs: [{ a: 0, b: 1 }],
@@ -128,6 +130,7 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
       resolution: 1e-3,
       most: () => 2,
       place: (_at, out) => {
+        ++cappedPlaces;
         out.set([0, 0, 0, 0, 0, 0, 1, 0, 0.3, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
       },
       vary: ([a], [b], out) => {
@@ -138,5 +141,115 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     assert.equal(spent.blocked.length, 0);
     assert.ok(spent.undecided.length >= 1);
     assert.ok(spent.undecided.every((u) => u.reason === "budget" && u.pair === 0));
+    assert.ok(cappedPlaces <= 2, `custom most=2 cap allowed ${cappedPlaces} places`);
+  });
+
+  test("coarse-to-fine slacks reduce poses vs fine-only control and pair batching shares poses at N=8 and 2N=16", (): void => {
+    const runSlacks = (slacks: readonly number[]): { pieces: AutoMoviePhysicsClearanceProof.IOpeningPieces; places: number } => {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [
+          { parent: -1, line: null, solids: [sphere("a", 0.1)] },
+          { parent: -1, line: null, solids: [sphere("b", 0.1)] },
+        ],
+      });
+      assert.equal(prepared.success, true);
+      const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+      let places: number = 0;
+      const pieces = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask,
+        pairs: [{ a: 0, b: 1 }],
+        domain: { from: 0, to: 2 },
+        gap: 0.01,
+        slacks,
+        resolution: 1e-4,
+        place: ([t], out) => {
+          ++places;
+          // Passes closest at t = 1 with clearance 0.012 m (just above gap 0.01, within coarse slack 0.01!).
+          const y: number = 0.212 + 0.5 * Math.abs(t! - 1);
+          out.set([0, 0, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1]);
+        },
+        vary: ([a], [b], out) => {
+          out.fill(0);
+          out[3] = 0.5 * (b! - a!);
+        },
+      });
+      return { pieces, places };
+    };
+    const coarseToFine = runSlacks([1e-2, 1e-4]);
+    const fineOnly = runSlacks([1e-4]);
+    assert.equal(coarseToFine.pieces.blocked.length, 0);
+    assert.equal(coarseToFine.pieces.undecided.length, 0);
+    assert.equal(fineOnly.pieces.blocked.length, 0);
+    assert.equal(fineOnly.pieces.undecided.length, 0);
+    assert.ok(
+      coarseToFine.places < fineOnly.places,
+      `coarse-to-fine (${coarseToFine.places}) must use fewer poses than fine-only (${fineOnly.places})`,
+    );
+
+    // Pair coalescing at N=8 and 2N=16 shares pose evaluations across all pairs on the same interval.
+    for (const count of [8, 16]) {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [
+          { parent: -1, line: null, solids: [sphere("traveler", 0.1)] },
+          ...Array.from({ length: count }, (_, i) => ({
+            parent: -1,
+            line: null,
+            solids: [sphere(`post-${i}`, 0.1)],
+          })),
+        ],
+      });
+      assert.equal(prepared.success, true);
+      const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+      const pairs = Array.from({ length: count }, (_, i) => ({ a: 0, b: i + 1 }));
+      let batchedPlaces: number = 0;
+      const runBatch = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask,
+        pairs,
+        domain: { from: 0, to: 1 },
+        gap: 0.01,
+        slacks: [1e-2, 1e-4],
+        resolution: 1e-3,
+        place: ([t], out) => {
+          ++batchedPlaces;
+          out.fill(0);
+          out[6] = 1;
+          for (let i: number = 1; i <= count; ++i) {
+            out[7 * i + 1] = 0.212 + 0.5 * Math.abs(t! - 0.5);
+            out[7 * i + 6] = 1;
+          }
+        },
+        vary: ([a], [b], out) => {
+          out.fill(0);
+          for (let i: number = 1; i <= count; ++i) out[3 * i] = 0.5 * (b! - a!);
+        },
+      });
+      assert.equal(runBatch.blocked.length, 0);
+      assert.equal(runBatch.undecided.length, 0);
+      let singlePlaces: number = 0;
+      AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask,
+        pairs: [{ a: 0, b: 1 }],
+        domain: { from: 0, to: 1 },
+        gap: 0.01,
+        slacks: [1e-2, 1e-4],
+        resolution: 1e-3,
+        place: ([t], out) => {
+          ++singlePlaces;
+          out.fill(0);
+          out[6] = 1;
+          out[8] = 0.212 + 0.5 * Math.abs(t! - 0.5);
+          out[13] = 1;
+        },
+        vary: ([a], [b], out) => {
+          out.fill(0);
+          out[3] = 0.5 * (b! - a!);
+        },
+      });
+      assert.equal(
+        batchedPlaces,
+        singlePlaces,
+        `N=${count}: batched pairs (${batchedPlaces}) must share poses identically to 1 pair (${singlePlaces})`,
+      );
+    }
   });
 });

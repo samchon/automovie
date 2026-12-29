@@ -114,6 +114,24 @@ export function proveClearance(
   const faults: (string | null)[] = new Array<string | null>(pairs.length);
   const tested: IClearancePair[] = [];
   const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);
+  // Contiguous packed ball buffer for all tested pairs and closed loops (zero per-pair Float64Array(8)).
+  const totalBallSlots: number = pairs.length + (props.closed?.length ?? 0);
+  const pairBalls: Float64Array = new Float64Array(8 * totalBallSlots);
+  let nextBallOffset: number = 0;
+  // When `props.shapes` is present, prove per-link static non-terrain status across the root domain
+  // once so unaffected static pairs retain common-ancestor motion cancellation.
+  let domainFrom: Float64Array | null = null;
+  let domainTo: Float64Array | null = null;
+  let linkStaticNonTerrain: Int8Array | null = null;
+  if (props.shapes !== undefined && isBounded) {
+    domainFrom = new Float64Array(domain.length);
+    domainTo = new Float64Array(domain.length);
+    for (let k: number = 0; k < domain.length; ++k) {
+      domainFrom[k] = domain[k]!.from;
+      domainTo[k] = domain[k]!.to;
+    }
+    linkStaticNonTerrain = new Int8Array(links.length); // 0 = unknown, 1 = static non-terrain, -1 = dynamic or terrain
+  }
   for (let number: number = 0; number < pairs.length; ++number) {
     const pair = pairs[number]!;
     if (!isBounded) {
@@ -245,6 +263,31 @@ export function proveClearance(
     return buildPair(pair, number, around(pair.a, pair.ballA), around(pair.b, pair.ballB));
   }
 
+  function isLinkStaticNonTerrain(link: number, part: IClearancePart): boolean {
+    if (hasWorldTerrain(part)) return false;
+    if (props.shapes === undefined) return true;
+    if (linkStaticNonTerrain === null) return false;
+    const cached: number = linkStaticNonTerrain[link]!;
+    if (cached !== 0) return cached === 1;
+    // By `IShapes.change` contract, `change(link, domainFrom, domainTo) === 0` guarantees
+    // constant shape across the entire domain; verify its solids at `domainFrom` have no terrain.
+    if (props.shapes.change(link, domainFrom!, domainTo!) !== 0) {
+      linkStaticNonTerrain[link] = -1;
+      return false;
+    }
+    const overridden = props.shapes.solids(link, domainFrom!);
+    if (overridden !== null) {
+      for (let i: number = 0; i < overridden.length; ++i) {
+        if (overridden[i]!.kind === "terrain") {
+          linkStaticNonTerrain[link] = -1;
+          return false;
+        }
+      }
+    }
+    linkStaticNonTerrain[link] = 1;
+    return true;
+  }
+
   function buildPair(
     pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured,
     number: number,
@@ -253,7 +296,9 @@ export function proveClearance(
   ): IClearancePair {
     const ab: Float64Array = a.ball;
     const bb: Float64Array = b.ball;
-    const balls: Float64Array = new Float64Array(8);
+    const offset: number = nextBallOffset;
+    nextBallOffset += 8;
+    const balls: Float64Array = pairBalls.subarray(offset, offset + 8);
     balls[0] = ab[0]!;
     balls[1] = ab[1]!;
     balls[2] = ab[2]!;
@@ -264,14 +309,11 @@ export function proveClearance(
     balls[7] = bb[3]!;
     // Common-ancestor motion cancels only when rigid invariance is established:
     // - measured pairs/loops require explicit `relative: true`;
-    // - solid pairs disable cancellation when static terrain is present or when `shapes`
-    //   may supply dynamic terrain (slot keys are fixed before per-pose resolution).
+    // - solid pairs retain cancellation whenever neither link has static or dynamic terrain.
     const cancels: boolean =
       pair.type === "measured"
         ? pair.relative === true
-        : props.shapes === undefined &&
-          !hasWorldTerrain(a) &&
-          !hasWorldTerrain(b);
+        : isLinkStaticNonTerrain(pair.a, a) && isLinkStaticNonTerrain(pair.b, b);
     return {
       number,
       type: pair.type,

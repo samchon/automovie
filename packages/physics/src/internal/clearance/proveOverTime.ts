@@ -240,42 +240,58 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       /** No number lies between the two ends. */
       const last: boolean = middle <= one || middle >= other;
       const fine: boolean = last || other - one <= resolution;
-      const bends: { known: boolean } = { known: false };
-      const kept: IClearanceOpen[] = span.pairs.filter(
-        (open) => !settles(open, span, fine, last, bends),
-      );
-      if (kept.length === 0) continue;
+      spanBendsKnown = false;
+      // Compact active pairs in place to avoid per-span `pairs.filter` and `{ ...span }` copies.
+      const spanPairs: IClearanceOpen[] = span.pairs;
+      let keptCount: number = 0;
+      for (let i: number = 0; i < spanPairs.length; ++i) {
+        const openItem: IClearanceOpen = spanPairs[i]!;
+        if (!settles(openItem, span, fine, last)) {
+          spanPairs[keptCount++] = openItem;
+        }
+      }
+      spanPairs.length = keptCount;
+      if (keptCount === 0) continue;
       // The first breach is the earliest one only when nothing waits.
       if (fine && !isLate && until !== "first") {
-        late.push({ ...span, pairs: kept });
+        late.push(span);
         continue;
       }
       if (placed >= most) {
-        stack.push({ ...span, pairs: kept });
+        stack.push(span);
         break;
       }
       const between: IClearancePose = place(middle);
       // What reaches beyond the travel of the whole span clears both halves.
-      const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
-        read(index, between, travels.of(index)),
-      );
+      const earlierPairs: IClearanceOpen[] = new Array(keptCount);
+      const laterPairs: IClearanceOpen[] = new Array(keptCount);
+      for (let i: number = 0; i < keptCount; ++i) {
+        const openItem: IClearanceOpen = spanPairs[i]!;
+        const reading: IClearanceEnd = read(
+          openItem.index,
+          between,
+          travels.of(openItem.index),
+        );
+        earlierPairs[i] = {
+          index: openItem.index,
+          first: openItem.first,
+          last: reading,
+        };
+        laterPairs[i] = {
+          index: openItem.index,
+          first: reading,
+          last: openItem.last,
+        };
+      }
       const earlier: ISpan = {
         from: span.from,
         to: between,
-        pairs: kept.map(({ index, first }, i) => ({
-          index,
-          first,
-          last: readings[i]!,
-        })),
+        pairs: earlierPairs,
       };
       const later: ISpan = {
         from: between,
         to: span.to,
-        pairs: kept.map(({ index, last: end }, i) => ({
-          index,
-          first: readings[i]!,
-          last: end,
-        })),
+        pairs: laterPairs,
       };
       if (isLate) late.push(earlier, later);
       else stack.push(later, earlier);
@@ -375,13 +391,14 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     }
   }
 
+  let spanBendsKnown: boolean = false;
+
   /** Close a pair over a span when it is clear there, or when halving would tell no more. */
   function settles(
     open: IClearanceOpen,
     span: ISpan,
     fine: boolean,
     last: boolean,
-    bends: { known: boolean },
   ): boolean {
     const { index, first, last: second }: IClearanceOpen = open;
     const finding: IClearanceFinding = found[index]!;
@@ -412,7 +429,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     );
     let low: number = lowerSum(midNear, -upperHalf(travel));
     if (low < -slack) {
-      const widened: number = straight(index, first, second, span, bends);
+      const widened: number = straight(index, first, second, span);
       if (widened > low) low = widened;
     }
     if (low >= -slack) return admit(finding, low);
@@ -467,7 +484,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     first: IClearanceEnd,
     second: IClearanceEnd,
     span: ISpan,
-    bends: { known: boolean },
   ): number {
     const pair: IClearancePair = pairs[index]!;
     const finding: IClearanceFinding = found[index]!;
@@ -516,8 +532,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         ),
       );
     }
-    if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
-    bends.known = true;
+    if (!spanBendsKnown) bend(span.from.at[0]!, span.to.at[0]!, rates);
+    spanBendsKnown = true;
     const acceleration: number = accelerations.of(index);
     // Require a proven finite nonnegative acceleration bound; reject NaN, negative, or infinite
     // bend bounds (such as rate discontinuities) rather than collapsing sag to zero.
@@ -631,5 +647,5 @@ const ZERO_NORMAL: Float64Array = Float64Array.of(0, 0, 0);
 interface ISpan {
   readonly from: IClearancePose;
   readonly to: IClearancePose;
-  readonly pairs: readonly IClearanceOpen[];
+  readonly pairs: IClearanceOpen[];
 }
