@@ -600,9 +600,17 @@ export function registerPartModelQueries(
           errors: compiled.success ? [] : compiled.errors,
           ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
         };
+      const failedPriorDraw: boolean =
+        !compiled.success &&
+        compiled.errors.some(
+          (err) => err.producer === "model.draw" || err.producer === "partModel.bind",
+        );
       const realized = AutoMovieGeometryModel.realizePartAppearance(
         compiled.value,
-        { drawingOf: (form) => drawingQuery(context, { input: form }) },
+        {
+          drawingOf: (form) => drawingQuery(context, { input: form }),
+          ...(failedPriorDraw ? { allowEmpty: true } : {}),
+        },
       );
       const errors: Relative[] = [
         ...(compiled.success ? [] : compiled.errors),

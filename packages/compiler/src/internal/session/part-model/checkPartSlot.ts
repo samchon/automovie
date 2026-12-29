@@ -125,7 +125,7 @@ export function checkPartSlot(
           compiled.scene.affordances?.find((a) => a.id === targetName) ??
           compiled.model.affordances.find((a) => a.id === targetName);
         const actualSurface =
-          affordance?.surface?.type ?? compiledSurfaceKind(site.surface?.type);
+          affordance?.surface?.type ?? compiledSurfaceKind(site.surface);
         if (req.surface !== undefined && actualSurface !== req.surface) {
           errors.push(
             slotFinding(
@@ -278,11 +278,22 @@ function remapAffordances<Item extends IAutoMovieModelPlace>(
 }
 
 function compiledSurfaceKind(
-  authored: string | undefined,
+  surface: IAutoMovieGeometryPartCompiled["sites"][string]["surface"] | undefined,
 ): "point" | "line" | "patch" | undefined {
-  if (authored === undefined) return undefined;
-  if (authored === "point" || authored === "line" || authored === "patch") return authored;
-  return "patch";
+  if (surface === undefined) return undefined;
+  switch (surface.type) {
+    case "point":
+      return "point";
+    case "line":
+    case "span":
+      return "line";
+    case "round":
+      return surface.thickness !== undefined ? "line" : "patch";
+    case "patch":
+    case "rectangle":
+    case "facing":
+      return "patch";
+  }
 }
 
 function remapRecord<Value>(
