@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { segmentsMeet } from "../../planar-outline/segmentsMeet";
 import { segmentSegmentDistance } from "../../segment-geometry/segmentDistanceOperations/segmentSegmentDistance";
 import { preparePointInHull } from "./preparePointInHull";
 
@@ -33,17 +34,26 @@ export function measureHullDistance2D(
   )
     return 0;
   let least: number = Infinity;
-  for (let i: number = 0; i < edges(first); ++i)
+  for (let i: number = 0; i < edges(first); ++i) {
+    const a0: IAutoMovieVector3 = first[i]!;
+    const a1: IAutoMovieVector3 = first[(i + 1) % first.length]!;
     for (let j: number = 0; j < edges(second); ++j) {
-      const gap: number = segmentSegmentDistance(
-        first[i]!,
-        first[(i + 1) % first.length]!,
-        second[j]!,
-        second[(j + 1) % second.length]!,
-      );
+      const b0: IAutoMovieVector3 = second[j]!;
+      const b1: IAutoMovieVector3 = second[(j + 1) % second.length]!;
+      if (
+        segmentsMeet(
+          { x: a0.x, y: a0.z },
+          { x: a1.x, y: a1.z },
+          { x: b0.x, y: b0.z },
+          { x: b1.x, y: b1.z },
+        ) !== null
+      )
+        return 0;
+      const gap: number = segmentSegmentDistance(a0, a1, b0, b1);
       if (gap === 0) return 0;
       if (gap < least) least = gap;
     }
+  }
   return least;
 }
 

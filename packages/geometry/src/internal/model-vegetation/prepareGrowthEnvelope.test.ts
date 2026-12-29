@@ -18,9 +18,23 @@ const origin = { x: 0, y: 0, z: 0 };
 const near = (value: number | null, expected: number): boolean => value !== null && Math.abs(value - expected) < 1e-9;
 
 test("a closed growth envelope omits the moment copy and retains boundary points", () => {
-  const prepare = (unbalanced: boolean): number => {
+  const prepare = (unbalanced: boolean): { readonly reads: number; readonly floats: number } => {
     const { mesh, reads } = windingShell(unbalanced);
-    const { contains } = prepareGrowthEnvelope(mesh);
+    const OriginalFloat64 = globalThis.Float64Array;
+    let floats: number = 0;
+    globalThis.Float64Array = new Proxy(OriginalFloat64, {
+      construct(target, args, newTarget) {
+        const built = Reflect.construct(target, args, newTarget) as Float64Array;
+        floats += built.length;
+        return built;
+      },
+    });
+    let contains: IGrowthEnvelope["contains"];
+    try {
+      ({ contains } = prepareGrowthEnvelope(mesh));
+    } finally {
+      globalThis.Float64Array = OriginalFloat64;
+    }
     const prepared = reads();
     assert.ok(contains({ x: 0.125, y: 0.25, z: 0 }));
     if (!unbalanced) {
@@ -28,9 +42,13 @@ test("a closed growth envelope omits the moment copy and retains boundary points
       assert.ok(!contains({ x: 4.5, y: 0.5, z: 0.5 }));
     }
     assert.equal(reads(), prepared);
-    return prepared;
+    return { reads: prepared, floats };
   };
-  assert.equal(prepare(true) - prepare(false), 3 * 8 * 3);
+  const open = prepare(true);
+  const closed = prepare(false);
+  // Both shells read mesh.positions once during preparation; only the open shell allocates FWN moment/position buffers.
+  assert.equal(open.reads, closed.reads);
+  assert.ok(open.floats - closed.floats >= 2 * 3 * 24, `open=${open.floats}, closed=${closed.floats}`);
 });
 
 test("contains the inside of a closed form and refuses beyond it", (): void => {

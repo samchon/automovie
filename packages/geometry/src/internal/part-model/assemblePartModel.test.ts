@@ -6192,10 +6192,17 @@ test("hollow 24-segment tube branch reuse, nested pattern failure paths, and sca
     },
   });
   assert.equal(badNested.success, false);
-  const aErrs = badNested.errors.filter((e) => e.segments.includes("a"));
-  const bErrs = badNested.errors.filter((e) => e.segments.includes("b"));
+  const aErrs = badNested.errors.filter((e) =>
+    e.via?.some((v) => v.segments.includes("a")),
+  );
+  const bErrs = badNested.errors.filter((e) =>
+    e.via?.some((v) => v.segments.includes("b")),
+  );
   assert.ok(aErrs.length > 0 && bErrs.length > 0, JSON.stringify(badNested.errors));
-  assert.ok(aErrs.some((e) => e.segments.includes("element")), JSON.stringify(aErrs));
+  assert.ok(
+    aErrs.some((e) => e.via?.some((v) => v.segments.includes("element"))),
+    JSON.stringify(aErrs),
+  );
 
   // 3. #8832: Scattering onto a hinged moving sibling mounts every copy on that moving link
   //    with right-handed unit quaternions aligned to the face outward normal (+Y), and unknown
