@@ -1329,14 +1329,19 @@ test("findAddedLoftJoins certifies shared-skin holds via local BVH bounds, uses 
     ),
   );
 
-  // Nested `firstTargetChild` with `R_sub = 1.5 * width` (`thumb/index`-like): separated
-  // pair at ~0.35 * width certifies under `R_sub/12 + base*width`, while bridged pair still reports.
+  // Nested `firstTargetChild` with `R_sub = 1.5 * width` (`thumb/index`-like) AND nested
+  // `thumbNail` inside `digit(thumb)` (`R_nail << R_thumb`): `checkTargetClear` uses `R_nail`
+  // rather than `R_thumb`, certifying separated pair while bridged pair still reports.
   const thumbLike = (indexAt: AutoMovieVector3Tuple, palmR: number = 24): ILoftComposition => union(
     10.0,
     union(
       15.0,
       part("palm", fineBall(palmR, [0, -19, 0], 1.2)),
-      part("thumb", fineBall(3.5, [-11.0, 2.0, 0], 1.2)),
+      union(
+        2.5,
+        part("thumb", fineBall(3.5, [-11.0, 2.0, 0], 1.2)),
+        part("thumbNail", fineBall(1.0, [-20.0, 14.0, 0], 1.2)),
+      ),
     ),
     part("index", fineBall(3.0, indexAt, 1.2)),
   );
@@ -1351,6 +1356,31 @@ test("findAddedLoftJoins certifies shared-skin holds via local BVH bounds, uses 
   assert.ok(
     findAddedLoftJoins(thumbNet, thumbBridged, carryLoftSkinNet(thumbNet, thumbBridged).positions).added.some(
       ([a, b]) => (a === "thumb" && b === "index") || (a === "index" && b === "thumb"),
+    ),
+  );
+
+  // Multi-peer pre-target unit-hold dominance (`union(R, palm, middle, ring, pinky)`):
+  // when both `palm` and `middle` stay active before `ring/pinky` with unit holds (`holds === undefined`),
+  // `preTargetUnitHoldPullRatio(alpha)` certifies a ~0.283 * width web (below any-hold 0.285)
+  // while a bridged web still reports.
+  const multiPeerHand = (pinkyAt: AutoMovieVector3Tuple, palmR: number = 24): ILoftComposition => union(
+    11.4,
+    part("palm", fineBall(palmR, [0, -18, 0], 1.0)),
+    part("middle", fineBall(3, [-3.0, 8.0, 0], 1.0)),
+    part("ring", fineBall(3, [9.5, 6.2, 0], 1.0)),
+    part("pinky", fineBall(3, pinkyAt, 1.0)),
+  );
+  const multiBefore = multiPeerHand([20.0, -0.5, 0], 24);
+  const multiNet = prepareLoftSkinNet(contourLoftComposition(multiBefore), multiBefore);
+  const multiSep = multiPeerHand([20.0, -0.5, 0], 24.02);
+  assert.deepEqual(
+    findAddedLoftJoins(multiNet, multiSep, carryLoftSkinNet(multiNet, multiSep).positions).added,
+    [],
+  );
+  const multiBridged = multiPeerHand([15.0, 2.0, 0], 24.02);
+  assert.ok(
+    findAddedLoftJoins(multiNet, multiBridged, carryLoftSkinNet(multiNet, multiBridged).positions).added.some(
+      ([a, b]) => (a === "ring" && b === "pinky") || (a === "pinky" && b === "ring"),
     ),
   );
 

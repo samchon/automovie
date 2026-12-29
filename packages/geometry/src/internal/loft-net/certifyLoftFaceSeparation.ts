@@ -72,6 +72,20 @@ const SINGLE_LCA_PEER_ANY_HOLD_MAX_PULL: number = 0.285;
 const ANCESTOR_SINGLE_PEER_MAX_PULL: number = 0.13;
 
 /**
+ * Exact closed-form upper bound on `halfSep / width` for `union(R, acc0, first, second)`
+ * with unit holds (`h = 1`) on `acc0`, `first` and `second` when some peer leaf inside
+ * `acc0` retains weight fraction `>= alpha` (`alpha in (0, 1]`).
+ *
+ * At `alpha = 1` this reduces identically to `SINGLE_LCA_PEER_MAX_PULL`.
+ */
+function preTargetUnitHoldPullRatio(alpha: number): number {
+  const h1Min: number = Math.sqrt((2 * alpha) / (1 + alpha));
+  const p1: number = 1 - h1Min + (h1Min * h1Min * h1Min) / 6;
+  const h2Min: number = Math.sqrt((2 * alpha) / (1 + 2 * alpha));
+  return (p1 + (1 - h2Min) + (h2Min * h2Min * h2Min) / 3) / 2;
+}
+
+/**
  * Sound piecewise-linear upper bound on `halfSep / width` for `union(R, acc0, first, second)`
  * over all holds in `[0, 1]` and all radii `R_1, R_2 <= R` when some peer inside `acc0`
  * holds certified weight fraction `>= alpha` (`alpha in [0.20, 1]`), verified strictly
@@ -1154,11 +1168,33 @@ function isBisectorClearOfPeers(
         if (dominantAlpha > alpha) alpha = dominantAlpha;
       }
       if (alpha >= 0.2) {
-        const anyHoldPull: number = preTargetAnyHoldPullRatio(alpha) * width + pAfter;
-        if (anyHoldPull < halfSep) return true;
-        const nextAsymSingle: number = Math.max(0, anyHoldPull - width / 6);
-        if (anyHoldPull < sMinMax || nextAsymSingle < asymMax) {
-          sMinMax = Math.min(sMinMax, anyHoldPull);
+        const allPreUnitHold: boolean =
+          oneUnitHold &&
+          hasUnitHoldInBall(otherPart, cx, cy, cz, ballR, otherSigned, sUpper, holdMinimaOf) &&
+          preTargetUnitHolds.every((u) => u);
+        let prefixPull: number = preTargetAnyHoldPullRatio(alpha) * width;
+        if (allPreUnitHold) {
+          let unitPull: number = preTargetUnitHoldPullRatio(alpha) * width;
+          if (
+            alpha >= 1 &&
+            width > 0 &&
+            halfSep - pAfter <= unitPull &&
+            halfSep - pAfter > 0.25 * width
+          ) {
+            const knot: number = seatedLowerOne >= 0 ? Math.ceil((seatedLowerOne / width) * 32) : 8;
+            const coupledBound: number =
+              (knot < SINGLE_LCA_PEER_COUPLED_KNOTS.length
+                ? SINGLE_LCA_PEER_COUPLED_KNOTS[knot]!
+                : SINGLE_LCA_PEER_MAX_PULL) * width;
+            if (coupledBound < unitPull) unitPull = coupledBound;
+          }
+          if (unitPull < prefixPull) prefixPull = unitPull;
+        }
+        const totalPull: number = prefixPull + pAfter;
+        if (totalPull < halfSep) return true;
+        const nextAsymSingle: number = Math.max(0, totalPull - width / 6);
+        if (totalPull < sMinMax || nextAsymSingle < asymMax) {
+          sMinMax = Math.min(sMinMax, totalPull);
           asymMax = Math.min(asymMax, nextAsymSingle);
           continue;
         }
@@ -1231,8 +1267,8 @@ function certifiedDominatorLower(
       radius: peerLeaves[j]!.maxJoinRadius,
     });
 
-  // Sibling leaves inside `targetChild` must stay out of blend & gap range so
-  // `targetChild` evaluates to pure `domTarget`.
+  // Sibling leaves inside `targetChild` only blend with `domTarget` at the union
+  // radii strictly inside `targetChild` (not `domNode.radius`), so start at 0.
   const checkTargetClear = (node: ILoftComposition, nodeRadius: number): boolean => {
     if (node.type === "part") {
       if (node === domTarget) return true;
@@ -1247,7 +1283,7 @@ function certifiedDominatorLower(
       if (!checkTargetClear(node.children[i]!, r)) return false;
     return true;
   };
-  if (!checkTargetClear(domNode.children[targetChild]!, domNode.radius)) return null;
+  if (!checkTargetClear(domNode.children[targetChild]!, 0)) return null;
 
   const checkGapClear = (node: ILoftComposition): boolean => {
     if (node.type === "part") {
