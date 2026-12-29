@@ -44,9 +44,24 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const { props, links, pairs, closed, open: gape, findings, work, shapes } = walk;
   const { slack, until, most, domain, bend, empty } = props;
   const { from, to }: AutoMoviePhysicsClearanceProof.IRange = domain[0]!;
+  // Defer all bound/slot/rate allocations until a non-zero pose budget is confirmed.
+  if (most < 1) {
+    for (const finding of findings) {
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: Float64Array.of(from),
+        to: Float64Array.of(to),
+        least: -Infinity,
+        worst: null,
+        missed: { from: null, to: null },
+      });
+    }
+    return false;
+  }
   const resolution: number = props.resolution[0]!;
   const moves: Float64Array = new Float64Array(3 * links.length);
-  const rates: Float64Array = new Float64Array(4 * links.length);
+  let rates: Float64Array | undefined;
   const scratch: Float64Array = new Float64Array(3);
   const excludes: ReturnType<typeof sweptApart> | undefined =
     closed.length === 0 ? sweptApart(links.length) : undefined;
@@ -108,7 +123,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   }
   /** Over that span, first for each pair and then for each closed distance. */
   const travels: IPartBounds = preparePartBounds(
-    [...pairs, ...closed],
+    closed.length === 0 ? pairs : [...pairs, ...closed],
     (part, common) =>
       shapes !== undefined
         ? shapes.travelOf(
@@ -131,38 +146,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
             turnsCheck,
           ),
   );
-  const accelerations: IPartBounds = preparePartBounds(pairs, (part, common) =>
-    boundPartBend(
-      links,
-      part,
-      common,
-      varied![0].places,
-      varied![1].places,
-      moves,
-      rates,
-      scratch,
-      turnsCheck,
-    ),
-  );
+  // Share travels' (part, common) slot mapping lazily when straight() first needs bend().
+  let accelerations: IPartBounds | undefined;
   /** Where the walk writes what it finds of each pair. */
   const found: IClearanceFinding[] = [...findings];
   /** Where the walk stopped although the deepest place of the span is not known to the slack. */
   const stopped: Map<AutoMoviePhysicsClearanceProof.ISpan, ISpan> = new Map();
 
-  if (most < 1) {
-    for (const finding of findings) {
-      finding.admitted = true;
-      finding.least = -Infinity;
-      finding.spans.push({
-        from: Float64Array.of(from),
-        to: Float64Array.of(to),
-        least: -Infinity,
-        worst: null,
-        missed: { from: null, to: null },
-      });
-    }
-    return false;
-  }
   const start: IClearancePose = place(from);
   if (to > from && placed >= most) {
     for (let index: number = 0; index < pairs.length; ++index) {
@@ -199,13 +189,17 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           first.breach === null &&
           first.near >= -slack &&
           (shapes === undefined || !shapes.isDynamic(pair, start, end));
+        const endEnough: number =
+          first.near > 0 && enough < Infinity
+            ? Math.max(0, enough - first.near)
+            : enough;
         return {
           index,
           first,
           last:
             end === start || invariantClear
               ? first
-              : read(index, end, enough),
+              : read(index, end, endEnough),
         };
       }),
     },
@@ -260,10 +254,16 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         break;
       }
       const between: IClearancePose = place(middle);
-      // What reaches beyond the travel of the whole span clears both halves.
-      const readings: readonly IClearanceEnd[] = kept.map(({ index }) =>
-        read(index, between, travels.of(index)),
-      );
+      // What reaches beyond the remaining travel after the nearer end clears both halves.
+      const readings: readonly IClearanceEnd[] = kept.map(({ index, first, last }) => {
+        const travel: number = travels.of(index);
+        const floorNear: number = Math.min(first.near, last.near);
+        const midEnough: number =
+          floorNear > 0 && travel < Infinity
+            ? Math.max(0, travel - floorNear)
+            : travel;
+        return read(index, between, midEnough);
+      });
       const earlier: ISpan = {
         from: span.from,
         to: between,
@@ -473,13 +473,42 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       span.from.places,
       span.to.places,
     ];
-    const width: number = Math.max(boundPairWidth(pair, first.normal, one, other, scratch), boundPairWidth(pair, second.normal, other, one, scratch)) -
-      pair.gap;
+    const singleNormal: boolean =
+      pair.common < 0 &&
+      (pair.a.hull === null ||
+        pair.b.hull === null ||
+        (first.normal[0] === second.normal[0] &&
+          first.normal[1] === second.normal[1] &&
+          first.normal[2] === second.normal[2]));
+    const width: number =
+      (singleNormal
+        ? boundPairWidth(pair, first.normal, one, other, scratch)
+        : Math.max(
+            boundPairWidth(pair, first.normal, one, other, scratch),
+            boundPairWidth(pair, second.normal, other, one, scratch),
+          )) - pair.gap;
     const short: boolean = width <
       (until === "first" ? -slack : finding.deepest - slack);
     if (short && (pair.a.hull === null ||
       pair.b.hull === null))
       return -Infinity;
+    if (rates === undefined) rates = new Float64Array(4 * links.length);
+    if (accelerations === undefined) {
+      const boundRates: Float64Array = rates;
+      accelerations = travels.fork((part, common) =>
+        boundPartBend(
+          links,
+          part,
+          common,
+          varied![0].places,
+          varied![1].places,
+          moves,
+          boundRates,
+          scratch,
+          turnsCheck,
+        ),
+      );
+    }
     if (!bends.known) bend(span.from.at[0]!, span.to.at[0]!, rates);
     bends.known = true;
     const acceleration: number = accelerations.of(index);
@@ -524,7 +553,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       return;
     varied = [one, other];
     travels.renew();
-    accelerations.renew();
+    accelerations?.renew();
     if (b > a) props.vary(one.at, other.at, moves);
     else moves.fill(0);
   }

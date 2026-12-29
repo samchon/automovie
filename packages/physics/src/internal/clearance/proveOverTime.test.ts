@@ -197,3 +197,209 @@ test("cancels common-carrier travel for clear and initially-overlapping riding p
   assert.ok(Math.abs(worst.distance - 0.01) <= SLACK + 1e-6, `worst=${worst.distance}`);
   assert.ok(Math.abs(worst.at[0]! - 0.5) <= 0.02, `worst at ${worst.at[0]}`);
 });
+
+test("defers bend allocation on zero-budget and travel-certified walking spans while catching curved hidden breaches at N and 2N", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const groundSolid = {
+    kind: "terrain" as const,
+    id: "floor",
+    material: "stone",
+    ground: {
+      boundary: [
+        { x: -10, z: -10 },
+        { x: 10, z: -10 },
+        { x: 10, z: 10 },
+        { x: -10, z: 10 },
+      ],
+      holes: [],
+      rule: { kind: "plane" as const, originHeight: 0, slopeX: 0, slopeZ: 0 },
+    },
+  };
+
+  const stridePoses: number[] = [];
+  const strideBends: number[] = [];
+  for (const count of [8, 16]) {
+    const prep = Preparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [groundSolid as unknown as Preparing.ILink["solids"][number]] },
+        ...Array.from({ length: count }, (_, i) => ({
+          parent: -1,
+          line: null,
+          solids: [{
+            kind: "sphere" as const,
+            id: `limb${i}`,
+            material: "wood",
+            radius: 0.08,
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+          }],
+        })),
+      ],
+    });
+    assert.ok(prep.success);
+    const pairs = Array.from({ length: count }, (_, i) => ({
+      type: "apart" as const,
+      a: i + 1,
+      b: 0,
+      gap: 0,
+    }));
+
+    // 1. Zero-budget (most = 0): zero place, vary, or bend calls; ordered undecided spans returned.
+    let zeroPlace: number = 0;
+    let zeroVary: number = 0;
+    let zeroBend: number = 0;
+    const zeroRes = Proof.prove({
+      bodies: prep.value,
+      pairs,
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 0,
+      place: (_at, out) => { ++zeroPlace; out.fill(0); },
+      vary: (_a, _b, out) => { ++zeroVary; out.fill(0); },
+      bend: (_a, _b, out) => { ++zeroBend; out.fill(0); },
+    });
+    assert.ok(zeroRes.success);
+    assert.deepEqual([zeroPlace, zeroVary, zeroBend], [0, 0, 0]);
+    assert.equal(zeroRes.value.length, count);
+    assert.ok(zeroRes.value.every((ans, idx) => ans.pair === idx && ans.type === "undecided" && ans.spans.length === 1));
+
+    // 2. Travel-certified walking span (links at y = 0.5..2.0 m moving 0.3 m horizontally):
+    // bend is supplied but NEVER invoked, and all N pairs clear in 2 poses!
+    let travelPlace: number = 0;
+    let travelBend: number = 0;
+    const travelRes = Proof.prove({
+      bodies: prep.value,
+      pairs,
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 500,
+      place: ([t], out) => {
+        ++travelPlace;
+        out.fill(0);
+        out[6] = 1;
+        for (let i: number = 0; i < count; ++i) {
+          const base: number = 7 * (i + 1);
+          out[base] = 0.3 * t!;
+          out[base + 1] = 0.5 + 0.1 * i;
+          out[base + 6] = 1;
+        }
+      },
+      vary: ([from], [to], out) => {
+        out.fill(0);
+        const slide: number = 0.3 * (to! - from!);
+        for (let i: number = 0; i < count; ++i) out[3 * (i + 1)] = slide;
+      },
+      bend: (_from, _to, out) => {
+        ++travelBend;
+        out.fill(0);
+      },
+    });
+    assert.ok(travelRes.success);
+    assert.equal(travelPlace, 2);
+    assert.equal(travelBend, 0, "travel-certified span must not invoke bend()");
+    assert.ok(travelRes.value.every((ans) => ans.type === "clear" && ans.least >= 0.25));
+
+    // 3. Long horizontal walking stride (2.5 m > height 0.5 m): travel bound alone cannot clear,
+    // so lazy bend() clears all high links in 2 poses while catching a hidden interior breach on link 1!
+    let stridePlace: number = 0;
+    let strideBend: number = 0;
+    const strideRes = Proof.prove({
+      bodies: prep.value,
+      pairs,
+      domain: [{ from: 0, to: 1 }],
+      slack: SLACK,
+      resolution: Float64Array.of(RESOLUTION),
+      until: "each",
+      most: 500,
+      place: ([t], out) => {
+        ++stridePlace;
+        const s: number = t!;
+        out.fill(0);
+        out[6] = 1;
+        for (let i: number = 0; i < count; ++i) {
+          const base: number = 7 * (i + 1);
+          out[base] = 2.5 * s;
+          // Link 0 dips below ground at t = 0.5 (hidden interior collision: clear at t=0 and t=1!);
+          // links 1..count-1 cruise straight at constant height y >= 0.6 m.
+          out[base + 1] = i === 0
+            ? 0.25 - 0.22 * (1 - 4 * (s - 0.5) * (s - 0.5))
+            : 0.6 + 0.1 * i;
+          out[base + 6] = 1;
+        }
+      },
+      vary: ([from], [to], out) => {
+        out.fill(0);
+        const dt: number = to! - from!;
+        for (let i: number = 0; i < count; ++i)
+          out[3 * (i + 1)] = (i === 0 ? 2.5 + 0.22 * 4 : 2.5) * dt;
+      },
+      bend: (_from, _to, out) => {
+        ++strideBend;
+        out.fill(0);
+        for (let i: number = 0; i < count; ++i) {
+          const base: number = 4 * (i + 1);
+          out[base] = i === 0 ? 2.5 + 0.88 : 2.5;
+          out[base + 1] = i === 0 ? 1.76 : 0;
+        }
+      },
+    });
+    assert.ok(strideRes.success);
+    assert.ok(strideBend >= 1, "unresolved straight span must invoke bend lazily");
+    // Link 0 catches the exact hidden interior dip: min y = 0.03, radius = 0.08 -> min distance = -0.05 m.
+    const dipAns = strideRes.value[0]!;
+    assert.equal(dipAns.type, "below");
+    assert.ok(dipAns.spans.length === 1 && dipAns.spans[0]!.worst !== null);
+    assert.ok(Math.abs(dipAns.spans[0]!.worst.distance - -0.05) <= SLACK + 1e-6);
+    assert.ok(Math.abs(dipAns.spans[0]!.worst.at[0]! - 0.5) <= 0.02);
+    // All remaining count - 1 walking links clear cleanly on the first straight() check!
+    for (let i: number = 1; i < count; ++i)
+      assert.equal(strideRes.value[i]!.type, "clear", `link ${i} should clear`);
+    stridePoses.push(stridePlace);
+    strideBends.push(strideBend);
+    // Negative control: without bend(), travel-only subdivision over the 2.5 m stride needs
+    // strictly more poses on the same walking links.
+    if (count === 8) {
+      let noBendPlace: number = 0;
+      const noBendRes = Proof.prove({
+        bodies: prep.value,
+        pairs,
+        domain: [{ from: 0, to: 1 }],
+        slack: SLACK,
+        resolution: Float64Array.of(RESOLUTION),
+        until: "each",
+        most: 500,
+        place: ([t], out) => {
+          ++noBendPlace;
+          const s: number = t!;
+          out.fill(0);
+          out[6] = 1;
+          for (let i: number = 0; i < count; ++i) {
+            const base: number = 7 * (i + 1);
+            out[base] = 2.5 * s;
+            out[base + 1] = i === 0
+              ? 0.25 - 0.22 * (1 - 4 * (s - 0.5) * (s - 0.5))
+              : 0.6 + 0.1 * i;
+            out[base + 6] = 1;
+          }
+        },
+        vary: ([from], [to], out) => {
+          out.fill(0);
+          const dt: number = to! - from!;
+          for (let i: number = 0; i < count; ++i)
+            out[3 * (i + 1)] = (i === 0 ? 2.5 + 0.22 * 4 : 2.5) * dt;
+        },
+      });
+      assert.ok(noBendRes.success);
+      assert.ok(
+        stridePlace < noBendPlace,
+        `expected lazy bend() poses (${stridePlace}) < travel-only poses (${noBendPlace})`,
+      );
+    }
+  }
+  // Pose and bend counts are O(1) invariant across N=8 and 2N=16 (all high links clear on span 0).
+  assert.equal(stridePoses[0], stridePoses[1]);
+  assert.equal(strideBends[0], strideBends[1]);
+});

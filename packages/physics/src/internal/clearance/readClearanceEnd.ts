@@ -43,6 +43,9 @@ export function readClearanceEnd(
       : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial, false);
     if (between >= cutoff)
       return { near: between - gap, far: Infinity, normal: directionOf(trial), breach: null };
+    const singlePair: boolean =
+      type === "apart" && a.solids.length === 1 && b.solids.length === 1;
+    trial.near = -Infinity;
     if (
       (type === "apart" && gap >= 0 && enough >= 0 && excludes?.(a, b, places, cutoff)) ||
       !readLinkDistance(
@@ -54,10 +57,14 @@ export function readClearanceEnd(
         places,
         cutoff,
         work,
-        type === "apart" && a.solids.length === 1 && b.solids.length === 1,
+        singlePair,
       )
-    )
-      return { near: Math.max(enough, between - gap), far: Infinity, normal: directionOf(trial), breach: null };
+    ) {
+      const prunedNear: number = singlePair
+        ? Math.max(enough, between - gap, trial.near - gap)
+        : Math.max(enough, between - gap);
+      return { near: prunedNear, far: Infinity, normal: directionOf(trial), breach: null };
+    }
   }
   const { near, far, pointA, pointB } = best;
   const normal: Float64Array = directionOf(best);

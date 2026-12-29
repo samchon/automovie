@@ -31,11 +31,12 @@ export function readGroundDistance(
 ): boolean {
   const { count, vertices, radius, reach, centre } = corners;
   placePoint(places, atA, centre, 0, point);
-  if (
-    heightOverGround(ground, point[0]!, point[1]!, point[2]!) - reach >=
-    within
-  )
+  const ballHeight: number =
+    heightOverGround(ground, point[0]!, point[1]!, point[2]!) - reach;
+  if (ballHeight >= within) {
+    out.near = ballHeight;
     return false;
+  }
   let low: number = Infinity;
   let lowest: number = 0;
   for (let at: number = 0; at < 3 * count; at += 3) {
@@ -51,7 +52,10 @@ export function readGroundDistance(
     lowest = at;
   }
   const plane: number = low - radius;
-  if (plane >= within) return false;
+  if (plane >= within) {
+    out.near = plane;
+    return false;
+  }
   placePoint(places, atA, vertices, lowest, point);
   out.far = Infinity;
   if (readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) === low) {
@@ -62,7 +66,10 @@ export function readGroundDistance(
   placePoint(places, atA, centre, 0, point);
   const ball: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) -
     reach;
-  if (ball >= within) return false;
+  if (ball >= within) {
+    out.near = Math.max(plane, ball);
+    return false;
+  }
   for (let at: number = 0; at < 3 * count; at += 3) {
     placePoint(places, atA, vertices, at, point);
     const distance: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) -

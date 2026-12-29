@@ -41,8 +41,10 @@ export function readReliefDistance(
   }
   if (
     !readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)
-  )
+  ) {
+    out.near -= ground.spread;
     return false;
+  }
   out.near -= ground.spread;
   out.far += ground.spread;
   return out.near < within;

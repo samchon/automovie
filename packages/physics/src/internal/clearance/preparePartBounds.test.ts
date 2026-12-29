@@ -38,3 +38,59 @@ test("a part is bounded once for a span and for each link from which it is seen"
   assert.equal(bounds.of(1), 2 * 4 + 2 * 6 - 0.25);
   assert.deepEqual(asked, ["3 from -1", "5 from -1"]);
 });
+
+test("fork shares the (part, common) slot map at N and 2N with independent values and renew cycles", (): void => {
+  for (const count of [8, 16]) {
+    const parts: readonly IClearancePart[] = Array.from({ length: count + 1 }, (_, i) => partOf(i));
+    let pairReads: number = 0;
+    const rawPairs: readonly IClearancePair[] = Array.from({ length: count }, (_, i) =>
+      pairOf(i, parts[i + 1]!, parts[0]!, -1),
+    );
+    const watchedPairs: readonly IClearancePair[] = rawPairs.map((p) => ({
+      ...p,
+      get a(): IClearancePart {
+        ++pairReads;
+        return p.a;
+      },
+    }));
+    let travelScale: number = 1;
+    let bendScale: number = 10;
+    let travelCalls: number = 0;
+    let bendCalls: number = 0;
+    const travels = preparePartBounds(watchedPairs, ({ link }) => {
+      ++travelCalls;
+      return travelScale * (link + 1);
+    });
+    assert.equal(pairReads, count, "preparePartBounds reads each pair once");
+
+    // Forking shares the compiled slot map with zero additional pair-array reads.
+    const bends = travels.fork(({ link }) => {
+      ++bendCalls;
+      return bendScale * (link + 1);
+    });
+    assert.equal(pairReads, count, "fork must not re-read pairs or rebuild slot maps");
+    assert.equal(bendCalls, 0, "fork evaluates lazily");
+
+    // Independent value caches and independent renew cycles.
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(travels.of(i), (i + 2) + 1);
+    assert.equal(travelCalls, count + 1);
+    assert.equal(bendCalls, 0);
+
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(bends.of(i), 10 * ((i + 2) + 1));
+    assert.equal(bendCalls, count + 1);
+
+    // Renewing travels does not invalidate bends, and vice versa.
+    travelScale = 2;
+    travels.renew();
+    assert.equal(travels.of(0), 2 * 3);
+    assert.equal(bends.of(0), 10 * 3);
+    assert.equal(bendCalls, count + 1);
+
+    bendScale = 20;
+    bends.renew();
+    assert.equal(bends.of(0), 20 * 3);
+    assert.equal(travels.of(0), 2 * 3);
+  }
+});

@@ -35,6 +35,7 @@ export function readLinkDistance(
     for (const first of a)
       for (const second of b) {
         trial.exhausted = false;
+        trial.near = -Infinity;
         if (
           !readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work, undefined, -Infinity, skipBall)
         )

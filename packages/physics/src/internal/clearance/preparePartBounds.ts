@@ -38,25 +38,32 @@ export function preparePartBounds(
   const second: Int32Array = Int32Array.from(pairs, ({ b, common }) =>
     slotOf(b, common),
   );
-  const values: Float64Array = new Float64Array(parts.length);
-  /** The span for which a value was worked out. */
-  const spans: Int32Array = new Int32Array(parts.length);
-  let span: number = 1;
-  const read = (slot: number): number => {
-    if (spans[slot] !== span) {
-      values[slot] = bound(parts[slot]!, commons[slot]!);
-      spans[slot] = span;
-    }
-    return values[slot]!;
-  };
-  return {
-    of: (index) => {
-      const a: number = read(first[index]!);
-      const b: number = read(second[index]!);
-      return a < 0 || b < 0 ? -1 : a + b;
-    },
-    renew: () => {
-      ++span;
-    },
-  };
+  return bind(bound);
+
+  function bind(
+    evalBound: (part: IClearancePart, common: number) => number,
+  ): IPartBounds {
+    const values: Float64Array = new Float64Array(parts.length);
+    /** The span for which a value was worked out. */
+    const spans: Int32Array = new Int32Array(parts.length);
+    let span: number = 1;
+    const read = (slot: number): number => {
+      if (spans[slot] !== span) {
+        values[slot] = evalBound(parts[slot]!, commons[slot]!);
+        spans[slot] = span;
+      }
+      return values[slot]!;
+    };
+    return {
+      of: (index) => {
+        const a: number = read(first[index]!);
+        const b: number = read(second[index]!);
+        return a < 0 || b < 0 ? -1 : a + b;
+      },
+      renew: () => {
+        ++span;
+      },
+      fork: (nextBound) => bind(nextBound),
+    };
+  }
 }
