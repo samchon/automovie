@@ -414,10 +414,11 @@ export function registerPasses(
       fly: fly(context),
       simulateLoose: simulateLoose(context),
       followLoose: followLoose(context),
-      prepareClearance: (_unit, { rigs }) =>
-        rigs.length === 0
-          ? AutoMovieKinematicsClearanceMeasuring.prepare({ rigs })
-          : prepareAssembledClearance(context, rigs),
+      prepareClearance: (_unit, { rigs }) => {
+        if (rigs.length === 0) return AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
+        if (rigs.length === 1) return prepareRigClearance(context, rigs[0]!);
+        return prepareAssembledClearance(context, rigs);
+      },
       // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
       measureClearances: (_unit, props) =>
         context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),

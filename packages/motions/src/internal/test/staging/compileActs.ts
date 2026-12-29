@@ -16,6 +16,7 @@ import { withStageCompiler } from "./withStageCompiler";
  * @param props.declarations Models that bodies name by a reference.
  * @param props.seconds Its length. Absent, it ends with the last moment that a statement names.
  * @param props.gravity Metres per second squared downward. Absent, {@link STAGE_GRAVITY}.
+ * @param props.clearance Separation required between solids. Absent, no general clearance.
  * @param props.report What the report shall tell beside its answers.
  * @param props.compiler Owned compiler session to reuse. Absent, uses the active scoped session or opens a standalone one.
  * @param props.onStaging Read the same declaration again through the public session.
@@ -26,6 +27,7 @@ export function compileActs(props: {
   readonly statements: readonly IAutoMovieStagingStatement[];
   readonly seconds?: number;
   readonly gravity?: number;
+  readonly clearance?: IAutoMovieStaging["clearance"];
   readonly report?: NonNullable<IAutoMovieStaging["report"]>;
   readonly compiler?: AutoMovieCompiler;
   readonly onStaging?: (staging: IAutoMovieStaging) => void;
@@ -36,7 +38,8 @@ export function compileActs(props: {
   assure(isPlain(statements), "a builder returned something that is no plain data");
   const staging: IAutoMovieStaging = {
     type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
-    gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, ...(seconds === undefined ? {} : { end: { type: "instant", id: "close" } }), report, bodies,
+    gravity: { x: 0, y: -gravity, z: 0 }, clearance: props.clearance ?? null,
+    ...(seconds === undefined ? {} : { end: { type: "instant", id: "close" } }), report, bodies,
     statements: [...stageMoments(seconds), ...statements],
   };
   const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();

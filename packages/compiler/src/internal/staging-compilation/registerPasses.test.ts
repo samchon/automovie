@@ -702,6 +702,77 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
+  test("a single rig keeps its clearance and ordered faults without assembling bodies", () => {
+    const runs: string[] = [];
+    const db = createDatabase({
+      observe({ name, type }) {
+        if (type === "execute" || type === "reuse") runs.push(`${name} ${type}`);
+      },
+    });
+    try {
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      let single: unknown;
+      const prepare = registerPasses({
+        record: (definition) => {
+          const fetch = records.record(definition);
+          return (context, input) => {
+            const result = fetch(context, input);
+            if (definition.name === "stagingCompilation.rigClearance") single = result;
+            return result;
+          };
+        },
+      });
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: HINGED });
+      assert.ok(admitted.success);
+      const rig = admitted.value;
+      const damaged: IAutoMovieResolvedRig = {
+        ...rig,
+        digest: "",
+        rig: {
+          ...rig.rig,
+          links: rig.rig.links.map((link) => link.id !== "limb" ? link : {
+            ...link,
+            solids: [
+              { kind: "sphere", id: "small", material: "steel", radius: -1, transform: origin },
+              ...link.solids,
+              { kind: "sphere", id: "large", material: "steel", radius: -2, transform: origin },
+            ],
+          }),
+        },
+      };
+      const ask = (one: IAutoMovieResolvedRig) => {
+        const rigs = [one];
+        const answer = read(db, (context) => {
+          single = undefined;
+          const result = prepare(context).prepareClearance("arm", { rigs });
+          assert.ok(result === single, "the pass returns the rig record itself");
+          return result;
+        });
+        assert.deepEqual(answer, AutoMovieKinematicsClearanceMeasuring.prepare({ rigs }));
+        return answer;
+      };
+      const first = ask(rig);
+      assert.ok(first.success);
+      assert.deepEqual(ask(structuredClone(rig)), first);
+      const partial = ask(damaged);
+      assert.ok(!partial.success);
+      assert.deepEqual(partial.errors.map(({ value, segments }) => [value, segments]), [
+        ["small", ["links", 1, "solids", 0]],
+        ["large", ["links", 1, "solids", 2]],
+      ]);
+      assert.deepEqual(partial.value.bodies.links[1]!.solids.map(({ id }) => id), ["bar"]);
+      assert.deepEqual(ask(rig), first);
+      assert.deepEqual(runs, [
+        "stagingCompilation.rigClearance execute",
+        "stagingCompilation.rigClearance reuse",
+        "stagingCompilation.rigClearance execute",
+        "stagingCompilation.rigClearance reuse",
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
   test("one clearance assembly asks once per rig occurrence across bodies, offsets and findings", (): void => {
     const lookups: string[] = [];
     const db = createDatabase({

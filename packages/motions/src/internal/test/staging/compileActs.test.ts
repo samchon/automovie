@@ -8,10 +8,117 @@ import { onPart } from "../../statement/onPart";
 import { GROUND } from "./GROUND";
 import { STAGE_START } from "./STAGE_START";
 import { drawActs } from "./drawActs";
+import { placeBox } from "./placeBox";
 import { placeWalker } from "./placeWalker";
 import { stageWork } from "./stageWork";
 import { walkerHips } from "./walkerHips";
 import { worldAt } from "./worldAt";
+
+for (const count of [4, 8]) {
+  test.each([0, 0.25])(`bringing a parcel among ${count} boxes at %d m/s prepares only new clearance shapes`, (speed) => {
+    const workByPlay: { rigs: number; bodies: number; widths: number[] }[] = [];
+    let calls = 0;
+    let width: number | undefined;
+    const open = () => new AutoMovieCompiler(stageWork.options({
+      observe({ name, type }, close) {
+        ++calls;
+        const play = workByPlay.at(-1);
+        if (!play) return;
+        if (name === "stagingCompilation.clearanceAssembly" && type === "execute") {
+          assert.equal(width, undefined);
+          width = 0;
+          close?.(() => {
+            assert.ok(width !== undefined);
+            play.widths.push(width);
+            width = undefined;
+          });
+        }
+        if (name === "stagingCompilation.rigClearance" && (type === "execute" || type === "reuse")) {
+          if (type === "execute") ++play.rigs;
+          if (width !== undefined) ++width;
+        }
+        if (name === "stagingCompilation.clearanceBodies" && type === "execute") ++play.bodies;
+      },
+    }));
+    const session = open();
+    const previous = stageWork.current();
+    const parcel = (id: string, x: number) => {
+      const { rig } = placeBox({
+        id, half: { x, y: 0.125, z: 0.125 }, mass: 1, at: { x: 0, y: 1, z: 0 },
+      });
+      assert.ok(rig.type === "rig");
+      return rig;
+    };
+    const small = parcel("small", 0.125);
+    const large = parcel("large", 0.5);
+    const bring = AutoMovieMotionReach.bring({
+      id: "bring", from: STAGE_START, end: onPart("parcel0"), target: worldAt({ x: 0, y: 1, z: 0.25 }),
+      arrives: 1, stance: UNSTATED,
+    });
+    const run = (compiler: AutoMovieCompiler, wide: boolean) => {
+      let preparations = 0;
+      const work = stageWork(({ phase }) => {
+        if (phase === "prepare reader") ++preparations;
+      }, () => 0);
+      stageWork.bind(work);
+      const build = { rigs: 0, bodies: 0, widths: new Array<number>() };
+      workByPlay.push(build);
+      const { played, errors, warnings } = drawActs({
+        compiler, seconds: 1, gravity: 0, clearance: { margin: 0.01 }, statements: [bring],
+        declarations: [small, large],
+        bodies: Array.from({ length: count }, (_, i) => ({
+          id: "parcel" + i, rig: { type: "reference", target: "rig", id: wide && i === count - 1 ? large.id : small.id },
+          start: {
+            in: { type: "world" },
+            velocity: { linear: { x: 0, y: 0, z: i === 0 ? speed : 0 } },
+            place: { position: { x: i * 2, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        })),
+      });
+      assert.deepEqual(errors, []);
+      const compiled = calls;
+      const samples = () => work.totals().sample ?? 0;
+      assert.equal(played.second("bring/arrival"), 1);
+      assert.deepEqual([preparations, samples()], [0, 0]);
+      const last = "parcel" + (count - 1);
+      const finish = played.frame("parcel0", null, 1);
+      // With no support or force a wish alone cannot accelerate the parcel.
+      assert.ok(Math.abs(finish.position.z - speed) <= 0.001);
+      assert.deepEqual(warnings.map(({ kind, value }) => [kind, value]), speed === 0 ? [["missed", 0.25]] : []);
+      if (speed === 0) assert.match(warnings[0]!.reason, /bring\/way\/arrives/);
+      const neighbour = played.frame(last, null, 1);
+      assert.equal(neighbour.position.x, (count - 1) * 2);
+      assert.deepEqual([preparations, samples()], [1, 1]);
+      const middle = played.frame("parcel0", null, 0.5);
+      assert.ok(Math.abs(middle.position.z - speed * 0.5) <= 0.001);
+      assert.deepEqual(played.frame("parcel0", null, 1), finish);
+      assert.deepEqual([preparations, samples(), calls], [1, 3, compiled]);
+      previous?.mark("parcel clearance", { count, wide, build, preparations, counts: work.totals() });
+      return { motion: played.motion, report: played.report, middle, finish, neighbour, errors, warnings };
+    };
+    try {
+      const first = run(session, false);
+      assert.deepEqual(run(session, false), first);
+      const edited = run(session, true);
+      assert.notEqual(edited.motion.digest, first.motion.digest);
+      assert.deepEqual(run(session, false), first);
+      for (const wide of [true, false]) {
+        const fresh = open();
+        try {
+          assert.deepEqual(run(fresh, wide), wide ? edited : first);
+        } finally {
+          fresh.close();
+        }
+      }
+      const repeated = { rigs: 0, bodies: 0, widths: [] };
+      const start = { rigs: 1, bodies: 1, widths: [count] };
+      assert.deepEqual(workByPlay, [start, repeated, start, repeated, { ...start, rigs: 2 }, start], JSON.stringify(workByPlay));
+    } finally {
+      stageWork.bind(previous);
+      session.close();
+    }
+  });
+}
 
 test("a supported lean reuses an unchanged play and keeps the same report through a side change", (): void => {
   const active: IAutoMovieCompilerExecution[] = [];
