@@ -30,10 +30,8 @@ import type { IBuiltAttachments } from "./IBuiltAttachments";
 import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
-import {
-  bindRidingSupports,
-  resolveOccurrencePathForReplacement,
-} from "./bindRidingSupports";
+import { bindRidingSupports } from "./bindRidingSupports";
+import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { compileOpeningWalls } from "./compileOpeningWalls";

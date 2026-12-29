@@ -10,10 +10,8 @@ import type {
 import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IPartModelQueries } from "../session/part-model/IPartModelQueries";
-import {
-  buildEnvironmentRidingPlaces,
-  hasSpaceRide,
-} from "../session/part-model/bindRidingSupports";
+import { buildEnvironmentRidingPlaces } from "../session/part-model/buildEnvironmentRidingPlaces";
+import { hasSpaceRide } from "../session/part-model/hasSpaceRide";
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
 import { queryFindings } from "./queryFindings";

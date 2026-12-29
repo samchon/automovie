@@ -32,7 +32,7 @@ import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
 import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
-import { resolveStagingRidingSupports } from "../session/part-model/bindRidingSupports";
+import { resolveStagingRidingSupports } from "../session/part-model/resolveStagingRidingSupports";
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
 import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
 import { projectStagingReport } from "../staging-compilation/projectStagingReport";

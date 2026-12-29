@@ -25,6 +25,7 @@ import type { IBoundPartSpace } from "./IBoundPartSpace";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IDroppedExports } from "./IDroppedExports";
 import type { IPartFacts } from "./IPartFacts";
+import type { IPartLookEntry } from "./IPartLookEntry";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import type { IPartModelSource } from "./IPartModelSource";
@@ -32,19 +33,16 @@ import type { IPartOccurrences } from "./IPartOccurrences";
 import type { IPartOpeningKey } from "./IPartOpeningKey";
 import type { IPartOutline } from "./IPartOutline";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
+import { applyPartLookMap } from "./applyPartLookMap";
 import { applySpaceSlots } from "./applySpaceSlots";
 import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
 import { checkPartSlot } from "./checkPartSlot";
 import { createSlotExtentCache } from "./createSlotExtentCache";
+import { extractPartLookMap } from "./extractPartLookMap";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
-import {
-  applyPartLookMap,
-  extractPartLookMap,
-  type IPartLookEntry,
-  projectPartUseStructure,
-} from "./projectPartStructure";
+import { projectPartStructure } from "./projectPartStructure";
 import { readPartFacts } from "./readPartFacts";
 import { rebaseCompiledPart } from "./rebaseCompiledPart";
 import { toRelativePartFinding } from "./toRelativePartFinding";
@@ -194,9 +192,9 @@ export function registerPartModelQueries(
       if (boundRes.value === null) return boundRes;
       const record: IBoundPartRecord = boundRes.value;
       const value: IBoundPartRecord = {
-        root: projectPartUseStructure(record.root),
+        root: projectPartStructure(record.root),
         copies: record.copies.map(
-          ([path, copyUse]) => [path, projectPartUseStructure(copyUse)] as const,
+          ([path, copyUse]) => [path, projectPartStructure(copyUse)] as const,
         ),
         references: record.references,
         coursePaths: record.coursePaths,
@@ -221,7 +219,7 @@ export function registerPartModelQueries(
     settled: true,
     execute(context, { input: { id, scope } }) {
       const raw = rootOf(context, id, scope);
-      return { success: true, value: raw === null ? null : projectPartUseStructure(raw) };
+      return { success: true, value: raw === null ? null : projectPartStructure(raw) };
     },
   });
 
@@ -499,7 +497,7 @@ export function registerPartModelQueries(
     frozen: true,
     settled: true,
     execute: (context, { input }) => {
-      const structural = projectPartUseStructure(input);
+      const structural = projectPartStructure(input);
       const assembled = assembleUseStructure(context, { input: structural });
       if (assembled.value === null || structural === input) return assembled;
       const looks = extractPartLookMap("root", input);
@@ -1027,7 +1025,7 @@ export function registerPartModelQueries(
       };
       const { models, readers, told } = openModels(context, scope, null, occurrences);
       const bound: IBoundPartTree = bindPartTree(id, use, models, given);
-      const structuralRoot = projectPartUseStructure(bound.root);
+      const structuralRoot = projectPartStructure(bound.root);
       const assembled = AutoMovieGeometryModel.assemblePart({
         id,
         mass: "omit",

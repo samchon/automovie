@@ -13,13 +13,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { createBlockRig } from "../../test/trial/createBlockRig";
-import {
-  bindRidingSupports,
-  buildEnvironmentRidingPlaces,
-  hasSpaceRide,
-  resolveOccurrencePathForReplacement,
-  resolveStagingRidingSupports,
-} from "./bindRidingSupports";
+import { bindRidingSupports } from "./bindRidingSupports";
+import { buildEnvironmentRidingPlaces } from "./buildEnvironmentRidingPlaces";
+import { hasSpaceRide } from "./hasSpaceRide";
+import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
+import { resolveStagingRidingSupports } from "./resolveStagingRidingSupports";
 
 const UNIT_Q = [0, 0, 0, 1] as const;
 

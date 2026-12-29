@@ -8,7 +8,7 @@ import type {
 
 import { finding } from "../../diagnostics/finding";
 import { rigidFrame } from "../../rig-reading/rigidFrame";
-import { resolveOccurrencePathForReplacement } from "./bindRidingSupports";
+import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
 
 /**
  * Let bodies begin where the placed parts and the opening models stand that they replace.

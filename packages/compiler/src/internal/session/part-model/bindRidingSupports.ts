@@ -1,138 +1,21 @@
 import {
-  AutoMovieGeometryEnvironment,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerOwner,
-  IAutoMovieEnvironmentDeclaration,
   IAutoMoviePartSpace,
   IAutoMovieRigidTransform,
-  IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingRidingSupport,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
-/**
- * Fast structural check whether a part-space tree declares any riding child space (`child.ride`).
- * Allows direct staging and environment-rig readers to skip part-space binding with zero work
- * when no riding places exist.
- */
-export function hasSpaceRide(space: IAutoMoviePartSpace): boolean {
-  for (const child of space.children ?? []) {
-    if (child.ride !== undefined) return true;
-    if (hasSpaceRide(child.space)) return true;
-    if ("repeat" in child && child.repeat?.byKey !== undefined) {
-      for (const override of Object.values(child.repeat.byKey)) {
-        if (override.space !== undefined && hasSpaceRide(override.space)) {
-          return true;
-        }
-      }
-    }
-  }
-  return false;
-}
+import { resolveOccurrencePathForReplacement } from "./resolveOccurrencePathForReplacement";
 
-/**
- * Resolve a staged body's `replaces` (`path` + optional `iterations` repeat indices) to the
- * compiled occurrence path in `placed.occurrences` (#8811).
- *
- * When `iterations` is empty, matches `path` directly. When `iterations` is nonempty, walks
- * `space` (when supplied) inserting the `iterations[k]`-th expanded repeat member key after each
- * repeated child space along `path`, falling back to matching `occ.path` directly if already expanded.
- */
-export function resolveOccurrencePathForReplacement(
-  replaces: IAutoMovieStagingBody.IPlacement,
-  space?: IAutoMoviePartSpace,
-): readonly string[] {
-  const { path, iterations } = replaces;
-  if (iterations.length === 0 || space === undefined) return path;
-  const resolved: string[] = [];
-  let current: IAutoMoviePartSpace = space;
-  let iterIdx: number = 0;
-  for (let i: number = 0; i < path.length; ++i) {
-    const seg: string = path[i]!;
-    resolved.push(seg);
-    const child = current.children?.find((c) => c.name === seg);
-    if (child === undefined) {
-      // Remaining segments address a leaf placement or nested part copy inside `current`.
-      for (let j: number = i + 1; j < path.length; ++j) resolved.push(path[j]!);
-      break;
-    }
-    if ("repeat" in child && child.repeat !== undefined) {
-      if (iterIdx < iterations.length) {
-        const index: number = iterations[iterIdx++]!;
-        const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
-        const key: string | undefined = keys[index];
-        if (key !== undefined) {
-          resolved.push(key);
-          const override = child.repeat.byKey?.[key];
-          current = override?.space ?? child.space;
-          continue;
-        }
-      }
-      // If `path` already included the literal member key as `path[i + 1]`, follow it directly.
-      const nextSeg: string | undefined = path[i + 1];
-      if (nextSeg !== undefined) {
-        resolved.push(nextSeg);
-        ++i;
-        const override = child.repeat.byKey?.[nextSeg];
-        current = override?.space ?? child.space;
-        continue;
-      }
-    }
-    current = child.space;
-  }
-  return resolved;
-}
-
-/**
- * Project compiled riding places from `IAutoMovieGeometryPartSpaceCompiled` into Kinematics
- * environment-rig moving link descriptors (`AutoMovieKinematicsRigMaking.IRidingPlace`),
- * folding each carrying port's rest transform into `carrierWorldFrame` and `worldFrame` (#8811).
- */
-export function buildEnvironmentRidingPlaces(
-  placed: IAutoMovieGeometryPartSpaceCompiled,
-): readonly AutoMovieKinematicsRigMaking.IRidingPlace[] {
-  const rides = placed.ridingPlaces;
-  if (!rides || rides.length === 0) return [];
-  const occByKey = new Map<string, IAutoMovieGeometryPartSpaceCompiled.IOccurrence>();
-  for (const occ of placed.occurrences) occByKey.set(JSON.stringify(occ.path), occ);
-
-  const out: AutoMovieKinematicsRigMaking.IRidingPlace[] = [];
-  for (const ride of rides) {
-    const carrierOcc = occByKey.get(JSON.stringify(ride.part));
-    let carrierWorld: IAutoMovieTransform = carrierOcc
-      ? carrierOcc.worldFrame
-      : IDENTITY_TRANSFORM;
-    if (
-      carrierOcc !== undefined &&
-      ride.port !== null &&
-      Object.hasOwn(carrierOcc.compiled.ports, ride.port)
-    ) {
-      carrierWorld = AutoMovieGeometryTransform.compose(
-        carrierOcc.worldFrame,
-        carrierOcc.compiled.ports[ride.port]!.restFrame,
-      );
-    }
-    const carrierWorldFrame: IAutoMovieRigidTransform = toRigid(carrierWorld);
-    const worldFrame: IAutoMovieRigidTransform =
-      AutoMovieGeometryRigidTransform.prepareCompose(carrierWorldFrame)(
-        ride.restOffset,
-      );
-    out.push({
-      path: ride.path,
-      parentPath: ride.parentPath,
-      restOffset: ride.restOffset,
-      carrierWorldFrame,
-      worldFrame,
-    });
-  }
-  return out;
+function toRigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
+  return { position: frame.translation, rotation: frame.rotation };
 }
 
 /**
@@ -305,65 +188,4 @@ export function bindRidingSupports(props: {
   }
 
   return { supports, metadataById, carrierLinksByBody };
-}
-
-/**
- * Resolve default riding supports for a direct `IAutoMovieStaging` whose bodies reference
- * an environment declaring a riding `space` (#8811).
- *
- * Performs zero environment or part-space work when no body declares `replaces`, no body
- * references an `"environment"`, or no referenced environment's `space` declares `child.ride`.
- */
-export function resolveStagingRidingSupports(props: {
-  readonly staging: IAutoMovieStaging;
-  readonly readEnvironment: (
-    id: string,
-    scope?: readonly IAutoMovieCompilerOwner[],
-  ) => IAutoMovieEnvironmentDeclaration | undefined;
-  readonly resolveSpace: (
-    space: IAutoMoviePartSpace,
-  ) => IAutoMovieGeometryPartSpaceCompiled | null;
-}): readonly IAutoMovieStagingRidingSupport[] {
-  const { staging, readEnvironment, resolveSpace } = props;
-  if (!staging.bodies.some((b) => b.replaces !== undefined && !b.fixed)) {
-    return [];
-  }
-  const names = new Set<string>(staging.statements.map(({ id }) => id));
-  const internalId = (stem: string): string => {
-    let id: string = stem;
-    for (let suffix = 1; names.has(id); ++suffix) id = `${stem}_${suffix}`;
-    names.add(id);
-    return id;
-  };
-  const collected: IAutoMovieStagingRidingSupport[] = [];
-  const seenRiders = new Set<string>();
-  for (const body of staging.bodies) {
-    if (body.rig.type !== "reference" || body.rig.target !== "environment") continue;
-    const decl = readEnvironment(body.rig.id, body.rig.scope);
-    if (decl?.space === undefined || !hasSpaceRide(decl.space)) continue;
-    const placed = resolveSpace(decl.space);
-    if (placed === null || !placed.ridingPlaces?.length) continue;
-    const bound = bindRidingSupports({
-      bodies: staging.bodies,
-      placed,
-      space: decl.space,
-      internalId,
-    });
-    for (const support of bound.supports) {
-      if (seenRiders.has(support.rider)) continue;
-      seenRiders.add(support.rider);
-      collected.push(support);
-    }
-  }
-  return collected;
-}
-
-const IDENTITY_TRANSFORM: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
-
-function toRigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
-  return { position: frame.translation, rotation: frame.rotation };
 }
