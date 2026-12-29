@@ -139,7 +139,7 @@ export function prepareExportPerformance(
     }
     const clips: IAutoMovieExportSource.IClip[] = [];
     const outcomes: IAutoMovieExportOutcome[] = [];
-    for (const [name, { model, number, joints, target }] of shown) {
+    for (const [name, { model, number, joints, webs, target }] of shown) {
       let template: IAutoMovieRenderPreparedModel | undefined = templates.get(
         model,
       );
@@ -152,7 +152,11 @@ export function prepareExportPerformance(
         source: ["scene", id, "placement", name],
         model,
         target: target ?? template!.instantiate().model,
-        body: { rig: motion.bodies[number]!.rig, ...(joints && { joints }) },
+        body: {
+          rig: motion.bodies[number]!.rig,
+          ...(joints && { joints }),
+          ...(webs && { webs }),
+        },
         motion: {
           motion,
           body: number,

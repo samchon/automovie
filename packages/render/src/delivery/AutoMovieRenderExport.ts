@@ -120,7 +120,7 @@ export namespace AutoMovieRenderExport {
   }
 
   /** A body of the motion and the model that shows it. */
-  export interface ISubject extends Pick<IAutoMovieRenderBody, "joints"> {
+  export interface ISubject extends Pick<IAutoMovieRenderBody, "joints" | "webs"> {
     /** Id of the body in the motion. */
     readonly body: string;
 
