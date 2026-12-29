@@ -82,6 +82,112 @@ test.each([4, 8])("a stack of %i holders evaluates the bottom once per side and 
   assert.deepEqual(counts, Array(8).fill(1));
 });
 
+test.each([-1, 1])("a carried rise of sign %i keeps the pressure on the sole between level wishes", (sign) => {
+  const up = { ...zero, y: 1 };
+  const half = 0.1;
+  const contacts = [{
+    moves: null,
+    at: {
+      relation: 0, normal: up, friction: 1, most: null, share: null, force: null, habit: null, pull: 0,
+      corners: [-half, half].flatMap((x) => [-half, half].map((z) => ({ x, y: 0, z }))),
+    },
+  }];
+  // A joint raises or lowers the mass by a centimetre after the wish.
+  // At both ends of that interval the offset and its rate vanish.
+  const times = Float64Array.of(0, 0.65, 0.75, 0.85, 1);
+  const coefficients = new Float64Array(48);
+  Cubic.writeCubicPiece(coefficients, 16, times[2]! - times[1]!, 0, 0, sign * 0.01, 0);
+  Cubic.writeCubicPiece(coefficients, 28, times[3]! - times[2]!, sign * 0.01, 0, 0, 0);
+  const course: IMassCourse = {
+    start: { place: up, rate: zero }, end: null, base: null,
+    wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...zero, z: 1 }, place: 0.05 }] }],
+    stretches: [{
+      begin: 0, end: 1, law: "borne", joins: [], pushes: [], holders: [],
+      source: {
+        phase: 0, interval: { start: 0, end: 1 }, mass: 20, contacts, applied: [], inner: null,
+        rise: { kind: "place", width: 3, times, coefficients },
+      },
+    }],
+  };
+  const laid = layMassCourse(course, world, [], () => []);
+  assert.deepEqual(laid.stated, [0, 0.5, 1]);
+  assert.ok(Math.abs(laid.read(0.5, "right").place.z - 0.05) <= world.tolerance);
+  assert.ok(Math.abs(laid.read(0.75, "right").place.y - 1 - sign * 0.01) <= world.tolerance);
+  const [record] = writeMassRecords(
+    Int32Array.of(0), course.stretches, laid, world, () => ({ force: zero, moment: zero }),
+  );
+  const { centre, load } = record!;
+  const place = new Float64Array(3);
+  const force = new Float64Array(3);
+  let reserve = Infinity;
+  for (let i = 1; i < centre.times.length; ++i) {
+    const from = centre.times[i - 1]!;
+    const to = centre.times[i]!;
+    for (const second of [from, (from + to) / 2, to]) {
+      const side = second === to ? "left" : "right";
+      Cubic.readStagedCurve(centre, second, side, place, null);
+      Cubic.readStagedCurve(load!.force, second, side, force, null);
+      assert.ok(force[1]! > Math.abs(force[2]!));
+      const pressure = place[2]! - place[1]! * force[2]! / force[1]!;
+      reserve = Math.min(reserve, half - Math.abs(pressure));
+    }
+  }
+  assert.ok(reserve >= -world.tolerance, String(reserve));
+});
+
+test.each([-1, 1])("a joint rise of sign %i leaves zero reaction on both sides of a flight", (sign) => {
+  const up = { ...zero, y: 1 };
+  const contacts = [{
+    moves: null,
+    at: {
+      relation: 0, normal: up, friction: 1, most: null, share: null, force: null, habit: null, pull: 0,
+      corners: [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x, y: 0, z }))),
+    },
+  }];
+  // The last and first 20 ms have different curvature from the rest
+  // of the stance. The joint returns to rest at each flight boundary.
+  const rise = (begin: number, knot: number, end: number): IAutoMovieStagedCurve => {
+    const coefficients = new Float64Array(24);
+    Cubic.writeCubicPiece(coefficients, 4, knot - begin, 0, 0, sign * 0.0001, 0);
+    Cubic.writeCubicPiece(coefficients, 16, end - knot, sign * 0.0001, 0, 0, 0);
+    return { kind: "place", width: 3, times: Float64Array.of(begin, knot, end), coefficients };
+  };
+  const stretch = (
+    phase: number,
+    start: number,
+    end: number,
+    lift?: IAutoMovieStagedCurve,
+  ): IMassCourse["stretches"][number] => ({
+    begin: start, end, law: lift ? "borne" : "free", joins: [], pushes: [], holders: [],
+    source: {
+      phase, interval: { start, end }, mass: 20, contacts: lift ? contacts : [], applied: [], inner: null,
+      ...(lift && { rise: lift }),
+    },
+  });
+  const course: IMassCourse = {
+    start: { place: up, rate: zero }, end: null, base: null,
+    wants: [0.4, 0.8].map((second) => ({
+      second, rank: 1, weight: 1, along: [{ direction: up, place: 1 }],
+    })),
+    stretches: [
+      stretch(0, 0, 0.4, rise(0, 0.38, 0.4)),
+      stretch(1, 0.4, 0.8),
+      stretch(2, 0.8, 1.3, rise(0.8, 0.82, 1.3)),
+    ],
+  };
+  const { wants, departures } = wantDepartures(course, world.near, world.fall);
+  const laid = layMassCourse({ ...course, wants: [...wants, ...departures] }, world, [], () => []);
+  const records = writeMassRecords(
+    Int32Array.of(0), course.stretches, laid, world, () => ({ force: zero, moment: zero }),
+  );
+  for (const [i, second, side, rate] of [[0, 0.4, "left", 2], [2, 0.8, "right", -2]] as const) {
+    const force = new Float64Array(3);
+    Cubic.readStagedCurve(records[i]!.load!.force, second, side, force, null);
+    assert.ok(Math.abs(laid.read(second, side).rate.y - rate) < 1e-10);
+    assert.ok(Math.hypot(...force) < 1e-6, `${force} N at ${second} s`);
+  }
+});
+
 test("a leaning takeoff push keeps its zero-moment support nonnegative across the eased release ramp", () => {
   const gravity = { x: 0, y: -9.81, z: 0 };
   const frame = prepareLevelFrame({ x: 0, y: 1, z: 0 });

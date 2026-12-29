@@ -92,7 +92,12 @@ test.each([12, -4.62])("the reversed rise starts at zero load for either slope (
  * @param curl Coefficient of the fourth power of the time since the landing in both level ways.
  *   No cubic follows it.
  */
-function land(lean: boolean, curl: number, inner: IMassStretch["source"]["inner"]) {
+function land(
+  lean: boolean,
+  curl: number,
+  inner: IMassStretch["source"]["inner"],
+  riseKnots: readonly number[] = [],
+) {
   const rise = leave(12);
   const stretches = [...rise.stretches].reverse().map((stretch, phase): IMassStretch => {
     const [begin, end] = phase ? [0.4, 0.6] as const : [0, 0.4] as const;
@@ -110,11 +115,11 @@ function land(lean: boolean, curl: number, inner: IMassStretch["source"]["inner"
   };
   const eased = easeLoads(
     { stretches, wants: [], end: null, base: null }, { fall: 9.81, near: 1e-9, tolerance: 0.001 },
-    [[], []], { seconds: [0, 0.4, 0.6], read }, [false, lean],
+    [[], []], { seconds: [0, 0.4, 0.6], read }, [false, lean], [0, 0.4, ...riseKnots, 0.6],
   );
   const zero = { x: 0, y: 0, z: 0 };
   const [, landing] = writeMassRecords(
-    Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds(eased.seconds, 1e-9) },
+    Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds([...eased.seconds, ...riseKnots], 1e-9) },
     { frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: { x: 0, y: -9.81, z: 0 }, near: 1e-9, tolerance: 0.001 },
     () => ({ force: zero, moment: zero }),
   );
@@ -126,6 +131,14 @@ test.each([
   ["turning", { kind: "place", width: 3, times: Float64Array.of(0.4, 0.6), coefficients: Float64Array.of(0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }],
 ] as const)("a landing over a lean that no cubic follows bears no shear without weight (%s)", (_, inner) => {
   const { force } = land(true, 40, inner).landing!.load!;
+  for (const axis of [0, 1, 2])
+    assert.ok(Math.abs(force.coefficients[4 * axis]!) <= 1e-6, `${force.coefficients[4 * axis]} N along axis ${axis}`);
+});
+
+test("the first rise knot sets the shear of a landing before the next lean knot", () => {
+  const { landing } = land(true, 40, null, [0.408]);
+  assert.equal(landing!.centre.times[1], 0.408);
+  const { force } = landing!.load!;
   for (const axis of [0, 1, 2])
     assert.ok(Math.abs(force.coefficients[4 * axis]!) <= 1e-6, `${force.coefficients[4 * axis]} N along axis ${axis}`);
 });

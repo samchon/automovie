@@ -93,6 +93,7 @@ const LIMITED_REACH: number = LIMITED[2]![0] - LIMITED[2]![1] * LIMITED[2]![1] /
  *
  * @param leads What contacts without a joint to the root settle, by stretch.
  * @param leans Whether the level way over a stretch follows its load, by stretch.
+ * @param verticalSeconds Boundaries of the height cubics, including any rise carried by the joints.
  *
  * @reference A. W. Winkler, C. D. Bellicoso, M. Hutter, J. Buchli, "Gait and Trajectory Optimization for Legged Systems Through Phase-Based End-Effector Parameterization", IEEE Robotics and Automation Letters 3(3), 2018, https://doi.org/10.1109/LRA.2018.2798285: the force of a foot is a smooth curve over its stance and is zero at both ends of it. Departure: nothing is optimized, one force of straight pieces at each end corrects a way that is known.
  */
@@ -239,9 +240,14 @@ export function easeLoads(
       if (!closing && V.length(readInnerRate(inner, edge, borne!)) > 0)
         return plain;
       let step: number = length * shareAt(profile, 1);
-      for (const second of seconds) {
-        const distance: number = sign * (second - edge);
-        if (distance > near && distance < step) step = distance;
+      // The written Hermite piece ends at the first cut of either way.
+      // A joint can divide it before the lean has another key.
+      for (const knots of [seconds, verticalSeconds]) {
+        for (const second of knots) {
+          const distance: number = sign * (second - edge);
+          if (distance > near && distance < step) step = distance;
+        }
+        if (seconds === verticalSeconds) break;
       }
       const dt: number = sign * step;
       if (edge + dt === edge) return plain;
