@@ -585,4 +585,166 @@ describe("Uniform scale (#8814) Compiler contract and public controls", (): void
       }
     }
   });
+
+  test("deduplicates invalid child.scale findings while keeping sibling spaces intact, scales slot maxSize bounds, and scales nested fills by s^3 (#8814)", (): void => {
+    using compiler = new AutoMovieCompiler();
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    const box1m = densityBoxModel("box1m", 1, 1000);
+    const box15m = densityBoxModel("box15m", 1.5, 1000);
+
+    // 1. Nested fill model scaled at 1 vs 2: fill mass scales by s^3 (8x) and caches independently.
+    const makeTank = (id: string, scale?: number): IAutoMoviePartModel => ({
+      type: "part-model",
+      id,
+      root: {
+        ...(scale !== undefined ? { scale } : {}),
+        part: {
+          type: "assembly",
+          base: "shell",
+          uses: {
+            shell: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 1, height: 1, depth: 1 },
+                  weight: { type: "measured", kg: 2 },
+                },
+                ports: { base: PORT },
+              },
+            },
+          },
+          joins: {},
+          rig: {
+            channels: [{ id: "level", range: { least: 0, most: 1 }, unit: "ratio", rest: 1 }],
+          },
+          outputs: [
+            {
+              channel: "level",
+              to: {
+                type: "fill",
+                part: "shell",
+                density: 1000,
+              },
+            },
+          ],
+        },
+      },
+    });
+    const tank1 = makeTank("tank1", 1);
+    const tank2 = makeTank("tank2", 2);
+    assert.ok(compiler.parts.replace([box1m, box15m, tank1, tank2]).success);
+    assert.ok(fresh.parts.replace([box1m, box15m, tank1, tank2]).success);
+
+    const fills1 = compiler.model.product({ target: "part-model", id: "tank1" }, { type: "fills" });
+    const fills2 = compiler.model.product({ target: "part-model", id: "tank2" }, { type: "fills" });
+    assert.ok(fills1.success && fills2.success);
+    assert.equal(fills1.value.length, 1);
+    assert.equal(fills2.value.length, 1);
+    const m1 = fills1.value[0]!.rows.at(-1)!.mass.mass;
+    const m2 = fills2.value[0]!.rows.at(-1)!.mass.mass;
+    assert.ok(Math.abs(m2 / m1 - 8) <= 1e-4, `expected 8x fill mass ratio, got ${m2} / ${m1}`);
+    assert.deepEqual(fills2, fresh.model.product({ target: "part-model", id: "tank2" }, { type: "fills" }));
+
+    // 2. Scaled slot.demand.maxSize inside 20x and 1/87 child spaces admits 1m box and rejects 1.5m box.
+    for (const s of [1 / 87, 20] as const) {
+      const slotSpace = (modelId: string): IAutoMoviePartSpace => ({
+        type: "space",
+        id: `slot-space-${s}-${modelId}`,
+        places: [],
+        children: [
+          {
+            name: "scaledRoom",
+            scale: s,
+            frame: ORIGIN_FRAME,
+            space: {
+              type: "space",
+              id: "inner",
+              places: [
+                {
+                  name: "bay",
+                  frame: ORIGIN_FRAME,
+                  use: {
+                    part: { type: "reference", target: "part-model", id: modelId },
+                    slot: { demand: { maxSize: { x: 1.01, y: 1.01, z: 1.01 } } },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      });
+      const fitEnv: IAutoMovieEnvironmentDeclaration = {
+        type: "environment",
+        id: `slot-fit-${s}`,
+        entries: [],
+        space: slotSpace("box1m"),
+      };
+      const overEnv: IAutoMovieEnvironmentDeclaration = {
+        type: "environment",
+        id: `slot-over-${s}`,
+        entries: [],
+        space: slotSpace("box15m"),
+      };
+      const fitRes = compiler.environment.compile(fitEnv);
+      assert.ok(fitRes.success, JSON.stringify(fitRes.success ? null : fitRes.errors));
+      const overRes = compiler.environment.compile(overEnv);
+      assert.equal(overRes.success, false);
+      assert.ok(
+        overRes.errors.some((e) => e.kind === "range"),
+        JSON.stringify(overRes.errors),
+      );
+    }
+
+    // 3. Invalid child.scale emits ONE deduplicated range finding at children.0.scale while sibling survives.
+    const invalidChildEnv: IAutoMovieEnvironmentDeclaration = {
+      type: "environment",
+      id: "invalid-child-scale-env",
+      entries: [],
+      space: {
+        type: "space",
+        id: "mixed-scale-root",
+        places: [],
+        children: [
+          {
+            name: "broken",
+            scale: 0,
+            frame: ORIGIN_FRAME,
+            space: {
+              type: "space",
+              id: "broken-inner",
+              places: [
+                {
+                  name: "item",
+                  frame: ORIGIN_FRAME,
+                  use: { part: { type: "reference", target: "part-model", id: "box1m" } },
+                },
+              ],
+            },
+          },
+          {
+            name: "validSibling",
+            scale: 2,
+            frame: { xyz: [5, 0, 0], xyzw: [0, 0, 0, 1] },
+            space: {
+              type: "space",
+              id: "ok-inner",
+              places: [
+                {
+                  name: "deck",
+                  frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] },
+                  use: { part: { type: "reference", target: "part-model", id: "box1m" } },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    };
+    const mixedRes = compiler.environment.compile(invalidChildEnv);
+    assert.equal(mixedRes.success, false);
+    const scaleErrors = mixedRes.errors.filter(
+      (e) => e.kind === "range" || (e.causes ?? []).some((c) => c.kind === "range"),
+    );
+    assert.equal(scaleErrors.length, 1, JSON.stringify(mixedRes.errors));
+  });
 });

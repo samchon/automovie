@@ -96,15 +96,17 @@ export function bindPartSpace(
   ): IOwn {
     const spaceKey: string = JSON.stringify(spacePath);
     const rawScope = quantityBound.scopes.get(spaceKey);
+    const spaceScale: number =
+      (quantityBound.scales.get(spaceKey) ?? 1) * inheritedScale;
     const enclosing =
       rawScope !== undefined &&
       (Object.keys(rawScope.values).length > 0 || Object.keys(rawScope.units).length > 0)
         ? rawScope
         : undefined;
     const scopeCacheKey: string =
-      enclosing === undefined && inheritedScale === 1
+      enclosing === undefined && spaceScale === 1
         ? ""
-        : JSON.stringify([enclosing ?? null, inheritedScale]);
+        : JSON.stringify([enclosing ?? null, spaceScale]);
     let bucket = owns.get(one);
     const known: IOwn | undefined = bucket?.get(scopeCacheKey);
     if (known !== undefined) {
@@ -138,6 +140,9 @@ export function bindPartSpace(
         copy,
         enclosing,
       );
+      const scaledRoot: IAutoMoviePartUse = scaleBoundSlotMaxSize(tree.root, spaceScale);
+      const storedTree: IBoundPartTree =
+        scaledRoot === tree.root ? tree : { ...tree, root: scaledRoot };
       const place = (segments: Path): Path => [...at, "use", ...segments.slice(1)];
       const from = (finding: Finding): Finding => ({
         ...finding,
@@ -148,12 +153,12 @@ export function bindPartSpace(
       uses.push({
         path,
         root,
-        tree,
+        tree: storedTree,
         place,
         keyed: copy !== undefined,
         ...(effectiveScale !== undefined && { scale: effectiveScale }),
       });
-      return tree.root;
+      return scaledRoot;
     };
     const made: IAutoMoviePartSpace = {
       ...one,
@@ -176,6 +181,11 @@ export function bindPartSpace(
       }),
       ...(one.children && {
         children: one.children.map((child, i) => {
+          // Do not bind or enter children whose `scale` failed `bindPartSpaceQuantities` validation;
+          // preserve the child untouched so `resolvePartSpace` skips it cleanly while siblings survive.
+          if (quantityBound.failedPrefixes.has(JSON.stringify([...source, "children", i, "scale"]))) {
+            return child;
+          }
           const nextScale: number = inheritedScale * validChildScale(child.scale);
           if ("repeat" in child && child.repeat !== undefined) {
             const { keys } = AutoMovieGeometryEnvironment.expandPartSpaceRepeat(child.repeat);
@@ -249,9 +259,10 @@ export function bindPartSpace(
     active: Set<IAutoMoviePartSpace>,
   ): void {
     if (active.has(one)) return;
+    const ownEntry = byPath.get(JSON.stringify(path));
+    if (ownEntry === undefined) return;
     active.add(one);
-    const ownEntry = byPath.get(JSON.stringify(path)) ?? owns.get(one)?.values().next().value;
-    for (const own of ownEntry?.uses ?? [])
+    for (const own of ownEntry.uses)
       placed.set(JSON.stringify([...path, ...own.path]), own);
     for (const child of one.children ?? []) {
       if ("repeat" in child && child.repeat !== undefined) {
@@ -287,4 +298,33 @@ interface IPlaced {
 interface IOwn {
   readonly space: IAutoMoviePartSpace;
   readonly uses: readonly IPlaced[];
+}
+
+/** Scale evaluated numeric `slot.demand.maxSize` bounds by the enclosing space's uniform scale (#8814). */
+function scaleBoundSlotMaxSize(
+  use: IAutoMoviePartUse,
+  spaceScale: number,
+): IAutoMoviePartUse {
+  const maxSize = use.slot?.demand?.maxSize;
+  if (spaceScale === 1 || maxSize === undefined) return use;
+  const scaledX = typeof maxSize.x === "number" ? maxSize.x * spaceScale : maxSize.x;
+  const scaledY = typeof maxSize.y === "number" ? maxSize.y * spaceScale : maxSize.y;
+  const scaledZ = typeof maxSize.z === "number" ? maxSize.z * spaceScale : maxSize.z;
+  if (scaledX === maxSize.x && scaledY === maxSize.y && scaledZ === maxSize.z) {
+    return use;
+  }
+  return {
+    ...use,
+    slot: {
+      ...use.slot!,
+      demand: {
+        ...use.slot!.demand!,
+        maxSize: {
+          ...(scaledX !== undefined ? { x: scaledX } : {}),
+          ...(scaledY !== undefined ? { y: scaledY } : {}),
+          ...(scaledZ !== undefined ? { z: scaledZ } : {}),
+        },
+      },
+    },
+  };
 }

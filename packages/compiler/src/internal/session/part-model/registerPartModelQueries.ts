@@ -704,7 +704,7 @@ export function registerPartModelQueries(
     };
   }
 
-  /** Give an answer of geometry together with what was told before it. */
+  /** Give an answer of geometry together with what was told before it, preserving order without duplicating identical findings. */
   function joined<Value>(
     made: IAutoMovieResult<
       Value,
@@ -713,14 +713,25 @@ export function registerPartModelQueries(
     >,
     before: readonly ITold[],
   ): IAutoMovieResult<Value, Relative, Value | null> {
-    const errors: Relative[] = [
+    const dedupe = (list: readonly Relative[]): Relative[] => {
+      const seen = new Set<string>();
+      const out: Relative[] = [];
+      for (const one of list) {
+        const key = JSON.stringify([one.kind, one.producer, one.segments, one.reason]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(one);
+      }
+      return out;
+    };
+    const errors: Relative[] = dedupe([
       ...before.flatMap((one) => one.errors),
       ...(made.success ? [] : made.errors.map(toRelativePartFinding)),
-    ];
-    const warnings: Relative[] = [
+    ]);
+    const warnings: Relative[] = dedupe([
       ...before.flatMap((one) => one.warnings),
       ...(made.warnings ?? []).map(toRelativePartFinding),
-    ];
+    ]);
     const beside = warnings.length === 0 ? {} : { warnings };
     return errors.length === 0 && made.value !== null
       ? { success: true, value: made.value, ...beside }
