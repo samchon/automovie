@@ -224,7 +224,7 @@ describe("resolvePhotoParameters", (): void => {
         const declared = new Set<string>(RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS);
         const extraKeys: string[] = Object.keys(rawAnatomy)
           .filter((k) => !declared.has(k))
-          .sort();
+          .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
         for (const extra of extraKeys)
           errors.push(makeFinding(`$.body.anatomy.${extra}`, rawAnatomy[extra], "Undeclared field.", "error", "syntax"));
 

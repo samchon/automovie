@@ -104,8 +104,8 @@ export function photoCoefficientReader<T>(
       file,
     );
     const ticket: number = generation;
-    const promise: Promise<T> = candidate().then(
-      (value: T): T => {
+    const promise: Promise<T> = candidate()
+      .then((value: T): T => {
         if (ticket === generation) {
           source = models;
           current = file;
@@ -117,16 +117,15 @@ export function photoCoefficientReader<T>(
           }
         }
         return value;
-      },
-      (error: unknown): never => {
+      })
+      .catch((error: unknown): never => {
         if (pendingPromise === promise) {
           pendingSource = undefined;
           pendingFile = undefined;
           pendingPromise = undefined;
         }
         throw error;
-      },
-    );
+      });
     pendingSource = models;
     pendingFile = file;
     pendingPromise = promise;

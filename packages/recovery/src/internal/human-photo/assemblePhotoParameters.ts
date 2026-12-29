@@ -23,7 +23,7 @@ export function assemblePhotoParameters(
   }
   const extras: string[] = Object.keys(source)
     .filter((key: string): boolean => !declared.has(key) && source[key] !== undefined)
-    .sort();
+    .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
   for (const extra of extras) anatomy[extra] = source[extra];
   return {
     body: { anatomy: anatomy as IAutoMovieHumanBodyAnatomy },
