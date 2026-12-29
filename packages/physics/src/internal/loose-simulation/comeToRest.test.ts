@@ -405,4 +405,109 @@ describe("comeToRest and settleLoose rest-horizon regression guard A", (): void 
       assert.ok(Math.abs(spinRes.moves) < 1e-4, `linear speed display stays near 0 for pure spin, got ${spinRes.moves}`);
     }
   });
+
+  test("safeguards Anderson acceleration on contracting meshes and keeps obstacle-bearing meshes on ordinary projection (#8153)", (): void => {
+    const way: number = 0.001;
+    const STAYS: number = 1 / 8;
+    const makeHangingSheet = (withFloor: boolean) => {
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet",
+        id: "flag",
+        rest: Float64Array.of(
+          0, 0.5, 0,
+          0.3, 0.5, 0,
+          0, 0.2, 0,
+          0.3, 0.2, 0,
+        ),
+        triangles: Uint32Array.of(0, 1, 2, 1, 3, 2),
+        thickness: 0.002,
+        density: 0.3,
+        stretch: 400,
+        shear: 200,
+        bend: 1e-3,
+        damping: 4,
+        material: "linen",
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+      };
+      const rig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig",
+          id: "flag",
+          links: [{ id: "root", mass: null, solids: [] }],
+          materials: [{ id: "linen", friction: 0.5, restitution: 0 }],
+          loose: [sheet],
+        },
+        digest: "flag",
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      const one = prepareLoose(createFindingReport("comeToRest-8153"), {
+        bodies: [{
+          body: 0,
+          rig,
+          loose: [0],
+          shape: [],
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 1 },
+            holder: -1,
+            place: stillCurve("place", [0, 0, 0]),
+            attitude: stillCurve("attitude", [0, 0, 0, 1]),
+            coordinates: [],
+            still: new Float64Array(0),
+          },
+        }],
+        led: withFloor
+          ? [{
+              body: 9,
+              link: 0,
+              solid: {
+                kind: "box",
+                id: "floor",
+                material: "linen",
+                halfExtents: { x: 2, y: 0.5, z: 2 },
+                transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still },
+              },
+              material: { id: "linen", friction: 0.5, restitution: 0 },
+              move: {
+                place: stillCurve("place", [0, 0, 0]),
+                attitude: stillCurve("attitude", [0, 0, 0, 1]),
+              },
+            }]
+          : [],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: { x: 0, y: -9.81, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 1 / 60 },
+        start: "settled",
+        most: 1e9,
+      });
+      // Perturb free vertices 2 & 3 outward in +Z so quasi-static relaxation contracts smoothly to vertical equilibrium.
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const places = state.places.slice();
+      places[3 * 2 + 2] = 0.08;
+      places[3 * 3 + 2] = 0.08;
+      const perturbed = { ...state, places, before: places, rest: places };
+      const span = prepareSpan(one, 0, 2, perturbed);
+      return { one, span, state: perturbed };
+    };
+
+    const freeMesh = makeHangingSheet(false);
+    const freeRes = comeToRest(freeMesh.one, freeMesh.span, freeMesh.state, 0, { shuts: 0, longest: 2, way, lasts: STAYS }, { left: 1e9 });
+    assert.equal(freeRes.moves, null, "contracting obstacle-free mesh must settle to rest");
+    // Compare against the contact-bearing control (same geometry, floor far below at y=0, Anderson disabled by solids.length > 0):
+    // both must converge to the same physical equilibrium within tolerance.
+    const ordinaryMesh = makeHangingSheet(true);
+    const ordinaryRes = comeToRest(ordinaryMesh.one, ordinaryMesh.span, ordinaryMesh.state, 0, { shuts: 0, longest: 2, way, lasts: STAYS }, { left: 1e9 });
+    assert.equal(ordinaryRes.moves, null, "ordinary projected control must settle to rest");
+    for (let k: number = 0; k < freeRes.state.places.length; ++k) {
+      assert.ok(
+        Math.abs(freeRes.state.places[k]! - ordinaryRes.state.places[k]!) < 2 * way,
+        `vertex coord ${k} mismatch: ${freeRes.state.places[k]} vs ${ordinaryRes.state.places[k]}`,
+      );
+    }
+  });
 });
