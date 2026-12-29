@@ -5,9 +5,13 @@ import { test } from "vitest";
 import {
   AutoMovieArchetypeContact as Contact,
   AutoMovieArchetypePart as A,
+  AutoMovieArchetypeGurney as Gurney,
+  AutoMovieArchetypeRickshaw as Rickshaw,
   AutoMovieArchetypeRunner as Runner,
   AutoMovieArchetypeWheelModule as Wheel,
 } from "../index";
+import { declareCartPart } from "../internal/part-templates/land/declareCartPart";
+import { declareGurneyPart } from "../internal/part-templates/furniture/declareGurneyPart";
 import { declarePairedAxlePart } from "../internal/part-templates/declarePairedAxlePart";
 import { comparePartProducts } from "../internal/test/part-changes/comparePartProducts";
 import { readPartProducts } from "../internal/test/part-changes/readPartProducts";
@@ -111,3 +115,28 @@ for (const height of [0.04, -0.04])
       compiler.close();
     }
   });
+
+test("compares Runner presets for a rickshaw and a gurney including refused dimensions", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const valid of [true, false]) {
+      const cart = { spokes: valid ? 11 : 3.5 };
+      const bed = { build: { lowest: valid ? 0.53 : 0.09 } };
+      for (const [id, original, preset] of [
+        ["rickshaw", declareCartPart({ kind: "rickshaw", ...cart }), Rickshaw.part(cart)],
+        ["gurney", declareGurneyPart(bed), Gurney.part(bed)],
+      ] as const) {
+        const before = readPartProducts(compiler, original);
+        const after = readPartProducts(compiler, preset);
+        assert.equal(after.errors.length === 0, valid, id + JSON.stringify(after.errors));
+        const nested = preset.uses["drawn"]?.part;
+        const vehicle = nested?.type === "assembly" ? nested : preset;
+        assert.ok(Object.values(vehicle.uses).some((use) => use.slot?.demand?.mount), id);
+        for (const [field, changes] of Object.entries(comparePartProducts(before, after)))
+          assert.deepEqual(changes, [], id + " " + field);
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});

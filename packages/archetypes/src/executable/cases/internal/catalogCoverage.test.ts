@@ -9,6 +9,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypeGurney as Gurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as Part } from "../../../models/core/AutoMovieArchetypePart";
@@ -27,6 +29,7 @@ import { createArchetypeReach } from "./createArchetypeReach";
 import { createSourceLoader } from "./createSourceLoader";
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
 import { indexArchetypeReaders } from "./indexArchetypeReaders";
+import { subjectRoutes } from "./subjectRoutes";
 import { readArchetypeMigration } from "./readArchetypeMigration";
 import { readArchetypeSources } from "./readArchetypeSources";
 
@@ -309,6 +312,35 @@ describe("archetype catalog migration coverage", (): void => {
         detail: "motions",
       },
     ]);
+  });
+
+  test("Prove consumer migration with independent control and detail perturbations", () => {
+    const { inventory } = readArchetypeMigration();
+    readPart(Gurney.part({ thickness: 0.18 }), (bed) => {
+      bed.stands("top", [0, 0.8755, 0], [0, 1, 0]);
+      bed.shifts("top", { lift: 0.1 }, [0, 0.1, 0]);
+      bed.locks({ brake: 1 }, { brake: 1, caster1Roll: 10 });
+    });
+    const detail = checkPartDetailCoverage([{
+      key: "lost-detail", owner: "AC36", target: "AC36:Box",
+      build: () => Part.leaf({
+        element: {
+          shape: { type: "box", width: 0.1, height: 0.04, depth: 0.2 },
+          material: "wood", weight: { type: "measured", kg: 0.4 },
+        },
+        ports: {},
+      }),
+    }]);
+    assert.equal(detail.differing, 0);
+    assert.ok(detail.findings.some((finding) => finding.key === "lost-detail" && finding.kind === "equal-detail"));
+    const routes = subjectRoutes(inventory);
+    const runner = routes.filter((row) => row.template === "Runner");
+    assert.deepEqual(runner.map((row) => row.id.split("#")[1]).sort(),
+      ["AutoMovieArchetypeGurney", "AutoMovieArchetypeRickshaw"]);
+    assert.ok(runner.every((row) => row.sizes.length && row.consumers.length && row.calls.includes("part")));
+    const subjects = inventory.filter((row) => row.package === "archetypes" &&
+      !row.module.startsWith("models/core/"));
+    assert.equal(routes.reduce((count, row) => count + row.calls.length, 0), subjects.length);
   });
 
   test("accounts for 459 baseline create model modules plus 23 supporting and environment entries outside models/garment", (): void => {

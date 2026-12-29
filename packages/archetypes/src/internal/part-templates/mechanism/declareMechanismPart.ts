@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
@@ -31,7 +32,12 @@ import { defaultPartDrawing } from "./defaultPartDrawing";
  * A member keeps the model's frame as its own, so both ports of its joint state the same place,
  * and no position is derived here.
  */
-export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssembly {
+export function declareMechanismPart(
+  thing: IPartMechanism,
+  runner?: typeof Runner.part,
+): IAutoMoviePartAssembly {
+  const gear: Record<string, NonNullable<Runner.IInput["gear"][string]>> = {};
+  const mounts = new Map<string, Omit<(typeof gear)[string], "part">>();
   const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
   const variants: IAutoMoviePartAssembly.IVariant[] = [];
@@ -71,6 +77,14 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
       ...(home === undefined ? {} : { home }),
       ...(drive === undefined ? {} : { drive }),
     };
+    if (runner && travel === undefined &&
+      (thing.members[name]?.treads || thing.fixtures?.[name]?.tread)) {
+      const { from, to, ...axis } = joint;
+      // The frame of a wheel member is complete only after its solids and
+      // the fittings of its carrier have contributed all of their ports.
+      mounts.set(name, { at: from, demand: { mount: to.name }, joint: axis });
+      return;
+    }
     if (travel === undefined) joins[name] = joint;
     else variants.push(...travelVariants(name, joint, travel));
     controls[name] = { joint: name };
@@ -239,6 +253,13 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
         ),
       ),
     );
+  if (runner) {
+    for (const [name, mount] of mounts) gear[name] = { ...mount, part: uses[name]! };
+    const running = runner({ base: "body", body: uses.body!, gear });
+    Object.assign(uses, running.uses);
+    Object.assign(joins, running.joins);
+    Object.assign(controls, running.controls);
+  }
   for (const { id } of thing.channels ?? []) controls[id] = { channel: id };
 
   const assembly: IAutoMoviePartAssembly = A.assemble({

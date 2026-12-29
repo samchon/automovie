@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDraw, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import type { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
 import type { AutoMovieArchetypeCart as Cart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_UNITS } from "../../wheeled-carriages/CART_UNITS";
@@ -42,6 +43,7 @@ const NAMES = Object.keys(CART_UNITS).filter(
  */
 export function declareCartPart(
   params: Cart.INamedPartParams | Cart.IOwnPartParams,
+  runner?: typeof Runner.part,
 ): IAutoMoviePartAssembly {
   const paint: CartPaint = { ...CART_COLORS, ...params.colors };
   const { outfits, sizes, limits, read }: ICartPlan =
@@ -78,7 +80,7 @@ export function declareCartPart(
         ...(params.spokes === undefined ? {} : { counts: { spokes: spokeCount(params.spokes) } }),
         totalKg: CART_SIZE.mass,
         ...(params.drawings === undefined ? {} : { drawings: params.drawings }),
-      }),
+      }, runner),
     [...new Set([...read, ...(Object.keys(limits) as CartName[])])].filter(
       (name) => own[name] === undefined && laws[name] === undefined,
     ),

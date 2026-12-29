@@ -3,6 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
 import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -118,6 +119,6 @@ export namespace AutoMovieArchetypeRickshaw {
 
   /** Declare a pedestrian-drawn rickshaw as a part with spoked wheels, shafts and optional folding hood. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "rickshaw" });
+    return declareCartPart({ ...params, kind: "rickshaw" }, Runner.part);
   }
 }
