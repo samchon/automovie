@@ -4,6 +4,7 @@ import type {
   IAutoMovieEnvironmentModelSource,
   IAutoMoviePart,
   IAutoMoviePartModel,
+  IAutoMoviePartPlacement,
   IAutoMoviePartScene,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
@@ -27,7 +28,7 @@ const MODELS: IPartModelSource = {
 
 const CUBE_FRAME = { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const };
 
-function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePartSpace["places"][number] {
+function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePartPlacement.IFramed {
   return {
     name,
     frame: CUBE_FRAME,

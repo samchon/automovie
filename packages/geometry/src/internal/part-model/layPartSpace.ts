@@ -181,7 +181,7 @@ export function layPartSpace(
       const { from, to, over = [] } = entry.content;
       return [from[0], to[0], ...over.map(({ at }) => at[0])];
     }
-    const rooms = environmentKind(entry.content.type).rooms?.(
+    const rooms = environmentKind(entry.content.type)?.rooms?.(
       entry.content,
       standing.values(),
     );

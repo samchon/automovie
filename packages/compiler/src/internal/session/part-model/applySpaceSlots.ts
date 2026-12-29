@@ -59,7 +59,8 @@ export function applySpaceSlots(
     for (const [i, place] of current.places.entries()) {
       const slot = place.use.slot;
       if (slot !== undefined) {
-        const placeRot = declaredFrameRotation(place.frame);
+        const placeRot =
+          place.frame !== undefined ? declaredFrameRotation(place.frame) : undefined;
         if (place.use.copies === undefined) {
           slotByPath.set(JSON.stringify([...spacePath, place.name]), {
             slot,

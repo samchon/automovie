@@ -30,6 +30,18 @@ import { cubeModel } from "./internal/test/saloonRooms";
 import { stillBall } from "./internal/test/stillBall";
 import { stillFilm } from "./internal/test/stillFilm";
 
+interface ITestArchwayContent {
+  readonly type: "archway";
+  readonly spanHeight: number;
+  readonly finish?: { readonly color: string; readonly roughness?: number };
+}
+
+declare module "@automovie/interface" {
+  interface IAutoMovieEnvironmentContents {
+    readonly archway: ITestArchwayContent;
+  }
+}
+
 /** A declaration that nothing else in these tests names. */
 function other(id: string): IAutoMovieModelDeclaration {
   return { ...box(), id };
@@ -978,10 +990,7 @@ test("registers non-built-in environment content kinds via AutoMovieCompiler.IPr
           type: "archway",
           spanHeight: 3,
           finish: { color: "#888888", roughness: 0.5 },
-        } as unknown as Extract<
-          IAutoMovieEnvironmentDeclaration["entries"][number],
-          { readonly type: "place" }
-        >["content"],
+        },
       },
       {
         type: "place",
@@ -1114,6 +1123,48 @@ test("registers non-built-in environment content kinds via AutoMovieCompiler.IPr
   } finally {
     compiler3.close();
     shared.close();
+  }
+
+  // O(1) lookup scaling check (#8827): doubling registered external kinds from N=8 to 2N=16
+  // invokes `archway.lay` exactly once cold (0 warm) and invokes zero unused-kind handlers.
+  for (const kindCount of [8, 16] as const) {
+    let archwayLayCalls = 0;
+    let unusedKindCalls = 0;
+    const registry = new Map<string, KindEntry>();
+    for (let i = 0; i < kindCount - 1; ++i) {
+      registry.set(`unused-kind-${i}`, {
+        finishes: () => {
+          ++unusedKindCalls;
+          return [];
+        },
+        lay: () => {
+          ++unusedKindCalls;
+          return () => {};
+        },
+      });
+    }
+    const baseArchway = makeArchwayKind(0);
+    registry.set("archway", {
+      ...baseArchway,
+      lay: (builder, id, body, context) => {
+        ++archwayLayCalls;
+        return baseArchway.lay!(builder, id, body, context);
+      },
+    });
+    const scaled = new sdk.AutoMovieCompiler({ environmentKinds: registry });
+    try {
+      assert.ok(scaled.replace([envDecl]).success);
+      const cold = scaled.environment.compile("arch-scene");
+      assert.ok(cold.success);
+      assert.equal(archwayLayCalls, 1);
+      assert.equal(unusedKindCalls, 0);
+      const warm = scaled.environment.compile("arch-scene");
+      assert.ok(warm.success);
+      assert.equal(archwayLayCalls, 1);
+      assert.equal(unusedKindCalls, 0);
+    } finally {
+      scaled.close();
+    }
   }
 });
 

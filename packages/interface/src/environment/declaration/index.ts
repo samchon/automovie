@@ -1,5 +1,6 @@
 export type * from "./IAutoMovieEnvironmentArea";
 export type * from "./IAutoMovieEnvironmentBuilding";
+export type * from "./IAutoMovieEnvironmentBuiltInContent";
 export type * from "./IAutoMovieEnvironmentCarrier";
 export type * from "./IAutoMovieEnvironmentCarrierCar";
 export type * from "./IAutoMovieEnvironmentCarrierCasing";
@@ -10,6 +11,7 @@ export type * from "./IAutoMovieEnvironmentCarrierLine";
 export type * from "./IAutoMovieEnvironmentCarrierSection";
 export type * from "./IAutoMovieEnvironmentCarrierStop";
 export type * from "./IAutoMovieEnvironmentContent";
+export type * from "./IAutoMovieEnvironmentContents";
 export type * from "./IAutoMovieEnvironmentControlLimit";
 export type * from "./IAutoMovieEnvironmentCoupling";
 export type * from "./IAutoMovieEnvironmentDeclaration";

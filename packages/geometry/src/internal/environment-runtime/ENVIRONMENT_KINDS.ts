@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentEntry } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentBuiltInContent,
+  IAutoMovieEnvironmentPassage,
+} from "@automovie/interface";
 
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { carrierAnchors } from "./carrierAnchors";
@@ -11,7 +14,7 @@ import { environmentTerrain } from "./environmentTerrain";
 import { furnishedRooms } from "./furnishedRooms";
 import { layMass } from "./layMass";
 
-type Content = IAutoMovieEnvironmentEntry["content"];
+type Content = IAutoMovieEnvironmentBuiltInContent | IAutoMovieEnvironmentPassage;
 
 /** The traits of each kind of content. A new kind is a new row. */
 export const ENVIRONMENT_KINDS: {

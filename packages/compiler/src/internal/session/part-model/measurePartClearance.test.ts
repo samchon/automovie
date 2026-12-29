@@ -5,6 +5,7 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
+  IAutoMoviePartPlacement,
   IAutoMoviePartPlay,
   IAutoMoviePartPort,
   IAutoMoviePartScene,
@@ -159,7 +160,7 @@ describe("parts.scene AC26 openings and clearance", () => {
         places: [{
           name: "car", along: { way: "line", rest: 2 }, use: cubeModel("car", 0.2).root,
           frame: { xyz: [1, 0, 2], xyzw: [0, 0, 0, 1] }, location,
-        }],
+        } as unknown as IAutoMoviePartPlacement],
       };
       assert.ok(compiler.replace([{ type: "environment", id: "park", space, entries: [] }]).success);
       const answer = compiler.environment.compile("park");
