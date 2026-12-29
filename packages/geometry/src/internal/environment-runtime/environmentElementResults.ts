@@ -194,6 +194,9 @@ export namespace environmentElementResults {
     const childIterations = new Map<string, readonly number[]>();
     const childAnchorMap = new Map<string, IAutoMovieRigidTransform>();
     const orderedChildFaults: EnvironmentFault[] = [];
+    // Repeated occurrences share a definition for this request only. World
+    // frames, findings and projected placements remain occurrence-specific.
+    const signatures = new Map<IEnvironmentInput, string>();
 
     for (const layoutSpec of input.layouts ?? []) {
       const pathKey: string = JSON.stringify(layoutSpec.path);
@@ -202,7 +205,11 @@ export namespace environmentElementResults {
         ? rootWorld(layoutSpec.frame)
         : rootFrame;
       const frameKey: string = digest(childWorldFrame);
-      const contentKey: string = digest(serializeInputContent(layoutSpec.input));
+      let contentKey = layoutSpec.input.key ?? signatures.get(layoutSpec.input);
+      if (contentKey === undefined) {
+        contentKey = digest(serializeInputContent(layoutSpec.input));
+        signatures.set(layoutSpec.input, contentKey);
+      }
 
       const prevChild = previous?.children.get(pathKey);
       let cached: ICachedChild;
@@ -1005,7 +1012,8 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
       }
     }
   }
-  if (input.kinds && input.kinds.size > 0) return true;
+  if (input.kinds?.size && input.source.entries.some(({ content }) => input.kinds!.has(content.type)))
+    return true;
   if (input.parts?.length || input.ways?.length) return true;
   if (
     input.source.couplings?.length ||
@@ -1018,7 +1026,7 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
   ) return true;
   for (const entry of input.source.entries) {
     if (entry.type === "place") {
-      if (!(entry.content.type in ENVIRONMENT_KINDS)) return true;
+      if (!Object.hasOwn(ENVIRONMENT_KINDS, entry.content.type)) return true;
       if (
         entry.content.type === "furnishing" ||
         (entry.content.type === "light" && entry.content.practical !== undefined) ||
@@ -1289,12 +1297,14 @@ function serializeModelResource(model: IEnvironmentInput.IModel): unknown {
         .map(([k, v]) => [k, serializeModelResource(v)] as const)
     : null;
   return {
-    publication: model.publication,
-    scene: model.scene,
+    // Publication content already identifies the scene and collision solids.
+    // Labels and occurrence-dependent controls and poses remain independent.
+    publication: model.publication.key,
+    id: model.publication.model.id,
+    name: model.publication.model.name,
     fixed: model.fixed,
     joints: model.joints,
     laws: model.laws,
-    solids: model.solids,
     controls: model.controls ?? null,
     state: model.state ?? null,
     poses,

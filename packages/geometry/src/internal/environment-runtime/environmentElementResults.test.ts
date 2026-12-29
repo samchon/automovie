@@ -7,6 +7,7 @@ import { describe, it } from "vitest";
 
 import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { environmentElementResults } from "./environmentElementResults";
 import { environmentGround } from "./environmentGround";
@@ -222,6 +223,62 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
       assertMatchesProductionLayout(input, snapshot);
       previous = snapshot;
     }
+  });
+
+  it("counts preparation of independent rooms after one edit", () => {
+    const measures: number[][] = [];
+    for (const rooms of [8, 16]) for (const shared of [true, false]) for (const unused of [false, true]) {
+      let visits = 0;
+      const wing = (width: number, tag: string): IEnvironmentInput => {
+        const chair = { type: "reference", target: "model", id: "stool" } as const;
+        const source = saloonSpace("wing", {
+          opening: { fill: { type: "void", width, height: 2 } },
+          entries: [{ type: "place", id: "seats", content: {
+            type: "furnishing", room: { type: "room", room: ["wing", "ground", "hall"] },
+            rows: [{ id: "row", keys: ["a", "b"], wall: "-z", gap: 0.2,
+              pieces: [{ id: "stool", model: chair, relation: { type: "at", at: { x: 0, z: 0 } } }] }],
+          } }],
+        }).layout!;
+        const models: IEnvironmentInput["models"] = { next: new Map() };
+        const stool = makeObjectModel(0.5, tag);
+        pathNode(models, placedModelPath("seats", chair)).value = {
+          ...stool, get scene() { ++visits; return stool.scene; },
+        };
+        return { models, source, scope: [] };
+      };
+      const common = wing(0.9, "common");
+      const wings = Array.from({ length: rooms / 2 }, (_, i) => shared ? common : wing(0.9, String(i)));
+      const changed = wing(1.2, shared ? "common" : "0");
+      const input = (first: IEnvironmentInput): IEnvironmentInput => ({
+        source: { type: "environment", id: "street", entries: [] }, models: { next: new Map() }, scope: [],
+        ...(unused && { kinds: new Map([["unused", { lay: () => assert.fail("unused extension") }]]) }),
+        layouts: wings.map((item, index) => ({
+          path: ["block", String(index)], input: index ? item : first,
+          frame: { position: { x: 10 * index, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        })),
+      });
+      const cold = environmentElementResults.evaluate(input(wings[0]!), digestTestContent);
+      assert.deepEqual(cold.faults.map((f) => f.message), []);
+      assert.equal(cold.spaces.length, rooms);
+      visits = 0;
+      const edit = environmentElementResults.evaluate(input(changed), digestTestContent, cold);
+      const work = [edit.counts.childSpacesLowered, visits];
+      visits = 0;
+      const undo = environmentElementResults.evaluate(input(wings[0]!), digestTestContent, edit);
+      // Reusing the edited result must leave the original projection and every
+      // unaffected occurrence intact, even when all definitions are distinct.
+      for (let index = 1; index < wings.length; ++index) {
+        const path = JSON.stringify(["block", String(index)]);
+        assert.ok(cold.children.has(path));
+        assert.equal(edit.children.get(path), cold.children.get(path));
+        assert.equal(undo.children.get(path), cold.children.get(path));
+      }
+      measures.push([...work, undo.counts.childSpacesLowered, visits]);
+      assert.deepEqual(undo.placements, cold.placements);
+      assert.notDeepEqual(edit.state.layers, cold.state.layers);
+    }
+    assert.ok(measures.every(([lowered, reads, undone, restored]) =>
+      lowered === 1 && undone === 1 && reads === 8 && restored === reads), JSON.stringify(measures));
   });
 
   it("retains authored finishes under a building repaint", () => {
