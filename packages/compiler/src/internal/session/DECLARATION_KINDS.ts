@@ -87,6 +87,8 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
       entries: { type: ["place", "connect"], choice: OPTION },
       controlLimits: null,
       sights: null,
+      openings: null,
+      links: null,
       lightSets: { type: "light-set" },
     },
   },
