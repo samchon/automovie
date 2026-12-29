@@ -148,8 +148,6 @@ export function findAddedLoftJoins(
           if (!hitFace) continue;
           pairContext ??= prepareLoftPairContext(tree, treeIndex, one, other, joined);
           const allowNoBridge = !unchanged && !crossed && pairContext.pureUnionPath
-            && partOne.holds === undefined
-            && part.holds === undefined
             && faceOwnersKnow(owners, near, starts, count, one, other, v0, v1, v2);
           const allowDominators = !unchanged && !crossed && pairContext.lcaType === "union";
           if (

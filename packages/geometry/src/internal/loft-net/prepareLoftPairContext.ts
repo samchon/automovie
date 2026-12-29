@@ -122,7 +122,6 @@ export function prepareLoftPairContext(
       const canDominate: boolean =
         pureUnionPath &&
         !sawDifference &&
-        node.holds === undefined &&
         domNode !== null &&
         domTarget !== null &&
         domChild !== domTargetChild &&
@@ -177,7 +176,6 @@ export function prepareLoftPairContext(
       const idx: number | undefined = partIndices.get(peer.part);
       if (
         idx !== undefined &&
-        peer.part.holds === undefined &&
         joined.has(Math.min(one, idx) * partCount + Math.max(one, idx)) &&
         treeIndex.side(idx, one) === 1 &&
         treeIndex.side(one, idx) === 1 &&

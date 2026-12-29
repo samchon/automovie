@@ -11,6 +11,7 @@ import { contourLoftComposition } from "../loft-solid/contourLoftComposition";
 import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
 import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import { reflectLoftFrame } from "../loft-solid/reflectLoftFrame";
+import { shareLoftSkin } from "../loft-solid/shareLoftSkin";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftRimOffset } from "./ILoftRimOffset";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
@@ -1163,4 +1164,96 @@ test("carrying a limb rim across a trunk turn seam keeps every crossing without 
     rod("limb", 2.5, [15, 2.5, 0], [26, 3.5, 0]),
   ));
   assert.ok(separated.lost.length > 0);
+});
+
+test("findAddedLoftJoins certifies shared-skin holds via local BVH bounds, uses 3-vector coupling and fails closed on local peer hold drops", () => {
+  const fineBall = (radius: number, at: AutoMovieVector3Tuple, detail: number): ILoftSolid => {
+    const rings: number = 14;
+    const around: number = 28;
+    return prepareLoftSolid({
+      detail,
+      rows: Array.from({ length: rings - 1 }, (_, i) => {
+        const level: number = (Math.PI * (i + 1)) / rings;
+        const wide: number = radius * sin(level);
+        return Array.from({ length: around }, (_, j): AutoMovieVector3Tuple => [
+          at[0] + wide * cos((2 * Math.PI * j) / around),
+          at[1] - radius * cos(level),
+          at[2] + wide * sin((2 * Math.PI * j) / around),
+        ]);
+      }),
+      start: [at[0], at[1] - radius, at[2]],
+      end: [at[0], at[1] + radius, at[2]],
+    });
+  };
+  const handLike = (pinkyAt: AutoMovieVector3Tuple, palmR: number = 24): ILoftComposition => union(
+    11.4,
+    union(9.5, part("palm", fineBall(palmR, [0, -18, 0], 1.2)), part("thumb", fineBall(3, [-21, -2, 0], 1.2))),
+    part("index", fineBall(3, [-7, 7, 0], 1.2)),
+    part("ring", fineBall(3, [9.5, 6.2, 0], 1.2)),
+    part("pinky", fineBall(3, pinkyAt, 1.2)),
+  );
+  // 1. Shared-skin composition (all leaves carry `holds: Float64Array`, matching Human):
+  // previously dead code on Human because `part.holds === undefined` skipped Rule 3 & Rule 4.
+  const before = shareLoftSkin(handLike([20.2, -0.5, 0]));
+  const beforeMesh = contourLoftComposition(before);
+  const net = prepareLoftSkinNet(beforeMesh, before);
+  const changed = shareLoftSkin(handLike([20.2, -0.5, 0], 24.02));
+  assert.deepEqual(
+    findAddedLoftJoins(net, changed, carryLoftSkinNet(net, changed).positions).added,
+    [],
+  );
+
+  // 2. Remote hold drop (only far vertices of palm at y < -20 drop to 0) is pruned by BVH
+  // and still certifies the separated ring/pinky web.
+  const mutatePalmHolds = (
+    node: ILoftComposition,
+    drop: (x: number, y: number, z: number) => boolean,
+  ): ILoftComposition => {
+    if (node.type === "part") {
+      if (node.name !== "palm") return node;
+      const pos = node.solid.positions;
+      const holds = new Float64Array(node.holds ?? new Float64Array(pos.length / 3).fill(1));
+      for (let v: number = 0; v < holds.length; ++v) {
+        if (drop(pos[3 * v]!, pos[3 * v + 1]!, pos[3 * v + 2]!)) holds[v] = 0.25;
+      }
+      return { ...node, holds };
+    }
+    return { ...node, children: node.children.map((c) => mutatePalmHolds(c, drop)) };
+  };
+  const remoteDrop = mutatePalmHolds(changed, (_x, y) => y < -20);
+  assert.deepEqual(
+    findAddedLoftJoins(net, remoteDrop, carryLoftSkinNet(net, remoteDrop).positions).added,
+    [],
+  );
+
+  // 3. Local peer hold drop right in the tight 3-vector coupled band (~0.260 * width,
+  // where unit hold certifies via 3-vector coupling but hold < 1 can exceed 0.258 * width)
+  // MUST fail closed when palm drops its hold locally, while remote hold drops still certify.
+  const tightHand = (palmR: number = 24): ILoftComposition => union(
+    11.4,
+    part("palm", fineBall(palmR, [14.6, -21.0, 0], 1.0)),
+    part("ring", fineBall(3, [9.5, 6.2, 0], 1.0)),
+    part("pinky", fineBall(3, [19.8, 0.2, 0], 1.0)),
+  );
+  const tightBefore = tightHand(24);
+  const tightNet = prepareLoftSkinNet(contourLoftComposition(tightBefore), tightBefore);
+  const tightUnit = mutatePalmHolds(tightHand(24.02), () => false);
+  const tightRemote = mutatePalmHolds(tightHand(24.02), (_x, y) => y < -30);
+  const tightLocal = mutatePalmHolds(tightHand(24.02), (_x, y) => y > -6);
+  const tightCarried = carryLoftSkinNet(tightNet, tightUnit).positions;
+  assert.deepEqual(findAddedLoftJoins(tightNet, tightUnit, tightCarried).added, []);
+  assert.deepEqual(findAddedLoftJoins(tightNet, tightRemote, tightCarried).added, []);
+  assert.ok(
+    findAddedLoftJoins(tightNet, tightLocal, tightCarried).added.some(
+      ([a, b]) => (a === "ring" && b === "pinky") || (a === "pinky" && b === "ring"),
+    ),
+  );
+
+  // 4. Positive control: bridged ring/pinky with shared-skin holds still reports.
+  const bridged = shareLoftSkin(handLike([15.0, 2.0, 0], 24.02));
+  assert.ok(
+    findAddedLoftJoins(net, bridged, carryLoftSkinNet(net, bridged).positions).added.some(
+      ([a, b]) => (a === "ring" && b === "pinky") || (a === "pinky" && b === "ring"),
+    ),
+  );
 });

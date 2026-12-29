@@ -8,6 +8,7 @@ import { enterLoftFrame } from "../loft-solid/enterLoftFrame";
 import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftPairContext } from "./ILoftPairContext";
+import { lowerBoundLoftHold } from "./lowerBoundLoftHold";
 import { lowerBoundLoftUnionTree } from "./lowerBoundLoftUnionTree";
 
 type Vector = readonly [number, number, number];
@@ -31,6 +32,43 @@ const RISE_ROUNDING: number = 2e-15;
  */
 const SINGLE_LCA_PEER_MAX_PULL: number =
   (1 / 6 + 1 - Math.sqrt(2 / 3)) / 2 + powBinary64(2 / 3, 1.5) / 6;
+/**
+ * Universal global maximum pull ratio for `union(R, peer, first, second)` over
+ * all `holds in [0, 1]`, all `R_1, R_2 <= R`, and all `d_peer`, `d_first`, `d_second`
+ * when `peer` is a single LCA sibling folded before `first` and `second` (`sup = 0.2825`).
+ */
+const SINGLE_LCA_PEER_ANY_HOLD_MAX_PULL: number = 0.285;
+
+/**
+ * Sound piecewise-linear upper bound on `halfSep / width` for `union(R, acc0, first, second)`
+ * over all holds in `[0, 1]` and all radii `R_1, R_2 <= R` when some peer inside `acc0`
+ * holds certified weight fraction `>= alpha` (`alpha in [0.20, 1]`), verified strictly
+ * above the decoupled supremum on `[0.20, 1]`.
+ */
+function preTargetAnyHoldPullRatio(alpha: number): number {
+  if (alpha >= 0.7) return SINGLE_LCA_PEER_ANY_HOLD_MAX_PULL + 0.14 * (1 - alpha);
+  if (alpha >= 0.5) return 0.327 + 0.26 * (0.7 - alpha);
+  if (alpha >= 0.3) return 0.379 + 0.58 * (0.5 - alpha);
+  return 0.495 + 0.92 * (0.3 - alpha);
+}
+
+/**
+ * Inverse of smoothstep `h^2 * (3 - 2*h) = target` on `[0, 1]`, giving the
+ * exact lower bound on `h = 1 - apart / R` when `beside >= target` over
+ * arbitrary `holds in [0, 1]`.
+ */
+function minHForPassage(target: number): number {
+  if (target <= 0) return 0;
+  if (target >= 1) return 1;
+  let lo: number = 0;
+  let hi: number = 1;
+  for (let i: number = 0; i < 28; ++i) {
+    const mid: number = 0.5 * (lo + hi);
+    if (mid * mid * (3 - 2 * mid) < target) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
 
 /**
  * Certify that a carried face of `partOne` cannot introduce an added join with
@@ -84,11 +122,7 @@ export function certifyLoftFaceSeparation(
     otherAncestors,
     joinedDominators,
   } = context;
-  const canRule3: boolean =
-    allowNoBridge &&
-    pureUnionPath &&
-    partOne.holds === undefined &&
-    partOther.holds === undefined;
+  const canRule3: boolean = allowNoBridge && pureUnionPath;
 
   const stack: ISubTriangle[] = [{
     a: corners[0],
@@ -153,34 +187,39 @@ export function certifyLoftFaceSeparation(
         continue;
 
       // Rule 3: certified bisector separation for previously-near uncrossed pure-union pairs.
-      // When seated on a union fillet (`lowerOne > 0`), the segment-exit closest-point
-      // theorem gives `s_1 + s_2 >= lowerOther + lowerOne` and `||m - p*|| = s_1 - d_one(p*)`.
-      // Unseated or slightly inside faces fall back conservatively to `lowerOther - filletPad`.
-      if (canRule3 && lowerOther > upperOne) {
+      // When seated on a union fillet (`lowerOne > 0 && lowerOther > 0`), the segment-exit
+      // closest-point theorem gives `s_1 + s_2 >= lowerOther + lowerOne` symmetrically
+      // regardless of which target is nearer, with `||m - p*|| <= max(0, sMin - min(lowerOne, lowerOther))`.
+      // Unseated or slightly inside faces require `lowerOther > upperOne` and fall back to `lowerOther - filletPad`.
+      if (canRule3 && (lowerOther > upperOne || lowerOne > 0)) {
         const seatedFillet: boolean =
           lowerOne > 0 &&
-          isSeatedUnionPoint(tree, cx, cy, cz, minCell, width, rPad, lowerOther);
-        const filletPad: number = Math.max(-lowerSurf, upperSurf);
-        const dSep: number = seatedFillet
-          ? lowerOther + lowerOne
-          : lowerOther - filletPad;
-        const centerOffset: number = seatedFillet ? rPad : rPad + filletPad;
-        const seatedLowerOne: number = seatedFillet ? lowerOne : 0;
-        if (
-          dSep >= pairGap &&
-          dSep > width / 3 &&
-          isBisectorClearOfPeers(
-            tree,
-            context,
-            cx,
-            cy,
-            cz,
-            centerOffset,
-            seatedLowerOne,
-            dSep,
+          isSeatedUnionPoint(tree, cx, cy, cz, minCell, width, rPad, Math.min(lowerOne, lowerOther));
+        if (seatedFillet || lowerOther > upperOne) {
+          const filletPad: number = Math.max(-lowerSurf, upperSurf);
+          const dSep: number = seatedFillet
+            ? lowerOther + lowerOne
+            : lowerOther - filletPad;
+          const centerOffset: number = seatedFillet ? rPad : rPad + filletPad;
+          const seatedLowerMin: number = seatedFillet ? Math.min(lowerOne, lowerOther) : 0;
+          if (
+            dSep >= pairGap &&
+            dSep > width / 3 &&
+            isBisectorClearOfPeers(
+              tree,
+              context,
+              cx,
+              cy,
+              cz,
+              centerOffset,
+              seatedLowerMin,
+              oneBounds.signed,
+              otherBounds.signed,
+              dSep,
+            )
           )
-        )
-          continue;
+            continue;
+        }
       }
 
       // Rule 4: an already-joined union peer strictly dominates both `one` and
@@ -327,7 +366,12 @@ function isDominatedByPeer(
     if (pointBoxDistance(box, cx, cy, cz) - rPad - part.solid.rise >= pairLower)
       continue;
     const bounds = enclosePartAt(part, cx, cy, cz, rPad);
-    if (bounds && bounds.upper < pairLower) return true;
+    if (
+      bounds &&
+      bounds.upper < pairLower &&
+      hasUnitHoldInBall(part, cx, cy, cz, rPad, bounds.signed)
+    )
+      return true;
   }
   return false;
 }
@@ -371,7 +415,7 @@ function canPointPassAnyRule(
         return true;
     }
   }
-  if (allowNoBridge && dOther > dOne) {
+  if (allowNoBridge && (dOther > dOne || dOne > 0)) {
     const dSep: number = dOther + dOne;
     if (dSep >= pairGap && dSep > width / 3) return true;
   }
@@ -386,7 +430,12 @@ function canPointPassAnyRule(
           continue;
         const local = enterLoftFrame(part.frame, cx, cy, cz);
         const r = readLoftSolid(part, local[0], local[1], local[2], Infinity);
-        if (r && r.distance > -Infinity && r.distance < pairLower)
+        if (
+          r &&
+          r.distance > -Infinity &&
+          r.distance < pairLower &&
+          hasUnitHoldInBall(part, cx, cy, cz, 0, r.distance + riseOfReading(part.solid, r))
+        )
           return true;
       }
     }
@@ -402,6 +451,8 @@ function isBisectorClearOfPeers(
   cz: number,
   centerOffset: number,
   seatedLowerOne: number,
+  oneSigned: number,
+  otherSigned: number,
   dSep: number,
 ): boolean {
   const {
@@ -448,14 +499,75 @@ function isBisectorClearOfPeers(
     return signed;
   };
 
+  // Tighten initial `sMinMax` using cheap box distances only: any peer leaf whose
+  // bounding box stays above `maxUnionPull` (and out of gap range) throughout the
+  // global pull ball contributes at most the monotone shifted lower bound
+  // `boxLower - maxUnionPull` in `lowerBoundLoftUnionTree`.
   let sMinMax: number = maxUnionPull;
+  if (maxUnionPull < Infinity) {
+    const initBallR: number =
+      centerOffset +
+      Math.max(
+        Math.max(0, maxUnionPull - seatedLowerOne),
+        Math.max(0, (width - dSep) / 2) + seatedLowerOne,
+      );
+    const shiftedLowers: Map<ILoftComposition.IPart, number> = new Map();
+    for (let i: number = 0; i < peerLeaves.length; ++i) {
+      const peer: ILoftPairContext.IPeerLeaf = peerLeaves[i]!;
+      const boxLower: number =
+        pointBoxDistance(peer.box, cx, cy, cz) - peer.part.solid.rise - initBallR;
+      const gapNeed: number =
+        2 * LOFT_ROOM * Math.min(peer.part.solid.detail, maxTargetDetail);
+      if (boxLower > maxUnionPull && boxLower >= gapNeed) {
+        shiftedLowers.set(peer.part, boxLower - maxUnionPull);
+      }
+    }
+    if (shiftedLowers.size > 0) {
+      const localPull: number = -lowerBoundLoftUnionTree(
+        tree,
+        (leaf) => shiftedLowers.get(leaf) ?? 0,
+        false,
+      );
+      if (localPull < sMinMax) sMinMax = Math.max(width / 6, localPull);
+    }
+  }
   let asymMax: number = width / 2;
   const leafBounds: number[] = new Array<number>(peerLeaves.length);
+  const leafSigned: number[] = new Array<number>(peerLeaves.length);
   const effectiveMap: Map<ILoftComposition.IPart, number> = new Map();
 
   for (let iter: number = 0; iter <= peerLeaves.length + 2; ++iter) {
-    const ballR: number = centerOffset + Math.max(0, sMinMax - seatedLowerOne);
+    const baseBallR: number = centerOffset + Math.max(0, sMinMax - seatedLowerOne);
     const sUpper: number = sMinMax + 2 * asymMax;
+    // If `onePart` can drop below unit hold inside `B(c, baseBallR)` where `d_one <= 0`,
+    // any such point satisfies `|d_one(p*)| <= baseBallR - seatedLowerOne`, so its nearest
+    // surface point on `onePart` lies within `baseBallR + (baseBallR - seatedLowerOne) + rise`
+    // of `c`. Only then can a crossing enter `d_one <= 0` up to `(width - dSep) / 2` deep.
+    const oneUnitHold: boolean = hasUnitHoldInBall(
+      onePart,
+      cx,
+      cy,
+      cz,
+      baseBallR,
+      oneSigned,
+      sUpper,
+    );
+    const canEnterOne: boolean =
+      baseBallR >= seatedLowerOne &&
+      !oneUnitHold &&
+      !hasUnitHoldInBall(
+        onePart,
+        cx,
+        cy,
+        cz,
+        baseBallR,
+        oneSigned,
+        baseBallR - seatedLowerOne + onePart.solid.rise,
+      );
+    const maxOneDist: number = canEnterOne
+      ? Math.max(Math.max(0, sMinMax - seatedLowerOne), Math.max(0, (width - dSep) / 2) + seatedLowerOne)
+      : Math.max(0, sMinMax - seatedLowerOne);
+    const ballR: number = centerOffset + maxOneDist;
     const activePeers: ILoftPairContext.IPeerLeaf[] = [];
     const activeIndices: number[] = [];
 
@@ -469,6 +581,7 @@ function isBisectorClearOfPeers(
       );
       const signed: number | null = readSigned(peer, ballR + neededLower);
       if (signed === null) return false;
+      leafSigned[i] = signed;
       const rise: number = peer.part.solid.rise;
       const minAtBisector: number =
         signed - ballR - rise - RISE_ROUNDING * (Math.abs(signed) + rise);
@@ -480,11 +593,76 @@ function isBisectorClearOfPeers(
       }
     }
 
+    // By `blendLoftReadings` (`apart >= radius && gap.filled === 0 => return low`),
+    // an LCA child `c` strictly before both targets is dropped unchanged if an
+    // earlier pure-union child already sits at least `width` below `c` everywhere
+    // in `B(c, ballR)` with zero pairwise gap fill.
+    const firstTargetChild: number = Math.min(oneChildAtLca, otherChildAtLca);
+    if (activePeers.length > 1 && firstTargetChild > 1) {
+      let bestPrefixUpper: number = Infinity;
+      let bestPrefixLower: number = -Infinity;
+      let bestPrefixDetail: number = 0;
+      const screenedChildren: Set<number> = new Set();
+      for (let child: number = 0; child < firstTargetChild; ++child) {
+        let childHasAny: boolean = false;
+        let childMinLower: number = Infinity;
+        let childMaxDetail: number = 0;
+        let childMinUpper: number = Infinity;
+        let childPureSingle: boolean = true;
+        let childActiveCount: number = 0;
+        for (let k: number = 0; k < activePeers.length; ++k) {
+          const peer: ILoftPairContext.IPeerLeaf = activePeers[k]!;
+          if (peer.childIndexAtLca !== child) continue;
+          childHasAny = true;
+          ++childActiveCount;
+          const idx: number = activeIndices[k]!;
+          const low: number = leafBounds[idx]!;
+          const rise: number = peer.part.solid.rise;
+          const up: number =
+            leafSigned[idx]! + ballR + rise + RISE_ROUNDING * (Math.abs(leafSigned[idx]!) + rise);
+          if (low < childMinLower) childMinLower = low;
+          if (up < childMinUpper) childMinUpper = up;
+          if (peer.part.solid.detail > childMaxDetail) childMaxDetail = peer.part.solid.detail;
+        }
+        if (!childHasAny) continue;
+        if (childActiveCount > 1) childPureSingle = false;
+        if (
+          bestPrefixUpper < Infinity &&
+          childMinLower >= bestPrefixUpper + width &&
+          childMinLower + bestPrefixLower >=
+            2 * LOFT_ROOM * Math.min(childMaxDetail, bestPrefixDetail)
+        ) {
+          screenedChildren.add(child);
+          continue;
+        }
+        if (childPureSingle && childMinUpper < bestPrefixUpper) {
+          bestPrefixUpper = childMinUpper;
+          bestPrefixLower = childMinLower;
+          bestPrefixDetail = childMaxDetail;
+        }
+      }
+      if (screenedChildren.size > 0) {
+        let write: number = 0;
+        for (let k: number = 0; k < activePeers.length; ++k) {
+          if (screenedChildren.has(activePeers[k]!.childIndexAtLca)) continue;
+          activePeers[write] = activePeers[k]!;
+          activeIndices[write] = activeIndices[k]!;
+          ++write;
+        }
+        activePeers.length = write;
+        activeIndices.length = write;
+      }
+    }
+
     if (activePeers.length === 0) return true;
 
     effectiveMap.clear();
     effectiveMap.set(onePart, halfSep);
     effectiveMap.set(otherPart, halfSep);
+    const gapLowerMap: Map<ILoftComposition.IPart, number> = new Map([
+      [onePart, halfSep],
+      [otherPart, halfSep],
+    ]);
     const activeSet: Set<ILoftComposition.IPart> = new Set([onePart, otherPart]);
     const prefixFloor: Map<
       ILoftComposition.IBlend,
@@ -492,19 +670,31 @@ function isBisectorClearOfPeers(
     > = new Map();
 
     // Never assume `d_q >= halfSep` for a peer leaf unless proved by algebraic
-    // weight dominance inside `domNode`. When contenders exist with `L_r >= halfSep`,
-    // `certifiedDominatorLower` gives the exact fractional-weight floor `halfSep - deltaDom`
-    // on `acc` right before `domTarget` enters, avoiding double-counting contender pull.
+    // weight dominance inside `domNode`. Unit-hold peers tighten the floor to
+    // `sqrt(2 * wNeed)`; peers with hold drops keep the true `d_peer` floor for
+    // gap-freedom checks and the exact Step-1 `0.15 * R` surrogate for tree pulls.
+    const peerUnitHolds: boolean[] = new Array<boolean>(activePeers.length);
     for (let k: number = 0; k < activePeers.length; ++k) {
       const peer: ILoftPairContext.IPeerLeaf = activePeers[k]!;
       const idx: number = activeIndices[k]!;
       const rawLower: number = leafBounds[idx]!;
+      const unitHold: boolean = hasUnitHoldInBall(
+        peer.part,
+        cx,
+        cy,
+        cz,
+        ballR,
+        leafSigned[idx]!,
+        sUpper,
+      );
+      peerUnitHolds[k] = unitHold;
       activeSet.add(peer.part);
       if (rawLower >= halfSep) {
         effectiveMap.set(peer.part, rawLower);
+        gapLowerMap.set(peer.part, rawLower);
         continue;
       }
-      const certified: number | null =
+      const certified =
         peer.dominatorNode !== null && peer.dominatorTarget !== null
           ? certifiedDominatorLower(
               peer,
@@ -514,30 +704,33 @@ function isBisectorClearOfPeers(
               leafBounds,
               sMinMax,
               halfSep,
+              unitHold,
             )
           : null;
       if (certified !== null) {
-        effectiveMap.set(peer.part, certified);
+        effectiveMap.set(peer.part, certified.treeLower);
+        gapLowerMap.set(peer.part, certified.peerLower);
         const domNode: ILoftComposition.IBlend = peer.dominatorNode!;
         const targetChild: number = peer.dominatorTargetChildIndex;
         if (peer.dominatorChildIndex < targetChild) {
           const prev = prefixFloor.get(domNode);
-          if (!prev || certified > prev.floor)
-            prefixFloor.set(domNode, { beforeChild: targetChild, floor: certified });
+          if (!prev || certified.treeLower > prev.floor)
+            prefixFloor.set(domNode, { beforeChild: targetChild, floor: certified.treeLower });
         }
       } else {
         effectiveMap.set(peer.part, rawLower);
+        gapLowerMap.set(peer.part, rawLower);
       }
     }
 
-    // Verify pairwise gap-fill freedom across all active leaves.
+    // Verify pairwise gap-fill freedom across all active leaves using true `d_leaf` lower bounds.
     const activeList: ILoftComposition.IPart[] = Array.from(activeSet);
     for (let a: number = 0; a < activeList.length; ++a) {
       const pa: ILoftComposition.IPart = activeList[a]!;
-      const la: number = effectiveMap.get(pa)!;
+      const la: number = gapLowerMap.get(pa)!;
       for (let b: number = a + 1; b < activeList.length; ++b) {
         const pb: ILoftComposition.IPart = activeList[b]!;
-        const lb: number = effectiveMap.get(pb)!;
+        const lb: number = gapLowerMap.get(pb)!;
         const pairGapAB: number =
           2 * LOFT_ROOM * Math.min(pa.solid.detail, pb.solid.detail);
         if (la + lb < pairGapAB) return false;
@@ -553,23 +746,209 @@ function isBisectorClearOfPeers(
     const treePullAtHalf: number =
       lowerAtHalf === -Infinity ? Infinity : halfSep - lowerAtHalf;
 
-    // Exact global bound when the sole active peer is an LCA sibling with
-    // `effectiveLower >= halfSep`: `SINGLE_LCA_PEER_MAX_PULL * width`.
+    // Children of `lca` strictly after `max(oneChildAtLca, otherChildAtLca)`
+    // multiply `w_one` and `w_other` identically (never changing `w_one / w_other`)
+    // and can only pull `d_before` down to `<= 0` when `d_before <= pAfter`.
+    // When every active peer lies inside `lca`, charge their exact pull into
+    // `pAfter` and analyze the remaining pre/in-target peers against `halfSep - pAfter`.
+    const lastTargetChild: number = Math.max(oneChildAtLca, otherChildAtLca);
+    let pAfter: number = 0;
+    let preTargetPeers: readonly ILoftPairContext.IPeerLeaf[] = activePeers;
+    let preTargetIndices: readonly number[] = activeIndices;
+    let preTargetUnitHolds: readonly boolean[] = peerUnitHolds;
+    const allPeersUnderLca: boolean = activePeers.every((p) => p.childIndexAtLca >= 0);
+    if (allPeersUnderLca) {
+      const postChildLowers: number[] = [];
+      for (let j: number = lastTargetChild + 1; j < lca.children.length; ++j) {
+        if (!subtreeHasActive(lca.children[j]!, activeSet)) continue;
+        const subLow: number = lowerBoundLoftUnionTree(
+          lca.children[j]!,
+          (leaf) => (activeSet.has(leaf) ? effectiveMap.get(leaf)! : Infinity),
+          true,
+          prefixFloor,
+        );
+        if (subLow === -Infinity) {
+          pAfter = Infinity;
+          break;
+        }
+        postChildLowers.push(subLow);
+      }
+      if (postChildLowers.length > 0 && pAfter < Infinity) {
+        const foldPost = (startVal: number): number => {
+          let acc: number = startVal;
+          for (let j: number = 0; j < postChildLowers.length; ++j) {
+            const val: number = postChildLowers[j]!;
+            const low: number = acc <= val ? acc : val;
+            const apart: number = Math.abs(acc - val);
+            if (width > 0 && apart < width) {
+              const h: number = 1 - apart / width;
+              acc = low - (h * h * h * width) / 6;
+            } else {
+              acc = low;
+            }
+          }
+          return acc;
+        };
+        if (foldPost(0) < 0) {
+          let lo: number = 0;
+          let hi: number = Math.max(width, maxUnionPull);
+          if (foldPost(hi) <= 0) {
+            pAfter = Infinity;
+          } else {
+            for (let b: number = 0; b < 24; ++b) {
+              const mid: number = 0.5 * (lo + hi);
+              if (foldPost(mid) <= 0) lo = mid;
+              else hi = mid;
+            }
+            pAfter = hi;
+          }
+        }
+        if (pAfter < Infinity) {
+          const keptPeers: ILoftPairContext.IPeerLeaf[] = [];
+          const keptIndices: number[] = [];
+          const keptHolds: boolean[] = [];
+          for (let k: number = 0; k < activePeers.length; ++k) {
+            if (activePeers[k]!.childIndexAtLca > lastTargetChild) continue;
+            keptPeers.push(activePeers[k]!);
+            keptIndices.push(activeIndices[k]!);
+            keptHolds.push(peerUnitHolds[k]!);
+          }
+          preTargetPeers = keptPeers;
+          preTargetIndices = keptIndices;
+          preTargetUnitHolds = keptHolds;
+        }
+      }
+    }
+
+    // Exact global bound when every pre/in-target active peer is an LCA sibling
+    // strictly before both targets (or the sole active sibling is >= halfSep):
+    // - single unit-hold peer: 3-vector coupled bound (`0.2546..0.2658 * width`);
+    // - single or dominant-prefix general-hold peer with certified weight fraction
+    //   `alpha in [0.65, 1]` inside the pre-target accumulator: universal all-holds
+    //   bound `(0.283 + 0.14 * (1 - alpha)) * width + pAfter`.
     if (
-      activePeers.length === 1 &&
-      activePeers[0]!.childIndexAtLca >= 0 &&
-      activePeers[0]!.childIndexAtLca !== oneChildAtLca &&
-      activePeers[0]!.childIndexAtLca !== otherChildAtLca &&
-      effectiveMap.get(activePeers[0]!.part)! >= halfSep
+      allPeersUnderLca &&
+      pAfter < Infinity &&
+      preTargetPeers.length === 1 &&
+      preTargetPeers[0]!.childIndexAtLca >= 0 &&
+      preTargetPeers[0]!.childIndexAtLca !== oneChildAtLca &&
+      preTargetPeers[0]!.childIndexAtLca !== otherChildAtLca
     ) {
-      const exactSinglePull: number = SINGLE_LCA_PEER_MAX_PULL * width;
-      const nextSMin: number = Math.max(treePullAtHalf, exactSinglePull);
-      if (nextSMin < halfSep) return true;
-      const nextAsymSingle: number = Math.max(0, exactSinglePull - width / 6);
-      if (nextSMin >= sMinMax && nextAsymSingle >= asymMax) return false;
-      sMinMax = Math.min(sMinMax, nextSMin);
-      asymMax = Math.min(asymMax, nextAsymSingle);
-      continue;
+      const solePeer: ILoftPairContext.IPeerLeaf = preTargetPeers[0]!;
+      const soleUnitHold: boolean = preTargetUnitHolds[0]!;
+      const isBeforeTargets: boolean =
+        solePeer.childIndexAtLca < firstTargetChild;
+      if (soleUnitHold && effectiveMap.get(solePeer.part)! >= halfSep) {
+        let exactSinglePull: number = SINGLE_LCA_PEER_MAX_PULL * width;
+        if (width > 0 && halfSep - pAfter <= exactSinglePull && halfSep - pAfter > 0.25 * width) {
+          const coupledPull: number =
+            singleLcaPeerCoupledMaxHalfSep(seatedLowerOne / width) * width;
+          if (coupledPull < exactSinglePull) exactSinglePull = coupledPull;
+        }
+        const totalPull: number = exactSinglePull + pAfter;
+        if (totalPull < halfSep) return true;
+        const nextAsymSingle: number = Math.max(0, totalPull - width / 6);
+        if (totalPull >= sMinMax && nextAsymSingle >= asymMax) return false;
+        sMinMax = Math.min(sMinMax, totalPull);
+        asymMax = Math.min(asymMax, nextAsymSingle);
+        continue;
+      }
+      if (isBeforeTargets && solePeer.dominatorNode === lca) {
+        const anyHoldPull: number = SINGLE_LCA_PEER_ANY_HOLD_MAX_PULL * width + pAfter;
+        if (anyHoldPull < halfSep) return true;
+        const nextAsymSingle: number = Math.max(0, anyHoldPull - width / 6);
+        if (anyHoldPull >= sMinMax && nextAsymSingle >= asymMax) return false;
+        sMinMax = Math.min(sMinMax, anyHoldPull);
+        asymMax = Math.min(asymMax, nextAsymSingle);
+        continue;
+      }
+    } else if (
+      allPeersUnderLca &&
+      pAfter < Infinity &&
+      width > 0 &&
+      preTargetPeers.length >= 2 &&
+      preTargetPeers.every((p) => p.childIndexAtLca >= 0 && p.childIndexAtLca < firstTargetChild)
+    ) {
+      // Every active leaf in `acc0` contributes positive or negative weight summing to 1,
+      // so by the pigeonhole principle at least one pre-target peer retains `>= 1 / N` of
+      // `acc0`'s weight. When a single pure-union lead child dominates subsequent prefix
+      // children, tighten `alpha` above `1 / N` using the exact `beside` upper bound.
+      let alpha: number = 1 / preTargetPeers.length;
+      let leadChild: number = firstTargetChild;
+      for (let k: number = 0; k < preTargetPeers.length; ++k) {
+        const c: number = preTargetPeers[k]!.childIndexAtLca;
+        if (c < leadChild) leadChild = c;
+      }
+      let leadPeer: ILoftPairContext.IPeerLeaf | null = null;
+      let leadIdx: number = -1;
+      let leadCount: number = 0;
+      const rawByPart: Map<ILoftComposition.IPart, number> = new Map();
+      for (let k: number = 0; k < preTargetPeers.length; ++k) {
+        const peer: ILoftPairContext.IPeerLeaf = preTargetPeers[k]!;
+        const idx: number = preTargetIndices[k]!;
+        rawByPart.set(peer.part, leafBounds[idx]!);
+        if (peer.childIndexAtLca === leadChild) {
+          ++leadCount;
+          leadPeer = peer;
+          leadIdx = idx;
+        }
+      }
+      if (leadCount === 1 && leadPeer !== null && leadPeer.dominatorNode === lca) {
+        const leadSigned: number = leafSigned[leadIdx]!;
+        const leadRise: number = leadPeer.part.solid.rise;
+        let accUpper: number =
+          leadSigned + ballR + leadRise + RISE_ROUNDING * (Math.abs(leadSigned) + leadRise);
+        const h0Min: number = minHoldInBall(
+          leadPeer.part,
+          cx,
+          cy,
+          cz,
+          ballR,
+          leadSigned,
+          sUpper,
+        );
+        let dominantAlpha: number = 1;
+        for (let c: number = leadChild + 1; dominantAlpha > alpha && c < firstTargetChild; ++c) {
+          if (!subtreeHasActive(lca.children[c]!, activeSet)) continue;
+          const childLower: number = lowerBoundLoftUnionTree(
+            lca.children[c]!,
+            (leaf) => rawByPart.get(leaf) ?? Infinity,
+            true,
+          );
+          if (childLower > accUpper) {
+            const apart: number = childLower - accUpper;
+            if (apart < width) {
+              const h: number = 1 - apart / width;
+              const halfH2: number = 0.5 * h * h;
+              const passage: number = h * h * (3 - 2 * h);
+              const maxBeside: number = halfH2 + (1 - h0Min) * (passage - halfH2);
+              dominantAlpha *= 1 - maxBeside;
+              accUpper += apart * maxBeside;
+            }
+          } else {
+            dominantAlpha = 0;
+            break;
+          }
+        }
+        if (dominantAlpha > alpha) alpha = dominantAlpha;
+      }
+      if (alpha >= 0.2) {
+        const anyHoldPull: number = preTargetAnyHoldPullRatio(alpha) * width + pAfter;
+        if (anyHoldPull < halfSep) return true;
+        const nextAsymSingle: number = Math.max(0, anyHoldPull - width / 6);
+        if (anyHoldPull < sMinMax || nextAsymSingle < asymMax) {
+          sMinMax = Math.min(sMinMax, anyHoldPull);
+          asymMax = Math.min(asymMax, nextAsymSingle);
+          continue;
+        }
+      }
+    }
+
+    let allUnitHold: boolean =
+      oneUnitHold &&
+      hasUnitHoldInBall(otherPart, cx, cy, cz, ballR, otherSigned, sUpper);
+    for (let k: number = 0; allUnitHold && k < preTargetUnitHolds.length; ++k) {
+      if (!preTargetUnitHolds[k]!) allUnitHold = false;
     }
 
     const { extraPull, deltaHalf } = computeAsymBounds(
@@ -578,6 +957,9 @@ function isBisectorClearOfPeers(
       effectiveMap,
       halfSep,
       prefixFloor,
+      allUnitHold,
+      lowerAtHalf,
+      pAfter,
     );
     if (lowerAtHalf > extraPull && extraPull < Infinity) return true;
 
@@ -609,7 +991,8 @@ function certifiedDominatorLower(
   leafBounds: readonly number[],
   sMinMax: number,
   halfSep: number,
-): number | null {
+  peerUnitHold: boolean,
+): { readonly treeLower: number; readonly peerLower: number } | null {
   const domNode: ILoftComposition.IBlend = peer.dominatorNode!;
   const domTarget: ILoftComposition.IPart = peer.dominatorTarget!;
   const targetChild: number = peer.dominatorTargetChildIndex;
@@ -672,7 +1055,10 @@ function certifiedDominatorLower(
     const minApart: number = subLower - halfSep;
     if (blendRadius > 0 && minApart < blendRadius) {
       const h: number = 1 - minApart / blendRadius;
-      wPeerMin *= 1 - (h * h) / 2;
+      wPeerMin *= peerUnitHold
+        ? 1 - (h * h) / 2
+        : Math.max(0, 1 - h * h * (3 - 2 * h));
+      if (wPeerMin <= 0) return false;
     }
     return true;
   };
@@ -708,10 +1094,24 @@ function certifiedDominatorLower(
 
   if (wPeerMin <= 0) return null;
   const wNeed: number = wPeerMin / (1 + wPeerMin);
-  const disc: number = 2 * wNeed;
-  const deltaDom: number = disc >= 1 ? 0 : (1 - Math.sqrt(disc)) * domNode.radius;
-  const certified: number = halfSep - deltaDom;
-  return certified > peerLower ? certified : peerLower;
+  let deltaPeer: number;
+  let deltaTree: number;
+  if (peerUnitHold) {
+    const disc: number = 2 * wNeed;
+    deltaPeer = disc >= 1 ? 0 : (1 - Math.sqrt(disc)) * domNode.radius;
+    deltaTree = deltaPeer;
+  } else {
+    deltaPeer = (1 - minHForPassage(wNeed)) * domNode.radius;
+    // Over all holds in [0, 1] with no contenders (`wNeed >= 0.5`), exact
+    // Step-1 pull is at most `0.25 * R`; `0.15 + 0.85^3 / 6 = 0.25235 >= 0.25`.
+    deltaTree = wNeed >= 0.5 ? 0.15 * domNode.radius : deltaPeer;
+  }
+  const certPeer: number = halfSep - deltaPeer;
+  const certTree: number = halfSep - deltaTree;
+  return {
+    peerLower: certPeer > peerLower ? certPeer : peerLower,
+    treeLower: certTree > peerLower ? certTree : peerLower,
+  };
 }
 
 function containsLeaf(node: ILoftComposition, target: ILoftComposition.IPart): boolean {
@@ -734,6 +1134,9 @@ function computeAsymBounds(
     ILoftComposition.IBlend,
     { readonly beforeChild: number; readonly floor: number }
   >,
+  allUnitHold: boolean,
+  lowerAtHalf: number,
+  pAfter: number,
 ): { readonly extraPull: number; readonly deltaHalf: number } {
   const { pathOne, pathOther, lca, oneChildAtLca, otherChildAtLca, width } = context;
   let lcaDepth: number = 0;
@@ -746,6 +1149,7 @@ function computeAsymBounds(
     effectiveMap,
     halfSep,
     prefixFloor,
+    allUnitHold,
   );
   const wOther: number = minLeafWeightToLca(
     pathOther,
@@ -755,10 +1159,76 @@ function computeAsymBounds(
     effectiveMap,
     halfSep,
     prefixFloor,
+    allUnitHold,
   );
   const wMin: number = Math.min(wOne, wOther);
   if (wMin <= 0) return { extraPull: Infinity, deltaHalf: Infinity };
   const wNeed: number = wMin / (1 + wMin);
+  if (!allUnitHold) {
+    const uMax: number = 1 - minHForPassage(wNeed);
+    const deltaHalf: number = 0.5 * uMax * width;
+    // When no sibling lies strictly between `oneChildAtLca` and `otherChildAtLca`
+    // (any active prefix before `min(oneChild, otherChild)` is included in `pPre`
+    // and post-target children are charged in `pAfter`), the universal blend bound
+    // `d_lca >= halfSep - (1-wNeed)*pBig - wNeed*pSmall - (1-2*wNeed)*deltaHalf - R/6 - pAfter`
+    // holds over all holds in [0, 1].
+    const firstTargetChild: number = Math.min(oneChildAtLca, otherChildAtLca);
+    const lastTargetChild: number = Math.max(oneChildAtLca, otherChildAtLca);
+    let noBetweenTargetPeers: boolean = pAfter < Infinity;
+    for (let i: number = firstTargetChild + 1; noBetweenTargetPeers && i < lastTargetChild; ++i) {
+      if (subtreeHasActive(lca.children[i]!, activeSet))
+        noBetweenTargetPeers = false;
+    }
+    if (noBetweenTargetPeers) {
+      const pPreRaw: number = prefixUnionPull(
+        lca,
+        firstTargetChild,
+        -1,
+        activeSet,
+        effectiveMap,
+        halfSep,
+        prefixFloor,
+      );
+      const pPre: number = pPreRaw > 0 ? pPreRaw : 0;
+      const childOneLower: number = lowerBoundLoftUnionTree(
+        lca.children[oneChildAtLca]!,
+        (leaf) => (activeSet.has(leaf) ? effectiveMap.get(leaf)! : Infinity),
+        true,
+        prefixFloor,
+      );
+      const childOtherLower: number = lowerBoundLoftUnionTree(
+        lca.children[otherChildAtLca]!,
+        (leaf) => (activeSet.has(leaf) ? effectiveMap.get(leaf)! : Infinity),
+        true,
+        prefixFloor,
+      );
+      const pFirstChild: number = Math.max(
+        0,
+        halfSep - (oneChildAtLca === firstTargetChild ? childOneLower : childOtherLower),
+      );
+      const pSecondChild: number = Math.max(
+        0,
+        halfSep - (oneChildAtLca === firstTargetChild ? childOtherLower : childOneLower),
+      );
+      // Fold `pPre` with `firstTargetChild` conservatively: combined pull before `secondTargetChild`
+      // is at most `pPre + pFirstChild + (pPre > 0 ? width / 6 : 0)`.
+      const pFirstTotal: number = pPre > 0
+        ? pPre + pFirstChild + width / 6
+        : pFirstChild;
+      const pBig: number = pFirstTotal >= pSecondChild ? pFirstTotal : pSecondChild;
+      const pSmall: number = pFirstTotal >= pSecondChild ? pSecondChild : pFirstTotal;
+      const directFloor: number =
+        halfSep -
+        (1 - wNeed) * pBig -
+        wNeed * pSmall -
+        (1 - 2 * wNeed) * deltaHalf -
+        width / 6 -
+        pAfter;
+      if (directFloor > 0 && lowerAtHalf > -Infinity)
+        return { extraPull: Math.max(0, lowerAtHalf - directFloor), deltaHalf };
+    }
+    return { extraPull: deltaHalf, deltaHalf };
+  }
   const disc: number = 2 * wNeed;
   if (disc >= 1) return { extraPull: 0, deltaHalf: 0 };
   const uMax: number = 1 - Math.sqrt(disc);
@@ -818,10 +1288,29 @@ function minLeafWeightToLca(
     ILoftComposition.IBlend,
     { readonly beforeChild: number; readonly floor: number }
   >,
+  allUnitHold: boolean,
 ): number {
   let w: number = 1;
   for (let d: number = path.length - 1; d > lcaDepth; --d) {
     const { node, childIndex } = path[d]!;
+    if (!allUnitHold) {
+      let activeSiblings: number = 0;
+      for (let j: number = 0; j < node.children.length; ++j) {
+        if (j === childIndex) continue;
+        if (subtreeHasActive(node.children[j]!, activeSet)) ++activeSiblings;
+      }
+      if (activeSiblings === 0) continue;
+      // In a 2-child union strictly below LCA where the single sibling is a
+      // single leaf peer, a co-winner retains weight >= 0.5 regardless of holds.
+      if (
+        node.children.length === 2 &&
+        node.children[1 - childIndex]!.type === "part"
+      ) {
+        w *= 0.5;
+        continue;
+      }
+      return 0;
+    }
     const pBefore: number = prefixUnionPull(
       node,
       childIndex,
@@ -840,6 +1329,35 @@ function minLeafWeightToLca(
       if (subtreeHasActive(node.children[j]!, activeSet)) w *= 0.5;
   }
   const { node: lcaNode, childIndex: ownChild } = path[lcaDepth]!;
+  if (!allUnitHold) {
+    // Children strictly after `max(ownChild, otherChildAtLca)` scale both targets
+    // identically and never alter `w_one / w_other`.
+    const limitChild: number = ownChild < otherChildAtLca ? otherChildAtLca : ownChild;
+    for (let j: number = 0; j < limitChild; ++j) {
+      if (j === ownChild || j === otherChildAtLca) continue;
+      if (!subtreeHasActive(lcaNode.children[j]!, activeSet)) continue;
+      const subLower: number = lowerBoundLoftUnionTree(
+        lcaNode.children[j]!,
+        (leaf) => (activeSet.has(leaf) ? effectiveMap.get(leaf)! : Infinity),
+        true,
+        prefixFloor,
+      );
+      if (subLower <= halfSep) {
+        if (j < ownChild && j < otherChildAtLca) {
+          // A co-winner retains at least as much weight as any single preceding sibling.
+          w *= 0.5;
+          continue;
+        }
+        return 0;
+      }
+      const apart: number = subLower - halfSep;
+      if (lcaNode.radius > 0 && apart < lcaNode.radius) {
+        const h: number = 1 - apart / lcaNode.radius;
+        w *= Math.max(0, 1 - h * h * (3 - 2 * h));
+      }
+    }
+    return w;
+  }
   const pBeforeLca: number = prefixUnionPull(
     lcaNode,
     ownChild,
@@ -923,7 +1441,7 @@ function enclosePartAt(
   cy: number,
   cz: number,
   rPad: number,
-): { readonly distance: number; readonly lower: number; readonly upper: number } | null {
+): { readonly distance: number; readonly signed: number; readonly lower: number; readonly upper: number } | null {
   const local = enterLoftFrame(part.frame, cx, cy, cz);
   const reading: ILoftSolidReading | null = readLoftSolid(
     part,
@@ -938,9 +1456,121 @@ function enclosePartAt(
   const margin: number = rPad + rise + RISE_ROUNDING * (Math.abs(signed) + rise);
   return {
     distance: reading.distance,
+    signed,
     lower: signed - margin,
     upper: signed + margin,
   };
+}
+
+/**
+ * Lower bound on `part.hold(m)` over every `m` in `B((cx, cy, cz), ballR)` using
+ * the triangle-inequality projection radius `min(|signed(c)| + ballR, maxDistAtM) + ballR`.
+ */
+function minHoldInBall(
+  part: ILoftComposition.IPart,
+  cx: number,
+  cy: number,
+  cz: number,
+  ballR: number,
+  knownSigned: number,
+  maxDistAtM?: number,
+  cutoff: number = 0,
+): number {
+  if (part.holds === undefined) return 1;
+  const local = enterLoftFrame(part.frame, cx, cy, cz);
+  const surfAtM: number =
+    maxDistAtM !== undefined
+      ? Math.min(Math.abs(knownSigned) + ballR, maxDistAtM)
+      : Math.abs(knownSigned) + ballR;
+  const queryR: number = (surfAtM + ballR) * (1 + DISTANCE_EPS) + DISTANCE_EPS;
+  return lowerBoundLoftHold(part, part.holds, local[0], local[1], local[2], queryR, cutoff);
+}
+
+/**
+ * Certify `part.hold(m) === 1` for every `m` in `B((cx, cy, cz), ballR)`.
+ */
+function hasUnitHoldInBall(
+  part: ILoftComposition.IPart,
+  cx: number,
+  cy: number,
+  cz: number,
+  ballR: number,
+  knownSigned: number,
+  maxDistAtM?: number,
+): boolean {
+  return minHoldInBall(part, cx, cy, cz, ballR, knownSigned, maxDistAtM, 1) >= 1;
+}
+
+const COUPLED_KNOTS: number = 32;
+const coupledPullCache: Map<number, number> = new Map();
+
+/**
+ * Interval-certified 3-vector angle-separation upper bound on `halfSep / width`
+ * for `union(R, peer, first, second)` with unit hold on `peer` and known
+ * `seatedLowerOne / width = aRatio`. Uses monotonic ceiling knots in `aRatio`
+ * so the bound is provably conservative and O(1) after lazy knot fill.
+ */
+function singleLcaPeerCoupledMaxHalfSep(aRatio: number): number {
+  const knot: number = aRatio >= 0 ? Math.ceil(aRatio * COUPLED_KNOTS) : 8;
+  if (knot >= 8) return SINGLE_LCA_PEER_MAX_PULL;
+  const cached: number | undefined = coupledPullCache.get(knot);
+  if (cached !== undefined) return cached;
+
+  const aCeil: number = knot / COUPLED_KNOTS;
+  const NC: number = 160;
+  const NW: number = 64;
+  const NA: number = 64;
+  // For |c12| <= 0.2, rem <= 0.2658 and d2 <= 0.275 already satisfy halfSep < 0.25.
+  // For c12 in [-1, -0.2], d(halfSep)/dh2 < 0 strictly, so the exact maximum over
+  // h2 in [h2Min, 1] is attained at h2 = h2Min.
+  let maxHalf: number = 0.25;
+  for (let ic: number = 0; ic < NC; ++ic) {
+    const cLo: number = -1 + (0.8 * ic) / NC;
+    const cHi: number = -1 + (0.8 * (ic + 1)) / NC;
+    const absCMin: number = -cHi;
+    const absCMax: number = -cLo;
+    const s12Max: number = Math.sqrt(Math.max(0, 1 - cHi * cHi));
+    for (let iw: number = 0; iw < NW; ++iw) {
+      const wLo: number = 0.5 + (0.5 * iw) / NW;
+      const wHi: number = 0.5 + (0.5 * (iw + 1)) / NW;
+      const beside2Min: number = wLo / (1 + wLo);
+      const beside2Max: number = wHi / (1 + wHi);
+      const wpMax: number = 1 - wLo;
+      for (let ia: number = 0; ia < NA; ++ia) {
+        const aLo: number = ia / NA;
+        const aHi: number = (ia + 1) / NA;
+        const betaMax: number = Math.sqrt(Math.max(0, 1 - aLo * aLo));
+        const p1Max: number = (betaMax * betaMax) / 6;
+        const cos2Min: number = Math.max(
+          0,
+          (wLo - wpMax * aHi) * absCMin - wpMax * betaMax * s12Max,
+        );
+        const crossing2Max: number = 1 - cos2Min * cos2Min;
+        let d1Max: number;
+        let d2Max: number;
+        if (cos2Min > 0) {
+          if (2 * beside2Min > crossing2Max) continue;
+          const h2Min: number = Math.sqrt((2 * beside2Min) / crossing2Max);
+          const p2Max: number = (beside2Max * h2Min) / 3;
+          d1Max = p1Max + p2Max;
+          d2Max = p2Max + (1 - h2Min);
+        } else {
+          const h2Min: number = Math.sqrt(2 * beside2Min);
+          const p2Max: number = (h2Min * h2Min * h2Min) / 6;
+          d1Max = p1Max + p2Max;
+          d2Max = p2Max + (1 - h2Min);
+        }
+        if (d1Max < aCeil) continue;
+        const rem: number = d1Max - aCeil;
+        const half: number =
+          0.5 * (aCeil + Math.sqrt(rem * rem + d2Max * d2Max + 2 * rem * d2Max * absCMax));
+        if (half > maxHalf) maxHalf = half;
+      }
+    }
+  }
+  const bound: number = Math.min(SINGLE_LCA_PEER_MAX_PULL, maxHalf + 1e-12);
+  coupledPullCache.set(knot, bound);
+  return bound;
 }
 
 /** Exact tangent-plane curvature lift subtracted inside `finishLoftSolidReading`. */
