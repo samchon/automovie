@@ -103,16 +103,21 @@ export function inspectOpaque(
             : ((view as { readonly length?: number }).length ?? 0);
       }
     } else {
-      const kind = slotKind(obj, store.brands, store.verifiedPlain?.has(obj) === true);
-      if (kind === "map") {
+      const verified: boolean = store.verifiedPlain?.has(obj) === true;
+      const result = slotKind(obj, store.brands, verified);
+      if (result.kind === "map") {
         for (const [k, v] of Map.prototype.entries.call(obj)) {
           visit(k);
           visit(v);
         }
-      } else if (kind === "set") {
+      } else if (result.kind === "set") {
         for (const v of Set.prototype.values.call(obj)) visit(v);
-      } else if (kind === "buffer" || kind === "shared") {
-        const length = bufferByteLength(obj, kind === "shared" ? "shared" : "ordinary");
+      } else if (result.kind === "buffer" || result.kind === "shared") {
+        retain(obj, result.length);
+      } else if (store.brands !== undefined && !verified && !isRecord(obj)) {
+        // Non-record host/custom objects remain probed against intrinsic buffer slots
+        // when host brands report a non-buffer, matching `isPlainShape` refusal guards.
+        const length = bufferByteLength(obj);
         if (length !== null) retain(obj, length);
       }
     }
@@ -120,6 +125,11 @@ export function inspectOpaque(
       if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);
   }
   return bytes;
+}
+
+function isRecord(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 /** Read intrinsic backing buffer of a DataView across realms, or null if `item` is a TypedArray. */

@@ -16,5 +16,5 @@ export function isArrayBuffer(
     if (!brands.isAnyArrayBuffer(value)) return false;
     return bufferByteLength(value, "ordinary") !== null;
   }
-  return slotKind(value) === "buffer";
+  return slotKind(value).kind === "buffer";
 }

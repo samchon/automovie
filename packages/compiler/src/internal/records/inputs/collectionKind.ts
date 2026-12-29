@@ -16,7 +16,7 @@ export function collectionKind(
   brands?: IBrands,
   distinguishShared = false,
 ): Kind {
-  const kind = slotKind(item, brands);
+  const { kind } = slotKind(item, brands, false, false);
   if (kind === "none") return null;
   if (kind === "shared") return distinguishShared ? "shared" : "buffer";
   return kind;
