@@ -1,9 +1,13 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeClayWorkpiece as Clay } from "./AutoMovieArchetypeClayWorkpiece";
 
 test.each(["mound", "opened", "cylinder", "vessel"] as const)(
@@ -36,3 +40,50 @@ test("places wheel mount, hollow floor and rim sites and exposes worked when lat
     );
   });
 });
+
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} clay wall and floor each keep their volume halfway through both draws`, () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const height = 0.16;
+      const floor = 0.01;
+      const clay = Clay.part({
+        kind: "cylinder", height, floorThickness: floor,
+        later: [{ stretchTo: 2 * height }, { stretchTo: height }],
+      });
+      const model = requireArchetypeFixture(compiler.model.compile(A.model("clay", A.use(clay, { detail }))));
+      const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
+      // Integrate the triangles independently of the hand sites. The wall and
+      // floor must still meet even if their errors would cancel in the total.
+      const measure = (worked: number) => {
+        const state = { "wall:worked": [worked] };
+        const parts = model.model.parts;
+        const answers = reader.batch(parts.map(({ id }) => ({ type: "mesh" as const, part: id, state })));
+        const shell = () => ({ volume: 0, low: Infinity, high: -Infinity });
+        const base = shell();
+        const wall = shell();
+        for (const [i, answer] of answers.entries()) {
+          const { mesh } = requireArchetypeFixture(answer);
+          const { id } = parts[i]!;
+          assert.match(id, /floor|wall/);
+          const piece = id.includes("floor") ? base : wall;
+          piece.volume += AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh).volume;
+          for (let j = 1; j < mesh.positions.length; j += 3) {
+            piece.low = Math.min(piece.low, mesh.positions[j]!);
+            piece.high = Math.max(piece.high, mesh.positions[j]!);
+          }
+        }
+        const scale = 2 - Math.abs(1 - worked);
+        assertTriple([base.low, base.high, wall.high], [0, floor * scale, height * scale], "formed clay", 1e-9);
+        assert.ok(Math.abs(wall.low - base.high) < 1e-9, `wall meets floor at ${worked}`);
+        assert.ok(base.volume > 0 && wall.volume > 0);
+        return [base.volume, wall.volume];
+      };
+      const start = measure(0);
+      for (const worked of [0.5, 1, 1.5, 2, 0])
+        for (const [index, volume] of measure(worked).entries())
+          assert.ok(Math.abs(volume - start[index]!) <= 1e-9, `piece ${index} at ${worked}: ${volume} m³`);
+    } finally {
+      compiler.close();
+    }
+  });
