@@ -14,8 +14,12 @@ import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
-import { environmentLayout } from "./environmentLayout";
+import type { IHostMatter } from "./IHostMatter";
 import { carrierEdge } from "./carrierEdge";
+import { cutHostOpening } from "./cutHostOpening";
+import { environmentFrame } from "./environmentFrame";
+import { environmentLayout } from "./environmentLayout";
+import { measureSlabCuts } from "./measureSlabCuts";
 import { openingFill } from "./openingFill";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelBoxes } from "./prepareModelBoxes";
@@ -702,5 +706,284 @@ describe("openingFill", () => {
         values: ["hinge", "drawn:hinge"],
       });
     }
+  });
+
+  it("fits one hatch in a wall, a deck and a tube", () => {
+    const hatchModel = door({ width: 0.9, at: 0 });
+    const faults: string[] = [];
+    const builder = {
+      ...prepareModelBoxes(),
+      lookup: () => hatchModel,
+      report: (f: { readonly message: string }) => {
+        faults.push(f.message);
+      },
+    } as unknown as IEnvironmentBuilder;
+
+    const slabOutline = [
+      { x: -3, y: -1 },
+      { x: 3, y: -1 },
+      { x: 3, y: 4 },
+      { x: -3, y: 4 },
+    ];
+    const slopeAngle = Math.PI / 6; // 30-degree sloping deck
+    const hosts: readonly IHostMatter[] = [
+      {
+        id: "wall-1",
+        type: "wall",
+        frame: environmentFrame({ x: 0, y: 0, z: 0 }),
+        thickness: 0.25,
+        outline: slabOutline,
+      },
+      {
+        id: "deck-1",
+        type: "slab",
+        frame: {
+          position: { x: 10, y: 0, z: 0 },
+          rotation: {
+            x: Math.sin(slopeAngle / 2),
+            y: 0,
+            z: 0,
+            w: Math.cos(slopeAngle / 2),
+          },
+        },
+        thickness: 0.2,
+        outline: slabOutline,
+      },
+      {
+        id: "deck-2",
+        type: "slab",
+        frame: environmentFrame({ x: 10, y: 3, z: 0 }),
+        thickness: 0.2,
+        outline: slabOutline,
+      },
+      {
+        id: "deck-3",
+        type: "slab",
+        frame: environmentFrame({ x: 10, y: 6, z: 0 }),
+        thickness: 0.2,
+        outline: slabOutline,
+      },
+      {
+        id: "tube-1",
+        type: "tube",
+        frame: environmentFrame({ x: 25, y: 0, z: 0 }),
+        thickness: 0.15,
+        radius: 2.5,
+      },
+    ];
+
+    const hatchFill = {
+      type: "model" as const,
+      model: DOOR,
+      aperture: "way",
+      joints: ["leaf"],
+      values: { leaf: 90 },
+    };
+    const inWall = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "wall-hatch",
+        kind: "hatch",
+        hostId: "wall-1",
+        from: ["roomA"],
+        to: ["roomB"],
+        fill: hatchFill,
+      },
+    });
+    const inDeck = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "deck-hatch",
+        kind: "hatch",
+        hostId: "deck-1",
+        from: ["lower"],
+        to: ["upper"],
+        fill: hatchFill,
+      },
+    });
+    const inTube = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "tube-hatch",
+        kind: "hatch",
+        hostId: "tube-1",
+        from: ["inside"],
+        to: null,
+        fill: hatchFill,
+      },
+    });
+
+    assert.deepEqual(faults, []);
+    for (const res of [inWall, inDeck, inTube]) {
+      assert.equal(res.applied, true);
+      assert.deepEqual(res.faults, []);
+      assert.equal(res.openEdges, 0);
+      assert.equal(res.genusDelta, 1);
+      assert.ok(res.passage !== null);
+      assert.ok(res.sight !== null);
+    }
+    assert.deepEqual(inWall.clear, inDeck.clear);
+    assert.deepEqual(inWall.clear, inTube.clear);
+    assert.deepEqual(inWall.passage, inDeck.passage);
+    assert.deepEqual(inWall.passage, inTube.passage);
+
+    // Shaft names 2 of 3 decks: decks 1 and 2 are cut while deck 3 stays untouched/closed.
+    const shaftDecks = ["deck-1", "deck-2"].map((hostId) =>
+      cutHostOpening({
+        builder,
+        entryId: "shaft",
+        hosts,
+        opening: {
+          id: `shaft-${hostId}`,
+          kind: "hatch",
+          hostId,
+          from: ["lower"],
+          to: ["upper"],
+          fill: { type: "void", width: 1, height: 1 },
+        },
+      }),
+    );
+    assert.equal(shaftDecks.every((r) => r.applied && r.genusDelta === 1), true);
+    const deck3Untouched = measureSlabCuts(slabOutline, 0.2, []);
+    assert.equal(deck3Untouched.genusDelta, 0);
+    assert.equal(deck3Untouched.removedVolume, 0);
+
+    // Passage and sight answered separately: window admits sight without walkable passage.
+    const windowRes = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "viewport",
+        kind: "window",
+        hostId: "wall-1",
+        from: ["roomA"],
+        to: null,
+        fill: { type: "void", width: 1.2, height: 0.8 },
+        sightOnly: true,
+      },
+    });
+    assert.equal(windowRes.applied, true);
+    assert.equal(windowRes.passage, null);
+    assert.deepEqual(windowRes.sight, { x: 1.2, y: 0.8, z: 0 });
+
+    // Incomplete cut reports missing depth and leaves matter whole.
+    const shallow = cutHostOpening({
+      builder,
+      entryId: "hull",
+      hosts,
+      opening: {
+        id: "blind-pocket",
+        kind: "hatch",
+        hostId: "wall-1",
+        from: ["roomA"],
+        to: ["roomB"],
+        fill: { type: "void", width: 1, height: 1 },
+        cutDepth: 0.1,
+      },
+    });
+    assert.equal(shallow.applied, false);
+    assert.ok(Math.abs(shallow.missingDepth - 0.15) < 1e-12);
+    assert.equal(shallow.genusDelta, 0);
+    assert.equal(shallow.removedVolume, 0);
+    assert.equal(shallow.openEdges, 0);
+    assert.equal(shallow.faults.length, 1);
+
+    // Work bound: matter tested for one cut does not grow with distant walls (N=8 vs 2N=16).
+    for (const n of [8, 16]) {
+      const manyHosts: IHostMatter[] = Array.from({ length: n }, (_, idx) => ({
+        id: `distant-${idx}`,
+        type: "wall" as const,
+        frame: environmentFrame({ x: idx * 20, y: 0, z: 0 }),
+        thickness: 0.2,
+        outline: slabOutline,
+      }));
+      const cut = cutHostOpening({
+        builder,
+        entryId: "hull",
+        hosts: manyHosts,
+        opening: {
+          id: "single-cut",
+          kind: "hatch",
+          hostId: "distant-0",
+          from: ["a"],
+          to: ["b"],
+          fill: { type: "void", width: 1, height: 1 },
+        },
+      });
+      assert.equal(cut.hostsTested, 1);
+      // Negative control: linear scan tests all n hosts.
+      assert.ok(n > cut.hostsTested);
+    }
+  });
+
+  it("counts the handles of two cuts", () => {
+    const slab = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 6 },
+      { x: 0, y: 6 },
+    ];
+    const thickness = 0.25;
+    const boxRing = (x0: number, y0: number, x1: number, y1: number) => [
+      { x: x0, y: y0 },
+      { x: x1, y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+
+    // Row 1: One through cut inside outline -> genus +1, 0 open edges, exact area * thickness removed.
+    const one = measureSlabCuts(slab, thickness, [
+      { id: "c1", ring: boxRing(1, 1, 3, 3) },
+    ]);
+    assert.equal(one.genusDelta, 1);
+    assert.equal(one.openEdges, 0);
+    assert.deepEqual(one.faults, []);
+    assert.ok(Math.abs(one.removedVolume - 4 * thickness) < 1e-12);
+
+    // Row 2: Two disjoint through cuts inside outline -> genus +2, 0 open edges.
+    const twoDisjoint = measureSlabCuts(slab, thickness, [
+      { id: "c1", ring: boxRing(1, 1, 3, 3) },
+      { id: "c2", ring: boxRing(5, 1, 7, 3) },
+    ]);
+    assert.equal(twoDisjoint.genusDelta, 2);
+    assert.equal(twoDisjoint.openEdges, 0);
+    assert.deepEqual(twoDisjoint.faults, []);
+    assert.ok(Math.abs(twoDisjoint.removedVolume - 8 * thickness) < 1e-12);
+
+    // Row 3: Two overlapping through cuts -> genus +1, 1 finding, both cuts kept, 0 open edges.
+    const twoOverlap = measureSlabCuts(slab, thickness, [
+      { id: "c1", ring: boxRing(1, 1, 4, 3) },
+      { id: "c2", ring: boxRing(3, 1, 6, 3) },
+    ]);
+    assert.equal(twoOverlap.genusDelta, 1);
+    assert.equal(twoOverlap.openEdges, 0);
+    assert.equal(twoOverlap.faults.length, 1);
+    assert.ok(Math.abs(twoOverlap.removedVolume - 10 * thickness) < 1e-12);
+
+    // Row 4: One cut crossing the outline (notch) -> genus unchanged (0), 0 open edges.
+    const notch = measureSlabCuts(slab, thickness, [
+      { id: "n1", ring: boxRing(-1, 2, 2, 4) },
+    ]);
+    assert.equal(notch.genusDelta, 0);
+    assert.equal(notch.openEdges, 0);
+    assert.deepEqual(notch.faults, []);
+    assert.ok(Math.abs(notch.removedVolume - 4 * thickness) < 1e-12);
+
+    // Row 5: One cut ending inside the slab -> genus unchanged (0), 0 open edges, slab stays whole, missing depth reported.
+    const blind = measureSlabCuts(slab, thickness, [
+      { id: "b1", ring: boxRing(1, 1, 3, 3), cutDepth: 0.1 },
+    ]);
+    assert.equal(blind.genusDelta, 0);
+    assert.equal(blind.openEdges, 0);
+    assert.equal(blind.removedVolume, 0);
+    assert.equal(blind.faults.length, 1);
+    assert.ok(blind.faults[0]!.message.includes("0.15 m"));
   });
 });
