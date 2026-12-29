@@ -51,35 +51,36 @@ export function createPartPlay(
   const controls = [...new Set(props.request.controls)];
   const ports = [...new Set(props.request.ports)];
 
-  // Preindex riding place metadata and ancestor chains ONCE at play preparation so
-  // `world()` never rebuilds layouts, maps, or scans unrelated riding places per instant (#8811).
-  const ridingMetaById: ReadonlyMap<string, ICreatePartPlayProps.IRidingPlace> = (() => {
-    const byId = new Map<string, ICreatePartPlayProps.IRidingPlace>();
-    const places = props.ridingPlaces;
-    if (places) for (const p of places) byId.set(p.id, p);
-    return byId;
-  })();
-  const ridingChainsById: ReadonlyMap<
-    string,
-    readonly ICreatePartPlayProps.IRidingPlace[]
-  > = (() => {
-    const out = new Map<string, readonly ICreatePartPlayProps.IRidingPlace[]>();
-    const places = props.ridingPlaces;
-    if (!places || places.length === 0) return out;
-    for (const p of places) {
-      const chain: ICreatePartPlayProps.IRidingPlace[] = [];
-      let cur: ICreatePartPlayProps.IRidingPlace | undefined = p;
-      while (cur !== undefined) {
-        chain.push(cur);
-        cur = cur.parent !== null ? ridingMetaById.get(cur.parent) : undefined;
-      }
-      chain.reverse();
-      out.set(p.id, chain);
+  interface IRide {
+    readonly place: ICreatePartPlayProps.IRidingPlace;
+    chain?: readonly ICreatePartPlayProps.IRidingPlace[];
+  }
+
+  // Index each place once. Copying every ancestor path here costs quadratic
+  // space for nested decks, even when only the outer deck is ever sampled.
+  function indexRides(places: ICreatePartPlayProps["ridingPlaces"]): ReadonlyMap<string, IRide> | undefined {
+    if (!places?.length) return undefined;
+    const index = new Map<string, IRide>();
+    for (const place of places) index.set(place.id, { place });
+    return index;
+  }
+
+  function ridingChain(rides: ReadonlyMap<string, IRide>, ride: IRide): readonly ICreatePartPlayProps.IRidingPlace[] {
+    if (ride.chain !== undefined) return ride.chain;
+    const chain = [ride.place];
+    let parent = ride.place.parent;
+    while (parent !== null) {
+      const ancestor = rides.get(parent);
+      if (ancestor === undefined) break;
+      chain.push(ancestor.place);
+      parent = ancestor.place.parent;
     }
-    return out;
-  })();
+    ride.chain = chain.reverse();
+    return ride.chain;
+  }
 
   interface IActiveState {
+    readonly rides: ReadonlyMap<string, IRide> | undefined;
     readonly readers: Map<number, MotionReader>;
     readonly motion: IAutoMovieStagedMotion;
     readonly targetCompiled: IAutoMovieGeometryPartCompiled;
@@ -88,6 +89,7 @@ export function createPartPlay(
   }
 
   let active: IActiveState | null = {
+    rides: indexRides(props.ridingPlaces),
     readers: new Map(),
     motion: props.motion,
     targetCompiled: props.targetCompiled,
@@ -294,9 +296,9 @@ export function createPartPlay(
         };
       }
       const bodyIdx: number | undefined = bodyIndexById.get(body);
-      const ridingChain =
-        bodyIdx === undefined ? ridingChainsById.get(body) : undefined;
-      if (bodyIdx === undefined && ridingChain === undefined) {
+      const { rides } = active;
+      const ride = bodyIdx === undefined ? rides?.get(body) : undefined;
+      if (bodyIdx === undefined && ride === undefined) {
         return {
           success: false,
           value: null,
@@ -334,7 +336,7 @@ export function createPartPlay(
       }
 
       const resolvedSide: AutoMovieCompilerSide = effectiveSide(seconds, side);
-      if (ridingChain !== undefined) {
+      if (rides !== undefined && ride !== undefined) {
         let missingCarrier: string | undefined;
         let support: string | undefined;
         let carrierOrigin: { readonly x: number; readonly y: number; readonly z: number } | undefined;
@@ -345,9 +347,9 @@ export function createPartPlay(
         // callback: static carriers return parent-relative rest frames, while dynamic carriers
         // return `{ frame, absolute: true }` so Geometry multiplies `carrierWorld * restOffset` once.
         const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
-          ridingChain,
+          ridingChain(rides, ride),
           (node): AutoMovieGeometryEnvironment.RidingPlaceCarrierFrame => {
-            const meta = ridingMetaById.get(node.id)!;
+            const meta = rides.get(node.id)!.place;
             if (meta.carrierBody === null) {
               return meta.staticCarrierFrame;
             }
@@ -492,17 +494,19 @@ export function createPartPlay(
           }
         }
       if (support === undefined) {
-        const bodyMotion = active.motion.bodies[bodyIdx!]!;
-        for (const placement of bodyMotion.placements) {
-          const inInterval: boolean =
-            resolvedSide === "left"
-              ? seconds > placement.interval.start &&
-                seconds <= placement.interval.end
-              : seconds >= placement.interval.start &&
-                seconds < placement.interval.end;
-          if (inInterval && placement.type === "held") {
-            const holder = active.motion.bodies[placement.body];
-            if (holder !== undefined) support = holder.id;
+        // Placements are disjoint and ordered. At a handoff the left limit
+        // belongs to the ending placement and the right to the starting one.
+        const { placements } = active.motion.bodies[bodyIdx!]!;
+        let low = 0;
+        let high = placements.length;
+        while (low < high) {
+          const mid = low + Math.floor((high - low) / 2);
+          const placement = placements[mid]!;
+          const { start, end } = placement.interval;
+          if (seconds < start || (seconds === start && resolvedSide === "left")) high = mid;
+          else if (seconds > end || (seconds === end && resolvedSide === "right")) low = mid + 1;
+          else {
+            if (placement.type === "held") support = active.motion.bodies[placement.body]?.id;
             break;
           }
         }

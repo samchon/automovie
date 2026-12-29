@@ -5,9 +5,124 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { cubeModel } from "../../test/saloonRooms";
+import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 import { createPartPlay } from "./createPartPlay";
 
 describe("createPartPlay per-body reader narrowing (C-I)", (): void => {
+  test.each([8, 16])("prepares only the requested riding branch among %i nested places", (count) => {
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const visits = Array<number>(count).fill(0);
+    const ridingPlaces = Array.from({ length: count }, (_, i): ICreatePartPlayProps.IRidingPlace => ({
+      id: "deck" + i,
+      get parent(): string | null {
+        visits[i] = visits[i]! + 1;
+        return i === 0 ? null : "deck" + (i - 1);
+      },
+      part: ["pier"], port: null,
+      restOffset: { position: { x: 1, y: 0, z: 0 }, rotation },
+      carrierBody: null, carrierLinkIndex: -1, carrierPortLocal: null,
+      staticCarrierFrame: { position: { x: 0, y: 0, z: 0 }, rotation },
+    }));
+    const play = createPartPlay({
+      revision: 1, duration: 1, targetBody: "pier", ridingPlaces,
+      motion: {
+        type: "staged-motion", staging: "pier", digest: "static",
+        interval: { start: 0, end: 1 },
+        bodies: [], curves: [], orders: [], relations: [], events: [], instants: [],
+      },
+      targetCompiled: { ports: {}, controls: {} } as unknown as IAutoMovieGeometryPartCompiled,
+      request: { ports: [], controls: [] },
+      checkClearance: () => ({ success: true, value: { type: "clear", minimumLowerBound: 1, interval: [0, 1], shape: "proxy" } }),
+    });
+    try {
+      assert.equal(play.world("deck3", -1).success, false);
+      const preparation = visits.reduce((sum, n) => sum + n, 0);
+      const first = play.world("deck3", 1);
+      assert.ok(first.success);
+      assert.deepEqual(first.value.frame.xyz, [4, 0, 0]);
+      assert.equal(preparation, 0);
+      assert.ok(visits.slice(4).every((n) => n === 0));
+      const cold = visits.reduce((sum, n) => sum + n, 0);
+      visits.fill(0);
+      const again = play.world("deck3", 0);
+      assert.ok(again.success);
+      assert.deepEqual(again.value.frame, first.value.frame);
+      assert.ok(visits.reduce((sum, n) => sum + n, 0) < cold);
+      const leaf = play.world("deck" + (count - 1), 0.5);
+      assert.ok(leaf.success);
+      assert.deepEqual(leaf.value.frame.xyz, [count, 0, 0]);
+    } finally {
+      play.close();
+    }
+    assert.equal(play.world("deck3", 0).success, false);
+  });
+
+  test.each([8, 16])("seeks either side of %i handoffs without scanning the preceding placements", (count) => {
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([cubeModel("cube", 0.2)]).success);
+    const instant = (i: number) => ({ type: "instant", id: "at" + i } as const);
+    const staging: IAutoMovieStaging = {
+      type: "staging", id: "handoffs",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant(count),
+      bodies: ["a", "b", "parcel"].map((id) => ({
+        id, fixed: id !== "parcel",
+        rig: { type: "reference", target: "part-model", id: "cube" },
+        start: { in: { type: "world" }, place: {
+          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        } },
+      })),
+      statements: [
+        ...Array.from({ length: count + 1 }, (_, i) => ({
+          ...instant(i), at: { type: "second", second: i },
+        } as const)),
+        ...Array.from({ length: count }, (_, i) => ({
+          type: "relation", id: "carry" + i, meet: "frames",
+          during: { type: "interval", from: instant(i), to: instant(i + 1) },
+          a: { type: "body", body: i % 2 ? "b" : "a" }, b: { type: "body", body: "parcel" },
+        } as const)),
+      ],
+    };
+    assert.ok(compiler.add(staging).success);
+    const motion = compiler.staging.motion({ staging: staging.id });
+    assert.ok(motion.success, JSON.stringify(!motion.success && motion.errors));
+    const parcel = motion.value.bodies[2]!;
+    assert.equal(parcel.placements.length, count);
+    let visits = 0;
+    const placements = parcel.placements.map((placement) => ({
+      ...placement,
+      get interval() {
+        ++visits;
+        return placement.interval;
+      },
+    }));
+    const play = createPartPlay({
+      revision: 1, duration: count, targetBody: "parcel",
+      motion: { ...motion.value, bodies: [...motion.value.bodies.slice(0, 2), { ...parcel, placements }] },
+      targetCompiled: { ports: {}, controls: {} } as unknown as IAutoMovieGeometryPartCompiled,
+      request: { ports: [], controls: [] },
+      checkClearance: () => ({ success: true, value: { type: "clear", minimumLowerBound: 1, interval: [0, count], shape: "proxy" } }),
+    });
+    try {
+      assert.ok(play.sample(0).success);
+      const probes: number[] = [];
+      for (const [second, side, support] of [
+        [count, "right", "b"], [1, "left", "a"], [1, "right", "b"],
+        [count - 1, "left", "a"], [0, "left", "a"], [count - 0.5, "right", "b"],
+      ] as const) {
+        visits = 0;
+        const world = play.world("parcel", second, side);
+        assert.ok(world.success);
+        assert.equal(world.value.support, support);
+        assert.deepEqual(world.value.frame.xyz, [0, 0, 0]);
+        probes.push(visits);
+      }
+      assert.ok(probes.every((n) => n <= Math.ceil(Math.log2(count)) + 1), JSON.stringify(probes));
+    } finally {
+      play.close();
+    }
+  });
+
   test("reads only the requested body and its holders on sample and world", (): void => {
     const compiler = new AutoMovieCompiler();
     try {
