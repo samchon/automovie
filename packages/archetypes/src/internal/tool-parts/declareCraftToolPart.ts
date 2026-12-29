@@ -57,7 +57,7 @@ export function declareCraftToolPart(
   const butt = bulb ?? form.butt;
   const reference = CRAFT_TOOL_SIZES[kind];
   const { size, kg } = ownSizes(
-    reference as Readonly<Record<AutoMovieArchetypeCraftTool.Dimension, number>>,
+    { ...reference },
     params,
     [
       bulb,
@@ -70,19 +70,29 @@ export function declareCraftToolPart(
       params.handle,
     ],
   );
-  const knobLength: Measure = params.knobLength ?? reference.knobLength ?? size.grip;
-  // What the kind lacks has no size here and no piece below.
+  // A different end or butt can need a dimension the named tool has never had.
+  // Leave missing measurements for the enclosing draw to bind or report by name.
+  const required = (name: keyof Sizes): Measure => params[name] ?? size[name] ?? { dimension: name };
+  const length = required("length");
+  const radius = required("radius");
+  const grip = required("grip");
+  const tipLength = required("tipLength");
+  const knobLength = params.knobLength ?? reference.knobLength ?? grip;
   const sizes: Sizes = {
-    ...size,
-    knob: params.knob ?? size.knob,
-    knobLength,
+    length, radius, grip, tipLength, knobLength,
+    tipRadius: required("tipRadius"),
+    ferrule: required("ferrule"),
+    eye: required("eye"),
+    stitch: required("stitch"),
+    loop: required("loop"),
+    wire: required("wire"),
+    knob: required("knob"),
     knobChamfer: params.knobChamfer ?? scaled<string>(SHARES.chamfer, knobLength),
-    belly: params.belly ?? scaled<string>(SHARES.belly, size.radius),
-    bellyHeight: params.bellyHeight ?? scaled<string>(SHARES.bellyHeight, size.tipLength),
-    flat: params.flat ?? scaled<string>(SHARES.flat, size.radius),
-    eyeWidth: params.eyeWidth ?? scaled<string>(SHARES.eyeWidth, size.radius),
+    belly: params.belly ?? scaled<string>(SHARES.belly, radius),
+    bellyHeight: params.bellyHeight ?? scaled<string>(SHARES.bellyHeight, tipLength),
+    flat: params.flat ?? scaled<string>(SHARES.flat, radius),
+    eyeWidth: params.eyeWidth ?? scaled<string>(SHARES.eyeWidth, radius),
   };
-  const { length, radius, grip } = sizes;
   const matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3"> =
     form.material === "wood" ? WOOD : { matter: "steel" };
   const leans: boolean = form.end === "hairs" && params.give !== undefined;

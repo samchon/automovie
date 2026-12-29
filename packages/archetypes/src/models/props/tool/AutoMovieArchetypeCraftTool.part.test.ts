@@ -1,7 +1,10 @@
 import { test } from "vitest";
 
+import { assertBoundPart } from "../../../internal/test/archetypes/assertBoundPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
+import { assertRoundMass } from "../../../internal/test/parts/assertRoundMass";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeCraftTool as CraftTool } from "./AutoMovieArchetypeCraftTool";
 
@@ -45,3 +48,37 @@ test("threads a needle behind its shaft and catches a stitch behind the point", 
       assertTriple(site("knit", "stitch").at, [0, 0.0025, 0.28], "stitch");
     },
   ));
+
+test("a loop and an eye take their own sizes on a brush shaft", () => {
+  const form = { name: "threading loop", material: "wood", end: "loop", butt: "eye" } as const;
+  const tool = (eye: CraftTool.PartMeasure) => CraftTool.part({
+    form, eye, loop: 0.018, wire: 0.002, kg: 0.04,
+  });
+  assertBoundPart("m", 0.014, tool, {
+    mass: 0.04,
+    sites: {
+      eye: { at: [0, 0, 0.011], out: [0, 1, 0] },
+      tip: { at: [0, 0, 0.3], out: [0, 1, 0] },
+    },
+  });
+  assertObjectPart(tool(0.014), { kg: 0.04, foot: -0.004, size: [0.04, 0.008, 0.3] });
+  refusePart(CraftTool.part({ form, eye: 0.014, loop: 0.018 }), /wire/i);
+});
+
+test("a tuft on a loop-tool shaft weighs its two frusta at the stated density", () => {
+  const brush = (density: number) => CraftTool.part({
+    kind: "loopTool",
+    form: { name: "short brush", end: "hairs", butt: "plain", material: "wood", density },
+    radius: 0.003, ferrule: 0.014, tipLength: 0.03, tipRadius: 0.002,
+    belly: 0.007, bellyHeight: 0.012, give: 0.015,
+  });
+  readObjects({ light: brush(300), dense: brush(700) }, ({ weigh, site }) => {
+    // Millimetres to cubic metres. A change in density affects only the tuft.
+    const volume = Math.PI / 3 * (12 * (9 + 21 + 49) + 18 * (49 + 14 + 4)) * 1e-9;
+    assertRoundMass(weigh("dense").mass - weigh("light").mass, 400 * volume);
+    for (const id of ["light", "dense"]) {
+      assertTriple(site(id, "tip", { lean: 30 }).at, [0, -0.015, 0.17 + 0.015 * Math.sqrt(3)], id);
+      assertTriple(site(id, "grip", { lean: 30 }).at, [0, 0, 0.06], "unchanged shaft");
+    }
+  });
+});
