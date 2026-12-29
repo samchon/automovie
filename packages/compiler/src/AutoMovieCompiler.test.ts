@@ -1458,6 +1458,30 @@ test("trace captures cross-process deterministic tracked dependencies across edi
     compiler.close();
   }
 
+  // The identity belongs to the observed environment, even when the request
+  // releases its last record before the outer trace closes.
+  for (const capacity of [0, 1, 2 ** 22]) {
+    using session = new sdk.AutoMovieCompiler({ capacity });
+    const compile = () => session.environment.compile("env-b");
+    assert.ok(session.replace([envA, envB]).success);
+    const first = session.trace(compile);
+    assert.ok(first.value.success);
+    assert.equal(first.dependency.digest, coldDigestB);
+    const mixed = session.trace(() => {
+      assert.deepEqual(compile(), first.value);
+      assert.ok(session.update(envBEdited).success);
+      return compile();
+    });
+    const last = session.trace(compile);
+    assert.ok(last.value.success);
+    assert.deepEqual(mixed.value, last.value);
+    assert.ok(mixed.dependency.complete && last.dependency.complete);
+    assert.notEqual(last.dependency.digest, coldDigestB);
+    assert.notEqual(mixed.dependency.digest, last.dependency.digest);
+    assert.ok(session.update(envB).success);
+    assert.deepEqual(session.trace(compile), first);
+  }
+
   // Closed session fails closed (`complete: false, digest: null`).
   const closedTrace = compiler.trace(() => compiler.environment.compile("env-a"));
   assert.equal(closedTrace.value.success, false);

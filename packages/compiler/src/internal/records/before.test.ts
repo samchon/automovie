@@ -7,6 +7,34 @@ import { read } from "../test/read";
 import { createDatabase } from "./createDatabase";
 
 describe("A computation that runs again", (): void => {
+  test.each([false, true])("the next edit starts from the last version read, undo = %s", (undo) => {
+    const db = createDatabase();
+    const handed: (number | null | undefined)[] = [];
+    const square = AutoMovieCompilerRecording.create({ registry: db }).record<number, number, never>({
+      name: "square",
+      identity: () => "one",
+      compute(_context, input, before) {
+        handed.push(before);
+        return { success: true, value: input * input };
+      },
+    });
+    const ask = (input: number) =>
+      assert.equal(read(db, (context) => square(context, input).value), input * input);
+    try {
+      ask(2);
+      ask(3);
+      if (undo) ask(2);
+      assert.deepEqual(handed, [undefined, 4]);
+      ask(5);
+      // Reusing either retained answer does not execute the computation again.
+      ask(undo ? 2 : 3);
+      ask(5);
+      assert.deepEqual(handed, [undefined, 4, undo ? 4 : 9]);
+    } finally {
+      db.close();
+    }
+  });
+
   test("is handed the value of the last version of its own unit, and none on its first run", (): void => {
     const db = createDatabase();
     const handed: (readonly [unit: string, before: unknown])[] = [];

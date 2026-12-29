@@ -17,6 +17,7 @@ import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
 import { canBorrow } from "./canBorrow";
 import { createRecord } from "./createRecord";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { findRecord } from "./findRecord";
 import { lendAnswer } from "./lendAnswer";
 import { moveBeside } from "./moveBeside";
@@ -53,8 +54,11 @@ export function register<Key, Value, Kind extends string, Fallback>(
     const { record, answer, borrowed } = find(request, frame, query, asked);
     noteAsked(request, record);
     const activeTrace = store.traces[store.traces.length - 1];
-    if (activeTrace !== undefined && activeTrace.depth === store.recordDepth) {
-      activeTrace.records.add(record);
+    if (activeTrace?.complete && activeTrace.depth === store.recordDepth) {
+      // The request can evict this record or replace its edges before the trace ends.
+      const observed = dependencyOfRecord(store, record);
+      if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
+      else activeTrace.complete = false;
     }
     if (frame.admissions !== undefined && record.edges.length > 0)
       frame.admissions.records.add(record);
@@ -131,12 +135,22 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
     }
   }
   if (!known || isLeft(request, unit, known, asked)) {
+    // Undo can reuse an older version without moving it to the unit's main
+    // address. Only choose the starting hint here, never the version to read.
+    let prior = known;
+    if (unit !== undefined && store.beside.size) {
+      const versions = store.beside.get(unit);
+      if (versions)
+        for (const other of versions)
+          if (!other.busy && !other.released && other.answer && (!prior || other.used > prior.used))
+            prior = other;
+    }
     const { record, input } = begin(query, frame, asked);
     record.address = unit ?? placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
     return {
       record,
-      answer: runRecord(request, record, frame, input, known?.answer),
+      answer: runRecord(request, record, frame, input, prior?.answer),
     };
   }
   if (known.busy) return findAside(request, frame, query, asked, unit);
