@@ -18,11 +18,11 @@ export function nearestHullSegmentTriangle(
   q: IHullSegmentVertex,
   r: IHullSegmentVertex,
   out: IHullSegmentSimplex,
+  weights: Float64Array,
 ): void {
   const pw: IAutoMovieVector3 = p.w;
   const qw: IAutoMovieVector3 = q.w;
   const rw: IAutoMovieVector3 = r.w;
-  const weights: Float64Array = new Float64Array(3);
   closestPointOnTriangle(
     0,
     0,

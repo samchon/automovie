@@ -21,6 +21,7 @@ export function createHullSegmentWorkspace(): IHullSegmentWorkspace {
     first: createHullSegmentSimplex(),
     second: createHullSegmentSimplex(),
     face: createHullSegmentSimplex(),
+    triangleWeights: new Float64Array(3),
     direction: { x: 0, y: 0, z: 0 },
     ray: { x: 0, y: 0, z: 0 },
     measure: { x: 0, y: 0, z: 0 },

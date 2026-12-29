@@ -33,7 +33,9 @@ export function reduceHullSegmentSimplex(
     return true;
   }
   if (simplex.size === 3) {
-    nearestHullSegmentTriangle(vertices[0]!, vertices[1]!, vertices[2]!, out);
+    nearestHullSegmentTriangle(
+      vertices[0]!, vertices[1]!, vertices[2]!, out, work.triangleWeights,
+    );
     return true;
   }
   let found: boolean = false;
@@ -64,7 +66,7 @@ export function reduceHullSegmentSimplex(
       (ow.x - pw.x) * nx + (ow.y - pw.y) * ny + (ow.z - pw.z) * nz;
     if (-(pw.x * nx + pw.y * ny + pw.z * nz) * side >= 0 && side !== 0)
       continue;
-    nearestHullSegmentTriangle(p, q, r, face);
+    nearestHullSegmentTriangle(p, q, r, face, work.triangleWeights);
     const u: IAutoMovieVector3 = combineHullSegmentSimplex(face, work.measure);
     const distance: number = u.x * u.x + u.y * u.y + u.z * u.z;
     if (distance < least) {

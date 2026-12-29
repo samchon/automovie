@@ -18,6 +18,7 @@ export interface IHullSegmentWorkspace {
   first: IHullSegmentSimplex;
   second: IHullSegmentSimplex;
   face: IHullSegmentSimplex;
+  triangleWeights: Float64Array;
   direction: IAutoMovieVector3;
   ray: IAutoMovieVector3;
   measure: IAutoMovieVector3;

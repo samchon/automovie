@@ -65,28 +65,29 @@ export function assembleSeparationCore(
 
   const faces: Float64Array = new Float64Array(4 * loops.length);
   const starts: Int32Array = new Int32Array(loops.length + 1);
-  const beside: Map<number, number> = new Map();
-  for (const [f, loop] of loops.entries()) {
-    const normal: IAutoMovieVector3 = rotateVector(rotation, normals[f]!);
-    faces.set([normal.x, normal.y, normal.z], 4 * f);
-    let offset: number = -Infinity;
-    for (const [i, vertex] of loop.entries()) {
-      offset = Math.max(offset, normal.x * vertices[3 * vertex]! +
-        normal.y * vertices[3 * vertex + 1]! + normal.z * vertices[3 * vertex + 2]!);
-      beside.set(vertex * count + loop[(i + 1) % loop.length]!, f);
-    }
-    faces[4 * f + 3] = offset;
-    starts[f + 1] = starts[f]! + loop.length;
-  }
-
   const edges: number[] = [], sides: number[] = [];
   if (count === 2) pushEdge(0, 1, -1, -1);
-  for (const [f, loop] of loops.entries())
-    for (const [i, from] of loop.entries()) {
-      const to: number = loop[(i + 1) % loop.length]!;
-      const other: number | undefined = beside.get(to * count + from);
-      if (other === undefined || from < to) pushEdge(from, to, f, other ?? -1);
+  if (loops.length > 0) {
+    const beside: Map<number, number> = new Map();
+    for (const [f, loop] of loops.entries()) {
+      const normal: IAutoMovieVector3 = rotateVector(rotation, normals[f]!);
+      faces.set([normal.x, normal.y, normal.z], 4 * f);
+      let offset: number = -Infinity;
+      for (const [i, vertex] of loop.entries()) {
+        offset = Math.max(offset, normal.x * vertices[3 * vertex]! +
+          normal.y * vertices[3 * vertex + 1]! + normal.z * vertices[3 * vertex + 2]!);
+        beside.set(vertex * count + loop[(i + 1) % loop.length]!, f);
+      }
+      faces[4 * f + 3] = offset;
+      starts[f + 1] = starts[f]! + loop.length;
     }
+    for (const [f, loop] of loops.entries())
+      for (const [i, from] of loop.entries()) {
+        const to: number = loop[(i + 1) % loop.length]!;
+        const other: number | undefined = beside.get(to * count + from);
+        if (other === undefined || from < to) pushEdge(from, to, f, other ?? -1);
+      }
+  }
   function pushEdge(
     from: number,
     to: number,

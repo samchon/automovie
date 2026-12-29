@@ -13,7 +13,11 @@ describe("nearestHullSegmentTriangle", () => {
     const q = at(3, -1, 1);
     const r = at(-1, 3, 1);
     const out = createHullSegmentSimplex();
-    nearestHullSegmentTriangle(p, q, r, out);
+    const weights: Float64Array = new Float64Array(3);
+    nearestHullSegmentTriangle(p, q, r, out, weights);
+    const next = createHullSegmentSimplex();
+    nearestHullSegmentTriangle(at(0, 4, 0), at(-1, 1, 0), at(1, 1, 0), next, weights);
+    assert.deepEqual(next.weights.slice(0, next.size), [0.5, 0.5]);
     assert.equal(out.size, 3);
     assert.deepEqual(out.vertices.slice(0, 3), [p, q, r]);
     assert.deepEqual(out.weights.slice(0, 3), [0.5, 0.25, 0.25]);
@@ -22,7 +26,7 @@ describe("nearestHullSegmentTriangle", () => {
   test("keeps a corner region's vertex", () => {
     const p = at(1, 1, 0);
     const out = createHullSegmentSimplex();
-    nearestHullSegmentTriangle(p, at(2, 1, 0), at(1, 2, 0), out);
+    nearestHullSegmentTriangle(p, at(2, 1, 0), at(1, 2, 0), out, new Float64Array(3));
     assert.deepEqual([out.size, out.vertices[0], out.weights[0]], [1, p, 1]);
   });
 
@@ -31,7 +35,7 @@ describe("nearestHullSegmentTriangle", () => {
     const p = at(-1, 1, 0);
     const q = at(1, 1, 0);
     const out = createHullSegmentSimplex();
-    nearestHullSegmentTriangle(p, q, at(0, 3, 0), out);
+    nearestHullSegmentTriangle(p, q, at(0, 3, 0), out, new Float64Array(3));
     assert.deepEqual(out.vertices.slice(0, out.size), [p, q]);
     assert.deepEqual(out.weights.slice(0, out.size), [0.5, 0.5]);
   });
