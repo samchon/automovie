@@ -311,10 +311,99 @@ test("boundApartLinks cancels common rigid root translation for same-body link p
   assert.ok(gap > 0.59 && gap <= 0.6001, `expected ~0.6 m local separation, got ${gap}`);
 });
 
-test("measureClearances solidCache preserves every terrain solid on a link across repeated intervals (finding 5)", (): void => {
-  // Link 0 carries TWO terrain solids: terrainA near x in [0, 2] at y = 0, and terrainB far at x in [50, 52].
-  // A moving sphere crosses terrainA during the second interval [1, 2]; if solidCache only kept
-  // the last terrain (terrainB), interval [1, 2] would falsely prune the pair before Physics!
+test("boundApartLinks uses a scaled downward gap bound that never overflows to Infinity (finding 3)", (): void => {
+  // Two links separated by 1e200 on both X and Y: unscaled gx*gx + gy*gy overflows to Infinity
+  // and would falsely certify arbitrary separation; scaled downward bound stays finite <= sqrt(2) * 1e200.
+  const ball: IAutoMovieRig = {
+    type: "rig",
+    id: "huge-ball",
+    materials: [{ id: "m" }],
+    sites: [],
+    links: [
+      {
+        id: "root",
+        mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+        solids: [{ kind: "sphere", id: "s", material: "m", radius: 1, transform: TRIAL_ORIGIN }],
+      },
+    ],
+  };
+  const far = 1e200;
+  const timed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "overflow-gap",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("a", ball, { place: TRIAL_ORIGIN }, true),
+      placeBody("b", ball, { place: { ...TRIAL_ORIGIN, position: { x: far, y: far, z: 0 } } }, true),
+    ],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const pieces = [
+    {
+      body: 0,
+      interval: { start: 0, end: 1 },
+      holder: -1,
+      place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+      attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      coordinates: [],
+      still: new Float64Array(0),
+    },
+    {
+      body: 1,
+      interval: { start: 0, end: 1 },
+      holder: -1,
+      place: {
+        kind: "place" as const,
+        width: 3 as const,
+        times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(far, 0, 0, 0, far, 0, 0, 0, 0, 0, 0, 0),
+      },
+      attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      coordinates: [],
+      still: new Float64Array(0),
+    },
+  ];
+  const { motion } = openContext({ staging: timed.staging, schedule: timed.schedule, pieces });
+  const gap = boundApartLinks(motion, [0, 1], { start: 0, end: 1 })(0, 0, 1, 0);
+  assert.ok(Number.isFinite(gap), `expected finite scaled bound, got ${gap}`);
+  assert.ok(gap >= far && gap <= Math.SQRT2 * far, `expected gap in [${far}, ${Math.SQRT2 * far}], got ${gap}`);
+
+  // Exact clearance-invariance.md control: gaps (3, 4, 0) * 2^520 overflow unscaled squares
+  // (2^1040 > MAX_VALUE) yet scaled downward norm yields a finite bound <= 5 * 2^520.
+  const unit520: number = 2 ** 520;
+  const timed34 = timeStaging({
+    ...TRIAL_SETTING,
+    id: "overflow-gap-34",
+    end: atMoment("end"),
+    bodies: [
+      placeBody("a", ball, { place: TRIAL_ORIGIN }, true),
+      placeBody("b", ball, { place: { ...TRIAL_ORIGIN, position: { x: 3 * unit520, y: 4 * unit520, z: 0 } } }, true),
+    ],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const pieces34 = [
+    pieces[0]!,
+    {
+      ...pieces[1]!,
+      place: {
+        kind: "place" as const,
+        width: 3 as const,
+        times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(3 * unit520, 0, 0, 0, 4 * unit520, 0, 0, 0, 0, 0, 0, 0),
+      },
+    },
+  ];
+  const { motion: motion34 } = openContext({ staging: timed34.staging, schedule: timed34.schedule, pieces: pieces34 });
+  const gap34 = boundApartLinks(motion34, [0, 1], { start: 0, end: 1 })(0, 0, 1, 0);
+  assert.ok(Number.isFinite(gap34), `expected finite scaled bound for (3,4,0)*2^520, got ${gap34}`);
+  assert.ok(gap34 >= 4 * unit520 && gap34 <= 5 * unit520, `expected gap in [4*2^520, 5*2^520], got ${gap34}`);
+});
+
+test("measureClearances solidCache preserves negative-X terrain beyond link origin across reuse, edit and undo (finding 5)", (): void => {
+  // Link 0 carries TWO terrain solids on opposite sides of link origin X = 0:
+  // near-ground at negative X in [-6, -2] and far-ground at positive X in [50, 54].
+  // A moving sphere crosses near-ground at X = -4 during [1, 2]; if solidCache dropped near-ground,
+  // enclosing ORIGIN (0) + far-ground [50, 54] gives box X in [0, 54], falsely pruning X = -4!
   const worldRig: IAutoMovieRig = {
     type: "rig",
     id: "two-terrains",
@@ -336,7 +425,7 @@ test("measureClearances solidCache preserves every terrain solid on a link acros
               key: "near",
               rule: { kind: "constant", value: 0 },
               holes: [],
-              boundary: [{ x: 0, z: -2 }, { x: 4, z: -2 }, { x: 4, z: 2 }, { x: 0, z: 2 }],
+              boundary: [{ x: -6, z: -2 }, { x: -2, z: -2 }, { x: -2, z: 2 }, { x: -6, z: 2 }],
             },
           },
           {
@@ -377,12 +466,12 @@ test("measureClearances solidCache preserves every terrain solid on a link acros
     clearance: { margin: 0.05 },
     bodies: [
       placeBody("world", worldRig, { place: TRIAL_ORIGIN }, true),
-      placeBody("ball", ballRig, { place: { ...TRIAL_ORIGIN, position: { x: 2, y: 2, z: 0 } } }),
+      placeBody("ball", ballRig, { place: { ...TRIAL_ORIGIN, position: { x: -4, y: 2, z: 0 } } }),
     ],
     statements: [momentAt("begin", 0), momentAt("mid", 1), momentAt("end", 2)],
   };
   const timed = timeStaging(staging);
-  const pieces = [
+  const makePieces = (dropRate: number) => [
     {
       body: 0,
       interval: { start: 0, end: 2 },
@@ -396,14 +485,14 @@ test("measureClearances solidCache preserves every terrain solid on a link acros
       body: 1,
       interval: { start: 0, end: 2 },
       holder: -1,
-      // Stays high at y = 2 on [0, 1], then drops through y = 0 (penetrates near-ground) on [1, 2]!
+      // Stays high at x = -4, y = 2 on [0, 1], then descends at dropRate on [1, 2].
       place: {
         kind: "place" as const,
         width: 3 as const,
         times: Float64Array.of(0, 1, 2),
         coefficients: Float64Array.of(
-          2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
-          2, 0, 0, 0, 2, -2.5, 0, 0, 0, 0, 0, 0,
+          -4, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+          -4, 0, 0, 0, 2, dropRate, 0, 0, 0, 0, 0, 0,
         ),
       },
       attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
@@ -412,43 +501,207 @@ test("measureClearances solidCache preserves every terrain solid on a link acros
     },
   ];
   const prepared = prepareSolids(timed.staging.bodies.map(({ rig }) => rig)).value;
-  // Run across TWO intervals [0, 1] and [1, 2] in one measureClearances call (reusing solidCache on [1, 2])
-  // and compare against a fresh call covering only [1, 2].
-  const reused = measureClearances({
+  const breachPieces = makePieces(-2.5);
+  const clearPieces = makePieces(0);
+  const runFresh = (pieces: ReturnType<typeof makePieces>) =>
+    measureClearances({
+      staging: timed.staging,
+      schedule: timed.schedule,
+      pieces,
+      prepared,
+      moving: [{ body: 1, interval: { start: 1, end: 2 } }],
+      later: [],
+      last: null,
+    });
+  const runReused = (
+    pieces: ReturnType<typeof makePieces>,
+    last: Parameters<typeof measureClearances>[0]["last"],
+  ) =>
+    measureClearances({
+      staging: timed.staging,
+      schedule: timed.schedule,
+      pieces,
+      prepared,
+      moving: [
+        { body: 1, interval: { start: 0, end: 1 } },
+        { body: 1, interval: { start: 1, end: 2 } },
+      ],
+      later: [],
+      last,
+    });
+  const summarize = (result: ReturnType<typeof measureClearances>) => {
+    assert.ok(result.success);
+    const second = result.value
+      .filter(({ clearance }) => clearance.interval.end > 1)
+      .map(({ clearance }) => ({
+        answer: clearance.answer,
+        least: clearance.least,
+        worst: clearance.worst,
+        start: clearance.interval.start,
+        end: clearance.interval.end,
+      }));
+    return {
+      second,
+      warnings: (result.warnings ?? []).map(({ kind, path, reason }) => [kind, path, reason]),
+    };
+  };
+
+  // 1. Initial breach at X = -4: both fresh and reused MUST witness `below` identically.
+  const freshBreach = runFresh(breachPieces);
+  const reusedBreach = runReused(breachPieces, null);
+  const freshBreachSummary = summarize(freshBreach);
+  const reusedBreachSummary = summarize(reusedBreach);
+  assert.ok(
+    freshBreachSummary.second.some(
+      ({ answer, least, worst }) =>
+        answer === "below" && least !== null && least < 0 && worst !== null && Number.isFinite(worst),
+    ),
+    `fresh must witness negative-X below breach with finite worst time, got ${JSON.stringify(freshBreachSummary)}`,
+  );
+  assert.deepEqual(reusedBreachSummary, freshBreachSummary);
+
+  const movingTwo = [
+    { body: 1, interval: { start: 0, end: 1 } },
+    { body: 1, interval: { start: 1, end: 2 } },
+  ];
+  // 2. Edit (lift clear on [1, 2]) carrying previous look: both fresh and reused clear identically.
+  const freshClear = runFresh(clearPieces);
+  const reusedClear = runReused(clearPieces, {
     staging: timed.staging,
     schedule: timed.schedule,
-    pieces,
-    prepared,
-    moving: [
-      { body: 1, interval: { start: 0, end: 1 } },
-      { body: 1, interval: { start: 1, end: 2 } },
+    pieces: breachPieces,
+    moving: movingTwo,
+    later: [],
+    measured: reusedBreach.value,
+  });
+  const freshClearSummary = summarize(freshClear);
+  const reusedClearSummary = summarize(reusedClear);
+  assert.ok(
+    !freshClearSummary.second.some(({ answer }) => answer === "below"),
+    `edited clear motion must not report below, got ${JSON.stringify(freshClearSummary)}`,
+  );
+  assert.deepEqual(reusedClearSummary, freshClearSummary);
+
+  // 3. Undo (restore breach on [1, 2]) carrying edited look: witness and ordered findings match fresh identically.
+  const reusedUndo = runReused(breachPieces, {
+    staging: timed.staging,
+    schedule: timed.schedule,
+    pieces: clearPieces,
+    moving: movingTwo,
+    later: [],
+    measured: reusedClear.value,
+  });
+  assert.deepEqual(summarize(reusedUndo), freshBreachSummary);
+});
+
+test("boundApartLinks and measureClearances never prune a body buried below terrain while certifying clearance above it", (): void => {
+  // Level terrain patch [-4, 0] x [-2, 2] at y = 0 extends downward in Physics.
+  // A stationary sphere of radius 1/8 at (-2, -1, 0) lies underground: boxGap must NOT claim
+  // a ~7/8 m Y separation, and measureClearances must witness `below` even on a fresh search.
+  // A control sphere at (-2, +1, 0) above the patch still certifies >= 0.87 m upward separation.
+  const patchRig: IAutoMovieRig = {
+    type: "rig",
+    id: "level-patch",
+    materials: [{ id: "m" }],
+    sites: [],
+    links: [
+      {
+        id: "ground",
+        mass: null,
+        solids: [
+          {
+            kind: "terrain",
+            id: "patch",
+            material: "m",
+            ground: {
+              kind: "ground",
+              spaceId: "yard",
+              surfaceId: "patch",
+              key: "patch",
+              rule: { kind: "constant", value: 0 },
+              holes: [],
+              boundary: [{ x: -4, z: -2 }, { x: 0, z: -2 }, { x: 0, z: 2 }, { x: -4, z: 2 }],
+            },
+          },
+        ],
+      },
     ],
-    later: [],
-    last: null,
-  });
-  const fresh = measureClearances({
-    staging: timed.staging,
-    schedule: timed.schedule,
-    pieces,
-    prepared,
-    moving: [{ body: 1, interval: { start: 1, end: 2 } }],
-    later: [],
-    last: null,
-  });
-  assert.ok(reused.success && fresh.success);
-  const reusedSecond = reused.value.filter(({ clearance }) => clearance.interval.end > 1);
-  const freshSecond = fresh.value;
-  // Both MUST detect the penetration on near-ground (answer === "below" / least < 0) and match identically!
+  };
+  const sphereRig: IAutoMovieRig = {
+    type: "rig",
+    id: "small-sphere",
+    materials: [{ id: "m" }],
+    sites: [],
+    links: [
+      {
+        id: "root",
+        mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+        solids: [{ kind: "sphere", id: "s", material: "m", radius: 0.125, transform: TRIAL_ORIGIN }],
+      },
+    ],
+  };
+  const check = (sphereY: number) => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `below-terrain-${sphereY}`,
+      end: atMoment("end"),
+      clearance: { margin: 0.05 },
+      bodies: [
+        placeBody("world", patchRig, { place: TRIAL_ORIGIN }, true),
+        placeBody("sphere", sphereRig, { place: { ...TRIAL_ORIGIN, position: { x: -2, y: sphereY, z: 0 } } }),
+      ],
+      statements: [momentAt("begin", 0), momentAt("end", 1)],
+    });
+    const pieces = [
+      {
+        body: 0,
+        interval: { start: 0, end: 1 },
+        holder: -1,
+        place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+        attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+        coordinates: [],
+        still: new Float64Array(0),
+      },
+      {
+        body: 1,
+        interval: { start: 0, end: 1 },
+        holder: -1,
+        place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(-2, 0, 0, 0, sphereY, 0, 0, 0, 0, 0, 0, 0) },
+        attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+        coordinates: [],
+        still: new Float64Array(0),
+      },
+    ];
+    const { motion } = openContext({ staging: timed.staging, schedule: timed.schedule, pieces });
+    const apart = boundApartLinks(motion, [0, 1], { start: 0, end: 1 });
+    const gapAB = apart(0, 0, 1, 0);
+    const gapBA = apart(1, 0, 0, 0);
+    const prepared = prepareSolids(timed.staging.bodies.map(({ rig }) => rig)).value;
+    const measured = measureClearances({
+      staging: timed.staging,
+      schedule: timed.schedule,
+      pieces,
+      prepared,
+      moving: [{ body: 1, interval: { start: 0, end: 1 } }],
+      later: [],
+      last: null,
+    });
+    assert.ok(measured.success);
+    return { gapAB, gapBA, clearances: measured.value.map(({ clearance }) => clearance) };
+  };
+
+  // Underground at y = -1: downward Y gap suppressed in both pair orders, fresh search witnesses `below`.
+  const buried = check(-1);
+  assert.equal(buried.gapAB, 0);
+  assert.equal(buried.gapBA, 0);
   assert.ok(
-    freshSecond.some(({ clearance }) => clearance.answer === "below" || (clearance.least !== null && clearance.least < 0)),
-    `fresh must catch near-ground breach, got ${JSON.stringify(freshSecond)}`,
+    buried.clearances.some(({ answer, least }) => answer === "below" && least !== null && least < 0),
+    `buried sphere must witness below on fresh search, got ${JSON.stringify(buried.clearances)}`,
   );
-  assert.ok(
-    reusedSecond.some(({ clearance }) => clearance.answer === "below" || (clearance.least !== null && clearance.least < 0)),
-    `reused solidCache must NOT drop near-ground, got ${JSON.stringify(reusedSecond)}`,
-  );
-  assert.deepEqual(
-    reusedSecond.map(({ clearance }) => [clearance.answer, clearance.least]),
-    freshSecond.map(({ clearance }) => [clearance.answer, clearance.least]),
-  );
+
+  // Above terrain at y = +1: upward Y gap certified (~0.875 m) in both pair orders, no breach.
+  const above = check(1);
+  assert.ok(above.gapAB > 0.87 && above.gapAB <= 0.875, `expected upward gap ~0.875, got ${above.gapAB}`);
+  assert.equal(above.gapBA, above.gapAB);
+  assert.ok(!above.clearances.some(({ answer }) => answer === "below"));
 });
