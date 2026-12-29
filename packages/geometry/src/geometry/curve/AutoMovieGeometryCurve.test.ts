@@ -133,7 +133,23 @@ describe("AutoMovieGeometryCurve", (): void => {
     xs[1] = 100;
     values[1] = 100;
     assert.equal(scalar.at(1), 1, "scalar owns its supports");
-    assert.ok(throwsError((): number => scalar.at(3)), "scalar rejects extrapolation");
+    assert.ok(
+      throwsError(
+        (): number => scalar.at(3),
+        "Outside scalar spline coordinate range",
+      ),
+      "scalar rejects extrapolation",
+    );
+    assert.equal(
+      throwsError(
+        (): number => {
+          throw new TypeError("unrelated");
+        },
+        "Outside scalar spline coordinate range",
+      ),
+      false,
+      "unrelated TypeError must not satisfy spline refusal",
+    );
 
     const fieldX: number[] = [0, 1];
     const fieldY: number[][] = [
@@ -255,13 +271,18 @@ describe("AutoMovieGeometryCurve", (): void => {
       assert.equal(refused.value, null);
       assert.equal(refused.errors[0]?.path, path);
     }
-    assert.ok(throwsError((): unknown =>
+    assert.ok(
+      throwsError(
+        (): unknown =>
           AutoMovieGeometryCurve.tessellateParametricAtlas64({
             domain: "empty-atlas",
             patches: [],
             maxVertices: 0,
           }),
-        ), "atlas rejects an out-of-domain vertex budget");
+        "A bounded parametric atlas and topology domain are required",
+      ),
+      "atlas rejects an out-of-domain vertex budget",
+    );
     function largePath(z: number): IAutoMovieCubicBezierCurve64 {
       return {
         ...path(z),
@@ -300,12 +321,17 @@ describe("AutoMovieGeometryCurve", (): void => {
 
     const finite: IAutoMovieCubicBezierCurve64 = path(0);
     AutoMovieGeometryCurve.assertCurve64(finite);
-    assert.ok(throwsError((): void =>
-        AutoMovieGeometryCurve.assertCurve64({
-          ...finite,
-          phaseIntervals: [0.5, 0.5],
-        }),
-      ), "primitive rejects a phase partition without one width per span");
+    assert.ok(
+      throwsError(
+        (): void =>
+          AutoMovieGeometryCurve.assertCurve64({
+            ...finite,
+            phaseIntervals: [0.5, 0.5],
+          }),
+        "Complete dense coefficients required",
+      ),
+      "primitive rejects a phase partition without one width per span",
+    );
     const boundary: IAutoMovieCurveBoundary64 = {
       id: "boundary",
       section: {
@@ -326,12 +352,17 @@ describe("AutoMovieGeometryCurve", (): void => {
       longitudinalAxis: [0, 1, 0],
     };
     AutoMovieGeometryCurve.assertCurveBoundary64(boundary);
-    assert.ok(throwsError((): void =>
-        AutoMovieGeometryCurve.assertCurveBoundary64({
-          ...boundary,
-          fullJ: [...boundary.fullJ, ...boundary.fullJ],
-        }),
-      ), "boundary rejects a fullJ field without one row per span");
+    assert.ok(
+      throwsError(
+        (): void =>
+          AutoMovieGeometryCurve.assertCurveBoundary64({
+            ...boundary,
+            fullJ: [...boundary.fullJ, ...boundary.fullJ],
+          }),
+        "Complete physical derivative spans required",
+      ),
+      "boundary rejects a fullJ field without one row per span",
+    );
     const frames: ConstructorParameters<
       typeof AutoMovieGeometryCurveParentContext
     >[0] = [
@@ -433,9 +464,14 @@ describe("AutoMovieGeometryCurve", (): void => {
       publication,
     ).section.spans[0]![0];
     assert.ok(nclose(retained[0], 0, 0) && nclose(retained[1], 0, 0) && nclose(retained[2], 0, 0), "later caller edits do not alter a bound publication");
-    assert.ok(throwsError((): IAutoMovieCurveBoundary64 =>
-        context.bind("consumer", "child", { ...publication }),
-      ), "copied publication rejected");
+    assert.ok(
+      throwsError(
+        (): IAutoMovieCurveBoundary64 =>
+          context.bind("consumer", "child", { ...publication }),
+        "Stale, forged or wrong parent boundary connection",
+      ),
+      "copied publication rejected",
+    );
 
     const consumed: IAssemblyRegion = { boundaries: [], input: null };
     const produced: IAssemblyRegion = {

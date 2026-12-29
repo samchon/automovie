@@ -70,9 +70,22 @@ describe("tessellateParametricAtlas64", () => {
   const right = make("right", 1000, 1, 2, 500, 3);
   for (const cap of [0, -1])
     assert.ok(
-      throwsError(() => atlas([left], cap)),
+      throwsError(
+        () => atlas([left], cap),
+        "A bounded parametric atlas and topology domain are required",
+      ),
       `a real patch refuses out-of-domain vertex cap ${cap}`,
     );
+  assert.equal(
+    throwsError(
+      () => {
+        throw new TypeError("unrelated");
+      },
+      "A bounded parametric atlas and topology domain are required",
+    ),
+    false,
+    "unrelated TypeError must not satisfy atlas budget refusal",
+  );
   assert.deepEqual(
     atlas([left], 4).mesh,
     atlas([left]).mesh,

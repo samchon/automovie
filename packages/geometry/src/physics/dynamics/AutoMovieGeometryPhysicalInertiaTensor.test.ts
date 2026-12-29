@@ -289,14 +289,27 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
       }
     }
     assert.ok(
-      throwsError((): void => {
-        physicalPrincipalAxes([
-          [0, 0, 0],
-          [0, 0, 0],
-          [0, 0, 0],
-        ]);
-      }),
+      throwsError(
+        (): void => {
+          physicalPrincipalAxes([
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+          ]);
+        },
+        "Invalid aggregate inertia tensor",
+      ),
       "zero tensor cannot define principal axes",
+    );
+    assert.equal(
+      throwsError(
+        (): void => {
+          throw new TypeError("unrelated");
+        },
+        "Invalid aggregate inertia tensor",
+      ),
+      false,
+      "unrelated TypeError must not satisfy zero tensor refusal",
     );
 
     assert.deepEqual(

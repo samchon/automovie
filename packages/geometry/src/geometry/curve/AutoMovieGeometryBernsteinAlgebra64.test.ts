@@ -69,7 +69,23 @@ describe("AutoMovieGeometryBernsteinAlgebra64", () => {
       "elevate scalar",
     );
     assert.deepStrictEqual(B.elevateScalar([1, 3], 1), [1, 3], "same degree");
-    assert(throwsError(() => B.elevateScalar([1, 2, 3], 1)), "reduction");
+    assert(
+      throwsError(
+        () => B.elevateScalar([1, 2, 3], 1),
+        "Degree reduction is not an elevation",
+      ),
+      "reduction",
+    );
+    assert.equal(
+      throwsError(
+        () => {
+          throw new TypeError("unrelated");
+        },
+        "Degree reduction is not an elevation",
+      ),
+      false,
+      "unrelated TypeError must not match elevation refusal",
+    );
     assert.deepStrictEqual(
       B.elevate(line, 2),
       [
@@ -145,6 +161,20 @@ describe("AutoMovieGeometryBernsteinAlgebra64", () => {
     // Edge and refusal cases: constant tangent is empty, reduction rejects, empty scalar yields undefined.
     assert.deepStrictEqual(B.tangent([[1, 2, 3]]), []);
     assert.equal(B.scalar([], 0.5), undefined);
-    assert(throwsError(() => B.elevate([[0, 0, 0], [1, 0, 0], [2, 0, 0]], 1)), "vector reduction");
+    assert(
+      throwsError(
+        () =>
+          B.elevate(
+            [
+              [0, 0, 0],
+              [1, 0, 0],
+              [2, 0, 0],
+            ],
+            1,
+          ),
+        "Degree reduction is not an elevation",
+      ),
+      "vector reduction",
+    );
   });
 });
