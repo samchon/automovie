@@ -32,8 +32,10 @@ export function readWalk(
   const sorted = [...knots].sort((a, b) => a - b);
   const frames = playbackTimes(end, 60);
   const sampled = new Set(frames);
-  const times = [...new Set([...frames, ...sorted, ...sorted.slice(1).map((t, i) => (t + sorted[i]!) / 2)])]
-    .sort((a, b) => a - b);
+  const union = new Set(frames);
+  for (const t of sorted) union.add(t);
+  for (let i = 1; i < sorted.length; ++i) union.add((sorted[i]! + sorted[i - 1]!) / 2);
+  const times = [...union].sort((a, b) => a - b);
   const misses: string[] = [];
   if (frames.length !== 172 || Math.abs(end - 2.85) > SDK_STAGE_TOLERANCE.time)
     misses.push("playback clock");
@@ -83,12 +85,10 @@ export function readWalk(
           const p = place(point);
           result.gap = Math.max(result.gap, p.y);
           result.penetration = Math.max(result.penetration, -p.y);
-          for (const prior of history[j]!)
-            result.slip = Math.max(result.slip, Math.hypot(p.x - prior.x, p.z - prior.z));
           history[j]!.push(p);
         }
       }
-      return { observe, result };
+      return { observe, result, history };
     });
     return [{ id, index, knees, goal, tracks, maxKneeRate: 0, rootJump: 0, finish: 0, poses: [] as string[] }];
   });
@@ -114,7 +114,9 @@ export function readWalk(
   const metrics = actors.map(({ id, knees, maxKneeRate, rootJump, finish, tracks, poses }) => {
     if (!knees.length || !Number.isFinite(maxKneeRate) || !(rootJump <= SDK_STAGE_TOLERANCE.distance) ||
       !(finish <= SDK_MISS)) misses.push(id + " knees, root or finish");
-    for (const { result: r } of tracks) {
+    for (const { result: r, history } of tracks) {
+      for (const path of history) r.slip = maximumSlip(path, r.slip);
+      history.length = 0;
       if (!(r.tilt <= SDK_STAGE_TOLERANCE.angle + (r.part.endsWith("Sole") ? 0 : 10))) misses.push(id + " " + r.name + " tilt");
       if (!r.reads || r.wrongSide || !(r.originGap <= SDK_STAGE_TOLERANCE.distance)) misses.push(id + " " + r.name + " origin");
       // A toe can pivot. Keep its corner excursions separate from a flat plant.
@@ -124,6 +126,98 @@ export function readWalk(
     return { id, maxKneeRate, rootJump, finish, poses: digest(poses), contacts: tracks.map(({ result }) => result) };
   });
   const seeks = verifySeekOrder((second) => digest((["left", "right"] as const)
-    .map((side) => read({ second, side, rates: true }))), end, [...knots], seed);
+    .map((side) => read({ second, side, rates: true }))), end, sorted, seed);
   return { metrics, misses, frames: frames.length, times: times.length, hash: digest([times, answers, seeks]) };
+}
+
+interface ISpan {
+  begin: number;
+  end: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  children?: [ISpan, ISpan];
+}
+
+/**
+ * Keep the two-coordinate rounding of the Node walk audit, including when
+ * squaring the coordinates directly would overflow or lose a subnormal.
+ *
+ * @reference [V8](https://github.com/nodejs/node/blob/v24.18.0/deps/v8/src/builtins/math.tq#L388-L403)
+ *   scales by the larger magnitude before taking the length.
+ */
+function distance(x: number, z: number): number {
+  const a = Math.abs(x), b = Math.abs(z);
+  // An overflowing difference determines the norm before normalization.
+  if (a === Infinity || b === Infinity) return Infinity;
+  const scale = Math.max(a, b);
+  if (scale === 0) return 0;
+  const ratio = Math.min(a, b) / scale;
+  return scale * Math.sqrt(1 + ratio * ratio);
+}
+
+/**
+ * Enclose consecutive observations of one material corner. Visit the opposite
+ * ends first so a drifting foot establishes a lower bound early. A self pair
+ * partitions into two triangles and one rectangle of distinct sample pairs.
+ *
+ * @reference [SciPy](https://github.com/scipy/scipy/blob/main/scipy/spatial/ckdtree/src/query_pairs.cxx)
+ *   descends pairs of boxes and avoids duplicate pairs in a self query.
+ */
+function maximumSlip(path: readonly IAutoMovieVector3[], best: number): number {
+  if (path.length < 2) return best;
+  function span(begin: number, end: number): ISpan {
+    if (end - begin > 8) {
+      const middle = Math.floor((begin + end) / 2);
+      const a = span(begin, middle), b = span(middle, end);
+      return {
+        begin, end, children: [a, b],
+        minX: Math.min(a.minX, b.minX), maxX: Math.max(a.maxX, b.maxX),
+        minZ: Math.min(a.minZ, b.minZ), maxZ: Math.max(a.maxZ, b.maxZ),
+      };
+    }
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = begin; i < end; ++i) {
+      const { x, z } = path[i]!;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+    return { begin, end, minX, maxX, minZ, maxZ };
+  }
+  function visit(a: ISpan, b: ISpan): void {
+    const x = Math.max(a.maxX - b.minX, b.maxX - a.minX);
+    const z = Math.max(a.maxZ - b.minZ, b.maxZ - a.minZ);
+    if (x === 0 && z === 0) return;
+    // Rounded subtraction is monotone. For a normal scale, division, squaring,
+    // addition, square root and rescaling cost under four epsilons per norm.
+    // Pad both norms and leave ties, subnormal scales and unordered bounds open.
+    if (Math.max(x, z) >= Number.MIN_VALUE / Number.EPSILON &&
+      distance(x, z) * (1 + 8 * Number.EPSILON) < best) return;
+    if (a === b && a.children) {
+      const [left, right] = a.children;
+      visit(left, right);
+      visit(left, left);
+      visit(right, right);
+    } else if (a.children && a.end - a.begin >= b.end - b.begin) {
+      visit(a.children[0], b);
+      visit(a.children[1], b);
+    } else if (b.children) {
+      visit(a, b.children[1]);
+      visit(a, b.children[0]);
+    } else {
+      for (let i = b.begin; i < b.end; ++i) {
+        const p = path[i]!;
+        for (let j = a.begin; j < Math.min(i, a.end); ++j) {
+          const q = path[j]!;
+          best = Math.max(best, distance(p.x - q.x, p.z - q.z));
+        }
+      }
+    }
+  }
+  const root = span(0, path.length);
+  visit(root, root);
+  return best;
 }
