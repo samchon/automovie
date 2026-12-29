@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -389,16 +390,104 @@ const evenSteps = (count: number, onStaging?: (stage: IAutoMovieStaging) => void
   });
   return JSON.stringify({ first, samples: [...new Set([interval.start, worst!, interval.end])].flatMap(sample) });
 });
-const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
-  // Who sets out from both feet first presses behind the middle of them, which a point does not reach.
-  bodies: [GROUND, placeWalker({ id: "walker", legs: 2, height: 0.52, speed: 0, sole: { x: 0.03, z: 0.06 } })],
-  statements: [AutoMovieMotionPassage.steps({
-    ...walkHelpers.cycle({
-      ...EVEN, shared: 0.22, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } }, stood: STAGE_START, begins: "walks/begin", stops: "walks/end",
-      by: "scene", step: 0.16, passes: count / 2, seconds: 0.5, on: "Sole", lifts: 0.02,
-    }),
-    id: "walks", from: STAGE_START,
-  })],
+function stepsEvenly(count: number, strides = [0.16]): Parameters<typeof playActs>[0] {
+  const bodies = strides.map((_, i) => placeWalker({
+    id: i === 0 ? "walker" : "walker" + i, x: 1.5 * i, legs: 2, height: 0.52, speed: 0,
+    // The first push is behind the middle of both feet. A point does not reach it.
+    sole: { x: 0.03, z: 0.06 },
+  }));
+  const statements = bodies.map(({ id: body }, i) => {
+    const id = i === 0 ? "walks" : "walks" + i;
+    return AutoMovieMotionPassage.steps({
+      ...walkHelpers.cycle({
+        ...EVEN, shared: 0.22, body: { id: body, names: { leftSole: "foot0", rightSole: "foot1" } },
+        stood: STAGE_START, begins: id + "/begin", stops: id + "/end",
+        by: "scene", step: strides[i]!, passes: count / 2, seconds: 0.5, on: "Sole", lifts: 0.02,
+      }),
+      id, from: STAGE_START,
+    });
+  });
+  return { bodies: [GROUND, ...bodies], statements };
+}
+
+test.each([1, 2])("editing the last of %i walkers preserves earlier steps and all retained seeks", (count) => {
+  const strides = Array<number>(count).fill(0.16);
+  const edit = [...strides];
+  edit[count - 1] = 0.135;
+  const original = stepsEvenly(2, strides);
+  const changed = stepsEvenly(2, edit);
+  const work = new Map<string, number>();
+  const session = new AutoMovieCompiler({ observe({ type, name }) {
+    if (type === "execute") work.set(name, (work.get(name) ?? 0) + 1);
+  } });
+  const calls = (kind: string) => work.get("stagingCompilation." + kind) ?? 0;
+  const read = (owner: AutoMovieCompiler, input: typeof original) => {
+    const { played, errors, warnings } = drawActs({ ...input, compiler: owner });
+    const { motion, report } = played;
+    const { end } = motion.interval;
+    const times = [...new Set([0, end / 4, end / 2, 3 * end / 4, end,
+      ...motion.instants.flatMap(({ second }) => second === null ? [] : [second]),
+    ])].sort((a, b) => a - b);
+    const requests = times.flatMap((second) => (["left", "right"] as const).map((side) => ({ second, side, rates: true })));
+    const reader = played.reader;
+    const sample = (at: typeof requests[number]) => {
+      assert.equal(played.reader, reader, "every seek uses the prepared reader");
+      return reader.read(at);
+    };
+    const beforeReads = owner === session ? new Map(work) : undefined;
+    const late = sample(requests.at(-1)!);
+    const forward = requests.map(sample);
+    assert.deepEqual(late, forward.at(-1));
+    const reverse = [...requests.keys()].reverse();
+    // Read every instant out of order and twice backwards, also after an edit.
+    const seek = () => {
+      const before = owner === session ? new Map(work) : undefined;
+      const split = reverse.filter((i) => i % 2 === 0).concat(reverse.filter((i) => i % 2 === 1));
+      for (const i of [...split, ...reverse, ...reverse])
+        assert.deepEqual(sample(requests[i]!), forward[i]);
+      if (before) assert.deepEqual(work, before);
+    };
+    seek();
+    if (beforeReads) assert.deepEqual(work, beforeReads);
+    const distances = input.bodies.slice(1).map(({ id }) =>
+      played.frame(id, "foot0", end).position.z - played.frame(id, "foot0", 0).position.z);
+    return { seek, reader, distances, answer: { errors, warnings, report, instants: motion.instants,
+      events: motion.events, relations: motion.relations, digest: motion.digest, forward } };
+  };
+  try {
+    assert.equal(work.size, 0);
+    const first = read(session, original);
+    assert.equal(calls("played"), 1);
+    assert.deepEqual(first.answer.errors, []);
+    const prepared = new Map(work);
+    assert.deepEqual(read(session, original).answer, first.answer);
+    assert.deepEqual(work, prepared);
+    const edited = read(session, changed);
+    assert.ok(calls("played") > prepared.get("stagingCompilation.played")!, "editing a stride must invalidate the solve");
+    assert.deepEqual(edited.answer.errors, []);
+    assert.notEqual(edited.answer.digest, first.answer.digest);
+    for (const [i, stride] of edit.entries()) {
+      assertNear(first.distances[i]!, 2 * strides[i]!, "original landing");
+      assertNear(edited.distances[i]!, 2 * stride, "edited landing");
+    }
+    assert.equal(calls("played"), 2);
+    first.seek();
+    assert.deepEqual(read(session, original).answer, first.answer);
+    assert.ok(calls("played") <= 3); // At most one solve per changed declaration.
+    assert.equal(calls("loadReader"), 0);
+    const plain = new AutoMovieCompiler();
+    try {
+      assert.deepEqual(stepsEvenly(2, strides), original);
+      const independent = read(plain, original);
+      assert.notEqual(independent.reader, first.reader);
+      assert.deepEqual(independent.answer, first.answer);
+      assert.deepEqual(read(plain, changed).answer, edited.answer);
+    } finally {
+      plain.close();
+    }
+  } finally {
+    session.close();
+  }
 });
 
 test("a sole load survives reverse seeks, a neighbouring edit, failure and undo without solving on read", () => {

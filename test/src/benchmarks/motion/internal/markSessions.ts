@@ -5,7 +5,7 @@ import { markSites } from "./markSites.ts";
 import { SESSION_CHANNEL } from "./SESSION_CHANNEL.ts";
 
 /** Observe values at their existing calls. Both versions must expose each marked site exactly once. */
-export function markSessions(cast = false) {
+export function markSessions() {
   const files = new Set<string>();
   const compiler = "packages/compiler/src/internal/records/";
   const movement = "packages/kinematics/src/internal/";
@@ -90,8 +90,7 @@ export function markSessions(cast = false) {
       code.replace(site, text, `Unexpected site in ${file}: ${site}`);
     }
     function before(site: string, kind: string, fields: string): void {
-      const round = cast && ["initial-round", "repair", "accepted"].includes(kind);
-      replace(site, (round ? count("rounds." + kind) + ";\n" : "") + note(kind, fields) + "\n" + site);
+      replace(site, note(kind, fields) + "\n" + site);
     }
     function tally(site: string, name: string, amount?: string): void {
       replace(site, count(name, amount) + ";\n" + site);
@@ -391,12 +390,9 @@ export function markSessions(cast = false) {
           "const initial: IMotionKeyFraction = subtractMotionKeyFractions(");
         extra = "\nconst askedRoots = new Set<string>();\n" + callersOf.toString() + "\n";
         break;
-      case geometry + "cubic-piece/cubicRange.ts": {
-        const site = "const c1: number = coefficients[offset + 1]!;";
-        if (cast) replace(site, 'ownerProbe.publish({ name: "ranges.all", coefficients, offset, from, to, order });\n' + site);
-        else tally(site, "ranges.all");
+      case geometry + "cubic-piece/cubicRange.ts":
+        tally("const c1: number = coefficients[offset + 1]!;", "ranges.all");
         break;
-      }
       case clearance + "readLinkDistance.ts":
         tally("const { trial, held, best } = work;", "clearance.linkDistance");
         break;

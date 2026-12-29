@@ -65,7 +65,6 @@ interface ISources {
 
 /** The modules of one version, and where the functions of its bundles stand. */
 interface ILoaded {
-  readonly sourceMaps: () => [string, { map: string }][];
   read(specifier: string): unknown;
   /** The source and the line of a place in a bundle, all counted from zero. Any other place is given back. */
   locate(
@@ -342,8 +341,6 @@ async function loadSources(
 
   const { locateSource } = await import("./internal/locateSource.ts");
   return {
-    sourceMaps: () => [...bundles].flatMap(([file, bundle]) =>
-      "map" in bundle ? [[file, { map: bundle.map }]] : []),
     read(specifier: string): unknown {
       if (specifier.startsWith(".")) {
         const file: string = path.join(

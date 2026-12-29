@@ -36,9 +36,8 @@ const INSTANTS = 48;
  * `kept` holds the bytes that the session has added at its end, and those that stay once it is closed.
  */
 export function measureStaging(
-  { source, seed, observe, stage, progress }: measureStaging.IProps,
+  { source, seed, observe, stage }: measureStaging.IProps,
 ): IMotionWorkload.IReport {
-  progress?.("setup");
   const before: number = keptBytes();
   let openBytes: number = 0;
   const report: IMotionWorkload.IReport = withCompiler(source.compiler, (
@@ -47,14 +46,10 @@ export function measureStaging(
     // An older version has no stagings.
     if ((compiler as Partial<Compiler.AutoMovieCompiler>).staging === undefined)
       return { outcome: "unsupported", reason: "the compiler compiles no staging" };
-    progress?.("declare");
     const staged: IMotionStage = stage(compiler);
-    progress?.("inputHash");
     const inputHash: string = digest(staged);
-    const prepare = (phase: string, staging: IAutoMovieStaging): IPrepared => {
-      progress?.(phase + ".compile");
+    const prepare = (staging: IAutoMovieStaging): IPrepared => {
       const compiled = compiler.staging.compile({ staging });
-      progress?.(phase + ".reader");
       const findings: readonly unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
       if (compiled.value === null) return { played: null, findings };
       const { motion, report } = compiled.value;
@@ -65,9 +60,8 @@ export function measureStaging(
         second: number,
       ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
     };
-    const cold = measure(() => prepare("firstPrepare", staged.staging));
-    const warm = measure(() => prepare("repeatPrepare", staged.staging));
-    progress?.("checkRepeat");
+    const cold: measure.IMeasured<IPrepared> = measure(() => prepare(staged.staging));
+    const warm: measure.IMeasured<IPrepared> = measure(() => prepare(staged.staging));
     const { played, findings } = warm.value;
     if (played === null || cold.value.played === null)
       return {
@@ -79,21 +73,16 @@ export function measureStaging(
     assert.equal(motion.digest, cold.value.played.motion.digest);
     assert.deepEqual(cold.value.findings, findings);
     const { end }: IAutoMovieStagedMotion["interval"] = motion.interval;
-    progress?.("sample");
     const sample: measureFrames.IFrameTiming = measureFrames(read, playbackTimes(end, FPS));
-    progress?.("verify");
     const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed));
     const { edited } = staged;
-    const edit = edited === undefined ? null : measure(() => prepare("edit", edited));
-    const revert = edit && measure(() => prepare("revert", staged.staging));
-    progress?.("checkRevert");
+    const edit: measure.IMeasured<IPrepared> | null = edited === undefined ? null : measure(() => prepare(edited));
+    const revert: measure.IMeasured<IPrepared> | null = edit && measure(() => prepare(staged.staging));
     if (revert !== null) {
       assert.equal(revert.value.played?.motion.digest, motion.digest);
       assert.deepEqual(revert.value.findings, findings);
     }
-    progress?.("verifyEdit");
     const editHash: string | null = edit && (edit.value.played === null ? digest(edit.value.findings) : hashOf(edit.value.played, seed));
-    progress?.("teardown");
     openBytes = keptBytes() - before;
     return {
       outcome: "measured",
@@ -112,7 +101,6 @@ export function measureStaging(
       ...(findings.length === 0 ? {} : { findings }),
     };
   }, observe);
-  progress?.("closed");
   return report.outcome === "measured"
     ? { ...report, kept: { openBytes, closedBytes: keptBytes() - before } }
     : report;
@@ -149,7 +137,6 @@ export declare namespace measureStaging {
 
     /** Hears the work of the session, when somebody counts it. */
     readonly observe: IMotionWorkload.ITrial["observe"];
-    readonly progress?: IMotionWorkload.ITrial["progress"];
 
     /** Submit everything that the staging names to the session, and declare it. */
     readonly stage: (compiler: Compiler.AutoMovieCompiler) => IMotionStage;
