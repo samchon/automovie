@@ -7,12 +7,20 @@ import { selectHumanLimbs } from "../../profile-loft/limb/selectHumanLimbs";
 import { reflectHumanJoints } from "../../profile-loft/reflectHumanJoints";
 import type { IHumanTestBody } from "./IHumanTestBody";
 
+type Drawing = ReturnType<typeof prepareHumanBodyDrawing>;
+type Leg = ReturnType<Drawing["leg"]>;
+
 /** Draw both sides of a partial survey even when distinct tape heights round to the same joints. */
 export function drawHumanTestLegs(
-  draw: ReturnType<typeof prepareHumanBodyDrawing>, trunk: IHumanTrunk,
+  draw: Drawing, trunk: IHumanTrunk,
   joints: IHumanTestBody["joints"], body: IHumanTestBody["body"], notes: IAutoMovieConstructionDiagnostic[],
   legs?: IAutoMovieHumanExtremityDimensions["legs"], forms?: IHumanSkinForms, other: IHumanSkinForms | undefined = forms,
-) {
+): {
+  readonly left: Leg;
+  readonly right: Leg | undefined;
+  readonly second: IHumanTestBody["joints"];
+  readonly separate: ReturnType<typeof selectHumanLimbs>;
+} {
   const mirror = reflectHumanJoints(joints);
   const separate = selectHumanLimbs(joints, mirror, false, forms, other);
   const different = legs && (["inseam", "midpatellaHeight"] as const).some((key) =>
