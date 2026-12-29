@@ -547,6 +547,50 @@ for (const count of [16, 32]) {
   });
 }
 
+test.each([true, false])("a moving reach centre can lower a level track between its keys (fixed %s)", (fixed) => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const still = { place: zero, rate: zero };
+  const world = {
+    frame: prepareLevelFrame({ ...zero, y: 1 }), gravity: { ...zero, y: -10 },
+    fall: 10, tolerance: 1e-4, near: 1e-12, fine: 1e-12, close: 1e-6,
+  };
+  const track = (drop: number, count: number = 1, probes: number[] = []) => {
+    const coefficients = new Float64Array(24);
+    coefficients.set([0, 0, -12 * drop, 16 * drop], 4);
+    coefficients.set([-drop, 0, 12 * drop, -16 * drop], 16);
+    const middle: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1), coefficients,
+      ...(count > 1 && { repeats: { count, rise: new Float64Array(3) } }),
+    };
+    return layMassTrack({
+      base: null, start: { place: { ...zero, y: 1 }, rate: zero }, end: null, wants: [],
+      stretches: [{
+        begin: 0, end: count, holders: [], law: "borne", pushes: [], joins: [],
+        source: {
+          phase: 0, interval: { start: 0, end: count }, mass: 60, contacts: [SOLE], applied: [], inner: null,
+          reaches: [{ span: 1, fixed, middle }, { span: 2, fixed, middle }],
+        },
+      }],
+    }, world, () => still, {
+      seconds: [0, count],
+      read: (second) => {
+        probes.push(second);
+        return still;
+      },
+    }, [null], () => [], [[]]);
+  };
+  const lowered = track(0.02);
+  assert.ok(Math.abs(lowered.read(0.5, "right").place.y - 0.98) < world.tolerance);
+  assert.equal(lowered.read(1, "left").place.y, 1);
+  const repeated = track(0.02, 2);
+  assert.ok(Math.abs(repeated.read(1.5, "right").place.y - 0.98) < world.tolerance);
+  const probes: number[] = [];
+  track(-0.02, 2, probes);
+  assert.deepEqual(probes.filter((time) => time % 1 === 0.5), [0.5, 1.5]);
+  for (const drop of [-0.02, world.tolerance / 2])
+    assert.deepEqual(track(drop).seconds, [0, 1], "a reachable knot adds no height key");
+});
+
 test("a stated rise before a short reach leaves room to descend under gravity", () => {
   const zero = { x: 0, y: 0, z: 0 };
   const still = { place: zero, rate: zero };
