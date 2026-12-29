@@ -44,6 +44,49 @@ import { leadTargets } from "./leadTargets";
 import { planApproaches } from "./planApproaches";
 
 describe("Dependency-gated movement replays in layApproaches", (): void => {
+  test("a repeated solved coordinate rests after cancellation without erasing a different target", () => {
+    const held = 1e-9;
+    for (const end of [held, held + 2 ** -48]) {
+      const values = [15, held, end];
+      const times = [0.4, 1, 1.6];
+      const { timed, first } = prepare({
+        ...TRIAL_SETTING, id: "stop", end: atMoment("at2"),
+        bodies: [placeBody("bar", createRowRig("row", ["joint"]), {}, true)],
+        statements: [
+          ...times.map((second, i) => momentAt("at" + i, second)),
+          ...values.map((value, i) => goalOnValue({
+            id: "turn" + i, body: "bar", of: "joint", axis: "turn", at: atMoment("at" + i), value, spread: 0,
+          })),
+        ],
+      });
+      const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const goals = values.map((_, i) => timed.staging.statements.findIndex(({ statement }) => statement.id === "turn" + i));
+      const targets = values.map((value, i) => ({
+        ...makeTarget(times[i]!, [goals[i]!], [], { bodies: [{
+          body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(value), rates: null, velocity: null,
+        }] }),
+        open, laid: open,
+      }));
+      const meet = (target: number): IApproachPlan.IMeet => ({
+        target, statement: goals[target]!, isBeginStated: true, beside: [],
+        time: { begin: times[target - 1] ?? 0, peak: 0.5, share: null, stop: null },
+      });
+      const axis = { body: 0, freedom: 0, stands: true, paced: null };
+      const { movement } = valueOf(layApproaches(timed, first, targets, [
+        { ...axis, start: 0, until: 1, meets: [meet(0), meet(1)] },
+        { ...axis, start: 1, until: 1.6, meets: [meet(2)] },
+      ]));
+      const read = (second: number) => valueOf(readPose({
+        passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side: "left",
+      })).bodies[0]!;
+      if (end === held) {
+        assert.equal(read(1.3).values[0], held);
+        assert.equal(read(1.3).rates![0], 0);
+      } else assert.notEqual(read(1.3).rates![0], 0);
+      assert.equal(read(1.6).values[0], end);
+    }
+  });
+
   test.each([1, 16, 32])("%d independent hinges go back to a base in one fold", (count): void => {
     const hinges = Array.from({ length: count }, (_, index) => `joint${index}`);
     const { first, timed } = prepare({
