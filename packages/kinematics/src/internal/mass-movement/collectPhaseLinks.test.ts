@@ -328,8 +328,23 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
         bodies: [{ id: "body0", rig, start: null, fixed: false, from: 0 }],
         statements: [],
       } as unknown as IAutoMovieResolvedStaging;
+      let curveReads: number = 0;
+      const basePieces = makePieces(0, rig.coordinates.length, interval, -1);
+      const watchedCoords = Array.from({ length: rig.coordinates.length }, (_, idx) => {
+        const curve = constantCurve([idx * 0.5]);
+        curve.coefficients[1] = 0.25;
+        return {
+          ...curve,
+          coefficients: new Proxy(curve.coefficients, {
+            get(data, key) {
+              if (typeof key === "string" && Number(key) % 4 === 1) ++curveReads;
+              return Reflect.get(data, key, data);
+            },
+          }),
+        };
+      });
       const pieces: readonly IAutoMovieResolvedPieces[] = [
-        makePieces(0, rig.coordinates.length, interval, -1),
+        { ...basePieces, coordinates: watchedCoords },
       ];
       const sides: readonly (readonly [IRelationSide, IRelationSide])[] = [
         [fixedSide(-1, -1), fixedSide(0, chainDepth)],
@@ -358,6 +373,8 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
       const res = placingAt(interval, 0.5, true).now(0);
       assert.equal(res.success, true);
       assert.deepEqual(observedWantLinks, [[chainDepth]]);
+      // Only active ancestor chain coordinates are read (2 reads each for value + rate), invariant across N=16 and 2N=32 branches.
+      assert.equal(curveReads, 2 * chainDepth);
 
       // Count evaluated (finite) links: must be strictly the 1 + chainDepth = 4 ancestor links,
       // invariant between N = 16 and 2N = 32 irrelevant branches!

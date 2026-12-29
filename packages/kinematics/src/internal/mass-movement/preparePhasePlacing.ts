@@ -69,8 +69,66 @@ export function preparePhasePlacing(
   }
   const sweepCache: Record<
     AutoMovieCompilerSide,
-    Map<string, Map<number, ISweepEntry>>
-  > | undefined = knots ? { left: new Map(), right: new Map() } : undefined;
+    ISideSweepCache
+  > | undefined = knots
+    ? {
+        left: { bySecond: new Map(), negZero: undefined },
+        right: { bySecond: new Map(), negZero: undefined },
+      }
+    : undefined;
+  const activeCurvesByPieces: Map<IAutoMovieResolvedPieces, IActivePieceCurves> = new Map();
+  const activeCoordsByBody: Map<number, IActiveBodyCoords> = new Map();
+
+  function getActiveCurves(
+    body: number,
+    own: IAutoMovieResolvedPieces,
+    wantedLinks: Int32Array | null | undefined,
+  ): IActivePieceCurves {
+    const target: Int32Array | null = wantedLinks ?? null;
+    const cached: IActivePieceCurves | undefined = activeCurvesByPieces.get(own);
+    if (cached !== undefined && cached.wantedLinks === target) return cached;
+    let mask: Uint8Array | null = null;
+    if (target !== null) {
+      let bodyEntry: IActiveBodyCoords | undefined = activeCoordsByBody.get(body);
+      if (bodyEntry === undefined || bodyEntry.wantedLinks !== target) {
+        const rig = staging.bodies[body]!.rig;
+        const coordMask: Uint8Array = new Uint8Array(rig.coordinates.length);
+        const visited: Uint8Array = new Uint8Array(rig.links.length);
+        for (let i: number = 0; i < target.length; ++i) {
+          for (
+            let at: number = target[i]!;
+            at >= 0 && !visited[at];
+            at = rig.links[at]!.parent
+          ) {
+            visited[at] = 1;
+            const { first, count } = rig.links[at]!;
+            if (first < 0) continue;
+            for (let c: number = first; c < first + count; ++c) coordMask[c] = 1;
+          }
+        }
+        bodyEntry = { wantedLinks: target, mask: coordMask };
+        activeCoordsByBody.set(body, bodyEntry);
+      }
+      mask = bodyEntry.mask;
+    }
+    const coordinates = own.coordinates;
+    const indices: number[] = [];
+    const curves: IAutoMovieStagedCurve[] = [];
+    for (let index: number = 0; index < coordinates.length; ++index) {
+      const curve: IAutoMovieStagedCurve | null = coordinates[index]!;
+      if (curve === null) continue;
+      if (mask !== null && !mask[index]) continue;
+      indices.push(index);
+      curves.push(curve);
+    }
+    const entry: IActivePieceCurves = {
+      wantedLinks: target,
+      indices: Int32Array.from(indices),
+      curves,
+    };
+    activeCurvesByPieces.set(own, entry);
+    return entry;
+  }
 
   function runSweep(
     body: number,
@@ -82,6 +140,7 @@ export function preparePhasePlacing(
     rates: Float64Array | null,
     withSpeeds: boolean,
     own?: IAutoMovieResolvedPieces,
+    wantedLinks?: Int32Array | null,
   ): IAutoMovieStagingResult<Sweep> {
     const { id, rig } = staging.bodies[body]!;
     const parted = partedAt(own, second, side, withSpeeds);
@@ -102,12 +161,13 @@ export function preparePhasePlacing(
       rates,
       ...(parted.length > 0 && { parted }),
     };
-    const wantedLinks: Int32Array | null | undefined = linksByBody?.get(body);
+    const links: Int32Array | null | undefined =
+      wantedLinks !== undefined ? wantedLinks : linksByBody?.get(body);
     const want: AutoMovieKinematicsTreeSweep.IWant =
-      wantedLinks !== null && wantedLinks !== undefined
+      links !== null && links !== undefined
         ? withSpeeds
-          ? { links: wantedLinks, velocities: true }
-          : { links: wantedLinks }
+          ? { links, velocities: true }
+          : { links }
         : withSpeeds
           ? { velocities: true }
           : {};
@@ -194,25 +254,46 @@ export function preparePhasePlacing(
     side: AutoMovieCompilerSide = second < interval.end || interval.start === interval.end ? "right" : "left",
   ): IBodyPlacing => {
     const effectiveSpeeds: boolean = speeds || alwaysSpeeds;
-    const key: string | null = knots?.has(second)
-      ? Object.is(second, -0)
-        ? "-0"
-        : String(second)
-      : null;
+    const isKnot: boolean = knots !== undefined && knots.has(second);
+    const isNegZero: boolean = isKnot && Object.is(second, -0);
+    const sideCache: ISideSweepCache | undefined = isKnot ? sweepCache![side] : undefined;
     let byBody: Map<number, ISweepEntry> | undefined =
-      key === null ? undefined : sweepCache![side].get(key);
-    const local: Map<number, IAutoMovieStagingResult<Sweep>> = new Map();
+      sideCache === undefined
+        ? undefined
+        : isNegZero
+          ? sideCache.negZero
+          : sideCache.bySecond.get(second);
+    let local: Map<number, IAutoMovieStagingResult<Sweep>> | undefined;
+    let lastBody: number = -1;
+    let lastResult: IAutoMovieStagingResult<Sweep> | undefined;
 
     const begun = (body: number): IAutoMovieStagingResult<Sweep> =>
       begunWith(body, effectiveSpeeds, second, side);
 
     function now(body: number): IAutoMovieStagingResult<Sweep> {
-      const hit: IAutoMovieStagingResult<Sweep> | undefined = local.get(body);
-      if (hit !== undefined) return hit;
+      if (body === lastBody && lastResult !== undefined) return lastResult;
+      const hit: IAutoMovieStagingResult<Sweep> | undefined = local?.get(body);
+      if (hit !== undefined) {
+        lastBody = body;
+        lastResult = hit;
+        return hit;
+      }
 
-      const own = single
-        ? findBodyPieces(pieces, body, single)
-        : placements!.get(body)?.find((one) => holdsAt(one.interval, second, side));
+      let own: IAutoMovieResolvedPieces | undefined;
+      if (single) {
+        own = findBodyPieces(pieces, body, single);
+      } else {
+        const list: IAutoMovieResolvedPieces[] | undefined = placements!.get(body);
+        if (list !== undefined) {
+          for (let i: number = 0; i < list.length; ++i) {
+            const candidate: IAutoMovieResolvedPieces = list[i]!;
+            if (holdsAt(candidate.interval, second, side)) {
+              own = candidate;
+              break;
+            }
+          }
+        }
+      }
       const cached: ISweepEntry | undefined = byBody?.get(body);
       if (
         cached !== undefined &&
@@ -223,7 +304,12 @@ export function preparePhasePlacing(
           cached.holderBody < 0 ||
           now(cached.holderBody) === cached.holderResult
         ) {
-          local.set(body, cached.result);
+          if (lastResult !== undefined) {
+            local ??= new Map([[lastBody, lastResult]]);
+            local.set(body, cached.result);
+          }
+          lastBody = body;
+          lastResult = cached.result;
           return cached.result;
         }
       }
@@ -246,14 +332,24 @@ export function preparePhasePlacing(
                 `Give the movement of ${id} over the phase.`,
               );
       } else {
+        const wantedLinks: Int32Array | null | undefined = linksByBody?.get(body);
         const values: Float64Array = own.still.slice();
         const rates = effectiveSpeeds ? new Float64Array(rig.coordinates.length) : null;
-        own.coordinates.forEach(
-          (curve: IAutoMovieStagedCurve | null, index: number): void => {
-            if (curve)
-              Cubic.readStagedCurve(curve, second, side, values, rates, index);
-          },
+        const { indices: activeIndices, curves: activeCurves } = getActiveCurves(
+          body,
+          own,
+          wantedLinks,
         );
+        for (let i: number = 0; i < activeIndices.length; ++i) {
+          Cubic.readStagedCurve(
+            activeCurves[i]!,
+            second,
+            side,
+            values,
+            rates,
+            activeIndices[i]!,
+          );
+        }
         const { at: place, raw, size, change } = readCurveFrame(
           own.place, own.attitude, second, side, effectiveSpeeds,
         );
@@ -303,13 +399,14 @@ export function preparePhasePlacing(
             );
         }
         result = failure ?? runSweep(
-          body, second, side, root, values, velocity, rates, effectiveSpeeds, own,
+          body, second, side, root, values, velocity, rates, effectiveSpeeds, own, wantedLinks ?? null,
         );
       }
 
-      if (key !== null && byBody === undefined) {
+      if (sideCache !== undefined && byBody === undefined) {
         byBody = new Map();
-        sweepCache![side].set(key, byBody);
+        if (isNegZero) sideCache.negZero = byBody;
+        else sideCache.bySecond.set(second, byBody);
       }
       byBody?.set(body, {
         own,
@@ -318,7 +415,12 @@ export function preparePhasePlacing(
         hasSpeeds: effectiveSpeeds,
         result,
       });
-      local.set(body, result);
+      if (lastResult !== undefined) {
+        local ??= new Map([[lastBody, lastResult]]);
+        local.set(body, result);
+      }
+      lastBody = body;
+      lastResult = result;
       return result;
     }
 
@@ -388,4 +490,20 @@ interface ISweepEntry {
   readonly holderResult: IAutoMovieStagingResult<Sweep> | null;
   readonly hasSpeeds: boolean;
   readonly result: IAutoMovieStagingResult<Sweep>;
+}
+
+interface ISideSweepCache {
+  readonly bySecond: Map<number, Map<number, ISweepEntry>>;
+  negZero: Map<number, ISweepEntry> | undefined;
+}
+
+interface IActiveBodyCoords {
+  readonly wantedLinks: Int32Array;
+  readonly mask: Uint8Array;
+}
+
+interface IActivePieceCurves {
+  readonly wantedLinks: Int32Array | null;
+  readonly indices: Int32Array;
+  readonly curves: readonly IAutoMovieStagedCurve[];
 }

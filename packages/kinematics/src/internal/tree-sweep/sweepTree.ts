@@ -15,6 +15,7 @@ import { writeDerivative } from "./writeDerivative";
 
 const PRODUCER: string = "AutoMovieKinematicsTreeSweep.sweep";
 const DEGREE: number = 180 / Math.PI;
+let skipScratch: Uint8Array = new Uint8Array(0);
 
 /**
  * Answer one request of the sweep: the frames and what was wanted beside them.
@@ -26,9 +27,9 @@ const DEGREE: number = 180 / Math.PI;
 export function sweepTree(
   { rig, pose: stated, want, masses: known }: AutoMovieKinematicsTreeSweep.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> {
-  const warnings: StagedFinding[] = [];
+  let warnings: StagedFinding[] | null = null;
   if (want.velocities && !(stated.velocity && stated.rates))
-    warnings.push({
+    (warnings ??= []).push({
       ...stagedFinding(PRODUCER, {
         kind: "missing",
         segments: ["bodies", stated.body],
@@ -57,11 +58,15 @@ export function sweepTree(
       ? { masses: known, findings: [] }
       : weighLinks(rig)
     : null;
-  if (weighed) warnings.push(...weighed.findings);
+  if (weighed !== null && weighed.findings.length > 0)
+    (warnings ??= []).push(...weighed.findings);
 
+  const linkCount: number = rig.links.length;
   let skip: Uint8Array | null = null;
   if (want.links && !wantMass) {
-    skip = new Uint8Array(rig.links.length).fill(1);
+    if (skipScratch.length < linkCount) skipScratch = new Uint8Array(linkCount);
+    skip = skipScratch;
+    skip.fill(1, 0, linkCount);
     const wantedLinks: Int32Array = want.links;
     for (let i: number = 0; i < wantedLinks.length; ++i) {
       for (
@@ -95,7 +100,6 @@ export function sweepTree(
   );
   const { frames, velocities } = swept;
   if (velocities !== null) {
-    const linkCount: number = rig.links.length;
     if (skip === null) {
       for (let base: number = 3, end: number = 6 * linkCount; base < end; base += 6) {
         velocities[base] = velocities[base]! * DEGREE;
@@ -131,21 +135,20 @@ export function sweepTree(
     massRates[5] = angular.z ?? 0;
     if (pose.rates) massRates.set(pose.rates, 6);
   }
-  return {
-    success: true,
-    value: {
-      frames,
-      velocities,
-      derivatives,
-      mass: weighed && sweepMass(
-        rig,
-        swept,
-        AutoMoviePhysicsContentsWeighing.weigh({
-          rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
-        }),
-        massRates,
-      ),
-    },
-    ...(warnings.length > 0 && { warnings }),
+  const value: AutoMovieKinematicsTreeSweep.ISweep = {
+    frames,
+    velocities,
+    derivatives,
+    mass: weighed && sweepMass(
+      rig,
+      swept,
+      AutoMoviePhysicsContentsWeighing.weigh({
+        rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
+      }),
+      massRates,
+    ),
   };
+  return warnings === null
+    ? { success: true, value }
+    : { success: true, value, warnings };
 }
