@@ -64,6 +64,13 @@ export interface IAutoMovieGeometryPartSpaceInput {
   readonly detail?: "low" | "high";
 
   /**
+   * Optional supplier of the effective positive uniform scale for one scoped occurrence
+   * or opening path when the caller pre-compiled and stripped `use.scale` on a reference
+   * (`#8814`). Absent reads `use.scale` directly from the resolved space declaration.
+   */
+  readonly scaleOf?: (path: readonly string[]) => number | undefined;
+
+  /**
    * Scoped occurrence paths currently replaced by active staged bodies (`IAutoMovieStagingBody.replaces.path`).
    * Replaced occurrences retain their routing identity while suppressing duplicate static
    * geometry, obstacles and lights in the compiled space.

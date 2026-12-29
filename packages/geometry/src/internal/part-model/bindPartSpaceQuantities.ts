@@ -11,6 +11,7 @@ import type { IModelMeasure } from "../model-draw/IModelMeasure";
 import { drawModel } from "../model-draw/drawModel";
 import { modelArithmetic } from "../model-draw/modelArithmetic";
 import { expandPartSpaceRepeat } from "./expandPartSpaceRepeat";
+import { scalePartSpacePayload } from "./scalePartSpacePayload";
 
 type Path = readonly (string | number)[];
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -30,12 +31,41 @@ export function bindPartSpaceQuantities(
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
   const scopes = new Map<string, bindPartSpaceQuantities.IScope>();
+  const scales = new Map<string, number>();
   const failedPrefixes = new Set<string>();
   const active = new Set<IAutoMoviePartSpace>();
+  const prevSpaces = options?.previous?.spaces;
+  const prevChildren = options?.previous?.children;
+  const nextSpaces = new Map<IAutoMoviePartSpace, Map<number, IAutoMoviePartSpace>>();
+  const nextChildren = new Map<
+    IAutoMoviePartSpace.IChild,
+    Map<number, IAutoMoviePartSpace.IChild>
+  >();
 
   const rootValues: Readonly<Record<string, number>> = options?.bindings ?? {};
   const rootUnits: Readonly<Record<string, string>> = options?.units ?? {};
   const rootSeed: number | undefined = options?.seed;
+  let rootScale: number = 1;
+  if (options?.scale !== undefined) {
+    const rawRootScale: number = options.scale;
+    if (typeof rawRootScale === "number" && rawRootScale > 0 && rawRootScale < Infinity) {
+      rootScale = rawRootScale;
+    } else {
+      errors.push(
+        familyFinding(
+          "model.space",
+          "range",
+          ["scale"],
+          typeof rawRootScale === "number" && Math.abs(rawRootScale) < Infinity
+            ? rawRootScale
+            : null,
+          "Expected a positive finite scale on the root space.",
+          "Provide a positive finite scale factor.",
+        ),
+      );
+      failedPrefixes.add(JSON.stringify(["scale"]));
+    }
+  }
 
   const boundRoot = bindSpace(
     space,
@@ -48,6 +78,7 @@ export function bindPartSpaceQuantities(
     undefined,
     undefined,
     undefined,
+    rootScale,
   );
   const rootScope = scopes.get("[]") ?? { values: rootValues, units: rootUnits };
   return {
@@ -55,10 +86,117 @@ export function bindPartSpaceQuantities(
     values: rootScope.values,
     units: rootScope.units,
     scopes,
+    scales,
     failedPrefixes,
     errors,
     warnings,
+    pureScaleCache: { spaces: nextSpaces, children: nextChildren },
   };
+
+  function getCachedSpace(
+    raw: IAutoMoviePartSpace,
+    scale: number,
+  ): IAutoMoviePartSpace | undefined {
+    return nextSpaces.get(raw)?.get(scale) ?? prevSpaces?.get(raw)?.get(scale);
+  }
+
+  function storeCachedSpace(
+    raw: IAutoMoviePartSpace,
+    scale: number,
+    bound: IAutoMoviePartSpace,
+  ): void {
+    let bucket = nextSpaces.get(raw);
+    if (!bucket) nextSpaces.set(raw, (bucket = new Map()));
+    bucket.set(scale, bound);
+  }
+
+  function getCachedChild(
+    raw: IAutoMoviePartSpace.IChild,
+    parentScale: number,
+  ): IAutoMoviePartSpace.IChild | undefined {
+    return (
+      nextChildren.get(raw)?.get(parentScale) ??
+      prevChildren?.get(raw)?.get(parentScale)
+    );
+  }
+
+  function storeCachedChild(
+    raw: IAutoMoviePartSpace.IChild,
+    parentScale: number,
+    bound: IAutoMoviePartSpace.IChild,
+  ): void {
+    let bucket = nextChildren.get(raw);
+    if (!bucket) nextChildren.set(raw, (bucket = new Map()));
+    bucket.set(parentScale, bound);
+  }
+
+  function recordScales(
+    rawSpace: IAutoMoviePartSpace,
+    spacePath: readonly string[],
+    spaceScale: number,
+    seen: Set<IAutoMoviePartSpace> = new Set(),
+  ): void {
+    if (seen.has(rawSpace)) return;
+    if (spaceScale !== 1) scales.set(JSON.stringify(spacePath), spaceScale);
+    if (!rawSpace.children?.length) return;
+    seen.add(rawSpace);
+    for (const child of rawSpace.children) {
+      const childScale: number = child.scale === undefined ? spaceScale : spaceScale * child.scale;
+      if (!(childScale > 0 && childScale < Infinity)) continue;
+      if ("repeat" in child && child.repeat !== undefined) {
+        recordScales(child.space, [...spacePath, child.name], childScale, seen);
+        if (child.repeat.byKey) {
+          for (const [key, ov] of Object.entries(child.repeat.byKey)) {
+            if (ov.space) {
+              recordScales(ov.space, [...spacePath, child.name, key], childScale, seen);
+            }
+          }
+        }
+      } else {
+        recordScales(child.space, [...spacePath, child.name], childScale, seen);
+      }
+    }
+    seen.delete(rawSpace);
+  }
+
+  function resolveChildScale(
+    child: IAutoMoviePartSpace.IChildCommon,
+    at: Path,
+    parentScale: number,
+  ): number | undefined {
+    const raw = child.scale;
+    if (raw === undefined) return parentScale;
+    if (!(typeof raw === "number" && raw > 0 && raw < Infinity)) {
+      errors.push(
+        familyFinding(
+          "model.space",
+          "range",
+          [...at, "scale"],
+          typeof raw === "number" && Math.abs(raw) < Infinity ? raw : null,
+          `Expected a positive finite scale on child space "${child.name}".`,
+          "Provide a positive finite scale factor.",
+        ),
+      );
+      failedPrefixes.add(JSON.stringify([...at, "scale"]));
+      return undefined;
+    }
+    const next: number = parentScale * raw;
+    if (!(next > 0 && next < Infinity)) {
+      errors.push(
+        familyFinding(
+          "model.space",
+          "range",
+          [...at, "scale"],
+          raw,
+          `Combined scale on child space "${child.name}" is outside positive finite range.`,
+          "Provide a scale factor whose product with enclosing scales stays positive and finite.",
+        ),
+      );
+      failedPrefixes.add(JSON.stringify([...at, "scale"]));
+      return undefined;
+    }
+    return next;
+  }
 
   function bindSpace(
     current: IAutoMoviePartSpace,
@@ -71,8 +209,10 @@ export function bindPartSpaceQuantities(
     childValues: Readonly<Record<string, number>> | undefined,
     childBindings: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>> | undefined,
     childSourceAt: Path | undefined,
+    spaceScale: number,
   ): { readonly space: IAutoMoviePartSpace; readonly changed: boolean } {
     if (active.has(current)) return { space: current, changed: false };
+    if (spaceScale !== 1) scales.set(JSON.stringify(spacePath), spaceScale);
     const hasOwnDecl: boolean =
       current.draw !== undefined ||
       current.bindings !== undefined ||
@@ -81,16 +221,16 @@ export function bindPartSpaceQuantities(
       (childValues !== undefined && Object.keys(childValues).length > 0);
     const hasParentValues: boolean = Object.keys(parentValues).length > 0;
 
-    // Fast path: when neither this space nor its ancestors carry quantities or draws,
-    // only recurse into children if any child introduces quantities (never reading child frames).
-    if (!hasOwnDecl && !hasParentValues) {
+    // Fast path: when neither this space nor its ancestors carry quantities, draws, or scale,
+    // only recurse into children if any child introduces quantities or a uniform scale.
+    if (!hasOwnDecl && !hasParentValues && spaceScale === 1) {
       if (!current.children?.length) {
         return { space: current, changed: false };
       }
       const nextSeed = childSeed ?? current.seed ?? inheritedSeed;
       let anyChildChanged = false;
       active.add(current);
-      const nextChildren: IAutoMoviePartSpace.IChild[] = current.children.map((child, i) => {
+      const nextChildrenList: IAutoMoviePartSpace.IChild[] = current.children.map((child, i) => {
         if ("repeat" in child && child.repeat !== undefined) {
           const repeated = bindRepeatedChild(
             child,
@@ -101,19 +241,40 @@ export function bindPartSpaceQuantities(
             parentUnits,
             nextSeed,
             undefined,
+            1,
           );
           if (repeated.changed) anyChildChanged = true;
           return repeated.child;
         }
         const childHasOwn =
+          child.scale !== undefined ||
           child.seed !== undefined ||
           child.values !== undefined ||
           child.bindings !== undefined ||
-          spaceTreeHasQuantities(child.space, active);
+          spaceTreeHasQuantitiesOrScale(child.space, active);
         if (!childHasOwn) return child;
+        const at: Path = [...source, "children", i];
+        const nextScale = resolveChildScale(child, at, 1);
+        if (nextScale === undefined) return child;
+        const pureChild: boolean =
+          child.seed === undefined &&
+          child.values === undefined &&
+          child.bindings === undefined &&
+          !spaceTreeHasQuantities(child.space, active);
+        if (pureChild) {
+          const cachedChild = getCachedChild(child, 1);
+          if (cachedChild !== undefined) {
+            storeCachedChild(child, 1, cachedChild);
+            recordScales(child.space, [...spacePath, child.name], nextScale);
+            anyChildChanged = true;
+            return cachedChild;
+          }
+        }
+        const errBefore = errors.length;
+        const warnBefore = warnings.length;
+        const failBefore = failedPrefixes.size;
         const derivedSeed: number | undefined =
           nextSeed !== undefined ? childStreamSeed(nextSeed, child.name) : undefined;
-        const at: Path = [...source, "children", i];
         const sub = bindSpace(
           child.space,
           [...spacePath, child.name],
@@ -125,22 +286,142 @@ export function bindPartSpaceQuantities(
           child.values,
           child.bindings,
           at,
+          nextScale,
         );
-        if (!sub.changed && child.bindings === undefined && child.values === undefined) return child;
+        if (
+          !sub.changed &&
+          child.scale === undefined &&
+          child.bindings === undefined &&
+          child.values === undefined
+        ) {
+          return child;
+        }
         anyChildChanged = true;
-        return {
+        const boundChild: IAutoMoviePartSpace.IChild = {
           ...child,
           space: sub.space,
+          scale: undefined,
           bindings: undefined,
           values: undefined,
         };
+        if (
+          pureChild &&
+          errors.length === errBefore &&
+          warnings.length === warnBefore &&
+          failedPrefixes.size === failBefore
+        ) {
+          storeCachedChild(child, 1, boundChild);
+        }
+        return boundChild;
       });
       active.delete(current);
       if (!anyChildChanged) return { space: current, changed: false };
       return {
-        space: { ...current, children: nextChildren },
+        space: { ...current, children: nextChildrenList },
         changed: true,
       };
+    }
+
+    // Pure uniform-scale path: no quantities or draws in this space or ancestors, `spaceScale !== 1`.
+    if (!hasOwnDecl && !hasParentValues && spaceScale !== 1) {
+      const pureSubtree: boolean = !spaceTreeHasQuantities(current, active);
+      if (pureSubtree) {
+        const cached = getCachedSpace(current, spaceScale);
+        if (cached !== undefined) {
+          storeCachedSpace(current, spaceScale, cached);
+          recordScales(current, spacePath, spaceScale);
+          return { space: cached, changed: true };
+        }
+      }
+      const errBefore = errors.length;
+      const warnBefore = warnings.length;
+      const failBefore = failedPrefixes.size;
+      const nextSeed = childSeed ?? current.seed ?? inheritedSeed;
+      active.add(current);
+      const scaled = scalePartSpacePayload({ space: current, scale: spaceScale });
+      const scaledChildren: IAutoMoviePartSpace.IChild[] | undefined = current.children
+        ? current.children.map((child, i) => {
+            if ("repeat" in child && child.repeat !== undefined) {
+              return bindRepeatedChild(
+                child,
+                i,
+                spacePath,
+                source,
+                parentValues,
+                parentUnits,
+                nextSeed,
+                undefined,
+                spaceScale,
+              ).child;
+            }
+            const at: Path = [...source, "children", i];
+            const nextScale = resolveChildScale(child, at, spaceScale);
+            const raw = child as {
+              readonly frame?: Parameters<typeof scalePartSpacePayload.frame>[0];
+              readonly place?: Parameters<typeof scalePartSpacePayload.place>[0];
+            };
+            const hasFrame = raw.frame !== undefined;
+            const hasPlace = raw.place !== undefined;
+            const nextFrame = hasFrame
+              ? scalePartSpacePayload.frame(raw.frame!, spaceScale)
+              : undefined;
+            const nextPlace = hasPlace
+              ? scalePartSpacePayload.place(raw.place!, spaceScale)
+              : undefined;
+            if (nextScale === undefined) {
+              return {
+                ...child,
+                ...(hasFrame ? { frame: nextFrame } : {}),
+                ...(hasPlace ? { place: nextPlace } : {}),
+                scale: undefined,
+              } as IAutoMoviePartSpace.IChild;
+            }
+            const derivedSeed: number | undefined =
+              nextSeed !== undefined ? childStreamSeed(nextSeed, child.name) : undefined;
+            const sub = bindSpace(
+              child.space,
+              [...spacePath, child.name],
+              [...at, "space"],
+              parentValues,
+              parentUnits,
+              derivedSeed,
+              child.seed,
+              child.values,
+              child.bindings,
+              at,
+              nextScale,
+            );
+            return {
+              ...child,
+              ...(hasFrame ? { frame: nextFrame } : {}),
+              ...(hasPlace ? { place: nextPlace } : {}),
+              space: sub.space,
+              scale: undefined,
+              bindings: undefined,
+              values: undefined,
+            } as IAutoMoviePartSpace.IChild;
+          })
+        : undefined;
+      active.delete(current);
+      const resultSpace: IAutoMoviePartSpace = {
+        ...current,
+        ...(scaled.layout !== undefined ? { layout: scaled.layout } : {}),
+        places: scaled.places,
+        ...(scaled.openings !== undefined ? { openings: scaled.openings } : {}),
+        ...(scaled.ways !== undefined ? { ways: scaled.ways } : {}),
+        ...(scaled.stations !== undefined ? { stations: scaled.stations } : {}),
+        ...(scaled.links !== undefined ? { links: scaled.links } : {}),
+        ...(scaledChildren !== undefined ? { children: scaledChildren } : {}),
+      };
+      if (
+        pureSubtree &&
+        errors.length === errBefore &&
+        warnings.length === warnBefore &&
+        failedPrefixes.size === failBefore
+      ) {
+        storeCachedSpace(current, spaceScale, resultSpace);
+      }
+      return { space: resultSpace, changed: true };
     }
 
     active.add(current);
@@ -305,17 +586,41 @@ export function bindPartSpaceQuantities(
               units,
               effectiveSeed,
               bindPayload,
+              spaceScale,
             ).child;
           }
           const at: Path = [...source, "children", i];
+          const nextScale = resolveChildScale(child, at, spaceScale);
           const raw = child as {
             readonly frame?: unknown;
             readonly place?: unknown;
           };
           const hasFrame = raw.frame !== undefined;
           const hasPlace = raw.place !== undefined;
-          const nextFrame = hasFrame ? bindPayload(raw.frame, ["children", i, "frame"]) : undefined;
-          const nextPlace = hasPlace ? bindPayload(raw.place, ["children", i, "place"]) : undefined;
+          const boundFrame = hasFrame ? bindPayload(raw.frame, ["children", i, "frame"]) : undefined;
+          const boundPlace = hasPlace ? bindPayload(raw.place, ["children", i, "place"]) : undefined;
+          const nextFrame = hasFrame && spaceScale !== 1
+            ? scalePartSpacePayload.frame(
+                boundFrame as Parameters<typeof scalePartSpacePayload.frame>[0],
+                spaceScale,
+              )
+            : boundFrame;
+          const nextPlace = hasPlace && spaceScale !== 1
+            ? scalePartSpacePayload.place(
+                boundPlace as Parameters<typeof scalePartSpacePayload.place>[0],
+                spaceScale,
+              )
+            : boundPlace;
+          if (nextScale === undefined) {
+            return {
+              ...child,
+              ...(hasFrame ? { frame: nextFrame } : {}),
+              ...(hasPlace ? { place: nextPlace } : {}),
+              scale: undefined,
+              bindings: undefined,
+              values: undefined,
+            } as IAutoMoviePartSpace.IChild;
+          }
           // Derive each child's stream seed from its literal `child.name`, NEVER its array index.
           const derivedSeed: number | undefined =
             effectiveSeed !== undefined
@@ -332,12 +637,14 @@ export function bindPartSpaceQuantities(
             child.values,
             child.bindings,
             at,
+            nextScale,
           );
           const nextChild = {
             ...child,
             ...(hasFrame ? { frame: nextFrame } : {}),
             ...(hasPlace ? { place: nextPlace } : {}),
             space: sub.space,
+            scale: undefined,
             bindings: undefined,
             values: undefined,
           } as IAutoMoviePartSpace.IChild;
@@ -346,7 +653,7 @@ export function bindPartSpaceQuantities(
       : undefined;
 
     active.delete(current);
-    const resultSpace: IAutoMoviePartSpace = {
+    const preScaled: IAutoMoviePartSpace = {
       ...current,
       ...(boundLayout !== undefined ? { layout: boundLayout } : {}),
       places: boundPlaces,
@@ -356,6 +663,17 @@ export function bindPartSpaceQuantities(
       draw: undefined,
       bindings: undefined,
       values: undefined,
+    };
+    if (spaceScale === 1) return { space: preScaled, changed: true };
+    const scaled = scalePartSpacePayload({ space: preScaled, scale: spaceScale });
+    const resultSpace: IAutoMoviePartSpace = {
+      ...preScaled,
+      ...(scaled.layout !== undefined ? { layout: scaled.layout } : {}),
+      places: scaled.places,
+      ...(scaled.openings !== undefined ? { openings: scaled.openings } : {}),
+      ...(scaled.ways !== undefined ? { ways: scaled.ways } : {}),
+      ...(scaled.stations !== undefined ? { stations: scaled.stations } : {}),
+      ...(scaled.links !== undefined ? { links: scaled.links } : {}),
     };
     return { space: resultSpace, changed: true };
   }
@@ -369,8 +687,10 @@ export function bindPartSpaceQuantities(
     parentUnits: Readonly<Record<string, string>>,
     effectiveSeed: number | undefined,
     bindPayload: (<T>(payload: T, rootSegs: Path, defaultUnit?: string) => T) | undefined,
+    parentScale: number,
   ): { readonly child: IAutoMoviePartSpace.IChildRepeated; readonly changed: boolean } {
     const at: Path = [...source, "children", index];
+    const nextScale = resolveChildScale(child, at, parentScale);
     const rep = child.repeat;
     let repeatChanged = false;
     const nextCount = bindPayload && rep.count !== undefined
@@ -379,9 +699,15 @@ export function bindPartSpaceQuantities(
     const nextSpan = bindPayload && rep.span !== undefined
       ? bindPayload(rep.span, ["children", index, "repeat", "span"], "m")
       : rep.span;
-    const nextRelation = bindPayload
+    const boundRelation = bindPayload
       ? bindPayload(rep.relation, ["children", index, "repeat", "relation"])
       : rep.relation;
+    const nextRelation = parentScale !== 1
+      ? scalePartSpacePayload.repeatRelation(
+          boundRelation as IAutoMoviePartSpace.IChildRepeatRelation,
+          parentScale,
+        )
+      : boundRelation;
     if (nextCount !== rep.count || nextSpan !== rep.span || nextRelation !== rep.relation) {
       repeatChanged = true;
     }
@@ -394,12 +720,27 @@ export function bindPartSpaceQuantities(
         }
       : rep;
 
+    if (nextScale === undefined) {
+      return {
+        child: {
+          ...child,
+          repeat: boundRepeatBase,
+          scale: undefined,
+          bindings: undefined,
+          values: undefined,
+        },
+        changed: true,
+      };
+    }
+
     const childHasOwn =
+      nextScale !== 1 ||
+      child.scale !== undefined ||
       child.seed !== undefined ||
       child.values !== undefined ||
       child.bindings !== undefined ||
       Object.keys(parentValues).length > 0 ||
-      spaceTreeHasQuantities(child.space, active);
+      spaceTreeHasQuantitiesOrScale(child.space, active);
     const hasPerKeyDraw = spaceTreeHasRandomDraw(child.space, active);
     const hasByKey = rep.byKey !== undefined && Object.keys(rep.byKey).length > 0;
     if (!repeatChanged && !childHasOwn && !hasPerKeyDraw && !hasByKey) {
@@ -420,6 +761,7 @@ export function bindPartSpaceQuantities(
       child.values,
       child.bindings,
       at,
+      nextScale,
     );
 
     const nextByKey: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> = {};
@@ -440,7 +782,10 @@ export function bindPartSpaceQuantities(
         ov?.seed !== undefined ||
         ov?.values !== undefined ||
         ov?.bindings !== undefined ||
-        (ov?.space !== undefined && (Object.keys(parentValues).length > 0 || spaceTreeHasQuantities(ov.space, active)));
+        (ov?.space !== undefined &&
+          (nextScale !== 1 ||
+            Object.keys(parentValues).length > 0 ||
+            spaceTreeHasQuantitiesOrScale(ov.space, active)));
       if (!ovHasWork) {
         if (ov) nextByKey[key] = ov;
         continue;
@@ -469,6 +814,7 @@ export function bindPartSpaceQuantities(
         mergedValues,
         mergedBindings,
         ov ? [...at, "repeat", "byKey", key] : at,
+        nextScale,
       );
       nextByKey[key] = { space: sub.space };
       byKeyChanged = true;
@@ -481,6 +827,7 @@ export function bindPartSpaceQuantities(
       repeatChanged ||
       byKeyChanged ||
       sharedSub.changed ||
+      child.scale !== undefined ||
       child.bindings !== undefined ||
       child.values !== undefined;
     if (!changed) return { child, changed: false };
@@ -489,6 +836,7 @@ export function bindPartSpaceQuantities(
         ...child,
         repeat: nextRepeat,
         space: sharedSub.space,
+        scale: undefined,
         bindings: undefined,
         values: undefined,
       },
@@ -673,10 +1021,24 @@ export function bindPartSpaceQuantities(
 }
 
 export namespace bindPartSpaceQuantities {
+  /** Caller-owned pure-scale memo table transferred across incremental `previous` calls. */
+  export interface IPureScaleCache {
+    readonly spaces: ReadonlyMap<
+      IAutoMoviePartSpace,
+      ReadonlyMap<number, IAutoMoviePartSpace>
+    >;
+    readonly children: ReadonlyMap<
+      IAutoMoviePartSpace.IChild,
+      ReadonlyMap<number, IAutoMoviePartSpace.IChild>
+    >;
+  }
+
   export interface IOptions {
     readonly bindings?: Readonly<Record<string, number>>;
     readonly units?: Readonly<Record<string, string>>;
     readonly seed?: number;
+    readonly scale?: number;
+    readonly previous?: IPureScaleCache;
   }
 
   export interface IScope {
@@ -689,9 +1051,12 @@ export namespace bindPartSpaceQuantities {
     readonly values: Readonly<Record<string, number>>;
     readonly units: Readonly<Record<string, string>>;
     readonly scopes: ReadonlyMap<string, IScope>;
+    /** Effective positive uniform scale factor per visited space path (`JSON.stringify(spacePath)`) whose effective scale differs from `1`. */
+    readonly scales: ReadonlyMap<string, number>;
     readonly failedPrefixes: ReadonlySet<string>;
     readonly errors: readonly Finding[];
     readonly warnings: readonly Finding[];
+    readonly pureScaleCache: IPureScaleCache;
   }
 }
 
@@ -701,6 +1066,46 @@ class MissingQuantityError extends Error {
     super(`Missing bound quantity "${dimension}".`);
     this.dimension = dimension;
   }
+}
+
+function spaceTreeHasQuantitiesOrScale(
+  space: IAutoMoviePartSpace,
+  seen: ReadonlySet<IAutoMoviePartSpace>,
+): boolean {
+  if (seen.has(space)) return false;
+  if (
+    space.draw !== undefined ||
+    space.bindings !== undefined ||
+    (space.values !== undefined && Object.keys(space.values).length > 0)
+  ) {
+    return true;
+  }
+  const nextSeen = new Set(seen);
+  nextSeen.add(space);
+  for (const child of space.children ?? []) {
+    if (
+      child.scale !== undefined ||
+      child.seed !== undefined ||
+      child.values !== undefined ||
+      child.bindings !== undefined ||
+      spaceTreeHasQuantitiesOrScale(child.space, nextSeen)
+    ) {
+      return true;
+    }
+    if ("repeat" in child && child.repeat?.byKey) {
+      for (const ov of Object.values(child.repeat.byKey)) {
+        if (
+          ov.seed !== undefined ||
+          ov.values !== undefined ||
+          ov.bindings !== undefined ||
+          (ov.space !== undefined && spaceTreeHasQuantitiesOrScale(ov.space, nextSeen))
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 function spaceTreeHasQuantities(

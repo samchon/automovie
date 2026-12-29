@@ -15,6 +15,7 @@ import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { scaleEnvironmentLight } from "./scaleEnvironmentLight";
 
 /** Collect the lights that stand, and the sets of them. */
 export function environmentLights(
@@ -22,6 +23,7 @@ export function environmentLights(
     fault: EnvironmentFault,
   ) => void,
   name: (id: string) => string = (id) => id,
+  scale: number = 1,
 ): void {
   const entries: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> = new Map();
   const anchors: IPathTree<string, IAutoMovieEnvironmentAnchor["frame"]> = {
@@ -39,8 +41,12 @@ export function environmentLights(
     if (content.type !== "light") continue;
     const frame = pathValue(anchors, [entry.id]);
     if (!frame) continue;
+    const detached: IAutoMovieEnvironmentEmitter["light"] =
+      detachModelData<IAutoMovieEnvironmentEmitter["light"]>(content.light);
+    const emission: IAutoMovieEnvironmentEmitter["light"] =
+      scale !== 1 ? scaleEnvironmentLight(detached, scale) : detached;
     const light: IAutoMovieLight = {
-      ...detachModelData<IAutoMovieEnvironmentEmitter["light"]>(content.light),
+      ...emission,
       id: name(entry.id),
       transform: of(frame.position, frame.rotation),
     };

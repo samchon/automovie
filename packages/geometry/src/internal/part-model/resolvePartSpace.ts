@@ -134,6 +134,7 @@ interface IRootMemo {
     readonly id: string;
     readonly result: ReturnType<typeof assemblePartModel>;
   }>>;
+  readonly pureScaleCache: bindPartSpaceQuantities.IPureScaleCache;
   readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
   readonly units: IAutoMovieGeometryPartSpaceInput["units"];
   readonly detail: IAutoMovieGeometryPartSpaceInput["detail"];
@@ -142,6 +143,7 @@ interface IRootMemo {
   readonly resolveCopy: IAutoMovieGeometryPartSpaceInput["resolveCopy"];
   readonly formsOf: IAutoMovieGeometryPartSpaceInput["formsOf"];
   readonly assembleUse: IAutoMovieGeometryPartSpaceInput["assembleUse"];
+  readonly scaleOf: IAutoMovieGeometryPartSpaceInput["scaleOf"];
 }
 
 /** Private non-enumerable symbol attaching an immutable snapshot solely to a newly compiled output. */
@@ -203,7 +205,8 @@ function resolve(
     prevRoot.resolveCompiled === input.resolveCompiled &&
     prevRoot.resolveCopy === input.resolveCopy &&
     prevRoot.formsOf === input.formsOf &&
-    prevRoot.assembleUse === input.assembleUse;
+    prevRoot.assembleUse === input.assembleUse &&
+    prevRoot.scaleOf === input.scaleOf;
 
   const asked: ReadonlySet<string> = new Set(
     (input.replacedPaths ?? []).map((path) => JSON.stringify(path)),
@@ -272,11 +275,12 @@ function resolve(
   const occurrenceScopes = new Map<string, ILocalSpaceContext>();
   const active: Set<IAutoMoviePartSpace> = new Set();
 
-  // Bind declared space quantities (`draw`, `values`, `bindings`, `seed`) once before resolution.
-  // Returns `input.space` untouched (zero frame reads) when no space carries quantities.
+  // Bind declared space quantities (`draw`, `values`, `bindings`, `seed`, `scale`) once before resolution.
+  // Returns `input.space` untouched (zero frame reads) when no space carries quantities or scale.
   const boundSpace = bindPartSpaceQuantities(input.space, {
     bindings: input.bindings,
     units: input.units,
+    ...(sameAssemblers && prevRoot ? { previous: prevRoot.pureScaleCache } : {}),
   });
   if (boundSpace.errors.length > 0) issues.errors.push(...boundSpace.errors);
   if (boundSpace.warnings.length > 0) issues.warnings.push(...boundSpace.warnings);
@@ -394,6 +398,7 @@ function resolve(
         root: rootMemo,
         owns,
         assemblies,
+        pureScaleCache: boundSpace.pureScaleCache,
         bindings: input.bindings,
         units: input.units,
         detail: input.detail,
@@ -402,6 +407,7 @@ function resolve(
         resolveCopy: input.resolveCopy,
         formsOf: input.formsOf,
         assembleUse: input.assembleUse,
+        scaleOf: input.scaleOf,
       }),
     });
   }
@@ -965,6 +971,10 @@ function resolve(
     if (index === undefined) return undefined;
     const child = ctx.space.children![index]!;
     const at: Path = [...ctx.source, "children", index];
+    if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "scale"]))) {
+      ctx.childState.set(name, "failed");
+      return undefined;
+    }
 
     // Check incremental reuse BEFORE accessing `child.frame` or `child.place`!
     const prevChild = ctx.prevMemo?.children.get(name);
@@ -1285,6 +1295,10 @@ function resolve(
     const at: Path = [...ctx.source, "children", index];
     const repeatAt: Path = [...at, "repeat"];
     const repeat = child.repeat;
+    if (boundSpace.failedPrefixes.has(JSON.stringify([...at, "scale"]))) {
+      ctx.childState.set(name, "failed");
+      return undefined;
+    }
 
     ctx.childState.set(name, "visiting");
     ctx.visiting.push(visitKey);
@@ -2097,12 +2111,14 @@ function resolve(
       }
       if (!compiled) return;
       const replaced = stand(compiled, path, worldFrame, key);
+      const effectiveScale = effectiveScaleOf(root.scale ?? input.scaleOf?.(path));
       occurrences.push({
         path,
         spacePath,
         worldFrame,
         partFrame: transformToPartFrame(worldFrame),
         compiled,
+        ...(effectiveScale !== undefined && { scale: effectiveScale }),
         replaced,
         activeStatic: !replaced,
       });
@@ -2154,6 +2170,7 @@ function resolve(
         ...room,
       ];
       const [from, to] = wall.endpoints;
+      const effectiveScale = effectiveScaleOf(opening.use.scale ?? input.scaleOf?.(path));
       const resolved: IAutoMovieGeometryPartSpaceCompiled.IOpening = {
         path,
         localPath: opening.path,
@@ -2165,6 +2182,7 @@ function resolve(
         wallThickness: wall.wallThickness,
         endpoints: [scoped(from), to && scoped(to)],
         compiled,
+        ...(effectiveScale !== undefined && { scale: effectiveScale }),
         replaced: stand(compiled, path, modelWorldFrame, key),
         ...fitted,
       };
@@ -2428,6 +2446,12 @@ function acceptsRole(accepts: "base" | "support" | "both", role: PortRole): bool
 
 function isFiniteNumber(value: number): boolean {
   return Math.abs(value) < Infinity;
+}
+
+function effectiveScaleOf(value: number | undefined): number | undefined {
+  return value !== undefined && value > 0 && value < Infinity && value !== 1
+    ? value
+    : undefined;
 }
 
 /** Admit the openings of a space and lay out the walls that they stand in. */

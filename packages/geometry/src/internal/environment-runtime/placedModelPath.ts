@@ -42,11 +42,14 @@ function isPlainPartReference(
     use.detail === undefined &&
     use.seed === undefined &&
     use.values === undefined &&
+    use.choices === undefined &&
     use.draw === undefined &&
     use.bindings === undefined &&
     use.copies === undefined &&
     use.course === undefined &&
     use.mirror === undefined &&
+    use.share === undefined &&
+    use.scale === undefined &&
     use.slot === undefined
   );
 }

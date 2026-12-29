@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieEnvironmentDeclaration,
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartSpace,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -12,10 +14,14 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { environmentFrame } from "../environment-runtime/environmentFrame";
+import { environmentLayout } from "../environment-runtime/environmentLayout";
+import { environmentLights } from "../environment-runtime/environmentLights";
+import { placedModelPath } from "../environment-runtime/placedModelPath";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { assemblePartModel } from "./assemblePartModel";
+import { bindPartSpaceQuantities } from "./bindPartSpaceQuantities";
 import { resolvePartSpace } from "./resolvePartSpace";
 
 /** The spaces side by side, 12 m from each other along `+X`, as `r0`, `r1` and so on. */
@@ -1538,5 +1544,620 @@ describe("resolvePartSpace", () => {
     const blockerOcc = blocked.value.occurrences.find((o) => o.path[0] === "blocker");
     assert.ok(blockerOcc !== undefined);
     near(blockerOcc.worldFrame.translation.x, 0.9);
+  });
+
+  it("uses one house at two scales", () => {
+    const MINIATURE: number = 1 / 87;
+    const GIANT: number = 20;
+    const quarterTurnY = prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const parentFrame: IAutoMoviePartDeclaredFrame = {
+      xyz: [10, 1, -5],
+      xyzw: [quarterTurnY.x, quarterTurnY.y, quarterTurnY.z, quarterTurnY.w],
+    };
+
+    const makeBoxPart = (w: number, h: number, d: number) => ({
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: w, height: h, depth: d },
+        color: "#808080",
+        roughness: 0.6,
+        weight: { type: "density" as const, kgPerM3: 600 },
+      },
+      ports: {
+        mount: {
+          frame: { xyz: [0, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+          accepts: "both" as const,
+        },
+        top: {
+          frame: { xyz: [0, h, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+          accepts: "both" as const,
+        },
+      },
+    });
+
+    const makeHouse = (f: number): IAutoMoviePartSpace => ({
+      type: "space",
+      id: "house",
+      layout: {
+        type: "environment",
+        id: "plan",
+        entries: [
+          {
+            type: "place",
+            id: "wing",
+            content: {
+              type: "building",
+              wallThickness: 0.2 * f,
+              slabThickness: 0.1 * f,
+              finish: { color: "#ffffff" },
+              levels: [
+                {
+                  id: "ground",
+                  height: 2.8 * f,
+                  rooms: [
+                    { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 4 * f, depth: 4 * f } },
+                    { id: "bar", outline: { type: "rectangle", x: 4 * f, z: 0, width: 4 * f, depth: 4 * f } },
+                  ],
+                  openings: [
+                    {
+                      id: "door",
+                      kind: "door",
+                      wall: { from: "hall", to: "bar" },
+                      fill: { type: "void", width: 0.9 * f, height: 2.0 * f },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+          {
+            type: "place",
+            id: "ceilingLamp",
+            place: { offset: { x: 2 * f, y: 10 * f, z: 2 * f } },
+            content: {
+              type: "light",
+              light: {
+                type: "point",
+                color: "#fff4e0",
+                intensity: 100,
+                range: 0,
+              },
+            },
+          },
+          {
+            type: "place",
+            id: "porchLamp",
+            place: { offset: { x: 0, y: 3 * f, z: 0 } },
+            content: {
+              type: "light",
+              light: {
+                type: "point",
+                color: "#ffffff",
+                intensity: 80,
+                range: 10 * f,
+                shadow: {
+                  mapSize: 1024,
+                  bias: 0.001,
+                  normalBias: 0.02 * f,
+                  near: 0.1 * f,
+                  far: 10 * f,
+                  sourceSize: 0.15 * f,
+                },
+              },
+            },
+          },
+          {
+            type: "place",
+            id: "entrySpot",
+            place: { offset: { x: 2 * f, y: 2.5 * f, z: 2 * f } },
+            content: {
+              type: "light",
+              light: {
+                type: "spot",
+                color: "#ffeedd",
+                intensity: 200,
+                range: 12 * f,
+                coneAngle: 45,
+                innerConeAngle: 20,
+              },
+            },
+          },
+          {
+            type: "place",
+            id: "windowPanel",
+            place: { offset: { x: 4 * f, y: 1.5 * f, z: 2 * f } },
+            content: {
+              type: "light",
+              light: {
+                type: "area",
+                color: "#eef6ff",
+                intensity: 50,
+                width: 2 * f,
+                height: 1 * f,
+              },
+            },
+          },
+          {
+            type: "place",
+            id: "deck",
+            place: { offset: { x: 1 * f, y: 0, z: 5 * f } },
+            content: {
+              type: "object",
+              model: {
+                part: { type: "reference", target: "part-model", id: "deckModel" },
+                ...(f !== 1 ? { scale: f } : {}),
+              },
+            },
+          },
+        ],
+      },
+      places: [
+        {
+          name: "table",
+          frame: { xyz: [1 * f, 0, 1 * f], xyzw: [0, 0, 0, 1] },
+          use: { part: makeBoxPart(0.8 * f, 0.75 * f, 0.6 * f) },
+        },
+        {
+          name: "cart",
+          along: { way: "track", rest: 2 * f },
+          use: { part: makeBoxPart(0.5 * f, 0.4 * f, 0.5 * f) },
+        },
+        {
+          name: "stools",
+          frame: { xyz: [2 * f, 0, 1 * f], xyzw: [0, 0, 0, 1] },
+          use: {
+            part: makeBoxPart(0.3 * f, 0.45 * f, 0.3 * f),
+            copies: [
+              { key: "left", frame: { xyz: [-0.5 * f, 0, 0], xyzw: [0, 0, 0, 1] } },
+              { key: "right", frame: { xyz: [0.5 * f, 0, 0], xyzw: [0, 0, 0, 1] } },
+            ],
+          },
+        },
+      ],
+      openings: [
+        {
+          path: ["wing", "ground", "door"],
+          use: { part: makeBoxPart(0.9 * f, 2.0 * f, 0.04 * f) },
+          mount: "mount",
+          cut: [
+            [-0.45 * f, 0],
+            [0.45 * f, 0],
+            [0.45 * f, 2.0 * f],
+            [-0.45 * f, 2.0 * f],
+          ],
+          controls: [],
+        },
+      ],
+      ways: [
+        {
+          id: "track",
+          way: {
+            points: [
+              { x: 0, y: 0, z: 2 * f },
+              { x: 6 * f, y: 0, z: 2 * f },
+            ],
+            join: "straight",
+          },
+          stops: [{ id: "mid", at: 4 * f, place: "table" }],
+        },
+      ],
+      links: [
+        {
+          id: "hallway",
+          from: ["wing", "ground", "hall"],
+          to: ["wing", "ground", "bar"],
+          reach: 0.5 * f,
+          width: 0.9 * f,
+          height: 2.0 * f,
+          duration: 1.5,
+        },
+      ],
+      stations: [
+        {
+          id: "entry",
+          anchor: ["table"],
+          approach: { x: 0, y: 0, z: 0.8 * f },
+          use: { x: 0, y: 0, z: 0.5 * f },
+          leave: { x: 0, y: 0, z: 1.0 * f },
+          clearArea: { width: 0.6 * f, depth: 0.6 * f, height: 1.8 * f, offset: { x: 0, y: 0, z: 0.8 * f } },
+        },
+      ],
+      children: [
+        {
+          name: "lampPost",
+          frame: { xyz: [3 * f, 0, 3 * f], xyzw: [0, 0, 0, 1] },
+          scale: 0.5,
+          space: {
+            type: "space",
+            id: "nestedPost",
+            places: [
+              {
+                name: "bulb",
+                frame: { xyz: [0, 2 * f, 0], xyzw: [0, 0, 0, 1] },
+                use: {
+                  part: makeBoxPart(0.2 * f, 0.2 * f, 0.2 * f),
+                  scale: 2,
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const baseHouse = makeHouse(1);
+    const parentSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "studio",
+      places: [],
+      children: [
+        { name: "full", frame: parentFrame, space: baseHouse },
+        { name: "mini", frame: parentFrame, scale: MINIATURE, space: baseHouse },
+        { name: "giant", frame: parentFrame, scale: GIANT, space: baseHouse },
+      ],
+    };
+
+    // Idempotency: binding a scaled space twice never double-scales.
+    const boundOnce = bindPartSpaceQuantities(parentSpace);
+    assert.equal(boundOnce.errors.length, 0);
+    near(boundOnce.scales.get(JSON.stringify(["mini"]))!, MINIATURE);
+    near(boundOnce.scales.get(JSON.stringify(["mini", "lampPost"]))!, MINIATURE * 0.5);
+    near(boundOnce.scales.get(JSON.stringify(["giant"]))!, GIANT);
+    near(boundOnce.scales.get(JSON.stringify(["giant", "lampPost"]))!, GIANT * 0.5);
+    const boundTwice = bindPartSpaceQuantities(boundOnce.space);
+    assert.equal(boundTwice.errors.length, 0);
+    assert.equal(boundTwice.space, boundOnce.space);
+    assert.equal(boundTwice.scales.size, 0);
+
+    // Resolve via public AutoMovieGeometryModel.resolvePartSpace.
+    const resolved = AutoMovieGeometryModel.resolvePartSpace({ space: parentSpace });
+    assert.ok(resolved.success, JSON.stringify(resolved.success ? null : resolved.errors));
+
+    // Compare each scaled child against an explicitly resized house declaration.
+    for (const [childName, factor] of [
+      ["mini", MINIATURE],
+      ["giant", GIANT],
+    ] as const) {
+      const explicit = AutoMovieGeometryModel.resolvePartSpace({
+        space: {
+          type: "space",
+          id: "explicit",
+          places: [],
+          children: [{ name: childName, frame: parentFrame, space: makeHouse(factor) }],
+        },
+      });
+      assert.ok(explicit.success, JSON.stringify(explicit.success ? null : explicit.errors));
+
+      const scaledOccs = resolved.value.occurrences.filter((o) => o.path[0] === childName);
+      const explicitOccs = explicit.value.occurrences;
+      assert.deepEqual(
+        scaledOccs.map((o) => o.path),
+        explicitOccs.map((o) => o.path),
+      );
+      for (let i = 0; i < scaledOccs.length; ++i) {
+        const sOcc = scaledOccs[i]!;
+        const eOcc = explicitOccs[i]!;
+        near(sOcc.worldFrame.translation.x, eOcc.worldFrame.translation.x);
+        near(sOcc.worldFrame.translation.y, eOcc.worldFrame.translation.y);
+        near(sOcc.worldFrame.translation.z, eOcc.worldFrame.translation.z);
+        // Nested bulb has child.scale (factor * 0.5) * use.scale (2) = factor.
+        near(sOcc.scale ?? 1, factor);
+      }
+
+      // Opening cut, wall thickness, mount frame and effective scale match explicitly resized house.
+      const scaledOpen = resolved.value.openings.find((o) => o.path[0] === childName)!;
+      const explicitOpen = explicit.value.openings[0]!;
+      assert.deepEqual(scaledOpen.path, explicitOpen.path);
+      near(scaledOpen.wallThickness, 0.2 * factor);
+      near(scaledOpen.cut[2]![1], 2.0 * factor); // 2.0 m door -> 22.99 mm at 1/87, 40 m at 20x
+      near(scaledOpen.worldFrame.translation.x, explicitOpen.worldFrame.translation.x);
+      near(scaledOpen.worldFrame.translation.y, explicitOpen.worldFrame.translation.y);
+      near(scaledOpen.worldFrame.translation.z, explicitOpen.worldFrame.translation.z);
+      near(scaledOpen.scale ?? 1, factor);
+
+      // Parent origin translation [10, 1, -5] is preserved on layout frame while local deck/lights scale.
+      const scaledLayout = resolved.value.layouts.find((l) => l.path[0] === childName)!.layout;
+      near(scaledLayout.frame!.position.x, 10);
+      near(scaledLayout.frame!.position.y, 1);
+      near(scaledLayout.frame!.position.z, -5);
+
+      // Embedded layout part-use ("deck") received composed scale factor.
+      const deckEntry = scaledLayout.entries.find((e) => e.id === "deck");
+      assert.ok(deckEntry && deckEntry.type === "place" && deckEntry.content.type === "object");
+      assert.ok("part" in deckEntry.content.model);
+      near(deckEntry.content.model.scale ?? 1, factor);
+
+      // Links scale reach/width/height while keeping duration (seconds) invariant.
+      const scaledLink = resolved.value.links!.find((l) => l.id === `${childName}/hallway`)!;
+      near(scaledLink.reach!, 0.5 * factor);
+      near(scaledLink.width!, 0.9 * factor);
+      near(scaledLink.height!, 2.0 * factor);
+      assert.equal(scaledLink.duration, 1.5);
+
+      // Ways and deferred stations scale their local metre lengths and clear areas.
+      const scaledWay = resolved.value.ways!.find((w) => w.path[0] === childName)!;
+      near(scaledWay.track.length!, 6 * factor);
+      const scaledDeferred = resolved.value.deferredStations!.find(
+        (d) => d.spacePath[0] === childName,
+      )!;
+      near(scaledDeferred.stations[0]!.approach!.z, 0.8 * factor);
+      near(scaledDeferred.stations[0]!.clearArea!.width, 0.6 * factor);
+
+      // Emitted light frames and photometry through environmentLayout + environmentLights.
+      const envState = environmentLayout(
+        {
+          source: scaledLayout,
+          scope: [],
+          models: { next: new Map() },
+          unavailable: ["deck"],
+        },
+        (id) => id,
+        () => {},
+      );
+      const ceiling = envState.lights.find((l) => l.light.id === "ceilingLamp")!.light;
+      assert.equal(ceiling.type, "point");
+      assert.equal(ceiling.intensity, 100);
+      assert.equal(ceiling.range, 0);
+      const localDist = ceiling.transform.translation.y - 1;
+      near(localDist, 10 * factor);
+      // 10 m -> 10/87 m (~0.11494 m > 0.1 m clamp) and 200 m: fixed candela inverse-square ratio.
+      const illuminanceRatio = (10 * 10) / (localDist * localDist);
+      assert.ok(
+        Math.abs(illuminanceRatio / (1 / (factor * factor)) - 1) < 1e-12,
+        `expected ${1 / (factor * factor)}, got ${illuminanceRatio}`,
+      );
+
+      const porch = envState.lights.find((l) => l.light.id === "porchLamp")!.light;
+      assert.equal(porch.type, "point");
+      assert.equal(porch.intensity, 80);
+      near(porch.range, 10 * factor);
+      assert.ok(porch.shadow);
+      assert.equal(porch.shadow.mapSize, 1024);
+      assert.equal(porch.shadow.bias, 0.001);
+      near(porch.shadow.normalBias, 0.02 * factor);
+      near(porch.shadow.near, 0.1 * factor);
+      near(porch.shadow.far, 10 * factor);
+      near(porch.shadow.sourceSize!, 0.15 * factor);
+
+      const spot = envState.lights.find((l) => l.light.id === "entrySpot")!.light;
+      assert.equal(spot.type, "spot");
+      assert.equal(spot.intensity, 200);
+      assert.equal(spot.coneAngle, 45);
+      assert.equal(spot.innerConeAngle, 20);
+      near(spot.range, 12 * factor);
+
+      const area = envState.lights.find((l) => l.light.id === "windowPanel")!.light;
+      assert.equal(area.type, "area");
+      assert.equal(area.intensity, 50);
+      near(area.width, 2 * factor);
+      near(area.height, 1 * factor);
+    }
+
+    // Incremental previous scale-only edit and undo: unchanged scaled sibling has zero frame reads and zero re-assemblies.
+    let giantFrameReads = 0;
+    const miniChild: IAutoMoviePartSpace.IChildFramed = {
+      name: "mini",
+      frame: parentFrame,
+      scale: MINIATURE,
+      space: baseHouse,
+    };
+    const giantChild: IAutoMoviePartSpace.IChildFramed = {
+      name: "giant",
+      get frame(): IAutoMoviePartDeclaredFrame {
+        ++giantFrameReads;
+        return parentFrame;
+      },
+      scale: GIANT,
+      space: baseHouse,
+    };
+    const first = resolvePartSpace({
+      space: { type: "space", id: "inc", places: [], children: [miniChild, giantChild] },
+    });
+    assert.ok(first.success);
+    assert.ok(giantFrameReads > 0);
+    const firstGiantGeom = first.value.occurrences.find((o) => o.path[0] === "giant")!.compiled
+      .scene.parts[0]!.geometry;
+    giantFrameReads = 0;
+    const edited = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "inc",
+        places: [],
+        children: [{ ...miniChild, scale: 1 / 50 }, giantChild],
+      },
+      previous: first.value,
+    });
+    assert.ok(edited.success);
+    assert.equal(
+      giantFrameReads,
+      0,
+      "unchanged giant sibling must not re-read frame on mini scale edit",
+    );
+    assert.equal(
+      edited.value.occurrences.find((o) => o.path[0] === "giant")!.compiled.scene.parts[0]!
+        .geometry,
+      firstGiantGeom,
+    );
+    const freshEdited = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "inc",
+        places: [],
+        children: [{ ...miniChild, scale: 1 / 50 }, giantChild],
+      },
+    });
+    assert.ok(freshEdited.success);
+    assert.deepEqual(
+      edited.value.occurrences.map((o) => [o.path, o.worldFrame.translation, o.scale]),
+      freshEdited.value.occurrences.map((o) => [o.path, o.worldFrame.translation, o.scale]),
+    );
+    // Undo back to MINIATURE matches `first` bit-for-bit while keeping giant untouched.
+    giantFrameReads = 0;
+    const undone = resolvePartSpace({
+      space: { type: "space", id: "inc", places: [], children: [miniChild, giantChild] },
+      previous: edited.value,
+    });
+    assert.ok(undone.success);
+    assert.equal(giantFrameReads, 0);
+    assert.equal(
+      undone.value.occurrences.find((o) => o.path[0] === "giant")!.compiled.scene.parts[0]!
+        .geometry,
+      firstGiantGeom,
+    );
+    assert.deepEqual(
+      undone.value.occurrences.map((o) => [o.path, o.worldFrame.translation, o.scale]),
+      first.value.occurrences.map((o) => [o.path, o.worldFrame.translation, o.scale]),
+    );
+
+    // Compiler-stripped reference fallback via `scaleOf(path)` publishes occurrence & opening scale.
+    const stripped = resolvePartSpace({
+      space: { type: "space", id: "stripped", places: [], children: [{ name: "a", frame: parentFrame, space: baseHouse }] },
+      scaleOf: (path) => (path[0] === "a" ? MINIATURE : undefined),
+    });
+    assert.ok(stripped.success);
+    for (const occ of stripped.value.occurrences) near(occ.scale ?? 1, MINIATURE);
+    near(stripped.value.openings[0]!.scale ?? 1, MINIATURE);
+
+    // Invalid scales (0, -1, NaN, Infinity) emit range findings and omit only the invalid child.
+    const badScales = [0, -1, Number.NaN, Number.POSITIVE_INFINITY] as const;
+    const withBad = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "mixed",
+        places: [],
+        children: [
+          ...badScales.map((bad, idx) => ({
+            name: `bad${idx}`,
+            frame: parentFrame,
+            scale: bad,
+            space: baseHouse,
+          })),
+          { name: "good", frame: parentFrame, scale: MINIATURE, space: baseHouse },
+        ],
+      },
+    });
+    assert.equal(withBad.success, false);
+    assert.ok(withBad.value !== null);
+    for (let idx = 0; idx < badScales.length; ++idx) {
+      assert.ok(
+        withBad.errors.some(
+          (e) =>
+            e.kind === "range" &&
+            e.segments.length === 3 &&
+            e.segments[0] === "children" &&
+            e.segments[1] === idx &&
+            e.segments[2] === "scale",
+        ),
+        `missing range finding for invalid scale at children/${idx}/scale`,
+      );
+    }
+    assert.ok(withBad.value.occurrences.every((o) => o.path[0] === "good"));
+    assert.ok(withBad.value.occurrences.length > 0);
+
+    // Repeated child space with `span` preserves member count across scales without binary64 drift.
+    const repeatSpan = (factor: number): IAutoMoviePartSpace => ({
+      type: "space",
+      id: "repHost",
+      places: [],
+      children: [
+        {
+          name: "row",
+          scale: factor,
+          repeat: {
+            span: { length: 10, spacing: 2 },
+            relation: { type: "grid", columns: 5, stepX: 2, stepZ: 2 },
+          },
+          space: {
+            type: "space",
+            id: "bay",
+            places: [
+              {
+                name: "post",
+                frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] },
+                use: { part: makeBoxPart(0.2, 2, 0.2) },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    for (const factor of [1, MINIATURE, GIANT] as const) {
+      const repRes = resolvePartSpace({ space: repeatSpan(factor) });
+      assert.ok(repRes.success);
+      assert.equal(repRes.value.occurrences.length, 5);
+      // Grid stepX=2 is in parent frame (not scaled by child.scale), local post x=1 scales by factor.
+      near(repRes.value.occurrences[1]!.worldFrame.translation.x, 2 + 1 * factor);
+    }
+
+    // `placedModelPath` isolates same part-model reference at different scales (reorder & undo).
+    const plainRef: IAutoMoviePartUse = {
+      part: { type: "reference", target: "part-model", id: "deckModel" },
+    };
+    const scale1Ref: IAutoMoviePartUse = { ...plainRef, scale: 1 };
+    const scale2Ref: IAutoMoviePartUse = { ...plainRef, scale: 2 };
+    const kPlain = placedModelPath("owner", plainRef).join("/");
+    const k1 = placedModelPath("owner", scale1Ref).join("/");
+    const k2 = placedModelPath("owner", scale2Ref).join("/");
+    assert.notEqual(k1, k2);
+    assert.notEqual(kPlain, k2);
+    assert.equal(placedModelPath("owner", { ...plainRef, scale: 2 }).join("/"), k2);
+    assert.equal(placedModelPath("owner", { ...plainRef, scale: 1 }).join("/"), k1);
+
+    // Direct `environmentLights` scale parameter preserves directional angular sourceSize and scales metric shadow bounds.
+    const dirSource: IAutoMovieEnvironmentDeclaration = {
+      type: "environment",
+      id: "sunTest",
+      entries: [
+        {
+          type: "place",
+          id: "sun",
+          content: {
+            type: "light",
+            light: {
+              type: "directional",
+              color: "#ffffff",
+              intensity: 100000,
+              shadow: {
+                mapSize: 2048,
+                bias: 0.0005,
+                normalBias: 0.01,
+                near: 1,
+                far: 100,
+                sourceSize: 0.53,
+                directional: {
+                  anchor: { x: 1, y: 2, z: 3 },
+                  left: -10,
+                  right: 10,
+                  bottom: -10,
+                  top: 10,
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+    const dirState = environmentLayout(
+      { source: dirSource, scope: [], models: { next: new Map() }, unavailable: [] },
+      (id) => id,
+      () => {},
+      true,
+    );
+    environmentLights(dirSource, dirState, () => {}, (id) => id, MINIATURE);
+    assert.equal(dirState.lights.length, 1);
+    const sun = dirState.lights[0]!.light;
+    assert.equal(sun.type, "directional");
+    assert.equal(sun.intensity, 100000);
+    assert.ok(sun.shadow);
+    assert.equal(sun.shadow.sourceSize, 0.53);
+    assert.equal(sun.shadow.bias, 0.0005);
+    assert.equal(sun.shadow.mapSize, 2048);
+    near(sun.shadow.normalBias, 0.01 * MINIATURE);
+    near(sun.shadow.near, 1 * MINIATURE);
+    near(sun.shadow.far, 100 * MINIATURE);
+    assert.ok(sun.shadow.directional);
+    near(sun.shadow.directional.anchor.x, 1 * MINIATURE);
+    near(sun.shadow.directional.left, -10 * MINIATURE);
+    near(sun.shadow.directional.top, 10 * MINIATURE);
   });
 });

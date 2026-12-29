@@ -125,6 +125,9 @@ export namespace IAutoMovieGeometryPartSpaceCompiled {
     /** Compiled immutable part-model record for this placement. */
     readonly compiled: IAutoMovieGeometryPartCompiled;
 
+    /** Effective positive uniform scale factor applied to this occurrence when different from `1` (`#8814`). */
+    readonly scale?: number;
+
     /** Whether an active staged body replaces this occurrence. */
     readonly replaced: boolean;
 
@@ -197,6 +200,9 @@ export namespace IAutoMovieGeometryPartSpaceCompiled {
 
     /** Compiled immutable part-model filling this opening. */
     readonly compiled: IAutoMovieGeometryPartCompiled;
+
+    /** Effective positive uniform scale factor applied to this opening installation when different from `1` (`#8814`). */
+    readonly scale?: number;
 
     /** Whether an active staged body replaces this opening occurrence. */
     readonly replaced: boolean;
