@@ -414,17 +414,15 @@ function settleSkin(
     const across: number = width && beside &&
       (others[clear!.from[v]!]!.far + depth(bv, CROSSING.to * band)) / (band || 1);
     const cosine: number = others[v]!.cosine ?? 1;
-    const sineAtV: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
-    const local: number = width && beside < 1 ? sineAtV : 0;
+    const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
     const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
     const baseCrossing: number = beside * steep(across) + (1 - beside) * steep(local);
-    // Where a steep third skin buries this surface across an overlapping parallel apron
-    // (`sineAtV` small so `localSteep < 1`), `others[v]` records the parallel neighbour
-    // while `bv` records the steep wall. Preserve `baseCrossing` unchanged whenever
-    // `others[v]` itself already crosses steeply (`localSteep === 1`), even at `beside === 1`.
-    const localSteep: number = width && others[v]!.cosine !== undefined ? steep(sineAtV) : 0;
+    // For unburied transition vertices (`inside > 0`), a steep third wall burying
+    // the skin at `bv` keeps the exposed surface held even when an overlapping
+    // parallel apron occupies `others[v]` or widens `band`. Buried vertices
+    // (`inside === 0`, `bv === v`) keep `baseCrossing` unchanged beside cuts.
     let buriedSteep: number = 0;
-    if (localSteep < 1 && !others[v]!.bare) {
+    if (inside > 0 && !others[v]!.bare) {
       if (others[bv]!.far === -Infinity && others[bv]!.width > 0)
         depth(bv, Infinity);
       const buriedEntry: ILoftBeside = others[bv]!;
@@ -434,10 +432,7 @@ function settleSkin(
         buriedSteep = steep(Math.sqrt(Math.max(0, 1 - bc * bc)));
       }
     }
-    const crossing: number =
-      buriedSteep > baseCrossing
-        ? baseCrossing + (1 - localSteep) * (buriedSteep - baseCrossing)
-        : baseCrossing;
+    const crossing: number = Math.max(baseCrossing, buriedSteep);
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   return { holds, folds };
