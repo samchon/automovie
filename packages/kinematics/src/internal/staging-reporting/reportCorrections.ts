@@ -80,12 +80,16 @@ export function reportCorrections(
       one,
     ) => clipTimes(laid.bodies[number]!.exists, one));
     let pending = only?.get(number);
+    const needed = ({ start, end }: IAutoMovieMotionInterval): boolean =>
+      !pending || pending.some((base) => start < base.end && end > base.start);
+    if (pending && !times.some(needed)) return [];
     const coordinates: IAutoMovieStagingReportCorrection[] = [];
     for (const [coordinate, { unit }] of rig.coordinates.entries()) {
       if (isSameNumber(motion, laid, number, coordinate)) continue;
       const near: number = coordinateTolerance(rig, coordinate, tolerance);
       for (const time of times) {
-        const changes = compareCoordinate(motion, laid, number, coordinate, near, time, coordReuse);
+        if (!needed(time)) continue;
+        const changes = compareCoordinate(motion, laid, number, coordinate, near, time, coordReuse, pending);
         for (const { interval, most, worst, local } of changes) {
           coordinates.push({
             ...(local ? { local } : {}),
@@ -101,24 +105,26 @@ export function reportCorrections(
         }
       }
     }
-    const roots: readonly IAutoMovieStagingReportCorrection[] = times
-      .flatMap((interval) => {
-        const key: string | null =
-          reuse === undefined
-            ? null
-            : freeRootKey(motion, laid, number, interval, tolerance);
-        const cached = key === null ? undefined : reuse?.from?.roots.get(key);
-        const found = cached !== undefined
-          ? cached
-          : compareRoot(context, laid, number, interval);
-        if (key !== null && nextRoots !== undefined) nextRoots.set(key, found);
-        return found;
-      })
-      .map((
-        { interval, most, turn, worst },
-      ): IAutoMovieStagingReportCorrection => ({
-        body: body.id, coordinate: null, interval, most: { value: most, unit: "m" }, turn, worst, for: causes(number, interval),
-      }));
+    const roots: IAutoMovieStagingReportCorrection[] = [];
+    for (const time of times) {
+      if (!needed(time)) continue;
+      const key = reuse === undefined ? null : freeRootKey(motion, laid, number, time, tolerance);
+      const cached = key === null ? undefined : reuse?.from?.roots.get(key);
+      const found = cached ?? compareRoot(context, laid, number, time);
+      // Retain all differences of the compared span. Only the growth
+      // decision can stop at a witness, never a reusable cache entry.
+      if (key !== null) nextRoots?.set(key, found);
+      for (const { interval, most, turn, worst } of found) {
+        if (!needed(interval)) continue;
+        roots.push({
+          body: body.id, coordinate: null, interval, most: { value: most, unit: "m" }, turn, worst, for: causes(number, interval),
+        });
+        if (pending) {
+          pending = pending.filter((base) => interval.start >= base.end || interval.end <= base.start);
+          if (!pending.length) return [...roots, ...coordinates];
+        }
+      }
+    }
     return [...roots, ...coordinates];
   });
   if (reuse?.into !== undefined && nextCells !== undefined && nextRoots !== undefined)

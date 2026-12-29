@@ -48,6 +48,7 @@ export function followFrames(
   paths: readonly (readonly (string | number)[])[],
   tolerance: number,
   told: StagedFinding[],
+  shared?: IPlayback,
 ): FramePlacer {
   const firstOf = firstExistence(motion);
   let clock: ReturnType<typeof delayClock> | null = null;
@@ -66,7 +67,11 @@ export function followFrames(
       frames.filter((frame) => frame !== null),
     );
     let playback: IPlayback | undefined;
-    if (wants.size) {
+    // A handover reader already has all links of each asked body. Mass
+    // frames still need their own weights and their ordered findings.
+    if (wants.size && shared && [...wants].every(([body, want]) => shared.asked[body] && !want.mass)) {
+      playback = shared;
+    } else if (wants.size) {
       // Frames at different moments can read exactly the same links. Numbered
       // dependencies here are local to this one motion, including all holders.
       const key = JSON.stringify(

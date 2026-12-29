@@ -422,7 +422,7 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
     assert.equal(liveCurveReads, readsAtPrepare, "frozen capture must perform zero live parent curve reads after prepare");
 
     // 3. Both radial clearance signs (positive clear vs negative penetration) on the form-followed solid.
-    const probeObstacle = (obstacleX: number) => {
+    const probeObstacle = (obstacleX: number, gap: number) => {
       const probeRig = createBlockRig({ id: "probe", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: 1, sites: [] });
       const scene = playStated({
         end: 1,
@@ -451,7 +451,7 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
       const prep = acceptStaged(AutoMoviePhysicsClearancePreparing.prepare({ links: travel.links }));
       const prove = AutoMoviePhysicsClearanceProof.prepare()(prep);
       const res = acceptStaged(prove({
-        pairs: [{ type: "apart", a: travel.first[0]!, b: travel.first[1]!, gap: 0 }],
+        pairs: [{ type: "apart", a: travel.first[0]!, b: travel.first[1]!, gap }],
         domain: [{ from: 1, to: 1 }],
         place: travel.place,
         vary: travel.vary,
@@ -466,11 +466,16 @@ describe("Moving sites and rigid grip composition (#8173)", (): void => {
     };
     // At t = 1 the form extends to x = 0.20 m; obstacle half-width is 0.02 m:
     // obstacleX = 0.25 -> clear gap +0.03 m; obstacleX = 0.19 -> penetration -0.03 m.
-    const clearRes = probeObstacle(0.25);
+    // A zero-gap proof may stop at any separating lower bound. Ask for the
+    // full gap and then exceed it by twice the slack to require a witness.
+    const clearRes = probeObstacle(0.25, 0.03);
     assert.equal(clearRes.type, "clear");
-    assert.ok(clearRes.least > 0.025 && clearRes.least < 0.035, `expected positive radial gap ~0.03 m, got ${clearRes.least}`);
-    const overlapRes = probeObstacle(0.19);
+    near(clearRes.least, 0.03, 1e-6, "proven radial gap");
+    const short = probeObstacle(0.25, 0.030002);
+    assert.equal(short.type, "below");
+    near(short.spans[0]!.worst!.distance, 0.03, 1e-6, "positive radial gap witness");
+    const overlapRes = probeObstacle(0.19, 0);
     assert.equal(overlapRes.type, "below");
-    assert.ok(overlapRes.spans[0]!.worst!.distance < -0.025, `expected negative radial gap ~-0.03 m, got ${overlapRes.spans[0]!.worst!.distance}`);
+    near(overlapRes.spans[0]!.worst!.distance, -0.03, 1e-6, "negative radial gap witness");
   });
 });

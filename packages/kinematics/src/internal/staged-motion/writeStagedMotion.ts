@@ -7,14 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionChecking } from "../../services/AutoMovieKinematicsMotionChecking";
-import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { listStagedGroups } from "../group-timing/listStagedGroups";
 import { answerWith } from "../staged-answers/answerWith";
 import type { ReportFinding } from "./ReportFinding";
 import { checkSeams } from "./checkSeams";
 import { digestStagedMotion } from "./digestStagedMotion";
+import { markChains } from "./markChains";
 import { placeEvents } from "./placeEvents";
+import { prepareStagedMotion } from "./prepareStagedMotion";
+import { readStagedMotion } from "./readStagedMotion";
 import { stagedFinding } from "./stagedFinding";
 import { turnFrames } from "./turnFrames";
 import { writeCurves } from "./writeCurves";
@@ -76,7 +78,6 @@ export function writeStagedMotion(
     errors.push(...checked.errors);
     return close({ ...motion, events: moments });
   }
-  const { read } = AutoMovieKinematicsMotionPlaying.prepare({ motion }).value;
   const edged: readonly number[] = Array.from(
     new Set(
       moments.flatMap(
@@ -86,12 +87,25 @@ export function writeStagedMotion(
       ),
     ),
   );
+  const positions = new Map<number, number>();
+  if (edged.length)
+    for (let i = 0; i < numbers.length; ++i)
+      if (!positions.has(numbers[i]!)) positions.set(numbers[i]!, i);
+  const frames = edged.map((number) => relations[number]!.a);
+  // Only a handover or a part coming off requires both world poses.
+  // Those comparisons and live relation frames can use one playback.
+  const seams = motion.bodies.map((body) => body.placements.length > 1 || !!body.parted?.length);
+  const shared = seams.some(Boolean) ? (() => {
+    const leading = markChains(motion, frames);
+    return prepareStagedMotion(motion, seams.map((seam, number) => seam || leading.has(number)));
+  })() : undefined;
   const leading = turnFrames(
     PRODUCER,
     motion,
-    edged.map((number) => relations[number]!.a),
-    edged.map((number) => ["statements", numbers.indexOf(number), "a"]),
+    frames,
+    edged.map((number) => ["statements", positions.get(number) ?? -1, "a"]),
     staging.staging.tolerance.distance,
+    shared,
   );
   errors.push(...leading.errors);
   const events: readonly IAutoMovieStagedEvent[] = placeEvents(
@@ -100,7 +114,8 @@ export function writeStagedMotion(
     moments,
     new Map(edged.map((number, index) => [number, leading.turners[index]!])),
   );
-  checkSeams(staging, motion, events, read, report, schedule);
+  checkSeams(staging, motion, events, ({ second, side, rates }) =>
+    readStagedMotion(shared!, second, side ?? "right", rates ?? false), report, schedule);
   return close({ ...motion, events });
 }
 

@@ -159,12 +159,16 @@ export function checkSeams(
   };
   const byBody = new Map<number, Map<number, IAutoMovieStagedEvent[]>>();
   const impacts = new Map<number, IAutoMovieStagedEvent[]>();
-  const bySecond: Map<number, IAutoMovieStagedEvent[]> = new Map();
+  const strikes = new Map<number, Set<number>>();
   for (const event of events) {
-    const at = bySecond.get(event.second) ?? [];
-    at.push(event);
-    bySecond.set(event.second, at);
-    for (const body of new Set(event.bodies)) {
+    const participants = new Set(event.bodies);
+    if (event.kind === "impact" ||
+      (event.kind === "begin" && influences.get(addressKey(event.statement)) === true)) {
+      const hit = strikes.get(event.second);
+      if (hit) for (const body of participants) hit.add(body);
+      else strikes.set(event.second, participants);
+    }
+    for (const body of participants) {
       let own = byBody.get(body);
       if (!own) byBody.set(body, own = new Map());
       const here = own.get(event.second);
@@ -181,10 +185,11 @@ export function checkSeams(
   const joltedAt = (second: number): ReadonlySet<number> => {
     let reached: ReadonlySet<number> | undefined = jolted.get(second);
     if (reached === undefined) {
-      reached = joltedBodies(
-        (bySecond.get(second) ?? []).filter((event) =>
-          (event.kind === "impact" || (event.kind === "begin" && influences.get(addressKey(event.statement)) === true)))
-          .flatMap((event) => Array.from(event.bodies)),
+      // An instant or an ordinary contact has no impulse to propagate.
+      // Avoid traversing the active relation graph at such a second.
+      const hit = strikes.get(second);
+      reached = !hit?.size ? new Set<number>() : joltedBodies(
+        hit,
         motion.relations.filter(({ interval }) => interval.start <= second && second <= interval.end)
           .map(({ a, b }) => [...movingBodies(a), ...movingBodies(b)]),
         (body) => bodies[body] !== undefined && stopsBlow(bodies[body]!),

@@ -321,11 +321,12 @@ test("followRing closes concurrent spherical degree-4 folds on both branches, ac
     { distance: 0.0002, time: 0.001, values: [0.1, 0.1] },
   );
   assert.ok(revFound !== null, "rotated/translated O reversed travel must close");
-  const revEndVals = Float64Array.of(
-    -80,
-    readKnot(revFound[0] as IAutoMovieStagedCurve, 1, "left").value[0]!,
-    readKnot(revFound[1] as IAutoMovieStagedCurve, 1, "left").value[0]!,
-  );
+  // The admitted tree numbers the spine's child before its sibling.
+  // The solver returns followers in the requested order.
+  const revEndVals = new Float64Array(translated.rig.coordinates.length);
+  revEndVals[translated.spine] = -80;
+  revEndVals[translated.left] = readKnot(revFound[0] as IAutoMovieStagedCurve, 1, "left").value[0]!;
+  revEndVals[translated.right] = readKnot(revFound[1] as IAutoMovieStagedCurve, 1, "left").value[0]!;
   const sweptRev = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
     rig: translated.rig,
     pose: { body: 0, root: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL }, values: revEndVals, velocity: null, rates: null },

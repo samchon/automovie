@@ -33,6 +33,7 @@ import { turnBy } from "../test/trial/turnBy";
 import { FINITE_MASS_BUFFERS } from "../tree-sweep/FINITE_MASS_BUFFERS";
 import { layWays } from "../way-playing/layWays";
 import type { IMassGroup } from "./IMassGroup";
+import { findLed } from "./findLed";
 import { findMassGroups } from "./findMassGroups";
 import { inertiaOfMasses } from "./inertiaOfMasses";
 import { joinMasses } from "./joinMasses";
@@ -238,6 +239,54 @@ describe("What lies on a mass that a step moves", (): void => {
       { body: "stand0", isLed: true, isAhead: false, contacts: 1, burdens: [], forces: [] },
       { body: "stand1", isLed: false, isAhead: true, contacts: 1, burdens: [], forces: [] },
     ]);
+  });
+
+  test("changing the leader inside one phase splits only the affected support", () => {
+    const passes = bindPasses();
+    const staging = stack([30, 50], true);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => assert.fail("Inline rigs only") }));
+    const ways = valueOf(layWays({ passes, ...declared }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const led = findLed(timed);
+    const step = timed.steps.findIndex((_, index) => ledInStep(timed, index, led).some(({ body }) => body === 1));
+    const { pieces } = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+    const ask = [{ body: 1, isLed: true, interval: { start: 0, end: 1 }, until: 0.5 }];
+    const run = (end: number) => valueOf(findMassGroups(timed, pieces, step, ask, undefined,
+      led.map((one) => one.body === 2 ? { body: 2, interval: { start: 0, end } } : one)));
+    const whole = run(1);
+    const cut = run(0.5);
+    assert.deepEqual(cut.groups.map(({ body, isAhead }) => [body, isAhead]), [[1, false], [2, true], [2, false]]);
+    assert.deepEqual(cut.holds.map(({ a, b, interval }) => [a, b, interval.start, interval.end]),
+      [[0, 1, 0, 0.5], [0, 2, 0.5, 1]]);
+    assert.deepEqual(run(1), whole);
+  });
+
+  test.each([8, 16])("index %i leaders once for reversed support queries and changing spans", (size) => {
+    const passes = bindPasses();
+    const staging = stack(Array.from({ length: size }, () => 10), false);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => assert.fail("Inline rigs only") }));
+    const ways = valueOf(layWays({ passes, ...declared }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const led = findLed(timed);
+    const step = timed.steps.findIndex((_, index) => ledInStep(timed, index, led).some(({ body }) => body === 1));
+    const { pieces } = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+    const asked = [{ body: 1, isLed: true, interval: { start: 0, end: 1 }, until: 0.5 }];
+    const expected = valueOf(findMassGroups(timed, pieces, step, asked));
+    let reads = 0;
+    let steps = 0;
+    const counted = [...led].reverse().map(({ body, interval }) => ({
+      get body() { ++reads; return body; }, interval,
+    }));
+    const observed = valueOf(findMassGroups({
+      ...timed, steps: timed.steps.map((one) => ({
+        ...one, get stretches() { ++steps; return one.stretches; },
+      })),
+    }, pieces, step, asked, undefined, counted));
+    assert.deepEqual(observed, expected);
+    assert.deepEqual(observed.groups[0]!.phases.map((one) => one.burdens[0]!.bodies),
+      [0, 1].map(() => Array.from({ length: size - 1 }, (_, i) => i + 2)));
+    assert.ok(reads <= led.length, String(reads));
+    assert.ok(steps <= timed.steps.length, String(steps));
   });
 
   test.each([8, 16])("keep load paths without rereading every relation for each of %i leaders", (size) => {

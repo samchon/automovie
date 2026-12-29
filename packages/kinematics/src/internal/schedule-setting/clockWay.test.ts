@@ -200,7 +200,8 @@ test("final closure settles zigzag DAGs in linear O(V + E) topological work and 
   const zigzagOrder = (n: number): readonly number[] => {
     const order: number[] = [0, 2 * n];
     for (let k: number = 2; k <= n; ++k) order.push(k, 2 * n - k + 1);
-    order.push(n + 1, 1);
+    // The last pair already visited N and N + 1. Only the end is left.
+    order.push(1);
     return order;
   };
   const runZigzag = (n: number, step: number = 1) => {

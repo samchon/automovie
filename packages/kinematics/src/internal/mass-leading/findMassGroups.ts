@@ -48,6 +48,7 @@ import { isWeighed } from "./isWeighed";
  * @param outside What pushes the bodies. A phase is divided where one of them gets a push.
  * @param asked The bodies whose mass is moved, or whose balance is asked on a known way.
  * @param pieces The movement with the first ways of this step. Contacts are read from it.
+ * @param all The intervals led by mass in this plan, in time order for each body.
  */
 export function findMassGroups(
   timed: ITimed,
@@ -55,10 +56,19 @@ export function findMassGroups(
   step: number,
   asked: readonly IMassAsked[],
   { influences }: IOutside = EMPTY_OUTSIDE,
+  all: readonly IMovement.ILed[] = findLed(timed),
 ): IAutoMovieStagingResult<{ readonly groups: readonly IMassGroup[]; readonly holds: readonly IMassGroup.IHold[] }> {
   const { passes, staging, reads, schedule, steps } = timed;
   const weighed: Set<number> = new Set();
-  const all: readonly IMovement.ILed[] = findLed(timed);
+  // The phase cuts advance in time. Each lead can expire only once.
+  const leaders = new Map<number, { times: IAutoMovieMotionInterval[]; cursor: number }>();
+  for (const { body, interval } of all) {
+    const own = leaders.get(body);
+    if (own) own.times.push(interval);
+    else leaders.set(body, { times: [interval], cursor: 0 });
+  }
+  const stretchesByBody = new Map<number, { step: number; from: number; to: number }[]>();
+  let indexedSteps = false;
   const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
   const until: number = Math.max(...asked.map(untilOf));
   const groups: IOpenGroup[] = asked.map((one) => ({
@@ -118,12 +128,17 @@ export function findMassGroups(
     if (!order.success) return order;
     const isApart = (body: number): boolean => loose?.bodies.includes(body) ??
       false;
+    const masses = new Map<number, (typeof order.value.masses)[number]>();
+    for (const group of order.value.masses)
+      for (const body of group) if (!masses.has(body)) masses.set(body, group);
     const bodiesOf = (body: number): readonly number[] =>
-      Array.from(order.value.masses.find((group) => group.includes(body)) ?? [body]).filter(
-        (one) => one === body || !isApart(one),
-      );
-    const isLed = (body: number): boolean =>
-      all.some((one) => one.body === body && overlaps(one.interval));
+      Array.from(masses.get(body) ?? [body]).filter((one) => one === body || !isApart(one));
+    const isLed = (body: number): boolean => {
+      const own = leaders.get(body);
+      if (!own) return false;
+      while (own.cursor < own.times.length && own.times[own.cursor]!.end <= interval.start) ++own.cursor;
+      return own.cursor < own.times.length && overlaps(own.times[own.cursor]!);
+    };
     // Index occurrences, not statement numbers. A multi-body frame can reach
     // the same bond along several paths and must contribute only once.
     const bonds: { relation: number; sides: readonly (readonly number[])[] }[] = [];
@@ -141,9 +156,7 @@ export function findMassGroups(
     }
     const bondsOf = (bodies: readonly number[]): readonly IBond[] => {
       const group = new Set(bodies);
-      const indices = bodies.length === 1
-        ? byBody.get(bodies[0]!) ?? []
-        : [...new Set(bodies.flatMap((body) => byBody.get(body) ?? []))].sort((a, b) => a - b);
+      const indices = incidentBonds(bodies, byBody, 0, bodies.length);
       return indices.flatMap((index): readonly IBond[] => {
         const { relation, sides } = bonds[index]!;
         const own = sides.map((side) => side.some((body) => group.has(body)));
@@ -217,12 +230,8 @@ export function findMassGroups(
         const beside: INode | undefined = other === undefined
           ? undefined
           : nodeByBody.get(other);
-        if (
-          other === undefined ||
-          (beside === undefined &&
-          isLed(other) &&
-          stepOf(other, interval) < step)
-        )
+        const ahead = other !== undefined && beside === undefined && isLed(other);
+        if (other === undefined || (ahead && stepOf(other, interval) < step))
           node.bearing.push(bond);
         else if (beside === undefined) {
           if (!isWeighed(staging.bodies[other]!.rig)) {
@@ -233,7 +242,7 @@ export function findMassGroups(
           const next: INode = {
             body: other,
             asked: null,
-            isAhead: isLed(other),
+            isAhead: ahead,
             bodies: withLoad(timed, bodiesOf(other), phaseHolders).filter(
               (one) => !isApart(one),
             ),
@@ -253,16 +262,24 @@ export function findMassGroups(
     }
 
     // From the outermost inward, so what lies on a burden is a part of it.
+    // A stack carried by later steps need not be flattened and sorted
+    // at every level. Gather its members only for support checks and output.
+    const carried = new Map<INode, { relation: number; load: INode }[]>();
+    const members = (root: INode): readonly number[] => {
+      if (!carried.has(root)) return root.bodies;
+      const open = [root];
+      const result: number[] = [];
+      for (const node of open) {
+        for (const body of node.bodies) result.push(body);
+        for (const { load } of carried.get(node) ?? []) open.push(load);
+      }
+      return result.sort((a, b) => a - b);
+    };
     const removedNodes: Set<INode> = new Set();
     const removedLinks: Set<ILink> = new Set();
     for (let index: number = nodes.length - 1; index >= 0; --index) {
       const node: INode = nodes[index]!;
       if (node.asked !== null || node.bearing.length > 0) continue;
-      const bodies: readonly number[] = [...node.bodies, ...node.burdens.flatMap((
-        burden,
-      ) => burden.bodies)].sort(
-        (a, b) => a - b,
-      );
       const own: readonly ILink[] = (incident.get(node) ?? []).filter(
         (link) => !removedLinks.has(link),
       );
@@ -288,7 +305,7 @@ export function findMassGroups(
                   },
                 },
                 pieces,
-                bodies,
+                members(node),
                 known,
                 interval,
               );
@@ -297,7 +314,11 @@ export function findMassGroups(
           tellBurden(node.body, bearers.map(({ body }) => body), interval, tell);
       }
       if (bearers.length > 1) continue;
-      bearers[0]!.burdens.push({ relation: own[0]!.relation, bodies });
+      const bearer = bearers[0]!;
+      const burden = { relation: own[0]!.relation, load: node };
+      const list = carried.get(bearer);
+      if (list) list.push(burden);
+      else carried.set(bearer, [burden]);
       removedNodes.add(node);
       for (const link of own) removedLinks.add(link);
     }
@@ -308,6 +329,9 @@ export function findMassGroups(
       ? links
       : links.filter((link) => !removedLinks.has(link));
 
+    for (const node of keptNodes)
+      for (const { relation, load } of carried.get(node) ?? [])
+        node.burdens.push({ relation, bodies: members(load) });
     for (const { bodies, burdens } of keptNodes)
       for (
       const body of
@@ -360,11 +384,20 @@ export function findMassGroups(
 
   /** Which step moves a body at a second. */
   function stepOf(body: number, interval: IAutoMovieMotionInterval): number {
-    return steps.findIndex(({ stretches }) =>
-      stretches.some(
-        (one) => one.body === body && schedule.seconds[one.from]! < interval.end && interval.start < schedule.seconds[one.to]!,
-      ),
-    );
+    if (!indexedSteps) {
+      indexedSteps = true;
+      for (const [index, { stretches }] of steps.entries())
+        for (const one of stretches) {
+          const own = stretchesByBody.get(one.body);
+          const entry = { step: index, from: one.from, to: one.to };
+          if (own) own.push(entry);
+          else stretchesByBody.set(one.body, [entry]);
+        }
+    }
+    for (const one of stretchesByBody.get(body) ?? [])
+      if (schedule.seconds[one.from]! < interval.end && interval.start < schedule.seconds[one.to]!)
+        return one.step;
+    return -1;
   }
 
   /** Note a hold, as one with that of the phase before. */
@@ -434,6 +467,32 @@ interface IBond {
 
   /** Bodies on the other side that weight moves. Empty is the world or what is held from outside. */
   readonly others: readonly number[];
+}
+
+/** Merge incidence lists in phase order, keeping each occurrence once even across both ends of a bond. */
+function incidentBonds(
+  bodies: readonly number[],
+  byBody: ReadonlyMap<number, readonly number[]>,
+  begin: number,
+  end: number,
+): readonly number[] {
+  if (begin === end) return [];
+  if (end === begin + 1) return byBody.get(bodies[begin]!) ?? [];
+  const middle = (begin + end) >>> 1;
+  const a = incidentBonds(bodies, byBody, begin, middle);
+  const b = incidentBonds(bodies, byBody, middle, end);
+  if (!a.length) return b;
+  if (!b.length) return a;
+  const merged: number[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    const next = Math.min(a[i] ?? Infinity, b[j] ?? Infinity);
+    merged.push(next);
+    if (a[i] === next) ++i;
+    if (b[j] === next) ++j;
+  }
+  return merged;
 }
 
 /** A group that is still being gathered. */
@@ -515,7 +574,8 @@ function withLoad(
   phaseHolders: readonly ITimed["holders"][number][],
 ): readonly number[] {
   const load: Set<number> = new Set(bodies);
-  if (phaseHolders.length === 0) return [...load].sort((a, b) => a - b);
+  // Group members already arrive in ascending order from the solve plan.
+  if (phaseHolders.length === 0) return bodies;
   const candidates: { readonly body: number; readonly others: readonly number[] }[] = [];
   for (const { body, relations } of phaseHolders) {
     if (
@@ -540,5 +600,5 @@ function withLoad(
         load.add(body);
     }
   }
-  return [...load].sort((a, b) => a - b);
+  return load.size === bodies.length ? bodies : [...load].sort((a, b) => a - b);
 }

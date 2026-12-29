@@ -261,14 +261,18 @@ test("eases borne angular acceleration to free flight at both unloaded flight ed
     // Leave (0.65 left) and land (1.05 right) keep exact attitude & velocity while cancelling borne angular acceleration to 0.
     const leaveAt = readOwnAt(leave, "left");
     const leaveBefore = readOwnAt(leave - eps, "left");
-    const alphaLeaveZ = (leaveAt.angular.z - leaveBefore.angular.z) / eps;
+    // The first easing cubic has nonzero jerk. Its secant measures the
+    // acceleration half a step inside the contact. Extrapolate to the edge.
+    const leaveHalf = readOwnAt(leave - eps / 2, "left");
+    const alphaLeaveZ = (3 * leaveAt.angular.z - 4 * leaveHalf.angular.z + leaveBefore.angular.z) / eps;
     near(apart(leaveAt.rotation, tilted), 0, 1e-9, "leave attitude preserved");
     near(leaveAt.angular.z, 0, 1e-9, "leave angular velocity preserved");
     near(alphaLeaveZ, 0, 0.05, "leave unloaded-edge angular acceleration eased to 0");
 
     const landAt = readOwnAt(land, "right");
     const landAfter = readOwnAt(land + eps, "right");
-    const alphaLandZ = (landAfter.angular.z - landAt.angular.z) / eps;
+    const landHalf = readOwnAt(land + eps / 2, "right");
+    const alphaLandZ = (4 * landHalf.angular.z - 3 * landAt.angular.z - landAfter.angular.z) / eps;
     near(apart(landAt.rotation, tilted), 0, 1e-9, "land attitude preserved");
     near(landAt.angular.z, 0, 1e-9, "land angular velocity preserved");
     near(alphaLandZ, 0, 0.05, "land unloaded-edge angular acceleration eased to 0");

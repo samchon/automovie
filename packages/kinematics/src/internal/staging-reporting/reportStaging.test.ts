@@ -13,6 +13,7 @@ import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { spanOf } from "../test/trial/spanOf";
+import type { ICorrectionFacts } from "./ICorrectionFacts";
 import { reportStaging } from "./reportStaging";
 
 function sampled(
@@ -186,6 +187,52 @@ test("rig motion audit flags only material slip across a placement handover", ()
     assert.deepEqual(findings.map((f) => f.value), speed ? [0.25, 0.25] : []);
   }
 });
+
+test.each([[4, false], [8, false], [4, true], [8, true]] as const)(
+  "growth reuses partial cells without comparing unrelated spans among %i pieces, root %s", (size, root) => {
+    const base = baseOf("move", "arm", spanOf(atMoment("first"), atMoment("third")),
+      ["first", "third"].map((id) => ({
+        at: atMoment(id), values: [{ of: "joint-1", axis: "turn", value: 0 }],
+      })));
+    const rig = drawChain("arm", [{ length: 1 }]);
+    const write = (distance: number) => playStated({
+      end: size, instants: { first: 1, third: 3 }, statements: [base],
+      bodies: [{ id: "arm", rig, place: [distance, 0, 0], values: { "joint-1": [0] } }],
+    });
+    const laid = write(0).motion;
+    const played = write(root ? 1 : 0);
+    const body = played.motion.bodies[0]!;
+    const curves = played.motion.curves.slice();
+    if (!root) curves[body.coordinates[0]!] = {
+      kind: "scalar", width: 1, times: Float64Array.from({ length: size + 1 }, (_, i) => i),
+      coefficients: Float64Array.from({ length: 4 * size }, (_, i) => i % 4 === 0 ? 2 : 0),
+    };
+    const motion = { ...played.motion, curves, bodies: root ? [{
+      ...body, exists: Array.from({ length: size }, (_, i) => ({ start: i, end: i + 0.75 })),
+    }] : [body] };
+    const run = (detailed: boolean, previousCorrections?: ICorrectionFacts) => {
+      let facts: ICorrectionFacts | undefined;
+      const report = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+        ...played, motion, laid, assumed: [], untested: [], rounds: [], held: [], masses: [],
+        staging: { ...played.staging, staging: { ...played.staging.staging, report: detailed ? ["corrections"] : [] } },
+        ...(previousCorrections && { previousCorrections }),
+        onCorrections: (one) => { facts = one; },
+      }));
+      assert.ok(facts);
+      assert.deepEqual(report.statements[played.numberOf("move")]!.assumed.filter(({ type }) => type === "growth"),
+        [{ type: "growth" }]);
+      return { facts, report };
+    };
+    const partial = run(false);
+    const full = run(true, partial.facts);
+    assert.deepEqual(full.report, run(true).report);
+    assert.equal(full.report.corrections?.length, root ? size : 1);
+    assert.equal(root ? full.facts.roots.size : full.facts.cells.size, size);
+    assert.equal(root ? partial.facts.roots.size : partial.facts.cells.size, 1);
+    assert.equal(root ? partial.facts.cells.size : partial.facts.roots.size, 0);
+    assert.deepEqual(run(false, full.facts).report, partial.report);
+  },
+);
 
 test.each([4, 8])("stop growth checks only on decisive proof across %i joints", (size) => {
   const rig = drawChain("arm", Array.from({ length: size }, () => ({ length: 1 })));

@@ -9,6 +9,7 @@ import type {
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { FramePlacer } from "./FramePlacer";
 import type { FrameTurner } from "./FrameTurner";
+import type { IPlayback } from "./IPlayback";
 import { followFrames } from "./followFrames";
 
 const STILL: IAutoMovieRigidTransform = {
@@ -35,7 +36,9 @@ export function turnFrames(
   frames: readonly IAutoMovieResolvedFrame[],
   paths: readonly (readonly (string | number)[])[],
   tolerance: number,
+  shared?: IPlayback,
 ): { readonly turners: readonly FrameTurner[]; readonly errors: readonly StagedFinding[] } {
+  if (!frames.length) return { turners: [], errors: [] };
   const seconds: readonly (number | null)[] = motion.instants.map(
     ({ second }) => second,
   );
@@ -92,6 +95,7 @@ export function turnFrames(
         places,
         tolerance,
         errors,
+        shared,
       );
   let last: { readonly second: number; readonly side: AutoMovieCompilerSide; readonly placed: ReturnType<FramePlacer> } | null = null;
   return { turners, errors };

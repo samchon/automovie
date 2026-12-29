@@ -18,6 +18,7 @@ import type { IDifference } from "./IDifference";
  *
  * @param interval Seconds in which both motions have the body.
  * @param reuse Optional raw per-cell excursion map from a prior report and target map for this run.
+ * @param pending For growth only, windows still needing a witness. Cache whole cells even for a partial answer.
  */
 export function compareCoordinate(
   played: IAutoMovieStagedMotion,
@@ -30,6 +31,7 @@ export function compareCoordinate(
     readonly from?: ReadonlyMap<string, readonly ICubicExcursion[]>;
     readonly into?: Map<string, readonly ICubicExcursion[]>;
   },
+  pending?: readonly IAutoMovieMotionInterval[],
 ): readonly IDifference[] {
   const [own, other] = [played.bodies[body]!, laid.bodies[body]!];
   const { start, end } = interval;
@@ -45,6 +47,7 @@ export function compareCoordinate(
   const found: IDifference[] = [];
   for (const [index, to] of cuts.slice(1).entries()) {
     const from: number = cuts[index]!;
+    if (pending && !pending.some((base) => from < base.end && to > base.start)) continue;
     const duration: number = to - from;
     const below: Float64Array = coordinateCubic(laid, other, coordinate, from);
     const above: Float64Array = coordinateCubic(played, own, coordinate, from);
@@ -67,6 +70,14 @@ export function compareCoordinate(
     if (key !== null) reuse?.into?.set(key, excursions);
     for (const { interval, value, worst, local } of excursions) {
       const piece: IDifference = { interval, most: value, worst, ...(local ? { local } : {}) };
+      if (pending) {
+        const remaining = pending.filter((base) => interval.start >= base.end || interval.end <= base.start);
+        if (remaining.length === pending.length) continue;
+        found.push(piece);
+        if (remaining.length === 0) return found;
+        pending = remaining;
+        continue;
+      }
       const before: IDifference | undefined = found.at(-1);
       if (!before || local || before.local || before.interval.end < interval.start) found.push(piece);
       else found[found.length - 1] = {
