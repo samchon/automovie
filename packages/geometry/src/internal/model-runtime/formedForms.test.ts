@@ -717,7 +717,7 @@ describe("formedForms and formMesh", (): void => {
 
     // 1. Standalone ordinary solid with inner === outer MUST still be refused (zero volume + warning).
     const standalone = modelForms({ shape: annulus(core, core, 24), physical: true });
-    assert.equal(standalone.value.length, 0);
+    assert.equal(standalone.value?.length ?? 0, 0);
     assert.ok(
       (standalone.warnings ?? []).some((w) => w.reason.includes("no volume")),
       JSON.stringify(standalone),

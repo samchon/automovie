@@ -569,19 +569,21 @@ export function drawModel(
   function narrowed(
     name: string, unit: AutoMovieModelUnit, spec: Spec,
   ): IAutoMovieModelBand | undefined {
-    const stated: IAutoMovieModelBand | undefined = "rows" in spec
-      ? undefined
-      : modelBand(spec);
-    let band: IAutoMovieModelBand | undefined = stated && stated.minimum <= stated.maximum && stated.unit === unit
-      ? {
-          unit,
-          source: stated.source,
-          minimum: stated.minimum,
-          maximum: stated.maximum,
-        }
-      : undefined;
+    let band: IAutoMovieModelBand | undefined;
     try {
       const own: IAutoMovieModelBand = modelBand(spec);
+      if (
+        !("rows" in spec) &&
+        own.minimum <= own.maximum &&
+        own.unit === unit
+      ) {
+        band = {
+          unit,
+          source: own.source,
+          minimum: own.minimum,
+          maximum: own.maximum,
+        };
+      }
       if (
         own.unit !== unit ||
         !sourceText(own.source) ||
@@ -591,14 +593,14 @@ export function drawModel(
         throw new RangeError("Invalid range, count or unit");
       band = own;
       for (const narrow of narrows.get(name) ?? []) {
-        modelBand(narrow);
-        if (narrow.unit !== unit)
+        const checked: IAutoMovieModelBand = modelBand(narrow);
+        if (checked.unit !== unit)
           throw new RangeError("Narrowing uses the wrong unit");
         const next: IAutoMovieModelBand = {
           ...band,
-          minimum: Math.max(band.minimum, narrow.minimum),
-          maximum: Math.min(band.maximum, narrow.maximum),
-          ...(narrow.whole && { whole: true }),
+          minimum: Math.max(band.minimum, checked.minimum),
+          maximum: Math.min(band.maximum, checked.maximum),
+          ...(checked.whole && { whole: true }),
         };
         if (next.minimum > next.maximum || !counts(next))
           throw new RangeError("Invalid range, count or unit");

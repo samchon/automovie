@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { drawModel } from "./drawModel";
 import { modelArithmetic } from "./modelArithmetic";
@@ -1013,4 +1014,144 @@ test("bounds draw constraints, arithmetic domains and solve brackets by derived 
     r8Bad.errors.map((e) => e.segments),
     [["laws", "badArith"], ["laws", "litAcos"], ["laws", "litSqrt"]],
   );
+});
+
+test("resolveDraw reads each band preset once, prunes conflicting prefixes across N vs 2N irrelevant axes, and handles shared options across fixed and varying contexts", (): void => {
+  const source = { type: "estimate" as const, reason: "design" };
+
+  // 1. Single modelBand read per band/preset while retaining malformed-source findings.
+  for (const count of [8, 16]) {
+    let valueReads: number = 0;
+    const units: Record<string, "m"> = {};
+    const bands: Record<string, IAutoMovieModelDraw["bands"] extends Readonly<Record<string, infer V>> | undefined ? V : never> = {};
+    for (let i: number = 0; i < count; ++i) {
+      const key: string = `p_${String(i).padStart(2, "0")}`;
+      units[key] = "m";
+      bands[key] = {
+        unit: "m",
+        source,
+        get value(): number {
+          ++valueReads;
+          return 1 + i * 0.1;
+        },
+      };
+    }
+    const res = AutoMovieGeometryModel.resolveDraw({ family: "presets", units, bands, seed: 1 });
+    assert.ok(res.success);
+    assert.equal(valueReads, count);
+  }
+  const malformed = AutoMovieGeometryModel.resolveDraw({
+    family: "malformed-preset",
+    units: { span: "m" },
+    bands: { span: { unit: "m", value: 1.5, source: { type: "estimate", reason: "" } } },
+    seed: 1,
+  });
+  assert.ok(!malformed.success);
+  assert.equal(malformed.value?.dimensions.span, 1.5);
+
+  // 2. Incompatible first choice + mandatory last choice around N=8 vs 2N=16 irrelevant binary axes:
+  //    descent must backjump past unrelated binary axes instead of enumerating 2^N combinations.
+  for (const axisCount of [8, 16]) {
+    const runFamily = (lastLimitMax: number, depTouch: boolean) => {
+      let lastLookups: number = 0;
+      const units: Record<string, "m"> = { shared: "m" };
+      const choices: Record<string, IAutoMovieModelChoice> = {
+        a_first: {
+          options: {
+            bad: { fixed: { shared: 10 } },
+            good: { fixed: { shared: 2 } },
+          },
+        },
+      };
+      for (let i: number = 0; i < axisCount; ++i) {
+        const ax: string = `m_${String(i).padStart(2, "0")}`;
+        const dim: string = `d_${String(i).padStart(2, "0")}`;
+        units[dim] = "m";
+        choices[ax] = {
+          options: {
+            lo: { fixed: { [dim]: 1 } },
+            hi: depTouch && i === axisCount - 1
+              ? { fixed: { [dim]: 2, shared: 10 } }
+              : { fixed: { [dim]: 2 } },
+          },
+        };
+      }
+      const lastOpt: IAutoMovieModelOption = {
+        limits: { shared: { minimum: 0, maximum: lastLimitMax, unit: "m", source } },
+      };
+      choices.z_last = {
+        value: "only",
+        options: {
+          get only(): IAutoMovieModelOption {
+            ++lastLookups;
+            return lastOpt;
+          },
+        },
+      };
+      const out = AutoMovieGeometryModel.resolveDraw({
+        family: "prune",
+        units,
+        choices,
+        unseeded: "midpoint",
+      });
+      return { out, lastLookups };
+    };
+
+    const normal = runFamily(5, false);
+    assert.ok(normal.out.success, JSON.stringify(normal.out));
+    assert.equal(normal.out.value.provenance.models.a_first, "good");
+    // Setup reads z_last once in collect; descent must touch it O(1) times (<= 8), never 2^axisCount.
+    assert.ok(normal.lastLookups <= 8, `excessive lookups ${normal.lastLookups} for N=${axisCount}`);
+
+    // Editing the last choice's limit changes the winner to "bad" (first eligible option).
+    const widened = runFamily(12, false);
+    assert.ok(widened.out.success, JSON.stringify(widened.out));
+    assert.equal(widened.out.value.provenance.models.a_first, "bad");
+    assert.ok(widened.lastLookups <= 8, `excessive lookups ${widened.lastLookups} for N=${axisCount}`);
+
+    // True dependency control: an intermediate axis touching `shared` must still be explored.
+    const depUnits: Record<string, "m"> = { shared: "m", pad: "m" };
+    const depChoices: Record<string, IAutoMovieModelChoice> = {
+      a_first: {
+        options: {
+          needFix: { limits: { shared: { minimum: 0, maximum: 5, required: true, unit: "m", source } } },
+          fallback: { fixed: { shared: 1 } },
+        },
+      },
+      m_mid: {
+        options: {
+          none: { fixed: { pad: 1 } },
+          supply: { fixed: { shared: 3, pad: 2 } },
+        },
+      },
+    };
+    const dep = AutoMovieGeometryModel.resolveDraw({
+      family: "dep",
+      units: depUnits,
+      choices: depChoices,
+      unseeded: "midpoint",
+    });
+    assert.ok(dep.success, JSON.stringify(dep));
+    assert.equal(dep.value.provenance.models.a_first, "needFix");
+    assert.equal(dep.value.provenance.models.m_mid, "supply");
+    assert.equal(dep.value.dimensions.shared, 3);
+  }
+
+  // 3. Shared option object visited first under a fixed axis and then under a varying axis
+  //    must still register its variable keys for eligibility checking.
+  const sharedOpt: IAutoMovieModelOption = {
+    limits: { span: { minimum: 2, maximum: 4, unit: "m", source } },
+  };
+  const sharedDraw = AutoMovieGeometryModel.resolveDraw({
+    family: "shared-opt",
+    units: { span: "m" },
+    fixed: { span: 1 },
+    choices: {
+      a_fixed: { value: "keep", options: { keep: {}, unused: sharedOpt } },
+      b_varies: { options: { restricted: sharedOpt, open: { fixed: { span: 1 } } } },
+    },
+    unseeded: "midpoint",
+  });
+  assert.ok(sharedDraw.success, JSON.stringify(sharedDraw));
+  assert.equal(sharedDraw.value.provenance.models.b_varies, "open");
 });

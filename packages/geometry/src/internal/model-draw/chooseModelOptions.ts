@@ -57,7 +57,8 @@ export function chooseModelOptions(
   const conflicts: Set<string | undefined> = new Set();
   const choiceOptionNames: Map<Choice, readonly string[]> = new Map();
   const rawOptionAxes: Map<Option, readonly Axis[]> = new Map();
-  const seenOptions: Set<Option> = new Set();
+  const seenOptions: Map<Option, number> = new Map();
+  const choiceTouchedCache: Map<Choice, ReadonlySet<number>> = new Map();
   /** Whether a stated size may leave the bands and figures of the options under trial. */
   let loose: boolean = false;
   collect(pending);
@@ -150,12 +151,12 @@ export function chooseModelOptions(
           reasons.length = 0;
           conflicts.clear();
           for (const candidate of names) {
-            const reason = check(
+            const failure = check(
               axis,
               choice.options[candidate]!,
               rest,
             );
-            if (reason) reasons.push(`${candidate}: ${reason}`);
+            if (failure) reasons.push(`${candidate}: ${failure.reason}`);
             else {
               eligible.push(candidate);
               if (!seeded) break;
@@ -295,6 +296,23 @@ export function chooseModelOptions(
     );
   }
 
+  function choiceTouchedKeys(choice: Choice): ReadonlySet<number> {
+    const existing: ReadonlySet<number> | undefined = choiceTouchedCache.get(choice);
+    if (existing !== undefined) return existing;
+    const touched: Set<number> = new Set();
+    const visitChoice = (target: Choice): void => {
+      for (const name of optionNamesOf(target)) {
+        const opt: Option = target.options[name]!;
+        const prepared: IPreparedOption = prepareOption(opt);
+        for (const delta of prepared.deltas) touched.add(delta.keyIndex);
+        for (const [, child] of prepared.childAxes) visitChoice(child);
+      }
+    };
+    visitChoice(choice);
+    choiceTouchedCache.set(choice, touched);
+    return touched;
+  }
+
   function collect(rows: readonly Axis[], conditional: boolean = false): void {
     for (const [, choice] of rows) {
       const names: readonly string[] = optionNamesOf(choice);
@@ -304,40 +322,115 @@ export function chooseModelOptions(
       for (const name of names) {
         const option: Option = choice.options[name]!;
         const possible: boolean = varies || choice.value === name;
-        const fresh: boolean = !seenOptions.has(option);
-        if (fresh) seenOptions.add(option);
-        for (
-          const group of
-          [option.limits, option.figures, option.bands, option.laws, option.fixed]
-        )
-          for (const key of Object.keys(group ?? {})) {
-            local.add(key);
-            if (varies) variable.add(key);
-          }
-        if (varies)
+        const need: number = 1 | (possible ? 2 : 0) | (varies ? 4 : 0);
+        const prev: number = seenOptions.get(option) ?? 0;
+        if ((prev & need) === need) continue;
+        seenOptions.set(option, prev | need);
+        const needLocal: boolean = (prev & 1) === 0;
+        const needVariable: boolean = varies && (prev & 4) === 0;
+        if (needLocal || needVariable) {
+          for (
+            const group of
+            [option.limits, option.figures, option.bands, option.laws, option.fixed]
+          )
+            for (const key of Object.keys(group ?? {})) {
+              if (needLocal) local.add(key);
+              if (needVariable) variable.add(key);
+            }
+        }
+        if (needVariable)
           for (const key of Object.keys(option.narrows ?? {})) variable.add(key);
-        if (possible) collect(childAxesOf(option), varies);
+        if (possible && (varies ? (prev & 4) === 0 : (prev & 2) === 0))
+          collect(childAxesOf(option), varies);
       }
     }
   }
 
+  interface IFailure {
+    readonly reason: string;
+    readonly keyIndex: number | undefined;
+  }
+
   // Attribute a failed search to a fixed input only if all leaf refusals
   // identify the same measurement, including nested choices.
-  function reject(reason: string, key?: string): string {
+  function reject(reason: string, key?: string, keyIndex?: number): IFailure {
     conflicts.add(key);
-    return reason;
+    return { reason, keyIndex };
+  }
+
+  /**
+   * Check only irrevocable conflicts on keys touched by the newly added option
+   * (conflicts that no descendant or later sibling choice can undo).
+   */
+  function earlyConflict(deltas: readonly IKeyDelta[]): IFailure | null {
+    for (let d: number = 0; d < deltas.length; ++d) {
+      const k: number = deltas[d]!.keyIndex;
+      const key: string = keys[k]!;
+      let fixed: number | undefined = baseFixed[k];
+      let spec: Spec | undefined = baseSpec[k];
+      let limit: Limit | undefined = baseLimit[k];
+      let law: boolean = baseLaw[k]!;
+      let figure: number | undefined;
+      let supplied: boolean = false;
+      let hasNarrow: boolean = false;
+      const ops: readonly IKeyDelta[] = keyOps[k]!;
+      for (let i: number = 0; i < ops.length; ++i) {
+        const op: IKeyDelta = ops[i]!;
+        if (op.hasFixed && op.fixed !== undefined) {
+          if (fixed !== undefined && fixed !== op.fixed)
+            return reject(`conflicting values for ${key}`, undefined, k);
+          fixed = op.fixed;
+          supplied = true;
+        }
+        if (op.hasFigure) {
+          if (figure !== undefined)
+            return reject(`multiple figures for ${key}`, undefined, k);
+          figure = op.figure;
+        }
+        if (op.hasLimit) {
+          if (limit) return reject(`multiple measurement limits for ${key}`, undefined, k);
+          limit = op.limit;
+        }
+        if (op.hasBand) spec = op.band;
+        if (op.hasLaw) law = true;
+        if (op.narrow !== undefined) hasNarrow = true;
+      }
+      if (baseWearer[k]) {
+        if (supplied || spec || law || figure !== undefined || hasNarrow)
+          return reject(`conflicting wearer source for ${key}`, undefined, k);
+      }
+      if (
+        !loose &&
+        fixed !== undefined &&
+        figure !== undefined &&
+        fixed !== figure
+      )
+        return reject(`${key} differs from the published figure`, key, k);
+      if (limit && fixed !== undefined) {
+        const { minimum, maximum, open, whole } = limit;
+        if ((whole &&
+          !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
+            (fixed === minimum && (open === "minimum" || open === "both")))) ||
+          (typeof maximum === "number" && (fixed > maximum ||
+            (fixed === maximum && (open === "maximum" || open === "both")))))
+          return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
+      }
+    }
+    return null;
   }
 
   function check(
     axis: string,
     option: Option,
     rest: readonly Axis[],
-  ): string | null {
+  ): IFailure | null {
     if (selectedAxes.has(axis)) return reject(`repeated choice ${axis}`);
     const prepared: IPreparedOption = prepareOption(option);
     selectedAxes.add(axis);
     for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.push(delta);
     try {
+      const early: IFailure | null = earlyConflict(prepared.deltas);
+      if (early !== null) return early;
       const { childAxes } = prepared;
       let head: Axis | undefined;
       let tail: readonly Axis[];
@@ -356,14 +449,36 @@ export function chooseModelOptions(
         : [choice.value];
       const reasons: Set<string> = new Set();
       if (!optionNames.length) return reject(`empty choice ${next}`);
-      for (const optName of optionNames) {
+      let commonKey: number | undefined;
+      let uniformKey: boolean = true;
+      for (let i: number = 0; i < optionNames.length; ++i) {
+        const optName: string = optionNames[i]!;
         if (!Object.hasOwn(choice.options, optName))
           return reject(`unknown ${next} option ${optName}`);
-        const reason = check(next, choice.options[optName]!, tail);
-        if (!reason) return null;
-        reasons.add(reason);
+        const failure: IFailure | null = check(next, choice.options[optName]!, tail);
+        if (!failure) return null;
+        // Conflict-directed backjump: if the failure depends solely on one key that no
+        // option of `choice` (nor its descendant choices) ever touches, no remaining option
+        // of `choice` can resolve that conflict.
+        if (
+          i + 1 < optionNames.length &&
+          failure.keyIndex !== undefined &&
+          !choiceTouchedKeys(choice).has(failure.keyIndex)
+        )
+          return failure;
+        reasons.add(failure.reason);
+        if (failure.keyIndex === undefined) {
+          uniformKey = false;
+        } else if (commonKey === undefined) {
+          commonKey = failure.keyIndex;
+        } else if (commonKey !== failure.keyIndex) {
+          uniformKey = false;
+        }
       }
-      return `${next} has no eligible options (${[...reasons].join(", ")})`;
+      return {
+        reason: `${next} has no eligible options (${[...reasons].join(", ")})`,
+        keyIndex: uniformKey ? commonKey : undefined,
+      };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       return reject(error.message);
@@ -374,7 +489,7 @@ export function chooseModelOptions(
     }
   }
 
-  function conflict(): string | null {
+  function conflict(): IFailure | null {
     for (let k: number = 0; k < keys.length; ++k) {
       const key: string = keys[k]!;
       let fixed: number | undefined = baseFixed[k];
@@ -389,17 +504,17 @@ export function chooseModelOptions(
         const op: IKeyDelta = ops[i]!;
         if (op.hasFixed && op.fixed !== undefined) {
           if (fixed !== undefined && fixed !== op.fixed)
-            return reject(`conflicting values for ${key}`);
+            return reject(`conflicting values for ${key}`, undefined, k);
           fixed = op.fixed;
           supplied = true;
         }
         if (op.hasFigure) {
           if (figure !== undefined)
-            return reject(`multiple figures for ${key}`);
+            return reject(`multiple figures for ${key}`, undefined, k);
           figure = op.figure;
         }
         if (op.hasLimit) {
-          if (limit) return reject(`multiple measurement limits for ${key}`);
+          if (limit) return reject(`multiple measurement limits for ${key}`, undefined, k);
           limit = op.limit;
         }
         if (op.hasBand) spec = op.band;
@@ -408,7 +523,7 @@ export function chooseModelOptions(
       }
       if (baseWearer[k]) {
         if (supplied || spec || law || figure !== undefined || narrows.length)
-          return reject(`conflicting wearer source for ${key}`);
+          return reject(`conflicting wearer source for ${key}`, undefined, k);
         supplied = true;
       }
       if (
@@ -417,7 +532,7 @@ export function chooseModelOptions(
         figure !== undefined &&
         fixed !== figure
       )
-        return reject(`${key} differs from the published figure`, key);
+        return reject(`${key} differs from the published figure`, key, k);
       if (limit) {
         if (
           fixed === undefined &&
@@ -426,7 +541,7 @@ export function chooseModelOptions(
           !law &&
           figure === undefined
         )
-          return reject(`missing ${key} from ${sourceText(limit.source)}`);
+          return reject(`missing ${key} from ${sourceText(limit.source)}`, undefined, k);
       }
       if (limit && fixed !== undefined) {
         const { minimum, maximum, open, whole } = limit;
@@ -435,7 +550,7 @@ export function chooseModelOptions(
             (fixed === minimum && (open === "minimum" || open === "both")))) ||
           (typeof maximum === "number" && (fixed > maximum ||
             (fixed === maximum && (open === "maximum" || open === "both")))))
-          return reject(`${key} outside ${sourceText(limit.source)}`, key);
+          return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
       }
       if (spec && figure === undefined) {
         const band = modelBand(spec);
@@ -454,7 +569,7 @@ export function chooseModelOptions(
             fixed > high) &&
             (!loose ||
             wrongSide(fixed, low)))))) {
-          return reject(`${key} outside ${sourceText(band.source)}`, key);
+          return reject(`${key} outside ${sourceText(band.source)}`, key, k);
         }
       } else if (
         fixed !== undefined &&
@@ -466,7 +581,7 @@ export function chooseModelOptions(
         !deferredKeys.has(k) &&
         !unavailable.has(key)
       )
-        return reject(`inactive ${key}`);
+        return reject(`inactive ${key}`, undefined, k);
     }
     return null;
   }
