@@ -69,6 +69,10 @@ export function InspectorTimeReadout(
     (): ((seconds: number) => string) => prepareInspectorSecond(fps, true),
     [fps],
   );
+  const durationLabel: string = useMemo(
+    (): string => show(durationSeconds),
+    [show, durationSeconds],
+  );
   const second: string = `${say(seconds)} seconds`;
   return (
     <>
@@ -100,7 +104,7 @@ export function InspectorTimeReadout(
         {props.ticks}
       </div>
       <output className="am-clock">
-        {show(seconds)} / {show(durationSeconds)} s
+        {show(seconds)} / {durationLabel} s
       </output>
     </>
   );

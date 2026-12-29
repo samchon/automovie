@@ -206,6 +206,8 @@ export function createAudioSource(
     const playing: ReturnType<typeof playAudioCues> = playAudioCues({
       ...{ context, decoded, cues },
       at: origin,
+      lookahead: request.lookahead,
+      schedule: request.schedule,
       clock: {
         clock: request.clock ?? cues[0]!.clock,
         interval: [Math.min(0, seconds), OPEN_ONCE_END],
