@@ -552,20 +552,17 @@ export function collectPairFindings(
     }
   }
 
-  const result: ICollectedPairs = {
+  const needsRigMoves: boolean = staging.bodies.some(
+    ({ rig }, body) =>
+      motion.bodies[body]!.exists.length > 0 &&
+      (rig.rig.relations?.some((relation) => relation.type !== "covered") ?? false),
+  );
+  return {
     findings,
     passages: findPassages(context, meetings, clearanceFindings),
     lawProbes,
-    get moves(): readonly boolean[] {
-      return table.moves;
-    },
+    ...(needsRigMoves ? { moves: table.moves } : {}),
   };
-  Object.defineProperty(result, "moves", {
-    get: (): readonly boolean[] => table.moves,
-    enumerable: false,
-    configurable: true,
-  });
-  return result;
 }
 
 function matchParts(
@@ -698,5 +695,5 @@ interface ICollectedPairs {
   readonly findings: readonly IPairFinding[];
   readonly passages: readonly IPairFinding[];
   readonly lawProbes: number;
-  readonly moves: readonly boolean[];
+  readonly moves?: readonly boolean[];
 }

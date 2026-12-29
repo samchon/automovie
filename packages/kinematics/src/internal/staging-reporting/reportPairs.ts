@@ -37,15 +37,13 @@ export function reportPairs(
 ): readonly IAutoMovieStagingReportPair[] {
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
-  const collected = collectPairFindings(
+  const { findings, passages, moves } = collectPairFindings(
     context,
     near,
     measured,
     clearanceFindings,
   );
-  const { findings, passages } = collected;
   const rigFindings: IPairFinding[] = [];
-  let bodyMoves: readonly boolean[] | undefined;
   for (let body: number = 0; body < staging.bodies.length; ++body) {
     const rig = staging.bodies[body]!.rig;
     const declared: readonly IAutoMovieRigRelation[] | undefined = rig.rig.relations;
@@ -53,7 +51,7 @@ export function reportPairs(
     const exists = motion.bodies[body]!.exists;
     if (exists.length === 0) continue;
     const hasNonCovered: boolean = declared.some((relation) => relation.type !== "covered");
-    const isMoving: boolean = hasNonCovered ? (bodyMoves ??= collected.moves)[body] === true : false;
+    const isMoving: boolean = hasNonCovered ? moves?.[body] === true : false;
     const checked: readonly IAutoMovieRigRelation[] = isMoving
       ? declared.filter((relation) => relation.type === "covered")
       : declared;
