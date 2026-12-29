@@ -1,3 +1,4 @@
+import { drawHumanSkinMarks } from "./drawHumanSkinMarks";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -905,4 +906,43 @@ test("a placed field after 256 empty fields keeps its colour, relief and filter"
   marks.sample(0, 0.5, 0.25, 0.25, out);
   assert.deepEqual(out.slice(0, 256), new Float64Array(256));
   assert.equal(out[256], 0.75);
+});
+
+test("Avoid unused triangle addresses and repeated areas for placed marks", (): void => {
+  for (const count of [16, 32]) {
+    const f = fixture();
+    patch(f, { owner: "a", nu: count / 2, nv: 1, at: plane([0, 0, 0], 10, 10), freckle: ONE });
+    const placed = { ...plain("spot", 0, f.freckle, 7, {
+      type: "placed", marks: [{ triangle: 0, weights: [0.5, 0.25, 0.25], diameterMm: 1 }],
+    }, 1, 1), irregularity: 0.2 };
+    const ranked = plain("spots", 1, f.freckle, 7, { type: "ranked", count }, 1, 1);
+    let addresses = 0;
+    const source = { ...input(f, {}), coordinates: new Proxy(f.coordinates, {
+      get(values, key) {
+        if (key === "length") return values.length;
+        ++addresses;
+        return values[Number(key)];
+      },
+    }) };
+    const one = prepareFields({ ...source, fields: [placed] });
+    const alone = addresses;
+    const mixed = prepareFields({ ...source, fields: [placed, ranked] });
+    assert.ok(addresses > alone);
+    assert.ok(sameTable(one.tables[0]!, mixed.tables[0]!));
+    assert.ok(sameTable(mixed.tables[1]!, prepareFields({ ...source, fields: [ranked] }).tables[0]!));
+    assert.throws(() => prepareFields({ ...source, fields: [{ ...placed, weights: [] }] }), RangeError);
+    assert.ok(sameTable(one.tables[0]!, prepareFields({ ...source, fields: [placed] }).tables[0]!));
+    let reads = 0;
+    const order = Int32Array.from({ length: count }, (_, i) => i);
+    const rest = new Proxy(Float64Array.from(f.positions), {
+      get(values, key): number { ++reads; return values[Number(key)]!; },
+    });
+    const drawn = drawHumanSkinMarks({
+      rest, order, corners: Int32Array.from(f.indices), triangles: order,
+      slots: Uint8Array.from(f.indices, (_, i) => i % 3), key: Uint32Array.from({ length: 2 * count }, (_, i) => i),
+    }, ranked, Float64Array.from(f.freckle));
+    assert.equal(drawn.radius.length, count);
+    // Six edge differences read twelve coordinates. Each placed point reads nine more.
+    assert.deepEqual([alone, reads], [0, 12 * count + 9 * count]);
+  }
 });

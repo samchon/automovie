@@ -8,14 +8,14 @@ export interface IHumanSkinAppearanceProfile {
   regions: number;
 
   /**
-   * Number of pigmentation evaluations, each writing new body factors.
+   * Number of base pigment evaluations, excluding temporary mark covers.
    *
    * @minimum 0
    */
   tones: number;
 
   /**
-   * Number of iris repaints of both globes.
+   * Number of edits repainting at least one iris.
    *
    * @minimum 0
    */

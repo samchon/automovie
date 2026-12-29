@@ -29,11 +29,12 @@ export function prepareHumanSkinPattern(
 ): (
   pattern: IAutoMovieHumanSkinPaint.IPattern,
   path: string,
+  visible?: boolean,
 ) => IHumanSkinPattern | null {
   const { indices, positions, normals, coordinates, owners, closed, filterRadiusMm } = surface;
   const turn: number = 2 * Math.PI;
   let locate: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint> | undefined;
-  return (pattern, path): IHumanSkinPattern | null => {
+  return (pattern, path, visible = true): IHumanSkinPattern | null => {
     const { at, widthMm, heightMm, repeat } = pattern;
     const owner: number = owners.indexOf(at.owner);
     const fail = (field: string, reason: string): void => {
@@ -109,8 +110,11 @@ export function prepareHumanSkinPattern(
       1]! * y +
       normals[i +
       2]! * z;
-    const triangles: Uint8Array = new Uint8Array(Math.ceil(closed.length / 8));
-    const includes = (t: number): boolean => (triangles[t >>>
+    // A transparent pattern still reports invalid anchors, extensions and exposure.
+    const triangles: Uint8Array | null = visible && (!repeat || repeat.density > 0)
+      ? new Uint8Array(Math.ceil(closed.length / 8))
+      : null;
+    const includes = (t: number): boolean => (triangles![t >>>
       3]! &
       (1 <<
       (t &
@@ -148,8 +152,9 @@ export function prepareHumanSkinPattern(
         }
         if (maxU < -limit || minU > limit || maxV < -limit || minV > limit) continue;
       }
-      triangles[t >>> 3] = triangles[t >>> 3]! | (1 << (t & 7));
       found = true;
+      if (triangles === null) break;
+      triangles[t >>> 3] = triangles[t >>> 3]! | (1 << (t & 7));
     }
     if (!found) {
       fail("at", "The pattern faces no exposed skin.");
@@ -167,6 +172,7 @@ export function prepareHumanSkinPattern(
           findings,
         )
       : 1;
+    if (triangles === null) return null;
     // Only the active triangle needs projected corners during a scanline.
     // Reuse the three rows across its texels in both bakes.
     const uvs: Float64Array = new Float64Array(9);

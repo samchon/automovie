@@ -191,6 +191,9 @@ export function drawHumanSkinMarks(
     );
   }
 
+  // Density visits once. Ranked fields revisit the same triangles on every draw.
+  let areas: Float64Array | undefined;
+
   /** Visit the marks of one full density that arrive before the amount `until`. */
   function arrive(
     perSquareCm: number,
@@ -201,7 +204,7 @@ export function drawHumanSkinMarks(
       const i: number = order[r]!;
       const sum: number = sumOf(i);
       if (sum === 0) continue;
-      const mean: number = (perSquareCm * areaOf(i) * sum) / 3;
+      const mean: number = (perSquareCm * (areas ? areas[i]! : areaOf(i)) * sum) / 3;
       if (mean <= 0) continue;
       arriveHumanSkinMarks(
         mean,
@@ -221,10 +224,16 @@ export function drawHumanSkinMarks(
   const count: number = field.population.count;
   // Mark `j` arrives at the amount `j / count`, so no later one is drawn.
   const needed: number = Math.min(count, Math.ceil(field.amount * count));
+  if (needed <= 0) return out;
+  areas = new Float64Array(order.length);
   let total: number = 0;
   for (let r: number = 0; r < order.length; ++r) {
-    const sum: number = sumOf(order[r]!);
-    if (sum > 0) total += (areaOf(order[r]!) * sum) / 3;
+    const i: number = order[r]!;
+    const sum: number = sumOf(i);
+    if (sum <= 0) continue;
+    const area: number = areaOf(i);
+    areas[i] = area;
+    total += (area * sum) / 3;
   }
   if (total <= 0) return out;
   // Enough candidates that a short draw is rare; a short one is drawn denser.

@@ -36,16 +36,30 @@ export function fitHumanPigment(
   let centre: readonly [number, number] = [0.5, 0.5];
   let reach: number = 0.5;
   let worst: number;
-  do {
+  // Clipping can collapse neighbouring columns onto the same boundary.
+  const columns: Float64Array = new Float64Array(7);
+  const blood: Float64Array = new Float64Array(7);
+  for (let round: number = 0; round < 53; ++round) {
     const around: readonly [number, number] = centre;
-    worst = 0;
-    for (let i: number = -3; i <= 3; ++i)
-      for (let j: number = -3; j <= 3; ++j) {
-        const u: number = clip(around[0] + (reach * i) / 3);
-        const v: number = clip(around[1] + (reach * j) / 3);
-        const melanin: number = MOST_MELANIN * u * u;
-        const haemoglobin: number = LEAST *
-          AutoMovieGeometryMath.exp(v * logRatio);
+    const known: boolean = round > 0;
+    worst = known ? best.residual : 0;
+    let count: number = 0;
+    for (let j: number = -3; j <= 3; ++j) {
+      const v: number = clip(around[1] + (reach * j) / 3);
+      if (count > 0 && v === columns[count - 1]) continue;
+      columns[count] = v;
+      blood[count++] = LEAST * AutoMovieGeometryMath.exp(v * logRatio);
+    }
+    let previous: number = -1;
+    for (let i: number = -3; i <= 3; ++i) {
+      const u: number = clip(around[0] + (reach * i) / 3);
+      if (u === previous) continue;
+      previous = u;
+      const melanin: number = MOST_MELANIN * u * u;
+      for (let j: number = 0; j < count; ++j) {
+        const v: number = columns[j]!;
+        if (known && u === around[0] && v === around[1]) continue;
+        const haemoglobin: number = blood[j]!;
         const { rgb }: ReturnType<typeof humanSkinReflectance> =
           humanSkinReflectance(melanin, eumelaninShare, haemoglobin, tissue);
         const [l, a, b]: [number, number, number] =
@@ -65,8 +79,11 @@ export function fitHumanPigment(
           centre = [u, v];
         }
       }
+    }
+    if (worst - best.residual <= SEEN) break;
     reach /= 2;
-  } while (worst - best.residual > SEEN);
+  }
+  // At binary64 precision keep the achieved residual even for an unreachable colour.
   return best;
 }
 

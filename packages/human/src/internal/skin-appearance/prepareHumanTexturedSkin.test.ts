@@ -614,9 +614,23 @@ test("each finish control changes only its own output", (): void => {
   const pores: Uint8Array = read(plain, material(plain).baseColorTexture);
   assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 245));
   for (let i: number = 0; i < pores.length; i += 3) assert.ok(pores[i]! >= pores[i + 1]! && pores[i + 1]! >= pores[i + 2]!);
-  assert.ok(nclose((material(plain).roughness * material(plain).roughness), HUMAN_FACE_GLOSS.body.width, 1e-12));
+  assert.equal(material(plain).roughness, 1);
   assert.equal(material(plain).ior, HUMAN_SKIN_SURFACE.index);
-  assert.equal(material(plain).specularIntensity, 0.4);
+  assert.equal(material(plain).specularIntensity, 1);
+  const gloss = read(plain, material(plain).metallicRoughnessTexture);
+  const oil = read(plain, material(plain).specularIntensityTexture);
+  const body = Math.round(255 * Math.sqrt(HUMAN_FACE_GLOSS.body.width));
+  const triangles = owned(plain, SIZE);
+  let bodyPixels = 0;
+  triangles.forEach((triangle, i) => {
+    if (triangle < 0) return;
+    const source = plain.sources[mesh(plain).indices![3 * triangle]!]!;
+    if (skin.coordinates[3 * source] !== 1) return;
+    assert.equal(gloss[3 * i + 1], body);
+    assert.equal(oil[2 * i + 1], Math.round(255 * 0.4));
+    ++bodyPixels;
+  });
+  assert.ok(bodyPixels > 0);
   // The grain is one tile of 51.2 mm at the texel of the body.
   const grain: IAutoMovieMaterial["detailNormalTexture"] = material(plain).detailNormalTexture;
   assert.ok(typeof grain === "object" && grain !== null);
@@ -633,7 +647,10 @@ test("each finish control changes only its own output", (): void => {
   assert.ok(material(plain).subsurfaceRadius!.r > material(plain).subsurfaceRadius!.g);
   const oily: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ oiliness: 1 }), SIZE);
   assert.equal(material(oily).specularIntensity, 1);
-  assert.deepEqual(oily.model.images, plain.model.images);
+  const otherMaps = (drawn: IHumanTexturedSkin) =>
+    drawn.model.images!.filter(({ id }) => !id.startsWith("human.oil."));
+  assert.deepEqual(otherMaps(oily), otherMaps(plain));
+  assert.notDeepEqual(read(oily, material(oily).specularIntensityTexture), oil);
   assert.deepEqual(material(oily).baseColor, material(plain).baseColor);
 
   // Wrinkles deepen the relief and leave the layout alone.
@@ -668,11 +685,11 @@ test("each finish control changes only its own output", (): void => {
   assert.notDeepEqual(read(moved, material(moved).baseColorTexture), spots);
   assert.equal(
     new Set([...marked.model.images!, ...moved.model.images!].map((image: IAutoMovieImage): string => image.id)).size,
-    11, "both share the gloss of the eyes alone",
+    15, "both share the gloss of the eyes alone",
   );
   // An id is a kind and a digest, so a published file shows no authored value.
   for (const image of moved.model.images!)
-    assert.match(image.id, /^human\.(film|grain|iris|relief|marks)\.[0-9a-f]{16}$/u);
+    assert.match(image.id, /^human\.(film|grain|iris|relief|marks|nail|oil)\.[0-9a-f]{16}$/u);
 });
 
 test("omitted groups keep the prepared look, and what cannot be drawn as asked is named", (): void => {
@@ -772,4 +789,40 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
     for (let c: number = 0; c < 2; ++c) assert.ok(Math.abs(relief[3 * i + c]! - 127.5) < 1, `pixel ${i} of the wall`);
   });
   assert.ok(smooth > 0);
+});
+
+test("Decouple regional skin gloss from nail presence and unnecessary eye preparation", (): void => {
+  const skin = fixture(true, [0.02, 0.04, 0.03]);
+  for (const count of [16, 32]) {
+    let eyes = 0;
+    const head = { get face(): undefined { ++eyes; return undefined; } };
+    for (let i = 0; i < count; ++i) {
+      const pigmentation = { ...PIGMENT, melanin: i / (2 * count) };
+      const result = prepareHumanTexturedSkin({ ...skin, eyeMeshes: [] }, { pigmentation, head });
+      assert.deepEqual(result.model.images, []);
+      assert.equal(result.clipped, prepareHumanSkinAppearance({ ...skin, eyeMeshes: [] })(pigmentation)!.clipped);
+    }
+    assert.equal(eyes, 0);
+    const restored = prepareHumanTexturedSkin(skin, { pigmentation: PIGMENT, head });
+    assert.ok(eyes > 0);
+    assert.deepEqual(restored, prepareHumanTexturedSkin(skin, { pigmentation: PIGMENT }));
+    assert.equal(restored.model.images!.filter(({ id }) => id.startsWith("human.iris.")).length, 2);
+  }
+  // A disconnected nail may alter chart packing. Compare in surface space.
+  for (const owners of [skin.owners, ["head", "finger.left.index.nail"]]) {
+    const drawn = prepareHumanTexturedSkin({ ...skin, owners }, finish(), SIZE);
+    const gloss = read(drawn, material(drawn).metallicRoughnessTexture);
+    const oil = read(drawn, material(drawn).specularIntensityTexture);
+    const expected = regional(skin, drawn, SIZE);
+    const triangles = owned(drawn, SIZE);
+    const indices = mesh(drawn).indices!;
+    let probes = 0;
+    triangles.forEach((t, i) => {
+      if (t < 0 || skin.coordinates[3 * drawn.sources[indices[3 * t]!]!] !== 0) return;
+      ++probes;
+      assert.ok(Math.abs(gloss[3 * i + 1]! / 255 - expected[i]!) < HUMAN_SKIN_HOLLOW_GLOSS.roughness + 0.003);
+      assert.ok(oil[2 * i + 1]! > 0);
+    });
+    assert.ok(probes > 32);
+  }
 });

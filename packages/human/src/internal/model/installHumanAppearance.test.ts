@@ -264,3 +264,38 @@ test("a shared appearance read depends only on the chosen attachment revision", 
   }
   assert.equal(shared.bytes, 0);
 });
+
+test("Avoid a second base coating without requested appearance attachments", (): void => {
+  for (const count of [16, 32]) {
+    const skin: ISkin = { ...bindHumanTube(false).skin, eyeMeshes: [] };
+    const preparation = prepare(skin);
+    const executions: string[] = [];
+    let coats = 0;
+    const draw = installHumanAppearance(keep(executions), () => ({
+      success: true, value: {
+        ...skin,
+        model: { ...skin.model, parts: new Proxy(skin.model.parts, {
+          get(parts, key) {
+            if (key === "map") ++coats;
+            return Reflect.get(parts, key);
+          },
+        }) },
+      },
+    }));
+    for (let i = 0; i < count; ++i) {
+      const author: Parameters<typeof dressHumanSkin>[1] = {
+        pigmentation: { melanin: (i % 4 + 1) / 20, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
+      };
+      const result = draw(context, { input: { preparation, author, size: 256 } });
+      assert.ok(result.success);
+      const expected = dressHumanSkin(skin, { ...author, head: preparation.parameters.head }, 256);
+      assert.deepEqual(result.value.model, { ...expected.model, id: context.digest({ bind: preparation.identity, author, size: 256 }) });
+      assert.deepEqual(result.value.losses, expected.losses);
+      assert.deepEqual(result.warnings?.map(({ reason }) => reason), expected.findings.map(({ path, reason }) => path + ": " + reason));
+    }
+    assert.equal(executions.filter((name) => name === "human.skinPaint").length, 4);
+    assert.equal(executions.filter((name) => name === "human.appearanceSurface").length, 0);
+    // Paint walks the model once per distinct colour, coating once per answer.
+    assert.equal(coats, count + 4);
+  }
+});

@@ -1,6 +1,7 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
+import type { IHumanSkinTone } from "./IHumanSkinTone";
 
 /**
  * One admitted appearance resolved on one prepared generation. Unchanged
@@ -10,6 +11,9 @@ import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 export interface IHumanSkinPaint {
   /** Borrowed immutable owner. Equal vertex counts do not imply the same chart. */
   readonly bodyMesh: IAutoMovieMesh;
+
+  /** Regional spectra of the base pigment, shared with the texture bake. */
+  readonly tone?: IHumanSkinTone;
 
   /** Linear RGB skin material base, or null to keep the prepared one. */
   readonly base: readonly [number, number, number] | null;

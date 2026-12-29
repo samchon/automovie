@@ -6,6 +6,7 @@ import {
 import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 import { fadeHumanRelief } from "./fadeHumanRelief";
+import { projectHumanMicroRelief } from "./projectHumanMicroRelief";
 
 /**
  * Lay the fine furrows and grain of skin over a rest surface as a height
@@ -60,9 +61,9 @@ export function prepareHumanMicroRelief(
   return {
     tile: { size: N, edge: EDGE, draw: (depth: number): Uint8Array => drawNormals(tile.height, depth / (FURROW * PIXEL)) },
     height: (point: readonly number[], normal: readonly number[]): number =>
-      project(height, point, normal) / FURROW,
+      projectHumanMicroRelief(height, N, PIXEL, point, normal) / FURROW,
     cavity: (point: readonly number[], normal: readonly number[]): number =>
-      project(cavity, point, normal) - mean,
+      projectHumanMicroRelief(cavity, N, PIXEL, point, normal) - mean,
   };
 }
 
@@ -83,35 +84,6 @@ function drawNormals(height: Float32Array, gain: number): Uint8Array {
       pixels[i + 2] = Math.round((1 + 1 / length) * 127.5);
     }
   return pixels;
-}
-
-/** Read a field of the tile along the three axes at a rest point. */
-function project(
-  field: Float32Array,
-  point: readonly number[],
-  normal: readonly number[],
-): number {
-  function read(u: number, v: number): number {
-    const x: number = u / PIXEL;
-    const y: number = v / PIXEL;
-    const i: number = Math.floor(x);
-    const j: number = Math.floor(y);
-    return mix(
-      mix(field[at(i, j)]!, field[at(i + 1, j)]!, x - i),
-      mix(field[at(i, j + 1)]!, field[at(i + 1, j + 1)]!, x - i),
-      y - j,
-    );
-  }
-  const [x, y, z]: readonly number[] = point;
-  const forward: number = square(square(normal[0]!));
-  const up: number = square(square(normal[1]!));
-  const right: number = square(square(normal[2]!));
-  // The source faces forward along its third axis, this package along its first.
-  const sum: number =
-    forward * read(z!, y!) +
-    up * read(z! - 0.084 * EDGE, x! - 0.084 * EDGE) +
-    right * read(x! + 0.321 * EDGE, y! + 0.321 * EDGE);
-  return sum / (forward + up + right);
 }
 
 /** Fields of the tile in row order. */
@@ -252,10 +224,6 @@ function createNoise(random: () => number, cells: number): INoise {
 
 function mix(a: number, b: number, t: number): number {
   return a + t * (b - a);
-}
-
-function square(value: number): number {
-  return value * value;
 }
 
 /** Cut one net of broken furrows between irregular islands. */

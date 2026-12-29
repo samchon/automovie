@@ -2,7 +2,6 @@ import type {
   IAutoMovieColor,
   IAutoMovieHumanPair,
   IAutoMovieHumanPigmentation,
-  IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
   IAutoMovieMesh,
 } from "@automovie/interface";
@@ -92,7 +91,7 @@ export function prepareHumanSkinAppearance(
   let share: number | undefined;
   let evaluate: ReturnType<typeof prepareHumanSkinTone> | undefined;
   let factors: Float32Array = EMPTY_FACTORS;
-  let irises: string | undefined;
+  let irises: string[] = [];
   let eyes: readonly IHumanIrisPaint[] = [];
   let last: IHumanSkinPaint | undefined;
   return (
@@ -116,7 +115,7 @@ export function prepareHumanSkinAppearance(
       return last;
     }
     const {
-      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation, iris, eyes: authoredEyes,
+      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation,
     }: IAutoMovieHumanPigmentation = pigmentation;
     const input: HumanSkinPigments = {
       melanin,
@@ -125,26 +124,18 @@ export function prepareHumanSkinAppearance(
       ...(epidermisMm === undefined ? {} : { epidermisMm }),
       ...(oxygenation === undefined ? {} : { oxygenation }),
     };
-    const eyeInput: Pick<IAutoMovieHumanPigmentation, "eyes" | "iris"> = {
-      iris,
-      ...(authoredEyes === undefined ? {} : { eyes: authoredEyes }),
-    };
     if (evaluate === undefined || share !== eumelaninShare) {
       evaluate = prepareHumanSkinTone(eumelaninShare, table);
       share = eumelaninShare;
     }
     const pattern: number = appearance?.seed ?? deriveHumanSeed(revision);
-    const looks: Record<"left" | "right", IHumanEyeLook> = {
-      left: resolveHumanEye(eyeInput, "left", pattern),
-      right: resolveHumanEye(eyeInput, "right", pattern),
-    };
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;
     if (rows !== undefined && pattern !== seed) {
       rows = undefined;
-      tone = undefined;
+      factors = EMPTY_FACTORS;
     }
-    const scales: readonly number[] = table.map(
+    const scales = (): readonly number[] => table.map(
       ({ control }: IHumanSkinRegion): number =>
         control === undefined
           ? 1
@@ -159,7 +150,7 @@ export function prepareHumanSkinAppearance(
         base: covered.skin.rgb,
         ...finish(oil),
         vertices: rows.vertices,
-        factors: paintRows(rows, covered, scales),
+        factors: paintRows(rows, covered, scales()),
         eyes: [],
         clipped: clip(covered),
         missing: rows.missing,
@@ -169,28 +160,40 @@ export function prepareHumanSkinAppearance(
     if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
         (melanin !== 0 &&
           pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin ||
-        pigment.epidermisMm !== epidermisMm || pigment.oxygenation !== oxygenation ||
-        flush !== redness || shade !== darkness) {
+        pigment.epidermisMm !== epidermisMm || pigment.oxygenation !== oxygenation) {
+      tone = evaluate(input);
+      pigment = input;
+      factors = EMPTY_FACTORS;
+      if (profile) ++profile.tones;
+    }
+    if (factors === EMPTY_FACTORS || flush !== redness || shade !== darkness) {
       rows ??= prepareRows(skin, profile, imaged, pattern, table, parts);
-      const next: IHumanSkinTone = evaluate(input);
-      factors = paintRows(rows, next, scales);
+      factors = paintRows(rows, tone, scales());
       seed = pattern;
       flush = redness;
       shade = darkness;
-      tone = next;
-      pigment = input;
-      if (profile) ++profile.tones;
     }
-    const drawn: string = JSON.stringify(looks);
-    if (irises !== drawn) {
-      eyes = skin.eyeMeshes.map((
-        eye: IAutoMovieHumanPreparedSkinEye,
-      ): IHumanIrisPaint => {
+    if (skin.eyeMeshes.length > 0) {
+      const { iris, eyes: authored } = pigmentation;
+      const eyeInput = { iris, ...(authored && { eyes: authored }) };
+      let changed: IHumanIrisPaint[] | undefined;
+      let keys: string[] | undefined;
+      for (let i: number = 0; i < skin.eyeMeshes.length; ++i) {
+        const eye = skin.eyeMeshes[i]!;
         const side: "left" | "right" = HUMAN_JOINT_TABLE.get(eye.bone)?.side ?? "right";
-        return { name: eye.name, factors: paintHumanIris(eye.mesh.positions, looks[side], globe?.[side]) };
-      });
-      irises = drawn;
-      if (profile) ++profile.irises;
+        const look: IHumanEyeLook = resolveHumanEye(eyeInput, side, pattern);
+        const key: string = JSON.stringify(look);
+        if (irises[i] === key) continue;
+        changed ??= eyes.slice();
+        changed[i] = { name: eye.name, factors: paintHumanIris(eye.mesh.positions, look, globe?.[side]) };
+        keys ??= irises.slice();
+        keys[i] = key;
+      }
+      if (changed && keys) {
+        eyes = changed;
+        irises = keys;
+        if (profile) ++profile.irises;
+      }
     }
     if (last?.base === tone.skin.rgb && last.factors === factors &&
         last.eyes === eyes && last.specularIntensity === oil)
@@ -198,6 +201,7 @@ export function prepareHumanSkinAppearance(
     last = {
       bodyMesh,
       base: tone.skin.rgb,
+      tone,
       ...finish(oil),
       vertices: rows!.vertices,
       factors,

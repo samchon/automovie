@@ -58,9 +58,8 @@ export function prepareHumanSkinPaint(
     const mm: number = settleHumanValue(`${path}.reliefMm`, reliefMm ?? 0, -5, 5, findings);
     if (color === undefined && mm === 0)
       findings.push({ path, reason: "A pattern without ink or relief leaves the skin unchanged." });
-    const projection: IHumanSkinPattern | null = project(pattern, path);
-    if (projection === null || pattern.repeat && pattern.repeat.density <= 0)
-      return;
+    const projection: IHumanSkinPattern | null = project(pattern, path, swatch !== undefined || mm !== 0);
+    if (projection === null) return;
     if (swatch) {
       ink.push({ projection, color: swatch });
       colours.push([shape, swatch]);

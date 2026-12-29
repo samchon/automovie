@@ -116,9 +116,11 @@ export function installHumanAppearance(
       context: IAutoMovieCompilerQueryContext,
       { input }: IAutoMovieCompilerContentKey<IInput>,
     ): IResult<ILayer> => {
+      const { prior, rest } = layers(input);
+      if (!rest?.hair && !rest?.browPair && !rest?.lashPair && !rest?.attachments?.length)
+        return { success: true, value: EMPTY };
       const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, input.preparation);
       if (!skin.success) return skin;
-      const { prior, rest } = layers(input);
       const base: IResult<IBase> = readBase(context, input, prior, skin.value, rest?.hair ? "scalp" : "attachments");
       if (!base.success) return base;
       if (base.warnings?.length)
@@ -149,8 +151,13 @@ export function installHumanAppearance(
       "drawing",
     );
     if (!base.success) return base;
+    if (base.warnings?.length)
+      return { success: true, value: { model: skin.value.model, losses: [] }, warnings: base.warnings };
     const { finish, findings } = base.value;
-    const { model, losses } = put(base.value, top.value);
+    const { model, losses } = top.value.parts.length || top.value.materials.length ||
+      top.value.images || top.value.colors || top.value.losses.length
+      ? put(base.value, top.value)
+      : base.value;
     const attached = ({ path }: ILayer["findings"][number]): boolean => path.startsWith(
       "$.appearance.attachments.",
     );

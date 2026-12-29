@@ -1,3 +1,5 @@
+import { AutoMovieGeometryFilmShading } from "@automovie/geometry";
+import { layHumanSkinTone } from "./layHumanSkinTone";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
@@ -441,4 +443,86 @@ test("a replaced generation is refused", (): void => {
   const replaced: { revision: string } = skin as { revision: string };
   replaced.revision = "next";
   assert.throws((): unknown => read(pigment(0.1)), /Stale skin appearance generation/u);
+});
+
+test("Separate eye optics from cover tone and flush preparation", (): void => {
+  for (const count of [16, 32]) {
+    const { skin } = fixture();
+    const right = skin.eyeMeshes[0]!;
+    let vertices: number = 0;
+    let optics: number = 0;
+    const pair: IHumanSkinAppearanceSkin = {
+      ...skin,
+      eyeMeshes: [
+        { ...right, mesh: { ...right.mesh, get positions() { ++vertices; return right.mesh.positions; } } },
+        { ...right, bone: "leftEye", name: "mirror" },
+      ],
+    };
+    const profile: IHumanSkinAppearanceProfile = { regions: 0, tones: 0, irises: 0 };
+    const read = prepareHumanSkinAppearance(pair, profile);
+    const input: IAutoMovieHumanPigmentation = {
+      ...pigment(0.1),
+      get iris(): AutoMovieHumanIrisColor { ++optics; return "brown"; },
+    };
+    const start = read(input, { seed: 1, oiliness: 0.2 })!;
+    assert.ok(vertices > 0 && optics > 0);
+    const change = { melanin: { scale: 0, add: 0 }, haemoglobin: { scale: 1, add: 0 } };
+    optics = 0;
+    for (let i: number = 0; i < count; ++i)
+      assert.deepEqual(read(input, { seed: 2, oiliness: 0.2 }, change)!.eyes, []);
+    const covers: number = optics;
+    read(input, { seed: 1, oiliness: 0.2 });
+    vertices = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const edit: IAutoMovieHumanPigmentation = { ...input, eyes: { left: { seed: i, iris: "green" } } };
+      const finish = { seed: 1, oiliness: 0.2, flush: i / count, eyeShade: 1 - i / count };
+      const now = read(edit, finish)!;
+      const clean = prepareHumanSkinAppearance({ ...pair, eyeMeshes: [right, pair.eyeMeshes[1]!] })(edit, finish)!;
+      assert.deepEqual(now.eyes, clean.eyes);
+      assert.deepEqual(now.factors, clean.factors);
+      assert.equal(now.clipped, clean.clipped);
+      assert.equal(read(edit, finish), now);
+    }
+    const undo = read(input, { seed: 1, oiliness: 0.2 })!;
+    assert.deepEqual(undo, start);
+    assert.deepEqual([covers, vertices, profile.tones], [0, 0, 1]);
+    assert.equal(undo.eyes[0], start.eyes[0]);
+    assert.notDeepEqual(read(input, { seed: 3, oiliness: 0.2 })!.eyes, start.eyes);
+    Object.assign(pair, { revision: "replaced" });
+    assert.throws(() => read(input), /Stale/u);
+  }
+});
+
+test("Keep crease shading responsive to pose without repainting pigment", (): void => {
+  for (const count of [16, 32]) {
+    const { skin } = fixture();
+    const profile: IHumanSkinAppearanceProfile = { regions: 0, tones: 0, irises: 0 };
+    const read = prepareHumanSkinAppearance(skin, profile);
+    const paint = read(pigment(0.1))!;
+    const phase: number = 0.145;
+    const prepared = {
+      owners: ["eyelid.right"],
+      coordinates: Float64Array.of(0, 35.5 / 47, 2 * Math.PI * phase),
+      stationSpans: Float64Array.of(0, 47),
+    };
+    const lids = { prepared, color: paint.base!, lipRatio: null };
+    const mesh = { positions: [0, 0, 0], normals: null, uvs: null, indices: null, skin: null };
+    const tone = layHumanSkinTone(mesh, paint.base!, undefined, lids);
+    // Only lash pigment follows the skin. At mid-lid the corner fade is one.
+    const offset: number = (phase - 0.035) / (1.15 * 0.035);
+    const lash: number = 1 - 0.34 * AutoMovieGeometryMath.exp(-offset * offset);
+    assert.deepEqual(tone.factors, new Float32Array(3).fill(lash));
+    // A folded upper lid overhangs the sample by rise at unit distance.
+    // Blinking unfolds it. One horizon is clear throughout.
+    const visibility = (rise: number): number =>
+      AutoMovieGeometryFilmShading.autoMovieSliceVisibility(0, 1, -Math.PI / 2, AutoMovieGeometryMath.atan2(1, rise));
+    for (let i: number = 1; i <= count; ++i) {
+      const rise: number = i / count;
+      assert.ok(nclose(visibility(rise), (1 + 1 / (1 + rise * rise)) / 2, 1e-12));
+      assert.ok(visibility(rise) < visibility(0));
+      assert.equal(read(pigment(0.1)), paint);
+      assert.deepEqual(layHumanSkinTone(mesh, paint.base!, undefined, lids), tone);
+    }
+    assert.equal(profile.tones, 1);
+  }
 });
