@@ -100,7 +100,9 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => object>> = {
  * exports or methods emit a failing subject rather than being skipped, and a
  * selected choice is never retried with `fn()` on exception.
  */
-export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubject[] {
+export function collectCommittedPartFamilies(
+  include: (module: string) => boolean = () => true,
+): readonly IPartDetailCheck.ISubject[] {
   const { inventory } = readArchetypeMigration();
   const choicesOf = createPartChoices();
   const root: Readonly<Record<string, unknown>> = Archetypes as Readonly<
@@ -109,7 +111,7 @@ export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubje
   const subjects: IPartDetailCheck.ISubject[] = [];
 
   for (const entry of inventory) {
-    if (entry.classification === "retired" || entry.method === null) continue;
+    if (entry.classification === "retired" || entry.method === null || !include(entry.module)) continue;
     const key: string = `${entry.module}#${entry.exportName}.${entry.method}`;
     const isModelPart: boolean =
       entry.module.startsWith("models/") &&

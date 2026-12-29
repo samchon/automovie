@@ -1,0 +1,127 @@
+import { AutoMovieGeometryModel, type IAutoMovieGeometryUnreadNames } from "@automovie/geometry";
+import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieArchetypeGate as Gate } from "../../../models/architecture/building/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeMovingWalkway as Walkway } from "../../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeSandbag as Sandbag } from "../../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeComb as Comb } from "../../../models/props/household/AutoMovieArchetypeComb";
+import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
+import { readArchetypeMigration } from "./readArchetypeMigration";
+
+/** Observe the authored use before compilation removes choices, laws and quantity bindings. */
+function unread(id: string, part: IAutoMoviePart): readonly IAutoMovieGeometryUnreadNames.IItem[] {
+  const result = AutoMovieGeometryModel.findUnreadNames({ id, root: A.use(part) });
+  if (!result.success) assert.fail(`${id}: ${JSON.stringify(result.errors)}`);
+  const { items } = result.value;
+  const warnings = (result.warnings ?? []).filter(({ producer }) => producer === "model.unread");
+  assert.deepEqual(
+    warnings.map(({ value, segments, severity }) => [value, segments, severity]),
+    items.map(({ name, segments }) => [name, segments, "warning"]),
+    id,
+  );
+  const paths = new Set(items.map(({ segments }) => JSON.stringify(segments)));
+  assert.equal(paths.size, items.length, `${id} reports each declaration once`);
+  return items;
+}
+
+function changeUse(
+  assembly: IAutoMoviePartAssembly,
+  name: string,
+  change: (use: IAutoMoviePartUse) => IAutoMoviePartUse,
+): IAutoMoviePartAssembly {
+  const use = assembly.uses[name];
+  assert.ok(use, name);
+  return { ...assembly, uses: { ...assembly.uses, [name]: change(use) } };
+}
+
+function changeAssembly(
+  assembly: IAutoMoviePartAssembly,
+  name: string,
+  change: (part: IAutoMoviePartAssembly) => IAutoMoviePartAssembly,
+): IAutoMoviePartAssembly {
+  return changeUse(assembly, name, (use) => {
+    assert.equal(use.part.type, "assembly");
+    return { ...use, part: change(use.part) };
+  });
+}
+
+for (const [name, part] of [
+  ["release", Gate.part({ kind: "speedGate" })],
+  ["sandbagSag", Sandbag.part({ sag: 0.1 })],
+] as const)
+  test(`traces ${name} through its published alias to the coupling`, () => {
+    const detached = changeAssembly(part, "drawn", (body) => {
+      assert.ok(body.rig);
+      return { ...body, rig: { ...body.rig, couplings: [] } };
+    });
+    const controls = (root: IAutoMoviePart) =>
+      unread(name, root).filter((item) => item.kind === "control");
+    assert.deepEqual(controls(detached), [{
+      kind: "control", name, segments: ["root", "part", "uses", "drawn", "part", "controls", name],
+    }]);
+    assert.deepEqual(controls(part), []);
+  });
+
+test("a walkway reads run only through the course of its treads", () => {
+  const walkway = Walkway.part();
+  const fixed = changeAssembly(walkway, "drawn", (body) =>
+    changeAssembly(body, "carrier", (carrier) =>
+      changeUse(carrier, "treads", (use) => {
+        assert.ok(use.course && "travels" in use.course);
+        const { travels, ...course } = use.course;
+        assert.ok(travels);
+        return { ...use, course };
+      })));
+  const runs = (part: IAutoMoviePart) => unread("walkway", part).filter(({ name }) => name === "run");
+  assert.deepEqual(runs(fixed), [{
+    kind: "control", name: "run",
+    segments: ["root", "part", "uses", "drawn", "part", "uses", "carrier", "part", "controls", "run"],
+  }]);
+  assert.deepEqual(runs(walkway), []);
+});
+
+test("the comb count is read by its limit even with a measured mass", () => {
+  const comb = Comb.part({ teeth: 9, kg: 0.04 });
+  const unchecked = changeUse(comb, comb.base, (use) => {
+    assert.ok(use.draw?.limits?.teeth);
+    return { ...use, draw: { ...use.draw, limits: {} } };
+  });
+  assert.deepEqual(unread("comb", unchecked), [{
+    kind: "size", name: "teeth", segments: ["root", "part", "uses", comb.base, "draw", "fixed", "teeth"],
+  }]);
+  assert.deepEqual(unread("comb", comb), []);
+});
+
+test("reports unread declarations once per public part choice across the catalogue", () => {
+  const include = (module: string) =>
+    module.startsWith("models/") && !module.startsWith("models/garment/") && !module.startsWith("models/core/");
+  const subjects = collectCommittedPartFamilies(include);
+  const covered = new Set<string>();
+  const reports = new Map<string, string[]>();
+  for (const { key, choice = "default", build } of subjects) {
+    covered.add(key);
+    const id = key.slice(key.indexOf("#") + 1);
+    for (const { name, kind, segments } of unread(`${id} [${choice}]`, build())) {
+      const label = `${id} ${kind} ${name} at ${segments.join(".")}`;
+      const choices = reports.get(label) ?? [];
+      choices.push(choice);
+      reports.set(label, choices);
+    }
+  }
+  const { inventory } = readArchetypeMigration();
+  const missing = inventory
+    .filter((row) => include(row.module) && row.method === "part" && row.classification !== "retired")
+    .map((row) => `${row.module}#${row.exportName}.part`)
+    .filter((key) => !covered.has(key));
+  assert.deepEqual(missing, []);
+  assert.ok(covered.size > 0);
+  // These are authoring warnings. Keep every affected choice available for catalogue review.
+  if (reports.size > 0)
+    console.warn([
+      `${reports.size} unread declarations across ${covered.size} part families and ${subjects.length} choices`,
+      ...Array.from(reports, ([label, choices]) => `${label} [${choices.join(", ")}]`),
+    ].join("\n"));
+});
