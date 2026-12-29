@@ -16,10 +16,8 @@ import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentLayout } from "./environmentLayout";
-import { measureRoomAcoustics } from "./measureRoomAcoustics";
 import { placedModelPath } from "./placedModelPath";
 import { roomFaces } from "./roomFaces";
-import { roomOfPoint } from "./roomOfPoint";
 
 type Face = IAutoMovieEnvironmentRoomFace;
 type Building = Extract<IEnvironmentInput["source"]["entries"][number]["content"], { type: "building" }>;
@@ -310,18 +308,17 @@ describe("roomFaces", () => {
     assert.equal(acoustics.enclosed, true);
     near(acoustics.volumeCubicMeters, 125, "vault volume");
     near(acoustics.surfaceSquareMeters, 150, "vault surface");
-    const stateAcoustics = measureRoomAcoustics(state, "camp/vault");
-    assert.ok(stateAcoustics);
-    near(stateAcoustics!.volumeCubicMeters, 125);
-    near(stateAcoustics!.surfaceSquareMeters, 150);
 
     // 2. Open side of tent stays open and is listed with exact 0.4 m width.
-    const tentAcoustics = measureRoomAcoustics(state, "camp/tent");
-    assert.ok(tentAcoustics);
-    assert.equal(tentAcoustics!.enclosed, false);
-    assert.equal(tentAcoustics!.openSides.length, 1);
-    assert.equal(tentAcoustics!.openSides[0]!.id, "flap");
-    near(tentAcoustics!.openSides[0]!.width, 0.4, "tent open side width");
+    const tentRegion = state.regions!.find((r) => r.spaceId === "camp/tent")!;
+    const tentAcoustics = AutoMovieGeometryEnvironment.measureRoomFacesVolume(
+      roomFaces(state, "camp/tent"),
+      tentRegion.openSides,
+    );
+    assert.equal(tentAcoustics.enclosed, false);
+    assert.equal(tentAcoustics.openSides.length, 1);
+    assert.equal(tentAcoustics.openSides[0]!.id, "flap");
+    near(tentAcoustics.openSides[0]!.width, 0.4, "tent open side width");
 
     // 3. Moving closing walls from 4 m to 1 m leave exactly 1.2 m at 14/15 of travel.
     const moving = buildEnclosedRegion({
@@ -372,14 +369,22 @@ describe("roomFaces", () => {
     );
 
     // 5. Point in both outer vault and inner booth belongs to inner booth (`inside`).
-    assert.equal(roomOfPoint(state, { x: 2, y: 1, z: 2 })?.spaceId, "camp/booth");
-    assert.equal(roomOfPoint(state, { x: 4.5, y: 1, z: 4.5 })?.spaceId, "camp/vault");
+    const descriptors = state.regions!.map((r) => ({
+      spaceId: r.spaceId,
+      path: r.path,
+      inside: r.inside,
+      bounds: r.bounds,
+      faces: roomFaces(state, r.spaceId),
+      openSides: r.openSides,
+    }));
+    assert.equal(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, { x: 2, y: 1, z: 2 })?.spaceId, "camp/booth");
+    assert.equal(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, { x: 4.5, y: 1, z: 4.5 })?.spaceId, "camp/vault");
 
     // 6. Undeclared overlap between annexA and annexB reports exact shared volume (1 * 2 * 3 = 6 m³)
     //    and first declared region (annexA) answers in the overlap.
     assert.equal(faults.length, 1);
     assert.ok(faults[0]!.message.includes("6 m³"), faults[0]!.message);
-    assert.equal(roomOfPoint(state, { x: 43.5, y: 1, z: 1 })?.spaceId, "camp/annexA");
+    assert.equal(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, { x: 43.5, y: 1, z: 1 })?.spaceId, "camp/annexA");
 
     // 7. Work bound: spatially separated regions do 0 face comparisons at N=8 and 2N=16 (vs O(N^2) all-pairs).
     for (const n of [8, 16]) {

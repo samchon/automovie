@@ -1,55 +1,29 @@
 import type { IAutoMovieEnvironmentRoomFace } from "@automovie/interface";
 
-import type { IEnvironmentState } from "./IEnvironmentState";
-import type { IRoomAcousticsGeometry } from "./IRoomAcousticsGeometry";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { measureRegionVolume } from "./measureRegionVolume";
-import { roomFaces } from "./roomFaces";
 
 /**
- * Measure volume (m³), surface area (m²), faces and unclosed sides of any
- * compiled building room or standalone enclosed region (#8812 / #8835).
- *
- * Returns `null` when `spaceId` names no room or enclosed region in `state`.
+ * Measure enclosed volume (m³) and total interior surface area (m²) from
+ * inward-facing room or enclosed-region faces and open sides (#8812 / #8835).
  */
 export function measureRoomAcoustics(
-  state: Pick<IEnvironmentState, "layout" | "drawings" | "rooms"> & {
-    readonly regions?: readonly {
-      readonly spaceId: string;
-      readonly enclosed: boolean;
-      readonly volumeCubicMeters: number;
-      readonly surfaceSquareMeters: number;
-      readonly openSides: readonly IRoomOpenSide[];
-    }[];
-  },
-  spaceId: string,
-): IRoomAcousticsGeometry | null {
-  const room = state.rooms.find((row) => row.spaceId === spaceId);
-  const region = state.regions?.find((row) => row.spaceId === spaceId);
-  if (!room && !region) return null;
-
-  const faces: IAutoMovieEnvironmentRoomFace[] = roomFaces(state, spaceId);
-  const openSides: readonly IRoomOpenSide[] = region?.openSides ?? [];
-  const measured = room
-    ? measureRegionVolume(room.faces)
-    : {
-        volumeCubicMeters: region!.volumeCubicMeters,
-        surfaceSquareMeters: region!.surfaceSquareMeters,
-      };
-  const volumeCubicMeters: number =
-    region !== undefined ? region.volumeCubicMeters : measured.volumeCubicMeters;
-  const surfaceSquareMeters: number =
-    region !== undefined ? region.surfaceSquareMeters : measured.surfaceSquareMeters;
+  faces: readonly IAutoMovieEnvironmentRoomFace[],
+  openSides: readonly IRoomOpenSide[] = [],
+): {
+  readonly enclosed: boolean;
+  readonly volumeCubicMeters: number;
+  readonly surfaceSquareMeters: number;
+  readonly faces: readonly IAutoMovieEnvironmentRoomFace[];
+  readonly openSides: readonly IRoomOpenSide[];
+} {
+  const measured = measureRegionVolume(faces);
   const enclosed: boolean =
-    region !== undefined
-      ? region.enclosed
-      : openSides.length === 0 && volumeCubicMeters > 0;
-
+    openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
   return {
-    spaceId,
     enclosed,
-    volumeCubicMeters,
-    surfaceSquareMeters,
+    volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
+    surfaceSquareMeters: measured.surfaceSquareMeters,
     faces,
     openSides,
   };

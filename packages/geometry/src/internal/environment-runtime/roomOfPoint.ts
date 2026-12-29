@@ -1,7 +1,12 @@
-import type { IAutoMovieVector3, IAutoMovieWorldBounds } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentRoomFace,
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
+} from "@automovie/interface";
 
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
-import type { IEnvironmentState } from "./IEnvironmentState";
+import type { IRoomFace } from "./IRoomFace";
+import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { environmentFrame } from "./environmentFrame";
 import { measureRegionVolume } from "./measureRegionVolume";
 import { regionAtPoint } from "./regionAtPoint";
@@ -10,51 +15,57 @@ import { regionAtPoint } from "./regionAtPoint";
  * Resolve which compiled room or enclosed region contains a world-space `point`
  * (#8812 / #8835).
  *
- * Covers both standalone enclosed regions (`state.regions`) and building rooms
- * (`state.rooms`). Inner nested regions (`inside`) take precedence over outer
- * regions, and undeclared overlaps answer with the earliest declared region.
+ * Accepts either public region descriptors or full environment-state records.
+ * Inner nested regions (`inside`) take precedence over outer regions, and
+ * undeclared overlaps answer with the earliest declared region.
  */
 export function roomOfPoint(
-  state: Pick<IEnvironmentState, "layout" | "rooms"> & {
-    readonly regions?: readonly IEnvironmentRegionRecord[];
-  },
+  regions: readonly {
+    readonly spaceId: string;
+    readonly path: readonly [string, ...string[]];
+    readonly inside?: readonly [string, ...string[]] | null;
+    readonly bounds?: IAutoMovieWorldBounds;
+    readonly faces: readonly (IRoomFace | IAutoMovieEnvironmentRoomFace)[];
+    readonly openSides?: readonly IRoomOpenSide[];
+    readonly frame?: IEnvironmentRegionRecord["frame"];
+    readonly planOuter?: IEnvironmentRegionRecord["planOuter"];
+    readonly planHoles?: IEnvironmentRegionRecord["planHoles"];
+    readonly yRange?: IEnvironmentRegionRecord["yRange"];
+  }[],
   point: IAutoMovieVector3,
 ): {
   readonly spaceId: string;
   readonly enclosed: boolean;
 } | null {
-  const combined: IEnvironmentRegionRecord[] = [...(state.regions ?? [])];
-  const seenSpaceIds = new Set<string>(combined.map((r) => r.spaceId));
-
-  let nextDeclIndex: number = combined.length;
-  for (const room of state.rooms) {
-    if (seenSpaceIds.has(room.spaceId)) continue;
-    seenSpaceIds.add(room.spaceId);
-    const spaceEntry = state.layout.spaces.find((s) => s.id === room.spaceId);
-    const path = (spaceEntry?.path ?? [room.spaceId]) as readonly [string, ...string[]];
-    const bounds: IAutoMovieWorldBounds = facesBounds(room.faces);
-    const measured = measureRegionVolume(room.faces);
-    combined.push({
-      spaceId: room.spaceId,
-      path,
-      inside: null,
-      declarationIndex: nextDeclIndex++,
-      bounds,
-      frame: environmentFrame(),
-      faces: room.faces,
-      openSides: [],
-      enclosed: measured.volumeCubicMeters > 1e-12,
-      volumeCubicMeters: measured.volumeCubicMeters,
+  const records: IEnvironmentRegionRecord[] = regions.map((region, index) => {
+    const openSides: readonly IRoomOpenSide[] = region.openSides ?? [];
+    const measured = measureRegionVolume(region.faces);
+    const enclosed: boolean =
+      openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
+    return {
+      spaceId: region.spaceId,
+      path: region.path,
+      inside: region.inside ?? null,
+      declarationIndex: index,
+      bounds: region.bounds ?? facesBounds(region.faces),
+      frame: region.frame ?? environmentFrame(),
+      faces: region.faces,
+      openSides,
+      enclosed,
+      volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
       surfaceSquareMeters: measured.surfaceSquareMeters,
-    });
-  }
+      ...(region.planOuter ? { planOuter: region.planOuter } : {}),
+      ...(region.planHoles ? { planHoles: region.planHoles } : {}),
+      ...(region.yRange ? { yRange: region.yRange } : {}),
+    };
+  });
 
-  const hit: IEnvironmentRegionRecord | null = regionAtPoint(combined, point);
+  const hit: IEnvironmentRegionRecord | null = regionAtPoint(records, point);
   return hit ? { spaceId: hit.spaceId, enclosed: hit.enclosed } : null;
 }
 
 function facesBounds(
-  faces: readonly IEnvironmentState["rooms"][number]["faces"][number][],
+  faces: readonly IRoomFace[],
 ): IAutoMovieWorldBounds {
   let minX: number = Infinity;
   let minY: number = Infinity;
