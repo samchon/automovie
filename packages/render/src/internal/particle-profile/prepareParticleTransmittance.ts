@@ -41,6 +41,10 @@ export function prepareParticleTransmittance(
     if (step.radius > maxProfileRadius) maxProfileRadius = step.radius;
   }
   const maxProfileRadiusSq: number = maxProfileRadius * maxProfileRadius;
+  // Widen squared rejection bounds for binary64 rounding so points on or
+  // within rounding uncertainty of the rim always evaluate the exact root.
+  const safeMaxProfileRadiusSq: number =
+    maxProfileRadiusSq * (1 + 8 * Number.EPSILON) + Number.MIN_VALUE;
 
   const discs: {
     readonly across: IAutoMovieVector3;
@@ -52,36 +56,41 @@ export function prepareParticleTransmittance(
     readonly boundRadiusSq: number;
   }[] = [];
 
-  for (const particle of particles) {
-    if (particle.opacity <= 0 || maxProfileRadiusSq <= 0) continue;
-    const matrix: number[] = [];
-    place(particle, matrix);
-    const ax: number = matrix[0]!;
-    const ay: number = matrix[1]!;
-    const az: number = matrix[2]!;
-    const bx: number = matrix[4]!;
-    const by: number = matrix[5]!;
-    const bz: number = matrix[6]!;
-    const aSq: number = ax * ax + ay * ay + az * az;
-    const bSq: number = bx * bx + by * by + bz * bz;
-    const across: IAutoMovieVector3 = { x: ax / aSq, y: ay / aSq, z: az / aSq };
-    const along: IAutoMovieVector3 = { x: bx / bSq, y: by / bSq, z: bz / bSq };
-    const normal: IAutoMovieVector3 = share(matrix, 8);
-    const center: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-      particle.position,
-      camera.position,
-    );
-    // By Cauchy-Schwarz, |u*a + v*b|^2 <= (u^2 + v^2) * (|a|^2 + |b|^2) for any disc including shear.
-    const boundRadiusSq: number = (aSq + bSq) * maxProfileRadiusSq;
-    discs.push({
-      across,
-      along,
-      normal,
-      center,
-      opacity: particle.opacity,
-      height: AutoMovieGeometryVector3.dot(normal, center),
-      boundRadiusSq,
-    });
+  if (profile.length > 0) {
+    for (const particle of particles) {
+      if (particle.opacity === 0) continue;
+      const matrix: number[] = [];
+      place(particle, matrix);
+      const ax: number = matrix[0]!;
+      const ay: number = matrix[1]!;
+      const az: number = matrix[2]!;
+      const bx: number = matrix[4]!;
+      const by: number = matrix[5]!;
+      const bz: number = matrix[6]!;
+      const aSq: number = ax * ax + ay * ay + az * az;
+      const bSq: number = bx * bx + by * by + bz * bz;
+      const across: IAutoMovieVector3 = { x: ax / aSq, y: ay / aSq, z: az / aSq };
+      const along: IAutoMovieVector3 = { x: bx / bSq, y: by / bSq, z: bz / bSq };
+      const normal: IAutoMovieVector3 = share(matrix, 8);
+      const center: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        particle.position,
+        camera.position,
+      );
+      // By Cauchy-Schwarz, |u*a + v*b|^2 <= (u^2 + v^2) * (|a|^2 + |b|^2);
+      // widen for binary64 rounding so uncertain rims fall through to exact root.
+      const boundRadiusSq: number =
+        (aSq + bSq) * safeMaxProfileRadiusSq * (1 + 16 * Number.EPSILON) +
+        Number.MIN_VALUE;
+      discs.push({
+        across,
+        along,
+        normal,
+        center,
+        opacity: particle.opacity,
+        height: AutoMovieGeometryVector3.dot(normal, center),
+        boundRadiusSq,
+      });
+    }
   }
   return (point) => {
     if (discs.length === 0) return 1;
@@ -100,17 +109,15 @@ export function prepareParticleTransmittance(
       const mx: number = sightX * reach - center.x;
       const my: number = sightY * reach - center.y;
       const mz: number = sightZ * reach - center.z;
-      // Conservative bounding-radius miss reject before projecting onto disc axes (#8305).
       if (mx * mx + my * my + mz * mz > boundRadiusSq) continue;
       const u: number = mx * across.x + my * across.y + mz * across.z;
       const v: number = mx * along.x + my * along.y + mz * along.z;
       const rSq: number = u * u + v * v;
-      if (rSq > maxProfileRadiusSq) continue;
+      if (rSq > safeMaxProfileRadiusSq) continue;
       const cover: number = measureParticleCover(profile, Math.sqrt(rSq));
-      if (cover <= 0) continue;
+      if (cover === 0) continue;
       passed *= 1 - opacity * cover;
-      // Stop immediately once light is completely occluded (#8305).
-      if (passed <= 0) return 0;
+      if (passed === 0) return 0;
     }
     return passed;
   };

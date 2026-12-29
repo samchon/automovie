@@ -3,12 +3,15 @@ import type {
   IAutoMovieCameraInspection,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { Object3D } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { CAMERA_PRECHECK_RATE } from "./CAMERA_PRECHECK_RATE";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
+import type { ICameraWorldBoxEntry } from "./ICameraWorldBoxEntry";
+import type { IGroupableCameraError } from "./IGroupableCameraError";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
@@ -30,7 +33,12 @@ export async function precheckCamera(
     throw new RangeError("Camera sampling rate and triangle budget must be positive");
   const occlusions: readonly AutoMovieRenderInspectionCamera.IPrecheckOcclusion[] =
     props.occlusions ?? [];
-  for (const { subject, from, to, reason } of occlusions)
+  const occlusionsBySubject: Map<
+    string,
+    AutoMovieRenderInspectionCamera.IPrecheckOcclusion[]
+  > = new Map();
+  for (const occlusion of occlusions) {
+    const { subject, from, to, reason } = occlusion;
     if (
       subject.trim() === "" ||
       reason.trim() === "" ||
@@ -40,6 +48,14 @@ export async function precheckCamera(
       throw new RangeError(
         `Intended occlusion of "${subject}" needs a subject, a reason and an interval from zero with its end at or after its start`,
       );
+    let list: AutoMovieRenderInspectionCamera.IPrecheckOcclusion[] | undefined =
+      occlusionsBySubject.get(subject);
+    if (list === undefined) {
+      list = [];
+      occlusionsBySubject.set(subject, list);
+    }
+    list.push(occlusion);
+  }
   const observations: AutoMovieRenderInspectionCamera.IPrecheckObservation[] = [];
   const intended: AutoMovieRenderInspectionCamera.IPrecheckIntended[] = [];
   const errors: IAutoMovieCameraError[] = [];
@@ -50,10 +66,11 @@ export async function precheckCamera(
     (runtime: ICameraThreeRuntime): boolean => runtime.Mesh === peer.Mesh,
   ) ? STOCK_CAMERA_THREE : [...STOCK_CAMERA_THREE, peer];
   for (const shot of props.shots) {
-    const shotErrors: IAutoMovieCameraError[] = [];
-    const shotWarnings: IAutoMovieCameraError[] = [];
+    const shotErrors: IGroupableCameraError[] = [];
+    const shotWarnings: IGroupableCameraError[] = [];
     const unmeasured: Map<string, IAutoMovieCameraError> = new Map();
     const measured: Set<string> = new Set();
+    const worldBoxes: Map<Object3D, ICameraWorldBoxEntry> = new Map();
     let absent: IAutoMovieCameraError | undefined;
     // The ends round apart by an ulp or two, which must not add a sample that
     // belongs to the next shot.
@@ -77,12 +94,16 @@ export async function precheckCamera(
           path: shot.id,
           value: 0,
           expected: "One or more declared focus targets",
-          reason: `No target was available for this camera sample in ${shot.id}`,
+          reason: "",
           fix: "Supply the active camera targets through the film's inspectionCamera reader",
           location: { filmTime },
         };
         absent ??= finding;
-        shotWarnings.push(finding);
+        shotWarnings.push({
+          ...finding,
+          buildReason: (): string =>
+            `No target was available for this camera sample in ${shot.id}`,
+        });
         continue;
       }
       if (!worldCurrent) {
@@ -93,6 +114,7 @@ export async function precheckCamera(
         scene,
         camera,
         three,
+        worldBoxes,
       );
       for (const requirement of distinctCameraRequirements(targets)) {
         const prepared: IPreparedCameraSubject = {
@@ -135,18 +157,20 @@ export async function precheckCamera(
               : share > allowed;
             // An occlusion the film means, over this target, time and blocker,
             // is reported as intended.
+            const subjectOcclusions:
+              | readonly AutoMovieRenderInspectionCamera.IPrecheckOcclusion[]
+              | undefined = breached
+              ? occlusionsBySubject.get(subject)
+              : undefined;
             const meant: AutoMovieRenderInspectionCamera.IPrecheckOcclusion | undefined =
-              breached
-                ? occlusions.find(
-                    (
-                      occlusion: AutoMovieRenderInspectionCamera.IPrecheckOcclusion,
-                    ): boolean =>
-                      occlusion.subject === subject &&
-                      occlusion.from <= filmTime &&
-                      filmTime <= occlusion.to &&
-                      (occlusion.blocker === undefined || occlusion.blocker === blockerPath),
-                  )
-                : undefined;
+              subjectOcclusions?.find(
+                (
+                  occlusion: AutoMovieRenderInspectionCamera.IPrecheckOcclusion,
+                ): boolean =>
+                  occlusion.from <= filmTime &&
+                  filmTime <= occlusion.to &&
+                  (occlusion.blocker === undefined || occlusion.blocker === blockerPath),
+              );
             if (meant !== undefined)
               intended.push({
                 shot: shot.id, subject, filmTime, occludedShare: share,
@@ -159,7 +183,9 @@ export async function precheckCamera(
               shotErrors.push({
                 domain: "camera", kind: "occlusion", severity: "error",
                 shot: shot.id, path: subject, value: share, expected: allowed === undefined ? "Some of the subject visible" : `At most ${allowed} blocked`,
-                reason: `In ${shot.id}, ${blocked} of ${sampled} visibility witnesses meet a blocker${blockerPath ? ` such as ${blockerPath}` : ""}`,
+                reason: "",
+                buildReason: (): string =>
+                  `In ${shot.id}, ${blocked} of ${sampled} visibility witnesses meet a blocker${blockerPath ? ` such as ${blockerPath}` : ""}`,
                 fix: "Move the camera or the blocking geometry to keep the subject visible",
                 location: { subject, filmTime, ...(blocker === undefined ? {} : { point: blocker }) },
                 ...(blockerPath === undefined ? {} : { blocker: blockerPath }),
@@ -170,7 +196,9 @@ export async function precheckCamera(
             shotWarnings.push({
               domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
               path: subject, value: uncertain, expected: "Known depth order for every subject ray",
-              reason: `In ${shot.id}, ${uncertain} subject rays leave an intervening surface unmeasured`,
+              reason: "",
+              buildReason: (): string =>
+                `In ${shot.id}, ${uncertain} subject rays leave an intervening surface unmeasured`,
               fix: "Verify the rendered camera view against the unmeasured geometry",
               location: { subject, filmTime }, ...screen,
             });
@@ -183,19 +211,25 @@ export async function precheckCamera(
             path: subject,
             value: result.occlusion.status,
             expected: "Visibility witnesses from the CPU check",
-            reason: `In ${shot.id}, the CPU check could not measure the target or its occlusion`,
+            reason: "",
             fix: "Inspect the subject path and verify the delivery pixels if the view is supported only by the renderer",
             location: { subject, filmTime },
             ...screen,
           };
           if (!unmeasured.has(subject)) unmeasured.set(subject, finding);
-          shotWarnings.push(finding);
+          shotWarnings.push({
+            ...finding,
+            buildReason: (): string =>
+              `In ${shot.id}, the CPU check could not measure the target or its occlusion`,
+          });
         }
         if (result.framing !== "possible" && result.framing !== "unavailable")
           shotWarnings.push({
             domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
             path: subject, value: result.framing, expected: "Visible bounds within the delivery frame",
-            reason: `In ${shot.id}, the projected bounds reach beyond the camera frame or clipping planes${screenBox === undefined ? "" : ` at ${JSON.stringify(screenBox)}`}`,
+            reason: "",
+            buildReason: (): string =>
+              `In ${shot.id}, the projected bounds reach beyond the camera frame or clipping planes${screenBox === undefined ? "" : ` at ${JSON.stringify(screenBox)}`}`,
             fix: "Review the camera framing and the subject's intended headroom",
             location: { subject, filmTime }, ...screen,
           });
@@ -212,7 +246,9 @@ export async function precheckCamera(
               domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
               path: subject, value: inset,
               expected: margin === 0 ? "Clearance from every frame edge" : `A frame margin of at least ${margin}`,
-              reason: `In ${shot.id}, the projected subject has insufficient clearance from a frame edge at ${JSON.stringify(screenBox)}`,
+              reason: "",
+              buildReason: (): string =>
+                `In ${shot.id}, the projected subject has insufficient clearance from a frame edge at ${JSON.stringify(screenBox)}`,
               fix: "Review the camera framing and the subject's intended headroom",
               location: { subject, filmTime }, ...screen,
             });
@@ -225,7 +261,9 @@ export async function precheckCamera(
               domain: "camera", kind: "scale", severity: "warning", shot: shot.id,
               path: subject, value: height,
               expected: `At least ${requirement.minScreenHeight} times the frame height`,
-              reason: `In ${shot.id}, the projected subject is smaller than the authored shot scale at ${JSON.stringify(screenBox)}`,
+              reason: "",
+              buildReason: (): string =>
+                `In ${shot.id}, the projected subject is smaller than the authored shot scale at ${JSON.stringify(screenBox)}`,
               fix: "Reframe closer or change the shot's required scale",
               location: { subject, filmTime }, ...screen,
             });

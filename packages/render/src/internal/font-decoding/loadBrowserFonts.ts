@@ -43,6 +43,17 @@ export async function loadBrowserFonts(props: {
     held!.add(face);
     return { dispose: (): void => void held!.delete(face) };
   });
+  let sourceIndex: Map<string, number> | undefined;
+  function indexOfSource(id: string): number {
+    if (sourceIndex === undefined) {
+      sourceIndex = new Map();
+      for (let i: number = 0; i < props.sources.length; ++i) {
+        const sourceId: string = props.sources[i]!.id;
+        if (!sourceIndex.has(sourceId)) sourceIndex.set(sourceId, i);
+      }
+    }
+    return sourceIndex.get(id) ?? -1;
+  }
   // The text engine may finish in any order. Publish in request order.
   const loaded = await Promise.all([...props.ids].map(async (id: string, order: number) => {
     const bytes = props.files.get(id);
@@ -52,9 +63,7 @@ export async function loadBrowserFonts(props: {
     try {
       return { id, family, face: await load(family, bytes) };
     } catch (error) {
-      const index: number = props.sources.findIndex(
-        (source: IAutoMovieFontSource): boolean => source.id === id,
-      );
+      const index: number = indexOfSource(id);
       return fontSourceFinding(
         `$input.shot.fonts[${index}]`,
         id,

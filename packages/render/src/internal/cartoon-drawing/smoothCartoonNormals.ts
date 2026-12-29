@@ -29,6 +29,12 @@ import type { ISmoothCartoonNormalsPiece } from "./ISmoothCartoonNormalsPiece";
 export function smoothCartoonNormals(
   pieces: readonly ISmoothCartoonNormalsPiece[],
   radius: number,
+  onTruncated?: (summary: {
+    readonly requested: number;
+    readonly achieved: number;
+    readonly clampedVertices: number;
+    readonly totalVertices: number;
+  }) => void,
 ): Float32Array[] {
   let totalVertices: number = 0;
   let totalCorners: number = 0;
@@ -146,15 +152,35 @@ export function smoothCartoonNormals(
   }
   // A point without an edge of any length has no neighbourhood and keeps its rate of zero.
   const rates: Float32Array = new Float32Array(count);
+  const maxRate: number = (MOST * MOST + MOST) / 4;
   let highest: number = 0;
+  let clampedVertices: number = 0;
+  let minAchieved: number = radius;
   for (let v: number = 0; v < count; ++v) {
     if (square[v] === 0) continue;
-    const r: number = Math.min(
-      (2 * radius * radius * degree[v]!) / (square[v]! * STEPS),
-      (MOST * MOST + MOST) / 4,
-    );
+    const raw: number =
+      (2 * radius * radius * degree[v]!) / (square[v]! * STEPS);
+    let r: number;
+    if (raw > maxRate) {
+      r = maxRate;
+      ++clampedVertices;
+      const achievedHere: number = Math.sqrt(
+        (maxRate * STEPS * square[v]!) / (2 * degree[v]!),
+      );
+      if (achievedHere < minAchieved) minAchieved = achievedHere;
+    } else {
+      r = raw;
+    }
     rates[v] = r;
     if (r > highest) highest = r;
+  }
+  if (clampedVertices > 0 && onTruncated !== undefined) {
+    onTruncated({
+      requested: radius,
+      achieved: minAchieved,
+      clampedVertices,
+      totalVertices: count,
+    });
   }
   const stages: number = Math.min(
     MOST,

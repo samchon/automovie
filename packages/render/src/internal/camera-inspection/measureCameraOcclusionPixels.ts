@@ -131,14 +131,19 @@ export function measureCameraOcclusionPixels(
       subject,
       scratch.pixels?.("isolated", 4 * window!.width * window!.height),
     );
-    const canRefine: boolean = fits(look(scale + 1));
+    const integerScale: boolean = Number.isInteger(scale) && scale >= 1;
+    const canRefine: boolean = integerScale ? fits(look(scale + 1)) : true;
     const found: number = countIsolatedSubjectPixels(
       alone,
-      canRefine ? OCCLUSION_SAMPLES.least : 1,
+      !integerScale
+        ? Infinity
+        : canRefine
+          ? OCCLUSION_SAMPLES.least
+          : 1,
     );
     if (found === 0)
       return { success: true, value: { passes, pixels: { isolated: 0, visible: 0 }, hiders: [] } };
-    if (canRefine && found < OCCLUSION_SAMPLES.least) {
+    if (!integerScale || (canRefine && found < OCCLUSION_SAMPLES.least)) {
       let finer: number = Math.ceil(
         scale * Math.sqrt(OCCLUSION_SAMPLES.least / found),
       );

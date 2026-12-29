@@ -36,32 +36,60 @@ export function prepareStagedMarks(
   rig: IAutoMovieResolvedRig,
   { motion, body, interval }: IAutoMovieRenderBodyMotion,
   own?: (resource: IOwnedResource) => void,
-  rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion),
+  rows?: ReturnType<typeof prepareMotionRows>,
 ): ((second: number) => void) | null {
-  const soft: readonly ISoft[] = rig.rig.links.flatMap((
-    link,
-  ): readonly ISoft[] =>
-    link.solids.flatMap((solid): readonly ISoft[] => {
-      const pressed: IAutoMovieRigMaterial.IPressed | undefined = rig.rig.materials?.find(
-        ({ id }): boolean => id === solid.material,
-      )?.pressed;
-      const mesh: THREE.Object3D | undefined = parts.get(solid.id);
-      return pressed && solid.kind !== "terrain" && mesh && isMesh(mesh) &&
-          !isAutoMovieSkinnedMesh(mesh) && !mesh.morphTargetInfluences?.length
-        ? [{ link: rig.links.findIndex(({ id }): boolean => id === link.id), solid, pressed, mesh }]
-        : [];
-    }));
   clearDrawFaults(object, "marks-coarse");
   clearDrawFaults(object, "marks-history");
-  if (!soft.length) return null;
+  const pressedMaterials: Map<string, IAutoMovieRigMaterial.IPressed> = new Map();
+  const seenMaterials: Set<string> = new Set();
+  for (const material of rig.rig.materials ?? []) {
+    if (seenMaterials.has(material.id)) continue;
+    seenMaterials.add(material.id);
+    if (material.pressed !== undefined)
+      pressedMaterials.set(material.id, material.pressed);
+  }
+  if (pressedMaterials.size === 0) return null;
+
+  const linkIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < rig.links.length; ++i) {
+    const id: string = rig.links[i]!.id;
+    if (!linkIndex.has(id)) linkIndex.set(id, i);
+  }
+  const soft: ISoft[] = [];
+  for (const link of rig.rig.links) {
+    for (const solid of link.solids) {
+      const pressed: IAutoMovieRigMaterial.IPressed | undefined =
+        solid.material === undefined
+          ? undefined
+          : pressedMaterials.get(solid.material);
+      if (pressed === undefined || solid.kind === "terrain") continue;
+      const mesh: THREE.Object3D | undefined = parts.get(solid.id);
+      if (
+        mesh !== undefined &&
+        isMesh(mesh) &&
+        !isAutoMovieSkinnedMesh(mesh) &&
+        !mesh.morphTargetInfluences?.length
+      ) {
+        soft.push({
+          link: linkIndex.get(link.id) ?? -1,
+          solid,
+          pressed,
+          mesh,
+        });
+      }
+    }
+  }
+  if (soft.length === 0) return null;
+  const resolvedRows: ReturnType<typeof prepareMotionRows> =
+    rows ?? prepareMotionRows(motion);
   let retained: ReturnType<typeof prepareSurfaceHistory> | undefined;
   let current: ReturnType<typeof prepareSurfaceHistory> | undefined;
   const writes: readonly ((second: number) => void)[] = soft.map(
     ({ link, solid, pressed, mesh }): (second: number) => void => {
       const keeps: number = pressed.keeps ?? 0;
       const history = keeps > 0 && (motion.history || motion.carried)
-        ? (retained ??= prepareSurfaceHistory(motion, body, interval.end, rows, true))
-        : (current ??= prepareSurfaceHistory(motion, body, interval.end, rows, false));
+        ? (retained ??= prepareSurfaceHistory(motion, body, interval.end, resolvedRows, true))
+        : (current ??= prepareSurfaceHistory(motion, body, interval.end, resolvedRows, false));
       const surface = history(link, matrixOf(solid.transform));
       if (!surface) return (): void => undefined;
       if (surface.missing) setDrawFault(object, {

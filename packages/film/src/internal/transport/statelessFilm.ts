@@ -5,6 +5,7 @@ import type {
 
 import { publish } from "../diagnostics/publish";
 import { refuse } from "../diagnostics/refuse";
+import { viewKeypoints } from "../inspection/viewKeypoints";
 import { ProductionReader } from "../reader/ProductionReader";
 import { filmTransport } from "./filmTransport";
 
@@ -48,6 +49,7 @@ function readProductionEvents(
  * that never open a compiler session.
  */
 export function statelessFilm(): ReturnType<typeof filmTransport> & {
+  readonly viewKeypoints: typeof viewKeypoints;
   readonly schedule: (
     production: IAutoMovieProductionReader,
   ) => ReturnType<IAutoMovieCompilerFilm["schedule"]>;
@@ -57,6 +59,7 @@ export function statelessFilm(): ReturnType<typeof filmTransport> & {
 } {
   return {
     ...filmTransport(),
+    viewKeypoints,
     schedule: readProductionSchedule,
     events: readProductionEvents,
   };

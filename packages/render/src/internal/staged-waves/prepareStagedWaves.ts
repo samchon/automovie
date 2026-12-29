@@ -115,16 +115,18 @@ export function prepareStagedWaves(
           category: "warning",
           message: `The waves of "${name}" shorter than ${(2 * least).toPrecision(2)} m are not drawn as waves, because the surface of ${best.face.area.toPrecision(3)} m² is too large for them.`,
         });
-      shown.set(best.mesh, [
-        ...(shown.get(best.mesh) ?? []),
-        {
-          interval,
-          level: waves.level,
-          step: Math.max(shortest / PER_WAVE, least),
-          inSurface: best.inSurface,
-          reader: prepared.value,
-        },
-      ]);
+      let list: IWaves[] | undefined = shown.get(best.mesh);
+      if (list === undefined) {
+        list = [];
+        shown.set(best.mesh, list);
+      }
+      list.push({
+        interval,
+        level: waves.level,
+        step: Math.max(shortest / PER_WAVE, least),
+        inSurface: best.inSurface,
+        reader: prepared.value,
+      });
     }
     const draws: readonly ((second: number | null) => void)[] = [...shown].map(
       ([mesh, waves]): ((second: number | null) => void) =>
@@ -348,7 +350,7 @@ function waveShape(
       return;
     }
     // Evaluate all active frames before mutating vertex buffers or marking
-    // `drawn`, so a failed seek leaves retries enabled (#8438).
+    // `drawn`, so a failed seek leaves retries enabled.
     const activeFrames: {
       readonly index: number;
       readonly frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame;
@@ -361,6 +363,7 @@ function waveShape(
         frame: moved[i]!.at(second!),
       });
     }
+    atRest = false;
     restoreRest();
     for (let f: number = 0; f < activeFrames.length; ++f) {
       const { index, frame } = activeFrames[f]!;
@@ -381,7 +384,6 @@ function waveShape(
       }
     }
     markDirty();
-    atRest = false;
     drawn = second;
   };
 }

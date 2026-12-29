@@ -96,8 +96,10 @@ export function readSectionLayers(
       }
       if (crossing.length === 0) continue;
       const posed: Float64Array = readPose(object);
+      const scratch: Float64Array | undefined =
+        chosen.length > 1 ? new Float64Array(posed.length) : undefined;
       for (const world of crossing)
-        appendPosed(chosen, posed, faces, world, point);
+        appendPosed(chosen, posed, faces, world, point, scratch);
     } else {
       if (
         plane !== null &&
@@ -183,6 +185,7 @@ function appendPosed(
   faces: readonly number[],
   world: THREE.Matrix4,
   point: THREE.Vector3,
+  scratch?: Float64Array,
 ): void {
   if (chosen.length === 1) {
     const { positions, indices } = chosen[0]!;
@@ -194,8 +197,8 @@ function appendPosed(
     for (const vertex of faces) indices.push(base + vertex);
     return;
   }
-  // Transform posed vertices once across all matching section patterns (#8441).
-  const transformed: Float64Array = new Float64Array(posed.length);
+  // Transform posed vertices once across all matching section patterns.
+  const transformed: Float64Array = scratch ?? new Float64Array(posed.length);
   for (let i: number = 0; i < posed.length; i += 3) {
     point.fromArray(posed, i).applyMatrix4(world);
     transformed[i] = point.x;

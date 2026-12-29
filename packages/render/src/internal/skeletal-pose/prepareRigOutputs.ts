@@ -153,14 +153,17 @@ export function prepareRigOutputs(
   for (const output of stated) {
     if (output.to.type === "morph" || !numbers.has(output.channel)) continue;
     const key: string = JSON.stringify(output.to);
-    written.set(key, [...(written.get(key) ?? []), output]);
+    let list: IAutoMovieModelOutput[] | undefined = written.get(key);
+    if (list === undefined) {
+      list = [];
+      written.set(key, list);
+    }
+    list.push(output);
   }
-  const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(
-    model,
-    own,
-  );
+  const numberOf: ReturnType<typeof prepareNumbers> | undefined =
+    written.size > 0 ? prepareNumbers(model, own) : undefined;
   for (const those of written.values()) {
-    const number: IDrivenNumber | null = numberOf(those[0]!.to);
+    const number: IDrivenNumber | null = numberOf!(those[0]!.to);
     if (!number) continue;
     const rest: number | undefined = those.find(
       (one): boolean => one.rest !== undefined,
@@ -240,20 +243,40 @@ function prepareNumbers(
   { parts, materials, lights = [] }: Pick<IAutoMovieRenderModelObject, "parts" | "materials" | "lights">,
   own?: (resource: IOwnedResource) => void,
 ): (to: IAutoMovieModelOutput["to"]) => IDrivenNumber | null {
-  // Two numbers of one material or light are drawn together.
-  const surfaces: ReadonlyMap<string, ReturnType<typeof prepareMaterialNumbers>> = new Map(
-    [...(materials ?? [])].map(([id, material]) => [
-      id,
-      prepareMaterialNumbers(material),
-    ]),
-  );
-  const lamps: ReadonlyMap<string, ReturnType<typeof prepareLightNumbers>> = new Map(
-    lights.map((light) => [light.stated.id, prepareLightNumbers(light)]),
-  );
+  // Two numbers of one material or light share one lazily prepared state.
+  const surfaces: Map<string, ReturnType<typeof prepareMaterialNumbers> | null> =
+    new Map();
+  const lamps: Map<string, ReturnType<typeof prepareLightNumbers> | null> =
+    new Map();
+  let lightsById: Map<string, IAutoMovieRenderModelObject.ILight> | undefined;
+  function surfaceOf(
+    id: string,
+  ): ReturnType<typeof prepareMaterialNumbers> | null {
+    if (surfaces.has(id)) return surfaces.get(id)!;
+    const material: IAutoMovieRenderModelObject.IMaterial | undefined =
+      materials?.get(id);
+    const prepared: ReturnType<typeof prepareMaterialNumbers> | null =
+      material === undefined ? null : prepareMaterialNumbers(material);
+    surfaces.set(id, prepared);
+    return prepared;
+  }
+  function lampOf(id: string): ReturnType<typeof prepareLightNumbers> | null {
+    if (lamps.has(id)) return lamps.get(id)!;
+    if (lightsById === undefined) {
+      lightsById = new Map();
+      for (const light of lights) lightsById.set(light.stated.id, light);
+    }
+    const light: IAutoMovieRenderModelObject.ILight | undefined =
+      lightsById.get(id);
+    const prepared: ReturnType<typeof prepareLightNumbers> | null =
+      light === undefined ? null : prepareLightNumbers(light);
+    lamps.set(id, prepared);
+    return prepared;
+  }
   return (to): IDrivenNumber | null => {
     if (to.type === "material")
-      return surfaces.get(to.material)?.(to.property) ?? null;
-    if (to.type === "light") return lamps.get(to.light)?.(to.property) ?? null;
+      return surfaceOf(to.material)?.(to.property) ?? null;
+    if (to.type === "light") return lampOf(to.light)?.(to.property) ?? null;
     if (to.type === "morph") return null;
     const part: THREE.Object3D | undefined = parts.get(to.part);
     if (!part || (isMesh(part) && isAutoMovieSkinnedMesh(part))) return null;

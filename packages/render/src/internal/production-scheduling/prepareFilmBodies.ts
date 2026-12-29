@@ -43,6 +43,14 @@ export function prepareFilmBodies(
   const indices: Map<string, Map<string, number>> = new Map();
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
   const touches: Map<string, ReturnType<typeof prepareStagedContactWindows>> = new Map();
+  const listDiagnostics: Map<
+    string,
+    Map<string, Map<string, ICachedListDiagnostic>>
+  > = new Map();
+  const staticDiagnostics: Map<
+    string,
+    Map<string, Map<string, ICachedStaticDiagnostic>>
+  > = new Map();
   let shown: string | null = null;
   let staging: IAutoMovieFilmView.IStaged | null = null;
   let loads: ReturnType<IAutoMovieProductionReader["stagingLoads"]> | undefined;
@@ -76,6 +84,102 @@ export function prepareFilmBodies(
     );
     return Object.hasOwn(models, body) ? models[body]!.object : undefined;
   }
+  function reuseStatic(
+    entryId: string,
+    body: string,
+    code: string,
+    stagingId: string,
+    category: "error" | "warning",
+    buildMessage: () => string,
+  ): ICachedDiagnosticPair {
+    let byBody = staticDiagnostics.get(entryId);
+    if (byBody === undefined) {
+      byBody = new Map();
+      staticDiagnostics.set(entryId, byBody);
+    }
+    let byCode = byBody.get(body);
+    if (byCode === undefined) {
+      byCode = new Map();
+      byBody.set(body, byCode);
+    }
+    const cached: ICachedStaticDiagnostic | undefined = byCode.get(code);
+    if (cached !== undefined && cached.staging === stagingId) return cached;
+    const key: string = JSON.stringify([entryId, body, code]);
+    const paths: readonly string[] = [body];
+    const finding: IAutoMovieInspectionDiagnostics.IFinding = {
+      check: CHECK,
+      key,
+      code,
+      paths,
+      // The picture is given with what it lacks.
+      category,
+      blocks: false,
+      confidence: "confirmed",
+      message: buildMessage(),
+      witness: {},
+    };
+    const coverage: IAutoMovieInspectionDiagnostics.ICoverage = {
+      check: CHECK,
+      key,
+      paths,
+      required: false,
+      success: true,
+    };
+    const next: ICachedStaticDiagnostic = {
+      staging: stagingId,
+      finding,
+      coverage,
+    };
+    byCode.set(code, next);
+    return next;
+  }
+  function reuseList(
+    entryId: string,
+    body: string,
+    code: string,
+    names: readonly string[],
+    what: string,
+  ): ICachedDiagnosticPair {
+    let byBody = listDiagnostics.get(entryId);
+    if (byBody === undefined) {
+      byBody = new Map();
+      listDiagnostics.set(entryId, byBody);
+    }
+    let byCode = byBody.get(body);
+    if (byCode === undefined) {
+      byCode = new Map();
+      byBody.set(body, byCode);
+    }
+    const cached: ICachedListDiagnostic | undefined = byCode.get(code);
+    if (cached !== undefined && sameNames(cached.names, names)) return cached;
+    const key: string = JSON.stringify([entryId, body, code]);
+    const paths: readonly string[] = [body];
+    const finding: IAutoMovieInspectionDiagnostics.IFinding = {
+      check: CHECK,
+      key,
+      code,
+      paths,
+      category: "warning",
+      blocks: false,
+      confidence: "confirmed",
+      message: `Of the body "${body}" these ${what}: ${names.join(", ")}.`,
+      witness: {},
+    };
+    const coverage: IAutoMovieInspectionDiagnostics.ICoverage = {
+      check: CHECK,
+      key,
+      paths,
+      required: false,
+      success: true,
+    };
+    const next: ICachedListDiagnostic = {
+      names: names.slice(),
+      finding,
+      coverage,
+    };
+    byCode.set(code, next);
+    return next;
+  }
   function write(
     entryId: string,
     { motion, sample }: IAutoMovieFilmView.IStaged,
@@ -84,17 +188,7 @@ export function prepareFilmBodies(
       entryId,
     );
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-    const tell = (
-      body: string,
-      code: string,
-      category: "error" | "warning",
-      message: string,
-    ): void =>
-      void findings.push({
-        check: CHECK, key: JSON.stringify([entryId, body, code]), code, paths: [body],
-        // The picture is given with what it lacks.
-        category, blocks: false, confidence: "confirmed", message, witness: {},
-      });
+    const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
     let numbers: Map<string, number> | undefined = indices.get(entryId);
     if (!numbers) {
       numbers = new Map();
@@ -113,31 +207,57 @@ export function prepareFilmBodies(
       model?.write(state, sample.second, sample.side);
       if (state.type !== "present") continue;
       if (!model) {
-        tell(
+        const pair: ICachedDiagnosticPair = reuseStatic(
+          entryId,
           id,
           "body-undrawn",
+          motion.staging,
           "error",
-          `The body "${id}" of the staging "${motion.staging}" has no drawn model.`,
+          (): string =>
+            `The body "${id}" of the staging "${motion.staging}" has no drawn model.`,
         );
+        findings.push(pair.finding);
+        coverage.push(pair.coverage);
         continue;
       }
-      for (const [names, code, what] of [
-        [model.bare, "links-undrawn", "links move and nothing of its model rides them"],
-        [model.silent, "channels-undrawn", "channels change and no output of its model is known to carry them"],
-
-      ] as const)
-        if (names?.length)
-          tell(id, code, "warning", `Of the body "${id}" these ${what}: ${names.join(", ")}.`);
+      if (model.bare?.length) {
+        const pair: ICachedDiagnosticPair = reuseList(
+          entryId,
+          id,
+          "links-undrawn",
+          model.bare,
+          "links move and nothing of its model rides them",
+        );
+        findings.push(pair.finding);
+        coverage.push(pair.coverage);
+      }
+      if (model.silent?.length) {
+        const pair: ICachedDiagnosticPair = reuseList(
+          entryId,
+          id,
+          "channels-undrawn",
+          model.silent,
+          "channels change and no output of its model is known to carry them",
+        );
+        findings.push(pair.finding);
+        coverage.push(pair.coverage);
+      }
     }
-    for (const id of Object.keys(models)) if (!numbers.has(id))
-      tell(id, "body-unknown", "error", `The staging "${motion.staging}" has no body "${id}" for the drawn model of that name.`);
-    diagnostics = {
-      findings,
-      coverage: findings.map((
-        { key, paths },
-      ): IAutoMovieInspectionDiagnostics.ICoverage =>
-        ({ check: CHECK, key, paths, required: false, success: true })),
-    };
+    for (const id of Object.keys(models))
+      if (!numbers.has(id)) {
+        const pair: ICachedDiagnosticPair = reuseStatic(
+          entryId,
+          id,
+          "body-unknown",
+          motion.staging,
+          "error",
+          (): string =>
+            `The staging "${motion.staging}" has no body "${id}" for the drawn model of that name.`,
+        );
+        findings.push(pair.finding);
+        coverage.push(pair.coverage);
+      }
+    diagnostics = { findings, coverage };
   }
   return {
     place: (seconds, placed): void => {
@@ -213,3 +333,26 @@ const LOADS: string = "staged-loads";
 
 /** The sound that `IAutoMovieDialogueSpeakerBinding.sound` names when it is left out. */
 const OPEN_SOUND: AutoMovieViseme = "aa";
+
+interface ICachedDiagnosticPair {
+  readonly finding: IAutoMovieInspectionDiagnostics.IFinding;
+  readonly coverage: IAutoMovieInspectionDiagnostics.ICoverage;
+}
+
+interface ICachedListDiagnostic extends ICachedDiagnosticPair {
+  readonly names: readonly string[];
+}
+
+interface ICachedStaticDiagnostic extends ICachedDiagnosticPair {
+  readonly staging: string;
+}
+
+function sameNames(
+  cached: readonly string[],
+  current: readonly string[],
+): boolean {
+  if (cached.length !== current.length) return false;
+  for (let i: number = 0; i < cached.length; ++i)
+    if (cached[i] !== current[i]) return false;
+  return true;
+}

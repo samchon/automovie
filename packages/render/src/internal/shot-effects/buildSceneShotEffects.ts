@@ -28,7 +28,7 @@ export function buildSceneShotEffects(
   const group: THREE.Group = new THREE.Group();
   group.name = "shot-effects";
   bindCollisionIntangible(group);
-  const mounted: Map<string, IMountedShotEffects> = new Map();
+  const mounted: Map<string, IMountedEntry> = new Map();
   const retirements: (() => void)[] = [];
   const { physics }: ReturnType<typeof statelessMotion> = statelessMotion();
   try {
@@ -42,7 +42,7 @@ export function buildSceneShotEffects(
         group.add(built.object);
         effects.push(built);
       }
-      const fluid: IMountedFluidFeature[] = [];
+      const fluid: IMountedFluidState[] = [];
       for (const feature of declared.fluidFeatures ?? []) {
         const drawn: IMountedFluidFeature | null =
           mountFluidFeature(
@@ -53,9 +53,14 @@ export function buildSceneShotEffects(
             group,
             retirements,
           );
-        if (drawn !== null) fluid.push(drawn);
+        if (drawn !== null)
+          fluid.push({
+            feature: drawn,
+            unsampledReasons: null,
+            heldReasons: null,
+          });
       }
-      mounted.set(shot, { effects, fluid });
+      mounted.set(shot, { effects, fluid, active: false });
     }
   } catch (error) {
     restoreRenderModeState(retirements, { error });
@@ -68,46 +73,90 @@ export function buildSceneShotEffects(
       placements: readonly IShotEffectPlacement[],
     ): void => {
       if (closed) throw new Error("The scene's shot effects are closed.");
-      for (const [shot, { effects, fluid }] of mounted) {
-        const placement: IShotEffectPlacement | undefined = placements.find(
-          (candidate: IShotEffectPlacement): boolean => candidate.shot === shot,
-        );
+      let byShot: Map<string, IShotEffectPlacement> | undefined;
+      if (placements.length > 1) {
+        byShot = new Map();
+        for (const candidate of placements) {
+          if (!byShot.has(candidate.shot)) byShot.set(candidate.shot, candidate);
+        }
+      }
+      for (const [shot, entry] of mounted) {
+        const placement: IShotEffectPlacement | undefined =
+          placements.length === 0
+            ? undefined
+            : placements.length === 1
+              ? placements[0]!.shot === shot
+                ? placements[0]
+                : undefined
+              : byShot!.get(shot);
         if (placement === undefined) {
-          for (const effect of effects) {
+          if (!entry.active) continue;
+          for (const effect of entry.effects) {
             effect.object.visible = false;
             clearDrawFaults(effect.object, "effect-unsampled");
             clearDrawFaults(effect.object, "effect-sample");
           }
-          for (const feature of fluid) {
-            feature.surface.object.visible = false;
-            feature.drops.object.visible = false;
-            clearDrawFaults(feature.surface.object, "fluid-unsampled");
-            clearDrawFaults(feature.surface.object, "fluid-held");
+          for (const state of entry.fluid) {
+            state.feature.surface.object.visible = false;
+            state.feature.drops.object.visible = false;
+            if (state.unsampledReasons !== null) {
+              clearDrawFaults(state.feature.surface.object, "fluid-unsampled");
+              state.unsampledReasons = null;
+            }
+            if (state.heldReasons !== null) {
+              clearDrawFaults(state.feature.surface.object, "fluid-held");
+              state.heldReasons = null;
+            }
           }
+          entry.active = false;
           continue;
         }
-        for (const effect of effects) effect.update(camera, placement.time);
-        for (const feature of fluid) {
+        entry.active = true;
+        for (const effect of entry.effects) effect.update(camera, placement.time);
+        for (const state of entry.fluid) {
+          const { feature } = state;
           const sample: ReturnType<typeof feature.reader.read> = feature.reader.read({
             time: placement.time,
           });
-          clearDrawFaults(feature.surface.object, "fluid-unsampled");
-          clearDrawFaults(feature.surface.object, "fluid-held");
           if (!sample.success) {
-            setDrawFault(feature.surface.object, {
-              code: "fluid-unsampled",
-              message: `The fluid "${feature.surface.object.name}" of the shot "${shot}" is left out, because it could not be sampled: ${sample.errors.map(({ reason }): string => reason).join(" ")}`,
-            });
+            if (state.heldReasons !== null) {
+              clearDrawFaults(feature.surface.object, "fluid-held");
+              state.heldReasons = null;
+            }
+            if (!sameReasons(state.unsampledReasons, sample.errors)) {
+              const reasons: string[] = sample.errors.map(
+                ({ reason }): string => reason,
+              );
+              state.unsampledReasons = reasons;
+              setDrawFault(feature.surface.object, {
+                code: "fluid-unsampled",
+                message: `The fluid "${feature.surface.object.name}" of the shot "${shot}" is left out, because it could not be sampled: ${reasons.join(" ")}`,
+              });
+            }
             feature.surface.object.visible = false;
             feature.drops.object.visible = false;
             continue;
           }
-          if (sample.warnings?.length)
-            setDrawFault(feature.surface.object, {
-              code: "fluid-held",
-              message: `The fluid "${feature.surface.object.name}" of the shot "${shot}" is drawn as far as it is known: ${sample.warnings.map(({ reason }): string => reason).join(" ")}`,
-              category: "warning",
-            });
+          if (state.unsampledReasons !== null) {
+            clearDrawFaults(feature.surface.object, "fluid-unsampled");
+            state.unsampledReasons = null;
+          }
+          if (sample.warnings?.length) {
+            if (!sameReasons(state.heldReasons, sample.warnings)) {
+              const reasons: string[] = sample.warnings.map(
+                ({ reason }): string => reason,
+              );
+              state.heldReasons = reasons;
+              setDrawFault(feature.surface.object, {
+                code: "fluid-held",
+                message: `The fluid "${feature.surface.object.name}" of the shot "${shot}" is drawn as far as it is known: ${reasons.join(" ")}`,
+                category: "warning",
+              });
+            }
+          } else if (state.heldReasons !== null) {
+            clearDrawFaults(feature.surface.object, "fluid-held");
+            state.heldReasons = null;
+          }
           const frame: IAutoMovieFluidFeatureFrame = sample.value;
           // Reads of one solver step share its surface, already uploaded.
           if (frame.surface === feature.uploaded)
@@ -129,4 +178,25 @@ export function buildSceneShotEffects(
       ]);
     }),
   };
+}
+
+interface IMountedFluidState {
+  readonly feature: IMountedFluidFeature;
+  unsampledReasons: readonly string[] | null;
+  heldReasons: readonly string[] | null;
+}
+
+interface IMountedEntry extends Pick<IMountedShotEffects, "effects"> {
+  readonly fluid: readonly IMountedFluidState[];
+  active: boolean;
+}
+
+function sameReasons(
+  cached: readonly string[] | null,
+  current: readonly { readonly reason: string }[],
+): boolean {
+  if (cached === null || cached.length !== current.length) return false;
+  for (let i: number = 0; i < cached.length; ++i)
+    if (cached[i] !== current[i]!.reason) return false;
+  return true;
 }

@@ -8,6 +8,7 @@ import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
 import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -52,8 +53,10 @@ export function prepareWindBend(
   const bound: [IWindBend, readonly AutoMoviePhysicsWind.IGust[]][] = [];
   const bladeCache: Map<THREE.BufferGeometry, IWindBlades | string> = new Map();
   const geometryAttributed: Set<THREE.BufferGeometry> = new Set();
-  function release(): void {
-    for (const step of undo.splice(0).reverse()) step();
+  function release(primary?: { readonly error: unknown }): void {
+    const steps: (() => void)[] = undo.splice(0).reverse();
+    if (primary !== undefined) restoreRenderModeState(steps, primary);
+    else restoreRenderModeState(steps);
   }
   try {
     for (const { mesh, beam } of props.plates) {
@@ -114,7 +117,10 @@ export function prepareWindBend(
 
       updateWorldPlacement(mesh);
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
-      const { top, maxSpread } = measurePlacements(mesh, geometry.boundingBox!);
+      const { top, maxSpread, unbounded } = measurePlacements(
+        mesh,
+        geometry.boundingBox!,
+      );
       const peak: number = (plates.peak(top) * Math.PI) / 180;
       const reach: number = 2 *
         AutoMovieGeometryMath.sin(peak / 2) *
@@ -158,7 +164,7 @@ export function prepareWindBend(
         mesh.boundingBox = null;
         mesh.boundingSphere = null;
       }
-      if (isSkinnedMesh(mesh) || isBatchedMesh(mesh)) {
+      if (isSkinnedMesh(mesh) || isBatchedMesh(mesh) || unbounded) {
         const culled: boolean = mesh.frustumCulled;
         const members: boolean | null = isBatchedMesh(mesh)
           ? mesh.perObjectFrustumCulled
@@ -181,28 +187,26 @@ export function prepareWindBend(
       });
 
       const own: THREE.Material | THREE.Material[] = mesh.material;
-      const copies: THREE.Material[] = [];
       const deformation: IPlacedDeformation =
         createWindBendDeformation(bend);
       // Register restoration before mutating materials or shadow clones so any
-      // partial-installation failure unwinds every binding and clone (#8436).
+      // partial-installation failure unwinds every binding and acquired copy.
       undo.push((): void => {
         mesh.material = own;
         mesh.customDepthMaterial = customDepthMaterial;
         mesh.customDistanceMaterial = customDistanceMaterial;
         bindVertexDeformations(mesh, others);
-        for (const made of copies) made.dispose();
       });
       const copy = (source: THREE.Material): THREE.Material => {
         const made: THREE.Material = copyRenderMaterial(source);
-        copies.push(made);
+        undo.push((): void => made.dispose());
         deformation.install(made);
         return made;
       };
       mesh.material = Array.isArray(own) ? own.map(copy) : copy(own);
       bindVertexDeformations(mesh, [deformation, ...others]);
       castVertexDeformations(mesh, (made: THREE.Material): void => {
-        copies.push(made);
+        undo.push((): void => made.dispose());
       });
       // A shadow material of the mesh's own keeps what it does and turns too.
       if (
@@ -217,8 +221,7 @@ export function prepareWindBend(
         mesh.customDistanceMaterial = copy(customDistanceMaterial);
     }
   } catch (error) {
-    release();
-    throw error;
+    release({ error });
   }
 
   return {
@@ -233,7 +236,7 @@ export function prepareWindBend(
           uniforms.automovieBendGusts.value[i]!.z = advanced < 0 ? advanced + TURN : advanced;
         });
     },
-    dispose: release,
+    dispose: (): void => release(),
   };
 }
 
@@ -244,39 +247,74 @@ const OTHERWISE: string = "wind-bend-partial";
 function measurePlacements(
   mesh: THREE.Mesh,
   baseBox: THREE.Box3,
-): { top: number; maxSpread: number } {
+): { top: number; maxSpread: number; unbounded: boolean } {
   const transformed: THREE.Box3 = new THREE.Box3();
   if (!isInstancedMesh(mesh)) {
     transformed.copy(baseBox).applyMatrix4(mesh.matrixWorld);
-    return { top: transformed.max.y, maxSpread: spread(mesh.matrixWorld) };
+    const placed = spread(mesh.matrixWorld);
+    return {
+      top: transformed.isEmpty() ? 0 : transformed.max.y,
+      maxSpread: placed.ratio,
+      unbounded: placed.unbounded,
+    };
   }
   if (mesh.count <= 0) {
-    return { top: 0, maxSpread: 1 };
+    transformed.copy(baseBox).applyMatrix4(mesh.matrixWorld);
+    const placed = spread(mesh.matrixWorld);
+    return {
+      top: transformed.isEmpty() ? 0 : transformed.max.y,
+      maxSpread: placed.ratio,
+      unbounded: placed.unbounded,
+    };
   }
   const own: THREE.Matrix4 = new THREE.Matrix4();
   const world: THREE.Matrix4 = new THREE.Matrix4();
   let top: number = -Infinity;
   let maxSpread: number = 1;
+  let unbounded: boolean = false;
   for (let i: number = 0; i < mesh.count; ++i) {
     mesh.getMatrixAt(i, own);
     world.multiplyMatrices(mesh.matrixWorld, own);
     transformed.copy(baseBox).applyMatrix4(world);
-    if (transformed.max.y > top) top = transformed.max.y;
-    const s: number = spread(world);
-    if (s > maxSpread) maxSpread = s;
+    if (!transformed.isEmpty() && transformed.max.y > top)
+      top = transformed.max.y;
+    const placed = spread(world);
+    if (placed.ratio > maxSpread) maxSpread = placed.ratio;
+    if (placed.unbounded) unbounded = true;
   }
-  return { top, maxSpread };
+  return {
+    top: top === -Infinity ? 0 : top,
+    maxSpread,
+    unbounded,
+  };
 }
 
-/** The greatest over the least scale of a placement without shear. */
-function spread(place: THREE.Matrix4): number {
+/**
+ * The greatest over the least scale of a placement without shear.
+ * A collapsed zero-scale axis paired with a nonzero axis cannot be bounded by
+ * finite local box padding, so it returns a finite fallback ratio and marks
+ * culling bounds untrusted.
+ */
+function spread(place: THREE.Matrix4): { ratio: number; unbounded: boolean } {
   const e: number[] = place.elements;
   const s0: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
   const s1: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
   const s2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
+  const maxScale: number = Math.max(s0, s1, s2);
+  if (maxScale <= 0) return { ratio: 0, unbounded: false };
   const minScale: number = Math.min(s0, s1, s2);
-  if (minScale <= 0) return 1;
-  return Math.max(s0, s1, s2) / minScale;
+  if (minScale <= 0) {
+    const smallestPositive: number = Math.min(
+      s0 > 0 ? s0 : Infinity,
+      s1 > 0 ? s1 : Infinity,
+      s2 > 0 ? s2 : Infinity,
+    );
+    return {
+      ratio: smallestPositive === Infinity ? 1 : maxScale / smallestPositive,
+      unbounded: true,
+    };
+  }
+  return { ratio: maxScale / minScale, unbounded: false };
 }
 
 function vector(

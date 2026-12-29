@@ -84,10 +84,16 @@ export function bindStagedBody(
   const drawn: AutoMovieKinematicsSkinKeys.IDrawn | null = target.rig
     ? AutoMovieKinematicsSkinKeys.follow(staged, target.rig)
     : null;
-  const nodes: Map<string, readonly THREE.Object3D[]> = new Map();
+  const nodes: Map<string, THREE.Object3D[]> = new Map();
   for (const list of [target.bones, target.doubles ?? []])
-    for (const [id, node] of list)
-      nodes.set(id, [...(nodes.get(id) ?? []), node]);
+    for (const [id, node] of list) {
+      let group: THREE.Object3D[] | undefined = nodes.get(id);
+      if (group === undefined) {
+        group = [];
+        nodes.set(id, group);
+      }
+      group.push(node);
+    }
   // The parts of the root lie at their places in the model, and the object carries them.
   for (const { id, parts } of joints)
     if (!nodes.has(id) && id !== base)
@@ -194,10 +200,27 @@ export function bindStagedBody(
     ): IAutoMovieRenderBodyPlayer => {
       if (outputs.falls) tellFall(object, motion.motion.gravity);
       const drawLoose: ILooseParts["write"] = matter.learn(motion.motion.bodies[motion.body]!.loose);
-      const rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion.motion);
-      const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own, rows);
+      const hasMarks: boolean = (rig.rig.materials ?? []).some(
+        ({ pressed }): boolean => pressed !== undefined,
+      );
+      const hasLayers: boolean =
+        motion.motion.layers?.some(
+          (layer): boolean => layer.body === motion.body,
+        ) === true;
+      const rows: ReturnType<typeof prepareMotionRows> | undefined =
+        hasMarks || hasLayers ? prepareMotionRows(motion.motion) : undefined;
+      const mark: ((second: number) => void) | null = prepareStagedMarks(
+        target,
+        rig,
+        motion,
+        own,
+        rows,
+      );
       const swell: ((second: number) => void) | null = wave(motion.motion, motion.body);
-      const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion, rows);
+      const lie: ((second: number, frames: Float64Array) => void) | null = cover(
+        motion,
+        rows,
+      );
       /** The solved intervals in the order of time. */
       let taken: readonly ISolvedInterval[] = [];
       return {
@@ -317,7 +340,7 @@ function placeLights(
   { object, bones, lights = [] }: Pick<IAutoMovieRenderModelObject, "object" | "bones" | "lights">,
   { links }: IAutoMovieResolvedRig,
   still: Float64Array,
-  nodes: Map<string, readonly THREE.Object3D[]>,
+  nodes: Map<string, THREE.Object3D[]>,
 ): void {
   for (const { link, holder } of lights) {
     const number: number = links.findIndex(
@@ -330,7 +353,14 @@ function placeLights(
     holder.quaternion.fromArray(still, 7 * number + 3);
     if (!holder.matrixAutoUpdate) holder.updateMatrix();
     // The object itself carries what rides the root link.
-    if (number) nodes.set(link, [...(nodes.get(link) ?? []), holder]);
+    if (number) {
+      let group: THREE.Object3D[] | undefined = nodes.get(link);
+      if (group === undefined) {
+        group = [];
+        nodes.set(link, group);
+      }
+      group.push(holder);
+    }
   }
 }
 

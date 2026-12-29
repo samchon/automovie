@@ -2,6 +2,7 @@ import {
   Box3,
   Frustum,
   Matrix4,
+  type BufferGeometry,
   type Camera,
   type Object3D,
   type Scene,
@@ -15,6 +16,7 @@ import { isSprite } from "../three-kinds/isSprite";
 import type { ICameraRayCandidate } from "./ICameraRayCandidate";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
+import type { ICameraWorldBoxEntry } from "./ICameraWorldBoxEntry";
 import { hasStockCameraBounds } from "./hasStockCameraBounds";
 import { keepsVertices } from "./keepsVertices";
 import { projectedRectangle } from "./projectedRectangle";
@@ -33,11 +35,15 @@ import { supportsRay } from "./supportsRay";
  * A stock vertex path with an unsupported material supplies a world box,
  * which can prove it does not obscure an individual ray. Other uncovered
  * drawables remain possible intervening surfaces.
+ *
+ * @param worldBoxes Optional caller-owned per-shot store reusing a mesh's world
+ *   bounding box while its geometry, local box and world matrix stay equal.
  */
 export function prepareCameraRayScene(
   scene: Scene,
   camera: Camera,
   runtimes: readonly ICameraThreeRuntime[],
+  worldBoxes?: Map<Object3D, ICameraWorldBoxEntry>,
 ): ICameraRayScene {
   const projection: Matrix4 = new Matrix4().multiplyMatrices(
     camera.projectionMatrix,
@@ -57,6 +63,61 @@ export function prepareCameraRayScene(
     const candidate: ICameraRayCandidate | undefined = consider(object);
     judged.set(object, candidate);
     return candidate;
+  }
+  function worldBoxOf(
+    object: Object3D,
+    geometry: BufferGeometry,
+    local: Box3,
+  ): Box3 {
+    if (worldBoxes === undefined)
+      return local.clone().applyMatrix4(object.matrixWorld);
+    const elements: readonly number[] = object.matrixWorld.elements;
+    const minX: number = local.min.x;
+    const minY: number = local.min.y;
+    const minZ: number = local.min.z;
+    const maxX: number = local.max.x;
+    const maxY: number = local.max.y;
+    const maxZ: number = local.max.z;
+    const cached: ICameraWorldBoxEntry | undefined = worldBoxes.get(object);
+    if (
+      cached !== undefined &&
+      cached.geometry === geometry &&
+      Object.is(cached.localMinX, minX) &&
+      Object.is(cached.localMinY, minY) &&
+      Object.is(cached.localMinZ, minZ) &&
+      Object.is(cached.localMaxX, maxX) &&
+      Object.is(cached.localMaxY, maxY) &&
+      Object.is(cached.localMaxZ, maxZ) &&
+      sameMatrix(cached.matrix, elements)
+    )
+      return cached.bounds;
+    const bounds: Box3 = local.clone().applyMatrix4(object.matrixWorld);
+    if (cached !== undefined) {
+      cached.geometry = geometry;
+      cached.localMinX = minX;
+      cached.localMinY = minY;
+      cached.localMinZ = minZ;
+      cached.localMaxX = maxX;
+      cached.localMaxY = maxY;
+      cached.localMaxZ = maxZ;
+      for (let i: number = 0; i < 16; ++i) cached.matrix[i] = elements[i]!;
+      cached.bounds = bounds;
+    } else {
+      const matrix: Float64Array = new Float64Array(16);
+      for (let i: number = 0; i < 16; ++i) matrix[i] = elements[i]!;
+      worldBoxes.set(object, {
+        geometry,
+        localMinX: minX,
+        localMinY: minY,
+        localMinZ: minZ,
+        localMaxX: maxX,
+        localMaxY: maxY,
+        localMaxZ: maxZ,
+        matrix,
+        bounds,
+      });
+    }
+    return bounds;
   }
   function consider(object: Object3D): ICameraRayCandidate | undefined {
     if (!object.layers.test(camera.layers)) return undefined;
@@ -82,7 +143,7 @@ export function prepareCameraRayScene(
       object.geometry.computeBoundingBox();
     const local: Box3 | null = object.geometry.boundingBox;
     if (local === null || local.isEmpty()) return undefined;
-    const bounds: Box3 = local.clone().applyMatrix4(object.matrixWorld);
+    const bounds: Box3 = worldBoxOf(object, object.geometry, local);
     if (!frustum.intersectsBox(bounds)) return undefined;
     const count: number = object.geometry.index?.count ??
       object.geometry.getAttribute("position").count;
@@ -113,4 +174,13 @@ export function prepareCameraRayScene(
     },
     judge,
   };
+}
+
+function sameMatrix(
+  stored: Float64Array,
+  current: readonly number[],
+): boolean {
+  for (let i: number = 0; i < 16; ++i)
+    if (!Object.is(stored[i], current[i])) return false;
+  return true;
 }

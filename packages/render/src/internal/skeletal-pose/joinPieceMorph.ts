@@ -28,6 +28,7 @@ export function joinPieceMorph(
   layout: ISparseMorphLayout,
   meshes: readonly THREE.Mesh[],
   order: readonly string[],
+  orderIndex?: ReadonlyMap<string, number>,
 ): void {
   const had: number = mesh.morphTargetInfluences?.length ?? 0;
   if (had === layout.targetCount) return;
@@ -37,9 +38,18 @@ export function joinPieceMorph(
       | undefined) ??
     Array.from({ length: had }, (_: unknown, i: number): number => i);
   const added: readonly string[] = layout.names.slice(had);
+  let targetOrder: ReadonlyMap<string, number> | undefined = orderIndex;
+  if (targetOrder === undefined) {
+    const built: Map<string, number> = new Map();
+    for (let i: number = 0; i < order.length; ++i) {
+      const name: string = order[i]!;
+      if (!built.has(name)) built.set(name, i);
+    }
+    targetOrder = built;
+  }
   mesh.geometry.userData.automovieSourceTargets = [
     ...sources,
-    ...added.map((name: string): number => order.indexOf(name)),
+    ...added.map((name: string): number => targetOrder!.get(name) ?? -1),
   ];
   if (mesh.morphTargetInfluences === undefined) {
     bindSparseMorphTargets(mesh);
@@ -51,25 +61,41 @@ export function joinPieceMorph(
     }
 
   const weights: number[] = mesh.morphTargetInfluences!;
-  const driven: ReadonlySet<string> = new Set(
-    meshes.flatMap((piece: THREE.Mesh): string[] =>
-      (morphTargetDriversOf(piece) ?? []).map(({ name }): string => name),
-    ),
-  );
+  const driven: Set<string> = new Set();
+  for (const piece of meshes) {
+    for (const driver of morphTargetDriversOf(piece) ?? [])
+      driven.add(driver.name);
+  }
   const followed: IFollowedMorphWeight[] = [
     ...(FOLLOWED_MORPH_WEIGHTS.get(mesh) ?? []),
   ];
+  // Resolve the first non-following carrier for each added target in one pass
+  // per candidate piece, indexing each piece's followed slots once.
+  const carrierByName: Map<string, THREE.Mesh> = new Map();
+  const remaining: Set<string> = new Set(added);
+  for (const piece of meshes) {
+    if (remaining.size === 0) break;
+    if (piece === mesh) continue;
+    const dictionary: Record<string, number> | undefined =
+      piece.morphTargetDictionary;
+    if (dictionary === undefined) continue;
+    const pieceFollowed: readonly IFollowedMorphWeight[] | undefined =
+      FOLLOWED_MORPH_WEIGHTS.get(piece);
+    let followedSlots: Set<number> | undefined;
+    if (pieceFollowed !== undefined && pieceFollowed.length > 0) {
+      followedSlots = new Set();
+      for (const follow of pieceFollowed) followedSlots.add(follow.to);
+    }
+    for (const name of remaining) {
+      const at: number | undefined = dictionary[name];
+      if (at === undefined) continue;
+      if (followedSlots?.has(at) === true) continue;
+      carrierByName.set(name, piece);
+      remaining.delete(name);
+    }
+  }
   added.forEach((name: string, i: number): void => {
-    // A piece that follows another for this target is not one a writer sets.
-    const carrier: THREE.Mesh | undefined = meshes.find(
-      (piece: THREE.Mesh): boolean =>
-        piece !== mesh &&
-        piece.morphTargetDictionary?.[name] !== undefined &&
-        FOLLOWED_MORPH_WEIGHTS.get(piece)?.some(
-          (follow: IFollowedMorphWeight): boolean =>
-            follow.to === piece.morphTargetDictionary![name],
-        ) !== true,
-    );
+    const carrier: THREE.Mesh | undefined = carrierByName.get(name);
     if (carrier === undefined) return;
     const from: number[] = carrier.morphTargetInfluences!;
     const at: number = carrier.morphTargetDictionary![name]!;
