@@ -13,7 +13,7 @@ const retryHitScratch: Float64Array = new Float64Array(3);
  * and tangent-plane curvature lift identically to `readLoftSolid`.
  */
 export function finishLoftSolidReading(
-  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach" | "hint">,
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "middleClear" | "leaves" | "reach" | "hint">,
   x: number,
   y: number,
   z: number,
@@ -34,7 +34,8 @@ export function finishLoftSolidReading(
   let best: number = bestInput;
   let s1: number = s1Input;
   let s2: number = s2Input;
-  // No passage lies between the point and a middle closer than every triangle.
+  // No passage lies between the point and a middle when the union of their
+  // open empty balls `B(middle, clear) U B(p, sqrt(best))` covers segment `[middle, p]`.
   // Inside/no-hit retries carry the already-evaluated winding at this exact (x, y, z).
   let turns: number;
   if (knownTurns !== undefined) {
@@ -43,16 +44,34 @@ export function finishLoftSolidReading(
     const mx: number = middle.x - x;
     const my: number = middle.y - y;
     const mz: number = middle.z - z;
-    turns =
-      mx * mx + my * my + mz * mz < best * (1 - 1e-12)
-        ? middle.turns
-        : windLoftSolid(part, x, y, z);
+    const d2: number = mx * mx + my * my + mz * mz;
+    let sameBall: boolean = d2 < best * (1 - 1e-12);
+    if (!sameBall) {
+      const mc: number = part.middleClear ?? 0;
+      if (mc > 0) {
+        const mc2: number = mc * mc;
+        if (mc2 < Infinity && d2 < mc2 * (1 - 1e-12)) {
+          sameBall = true;
+        } else if (best > 0 && best < Infinity) {
+          const rSum: number = mc + Math.sqrt(best);
+          const rSum2: number = rSum * rSum;
+          if (rSum2 < Infinity && d2 < rSum2 * (1 - 1e-11)) sameBall = true;
+        }
+      }
+    }
+    turns = sameBall ? middle.turns : windLoftSolid(part, x, y, z);
   } else {
     turns = windLoftSolid(part, x, y, z);
   }
   if (windingOut !== undefined && knownTurns === undefined) {
     windingOut[0] = turns;
     if (windingOut.length > 1) windingOut[1] = nearest;
+    if (windingOut.length > 2) {
+      windingOut[2] =
+        best >= MINIMUM_NORMAL_BINARY64 && best < Infinity
+          ? Math.sqrt(best) * (1 - 1e-12)
+          : 0;
+    }
   }
   if (nearest < 0) {
     const inside: boolean = turns > 0;

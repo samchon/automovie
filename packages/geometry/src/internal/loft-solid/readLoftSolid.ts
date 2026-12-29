@@ -14,7 +14,7 @@ const hitScratch: Float64Array = new Float64Array(3);
  * every point has a reading.
  */
 export function readLoftSolid(
-  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "leaves" | "reach" | "hint">,
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle" | "middleClear" | "leaves" | "reach" | "hint">,
   x: number,
   y: number,
   z: number,

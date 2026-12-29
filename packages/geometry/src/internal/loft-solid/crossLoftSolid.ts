@@ -139,6 +139,11 @@ export function crossLoftSolid(
         const ad: number = positions[a + depth]! - od;
         const bd: number = positions[b + depth]! - od;
         const cd: number = positions[c + depth]! - od;
+        if (posLong) {
+          if ((ad <= 0 && bd <= 0 && cd <= 0) || (ad > long && bd > long && cd > long)) continue;
+        } else {
+          if ((ad >= 0 && bd >= 0 && cd >= 0) || (ad < long && bd < long && cd < long)) continue;
+        }
         const au: number = positions[a + u]! - ou - su * ad;
         const av: number = positions[a + v]! - ov - sv * ad;
         const bu: number = positions[b + u]! - ou - su * bd;
@@ -250,6 +255,11 @@ export function crossLoftSolid(
       const ad: number = positions[a + depth]! - od;
       const bd: number = positions[b + depth]! - od;
       const cd: number = positions[c + depth]! - od;
+      if (posLong) {
+        if ((ad <= 0 && bd <= 0 && cd <= 0) || (ad > long && bd > long && cd > long)) continue;
+      } else {
+        if ((ad >= 0 && bd >= 0 && cd >= 0) || (ad < long && bd < long && cd < long)) continue;
+      }
       const au: number = positions[a + u]! - ou - su * ad;
       const av: number = positions[a + v]! - ov - sv * ad;
       const bu: number = positions[b + u]! - ou - su * bd;

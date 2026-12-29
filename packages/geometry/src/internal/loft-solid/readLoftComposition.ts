@@ -10,7 +10,7 @@ import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
-const windScratch: Float64Array = new Float64Array(2);
+const windScratch: Float64Array = new Float64Array(3);
 
 /**
  * Read the signed distance of a composition at a point. Null means that the
@@ -66,7 +66,10 @@ function readNode(
     }
     // A box rejection (-2) has no winding. A triangle miss (-1) can
     // still establish a winding, including on an inside retry.
-    if (windSlot !== undefined) windSlot[1] = -2;
+    if (windSlot !== undefined) {
+      windSlot[1] = -2;
+      windSlot[2] = 0;
+    }
     // The solid's box test includes the rise of the surface above its triangles.
     const reading: ILoftSolidReading | null = readLoftSolid(
       tree,
@@ -92,6 +95,7 @@ function readNode(
         z: pz,
         turns: windSlot[0]!,
         nearest: windSlot[1]!,
+        clear: windSlot[2]!,
       });
     }
     if (!reading || reading.distance >= limit) return null;

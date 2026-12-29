@@ -30,6 +30,8 @@ export namespace ILoftComposition {
     readonly reach?: number;
     /** Nearest triangle index at `middle`, used as an initial upper bound seed for BVH pruning. */
     readonly hint?: number;
+    /** Certified open-ball radius around `middle` free of solid triangles, skipping redundant winding ray casts. */
+    readonly middleClear?: number;
     /**
      * Middle of the place, in the part's own coordinates, and the winding number
      * there. A part that belongs to no place yet has none.

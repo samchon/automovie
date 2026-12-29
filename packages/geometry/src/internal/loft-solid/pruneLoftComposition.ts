@@ -205,6 +205,7 @@ export function pruneLoftComposition(
       leaves,
       reach: leaves === undefined ? undefined : reach,
       hint: root === null ? undefined : hint,
+      middleClear: evidenceMatch && evidence!.clear > 0 ? evidence!.clear : undefined,
       middle: { x: px, y: py, z: pz, turns },
     };
   }
