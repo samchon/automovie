@@ -10,6 +10,7 @@ import { curveEnd } from "../staged-motion/curveEnd";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { curveStretch } from "./curveStretch";
 import { firstTableRow } from "./firstTableRow";
+import type { prepareTablePieces } from "./prepareTablePieces";
 import { roundCorners } from "./roundCorners";
 import { tableCubic } from "./tableCubic";
 
@@ -31,6 +32,7 @@ export function followTable(
   tolerance: number,
   interval?: IAutoMovieMotionInterval,
   crossings?: readonly (readonly Polynomial.IGridRoot[])[],
+  readPiece?: (start: number, duration: number) => prepareTablePieces.IPiece | undefined,
 ): IAutoMovieStagedCurve {
   const knots = listCurveKnots(leader, interval?.start ?? -Infinity, interval?.end ?? Infinity);
   if (interval) knots.push(interval.start, interval.end);
@@ -53,7 +55,8 @@ export function followTable(
       seconds[piece]!,
     ];
     const duration: number = end - start;
-    const own: Float64Array = curveStretch(leader, {
+    const shared = interval === undefined ? readPiece?.(start, duration) : undefined;
+    const own: Float64Array = shared?.coefficients ?? curveStretch(leader, {
       start,
       end: start,
     })!.coefficients;
@@ -119,7 +122,7 @@ export function followTable(
           )
             continue;
         }
-        isolated.push(...encloseCubicLevel(own, duration, level).interior);
+        isolated.push(...(shared?.interior(level) ?? encloseCubicLevel(own, duration, level).interior));
       }
       passed = isolated;
     }

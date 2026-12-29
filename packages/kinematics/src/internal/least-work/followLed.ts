@@ -13,6 +13,7 @@ import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { followTable } from "./followTable";
+import type { prepareTablePieces } from "./prepareTablePieces";
 import { readKnot } from "./readKnot";
 
 /**
@@ -33,6 +34,7 @@ export function followLed(
   life: IAutoMovieMotionInterval,
   tolerance: number,
   shortest: number,
+  tablePiece?: ReturnType<typeof prepareTablePieces>,
 ): IAutoMovieStagedCurve | Float64Array | null {
   const curves: readonly (IAutoMovieStagedCurve | null)[] = leaders.map(
     (leader: number) => coordinates[leader]!,
@@ -43,8 +45,11 @@ export function followLed(
     curves.every((curve): boolean => curve === null)
   )
     return Float64Array.of(Room.followerOf(rig, coupling, follower, values)!.value);
-  if (coupling.type === "table" && !coupling.repeats)
-    return foldCurve(followTable(curves[0]!, coupling.rows, tolerance));
+  if (coupling.type === "table" && !coupling.repeats) {
+    const leader = curves[0]!;
+    return foldCurve(followTable(leader, coupling.rows, tolerance, undefined, undefined,
+      tablePiece && ((start, duration) => tablePiece(coupling.leader, leader, start, duration))));
+  }
   const step: Float64Array = new Float64Array(still.length);
   const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (
     second: number,

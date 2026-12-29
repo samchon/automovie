@@ -6,6 +6,7 @@ import type {
 import { standCurve } from "../curve-writing/standCurve";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { followLed } from "../least-work/followLed";
+import { prepareTablePieces } from "../least-work/prepareTablePieces";
 import { readKnot } from "../least-work/readKnot";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -219,6 +220,7 @@ export function keepLed(
       if (kept instanceof Float64Array) joints.still[coordinate] = kept[0]!;
       joints.coordinates[coordinate] = kept instanceof Float64Array ? null : kept;
     };
+    let tablePiece: ReturnType<typeof prepareTablePieces> | null = null;
     const follow = (law: ILedCoordinate): void => {
       const { follower } = law;
       if (
@@ -226,7 +228,11 @@ export function keepLed(
       )
         return;
       const near: number = coordinateTolerance(rig, follower, tolerance);
-      const led: IAutoMovieStagedCurve | Float64Array | null = followLed(rig, law, joints, interval, near, tolerance.time);
+      if (tablePiece === null && laws.size > 1 && law.coupling.type === "table" && !law.coupling.repeats)
+        tablePiece = prepareTablePieces(laws.values());
+      const led: IAutoMovieStagedCurve | Float64Array | null = followLed(
+        rig, law, joints, interval, near, tolerance.time, tablePiece ?? undefined,
+      );
       if (led === null) return;
       const begin = (
         curve: IAutoMovieStagedCurve | null,
