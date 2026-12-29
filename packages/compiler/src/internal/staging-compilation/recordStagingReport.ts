@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
-import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { withReport } from "./withReport";
 
 /**
@@ -16,7 +15,7 @@ import { withReport } from "./withReport";
  * checked report without wrapping full motion in a compilation record, while
  * compiled calls still share one checked draft and report pass.
  */
-export function recordStagingReport<Input extends Compilation.IRequest | ICompilationInput>(
+export function recordStagingReport<Input extends Compilation.IRequest>(
   records: IAutoMovieCompilerRecords,
   run: (
     context: IAutoMovieCompilerQueryContext,
@@ -46,7 +45,7 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
 
   return {
     compile: (context, input) =>
-      run(context, input.demand?.report === false ? input : withReport(input)),
-    report: (context, input) => project(context, withReport(input)),
+      run(context, withReport(input, input.staging.tolerance, "compile")),
+    report: (context, input) => project(context, withReport(input, input.staging.tolerance)),
   };
 }

@@ -54,7 +54,8 @@ export function recordSkins(
         interval.end >= 0 && interval.end < Infinity && interval.end >= interval.start;
       // Always request full link/coordinate coverage for `body` through `interval.end` so an
       // empty, unrelated, partial, or shorter caller demand never turns skin deformation into rest.
-      const horizon: number | undefined = validEnd ? interval.end : priorDemand?.horizon;
+      // This request goes straight to the motion record. Keep its normalized zero.
+      const horizon: number | undefined = validEnd ? Math.max(0, interval.end) : priorDemand?.horizon;
       const narrowed: ICompilationInput = {
         ...staging,
         demand: {

@@ -68,6 +68,46 @@ function firstValue(motion: IAutoMovieStagedMotion, second: number, body: number
 }
 
 describe("What is asked of a staging", (): void => {
+  test("equivalent quiet outputs share the compilation across reordered reads, edits and undo", (): void => {
+    const staging = createRidingBarrier();
+    const service = open();
+    let compilations = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" && name === "stagingCompilation.compilation") ++compilations;
+      },
+    });
+    assert.ok(compiler.replace([staging]).success);
+    const work: number[][] = [];
+    try {
+      const outputs: { body: string }[] = [];
+      for (const count of [8, 16, 0, 8]) {
+        outputs.length = 0;
+        for (let i = 0; i < count; ++i)
+          outputs.push({ body: (i + Number(count === 16)) % 2 ? "barrier" : "cart" });
+        const demand = { report: false, outputs };
+        using fresh = new AutoMovieCompiler({ capacity: 0 });
+        const quiet = compiler.staging.compile({ staging: staging.id, demand });
+        assert.ok(quiet.success);
+        assert.deepEqual(quiet, fresh.staging.compile({ staging, demand }));
+        const bare = service.ask((context, all) => all.compile(context, { staging, demand }));
+        assert.ok(bare.success);
+        assert.equal(bare.value.motion.digest, quiet.value.motion.digest);
+        assert.ok(bare.value.report.statements.every(({ answers }) =>
+          answers.every(({ outcome }) => outcome.type === "untested")));
+        work.push([compilations, service.count("compilation")]);
+      }
+      const checked = compiler.staging.compile({ staging: staging.id, demand: { outputs } });
+      assert.ok(checked.success);
+      assert.ok(checked.value.report.statements.some(({ answers }) =>
+        answers.some(({ outcome }) => outcome.type === "met")));
+      assert.deepEqual(work, [[1, 1], [1, 1], [2, 2], [2, 2]]);
+      assert.equal(compilations, 3);
+    } finally {
+      service.close();
+    }
+  });
+
   test("one motion serves every question, and a report is made when one asks for it", (): void => {
     const session = open();
     try {

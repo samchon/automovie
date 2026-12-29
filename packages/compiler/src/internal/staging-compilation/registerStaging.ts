@@ -38,6 +38,12 @@ type Operation<Value, Input = Request> = (
   input: Input,
 ) => IAutoMovieStagingResult<Value, Value | null>;
 
+interface IQuestions {
+  readonly compile: Operation<IAutoMovieStagingCompilation>;
+  readonly motion: Operation<IAutoMovieStagedMotion>;
+  readonly report: Operation<IAutoMovieStagingReport>;
+}
+
 /** Register the common passes. Each caller binds its own compilation key. */
 export function registerStaging(
   props: Compilation.IProps,
@@ -68,10 +74,9 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     staging: IAutoMovieStaging,
   ) => readonly IAutoMovieStagingRidingSupport[] | undefined,
-): {
-  readonly compile: Operation<IAutoMovieStagingCompilation>;
-  readonly motion: Operation<IAutoMovieStagedMotion>;
-  readonly report: Operation<IAutoMovieStagingReport>;
+): IQuestions & {
+  /** Callbacks behind records whose keys already include a normalized demand. */
+  readonly normalized: IQuestions;
   readonly prepareLoads: Operation<IAutoMovieCompilerStaging.ILoadReader>;
   readonly loads: Operation<readonly (IAutoMovieStagedLoad | null)[], Request & Pick<Compilation.ILoadRequest, "second" | "side">>;
 } {
@@ -103,21 +108,20 @@ export function registerStaging(
     const member = context.member("staging", request.id, request.scope);
     return member?.field("tolerance")?.value;
   };
-  const motionRequestOf = (
-    context: IAutoMovieCompilerQueryContext,
-    request: Request,
-  ): Request => {
-    const base: IAutoMovieTolerance | undefined = baseToleranceOf(context, request);
-    if ("id" in request) return withReport(request, base);
+  const motionRequestOf = (source: Request): Request => {
+    let request: Request = source;
+    if (request.demand?.report === false) {
+      const { demand, ...input } = request;
+      const { report: _untested, ...rest } = demand;
+      request = Object.keys(rest).length === 0 ? input : { ...input, demand: rest };
+    }
+    if ("id" in request) return request;
     const { staging, continues, demand } = request;
-    return withReport(
-      {
-        staging: stripReport(staging),
-        ...(continues && { continues }),
-        ...(demand && { demand }),
-      },
-      base,
-    );
+    return {
+      staging: stripReport(staging),
+      ...(continues && { continues }),
+      ...(demand && { demand }),
+    };
   };
   const identity = (request: Request): string => "id" in request
     ? scopedDeclarationKey(request.id, request.scope)
@@ -443,7 +447,8 @@ export function registerStaging(
     request: Request,
     producer = "staging.prepareLoads",
   ): ReturnType<Compilation.IPrepareLoads> => {
-    const reader = loadReader(context, motionRequestOf(context, request));
+    const input: Request = withReport(request, baseToleranceOf(context, request));
+    const reader = loadReader(context, motionRequestOf(input));
     if (reader.value === null && "id" in request) {
       const found = findStaging(context, request, producer);
       if (!found.success) return found;
@@ -452,11 +457,10 @@ export function registerStaging(
   };
 
   const playedRequestOf = (
-    context: IAutoMovieCompilerQueryContext,
     request: Request,
     authoredReport: IAutoMovieStaging["report"],
   ): PlayedRequest => {
-    const basePlayedRequest = motionRequestOf(context, request);
+    const basePlayedRequest = motionRequestOf(request);
     const keepReportForPoint =
       request.demand?.report !== false &&
       request.demand?.point !== undefined &&
@@ -509,7 +513,7 @@ export function registerStaging(
       if (!found.success) return found;
       authoredReport = found.value.field("report")?.value;
     } else authoredReport = request.staging.report;
-    const drawn = played(context, playedRequestOf(context, request, authoredReport));
+    const drawn = played(context, playedRequestOf(request, authoredReport));
     if (drawn.value === null)
       return {
         success: false,
@@ -588,19 +592,14 @@ export function registerStaging(
     compute: (context, request) => buildReport(context, request),
   });
 
-  return {
+  const normalized: IQuestions = {
     compile: (context, request) => {
-      const base: IAutoMovieTolerance | undefined = baseToleranceOf(context, request);
-      const stripped = withReport(request, base);
-      const normalized = request.demand?.report === false
-        ? { ...stripped, demand: { ...(stripped.demand ?? {}), report: false } }
-        : stripped;
       const priorBuilt = handoff.built;
       handoff.built = undefined;
       let checked: ReturnType<typeof checkedReport>;
       let captured: ReturnType<typeof readBuilt>;
       try {
-        checked = checkedReport(context, normalized);
+        checked = checkedReport(context, request);
         captured = readBuilt();
       } finally {
         handoff.built = priorBuilt;
@@ -628,7 +627,7 @@ export function registerStaging(
             authoredReport = found.value.field("report")?.value;
           } else authoredReport = request.staging.report;
         }
-        const drawn = played(context, playedRequestOf(context, request, authoredReport));
+        const drawn = played(context, playedRequestOf(request, authoredReport));
         if (drawn.value === null)
           return {
             success: false,
@@ -650,17 +649,26 @@ export function registerStaging(
       const priorBuilt = handoff.built;
       handoff.built = undefined;
       try {
-        return checkedReport(context, withReport(request, baseToleranceOf(context, request)));
+        return checkedReport(context, request);
       } finally {
         handoff.built = priorBuilt;
       }
     },
     motion: (context, request) => {
-      const drawn = played(context, motionRequestOf(context, request));
+      const drawn = played(context, motionRequestOf(request));
       return drawn.success
         ? { ...drawn, value: drawn.value.motion }
         : { ...drawn, value: drawn.value && drawn.value.motion };
     },
+  };
+  return {
+    normalized,
+    compile: (context, request) =>
+      normalized.compile(context, withReport(request, baseToleranceOf(context, request), "compile")),
+    report: (context, request) =>
+      normalized.report(context, withReport(request, baseToleranceOf(context, request))),
+    motion: (context, request) =>
+      normalized.motion(context, withReport(request, baseToleranceOf(context, request))),
     prepareLoads,
     loads: (context, request) => {
       const { second, side, ...input } = request;

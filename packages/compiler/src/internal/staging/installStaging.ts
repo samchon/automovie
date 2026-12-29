@@ -82,7 +82,7 @@ export function installStaging(
       activeRequest = previous;
     }
   };
-  const { compile, motion, report, loads, prepareLoads } = registerStaging(
+  const { normalized: { compile, motion, report }, loads, prepareLoads } = registerStaging(
     {
       records,
       rig: AutoMovieCompilerRigReading.install({
@@ -193,26 +193,17 @@ export function installStaging(
       return compile(context, input);
     },
   });
-  const ask = (
-    context: IAutoMovieCompilerQueryContext,
-    input: ICompilationInput,
-  ) =>
-    recorded(
-      context,
-      input.demand?.report === false ? input : withReport(input),
-    );
   const askLocated = recordLocated(records, {
-    name: "stagingCompilation.located", database, ask, locate: locateCompilation,
+    name: "stagingCompilation.located", database, ask: recorded, locate: locateCompilation,
   });
   const askLocatedReport = recordLocated(records, {
     name: "stagingCompilation.reportResult",
     database,
     ask: (context, input) => {
-      const normalized = withReport(input);
       const key = scopedDeclarationKey(input.id, input.scope);
       return motionReady.has(key) && !compiledReady.has(key)
-        ? report(context, normalized)
-        : projectStagingReport(recorded, context, normalized);
+        ? report(context, input)
+        : projectStagingReport(recorded, context, input);
     },
     locate: locateReport,
   });
@@ -259,6 +250,7 @@ export function installStaging(
     const open = (
       context: IAutoMovieCompilerQueryContext,
       { staging, continues, demand }: IAutoMovieCompilerStaging.IRequest,
+      purpose: "compile" | "play" | "loads" = "play",
     ): {
       readonly input: ICompilationInput;
       readonly told: ReturnType<typeof join>["findings"];
@@ -271,16 +263,11 @@ export function installStaging(
         continues: state,
         ...(demand && { demand }),
       };
-      if (demand?.tolerance === undefined) return { input: raw, told: findings };
-      const base = context.member("staging", id, scope)?.field("tolerance")?.value;
-      const stripped = withReport(raw, base);
-      return {
-        input:
-          demand.report === false
-            ? { ...stripped, demand: { ...(stripped.demand ?? {}), report: false } }
-            : stripped,
-        told: findings,
-      };
+      // Load readers normalize their own requests just before the load record.
+      if (purpose === "loads" || !demand) return { input: raw, told: findings };
+      const base = demand.tolerance === undefined ? undefined
+        : context.member("staging", id, scope)?.field("tolerance")?.value;
+      return { input: withReport(raw, base, purpose), told: findings };
     };
     // Rebind the staging request while evaluating nested environment products.
     return {
@@ -290,11 +277,8 @@ export function installStaging(
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
-            const { input, told } = open(context, props);
-            return tellBeside(
-              askLocated(context, input.demand?.report === false ? input : withReport(input)),
-              told,
-            );
+            const { input, told } = open(context, props, "compile");
+            return tellBeside(askLocated(context, input), told);
           }),
         );
         if (!answer.value || !props.continues) return answer;
@@ -307,7 +291,7 @@ export function installStaging(
             context,
           ) => {
             const { input, told } = open(context, props);
-            return tellBeside(askMotion(context, withReport(input)), told);
+            return tellBeside(askMotion(context, input), told);
           }),
         );
         if (!answer.value || !props.continues) return answer;
@@ -324,7 +308,7 @@ export function installStaging(
             context,
           ) => {
             const { input, told } = open(context, props);
-            return tellBeside(askLocatedReport(context, withReport(input)), told);
+            return tellBeside(askLocatedReport(context, input), told);
           }),
         );
       },
@@ -334,7 +318,7 @@ export function installStaging(
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
-            const { input, told } = open(context, props);
+            const { input, told } = open(context, props, "loads");
             return tellBeside(prepareLoads(context, input), told);
           }),
         );
@@ -347,8 +331,8 @@ export function installStaging(
           identity,
           request: bound,
           staging: { id, scope },
-          open: (context) => open(context, props),
-          compile: (context, input) => withActiveStagingRequest(bound, () => ask(context, input)),
+          open: (context) => open(context, props, "compile"),
+          compile: (context, input) => withActiveStagingRequest(bound, () => recorded(context, input)),
           storage,
         });
         if (!answer.value || !props.continues) return answer;
@@ -362,7 +346,7 @@ export function installStaging(
           bound.run({ selection: select(props.staging) }, (
             context,
           ) => {
-            const { input, told } = open(context, props);
+            const { input, told } = open(context, props, "loads");
             return tellBeside(loads(context, { ...input, second, side }), told);
           }),
         );
@@ -380,7 +364,7 @@ export function installStaging(
             (context) => {
               const { input: staging, told } = open(context, props);
               return tellBeside(
-                solve(context, { staging: withReport(staging), body, model: nameModel(model), interval }),
+                solve(context, { staging, body, model: nameModel(model), interval }),
                 told,
               );
             },

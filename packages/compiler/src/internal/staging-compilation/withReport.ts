@@ -6,18 +6,18 @@ import type {
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 
 /**
- * Normalize a staging request into canonical report-free form and canonicalize
- * equivalent effective demands (`tolerance`, `outputs`, `point`, `horizon`)
- * so equivalent requests share one played record and skip redundant solves.
+ * Canonicalize effective demands before the first record lookup. Only a compilation
+ * needs to distinguish an untested report from a checked one.
  */
 export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
   input: Input,
   baseTolerance?: IAutoMovieTolerance,
+  purpose: "compile" | "play" = "play",
 ): Input {
   if (input.demand === undefined) return input;
   const { demand, ...source } = input;
   const {
-    report: _report,
+    report,
     tolerance,
     outputs,
     point,
@@ -56,6 +56,7 @@ export function withReport<Input extends Pick<Compilation.IRequest, "demand">>(
     horizon !== undefined ? (horizon === 0 ? 0 : horizon) : undefined;
   const nextDemand = {
     ...rest,
+    ...(purpose === "compile" && report === false ? { report: false } : {}),
     ...(normalizedTolerance !== undefined ? { tolerance: normalizedTolerance } : {}),
     ...(normalizedOutputs !== undefined ? { outputs: normalizedOutputs } : {}),
     ...(normalizedPoint !== undefined ? { point: normalizedPoint } : {}),
