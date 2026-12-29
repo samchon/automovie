@@ -719,3 +719,211 @@ test("parallel overlapping skins keep full hold beside a steep third crossing wi
   const fading = withoutNose.filter(({ hold }) => hold > 0.05 && hold < 0.95);
   assert.ok(fading.length > 0, "expected smooth parallel fade without steep third crossing");
 });
+
+test("certifies reflected loft settlements surviving a unilateral edit and reuses shared solid links (#8605)", () => {
+  const mirrorFrame = reflectLoftFrame(null);
+  const trunk: ILoftComposition.IPart = ball("trunk", [0, 0, 0], 10);
+  const makeBallSolidAt = (cx: number, cy: number, r: number): ILoftSolid =>
+    prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 9 }, (_, i) => {
+        const level: number = (Math.PI * (i + 1)) / 10;
+        const wide: number = r * sinBinary64(level);
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => [
+          cx + wide * cosBinary64((Math.PI * j) / 8),
+          cy - r * cosBinary64(level),
+          wide * sinBinary64((Math.PI * j) / 8),
+        ]);
+      }),
+      start: [cx, cy - r, 0],
+      end: [cx, cy + r, 0],
+    });
+  const trackSolid = (solid: ILoftSolid): { readonly solid: ILoftSolid; readonly counts: { triReads: number; posReads: number } } => {
+    const counts = { triReads: 0, posReads: 0 };
+    const tracked: ILoftSolid = {
+      ...solid,
+      get triangles() {
+        ++counts.triReads;
+        return solid.triangles;
+      },
+      get positions() {
+        ++counts.posReads;
+        return solid.positions;
+      },
+    };
+    return { solid: tracked, counts };
+  };
+  const cloneSolid = (solid: ILoftSolid): ILoftSolid => ({ ...solid });
+
+  // Build N and 2N distal reflected limb pairs (each pair joins reflected anchor/distal peers, clear of midline trunk)
+  // plus a unilateral right-side socket edit on trunk so global `symmetric = false` must certify each pair independently.
+  const measurePairs = (pairCount: number, unilateralCutter?: ILoftComposition.IPart) => {
+    const anchorTrackers = Array.from({ length: pairCount }, (_, i) =>
+      trackSolid(makeBallSolidAt(24, -6 + i * 14, 4)),
+    );
+    const distalTrackers = Array.from({ length: pairCount }, (_, i) =>
+      trackSolid(makeBallSolidAt(29, -6 + i * 14, 3.5)),
+    );
+    const limbChildren: ILoftComposition[] = anchorTrackers.flatMap((a, i) => {
+      const d = distalTrackers[i]!;
+      return [
+        { type: "part", name: `left-a-${i}`, solid: a.solid, frame: null, root: 0 },
+        { type: "part", name: `left-d-${i}`, solid: d.solid, frame: null, root: 0 },
+        { type: "part", name: `right-a-${i}`, solid: a.solid, frame: mirrorFrame, root: 0 },
+        { type: "part", name: `right-d-${i}`, solid: d.solid, frame: mirrorFrame, root: 0 },
+      ];
+    });
+    const asymmetricSocket: ILoftComposition.IPart = ball("right-socket", [-6, 12, 0], 3);
+    const baseTree: ILoftComposition = {
+      type: "union",
+      radius: 4,
+      children: [trunk, asymmetricSocket, ...limbChildren],
+    };
+    const tree: ILoftComposition = unilateralCutter
+      ? { type: "difference", radius: 0, children: [baseTree, unilateralCutter] }
+      : baseTree;
+    const settled = shareLoftSkin(tree, false);
+
+    // Cold independent baseline: every right limb uses a distinct cloned solid object so
+    // reflected reuse cannot match; holds and folds must match bit-for-bit.
+    const coldChildren: ILoftComposition[] = anchorTrackers.flatMap((a, i) => {
+      const d = distalTrackers[i]!;
+      return [
+        { type: "part", name: `left-a-${i}`, solid: cloneSolid(a.solid), frame: null, root: 0 },
+        { type: "part", name: `left-d-${i}`, solid: cloneSolid(d.solid), frame: null, root: 0 },
+        { type: "part", name: `right-a-${i}`, solid: cloneSolid(a.solid), frame: mirrorFrame, root: 0 },
+        { type: "part", name: `right-d-${i}`, solid: cloneSolid(d.solid), frame: mirrorFrame, root: 0 },
+      ];
+    });
+    const coldBase: ILoftComposition = {
+      type: "union",
+      radius: 4,
+      children: [trunk, asymmetricSocket, ...coldChildren],
+    };
+    const coldTree: ILoftComposition = unilateralCutter
+      ? { type: "difference", radius: 0, children: [coldBase, unilateralCutter] }
+      : coldBase;
+    const cold = shareLoftSkin(coldTree, false);
+
+    const collectParts = (node: ILoftComposition): Map<string, ILoftComposition.IPart> => {
+      const out: Map<string, ILoftComposition.IPart> = new Map();
+      const walk = (n: ILoftComposition): void => {
+        if (n.type === "part") out.set(n.name, n);
+        else n.children.forEach(walk);
+      };
+      walk(node);
+      return out;
+    };
+    const settledMap = collectParts(settled);
+    const coldMap = collectParts(cold);
+    for (let i: number = 0; i < pairCount; ++i) {
+      for (const prefix of ["a", "d"] as const) {
+        const sL = settledMap.get(`left-${prefix}-${i}`)!;
+        const sR = settledMap.get(`right-${prefix}-${i}`)!;
+        const cL = coldMap.get(`left-${prefix}-${i}`)!;
+        const cR = coldMap.get(`right-${prefix}-${i}`)!;
+        assert.deepEqual(sL.holds, cL.holds);
+        assert.deepEqual(sL.folds, cL.folds);
+        assert.deepEqual(sR.holds, cR.holds);
+        assert.deepEqual(sR.folds, cR.folds);
+      }
+    }
+    return {
+      settledMap,
+      coldMap,
+      triReads:
+        anchorTrackers.reduce((sum, t) => sum + t.counts.triReads, 0) +
+        distalTrackers.reduce((sum, t) => sum + t.counts.triReads, 0),
+    };
+  };
+
+  // Unilateral upper socket leaves all 2*pairCount distal limb solids certified:
+  // reflected twins reuse settled arrays directly with bit-for-bit cold parity and linear N/2N work.
+  const twoPairs = measurePairs(2);
+  const fourPairs = measurePairs(4);
+  for (let i: number = 0; i < 2; ++i) {
+    assert.equal(twoPairs.settledMap.get(`left-a-${i}`)!.holds, twoPairs.settledMap.get(`right-a-${i}`)!.holds);
+    assert.equal(twoPairs.settledMap.get(`left-a-${i}`)!.folds, twoPairs.settledMap.get(`right-a-${i}`)!.folds);
+    assert.equal(twoPairs.settledMap.get(`left-d-${i}`)!.holds, twoPairs.settledMap.get(`right-d-${i}`)!.holds);
+    assert.equal(twoPairs.settledMap.get(`left-d-${i}`)!.folds, twoPairs.settledMap.get(`right-d-${i}`)!.folds);
+  }
+  assert.ok(
+    fourPairs.triReads <= 2.2 * twoPairs.triReads,
+    `expected linear scaling across N/2N certified pairs: 2=${twoPairs.triReads}, 4=${fourPairs.triReads}`,
+  );
+
+  // Negative control 1: a unilateral cutter forces rejection of reflected settlement reuse
+  // while preserving bit-for-bit parity against independent cold construction.
+  const rightCutter: ILoftComposition.IPart = ball("right-cut", [-24, -6, 0], 2.5);
+  const withCut = measurePairs(2, rightCutter);
+  assert.notEqual(withCut.settledMap.get("left-a-0")!.holds, withCut.settledMap.get("right-a-0")!.holds);
+
+  // Negative control 2: perturbing a controlling width on a far join (which changes `baseOpen`
+  // before box rejection) forces rejection of reflected settlement reuse when asymmetric,
+  // while still reusing `linkVertices` once per shared solid.
+  const sharedA = trackSolid(makeBallSolidAt(24, 0, 4));
+  const sharedD = makeBallSolidAt(29, 0, 3.5);
+  const farLeft: ILoftComposition.IPart = ball("far-left", [90, 0, 0], 4);
+  const farRight: ILoftComposition.IPart = ball("far-right", [-90, 0, 0], 4);
+  const asymWidthTree: ILoftComposition = {
+    type: "union",
+    radius: 4,
+    children: [
+      {
+        type: "union",
+        radius: 12,
+        children: [
+          { type: "part", name: "left-w", solid: sharedA.solid, frame: null, root: 0 },
+          { type: "part", name: "left-dw", solid: sharedD, frame: null, root: 0 },
+          farLeft,
+        ],
+      },
+      {
+        type: "union",
+        radius: 18,
+        children: [
+          { type: "part", name: "right-w", solid: sharedA.solid, frame: mirrorFrame, root: 0 },
+          { type: "part", name: "right-dw", solid: sharedD, frame: mirrorFrame, root: 0 },
+          farRight,
+        ],
+      },
+    ],
+  };
+  const settledAsymWidth = shareLoftSkin(asymWidthTree, false);
+  const coldAsymWidth = shareLoftSkin({
+    ...asymWidthTree,
+    children: [
+      {
+        type: "union",
+        radius: 12,
+        children: [
+          { type: "part", name: "left-w", solid: cloneSolid(sharedA.solid), frame: null, root: 0 },
+          { type: "part", name: "left-dw", solid: cloneSolid(sharedD), frame: null, root: 0 },
+          farLeft,
+        ],
+      },
+      {
+        type: "union",
+        radius: 18,
+        children: [
+          { type: "part", name: "right-w", solid: cloneSolid(sharedA.solid), frame: mirrorFrame, root: 0 },
+          { type: "part", name: "right-dw", solid: cloneSolid(sharedD), frame: mirrorFrame, root: 0 },
+          farRight,
+        ],
+      },
+    ],
+  }, false);
+  const findPart = (node: ILoftComposition, name: string): ILoftComposition.IPart => {
+    if (node.type === "part") return node.name === name ? node : (undefined as never);
+    for (const c of node.children) {
+      const hit = findPart(c, name);
+      if (hit) return hit;
+    }
+    return undefined as never;
+  };
+  const lw = findPart(settledAsymWidth, "left-w");
+  const rw = findPart(settledAsymWidth, "right-w");
+  assert.notEqual(lw.holds, rw.holds);
+  assert.deepEqual(lw.holds, findPart(coldAsymWidth, "left-w").holds);
+  assert.deepEqual(rw.holds, findPart(coldAsymWidth, "right-w").holds);
+});

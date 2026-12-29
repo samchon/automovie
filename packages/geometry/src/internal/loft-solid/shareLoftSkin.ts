@@ -15,6 +15,7 @@ import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { placeBeyondLoft } from "./placeBeyondLoft";
 import { readLoftBeside } from "./readLoftBeside";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { turnLoftFrame } from "./turnLoftFrame";
 
 /**
  * Sines of the angles at which two skins begin to cross and at which they only
@@ -74,6 +75,32 @@ export function shareLoftSkin(
 
   /** Parts of a symmetric body that are settled, by their solid. */
   const known: Map<ILoftSolid, { readonly part: ILoftComposition.IPart; readonly settled: ISettled }[]> = new Map();
+  /** Settled records with exact inputs for certified reflection reuse when `symmetric` is false (#8605). */
+  const certified: Map<ILoftSolid, ICertifiedSettlement[]> = new Map();
+  /** Per-invocation solid adjacency graph reuse across repeated/paired occurrences. */
+  const linksBySolid: Map<ILoftSolid, ILoftLinks> = new Map();
+  const linksOf = (solid: ILoftSolid): ILoftLinks => {
+    let found: ILoftLinks | undefined = linksBySolid.get(solid);
+    if (found === undefined) {
+      found = linkVertices(solid);
+      linksBySolid.set(solid, found);
+    }
+    return found;
+  };
+  /** Per-invocation mirror symmetry certification across `x = 0` for midline peers (#8605). */
+  const selfMirroredCache: Map<ILoftSolid, { readonly frame: ILoftFrame | null; readonly mirrored: boolean }[]> = new Map();
+  const isSelfMirroredX = (part: ILoftComposition.IPart): boolean => {
+    const entries = selfMirroredCache.get(part.solid);
+    if (entries !== undefined) {
+      for (let i: number = 0; i < entries.length; ++i) {
+        if (isSameLoftFrame(entries[i]!.frame, part.frame)) return entries[i]!.mirrored;
+      }
+    }
+    const mirrored: boolean = certifySelfMirroredX(part);
+    if (entries !== undefined) entries.push({ frame: part.frame, mirrored });
+    else selfMirroredCache.set(part.solid, [{ frame: part.frame, mirrored }]);
+    return mirrored;
+  };
   const middles: Map<ILoftSolid, IMiddle> = new Map();
   const middleOf = (solid: ILoftSolid): IMiddle => {
     const found: IMiddle | undefined = middles.get(solid);
@@ -100,7 +127,16 @@ export function shareLoftSkin(
       : null;
     const same = known.get(node.solid);
     const settled: ISettled = same?.find(({ part }) => isSameLoftFrame(part.frame, twin))?.settled
-      ?? settleSkin(own, joinsOf(leaves, beside), radius, middleOf);
+      ?? settleSkin(
+        own,
+        joinsOf(leaves, beside),
+        radius,
+        middleOf,
+        linksOf,
+        linksBySolid,
+        symmetric ? null : certified,
+        isSelfMirroredX,
+      );
     if (same) same.push({ part: node, settled });
     else if (symmetric) known.set(node.solid, [{ part: node, settled }]);
     return { ...node, ...settled };
@@ -111,6 +147,15 @@ export function shareLoftSkin(
 type ISettled = Required<Pick<ILoftComposition.IPart, "holds" | "folds">>;
 
 type IMiddle = NonNullable<ILoftComposition.IPart["middle"]>;
+
+interface ICertifiedSettlement {
+  readonly part: ILoftComposition.IPart;
+  readonly radius: number;
+  readonly baseOpen: ILoftBeside;
+  readonly cutters: readonly ILoftComposition[];
+  readonly nearJoins: readonly Parameters<typeof readLoftBeside>[0]["joins"][number][];
+  readonly settled: ISettled;
+}
 
 /** A part that adds to the body. */
 interface ILeaf {
@@ -179,7 +224,14 @@ function worldBoxOf(
 }
 
 function settleSkin(
-  { part, cutters, box: selfBox }: ILeaf, joins: IJoin[], radius: number, middleOf: (solid: ILoftSolid) => IMiddle,
+  { part, cutters, box: selfBox }: ILeaf,
+  joins: IJoin[],
+  radius: number,
+  middleOf: (solid: ILoftSolid) => IMiddle,
+  linksOf: (solid: ILoftSolid) => ILoftLinks,
+  linksBySolid: ReadonlyMap<ILoftSolid, ILoftLinks>,
+  certified: Map<ILoftSolid, ICertifiedSettlement[]> | null,
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
 ): ISettled {
   const { solid } = part;
   const { positions, normals, charts, period } = solid;
@@ -219,6 +271,26 @@ function settleSkin(
       folds: new Float64Array(count),
     };
   }
+  if (certified !== null) {
+    const candidates: ICertifiedSettlement[] | undefined = certified.get(solid);
+    if (candidates !== undefined) {
+      const mirroredFrame: ILoftFrame = reflectLoftFrame(part.frame);
+      for (let i: number = 0; i < candidates.length; ++i) {
+        const prev: ICertifiedSettlement = candidates[i]!;
+        if (
+          prev.radius === radius &&
+          prev.baseOpen.far === baseOpen.far &&
+          prev.baseOpen.cell === baseOpen.cell &&
+          prev.nearJoins.length === nearJoins.length &&
+          isSameLoftFrame(prev.part.frame, mirroredFrame) &&
+          areCutterListsMirrored(prev.cutters, cutters, isSelfMirroredX) &&
+          areNearJoinsMirrored(prev.nearJoins, nearJoins, isSelfMirroredX)
+        ) {
+          return prev.settled;
+        }
+      }
+    }
+  }
   const { others, depth }: ReturnType<typeof readLoftBeside> =
     readLoftBeside({ part, joins: nearJoins, cutters, open: baseOpen });
   // The points that close the ends are the first and the last vertex.
@@ -236,10 +308,17 @@ function settleSkin(
     if (anyBuried && anyFold) break;
   }
   if (!start && !end && !anyBuried && !anyFold) {
-    return {
+    const plain: ISettled = {
       holds: new Float64Array(count).fill(1),
       folds: new Float64Array(count),
     };
+    if (certified !== null) {
+      const record: ICertifiedSettlement = { part, radius, baseOpen, cutters, nearJoins, settled: plain };
+      const list = certified.get(solid);
+      if (list !== undefined) list.push(record);
+      else certified.set(solid, [record]);
+    }
+    return plain;
   }
   const anyClosing: boolean = start || end;
   const closing: Uint8Array = new Uint8Array(count);
@@ -337,7 +416,7 @@ function settleSkin(
     needEndsDijkstra ||
     needRooms;
 
-  const links: ILoftLinks | null = needGraph ? linkVertices(solid) : null;
+  const links: ILoftLinks | null = needGraph ? linksOf(solid) : null;
   const isClear = (v: number): boolean => closing[v] === 0 &&
     others[v]!.far > SAME_SKIN * others[v]!.cell;
   const isBuried = (v: number): boolean => others[v]!.far <
@@ -360,6 +439,7 @@ function settleSkin(
   const ends: ILoftWays | null = needEndsDijkstra
     ? measureLoftWays(links!, (v) => (closing[v] !== 0 ? 0 : Infinity), {
         most: 2 * radius,
+        trackFrom: false,
       })
     : null;
   // Preserve welded closing membership at `radius === 0` without running Dijkstra.
@@ -367,7 +447,7 @@ function settleSkin(
   if (anyClosing && !(radius > 0)) {
     const same: Int32Array = links !== null
       ? links.same
-      : weldVertices(positions);
+      : linksBySolid.get(solid)?.same ?? weldVertices(positions);
     const closedGroup: Uint8Array = new Uint8Array(count);
     for (let v: number = 0; v < count; ++v) {
       if (closing[v] !== 0) closedGroup[same[v]!] = 1;
@@ -378,7 +458,7 @@ function settleSkin(
   }
   // Keep `rooms` unbounded: fold radius interpolation precedes radius limiting.
   const rooms: Float64Array | null = radii
-    ? measureLoftWays(links!, (v) => radii[v]!).ways
+    ? measureLoftWays(links!, (v) => radii[v]!, { trackFrom: false }).ways
     : null;
 
   // A round narrower than one cell is an edge to the mesh.
@@ -435,7 +515,254 @@ function settleSkin(
     const crossing: number = Math.max(baseCrossing, buriedSteep);
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
-  return { holds, folds };
+  const settled: ISettled = { holds, folds };
+  if (certified !== null) {
+    const record: ICertifiedSettlement = { part, radius, baseOpen, cutters, nearJoins, settled };
+    const list = certified.get(solid);
+    if (list !== undefined) list.push(record);
+    else certified.set(solid, [record]);
+  }
+  return settled;
+}
+
+function arePartsMirrored(
+  a: ILoftComposition.IPart,
+  b: ILoftComposition.IPart,
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.solid !== b.solid) return false;
+  if (isSameLoftFrame(a.frame, reflectLoftFrame(b.frame))) return true;
+  return isSameLoftFrame(a.frame, b.frame) && isSelfMirroredX(a);
+}
+
+function areCutterTreesMirrored(
+  a: ILoftComposition,
+  b: ILoftComposition,
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === "part") {
+    return arePartsMirrored(a, b as ILoftComposition.IPart, isSelfMirroredX);
+  }
+  const blendB = b as ILoftComposition.IBlend;
+  if (a.radius !== blendB.radius || a.children.length !== blendB.children.length)
+    return false;
+  let exactOrder: boolean = true;
+  for (let i: number = 0; i < a.children.length; ++i) {
+    if (!areCutterTreesMirrored(a.children[i]!, blendB.children[i]!, isSelfMirroredX)) {
+      exactOrder = false;
+      break;
+    }
+  }
+  if (exactOrder) return true;
+  if (a.type === "union" && a.children.length === 2) {
+    return (
+      areCutterTreesMirrored(a.children[0]!, blendB.children[1]!, isSelfMirroredX) &&
+      areCutterTreesMirrored(a.children[1]!, blendB.children[0]!, isSelfMirroredX)
+    );
+  }
+  return false;
+}
+
+function areCutterListsMirrored(
+  a: readonly ILoftComposition[],
+  b: readonly ILoftComposition[],
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    if (!areCutterTreesMirrored(a[i]!, b[i]!, isSelfMirroredX)) return false;
+  }
+  return true;
+}
+
+function areNearJoinsMirrored(
+  a: readonly Parameters<typeof readLoftBeside>[0]["joins"][number][],
+  b: readonly Parameters<typeof readLoftBeside>[0]["joins"][number][],
+  isSelfMirroredX: (part: ILoftComposition.IPart) => boolean,
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const ja = a[i]!;
+    const jb = b[i]!;
+    if (
+      ja.width !== jb.width ||
+      ja.cell !== jb.cell ||
+      !arePartsMirrored(ja.part, jb.part, isSelfMirroredX) ||
+      !areCutterListsMirrored(ja.cuts, jb.cuts, isSelfMirroredX)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Certify that a placed solid is its own mirror image across `x = 0`
+ * (every vertex `(x, y, z)` and normal `(nx, ny, nz)` matches `(-x, y, z)` / `(-nx, ny, nz)`
+ * and every triangle `(a, b, c)` has a reversed mirror triangle `(a', c', b')`).
+ */
+function certifySelfMirroredX(part: ILoftComposition.IPart): boolean {
+  const box = worldBoxOf(part);
+  const scale: number = Math.max(
+    1,
+    Math.abs(box[0]),
+    Math.abs(box[1]),
+    Math.abs(box[2]),
+    Math.abs(box[3]),
+    Math.abs(box[4]),
+    Math.abs(box[5]),
+  );
+  if (Math.abs(box[0] + box[3]) > 1e-9 * scale) return false;
+  const { solid: { positions, normals, triangles }, frame } = part;
+  const vertexCount: number = positions.length / 3;
+  if (vertexCount === 0) return true;
+  const posTol: number = 1e-10 * scale;
+  const normTol: number = 1e-9;
+  const cell: number = 1e-5 * scale;
+  const invCell: number = 1 / cell;
+  const wx: Float64Array = new Float64Array(vertexCount);
+  const wy: Float64Array = new Float64Array(vertexCount);
+  const wz: Float64Array = new Float64Array(vertexCount);
+  const wnx: Float64Array = new Float64Array(vertexCount);
+  const wny: Float64Array = new Float64Array(vertexCount);
+  const wnz: Float64Array = new Float64Array(vertexCount);
+  const buckets: Map<string, number[]> = new Map();
+  const canon: Int32Array = new Int32Array(vertexCount);
+  let nextCanon: number = 0;
+
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    const [px, py, pz] = frame === null
+      ? [positions[o]!, positions[o + 1]!, positions[o + 2]!]
+      : leaveLoftFrame(frame, positions[o]!, positions[o + 1]!, positions[o + 2]!);
+    const [nx, ny, nz] = frame === null
+      ? [normals[o]!, normals[o + 1]!, normals[o + 2]!]
+      : turnLoftFrame(frame, normals[o]!, normals[o + 1]!, normals[o + 2]!);
+    wx[v] = px;
+    wy[v] = py;
+    wz[v] = pz;
+    wnx[v] = nx;
+    wny[v] = ny;
+    wnz[v] = nz;
+    const bx: number = Math.floor(px * invCell);
+    const by: number = Math.floor(py * invCell);
+    const bz: number = Math.floor(pz * invCell);
+    // Assign canonical ID shared by coincident position+normal vertices.
+    let matched: number = -1;
+    for (let dx: number = -1; dx <= 1 && matched === -1; ++dx) {
+      if (dx === -1 && px - bx * cell > posTol) continue;
+      if (dx === 1 && (bx + 1) * cell - px > posTol) continue;
+      for (let dy: number = -1; dy <= 1 && matched === -1; ++dy) {
+        if (dy === -1 && py - by * cell > posTol) continue;
+        if (dy === 1 && (by + 1) * cell - py > posTol) continue;
+        for (let dz: number = -1; dz <= 1 && matched === -1; ++dz) {
+          if (dz === -1 && pz - bz * cell > posTol) continue;
+          if (dz === 1 && (bz + 1) * cell - pz > posTol) continue;
+          const list = buckets.get(`${bx + dx},${by + dy},${bz + dz}`);
+          if (list === undefined) continue;
+          for (let k: number = 0; k < list.length; ++k) {
+            const u: number = list[k]!;
+            if (
+              Math.abs(wx[u]! - px) <= posTol &&
+              Math.abs(wy[u]! - py) <= posTol &&
+              Math.abs(wz[u]! - pz) <= posTol &&
+              Math.abs(wnx[u]! - nx) <= normTol &&
+              Math.abs(wny[u]! - ny) <= normTol &&
+              Math.abs(wnz[u]! - nz) <= normTol
+            ) {
+              matched = canon[u]!;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (matched !== -1) {
+      canon[v] = matched;
+    } else {
+      canon[v] = nextCanon++;
+      const key: string = `${bx},${by},${bz}`;
+      const list = buckets.get(key);
+      if (list !== undefined) list.push(v);
+      else buckets.set(key, [v]);
+    }
+  }
+
+  const mirrorCanon: Int32Array = new Int32Array(nextCanon).fill(-1);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const c: number = canon[v]!;
+    if (mirrorCanon[c] !== -1) continue;
+    const mx: number = -wx[v]!;
+    const my: number = wy[v]!;
+    const mz: number = wz[v]!;
+    const mnx: number = -wnx[v]!;
+    const mny: number = wny[v]!;
+    const mnz: number = wnz[v]!;
+    const bx: number = Math.floor(mx * invCell);
+    const by: number = Math.floor(my * invCell);
+    const bz: number = Math.floor(mz * invCell);
+    let found: number = -1;
+    for (let dx: number = -1; dx <= 1 && found === -1; ++dx) {
+      if (dx === -1 && mx - bx * cell > posTol) continue;
+      if (dx === 1 && (bx + 1) * cell - mx > posTol) continue;
+      for (let dy: number = -1; dy <= 1 && found === -1; ++dy) {
+        if (dy === -1 && my - by * cell > posTol) continue;
+        if (dy === 1 && (by + 1) * cell - my > posTol) continue;
+        for (let dz: number = -1; dz <= 1 && found === -1; ++dz) {
+          if (dz === -1 && mz - bz * cell > posTol) continue;
+          if (dz === 1 && (bz + 1) * cell - mz > posTol) continue;
+          const list = buckets.get(`${bx + dx},${by + dy},${bz + dz}`);
+          if (list === undefined) continue;
+          for (let k: number = 0; k < list.length; ++k) {
+            const u: number = list[k]!;
+            if (
+              Math.abs(wx[u]! - mx) <= posTol &&
+              Math.abs(wy[u]! - my) <= posTol &&
+              Math.abs(wz[u]! - mz) <= posTol &&
+              Math.abs(wnx[u]! - mnx) <= normTol &&
+              Math.abs(wny[u]! - mny) <= normTol &&
+              Math.abs(wnz[u]! - mnz) <= normTol
+            ) {
+              found = canon[u]!;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (found === -1) return false;
+    mirrorCanon[c] = found;
+    mirrorCanon[found] = c;
+  }
+
+  // Verify 1-to-1 reversed mirror triangle multiset using canonical cyclic keys.
+  const triKey = (a: number, b: number, c: number): string =>
+    a <= b && a <= c
+      ? `${a},${b},${c}`
+      : b <= c
+        ? `${b},${c},${a}`
+        : `${c},${a},${b}`;
+  const triCounts: Map<string, number> = new Map();
+  for (let i: number = 0; i < triangles.length; i += 3) {
+    const k: string = triKey(
+      canon[triangles[i]!]!,
+      canon[triangles[i + 1]!]!,
+      canon[triangles[i + 2]!]!,
+    );
+    triCounts.set(k, (triCounts.get(k) ?? 0) + 1);
+  }
+  for (let i: number = 0; i < triangles.length; i += 3) {
+    const k: string = triKey(
+      mirrorCanon[canon[triangles[i]!]!]!,
+      mirrorCanon[canon[triangles[i + 2]!]!]!,
+      mirrorCanon[canon[triangles[i + 1]!]!]!,
+    );
+    const left: number = (triCounts.get(k) ?? 0) - 1;
+    if (left < 0) return false;
+    triCounts.set(k, left);
+  }
+  return true;
 }
 
 /** Maximum hash-table bucket count (`2^28`), preventing signed 32-bit shift overflow. */
