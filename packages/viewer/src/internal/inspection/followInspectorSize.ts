@@ -63,7 +63,17 @@ export function followInspectorSize(
   if (drawing === null) return false;
   const { pixelRatio }: typeof drawing = drawing;
   const previousCells: readonly ICell[] = now.cells;
+  // Invalidate every cached layout key before disposing or opening pictures so
+  // reverting to an earlier size/request after a failure always rebuilds fresh cells.
   now.cells = [];
+  now.sheet = undefined;
+  now.asked = undefined;
+  now.askedRequest = undefined;
+  now.missing = 0;
+  now.size = undefined;
+  now.drawing = undefined;
+  now.raster = undefined;
+  now.dirty = true;
   releaseInspectorSteps(
     previousCells.map(
       ({ picture }: ICell) =>

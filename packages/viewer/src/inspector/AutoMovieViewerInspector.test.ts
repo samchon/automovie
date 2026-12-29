@@ -484,4 +484,159 @@ describe("AutoMovieViewerInspector", (): void => {
     assert.equal(subject.disposed, 1);
     assert.equal(recording.clock.frames.size, 0);
   });
+
+  test("mountScene releases all held resources when requestFrame and report.error both throw and preserves both failures", async (): Promise<void> => {
+    const frameError: Error = new Error("requestFrame failed");
+    const reportError: Error = new Error("report.error failed");
+    const baseHost = new InspectorMountRecording.Host();
+    let frameAttempts: number = 0;
+    const host = {
+      createRenderer: () => baseHost.createRenderer(),
+      cancelFrame: (handle: number): void => baseHost.cancelFrame(handle),
+      size: () => baseHost.size(),
+      requestFrame: (): number => {
+        ++frameAttempts;
+        throw frameError;
+      },
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const request = AutoMovieViewerInspector.readAddress("at=0.25&shade=clay");
+    const subject = new InspectorMountRecording.Subject(2);
+    let errorCalls: number = 0;
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      error: (message: string | null): void => {
+        if (message !== null) {
+          ++errorCalls;
+          throw reportError;
+        }
+      },
+    });
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "throwing-reporter-request-frame",
+      subject,
+      request,
+      playhead,
+      host,
+      report,
+    });
+    await subject.arrive();
+
+    // Every held resource was released despite report.error throwing, and report.error was called only once.
+    assert.equal(frameAttempts, 1);
+    assert.equal(errorCalls, 1);
+    assert.equal(baseHost.renderers.length, 1);
+    assert.equal(baseHost.renderers[0]!.disposed, 1);
+    assert.equal(subject.disposed, 1);
+    // Inspection override (clay MeshLambertMaterial) was restored back to the subject's original MeshBasicMaterial.
+    const hero = subject.instance!.scene.getObjectByName("hero") as {
+      material?: { type?: string };
+    };
+    assert.equal(hero.material?.type, "MeshBasicMaterial");
+
+    // Teardown surfaces both the triggering frameError and reportError without double-disposing held resources.
+    assert.throws(
+      (): void => mounted.dispose(),
+      (error: unknown): boolean =>
+        error instanceof AggregateError &&
+        error.errors.length === 2 &&
+        error.errors[0] === frameError &&
+        error.errors[1] === reportError,
+    );
+    assert.equal(baseHost.renderers[0]!.disposed, 1);
+    assert.equal(subject.disposed, 1);
+    // Second dispose is a clean no-op.
+    mounted.dispose();
+  });
+
+  test("mountScene disposes subject and preserves both errors when initial seek rejects and report.error throws", async (): Promise<void> => {
+    const seekError: Error = new Error("initial seek failed");
+    const reportError: Error = new Error("report.error failed on seek");
+    const host = new InspectorMountRecording.Host();
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const request = AutoMovieViewerInspector.readAddress("at=0.25");
+    const subject = new InspectorMountRecording.Subject(2);
+    const originalCreate = subject.create.bind(subject);
+    let errorCalls: number = 0;
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      error: (message: string | null): void => {
+        if (message !== null) {
+          ++errorCalls;
+          throw reportError;
+        }
+      },
+    });
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "throwing-reporter-seek",
+      subject: {
+        create: async () => {
+          const instance = await originalCreate();
+          instance.seek = (): Promise<void> => Promise.reject(seekError);
+          return instance;
+        },
+      },
+      request,
+      playhead,
+      host,
+      report,
+    });
+    await subject.arrive();
+
+    assert.equal(errorCalls, 1);
+    assert.equal(subject.disposed, 1);
+    assert.equal(host.renderers.length, 0);
+    assert.throws(
+      (): void => mounted.dispose(),
+      (error: unknown): boolean =>
+        error instanceof AggregateError &&
+        error.errors.length === 2 &&
+        error.errors[0] === seekError &&
+        error.errors[1] === reportError,
+    );
+    assert.equal(subject.disposed, 1);
+    mounted.dispose();
+  });
+
+  test("mountScene recovers cleanly when a resize fails and then reverts to the prior size and request", async (): Promise<void> => {
+    const recording = createPageRecording();
+    let badRatio: boolean = false;
+    const host = {
+      ...recording.host,
+      size: () => ({
+        ...recording.host.size(),
+        pixelRatio: badRatio ? 0 : 1,
+      }),
+    };
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const reqA = AutoMovieViewerInspector.readAddress("views=front;left&at=0.25");
+    const subject = new InspectorMountRecording.Subject(2);
+    const report = new InspectorMountRecording.Report();
+    const mounted = AutoMovieViewerInspector.mountScene({
+      name: "revert-after-failure",
+      subject,
+      request: reqA,
+      playhead,
+      host,
+      report,
+    });
+    try {
+      await subject.arrive();
+      await recording.clock.run(0);
+      assert.equal(recording.placed.length, 2);
+      assert.deepEqual(report.errors, []);
+
+      // Failing resize reports the error without leaving the mount broken.
+      badRatio = true;
+      await recording.clock.run(16);
+      assert.equal(report.errors.length, 1);
+
+      // Reverting back to the original size and equivalent request paints cleanly.
+      badRatio = false;
+      mounted.apply(AutoMovieViewerInspector.readAddress("views=front;left&at=0.5"));
+      await recording.clock.run(32);
+      assert.equal(recording.placed.length, 4);
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(subject.disposed, 1);
+  });
 });

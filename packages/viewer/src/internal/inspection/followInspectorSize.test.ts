@@ -363,5 +363,121 @@ describe("followInspectorSize", (): void => {
     // Old cell 0 and partially created new cell 1 were both disposed; no cells remain attached.
     assert.deepEqual(released, [0, 1]);
     assert.equal(now.cells.length, 0);
+
+    // Reverting to original A (identical request object AND equivalent request object) rebuilds fresh cells.
+    assert.equal(followInspectorSize(now, size, one), true);
+    assert.equal(now.cells.length, 1);
+    assert.equal(now.dirty, true);
+    assert.deepEqual(released, [0, 1]);
+  });
+
+  test("rebuilds fresh cells when reverting A -> failing B -> A for identical and equivalent requests and preserves cleanup errors", (): void => {
+    const reqA: IAutoMovieCapturePlanRequest = readInspectorAddress("");
+    const reqAEquivalent: IAutoMovieCapturePlanRequest = readInspectorAddress("");
+    const reqB: IAutoMovieCapturePlanRequest = readInspectorAddress(
+      "views=front;left;top",
+    );
+    const sizeA: IAutoMovieViewerInspectorSceneHost.ISize = {
+      width: 640,
+      height: 360,
+      pixelRatio: 1,
+    };
+    const sizeB: IAutoMovieViewerInspectorSceneHost.ISize = {
+      width: 800,
+      height: 450,
+      pixelRatio: 1,
+    };
+
+    // Case 1: partial open failure + partial cleanup failure on B, then revert to identical A and equivalent A.
+    for (const revertRequest of [reqA, reqAEquivalent]) {
+      const openError: Error = new Error("open cell 2 failed");
+      const cleanupError: Error = new Error("dispose partial cell 1 failed");
+      const calls: string[] = [];
+      const released: number[] = [];
+      let opened: number = 0;
+      let failOpenOnce: boolean = true;
+      const now: IMount = {
+        ...mount(calls, undefined),
+        stages: {
+          film: {
+            open: (): AutoMovieRenderDrawFilm.IHeldBeauty => {
+              const index: number = opened++;
+              if (failOpenOnce && index === 2) {
+                failOpenOnce = false;
+                throw openError;
+              }
+              return {
+                dispose: (): void => {
+                  released.push(index);
+                  if (index === 1) throw cleanupError;
+                },
+              } as unknown as AutoMovieRenderDrawFilm.IHeldBeauty;
+            },
+            dispose: (): void => {},
+          },
+        },
+      };
+      assert.equal(followInspectorSize(now, sizeA, reqA), true);
+      assert.equal(now.cells.length, 1);
+      assert.throws(
+        (): boolean => followInspectorSize(now, sizeB, reqB),
+        (error: unknown): boolean =>
+          error instanceof AggregateError &&
+          error.errors.length === 2 &&
+          error.errors[0] === openError &&
+          error.errors[1] === cleanupError,
+      );
+      assert.equal(now.cells.length, 0);
+      assert.deepEqual(released, [0, 1]);
+
+      // Reverting to A must NOT hit a stale cache with zero cells; it resizes back to A and opens a fresh cell.
+      calls.length = 0;
+      assert.equal(followInspectorSize(now, sizeA, revertRequest), true);
+      assert.equal(now.cells.length, 1);
+      assert.equal(now.dirty, true);
+      assert.deepEqual(calls, ["ratio 1", "size 640x360 false"]);
+      // Old cell 0 and failed partial cell 1 were each disposed exactly once.
+      assert.deepEqual(released, [0, 1]);
+    }
+
+    // Case 2: old disposal throw on B, then revert to size A with identical or equivalent request.
+    for (const revertRequest of [reqA, reqAEquivalent]) {
+      const disposeError: Error = new Error("old beauty dispose failed");
+      const calls: string[] = [];
+      const released: number[] = [];
+      let opened: number = 0;
+      const now: IMount = {
+        ...mount(calls, undefined),
+        stages: {
+          film: {
+            open: (): AutoMovieRenderDrawFilm.IHeldBeauty => {
+              const index: number = opened++;
+              return {
+                dispose: (): void => {
+                  released.push(index);
+                  if (index === 0) throw disposeError;
+                },
+              } as unknown as AutoMovieRenderDrawFilm.IHeldBeauty;
+            },
+            dispose: (): void => {},
+          },
+        },
+      };
+      assert.equal(followInspectorSize(now, sizeA, reqA), true);
+      assert.equal(now.cells.length, 1);
+      assert.throws(
+        (): boolean => followInspectorSize(now, sizeB, reqA),
+        (error: unknown): boolean => error === disposeError,
+      );
+      assert.equal(now.cells.length, 0);
+      assert.deepEqual(released, [0]);
+
+      calls.length = 0;
+      assert.equal(followInspectorSize(now, sizeA, revertRequest), true);
+      assert.equal(now.cells.length, 1);
+      assert.equal(now.dirty, true);
+      assert.deepEqual(calls, ["ratio 1", "size 640x360 false"]);
+      assert.deepEqual(released, [0]);
+    }
   });
 });
