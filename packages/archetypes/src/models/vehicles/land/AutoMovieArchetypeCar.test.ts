@@ -39,6 +39,8 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
     readPart(part, (car) => {
       assert.ok(Math.abs(car.port("driverSeat").at[1] - 0.48) < 1e-6);
       assert.ok(Math.abs(car.port("acceleratorFace").at[1] - (0.3 + 0.1 * Math.sqrt(3))) < 1e-6);
+      const heel = car.port("driverLeftRest").at;
+      assert.ok(Math.abs(car.port("acceleratorFace").at[2] - heel[2] - 0.1) < 1e-6);
       car.shifts("acceleratorFace", { accelerator: 0.04 }, [0, -0.02, 0.02 * Math.sqrt(3)]);
       car.shifts("leftSteeringGrip", { wheel: 90 }, [-0.2, -0.1 * Math.sqrt(3), -0.1]);
     });
@@ -160,5 +162,3 @@ for (const model of ["corolla", "camry"] as const)
       label: `car-${model}-52`,
     });
   });
-      const heel = car.port("driverLeftRest").at;
-      assert.ok(Math.abs(car.port("acceleratorFace").at[2] - heel[2] - 0.1) < 1e-6);
