@@ -744,6 +744,37 @@ describe("findUnreadNames", (): void => {
     assert.deepEqual(cyclic.value.items, [
       { kind: "size", name: "orphan", segments: ["root", "draw", "fixed", "orphan"] },
     ]);
+
+    // Direct self-cycle, sibling cyclic references, and unresolved sibling references
+    // also terminate without duplicating root declarations or dropping partial findings.
+    const selfAndSiblings: IAutoMoviePartUse = {
+      draw: { family: "selfCyc", units: { orphanSelf: "m" }, fixed: { orphanSelf: 1 } },
+      part: {
+        type: "assembly",
+        base: "direct",
+        uses: {
+          direct: { part: { type: "reference", target: "part-model", id: "selfCyc" } },
+          sib1: { part: { type: "reference", target: "part-model", id: "cycB" } },
+          sib2: { part: { type: "reference", target: "part-model", id: "cycB" } },
+          unresolved: {
+            part: { type: "reference", target: "part-model", id: "missing-ref" },
+            values: { keptOnMissing: 2 },
+          },
+        },
+        joins: {},
+      },
+    };
+    const directRes = AutoMovieGeometryModel.findUnreadNames({
+      id: "selfCyc",
+      root: selfAndSiblings,
+      resolve: (id) =>
+        id === "selfCyc" ? selfAndSiblings : id === "cycB" ? cyclicB : id === "cycA" ? cyclicA : null,
+    });
+    assert.ok(directRes.success);
+    assert.deepEqual(directRes.value.items, [
+      { kind: "size", name: "orphanSelf", segments: ["root", "draw", "fixed", "orphanSelf"] },
+      { kind: "size", name: "orphan", segments: ["references", "cycA", "root", "draw", "fixed", "orphan"] },
+    ]);
   });
 
   test("bounds work linearly at N and 2N and skips inactive variants, repeated course copies and repeated references", (): void => {

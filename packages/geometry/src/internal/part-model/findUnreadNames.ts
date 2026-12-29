@@ -116,6 +116,7 @@ export function findUnreadNames(
   const candidates: IDeclaredCandidate[] = [];
   const warnings: Finding[] = [];
   const activeRefs: Set<string> = new Set();
+  if (input.id !== "") activeRefs.add(input.id);
   const refMemo: Map<string, IRefAnalysis> = new Map();
 
   const rootScope: ISizeScope | null = createRootGivenScope(input.values);

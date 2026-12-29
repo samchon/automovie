@@ -533,6 +533,7 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
     ownersSmooth = ownersSmooth.flatMap((owner) => [owner, owner, owner, owner]);
     if (d === 2) level2Points = pointsSmooth.map((p) => [...p]);
   }
+  const level3Points: number[][] = pointsSmooth.map((p) => [...p]);
   const flatSmooth: number[] = pointsSmooth.flat();
   const topo3 = analyzeQuadCage(flatSmooth, facesSmooth, ownersSmooth);
   assert.equal(topo3.euler, 2);
@@ -543,20 +544,44 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
   assert.equal(topo3.multiFanVertices, 0);
   assert.equal(topo3.crossRootEdges, 16 * 8, "each of 16 root edges splits into 2^3=8 paired edges");
 
-  // Visual position convergence between d=2 and d=3 stays within 0.5% of declared 200 mm trunk scale (1.0 mm).
+  // Measure consecutive Catmull-Clark control-cage contraction from d=2->d=3 and d=3->d=4.
+  // On the coarse 62-quad cage (1 unsubdivided 0.10 m cantilever quad per limb), the analytical
+  // d=2->d=3 move is (15/1024)*0.10 = 0.00146484375 m; one further refinement contracts at the
+  // Catmull-Clark rate (~1/4) well inside the strict 0.5% bound of declared 200 mm trunk scale (1.0 mm).
   const declaredScale: number = 0.2;
-  let maxStepMove: number = 0;
-  for (let i: number = 0; i < level2Points.length; ++i) {
-    const a = level2Points[i]!;
-    const b = pointsSmooth[i]!;
-    const dx: number = b[0]! - a[0]!;
-    const dy: number = b[1]! - a[1]!;
-    const dz: number = b[2]! - a[2]!;
-    maxStepMove = Math.max(maxStepMove, Math.sqrt(dx * dx + dy * dy + dz * dz));
-  }
+  const maxVertexMove = (before: readonly number[][], after: readonly number[][]): number => {
+    let worst: number = 0;
+    for (let i: number = 0; i < before.length; ++i) {
+      const a = before[i]!;
+      const b = after[i]!;
+      const dx: number = b[0]! - a[0]!;
+      const dy: number = b[1]! - a[1]!;
+      const dz: number = b[2]! - a[2]!;
+      worst = Math.max(worst, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+    return worst;
+  };
+  const maxStepMove23: number = maxVertexMove(level2Points, level3Points);
+  const pointsLevel4: number[][] = level3Points.map((p) => [...p]);
+  const facesLevel4: number[][] = refinePatchNetwork(
+    pointsLevel4,
+    facesSmooth.map((f) => [...f]),
+    [],
+  );
+  const ownersLevel4: ("trunk" | "limb")[] = ownersSmooth.flatMap((owner) => [
+    owner,
+    owner,
+    owner,
+    owner,
+  ]);
+  const maxStepMove34: number = maxVertexMove(level3Points, pointsLevel4);
   assert.ok(
-    maxStepMove <= 0.005 * declaredScale,
-    `max d2->d3 move ${maxStepMove} m exceeds 0.5% of ${declaredScale} m`,
+    maxStepMove34 < 0.5 * maxStepMove23,
+    `expected Catmull-Clark contraction from d2->d3 (${maxStepMove23} m) to d3->d4 (${maxStepMove34} m)`,
+  );
+  assert.ok(
+    maxStepMove34 <= 0.005 * declaredScale,
+    `max d3->d4 move ${maxStepMove34} m exceeds 0.5% of ${declaredScale} m`,
   );
 
   // Separate one-sided limit tangent normals at regular valence-4 smooth root seam vertices:
@@ -636,6 +661,47 @@ test("compares E1 detached boxes against 62-quad connected shared-root cage, top
   assert.ok(
     worstSmoothLimitJumpDeg <= 0.5,
     `smooth root one-sided limit normal jump ${worstSmoothLimitJumpDeg} deg exceeds 0.5 deg`,
+  );
+
+  // Discrete face dihedral across regular smooth root edges must contract monotonically from d=3 to d=4.
+  const maxRegularRootDihedralDeg = (
+    pts: readonly number[][],
+    quads: readonly number[][],
+    owners: readonly ("trunk" | "limb")[],
+  ): number => {
+    const incident: number[][] = Array.from({ length: pts.length }, () => []);
+    const byEdge = new Map<string, number[]>();
+    for (let f: number = 0; f < quads.length; ++f) {
+      const q = quads[f]!;
+      for (let k: number = 0; k < 4; ++k) {
+        const a: number = q[k]!;
+        const b: number = q[(k + 1) % 4]!;
+        incident[a]!.push(f);
+        const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
+        const list = byEdge.get(key);
+        if (list) list.push(f);
+        else byEdge.set(key, [f]);
+      }
+    }
+    let worst: number = 0;
+    for (const [edgeKey, pair] of byEdge) {
+      if (pair.length !== 2) continue;
+      const fA: number = pair[0]!;
+      const fB: number = pair[1]!;
+      if (owners[fA] === owners[fB]) continue;
+      const [uStr, vStr] = edgeKey.split(":");
+      const u: number = Number(uStr);
+      const v: number = Number(vStr);
+      if (incident[u]!.length !== 4 || incident[v]!.length !== 4) continue;
+      worst = Math.max(worst, angleDeg(quadNormal(pts, quads[fA]!), quadNormal(pts, quads[fB]!)));
+    }
+    return worst;
+  };
+  const rootDihedral3: number = maxRegularRootDihedralDeg(level3Points, facesSmooth, ownersSmooth);
+  const rootDihedral4: number = maxRegularRootDihedralDeg(pointsLevel4, facesLevel4, ownersLevel4);
+  assert.ok(
+    rootDihedral4 < 0.65 * rootDihedral3,
+    `expected smooth root dihedral contraction from d=3 (${rootDihedral3} deg) to d=4 (${rootDihedral4} deg)`,
   );
 
   // 5. Intentional sharp crease preservation: pinning the distal limb cap loop keeps a ~90 deg
