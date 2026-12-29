@@ -34,16 +34,16 @@ export function measureHullDistance2D(
     return 0;
   let least: number = Infinity;
   for (let i: number = 0; i < edges(first); ++i)
-    for (let j: number = 0; j < edges(second); ++j)
-      least = Math.min(
-        least,
-        segmentSegmentDistance(
-          first[i]!,
-          first[(i + 1) % first.length]!,
-          second[j]!,
-          second[(j + 1) % second.length]!,
-        ),
+    for (let j: number = 0; j < edges(second); ++j) {
+      const gap: number = segmentSegmentDistance(
+        first[i]!,
+        first[(i + 1) % first.length]!,
+        second[j]!,
+        second[(j + 1) % second.length]!,
       );
+      if (gap === 0) return 0;
+      if (gap < least) least = gap;
+    }
   return least;
 }
 

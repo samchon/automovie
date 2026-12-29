@@ -60,35 +60,58 @@ export function preparePointHullDistance(
   return (point: IAutoMovieVector3): number => {
     const px: number = point.x;
     const pz: number = point.z;
+    const maxCoord: number = Math.max(reach, Math.abs(px), Math.abs(pz));
+    const scaleDown: boolean =
+      maxCoord > 1e150 || (maxCoord > 0 && maxCoord < 1e-150);
+    const inv: number = scaleDown ? 1 / maxCoord : 1;
     const rounding: number =
-      2 *
-      nestedCoordinateRounding(
-        Math.max(reach, Math.abs(px), Math.abs(pz)),
-      );
+      2 * nestedCoordinateRounding(scaleDown ? 1 : maxCoord);
     let inside: boolean = true;
     let bestSq: number = Infinity;
-    let bestDist: number = Infinity;
-    for (let i: number = 0; i < count; ++i) {
-      const ex: number = dx[i]!;
-      const ez: number = dz[i]!;
-      const rx: number = px - ox[i]!;
-      const rz: number = pz - oz[i]!;
-      const side: number = ex * rz - ez * rx;
-      if (side >= 0) continue;
-      if (side < -rounding * size[i]!) inside = false;
-      const t: number = segmentShare(rx * ex + rz * ez, lenSq[i]!);
-      const vx: number = rx - t * ex;
-      const vz: number = rz - t * ez;
-      const dSq: number = vx * vx + vz * vz;
-      // Squaring very large coordinates (> 1e154) can overflow dSq to Infinity.
-      if (dSq < bestSq) {
-        bestSq = dSq;
-        bestDist = Math.sqrt(dSq);
-      } else if (dSq === Infinity) {
-        const d: number = hypotBinary64(vx, vz);
-        if (d < bestDist) bestDist = d;
+    let bestVx: number = Infinity;
+    let bestVz: number = Infinity;
+    if (scaleDown) {
+      const pxs: number = px * inv;
+      const pzs: number = pz * inv;
+      for (let i: number = 0; i < count; ++i) {
+        const ex: number = dx[i]! * inv;
+        const ez: number = dz[i]! * inv;
+        const rx: number = pxs - ox[i]! * inv;
+        const rz: number = pzs - oz[i]! * inv;
+        const side: number = ex * rz - ez * rx;
+        if (side >= 0) continue;
+        if (side < -rounding * (size[i]! * inv)) inside = false;
+        const t: number = segmentShare(rx * ex + rz * ez, ex * ex + ez * ez);
+        const vx: number = rx - t * ex;
+        const vz: number = rz - t * ez;
+        const dSq: number = vx * vx + vz * vz;
+        if (dSq < bestSq) {
+          bestSq = dSq;
+          bestVx = px - (ox[i]! + t * dx[i]!);
+          bestVz = pz - (oz[i]! + t * dz[i]!);
+        }
+      }
+    } else {
+      for (let i: number = 0; i < count; ++i) {
+        const ex: number = dx[i]!;
+        const ez: number = dz[i]!;
+        const rx: number = px - ox[i]!;
+        const rz: number = pz - oz[i]!;
+        const side: number = ex * rz - ez * rx;
+        if (side >= 0) continue;
+        if (side < -rounding * size[i]!) inside = false;
+        const t: number = segmentShare(rx * ex + rz * ez, lenSq[i]!);
+        const vx: number = rx - t * ex;
+        const vz: number = rz - t * ez;
+        const dSq: number = vx * vx + vz * vz;
+        if (dSq < bestSq) {
+          bestSq = dSq;
+          bestVx = vx;
+          bestVz = vz;
+        }
       }
     }
-    return inside ? 0 : bestDist;
+    if (inside) return 0;
+    return bestSq < Infinity ? hypotBinary64(bestVx, bestVz) : Infinity;
   };
 }

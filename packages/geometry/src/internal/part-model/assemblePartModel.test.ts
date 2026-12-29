@@ -5984,8 +5984,8 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
           tyre: {
             draw: {
               family: "tyre",
-              units: { outerR: "mm", width: "mm" },
-              fixed: { outerR: 280, width: 160 },
+              units: { outerR: "m", width: "m" },
+              fixed: { outerR: 0.28, width: 0.16 },
             },
             part: {
               type: "leaf",
@@ -6275,4 +6275,79 @@ test("hollow 24-segment tube branch reuse, nested pattern failure paths, and sca
     const ny: number = 1 - 2 * (x * x + z * z);
     assert.ok(Math.abs(ny - 1) <= 1e-12, `expected outward +Y normal, got ny=${ny}`);
   }
+});
+
+test("64-link chain and 32-copy course preserve order-independent assembly and single-build reuse (#8178)", () => {
+  const linkLeaf: IAutoMoviePartLeaf = block({
+    inPort: port(0, 0, 0),
+    outPort: port(0, 0.05, 0),
+  });
+  const copyLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "cylinder", radius: 0.01, height: 0.02 },
+      color: "#667788",
+      roughness: 0.5,
+      weight: { type: "measured", kg: 0.05 },
+    },
+    ports: {},
+  };
+  const buildChain = (reverseJoins: boolean, childOffsetY: number) => {
+    const uses: Record<string, IAutoMoviePartUse> = {};
+    const movedLeaf: IAutoMoviePartLeaf = block({
+      inPort: port(0, 0, 0),
+      outPort: port(0, childOffsetY, 0),
+    });
+    for (let i: number = 0; i < 64; ++i) {
+      uses[`link_${i}`] = { part: i === 32 ? movedLeaf : linkLeaf };
+    }
+    uses.bolts = {
+      part: copyLeaf,
+      course: {
+        shape: { type: "line", length: 1.6 },
+        count: 32,
+      },
+    };
+    const joinPairs: [number, number][] = [];
+    for (let i: number = 0; i < 63; ++i) joinPairs.push([i, i + 1]);
+    if (reverseJoins) joinPairs.reverse();
+    const joins: IAutoMoviePartAssembly["joins"] = {};
+    for (const [a, b] of joinPairs) {
+      (joins as Record<string, IAutoMoviePartAssembly["joins"][string]>)[`j_${a}_${b}`] = {
+        type: "hinge",
+        from: { use: `link_${a}`, name: "outPort" },
+        to: { use: `link_${b}`, name: "inPort" },
+        range: [-30, 30],
+        drive: "independent",
+      };
+    }
+    let cylinderBuilds: number = 0;
+    let boxBuilds: number = 0;
+    const res = AutoMovieGeometryModel.assemblePart({
+      id: `chain-64-copies-32-${reverseJoins ? "rev" : "fwd"}`,
+      root: { part: { type: "assembly", base: "link_0", uses, joins } },
+      formsOf: (req) => {
+        if (req.shape.type === "cylinder") ++cylinderBuilds;
+        if (req.shape.type === "box") ++boxBuilds;
+        return AutoMovieGeometryModel.buildForms(req);
+      },
+    });
+    return { res, cylinderBuilds, boxBuilds };
+  };
+
+  const fwd = buildChain(false, 0.05);
+  const rev = buildChain(true, 0.05);
+  const shifted = buildChain(false, 0.08);
+  assert.ok(fwd.res.success && rev.res.success && shifted.res.success);
+  assert.equal(Object.keys(fwd.res.value.linkFrames).length, 64);
+  assert.equal(fwd.cylinderBuilds, 1, "32 course copies must share 1 cylinder formsOf build");
+  assert.equal(fwd.boxBuilds, 1, "64 equal box links must share 1 box formsOf build");
+  assert.deepEqual(rev.res.value.linkFrames, fwd.res.value.linkFrames);
+  // Changing link_32 outPort height shifts downstream link_63 by exactly +0.03 m while keeping link_31 unchanged.
+  const tipFwd = fwd.res.value.linkFrames["j_62_63"]!.translation.y;
+  const tipShifted = shifted.res.value.linkFrames["j_62_63"]!.translation.y;
+  const midFwd = fwd.res.value.linkFrames["j_30_31"]!.translation.y;
+  const midShifted = shifted.res.value.linkFrames["j_30_31"]!.translation.y;
+  assert.ok(Math.abs(midShifted - midFwd) <= 1e-12);
+  assert.ok(Math.abs(tipShifted - tipFwd - 0.03) <= 1e-12);
 });

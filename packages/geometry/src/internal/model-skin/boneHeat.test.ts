@@ -437,4 +437,53 @@ describe("boneHeat", () => {
       assert.ok(Math.abs(w0 + w1 - 1) <= 1e-12);
     }
   });
+
+  test("computes one triangle area per face on a 200-face heat problem (#8178)", () => {
+    // 10 x 10 grid -> 121 vertices, 200 triangles.
+    const cols: number = 10;
+    const rows: number = 10;
+    let vertexXReads: number = 0;
+    const vertices: IAutoMovieVector3[] = [];
+    for (let r: number = 0; r <= rows; ++r) {
+      for (let c: number = 0; c <= cols; ++c) {
+        const x: number = c * 0.1;
+        const y: number = r * 0.1;
+        vertices.push({
+          get x(): number {
+            ++vertexXReads;
+            return x;
+          },
+          y,
+          z: 0,
+        });
+      }
+    }
+    const triangles: number[] = [];
+    for (let r: number = 0; r < rows; ++r) {
+      for (let c: number = 0; c < cols; ++c) {
+        const a: number = r * (cols + 1) + c;
+        const b: number = a + 1;
+        const d: number = a + (cols + 1);
+        const e: number = d + 1;
+        triangles.push(a, b, d, b, e, d);
+      }
+    }
+    assert.equal(triangles.length / 3, 200);
+    const bones: [IAutoMovieVector3, IAutoMovieVector3][][] = [
+      [[{ x: 0.2, y: 0.5, z: 0.2 }, { x: 0.2, y: 0.5, z: 0.4 }]],
+      [[{ x: 0.8, y: 0.5, z: 0.2 }, { x: 0.8, y: 0.5, z: 0.4 }]],
+    ];
+    const result = boneHeat({
+      vertices,
+      triangles,
+      bones,
+      tolerance: 1e-9,
+      sees: () => true,
+    });
+    assert.equal(result.blind.length, 0);
+    // Previously read each triangle's vertices 3x inside the corner loop (> 1800 reads just for
+    // the Laplacian); single-area-per-face reads each triangle's 3 vertices once (3 * 200) plus
+    // 1x per vertex in bind() (121) -> <= 850 total vertex.x reads.
+    assert.ok(vertexXReads <= 850, `expected <= 850 vertex.x reads, got ${vertexXReads}`);
+  });
 });

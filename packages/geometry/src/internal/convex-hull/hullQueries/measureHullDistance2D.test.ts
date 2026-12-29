@@ -36,4 +36,25 @@ describe("measureHullDistance2D", () => {
     assert.equal(both([p(0, 0)], box(0, 0, 2, 2)), 0);
     assert.equal(both([], box(0, 0, 2, 2)), Infinity);
   });
+
+  test("stops immediately on zero separation between crossing convex polygons (#8178)", () => {
+    // Two crossing thin strips (neither contains a vertex of the other) with 16 edges each:
+    // edge 0 of stripA crosses edge 0 of stripB immediately -> returns 0 without scanning all 256 pairs.
+    const stripA: IAutoMovieVector3[] = [
+      p(-5, -0.1),
+      p(5, -0.1),
+      ...Array.from({ length: 7 }, (_, i) => p(5 - i * 0.01, -0.1 + (i + 1) * 0.025)),
+      p(5, 0.1),
+      p(-5, 0.1),
+      ...Array.from({ length: 5 }, (_, i) => p(-5 - (i + 1) * 0.001, 0.1 - (i + 1) * 0.03)),
+    ];
+    const stripB: IAutoMovieVector3[] = [
+      p(-0.1, -5),
+      p(0.1, -5),
+      p(0.1, 5),
+      p(-0.1, 5),
+    ];
+    assert.equal(measureHullDistance2D(stripA, stripB), 0);
+    assert.equal(measureHullDistance2D(stripB, stripA), 0);
+  });
 });
