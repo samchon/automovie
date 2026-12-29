@@ -80,20 +80,19 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
   const faceMetric = new Float64Array(faces);
   const faceSign = new Int8Array(faces);
   const ready = new Uint8Array(blocks.length);
-  // Reusable solver scratch buffers allocated lazily on the first non-trivial solve.
-  let scratch:
-    | {
-        readonly given: Float64Array;
-        readonly parted: Float64Array;
-        readonly own: Float64Array;
-        readonly inverse: Float64Array;
-        readonly asked: Float64Array;
-        readonly residual: Float64Array;
-        readonly eased: Float64Array;
-        readonly way: Float64Array;
-        readonly met: Float64Array;
-      }
-    | undefined;
+  // Firm controls need only the face checks, never the linear solver.
+  const allocate = () => ({
+    given: new Float64Array(2 * count),
+    parted: new Float64Array(count),
+    own: new Float64Array(3 * count),
+    inverse: new Float64Array(3 * count),
+    asked: new Float64Array(2 * count),
+    residual: new Float64Array(2 * count),
+    eased: new Float64Array(2 * count),
+    way: new Float64Array(2 * count),
+    met: new Float64Array(2 * count),
+  });
+  let scratch: ReturnType<typeof allocate> | undefined;
   const directions = typeof ways === "function"
     ? new Float64Array(6 * count)
     : ways;
@@ -208,26 +207,24 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const prev: number = greatest.get(owner) ?? 0;
       if (size > prev) greatest.set(owner, size);
     }
-    const moves = (id: number): boolean => weights[id]! > 0 && (wishes[2 *
-      id] !== 0 ||
-      wishes[2 * id +
-      1] !== 0)
-      && (greatest.get(owners[id]!) ?? 0) > least;
+    const moves = (id: number): boolean => {
+      if (!(weights[id]! > 0) || (wishes[2 * id] === 0 && wishes[2 * id + 1] === 0)) return false;
+      const reach: number = greatest.get(owners[id]!) ?? 0;
+      // A firm shift exactly at the cutoff survives erasure. It must not
+      // depend on a larger wish elsewhere on the owner to start its block.
+      return reach > least || (reach === least && least > 0 && isFirm(id) &&
+        hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!) === least);
+    };
     const shifts = new Float64Array(2 * count);
     const pressed: number[] = [];
-    if (!blocks.some(({ ids }) => ids.some(moves))) return { shifts, pressed };
-    scratch ??= {
-      given: new Float64Array(2 * count),
-      parted: new Float64Array(count),
-      own: new Float64Array(3 * count),
-      inverse: new Float64Array(3 * count),
-      asked: new Float64Array(2 * count),
-      residual: new Float64Array(2 * count),
-      eased: new Float64Array(2 * count),
-      way: new Float64Array(2 * count),
-      met: new Float64Array(2 * count),
+    const erase = (id: number): boolean => {
+      const s0: number = shifts[2 * id]!;
+      const s1: number = shifts[2 * id + 1]!;
+      if ((s0 === 0 && s1 === 0) || !(hypotBinary64(s0, s1) < least)) return false;
+      shifts[2 * id] = 0;
+      shifts[2 * id + 1] = 0;
+      return true;
     };
-    const { given, parted, own, inverse, asked, residual, eased, way, met } = scratch;
 
     // A different block does not enter this block's scalar products. The
     // decay length still uses the greatest wish over the entire owner.
@@ -235,6 +232,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const { ids: moved, parts } = blocks[block]!;
       if (!moved.some(moves)) continue;
       const ids = moved.filter((id) => !isFirm(id));
+      const buffers = ids.length ? (scratch ??= allocate()) : undefined;
       for (let i: number = 0; i < moved.length; ++i) {
         const id: number = moved[i]!;
         const o2: number = 2 * id;
@@ -242,21 +240,22 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         if (w === Infinity) {
           const wx: number = wishes[o2]!;
           const wy: number = wishes[o2 + 1]!;
-          given[o2] = wx;
-          given[o2 + 1] = wy;
           shifts[o2] = wx;
           shifts[o2 + 1] = wy;
-          asked[o2] = 0;
-          asked[o2 + 1] = 0;
-          // Clear any stale CG search direction left on this vertex from an earlier solve where it was free.
-          way[o2] = 0;
-          way[o2 + 1] = 0;
-        } else {
-          given[o2] = 0;
-          given[o2 + 1] = 0;
+          if (!buffers) continue;
+          buffers.given[o2] = wx;
+          buffers.given[o2 + 1] = wy;
+          buffers.asked[o2] = 0;
+          buffers.asked[o2 + 1] = 0;
+          // A vertex that was free may still have a search direction.
+          buffers.way[o2] = 0;
+          buffers.way[o2 + 1] = 0;
+        } else if (buffers) {
+          buffers.given[o2] = 0;
+          buffers.given[o2 + 1] = 0;
           const scale: number = PULL * w;
-          asked[o2] = scale === 0 ? 0 : scale * wishes[o2]!;
-          asked[o2 + 1] = scale === 0 ? 0 : scale * wishes[o2 + 1]!;
+          buffers.asked[o2] = scale === 0 ? 0 : scale * wishes[o2]!;
+          buffers.asked[o2 + 1] = scale === 0 ? 0 : scale * wishes[o2 + 1]!;
         }
       }
       if (start) {
@@ -328,6 +327,12 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         if (over < 1) stiffen(f, Math.max(EDGE, stiffs[f]! * over * over), null);
       }
 
+      if (!buffers) {
+        for (const id of moved) erase(id);
+        for (const f of parts) if (changeOf(f) > 1) pressed.push(corners[3 * f]!);
+        continue;
+      }
+      const { given, parted, own, inverse, asked, residual, eased, way, met } = buffers;
       const settle = (ids: Uint32Array): void => {
         observe?.("sum", ids.length);
         for (const id of ids) {
@@ -402,7 +407,6 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       };
       /** Solve again after the rows of some vertices have changed. The first time that is all of them. */
       const solve = (changed: Uint32Array, first: boolean): void => {
-        if (ids.length === 0) return;
         if (changed.length > 0) settle(changed);
         const tell = (from: Float64Array, ids: Uint32Array): number => {
           apply(from, met, ids);
@@ -502,15 +506,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         break;
       }
       let erased: Set<number> | null = null;
-      for (const id of moved) {
-        const s0: number = shifts[2 * id]!;
-        const s1: number = shifts[2 * id + 1]!;
-        if ((s0 !== 0 || s1 !== 0) && hypotBinary64(s0, s1) < least) {
-          shifts[2 * id] = 0;
-          shifts[2 * id + 1] = 0;
-          (erased ??= new Set()).add(id);
-        }
-      }
+      for (const id of moved) if (erase(id)) (erased ??= new Set()).add(id);
       if (erased === null) {
         pressed.push(...left);
       } else {
