@@ -1,9 +1,8 @@
-import { declareRideSection } from "../internal/primitives/declareRideSection";
-import type { IAutoMovieEnvironmentFinish } from "@automovie/interface";
 import type {
-  IAutoMovieEnvironmentCarrierSection,
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCarrierCar,
+  IAutoMovieEnvironmentCarrierSection,
+  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
   IAutoMoviePartPlacement,
   IAutoMoviePartSpace,
@@ -11,6 +10,7 @@ import type {
 
 import type { AutoMovieEnvironmentFixture } from "./AutoMovieEnvironmentFixture";
 import { declareCarrier } from "../internal/primitives/declareCarrier";
+import { declareRideSection } from "../internal/primitives/declareRideSection";
 import { declareTrackedRideSpace } from "../internal/primitives/declareTrackedRideSpace";
 
 export namespace AutoMovieEnvironmentTrack {
