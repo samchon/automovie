@@ -24,6 +24,9 @@ export interface IEnvironmentRegionRecord {
   readonly frame: IAutoMovieRigidTransform;
   /** Inward-facing boundary faces published to `roomFaces` and `roomViews`. */
   readonly faces: readonly IRoomFace[];
+  /** Complete geometric shell for spatial queries when openings interrupt the material faces.
+   * Its virtual caps are never drawn, heard or tested as sight obstructions. */
+  readonly boundaryFaces?: readonly IRoomFace[];
   /** Unclosed sides listed with their open widths in metres. */
   readonly openSides: readonly IRoomOpenSide[];
   /** True when the region has no unclosed sides and encloses positive volume. */

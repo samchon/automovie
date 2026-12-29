@@ -32,7 +32,7 @@ export function prepareRegionOverlap() {
     return result;
   }
   return (first: IEnvironmentRegionRecord, second: IEnvironmentRegionRecord, compare: () => void): number | null => {
-    if (!first.enclosed || !second.enclosed) return null;
+    if ((!first.enclosed && !first.boundaryFaces) || (!second.enclosed && !second.boundaryFaces)) return null;
     const a = read(first);
     const b = read(second);
     if (!a.facets.length || !b.facets.length) return null;
@@ -77,7 +77,7 @@ function rise({ normal, origin }: IFacet, x: number, z: number): number {
 
 function project(region: IEnvironmentRegionRecord) {
   const facets: IFacet[] = [];
-  for (const face of region.faces) {
+  for (const face of region.boundaryFaces ?? region.faces) {
     if (!face.normal.y) continue;
     for (const ring of [face.outline, ...face.holes]) {
       for (let i = 2; i < ring.length; ++i) {

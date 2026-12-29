@@ -13,6 +13,7 @@ import { digestTestContent } from "../test/model/digestTestContent";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { environmentFrame } from "./environmentFrame";
+import { prepareEnvironmentAir } from "./prepareEnvironmentAir";
 import { prepareSightWalls } from "./prepareSightWalls";
 
 const hall = {
@@ -220,4 +221,141 @@ it("infers a coplanar side and leaves a raised sill out of routes", () => {
   assert.ok(graph.success && faces.success);
   assert.equal(graph.value.portals.length, 0);
   assert.ok(Math.abs(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters - 74) < 1e-12);
+});
+
+const squareSection = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
+const duct = {
+  path: [{ x: 0, y: 0, z: 0 }, { x: 3, y: 4, z: 0 }],
+  section: squareSection, closed: false,
+};
+
+it("caps an open sweep for overlap and medium spans without adding a physical wall", () => {
+  for (const closed of [false, true, false]) {
+    const room = buildEnclosedRegion({
+      spaceId: "duct", path: ["duct"], declarationIndex: 0,
+      spec: { sweep: { ...duct, closed }, air: { medium: { scattering: 0.1, absorption: 0, anisotropy: 0 } } },
+    }).record;
+    assert.equal(room.enclosed, closed);
+    assert.ok(Math.abs(room.volumeCubicMeters - (closed ? 20 : 0)) <= 16 * Number.EPSILON * 20);
+    assert.equal(room.openSides.length, closed ? 0 : 2);
+    const inside = { x: 1.5, y: 2, z: 0 };
+    const outside = { x: -0.3, y: -0.4, z: 0 };
+    const air = prepareEnvironmentAir({ regions: [room] });
+    assert.equal(air.mediumAt(inside).spaceId, "duct");
+    assert.equal(air.mediumAt(outside).spaceId, null);
+    assert.ok(Math.abs(air.intervalsAlongRay(outside, inside).transmittance - 0.7788007830714049) < 1e-12);
+    assert.equal(prepareSightWalls(room)(outside, inside) !== null, closed);
+    const box = buildEnclosedRegion({
+      spaceId: "box", path: ["box"], declarationIndex: 1,
+      spec: { extrude: { base: -2, height: 8, outline: { ...hall.outline, x: -2, z: -2, width: 8 } } },
+    }).record;
+    for (const pair of [[room, box], [box, room]]) {
+      const result = checkRegionOverlaps(pair);
+      assert.equal(result.overlaps.length, 1);
+      assert.ok(Math.abs(result.overlaps[0]!.sharedVolumeCubicMeters - 20) < 1e-11);
+    }
+  }
+});
+
+it("leaves one exterior opening after joining an open tunnel to a hall", () => {
+  const content = { type: "enclosed", extrude: hall, sweep: {
+    ...duct, path: [{ x: 2, y: 1.5, z: 4 }, { x: 2, y: 1.5, z: 10 }],
+  } } as const;
+  const { record } = buildEnclosedRegion({ spaceId: "room", path: ["room"], declarationIndex: 0, spec: content });
+  assert.deepEqual(record.openSides.map((s) => s.id), ["sweep-end"]);
+  assert.equal(prepareSightWalls(record)({ x: 2, y: 1.5, z: 1 }, { x: 2, y: 1.5, z: 11 }), null);
+  const env = installed({
+    id: "set", type: "environment", entries: [
+      { type: "place", id: "room", content },
+      { type: "place", id: "probe", content: { type: "enclosed", extrude: {
+        height: 1, base: 1, outline: { ...hall.outline, x: 1.5, z: 7, width: 1, depth: 1 },
+      } } },
+    ],
+  });
+  const result = env.compile("set");
+  assert.ok(!result.success && result.value);
+  assert.equal(result.errors.length, 1);
+  assert.deepEqual(result.errors[0]!.segments, ["entries", "probe"]);
+  const measured = /overlaps set\/room by ([^ ]+) m³/.exec(result.errors[0]!.reason);
+  assert.ok(measured && Math.abs(Number(measured[1]) - 1) <= 16 * Number.EPSILON);
+  const faces = env.roomFaces({ environment: result.value, spaceId: "set/room" });
+  assert.ok(faces.success);
+  assert.equal(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 124);
+});
+
+it("distinguishes an unknown opening boundary from measured overlap", () => {
+  const { record } = buildEnclosedRegion({
+    spaceId: "duct", path: ["duct"], declarationIndex: 0,
+    spec: { sweep: duct, sides: [{ id: "unknown", openWidth: 1 }] },
+  });
+  const probe = buildEnclosedRegion({
+    spaceId: "probe", path: ["probe"], declarationIndex: 1, spec: { extrude: hall },
+  }).record;
+  const result = checkRegionOverlaps([record, probe]);
+  assert.deepEqual(result.overlaps, []);
+  assert.match(result.faults[0]!.message, /Cannot measure/);
+});
+
+it("clips a panel surrounded by open space without routing through it", () => {
+  const panel = [
+    { x: 1, y: 0.5, z: 0 }, { x: 3, y: 0.5, z: 0 },
+    { x: 3, y: 2.5, z: 0 }, { x: 1, y: 2.5, z: 0 },
+  ];
+  for (const outline of [panel, [...panel].reverse()]) {
+    const content = { type: "enclosed", extrude: hall, sides: [{ id: "screen", edgeIndex: 0, outline }] } as const;
+    const env = installed({ id: "set", type: "environment", entries: [{ type: "place", id: "room", content }] });
+    const result = env.compile("set");
+    assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+    const faces = env.roomFaces({ environment: result.value, spaceId: "set/room" });
+    const graph = env.routeGraph(result.value);
+    assert.ok(faces.success && graph.success);
+    assert.equal(Environment.measureRoomFacesVolume(faces.value).surfaceSquareMeters, 72);
+    const tall = graph.value.portals.filter((p) => p.height === 3);
+    assert.deepEqual(tall.map((p) => [p.frame.position.x, p.width]).sort(), [[0.5, 1], [3.5, 1]]);
+    assert.ok(graph.value.portals.every((p) => p.height! <= 0.5 || p.width === 1));
+    const { record } = buildEnclosedRegion({ spaceId: "room", path: ["room"], declarationIndex: 0, spec: content });
+    const ray = prepareSightWalls(record);
+    for (const [x, y, blocked] of [[2,1,true],[2,0.25,false],[2,2.75,false],[0.5,1,false],[3.5,1,false]] as const)
+      assert.equal(ray({ x, y, z: -1 }, { x, y, z: 1 }) !== null, blocked);
+  }
+});
+
+it("measures clear approach across a hinged panel and tests sight at its posed plane", () => {
+  const outline = [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 3, z: 0 }, { x: 0, y: 3, z: 0 }];
+  const side = { id: "leaf", edgeIndex: 0, part: ["hinge"], outline, normal: { x: 0, y: 0, z: 1 } } as const;
+  for (const [angle, width] of [[0,0],[-60,2],[-90,4],[0,0]] as const) {
+    const frame = environmentFrame({ x: 0, y: 0, z: 0 }, angle);
+    const content = { type: "enclosed", extrude: hall, sides: [side] } as const;
+    const env = installed({ id: "set", type: "environment", entries: [
+      { type: "place", id: "room", content },
+      { type: "place", id: "hinge", place: { turn: frame.rotation },
+        content: { type: "mass", outline: { ...hall.outline, depth: 0.01 }, height: 3, finish: { color: "#444444" } } },
+    ] });
+    const result = env.compile("set");
+    assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+    const graph = env.routeGraph(result.value);
+    const faces = env.roomFaces({ environment: result.value, spaceId: "set/room" });
+    assert.ok(faces.success && graph.success);
+    assert.ok(Math.abs((graph.value.portals[0]?.width ?? 0) - width) < 1e-10);
+    const wall = faces.value.find((f) => f.id === "room/walls/0")!;
+    assert.ok(Math.abs(wall.normal.z - (4 - width) / 4) < 1e-10);
+    const { record } = buildEnclosedRegion({
+      spaceId: "room", path: ["room"], declarationIndex: 0, spec: content, resolvePart: () => frame,
+    });
+    const ray = prepareSightWalls(record);
+    assert.equal(ray({ x: 1, y: 1, z: -1 }, { x: 1, y: 1, z: 0.5 }) !== null, angle === 0);
+    assert.equal(ray({ x: 1, y: 1, z: -1 }, { x: 1, y: 1, z: 3 }) !== null, angle !== -90);
+  }
+});
+
+it("reports an ambiguous or warped panel without removing independent walls", () => {
+  const outline = [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 1 }, { x: 2, y: 3, z: 1 }, { x: 0, y: 3, z: 0 }];
+  for (const side of [{ id: "unknown", outline },
+    { id: "warped", edgeIndex: 0, outline: [...outline.slice(0, 3), { x: 0, y: 3, z: 1 }] }]) {
+    const { faults, record } = buildEnclosedRegion({
+      spaceId: "room", path: ["room"], declarationIndex: 0, spec: { extrude: hall, sides: [side] },
+    });
+    assert.equal(faults.length, 1);
+    assert.equal(record.faces.filter((f) => f.kind === "wall").length, 4);
+  }
 });

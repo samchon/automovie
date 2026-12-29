@@ -643,7 +643,7 @@ function collectRegionRaySpans(
   }
 
   // General face-plane intersection for swept/non-extruded regions.
-  for (const face of candidate.record.faces) {
+  for (const face of candidate.record.boundaryFaces ?? candidate.record.faces) {
     if (face.outline.length < 3) continue;
     const n = face.normal;
     const denom: number = worldDir.x * n.x + worldDir.y * n.y + worldDir.z * n.z;

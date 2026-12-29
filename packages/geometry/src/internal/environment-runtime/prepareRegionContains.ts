@@ -21,11 +21,11 @@ export function prepareRegionContains(
   }
 
   const project = ({ x, z }: IAutoMovieVector3): IAutoMovieVector2 => ({ x, y: z });
-  const planes = record.faces.flatMap(({ normal, outline, holes }) => {
+  const planes = (record.boundaryFaces ?? record.faces).flatMap(({ normal, outline, holes }) => {
     if (!normal.y || outline.length < 3) return [];
     return [{ normal, origin: outline[0]!, plan: { outer: outline.map(project), holes: holes.map((h) => h.map(project)) } }];
   });
-  const caps = record.openSides.flatMap(({ outline }) => {
+  const caps = record.boundaryFaces ? [] : record.openSides.flatMap(({ outline }) => {
     if (!outline || outline.length < 3) return [];
     const origin = outline[0]!;
     const normal = cross(subtract(outline[1]!, origin), subtract(outline[2]!, origin));

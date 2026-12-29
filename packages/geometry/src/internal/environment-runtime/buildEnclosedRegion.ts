@@ -10,7 +10,6 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { preparePoint, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { cross, dot, normalize, subtract } from "../vectors/vector3";
@@ -18,9 +17,9 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
+import { clipEnclosedPanel } from "./clipEnclosedPanel";
 import { compareSweepCorners } from "./compareSweepCorners";
 import { environmentFrame } from "./environmentFrame";
-import { faceRectangle } from "./faceRectangle";
 import { joinRegionFaces } from "./joinRegionFaces";
 import { measureFaceArea3d } from "./measureFaceArea3d";
 import { measureRegionVolume } from "./measureRegionVolume";
@@ -59,6 +58,8 @@ export function buildEnclosedRegion(props: {
   const sweepFaces: IRoomFace[] = [];
   let faces: IRoomFace[] = extrudeFaces;
   const openSides: IRoomOpenSide[] = [];
+  const caps = new Map<string, { id: string; width: number }>();
+  const panels = new Map<IRoomFace, IRoomFace[]>();
   const movingGaps: Record<string, number> = Object.create(null);
 
   const sideByEdge = new Map<
@@ -123,35 +124,29 @@ export function buildEnclosedRegion(props: {
       ),
     );
 
-    if (!ext.openTop) {
-      const ceilRingLocal: IAutoMovieVector3[] = outer.map((p) => ({
-        x: p.x,
-        y: topY,
-        z: p.y,
-      }));
-      const ceilHolesLocal: IAutoMovieVector3[][] = holes.map((h) =>
-        h.map((p) => ({ x: p.x, y: topY, z: p.y })),
-      );
-      faces.push(
-        makeWorldFace(
-          `${props.path.join("/")}/ceiling`,
-          "ceiling",
-          { x: 0, y: -1, z: 0 },
-          ceilRingLocal,
-          ceilHolesLocal,
-          ceilMat,
-          toWorld,
-          toWorldDir,
-        ),
-      );
-    } else {
-      const spanX: number =
-        Math.max(...outer.map((p) => p.x)) - Math.min(...outer.map((p) => p.x));
-      openSides.push({
-        id: "top",
-        width: spanX,
-        outline: outer.map((p) => toWorld({ x: p.x, y: topY, z: p.y })),
-      });
+    const ceilRingLocal: IAutoMovieVector3[] = outer.map((p) => ({
+      x: p.x,
+      y: topY,
+      z: p.y,
+    }));
+    const ceilHolesLocal: IAutoMovieVector3[][] = holes.map((h) =>
+      h.map((p) => ({ x: p.x, y: topY, z: p.y })),
+    );
+    faces.push(
+      makeWorldFace(
+        `${props.path.join("/")}/ceiling`,
+        "ceiling",
+        { x: 0, y: -1, z: 0 },
+        ceilRingLocal,
+        ceilHolesLocal,
+        ceilMat,
+        toWorld,
+        toWorldDir,
+      ),
+    );
+    if (ext.openTop) {
+      const xs = outer.map((p) => p.x);
+      caps.set(faces[faces.length - 1]!.id, { id: "top", width: Math.max(...xs) - Math.min(...xs) });
     }
 
     // A side can name its plane by its posed outline instead of an edge number.
@@ -210,15 +205,19 @@ export function buildEnclosedRegion(props: {
         { x: a.x + ux * right, y: topY, z: a.y + uz * right },
         { x: a.x + ux * left, y: topY, z: a.y + uz * left },
       ];
+      const material: IRoomFace[] = side ? [] : faces;
       const close = (left: number, right: number, suffix: string): void => {
         if (right <= left) return;
-        faces.push(makeWorldFace(wallId + suffix, "wall", normalLocal, strip(left, right), [],
+        material.push(makeWorldFace(wallId + suffix, "wall", normalLocal, strip(left, right), [],
           faceMat, toWorld, toWorldDir));
       };
       if (!side) {
         close(0, edgeLen, "");
         continue;
       }
+      const boundary = makeWorldFace(wallId, "wall", normalLocal, strip(0, edgeLen), [], faceMat, toWorld, toWorldDir);
+      faces.push(boundary);
+      panels.set(boundary, material);
       const at = ["entries", ...props.path, "content", "sides", side.id];
       const open = (left: number, right: number, id: string): void => {
         if (right <= left) return;
@@ -238,54 +237,29 @@ export function buildEnclosedRegion(props: {
           faults.push(new EnvironmentFault([...at, "part"], "Missing closing part " + JSON.stringify(side.part)));
         } else if (side.outline?.length) {
           const relative = prepareRelative(frame)(part);
-          const map = preparePoint(relative);
-          const points = side.outline.map(map);
-          const snap = (v: number, lo: number, hi: number): number =>
-            Math.abs(v - lo) <= weldDistance(hi - lo) ? lo : Math.abs(v - hi) <= weldDistance(hi - lo) ? hi : v;
-          const polygon = points.map((p) => ({
-            x: snap((p.x - a.x) * ux + (p.z - a.y) * uz, 0, edgeLen),
-            y: snap(p.y, baseY, topY),
-          }));
-          const panel = faceRectangle(polygon);
-          const aligned = !side.normal || Math.abs(dot(normalize(rotateVector(relative.rotation, side.normal)), normalLocal)) >= 1 - EPS;
-          const plane = points.every((p) =>
-            Math.abs((p.x - a.x) * normalLocal.x + (p.z - a.y) * normalLocal.z) <= EPS * edgeLen);
-          if (aligned && plane && panel.exact && panel.bottom <= baseY && panel.top >= topY) {
-            const left = Math.min(edgeLen, Math.max(0, panel.left));
-            const right = Math.min(edgeLen, Math.max(0, panel.right));
-            close(left, right, "");
-            open(0, left, side.id);
-            open(right, edgeLen, left > 0 ? side.id + "/right" : side.id);
-            movingGaps[side.id] = Math.max(left, edgeLen - right);
+          const result = clipEnclosedPanel(
+            side.outline.map(preparePoint(relative)),
+            side.normal && rotateVector(relative.rotation, side.normal),
+            normalLocal, { x: a.x, y: baseY, z: a.y }, edgeLen, ext.height,
+          );
+          if (result) {
+            for (const [j, ring] of result.pieces.entries()) {
+              material.push(makeWorldFace(wallId + (j ? "/" + j : ""), "wall", result.normal,
+                ring, [], faceMat, toWorld, toWorldDir));
+            }
+            let widest = 0;
+            for (const [j, ring] of result.gaps.entries()) {
+              const along = ring.map((p) => (p.x - a.x) * ux + (p.z - a.y) * uz);
+              const width = Math.max(...along) - Math.min(...along);
+              widest = Math.max(widest, width);
+              const suffix = !j ? "" : result.gaps.length === 2 ? "/right" : "/" + j;
+              openSides.push({ id: side.id + suffix, width, outline: ring.map(toWorld) });
+            }
+            movingGaps[side.id] = widest;
             continue;
           }
-          if (aligned && plane) {
-            const project = (p: IAutoMovieVector2): IAutoMovieVector3 =>
-              ({ x: a.x + ux * p.x, y: p.y, z: a.y + uz * p.x });
-            const wall = [{ outer: [
-              { x: 0, y: baseY }, { x: edgeLen, y: baseY },
-              { x: edgeLen, y: topY }, { x: 0, y: topY },
-            ] }];
-            const covered = combinePlanarRegions(wall, [{ outer: polygon }], "intersection");
-            const gaps = combinePlanarRegions(wall, [{ outer: polygon }], "difference");
-            if (covered.success && gaps.success && !gaps.value.some((gap) => gap.holes?.length)) {
-              for (const [j, piece] of covered.value.entries()) {
-                faces.push(makeWorldFace(wallId + (j ? "/" + j : ""), "wall", normalLocal,
-                  piece.outer.map(project), (piece.holes ?? []).map((h) => h.map(project)), faceMat, toWorld, toWorldDir));
-              }
-              let widest = 0;
-              for (const [j, gap] of gaps.value.entries()) {
-                const bounds = faceRectangle(gap.outer);
-                const width = bounds.right - bounds.left;
-                widest = Math.max(widest, width);
-                openSides.push({ id: j ? side.id + "/" + j : side.id, width, outline: gap.outer.map(project).map(toWorld) });
-              }
-              movingGaps[side.id] = widest;
-              continue;
-            }
-          }
           faults.push(new EnvironmentFault([...at, "outline"],
-            "Cannot resolve an opening on this edge from the posed panel outline"));
+            "Expected a planar closing panel with its stated normal attached to the named wall"));
         } else if (!side.travel && side.openWidth === undefined) {
           faults.push(new EnvironmentFault([...at, "outline"], "A closing part needs its panel outline"));
         }
@@ -384,47 +358,34 @@ export function buildEnclosedRegion(props: {
     const endDir: IAutoMovieVector3 = normalize(
       subtract(sw.path[sw.path.length - 2]!, sw.path[sw.path.length - 1]!),
     );
-    if (sw.closed !== false) {
-      faces.push(
-        makeWorldFace(
-          `${props.path.join("/")}/sweep/start`,
-          "wall",
-          startDir,
-          rings[0]!,
-          [],
-          swMat,
-          toWorld,
-          toWorldDir,
-        ),
-      );
-      faces.push(
-        makeWorldFace(
-          `${props.path.join("/")}/sweep/end`,
-          "wall",
-          endDir,
-          rings[rings.length - 1]!,
-          [],
-          swMat,
-          toWorld,
-          toWorldDir,
-        ),
-      );
-    } else {
-      const secSpan: number =
-        Math.max(...sectionCCW.map((p) => p.x)) - Math.min(...sectionCCW.map((p) => p.x));
-      openSides.push(
-        { id: "sweep-start", width: secSpan, outline: rings[0]!.map(toWorld) },
-        { id: "sweep-end", width: secSpan, outline: rings[rings.length - 1]!.map(toWorld) },
-      );
+    const span = Math.max(...sectionCCW.map((p) => p.x)) - Math.min(...sectionCCW.map((p) => p.x));
+    for (const [end, normal, ring] of [
+      ["start", startDir, rings[0]!], ["end", endDir, rings[rings.length - 1]!],
+    ] as const) {
+      const id = props.path.join("/") + "/sweep/" + end;
+      faces.push(makeWorldFace(id, "wall", normal, ring, [], swMat, toWorld, toWorldDir));
+      if (sw.closed === false) caps.set(id, { id: "sweep-" + end, width: span });
     }
   }
 
-  const joinedFaces: IRoomFace[] =
-    extrudeFaces.length > 0 && sweepFaces.length > 0
-      ? joinRegionFaces(extrudeFaces, sweepFaces)
-      : extrudeFaces.length > 0
-        ? extrudeFaces
-        : sweepFaces;
+  // Join before removing caps. A mouth against the hall removes the wall at
+  // their junction, and only the part still facing outside is an open side.
+  const join = (base: IRoomFace[]) => sweepFaces.length === 0 ? base :
+    base.length === 0 ? sweepFaces : joinRegionFaces(base, sweepFaces);
+  const shell = join(extrudeFaces);
+  const material = panels.size ? join(extrudeFaces.flatMap((face) => panels.get(face) ?? [face])) : shell;
+  const joinedFaces = caps.size ? material.filter((face) => {
+    const slash = face.id.lastIndexOf("/");
+    const whole = caps.get(face.id);
+    const cap = whole ?? caps.get(face.id.slice(0, slash));
+    if (!cap) return true;
+    openSides.push({
+      id: whole ? cap.id : cap.id + face.id.slice(slash),
+      width: cap.width, outline: face.outline,
+    });
+    return false;
+  }) : material;
+  const bounded = openSides.length > 0 && openSides.every((s) => s.outline && s.outline.length >= 3);
 
   const bounds: IAutoMovieWorldBounds = computeBounds(joinedFaces, openSides, frame.position);
   const measured = measureRegionVolume(joinedFaces, { skipVolume: openSides.length > 0 });
@@ -439,6 +400,7 @@ export function buildEnclosedRegion(props: {
       bounds,
       frame,
       faces: joinedFaces,
+      ...(bounded ? { boundaryFaces: shell } : {}),
       openSides,
       enclosed,
       volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
