@@ -20,7 +20,8 @@ export function measureCrossedSides(
   direction: ICrossingDirection,
 ): { readonly parted: boolean; readonly sides: readonly ICrossingDepth[] } | null {
   const { mover, holder, swapped, crossed, regions, law, budget }: ICrossingDirection = direction;
-  const { positions, labels, edges, regionOf }: typeof mover = mover;
+  const { labels, heldLabels }: ICrossingDirection = direction;
+  const { positions, edges, regionOf }: typeof mover = mover;
 
   function measure(
     point: readonly [number, number, number],
@@ -34,7 +35,7 @@ export function measureCrossedSides(
       near.distance,
       point,
       labels === null ? null : labels[vertex]!,
-      readCrossingLabel(holder, near),
+      readCrossingLabel(direction, near),
     );
   }
   /** The vertex farthest from the holder, or one farther than `limit`. */
@@ -59,10 +60,10 @@ export function measureCrossedSides(
       const own: number | null =
         labels === null ? null : labels[edges[2 * edge + (share <= 0.5 ? 0 : 1)]!]!;
       let held: number | null = null;
-      if (holder.labels !== null) {
+      if (heldLabels !== null) {
         --budget.left;
         held = readCrossingLabel(
-          holder,
+          direction,
           holder.nearest(placeOnCrossingEdge(mover, edge, share))!,
         );
       }

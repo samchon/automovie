@@ -12,6 +12,12 @@ export interface ICrossingDirection {
   /** The surface from which they are measured. */
   readonly holder: ICrossingPart;
 
+  /** The mover's vertex labels for this judgment alone. */
+  readonly labels: ArrayLike<number> | null;
+
+  /** The holder's vertex labels for this judgment alone. */
+  readonly heldLabels: ArrayLike<number> | null;
+
   /** Whether `mover` is the second part of the pair. */
   readonly swapped: boolean;
 

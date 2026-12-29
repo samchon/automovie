@@ -44,12 +44,13 @@ export function findStrictestPlace(
     return strictest.allowed > law.least;
   }
   if (
-    !ask(readCrossingLabel(holder, near)) ||
-    holder.labels === null ||
+    !ask(readCrossingLabel(direction, near)) ||
+    direction.heldLabels === null ||
     (law.even && law.counts === null)
   )
     return strictest;
-  const { labels, indices, tree }: ICrossingPart = holder;
+  const labels: ArrayLike<number> = direction.heldLabels;
+  const { indices, tree }: ICrossingPart = holder;
   AutoMovieGeometrySurfaceTreeOperations.visitSurfaceWithin(
     tree,
     point,
@@ -57,7 +58,7 @@ export function findStrictestPlace(
     (place: number, weights: Readonly<Float64Array>): boolean => {
       if (--budget.left < 0) return false;
       const at: number = 3 * tree.order[place]!;
-      const held = [0, 1, 2].map((i: number): number => labels![indices[at + i]!]!);
+      const held = [0, 1, 2].map((i: number): number => labels[indices[at + i]!]!);
       if (held[0] === held[1] && held[1] === held[2]) return ask(held[0]!);
       const play: readonly number[] = measurePlay(tree.corner, 9 * place, shift);
       return held.every(

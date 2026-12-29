@@ -30,6 +30,8 @@ export function readCrossingPair(
   law: ICrossingLaw,
   tolerance: number,
   budget: ICrossingBudget,
+  firstLabels: ArrayLike<number> | null = first.labels,
+  secondLabels: ArrayLike<number> | null = second.labels,
 ): ICrossingAnswer | null {
   const found: ICrossedSurfaces | null = findCrossedEdges(first, second, budget);
   if (found === null) return null;
@@ -48,7 +50,18 @@ export function readCrossingPair(
     swapped: boolean,
   ): ICrossingDirection {
     const regions: ICrossingDirection["regions"] = listCrossingRegions(mover, edges);
-    return { mover, holder, swapped, crossed: edges, regions, law, record, budget };
+    return {
+      mover,
+      holder,
+      labels: swapped ? secondLabels : firstLabels,
+      heldLabels: swapped ? firstLabels : secondLabels,
+      swapped,
+      crossed: edges,
+      regions,
+      law,
+      record,
+      budget,
+    };
   }
   const directions: readonly ICrossingDirection[] = [
     direct(first, second, crossed[0], false),

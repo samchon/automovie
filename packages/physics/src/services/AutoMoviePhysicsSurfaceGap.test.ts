@@ -158,6 +158,28 @@ describe("AutoMoviePhysicsSurfaceGap", () => {
     }
   });
 
+  test("checks shallow passage with a shared way against fresh geometry after edits and undo", () => {
+    const way = AutoMoviePhysicsSurfaceGap.prepareWay;
+    const floor = () => way(still(put(make(boxes([[0, -0.05, 0], [4, 0.1, 4]])), [0, 0, 0])));
+    const roll = (shape: Shape, low: number) => way({
+      from: put(shape, [-1, 0.25, 0]),
+      to: put(shape, [1, 0.25 - low, 0]),
+    });
+    const sphere = make(ball(0.25));
+    const fixed = floor();
+    const original = roll(sphere, 0);
+    const lower = roll(sphere, 0.01);
+    for (const [low, depth, expected] of [
+      [0, 0, true], [0.01, 0, false], [0.01, 0.011, true], [0.01, 0, false], [0, 0, true],
+    ] as const) {
+      const check = (a: AutoMoviePhysicsSurfaceGap.IWay, b: AutoMoviePhysicsSurfaceGap.IWay) =>
+        AutoMoviePhysicsSurfaceGap.sinksNoDeeper({ a, b, depth, tolerance: TOLERANCE });
+      const result = check(low === 0 ? original : lower, fixed);
+      assert.equal(result, expected);
+      assert.equal(result, check(roll(make(ball(0.25)), low), floor()));
+    }
+  });
+
   describe("prove", () => {
     test("proves the distance of faces, edges and corners, at any size and place", () => {
       const cube = boxes([[0, 0, 0], [1, 1, 1]]);

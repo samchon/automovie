@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { placeCrossingShape } from "../internal/surface-crossing/placeCrossingShape";
+import { poseCrossingPart } from "../internal/surface-crossing/poseCrossingPart";
 import { AutoMoviePhysicsSurfaceCrossing } from "./AutoMoviePhysicsSurfaceCrossing";
 
 type Point = readonly [number, number, number];
@@ -254,6 +256,40 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
     assert.deepEqual(ask(), [[false, null, 7]]);
   });
 
+  test("matches fresh ordered findings after in-place moves, allowance edits and undo", () => {
+    for (const count of [8, 16]) {
+      const parts = Array.from({ length: count }, (_, i) => i === 0 ? BIG : SMALL);
+      const session = prepare(parts);
+      const places = shifted(...parts.map((_, i): Point =>
+        i === 0 ? [0, 0, 0] : [(i + 1) * 0.45, 0.25, 0.25],
+      ));
+      const law = { a: { part: 0 }, b: { part: 1 }, depth: 0.12 };
+      const query = { places, allowances: [law], budget: PLENTY };
+      const check = (judged: number, permitted: boolean): void => {
+        const actual = session.read(query);
+        const fresh = prepare(parts).read(query);
+        assert.deepEqual(actual.findings, fresh.findings);
+        assert.deepEqual(actual.left, []);
+        assert.deepEqual(actual.left, fresh.left);
+        assert.equal(actual.findings[0]!.permitted, permitted);
+        assert.equal(actual.coverage.pairs, fresh.coverage.pairs);
+        assert.equal(actual.coverage.judged, judged);
+        const replay = session.read(query);
+        assert.deepEqual(replay.findings, fresh.findings);
+        assert.deepEqual(replay.coverage, { pairs: fresh.coverage.pairs, judged: 0, tests: 0 });
+      };
+      check(count - 1, true);
+      law.depth = 0.02;
+      check(1, false);
+      places[12 * 3 + 10] = 1;
+      check(0, false);
+      places[12 * 3 + 10] = 0.25;
+      check(2, false);
+      law.depth = 0.12;
+      check(1, true);
+    }
+  });
+
   test("rechecks an allowance when its labels or depth change in place", () => {
     const session = prepare([BIG, { ...SMALL, labels: [7, 8, 7, 8, 7, 8, 7, 8] }]);
     const places = shifted([0, 0, 0], [0.9, 0.25, 0.25]);
@@ -421,6 +457,43 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       frame: shifted(origin),
     });
   }
+
+  test("judges changing labels without copying or relabelling posed surfaces", () => {
+    const a = placeCrossingShape({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(BIG), frame: shifted([0, 0, 0]),
+    });
+    const b = placeCrossingShape({
+      shape: AutoMoviePhysicsSurfaceCrossing.prepareShape(SMALL), frame: shifted([0.9, 0.25, 0.25]),
+    });
+    let copies = 0;
+    for (const surface of [a, b])
+      surface.slot.part = new Proxy(poseCrossingPart(surface.slot), {
+        ownKeys(target) {
+          ++copies;
+          return Reflect.ownKeys(target);
+        },
+      });
+    const query = { tolerance: TOLERANCE, budget: PLENTY };
+    const left = new Uint8Array(8).fill(3);
+    const right = new Uint8Array(8);
+    for (const count of [8, 16]) {
+      for (let i = 0; i < count; ++i) {
+        right.fill(7 + i % 2);
+        const answer = judge({
+          ...query,
+          a: { surface: a, labels: left }, b: { surface: b, labels: right },
+          allowances: [{ a: [3], b: [7], depth: 0.12 }],
+        });
+        assert.ok(answer.type === "admitted" || answer.type === "beyond");
+        assert.equal(answer.type, i % 2 === 0 ? "admitted" : "beyond");
+        assert.deepEqual([answer.labelA, answer.labelB], [3, right[0]]);
+      }
+      const plain = judge({ ...query, a: { surface: a }, b: { surface: b } });
+      assert.ok(plain.type === "beyond");
+      assert.deepEqual([plain.labelA, plain.labelB], [null, null]);
+      assert.equal(copies, 0);
+    }
+  });
 
   test("poses shared vertices only once while partners move away and return", () => {
     let reads = 0;

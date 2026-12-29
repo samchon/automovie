@@ -29,7 +29,8 @@ import { readCrossingLabel } from "./readCrossingLabel";
  */
 export function measureInsideDepth(direction: ICrossingDirection): boolean {
   const { mover, holder, crossed, regions, law, record, budget }: ICrossingDirection = direction;
-  const { positions, labels }: typeof mover = mover;
+  const { labels }: ICrossingDirection = direction;
+  const { positions }: typeof mover = mover;
   const { box }: typeof holder.tree = holder.tree;
   const weights: Float64Array = new Float64Array(3);
   /** A triangle of the holder near each measured vertex. */
@@ -90,7 +91,7 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         near.distance,
         point,
         labels === null ? null : labels[vertex]!,
-        readCrossingLabel(holder, near),
+        readCrossingLabel(direction, near),
       );
       if (counts(place)) noteCrossingDepth(record, place);
     }

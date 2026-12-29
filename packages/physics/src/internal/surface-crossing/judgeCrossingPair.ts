@@ -1,7 +1,6 @@
 import type { AutoMoviePhysicsSurfaceCrossing } from "../../services/AutoMoviePhysicsSurfaceCrossing";
 import type { ICrossingAnswer } from "./ICrossingAnswer";
 import type { ICrossingBudget } from "./ICrossingBudget";
-import type { ICrossingPart } from "./ICrossingPart";
 import type { ICrossingSlot } from "./ICrossingSlot";
 import type { ICrossingSurface } from "./ICrossingSurface";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
@@ -35,8 +34,8 @@ export function judgeCrossingPair({
   const whole: number = Math.min(stated, Number.MAX_SAFE_INTEGER);
   const budget: ICrossingBudget = { left: whole };
   const answer: ICrossingAnswer | null = readCrossingPair(
-    label(poseCrossingPart(first), a),
-    label(poseCrossingPart(second), b),
+    poseCrossingPart(first),
+    poseCrossingPart(second),
     prepareCrossingLaw(
       give,
       allowances ?? EMPTY_JUDGED_ALLOWANCES,
@@ -45,6 +44,8 @@ export function judgeCrossingPair({
     ),
     tolerance,
     budget,
+    a.labels,
+    b.labels,
   );
   const tests: number = whole - Math.max(0, budget.left);
   if (answer === null) return { type: "budget", tests };
@@ -63,11 +64,3 @@ export function judgeCrossingPair({
 }
 
 const EMPTY_JUDGED_ALLOWANCES: readonly AutoMoviePhysicsSurfaceCrossing.IJudgedAllowance[] = [];
-
-/** Give a surface the labels that this pair asks by. */
-function label(
-  part: ICrossingPart,
-  { labels }: AutoMoviePhysicsSurfaceCrossing.IJudgedSide,
-): ICrossingPart {
-  return labels === undefined || labels === part.labels ? part : { ...part, labels };
-}
