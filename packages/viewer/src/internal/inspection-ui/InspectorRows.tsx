@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 
+import { releaseInspectorSteps } from "../inspection/releaseInspectorSteps";
 import { prepareInspectorRowOffsets } from "./prepareInspectorRowOffsets";
 import { selectInspectorRows } from "./selectInspectorRows";
 
@@ -61,11 +62,13 @@ export function InspectorRows<T>(props: IInspectorRowsProps<T>): JSX.Element {
             measured();
           });
     observer?.observe(element);
-    return (): void => {
-      page.removeEventListener("scroll", look, { capture: true });
-      view.removeEventListener("resize", look);
-      observer?.disconnect();
-    };
+    return (): void =>
+      releaseInspectorSteps([
+        (): void =>
+          page.removeEventListener("scroll", look, { capture: true }),
+        (): void => view.removeEventListener("resize", look),
+        (): void => observer?.disconnect(),
+      ]);
   }, []);
 
   const names: string[] = useMemo(
