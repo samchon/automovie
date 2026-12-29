@@ -18,8 +18,13 @@ describe("createScaffold", (): void => {
     assert.equal(config.compilerOptions.outDir, "lib");
     assert.equal(config.compilerOptions.rewriteRelativeImportExtensions, true);
     assert.match(member["evidence.config.ts"]!, /requireSatisfied: true/u);
-    assert.match(member["evidence.config.ts"]!, /"src\/composition\/scenes\/\*\*\/\*\.ts"/u);
-    assert.ok(Object.values(member).some((text) => text.includes("../../../.agents/skills")));
+    assert.match(member["PROJECT.md"]!, /\(\.\.\/\.\.\/\.\.\/\.agents\/skills\/production\/project-context\.md\)/u);
+    assert.match(member["lint.config.ts"]!, /export default AutoMovieCliLint\.PRESET;/u);
+    assert.deepEqual(
+      [...member["evidence.config.ts"]!.matchAll(/"(!?src\/[^"]+)"/gu)].map((match) => match[1]),
+      ["src/composition/scenes/**/*.ts", "!src/composition/scenes/catalog/**", "src/entities/**/*.ts"],
+    );
+    assert.equal(JSON.parse(member["package.json"]!).name, "spot");
     assert.equal(member["pnpm-workspace.yaml"], undefined);
   });
 

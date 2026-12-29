@@ -26,13 +26,14 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  *    and no chain of links leads back to a page already on it.
  */
 describe("AutoMovieCliScaffold.create", (): void => {
+  const fixtures = {
+    production: AutoMovieCliScaffold.create({ kind: "production", name: "links", title: "links" }),
+    workspace: AutoMovieCliScaffold.create({ kind: "workspace", name: "links", title: "links" }),
+  };
+
   test("offers every SDK package its pages name, and leaves no source note or token in them", (): void => {
     for (const kind of ["production", "workspace"] as const) {
-      const files: Record<string, string> = AutoMovieCliScaffold.create({
-        kind,
-        name: "portable",
-        title: "portable",
-      });
+      const files = fixtures[kind];
       const settings: { catalogs: { automovie: Record<string, string> } } =
         parse(files["pnpm-workspace.yaml"]!);
       const defects: string[] = [];
@@ -50,16 +51,14 @@ describe("AutoMovieCliScaffold.create", (): void => {
 
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
     assert.deepEqual(
-      instructionNavigation(
-        AutoMovieCliScaffold.create({ kind: "production", name: "links", title: "links" }),
-      ),
+      instructionNavigation(fixtures.production),
       [],
     );
   });
 
   test("installs instructions with no broken link, unreachable page or cycle in a workspace and its member", (): void => {
     const workspace: Record<string, string> = {
-      ...AutoMovieCliScaffold.create({ kind: "workspace", name: "links", title: "links" }),
+      ...fixtures.workspace,
     };
     const member: string = "ads/spring/member";
     for (const [file, text] of Object.entries(
