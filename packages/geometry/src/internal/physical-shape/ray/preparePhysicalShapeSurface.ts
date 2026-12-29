@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicalShapeRay } from "../../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
+import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { ORIGIN_RIGID_TRANSFORM } from "../../entity-preparation/ORIGIN_RIGID_TRANSFORM";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
@@ -30,8 +31,16 @@ export function preparePhysicalShapeSurface(
   const without: AutoMovieGeometryPhysicalShapeRay.IWithoutSurface[] = [];
   for (const shape of shapes)
     try {
-      if (!enclosesVolume(shape)) throw new RangeError("it encloses no volume");
-      spans.push(prepareSurfaceSpan(shape));
+      // The volume check and the line reader need the same hull, including
+      // when the caller supplies only points or a live hull getter.
+      let solid = shape;
+      if (shape.kind === "hull") {
+        const { id, material, transform, points, affineCapsule } = shape;
+        solid = { kind: "hull", id, material, transform, points, hull: readPhysicalShapeHull(shape),
+          ...(affineCapsule && { affineCapsule }) };
+      }
+      if (!enclosesVolume(solid)) throw new RangeError("it encloses no volume");
+      spans.push(prepareSurfaceSpan(solid));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       without.push({ shape: shape.id, reason: error.message });

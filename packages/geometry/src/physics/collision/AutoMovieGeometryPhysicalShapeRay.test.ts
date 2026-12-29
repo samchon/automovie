@@ -8,6 +8,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryPhysicalHullFaces } from "./AutoMovieGeometryPhysicalHullFaces";
 import { AutoMovieGeometryPhysicalShapeRay as ShapeRay } from "./AutoMovieGeometryPhysicalShapeRay";
 
 const IDENTITY_POSE: IAutoMovieRigidTransform = {
@@ -356,4 +357,78 @@ test("keeps the same chord, tangent and miss on axial cylinders and balls", () =
         }
   }
   assert.deepEqual(failures, []);
+});
+
+test("prepares each hull once for a surface and retains casts through edits and undo", () => {
+  const direction = { x: 1, y: 0, z: 0 };
+  const start = { x: -3, y: 0, z: 0 };
+  for (const n of [8, 16]) {
+    let builds = 0;
+    const points = Array.from({ length: n }, (_, i) => ({
+      x: i & 1 ? 1 : -1, y: i & 2 ? 1 : -1, z: (i & 4 ? 1 : -1) * (i < 8 ? 1 : 0.5),
+    }));
+    const shape: IAutoMoviePhysicalShape = {
+      id: "hull", material: "wood", transform: IDENTITY_POSE, kind: "hull", points,
+      get hull() { ++builds; return AutoMovieGeometryPhysicalHullFaces.build(points); },
+    };
+    const retained = ShapeRay.prepare(shape)(IDENTITY_POSE);
+    for (const size of [1, 2, 1]) {
+      for (const p of points) p.x = Math.sign(p.x) * size;
+      builds = 0;
+      const surface = ShapeRay.prepareSurface([shape]);
+      const cast = ShapeRay.prepare(shape)(IDENTITY_POSE);
+      for (let j = 0; j < n; ++j) {
+        assert.equal(surface.read(IDENTITY_POSE.position, direction)?.distance, size);
+        assert.equal(retained(start, direction, 2)?.distance, 2);
+        assert.equal(cast(start, direction, 3 - size)?.distance, 3 - size);
+        assert.equal(cast(start, direction, 3 - size - Number.EPSILON), undefined);
+        assert.equal(cast({ ...start, y: 1 + Number.EPSILON }, direction, 6), undefined);
+      }
+      assert.equal(builds, 2);
+      for (let i = 0; i < n; ++i) ShapeRay.prepareSurface([shape]).read(IDENTITY_POSE.position, direction);
+      assert.ok(builds >= n + 2);
+    }
+  }
+});
+
+test("retains the affine capsule of a prepared ray through a radius edit", () => {
+  const a = { x: 0, y: -1, z: 0 }, b = { x: 0, y: 1, z: 0 };
+  const radii = { x: 1, y: 1, z: 1 };
+  const shape: IAutoMoviePhysicalShape = {
+    kind: "hull", id: "cap", material: "wood", transform: IDENTITY_POSE,
+    points: Array.from({ length: 8 }, (_, i) => ({ x: i & 1 ? 2 : -2, y: i & 2 ? 2 : -2, z: i & 4 ? 1 : -1 })),
+    affineCapsule: { a, b, radii, excess: 3 },
+  };
+  const direction = { x: 1, y: 0, z: 0 };
+  const start = { x: -3, y: 0, z: 0 };
+  const retained = ShapeRay.prepare(shape)(IDENTITY_POSE);
+  for (radii.x of [1, 2, 1]) {
+    const current = ShapeRay.prepare(shape)(IDENTITY_POSE);
+    assert.equal(current(start, direction, 6)?.distance, 3 - radii.x);
+    assert.equal(retained(start, direction, 6)?.distance, 2);
+  }
+});
+
+test("bounds reads for a cylinder and a zero-tolerance field crossing at the origin", () => {
+  const direction = { x: 1, y: 0, z: 0 };
+  const start = { x: -1, y: 0, z: 0 };
+  for (const n of [8, 16]) {
+    let reads = 0;
+    const cylinder = ShapeRay.prepareCylinder({
+      from: { x: 1, y: -1, z: 0 }, to: { x: 1, y: 1, z: 0 }, get radius() { ++reads; return 1; },
+    });
+    for (let i = 0; i < n; ++i) {
+      assert.equal(cylinder(start, direction, 1)?.distance, 1);
+      assert.equal(cylinder(start, direction, 1 - Number.EPSILON), undefined);
+    }
+    assert.equal(reads, 1);
+    reads = 0;
+    const field = ({ x }: IAutoMovieVector3) => { ++reads; return { distance: -x }; };
+    for (let i = 0; i < n; ++i) {
+      const hit = ShapeRay.cast(field, start, direction, 1, 0);
+      assert.ok(hit && hit.point.x === 0 && hit.normal.x === -1);
+      assert.equal(ShapeRay.cast(field, start, direction, 1 - Number.EPSILON, 0), undefined);
+    }
+    assert.equal(reads, 9 * n);
+  }
 });

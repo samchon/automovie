@@ -59,8 +59,9 @@ export function shiftPhysicalHullFaces(
     };
   }
   let flat: IAutoMoviePhysicalHullFaces.IFlat;
-  if (source.flat !== undefined) {
-    const srcPlanes: readonly number[] = source.flat.planes;
+  const { flat: sourceFlat, edges: sourceEdges } = source;
+  if (sourceFlat !== undefined) {
+    const srcPlanes: readonly number[] = sourceFlat.planes;
     const planes: number[] = new Array<number>(srcPlanes.length);
     for (let p: number = 0; p < srcPlanes.length; p += 4) {
       const nx: number = srcPlanes[p]!;
@@ -71,7 +72,7 @@ export function shiftPhysicalHullFaces(
       planes[p + 2] = nz;
       planes[p + 3] = srcPlanes[p + 3]! - (nx * bx + ny * byY + nz * bz);
     }
-    const srcEdges: readonly number[] = source.flat.edges;
+    const srcEdges: readonly number[] = sourceFlat.edges;
     const edgesFlat: number[] = new Array<number>(srcEdges.length);
     for (
       let o: number = 0;
@@ -98,7 +99,7 @@ export function shiftPhysicalHullFaces(
     }
     flat = {
       planes,
-      starts: source.flat.starts.slice(),
+      starts: sourceFlat.starts.slice(),
       edges: edgesFlat,
     };
   } else {
@@ -118,8 +119,8 @@ export function shiftPhysicalHullFaces(
     tolerance: source.tolerance,
     flat,
     edges:
-      source.edges !== undefined
-        ? source.edges.map(
+      sourceEdges !== undefined
+        ? sourceEdges.map(
             ([a, b]): [IAutoMovieVector3, IAutoMovieVector3] => [
               shiftedBySource.get(a) ?? { x: a.x - bx, y: a.y - byY, z: a.z - bz },
               shiftedBySource.get(b) ?? { x: b.x - bx, y: b.y - byY, z: b.z - bz },

@@ -56,7 +56,9 @@ export function preparePhysicalShapeSpan(
     return (from, along) => spanPlanes(from, along, planes);
   }
   if (shape.affineCapsule) {
-    const { a, b, radii } = shape.affineCapsule;
+    const { a: start, b, radii: axes } = shape.affineCapsule;
+    const a = { ...start };
+    const radii = { ...axes };
     const unscale = (p: IAutoMovieVector3): IAutoMovieVector3 =>
       ({ x: p.x / radii.x, y: p.y / radii.y, z: p.z / radii.z });
     const axis = unscale(subtract(b, a));

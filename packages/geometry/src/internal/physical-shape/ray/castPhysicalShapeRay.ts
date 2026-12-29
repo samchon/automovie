@@ -32,7 +32,9 @@ export function castPhysicalShapeRay<
     const next: number = travelled + sample.distance;
     if (sample.distance <= tolerance || next === travelled) {
       // The step between the error of a wide difference and the rounding of a narrow one.
+      // A zero tolerance at the origin still needs two distinct probes.
       const probe: number = Math.max(
+        Number.MIN_VALUE,
         tolerance,
         Math.sqrt(Number.EPSILON) *
           Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)),

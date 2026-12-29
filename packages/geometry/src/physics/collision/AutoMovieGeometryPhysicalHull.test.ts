@@ -545,3 +545,45 @@ test("hull readers check each coordinate once per preparation and never during p
     assert.ok(reads > 3 * n);
   }
 });
+
+test("nearest freezes face, edge and corner distances across point edits without rereading coordinates", () => {
+  const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
+  for (const n of [8, 16]) {
+    let extent = 1, reads = 0, calls = 0;
+    const points = Array.from({ length: n }, (_, i) => ({
+      get x() { ++reads; return i & 1 ? extent : -extent; },
+      get y() { ++reads; return i & 2 ? 1 : -1; },
+      get z() { ++reads; return (i & 4 ? 1 : -1) * (i < 8 ? 1 : 0.5); },
+    }));
+    const position = factory.offset(() => { ++calls; return points[7]!; }, () => { ++calls; return points[0]!; });
+    assert.deepEqual(position, { x: 2, y: 2, z: 2 });
+    assert.equal(calls, 2);
+    const shape = factory.shape("sample", "wood", position, points);
+    assert.equal(shape.kind, "hull");
+    const retained = AutoMovieGeometryPhysicalHull.prepareNearest(points);
+    for (extent of [1, 2, 1]) {
+      const initial: NonNullable<typeof shape.hull> = shape.hull!;
+      assert.equal(shape.hull, initial);
+      const scalar = AutoMovieGeometryPhysicalHull.prepareNearest(points, false);
+      const full = AutoMovieGeometryPhysicalHull.prepareNearest(points);
+      const setup = reads;
+      for (const [y, z, expected] of [[0, 0, 1], [2, 0, Math.SQRT2], [2, 2, Math.sqrt(3)]] as const) {
+        const p = { x: extent + 1, y, z };
+        const hit = full(p);
+        assert.equal(hit.distance, scalar(p));
+        assert.ok(Math.abs(hit.distance - expected) < ROUNDING);
+        assert.deepEqual(hit.point, { x: extent, y: Math.min(y, 1), z: Math.min(z, 1) });
+      }
+      for (const dx of [-2 * Number.EPSILON, 0, 2 * Number.EPSILON]) {
+        const p = { x: extent + dx, y: 0, z: 0 };
+        assert.equal(full(p).distance, dx);
+        assert.equal(scalar(p), dx);
+      }
+      assert.equal(retained({ x: 3, y: 0, z: 0 }).distance, 2);
+      assert.equal(reads, setup);
+      for (let i = 0; i < n; ++i)
+        assert.equal(AutoMovieGeometryPhysicalHull.prepareNearest(points, false)({ x: 3, y: 0, z: 0 }), 3 - extent);
+      assert.ok(reads - setup >= 3 * n * n);
+    }
+  }
+});
