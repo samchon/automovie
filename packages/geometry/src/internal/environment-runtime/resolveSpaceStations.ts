@@ -1,22 +1,20 @@
 import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMoviePartSpace,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
-import { prepareAxisAngle } from "../rotation/quaternion";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ISpaceStationResult } from "./ISpaceStationResult";
 import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const YAW_AXIS = prepareAxisAngle(UP);
 const EPS: number = 1e-12;
 
 /**
@@ -80,7 +78,7 @@ export function resolveSpaceStations(props: {
     props.onStationResolved?.(station.id);
     const localFaults: EnvironmentFault[] = [];
 
-    let rotation = anchorFrame.rotation;
+    let rotation: IAutoMovieQuaternion = anchorFrame.rotation;
     if (station.focus !== undefined) {
       let focusPos: IAutoMovieVector3 | undefined;
       if (Array.isArray(station.focus)) {
@@ -97,7 +95,25 @@ export function resolveSpaceStations(props: {
           );
         }
       } else {
-        focusPos = station.focus as IAutoMovieVector3;
+        const raw = station.focus as IAutoMovieVector3;
+        if (
+          raw &&
+          typeof raw.x === "number" &&
+          typeof raw.y === "number" &&
+          typeof raw.z === "number" &&
+          Number.isFinite(raw.x) &&
+          Number.isFinite(raw.y) &&
+          Number.isFinite(raw.z)
+        ) {
+          focusPos = raw;
+        } else {
+          localFaults.push(
+            new EnvironmentFault(
+              [...stationPath, "focus"],
+              `Station "${station.id}" focus coordinates must be finite`,
+            ),
+          );
+        }
       }
 
       if (focusPos !== undefined) {
@@ -105,9 +121,8 @@ export function resolveSpaceStations(props: {
         const dz: number = focusPos.z - anchorFrame.position.z;
         const horiz: number = hypotBinary64(dx, dz);
         if (horiz > EPS) {
-          // Local +Z faces the focus; +X is right-handed perpendicular to +Y and +Z.
-          const yawDeg: number = (atan2Binary64(dx, dz) * 180) / Math.PI;
-          rotation = YAW_AXIS(yawDeg);
+          // Closed-form half-angle quaternion rotating local +Z to (dx, 0, dz)/horiz around +Y (zero trig).
+          rotation = yawQuaternionFromXZ(dx / horiz, dz / horiz);
         }
       }
     }
@@ -137,27 +152,47 @@ export function resolveSpaceStations(props: {
     const overlaps: ISpaceStationResult.IOverlap[] = [];
     if (station.clearArea !== undefined) {
       const { width, depth, height, offset } = station.clearArea;
-      if (width > 0 && depth > 0 && height > 0) {
-        const ox: number = offset?.x ?? 0;
-        const oy: number = offset?.y ?? 0;
-        const oz: number = offset?.z ?? 0;
+      const ox: number = offset?.x ?? 0;
+      const oy: number = offset?.y ?? 0;
+      const oz: number = offset?.z ?? 0;
+      if (
+        Number.isFinite(width) &&
+        width > 0 &&
+        Number.isFinite(depth) &&
+        depth > 0 &&
+        Number.isFinite(height) &&
+        height > 0 &&
+        Number.isFinite(ox) &&
+        Number.isFinite(oy) &&
+        Number.isFinite(oz)
+      ) {
         const hx: number = width * 0.5;
+        const hy: number = height * 0.5;
         const hz: number = depth * 0.5;
         const toWorld = preparePoint(stationFrame);
-        const corners: IAutoMovieVector3[] = [
-          toWorld({ x: ox - hx, y: oy, z: oz - hz }),
-          toWorld({ x: ox + hx, y: oy, z: oz - hz }),
-          toWorld({ x: ox + hx, y: oy, z: oz + hz }),
-          toWorld({ x: ox - hx, y: oy, z: oz + hz }),
-          toWorld({ x: ox - hx, y: oy + height, z: oz - hz }),
-          toWorld({ x: ox + hx, y: oy + height, z: oz - hz }),
-          toWorld({ x: ox + hx, y: oy + height, z: oz + hz }),
-          toWorld({ x: ox - hx, y: oy + height, z: oz + hz }),
-        ];
-        clearAreaBounds = boundsOfPoints(corners);
+        const obbCenter: IAutoMovieVector3 = toWorld({ x: ox, y: oy + hy, z: oz });
+        const ax: IAutoMovieVector3 = rotateVector(rotation, { x: 1, y: 0, z: 0 });
+        const ay: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const az: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 0, z: 1 });
+        const extX: number = Math.abs(ax.x) * hx + Math.abs(ay.x) * hy + Math.abs(az.x) * hz;
+        const extY: number = Math.abs(ax.y) * hx + Math.abs(ay.y) * hy + Math.abs(az.y) * hz;
+        const extZ: number = Math.abs(ax.z) * hx + Math.abs(ay.z) * hy + Math.abs(az.z) * hz;
+        clearAreaBounds = {
+          min: { x: obbCenter.x - extX, y: obbCenter.y - extY, z: obbCenter.z - extZ },
+          max: { x: obbCenter.x + extX, y: obbCenter.y + extY, z: obbCenter.z + extZ },
+        };
         if (querySolids !== null) {
           for (const solid of querySolids(clearAreaBounds)) {
-            const penetration: number = boxOverlapDepth(clearAreaBounds, solid.bounds);
+            const penetration: number = obbVsAabbOverlapDepth(
+              obbCenter,
+              ax,
+              ay,
+              az,
+              hx,
+              hy,
+              hz,
+              solid.bounds,
+            );
             if (penetration > EPS) {
               overlaps.push({ solidId: solid.id, depth: penetration });
               localFaults.push(
@@ -196,36 +231,84 @@ export function resolveSpaceStations(props: {
   return { stations: results, anchors: publishedAnchors, faults: allFaults };
 }
 
-function boundsOfPoints(points: readonly IAutoMovieVector3[]): IAutoMovieWorldBounds {
-  let minX: number = Infinity;
-  let minY: number = Infinity;
-  let minZ: number = Infinity;
-  let maxX: number = -Infinity;
-  let maxY: number = -Infinity;
-  let maxZ: number = -Infinity;
-  for (const p of points) {
-    if (p.x < minX) minX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.z < minZ) minZ = p.z;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y > maxY) maxY = p.y;
-    if (p.z > maxZ) maxZ = p.z;
+/**
+ * Exact half-angle quaternion rotating +Z onto `(s, 0, c)` around +Y with zero trig calls
+ * and no cancellation near +Z (`c = +1`) or -Z (`c = -1`).
+ */
+function yawQuaternionFromXZ(s: number, c: number): IAutoMovieQuaternion {
+  if (c >= 0) {
+    const w: number = Math.sqrt((1 + c) * 0.5);
+    return { x: 0, y: s / (2 * w), z: 0, w };
   }
-  return {
-    min: { x: minX, y: minY, z: minZ },
-    max: { x: maxX, y: maxY, z: maxZ },
-  };
+  const absY: number = Math.sqrt((1 - c) * 0.5);
+  const y: number = s < 0 ? -absY : absY;
+  const w: number = s === 0 ? 0 : s / (2 * y);
+  return { x: 0, y, z: 0, w };
 }
 
-function boxOverlapDepth(
-  a: IAutoMovieWorldBounds,
+/**
+ * Exact 15-axis SAT penetration depth between an oriented box `(center, u0, u1, u2, hx, hy, hz)`
+ * and a world AABB `b`, normalized by axis length so rotated clear areas have zero false
+ * empty-corner overlaps.
+ */
+function obbVsAabbOverlapDepth(
+  cA: IAutoMovieVector3,
+  u0: IAutoMovieVector3,
+  u1: IAutoMovieVector3,
+  u2: IAutoMovieVector3,
+  hx: number,
+  hy: number,
+  hz: number,
   b: IAutoMovieWorldBounds,
 ): number {
-  const ox: number = Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x);
-  const oy: number = Math.min(a.max.y, b.max.y) - Math.max(a.min.y, b.min.y);
-  const oz: number = Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z);
-  if (ox > 0 && oy > 0 && oz > 0) {
-    return Math.min(ox, oy, oz);
+  const bx: number = (b.max.x - b.min.x) * 0.5;
+  const by: number = (b.max.y - b.min.y) * 0.5;
+  const bz: number = (b.max.z - b.min.z) * 0.5;
+  if (!(bx > 0 && by > 0 && bz > 0)) return 0;
+  const dx: number = (b.min.x + b.max.x) * 0.5 - cA.x;
+  const dy: number = (b.min.y + b.max.y) * 0.5 - cA.y;
+  const dz: number = (b.min.z + b.max.z) * 0.5 - cA.z;
+
+  let minPen: number = Infinity;
+
+  const testAxis = (lx: number, ly: number, lz: number): boolean => {
+    const len: number = hypotBinary64(lx, ly, lz);
+    if (len <= EPS) return true;
+    const inv: number = 1 / len;
+    const nx: number = lx * inv;
+    const ny: number = ly * inv;
+    const nz: number = lz * inv;
+    const dist: number = Math.abs(dx * nx + dy * ny + dz * nz);
+    const rA: number =
+      hx * Math.abs(u0.x * nx + u0.y * ny + u0.z * nz) +
+      hy * Math.abs(u1.x * nx + u1.y * ny + u1.z * nz) +
+      hz * Math.abs(u2.x * nx + u2.y * ny + u2.z * nz);
+    const rB: number = bx * Math.abs(nx) + by * Math.abs(ny) + bz * Math.abs(nz);
+    const pen: number = rA + rB - dist;
+    if (pen <= EPS) return false;
+    if (pen < minPen) minPen = pen;
+    return true;
+  };
+
+  // 3 world axes (AABB face normals).
+  if (!testAxis(1, 0, 0)) return 0;
+  if (!testAxis(0, 1, 0)) return 0;
+  if (!testAxis(0, 0, 1)) return 0;
+  // 3 OBB local axes.
+  if (!testAxis(u0.x, u0.y, u0.z)) return 0;
+  if (!testAxis(u1.x, u1.y, u1.z)) return 0;
+  if (!testAxis(u2.x, u2.y, u2.z)) return 0;
+  // 9 edge cross products u_i x e_j.
+  const axes: readonly IAutoMovieVector3[] = [u0, u1, u2];
+  for (let i: number = 0; i < 3; ++i) {
+    const u = axes[i]!;
+    // u x (1,0,0) = (0, u.z, -u.y)
+    if (!testAxis(0, u.z, -u.y)) return 0;
+    // u x (0,1,0) = (-u.z, 0, u.x)
+    if (!testAxis(-u.z, 0, u.x)) return 0;
+    // u x (0,0,1) = (u.y, -u.x, 0)
+    if (!testAxis(u.y, -u.x, 0)) return 0;
   }
-  return 0;
+
+  return minPen < Infinity ? minPen : 0;
 }

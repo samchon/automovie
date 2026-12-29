@@ -4,6 +4,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
@@ -12,13 +13,30 @@ import { environmentFrame } from "./environmentFrame";
 import { measureRegionVolume } from "./measureRegionVolume";
 import { regionAtPoint } from "./regionAtPoint";
 
+interface IAcousticsSummary {
+  readonly enclosed: boolean;
+  readonly volumeCubicMeters: number;
+  readonly surfaceSquareMeters: number;
+  readonly faces: readonly (IRoomFace | IAutoMovieEnvironmentRoomFace)[];
+  readonly openSides: readonly IRoomOpenSide[];
+}
+
+interface ILazyRegionEntry {
+  readonly record: IEnvironmentRegionRecord;
+  readonly rawFaces: readonly (IRoomFace | IAutoMovieEnvironmentRoomFace)[];
+  summary: IAcousticsSummary | null;
+  enclosedKnown: boolean;
+  enclosedValue: boolean;
+}
+
 /**
- * Prepare room and enclosed-region geometry once for repeated acoustic and
- * point-containment queries across N sound events or probes (#8812 / #8835).
+ * Prepare room and enclosed-region spatial bounds and a BVH (`collisionIndex`) once
+ * for repeated acoustic and point-containment queries across N probes (#8812 / #8835).
  *
- * Precomputes bounds, Gauss volume, surface area, and a spatial BVH (`collisionIndex`)
- * once per request (stateless across requests) so each `at(point)` or `measure(spaceId)`
- * call avoids recomputing face volumes or scanning unrelated rooms.
+ * Defers Gauss volume and surface-area integration per region until first demand:
+ * - `at(point)` triggers zero volume integrations on misses and open-sided hits, and
+ *   at most one integration per closed winning region across repeated `at`/`measure` calls.
+ * - `measure(spaceId)` computes and caches one frozen summary per queried region.
  */
 export function prepareRoomLocator(
   regions: readonly {
@@ -38,30 +56,17 @@ export function prepareRoomLocator(
   readonly at: (
     point: IAutoMovieVector3,
   ) => { readonly spaceId: string; readonly enclosed: boolean } | null;
-  readonly measure: (spaceId: string) => {
-    readonly enclosed: boolean;
-    readonly volumeCubicMeters: number;
-    readonly surfaceSquareMeters: number;
-    readonly faces: readonly (IRoomFace | IAutoMovieEnvironmentRoomFace)[];
-    readonly openSides: readonly IRoomOpenSide[];
-  } | null;
+  readonly measure: (spaceId: string) => IAcousticsSummary | null;
 } {
   const records: IEnvironmentRegionRecord[] = [];
-  const bySpaceId = new Map<
-    string,
-    {
-      readonly record: IEnvironmentRegionRecord;
-      readonly rawFaces: readonly (IRoomFace | IAutoMovieEnvironmentRoomFace)[];
-    }
-  >();
+  const bySpaceId = new Map<string, ILazyRegionEntry>();
+  const byIndex: ILazyRegionEntry[] = [];
 
   for (let index = 0; index < regions.length; ++index) {
     const region = regions[index]!;
     onRegionPrepared?.(region.spaceId);
     const openSides: readonly IRoomOpenSide[] = region.openSides ?? [];
-    const measured = measureRegionVolume(region.faces);
-    const enclosed: boolean =
-      openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
+    const hasOpenSides: boolean = openSides.length > 0;
     const record: IEnvironmentRegionRecord = {
       spaceId: region.spaceId,
       path: region.path,
@@ -71,42 +76,73 @@ export function prepareRoomLocator(
       frame: region.frame ?? environmentFrame(),
       faces: region.faces,
       openSides,
-      enclosed,
-      volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
-      surfaceSquareMeters: measured.surfaceSquareMeters,
+      enclosed: false,
+      volumeCubicMeters: 0,
+      surfaceSquareMeters: 0,
       ...(region.planOuter ? { planOuter: region.planOuter } : {}),
       ...(region.planHoles ? { planHoles: region.planHoles } : {}),
       ...(region.yRange ? { yRange: region.yRange } : {}),
     };
+    const entry: ILazyRegionEntry = {
+      record,
+      rawFaces: region.faces,
+      summary: null,
+      enclosedKnown: hasOpenSides,
+      enclosedValue: false,
+    };
     records.push(record);
-    bySpaceId.set(region.spaceId, { record, rawFaces: region.faces });
+    byIndex.push(entry);
+    bySpaceId.set(region.spaceId, entry);
   }
 
   const spatial = records.length > 0 ? collisionIndex(records) : null;
-  const eps: number = 1e-9;
+
+  const ensureSummary = (entry: ILazyRegionEntry): IAcousticsSummary => {
+    if (entry.summary !== null) return entry.summary;
+    const hasOpenSides: boolean = entry.record.openSides.length > 0;
+    const measured = measureRegionVolume(entry.record.faces, {
+      skipVolume: hasOpenSides,
+    });
+    const enclosed: boolean = !hasOpenSides && measured.volumeCubicMeters > 0;
+    entry.enclosedKnown = true;
+    entry.enclosedValue = enclosed;
+    entry.summary = Object.freeze({
+      enclosed,
+      volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
+      surfaceSquareMeters: measured.surfaceSquareMeters,
+      faces: entry.rawFaces,
+      openSides: entry.record.openSides,
+    });
+    return entry.summary;
+  };
 
   return {
     at: (point) => {
       if (!spatial) return null;
+      const scale: number = Math.max(
+        1,
+        Math.abs(point.x),
+        Math.abs(point.y),
+        Math.abs(point.z),
+      );
+      const eps: number = weldDistance(scale);
       const nearby: readonly IEnvironmentRegionRecord[] = spatial({
         min: { x: point.x - eps, y: point.y - eps, z: point.z - eps },
         max: { x: point.x + eps, y: point.y + eps, z: point.z + eps },
       });
       if (nearby.length === 0) return null;
       const hit: IEnvironmentRegionRecord | null = regionAtPoint(nearby, point);
-      return hit ? { spaceId: hit.spaceId, enclosed: hit.enclosed } : null;
+      if (!hit) return null;
+      const entry = byIndex[hit.declarationIndex]!;
+      const enclosed: boolean = entry.enclosedKnown
+        ? entry.enclosedValue
+        : ensureSummary(entry).enclosed;
+      return { spaceId: hit.spaceId, enclosed };
     },
     measure: (spaceId) => {
       const entry = bySpaceId.get(spaceId);
       if (!entry) return null;
-      const { record, rawFaces } = entry;
-      return {
-        enclosed: record.enclosed,
-        volumeCubicMeters: record.volumeCubicMeters,
-        surfaceSquareMeters: record.surfaceSquareMeters,
-        faces: rawFaces,
-        openSides: record.openSides,
-      };
+      return ensureSummary(entry);
     },
   };
 }

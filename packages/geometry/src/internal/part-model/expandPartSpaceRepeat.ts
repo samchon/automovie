@@ -4,12 +4,14 @@ import type {
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 
+import { shewchukTwoProduct } from "../binary64/shewchuk/shewchukTwoProduct";
 import { familyFinding } from "../family/familyFinding";
 
 /**
  * Enumerate the surviving ordered member keys of a repeated child space (`IChildRepeat`),
  * enforcing F24 count validation (invalid authored count builds zero members and emits one
- * finding at `count`), accepting zero members cleanly, and flooring `span.length / span.spacing`.
+ * finding at `count`), accepting zero members cleanly, and computing exact real
+ * `floor(span.length / span.spacing)` via two-product residual certification.
  */
 export function expandPartSpaceRepeat(
   repeat: IAutoMoviePartSpace.IChildRepeat,
@@ -112,7 +114,7 @@ export function expandPartSpaceRepeat(
       );
     }
     if (errors.length > 0) return { keys: [], errors };
-    const count: number = Math.floor((len as number) / (spacing as number));
+    const count: number = exactFloorQuotient(len as number, spacing as number);
     if (!Number.isSafeInteger(count) || count > 0xffffffff) {
       errors.push(
         familyFinding(
@@ -142,4 +144,45 @@ export function expandPartSpaceRepeat(
     ),
   );
   return { keys: [], errors };
+}
+
+/**
+ * Exact real `floor(len / spacing)` on binary64 values via exact power-of-two rescaling
+ * and Shewchuk two-product residual checks (zero blanket epsilon).
+ */
+function exactFloorQuotient(len: number, spacing: number): number {
+  if (len === 0) return 0;
+  let q: number = Math.floor(len / spacing);
+  if (!Number.isSafeInteger(q) || q < 0 || q > 0xffffffff) return q;
+
+  const maxMag: number = Math.max(len, spacing);
+  const exp: number = Math.max(-900, Math.min(900, Math.floor(Math.log2(maxMag))));
+  const scale: number = exp === 0 ? 1 : Math.pow(2, -exp);
+  const sLen: number = len * scale;
+  const sSpacing: number = spacing * scale;
+  if (!(sSpacing > 0 && sLen < Infinity && sSpacing < Infinity)) return q;
+
+  const prod = new Float64Array(2);
+  while (q > 0) {
+    shewchukTwoProduct(q, sSpacing, prod);
+    const lo: number = prod[0]!;
+    const hi: number = prod[1]!;
+    if (hi > sLen || (hi === sLen && lo > 0)) {
+      --q;
+    } else {
+      break;
+    }
+  }
+  while (q < 0xffffffff) {
+    const next: number = q + 1;
+    shewchukTwoProduct(next, sSpacing, prod);
+    const lo: number = prod[0]!;
+    const hi: number = prod[1]!;
+    if (hi < sLen || (hi === sLen && lo <= 0)) {
+      q = next;
+    } else {
+      break;
+    }
+  }
+  return q;
 }

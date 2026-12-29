@@ -59,6 +59,10 @@ export function bindPartSpaceQuantities(
     IAutoMoviePartSpace.IChild,
     Map<number, IAutoMoviePartSpace.IChild>
   >();
+  // Call-local memo tables for subtree predicates so deep chains stay O(N) instead of O(D^2)/O(D^3).
+  const memoHasQuantities = new Map<IAutoMoviePartSpace, boolean>();
+  const memoHasQuantitiesOrScale = new Map<IAutoMoviePartSpace, boolean>();
+  const memoHasRandomDraw = new Map<IAutoMoviePartSpace, boolean>();
 
   const rootValues: Readonly<Record<string, number>> = options?.bindings ?? {};
   const rootUnits: Readonly<Record<string, string>> = options?.units ?? {};
@@ -270,7 +274,7 @@ export function bindPartSpaceQuantities(
           child.seed !== undefined ||
           child.values !== undefined ||
           child.bindings !== undefined ||
-          spaceTreeHasQuantitiesOrScale(child.space, active);
+          spaceTreeHasQuantitiesOrScale(child.space, active, memoHasQuantitiesOrScale);
         if (!childHasOwn) return child;
         const at: Path = [...source, "children", i];
         if (hasInvalidScaleMark(child)) {
@@ -286,7 +290,7 @@ export function bindPartSpaceQuantities(
           child.seed === undefined &&
           child.values === undefined &&
           child.bindings === undefined &&
-          !spaceTreeHasQuantities(child.space, active);
+          !spaceTreeHasQuantities(child.space, active, memoHasQuantities);
         if (pureChild) {
           const cachedChild = getCachedChild(child, 1);
           if (cachedChild !== undefined) {
@@ -350,7 +354,7 @@ export function bindPartSpaceQuantities(
 
     // Pure uniform-scale path: no quantities or draws in this space or ancestors, `spaceScale !== 1`.
     if (!hasOwnDecl && !hasParentValues && spaceScale !== 1) {
-      const pureSubtree: boolean = !spaceTreeHasQuantities(current, active);
+      const pureSubtree: boolean = !spaceTreeHasQuantities(current, active, memoHasQuantities);
       if (pureSubtree) {
         const cached = getCachedSpace(current, spaceScale);
         if (cached !== undefined) {
@@ -775,8 +779,8 @@ export function bindPartSpaceQuantities(
       child.values !== undefined ||
       child.bindings !== undefined ||
       Object.keys(parentValues).length > 0 ||
-      spaceTreeHasQuantitiesOrScale(child.space, active);
-    const hasPerKeyDraw = spaceTreeHasRandomDraw(child.space, active);
+      spaceTreeHasQuantitiesOrScale(child.space, active, memoHasQuantitiesOrScale);
+    const hasPerKeyDraw = spaceTreeHasRandomDraw(child.space, active, memoHasRandomDraw);
     const hasByKey = rep.byKey !== undefined && Object.keys(rep.byKey).length > 0;
     if (!repeatChanged && !childHasOwn && !hasPerKeyDraw && !hasByKey) {
       return { child, changed: false };
@@ -820,7 +824,7 @@ export function bindPartSpaceQuantities(
         (ov?.space !== undefined &&
           (nextScale !== 1 ||
             Object.keys(parentValues).length > 0 ||
-            spaceTreeHasQuantitiesOrScale(ov.space, active)));
+            spaceTreeHasQuantitiesOrScale(ov.space, active, memoHasQuantitiesOrScale)));
       if (!ovHasWork) {
         if (ov) nextByKey[key] = ov;
         continue;
@@ -1105,97 +1109,177 @@ class MissingQuantityError extends Error {
 
 function spaceTreeHasQuantitiesOrScale(
   space: IAutoMoviePartSpace,
-  seen: ReadonlySet<IAutoMoviePartSpace>,
+  active: ReadonlySet<IAutoMoviePartSpace>,
+  memo: Map<IAutoMoviePartSpace, boolean>,
 ): boolean {
-  if (seen.has(space)) return false;
-  if (
-    space.draw !== undefined ||
-    space.bindings !== undefined ||
-    (space.values !== undefined && Object.keys(space.values).length > 0)
-  ) {
-    return true;
-  }
-  const nextSeen = new Set(seen);
-  nextSeen.add(space);
-  for (const child of space.children ?? []) {
+  const cached = memo.get(space);
+  if (cached !== undefined) return cached;
+  if (active.has(space)) return false;
+  const visiting = new Set<IAutoMoviePartSpace>(active);
+  const evalNode = (node: IAutoMoviePartSpace): boolean => {
+    const known = memo.get(node);
+    if (known !== undefined) return known;
+    if (visiting.has(node)) return false;
     if (
-      hasInvalidScaleMark(child) ||
-      child.scale !== undefined ||
-      child.seed !== undefined ||
-      child.values !== undefined ||
-      child.bindings !== undefined ||
-      spaceTreeHasQuantitiesOrScale(child.space, nextSeen)
+      node.draw !== undefined ||
+      node.bindings !== undefined ||
+      (node.values !== undefined && Object.keys(node.values).length > 0)
     ) {
+      memo.set(node, true);
       return true;
     }
-    if ("repeat" in child && child.repeat?.byKey) {
-      for (const ov of Object.values(child.repeat.byKey)) {
-        if (
-          ov.seed !== undefined ||
-          ov.values !== undefined ||
-          ov.bindings !== undefined ||
-          (ov.space !== undefined && spaceTreeHasQuantitiesOrScale(ov.space, nextSeen))
-        ) {
-          return true;
+    visiting.add(node);
+    let found: boolean = false;
+    let sawCycle: boolean = false;
+    for (const child of node.children ?? []) {
+      if (
+        hasInvalidScaleMark(child) ||
+        child.scale !== undefined ||
+        child.seed !== undefined ||
+        child.values !== undefined ||
+        child.bindings !== undefined
+      ) {
+        found = true;
+        break;
+      }
+      if (visiting.has(child.space)) {
+        sawCycle = true;
+      } else if (evalNode(child.space)) {
+        found = true;
+        break;
+      }
+      if ("repeat" in child && child.repeat?.byKey) {
+        for (const ov of Object.values(child.repeat.byKey)) {
+          if (
+            ov.seed !== undefined ||
+            ov.values !== undefined ||
+            ov.bindings !== undefined
+          ) {
+            found = true;
+            break;
+          }
+          if (ov.space !== undefined) {
+            if (visiting.has(ov.space)) sawCycle = true;
+            else if (evalNode(ov.space)) {
+              found = true;
+              break;
+            }
+          }
         }
+        if (found) break;
       }
     }
-  }
-  return false;
+    visiting.delete(node);
+    if (found || !sawCycle) memo.set(node, found);
+    return found;
+  };
+  return evalNode(space);
 }
 
 function spaceTreeHasQuantities(
   space: IAutoMoviePartSpace,
-  seen: ReadonlySet<IAutoMoviePartSpace>,
+  active: ReadonlySet<IAutoMoviePartSpace>,
+  memo: Map<IAutoMoviePartSpace, boolean>,
 ): boolean {
-  if (seen.has(space)) return false;
-  if (
-    space.draw !== undefined ||
-    space.bindings !== undefined ||
-    (space.values !== undefined && Object.keys(space.values).length > 0)
-  ) {
-    return true;
-  }
-  const nextSeen = new Set(seen);
-  nextSeen.add(space);
-  for (const child of space.children ?? []) {
+  const cached = memo.get(space);
+  if (cached !== undefined) return cached;
+  if (active.has(space)) return false;
+  const visiting = new Set<IAutoMoviePartSpace>(active);
+  const evalNode = (node: IAutoMoviePartSpace): boolean => {
+    const known = memo.get(node);
+    if (known !== undefined) return known;
+    if (visiting.has(node)) return false;
     if (
-      child.seed !== undefined ||
-      child.values !== undefined ||
-      child.bindings !== undefined ||
-      spaceTreeHasQuantities(child.space, nextSeen)
+      node.draw !== undefined ||
+      node.bindings !== undefined ||
+      (node.values !== undefined && Object.keys(node.values).length > 0)
     ) {
+      memo.set(node, true);
       return true;
     }
-    if ("repeat" in child && child.repeat?.byKey) {
-      for (const ov of Object.values(child.repeat.byKey)) {
-        if (
-          ov.seed !== undefined ||
-          ov.values !== undefined ||
-          ov.bindings !== undefined ||
-          (ov.space !== undefined && spaceTreeHasQuantities(ov.space, nextSeen))
-        ) {
-          return true;
+    visiting.add(node);
+    let found: boolean = false;
+    let sawCycle: boolean = false;
+    for (const child of node.children ?? []) {
+      if (
+        child.seed !== undefined ||
+        child.values !== undefined ||
+        child.bindings !== undefined
+      ) {
+        found = true;
+        break;
+      }
+      if (visiting.has(child.space)) {
+        sawCycle = true;
+      } else if (evalNode(child.space)) {
+        found = true;
+        break;
+      }
+      if ("repeat" in child && child.repeat?.byKey) {
+        for (const ov of Object.values(child.repeat.byKey)) {
+          if (
+            ov.seed !== undefined ||
+            ov.values !== undefined ||
+            ov.bindings !== undefined
+          ) {
+            found = true;
+            break;
+          }
+          if (ov.space !== undefined) {
+            if (visiting.has(ov.space)) sawCycle = true;
+            else if (evalNode(ov.space)) {
+              found = true;
+              break;
+            }
+          }
         }
+        if (found) break;
       }
     }
-  }
-  return false;
+    visiting.delete(node);
+    if (found || !sawCycle) memo.set(node, found);
+    return found;
+  };
+  return evalNode(space);
 }
 
 function spaceTreeHasRandomDraw(
   space: IAutoMoviePartSpace,
-  seen: ReadonlySet<IAutoMoviePartSpace>,
+  active: ReadonlySet<IAutoMoviePartSpace>,
+  memo: Map<IAutoMoviePartSpace, boolean>,
 ): boolean {
-  if (seen.has(space)) return false;
-  if (space.draw !== undefined) return true;
-  if (!space.children?.length) return false;
-  const nextSeen = new Set(seen);
-  nextSeen.add(space);
-  for (const child of space.children) {
-    if (spaceTreeHasRandomDraw(child.space, nextSeen)) return true;
-  }
-  return false;
+  const cached = memo.get(space);
+  if (cached !== undefined) return cached;
+  if (active.has(space)) return false;
+  const visiting = new Set<IAutoMoviePartSpace>(active);
+  const evalNode = (node: IAutoMoviePartSpace): boolean => {
+    const known = memo.get(node);
+    if (known !== undefined) return known;
+    if (visiting.has(node)) return false;
+    if (node.draw !== undefined) {
+      memo.set(node, true);
+      return true;
+    }
+    if (!node.children?.length) {
+      memo.set(node, false);
+      return false;
+    }
+    visiting.add(node);
+    let found: boolean = false;
+    let sawCycle: boolean = false;
+    for (const child of node.children) {
+      if (visiting.has(child.space)) {
+        sawCycle = true;
+      } else if (evalNode(child.space)) {
+        found = true;
+        break;
+      }
+    }
+    visiting.delete(node);
+    if (found || !sawCycle) memo.set(node, found);
+    return found;
+  };
+  return evalNode(space);
 }
 
 function childStreamSeed(parentSeed: number, childName: string): number {

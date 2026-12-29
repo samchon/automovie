@@ -6,6 +6,9 @@ import { measureRegionVolume } from "./measureRegionVolume";
 /**
  * Measure enclosed volume (m³) and total interior surface area (m²) from
  * inward-facing room or enclosed-region faces and open sides (#8812 / #8835).
+ *
+ * Skips volume triple-product accumulation when `openSides.length > 0` already
+ * proves the region is not enclosed.
  */
 export function measureRoomAcoustics(
   faces: readonly IAutoMovieEnvironmentRoomFace[],
@@ -17,9 +20,9 @@ export function measureRoomAcoustics(
   readonly faces: readonly IAutoMovieEnvironmentRoomFace[];
   readonly openSides: readonly IRoomOpenSide[];
 } {
-  const measured = measureRegionVolume(faces);
-  const enclosed: boolean =
-    openSides.length === 0 && measured.volumeCubicMeters > 1e-12;
+  const hasOpenSides: boolean = openSides.length > 0;
+  const measured = measureRegionVolume(faces, { skipVolume: hasOpenSides });
+  const enclosed: boolean = !hasOpenSides && measured.volumeCubicMeters > 0;
   return {
     enclosed,
     volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,

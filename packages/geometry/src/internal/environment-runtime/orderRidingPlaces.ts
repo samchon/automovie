@@ -5,7 +5,8 @@ import type { IRidingPlaceTree } from "./IRidingPlaceTree";
 
 /**
  * Resolve the parent-before-child evaluation order of a riding-place hierarchy
- * of arbitrary nesting depth (#8811).
+ * of arbitrary nesting depth (#8811) using an iterative explicit stack (O(V)
+ * time, O(1) cycle index lookup, zero recursion stack risk).
  *
  * Every dependency cycle is reported once with all of its member ids, and every
  * place outside the cycle (and not descending from one) remains intact in order.
@@ -30,61 +31,75 @@ export function orderRidingPlaces(
 
   // 0 = unvisited, 1 = visiting (on stack), 2 = resolved valid, 3 = invalid (cycle or missing parent)
   const mark = new Map<string, 0 | 1 | 2 | 3>();
-  const stack: string[] = [];
+  const stack: IRidingPlaceNode[] = [];
+  const stackIndex = new Map<string, number>();
   const order: IRidingPlaceNode[] = [];
   const cycles: (readonly string[])[] = [];
   const reportedCycleKeys = new Set<string>();
 
-  for (const node of byId.values()) {
-    visit(node);
-  }
+  for (const start of byId.values()) {
+    if ((mark.get(start.id) ?? 0) !== 0) continue;
 
-  return { order, cycles, faults };
+    let current: IRidingPlaceNode | undefined = start;
+    let outcome: 2 | 3 = 2;
 
-  function visit(node: IRidingPlaceNode): 2 | 3 {
-    const state = mark.get(node.id) ?? 0;
-    if (state === 2 || state === 3) return state;
-    if (state === 1) {
-      const start: number = stack.indexOf(node.id);
-      const members: readonly string[] = stack.slice(start);
-      const canonicalKey: string = [...members].sort(compareCodeUnits).join("\0");
-      if (!reportedCycleKeys.has(canonicalKey)) {
-        reportedCycleKeys.add(canonicalKey);
-        cycles.push(members);
-        faults.push(
-          new EnvironmentFault(
-            ["places", members[0]!],
-            `Riding place cycle involving: ${members.join(" -> ")}`,
-          ),
-        );
+    while (current !== undefined) {
+      const state = mark.get(current.id) ?? 0;
+      if (state === 2 || state === 3) {
+        outcome = state;
+        break;
       }
-      return 3;
-    }
+      if (state === 1) {
+        const cycleStart: number = stackIndex.get(current.id)!;
+        const members: readonly string[] = stack
+          .slice(cycleStart)
+          .map((item) => item.id);
+        const canonicalKey: string = [...members].sort(compareCodeUnits).join("\0");
+        if (!reportedCycleKeys.has(canonicalKey)) {
+          reportedCycleKeys.add(canonicalKey);
+          cycles.push(members);
+          faults.push(
+            new EnvironmentFault(
+              ["places", members[0]!],
+              `Riding place cycle involving: ${members.join(" -> ")}`,
+            ),
+          );
+        }
+        outcome = 3;
+        break;
+      }
 
-    mark.set(node.id, 1);
-    stack.push(node.id);
+      mark.set(current.id, 1);
+      stackIndex.set(current.id, stack.length);
+      stack.push(current);
 
-    let result: 2 | 3 = 2;
-    if (node.parent !== null) {
-      const parentNode: IRidingPlaceNode | undefined = byId.get(node.parent);
+      if (current.parent === null) {
+        outcome = 2;
+        break;
+      }
+      const parentNode: IRidingPlaceNode | undefined = byId.get(current.parent);
       if (!parentNode) {
         faults.push(
           new EnvironmentFault(
-            ["places", node.id, "parent"],
-            `Riding place "${node.id}" references missing parent "${node.parent}"`,
+            ["places", current.id, "parent"],
+            `Riding place "${current.id}" references missing parent "${current.parent}"`,
           ),
         );
-        result = 3;
-      } else if (visit(parentNode) === 3) {
-        result = 3;
+        outcome = 3;
+        break;
       }
+      current = parentNode;
     }
 
-    stack.pop();
-    mark.set(node.id, result);
-    if (result === 2) {
-      order.push(node);
+    while (stack.length > 0) {
+      const resolved = stack.pop()!;
+      stackIndex.delete(resolved.id);
+      mark.set(resolved.id, outcome);
+      if (outcome === 2) {
+        order.push(resolved);
+      }
     }
-    return result;
   }
+
+  return { order, cycles, faults };
 }

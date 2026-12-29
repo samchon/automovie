@@ -7,12 +7,20 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import type { IGroundRule } from "../surface-ground/IGroundRule";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { EnvironmentFault } from "./EnvironmentFault";
 
 const EPS: number = 1e-4;
 const SLOPE_EPS: number = 0.05;
 const WIDTH_EPS: number = 1e-3;
+
+interface IFeatureIndex {
+  readonly paths: ReadonlyMap<string, NonNullable<IAutoMovieEnvironmentTerrain["paths"]>[number]>;
+  readonly streams: ReadonlyMap<string, NonNullable<IAutoMovieEnvironmentTerrain["streams"]>[number]>;
+  readonly waters: ReadonlyMap<string, NonNullable<IAutoMovieEnvironmentTerrain["water"]>[number]>;
+}
 
 /**
  * Reconcile declared terrain border seams across adjacent parcels (#8816).
@@ -27,19 +35,39 @@ export function reconcileTerrainBorders(props: {
   readonly onBorderSample?: (point: IAutoMovieVector3) => void;
 }): reconcileTerrainBorders.IResult {
   const byId = new Map<string, reconcileTerrainBorders.IParcel>();
-  for (const p of props.parcels) byId.set(p.id, p);
+  const reconciledRules = new Map<string, IAutoMovieHeightRule>();
+  for (const p of props.parcels) {
+    byId.set(p.id, p);
+    reconciledRules.set(p.id, p.rule);
+  }
 
   const faults: EnvironmentFault[] = [];
   const continuations: reconcileTerrainBorders.IContinuation[] = [];
   const seams: reconcileTerrainBorders.ISeamSummary[] = [];
-  const reconciledRules = new Map<string, IAutoMovieHeightRule>();
 
-  // Prepare each parcel's base height reader once.
-  const readers = new Map<string, ReturnType<typeof prepareGroundRule>>();
-  for (const p of props.parcels) {
-    readers.set(p.id, prepareGroundRule(p.rule));
-    reconciledRules.set(p.id, p.rule);
-  }
+  // Prepare ground rules and feature lookup maps lazily ONLY for parcels participating in borders.
+  const readers = new Map<string, IGroundRule>();
+  const getReader = (parcel: reconcileTerrainBorders.IParcel): IGroundRule => {
+    let reader = readers.get(parcel.id);
+    if (!reader) {
+      reader = prepareGroundRule(reconciledRules.get(parcel.id) ?? parcel.rule);
+      readers.set(parcel.id, reader);
+    }
+    return reader;
+  };
+  const featureMaps = new Map<string, IFeatureIndex>();
+  const getFeatures = (parcel: reconcileTerrainBorders.IParcel): IFeatureIndex => {
+    let idx = featureMaps.get(parcel.id);
+    if (!idx) {
+      idx = {
+        paths: new Map((parcel.terrain.paths ?? []).map((p) => [p.id, p])),
+        streams: new Map((parcel.terrain.streams ?? []).map((s) => [s.id, s])),
+        waters: new Map((parcel.terrain.water ?? []).map((w) => [w.id, w])),
+      };
+      featureMaps.set(parcel.id, idx);
+    }
+    return idx;
+  };
 
   for (const parcel of props.parcels) {
     const borders = parcel.terrain.borders ?? [];
@@ -79,9 +107,7 @@ export function reconcileTerrainBorders(props: {
 
       if (border.heightRule === "blend") {
         const bw: number | undefined = border.blendWidth;
-        if (bw !== undefined && bw > 0) {
-          // valid positive blend width
-        } else {
+        if (!(bw !== undefined && Number.isFinite(bw) && bw > 0)) {
           faults.push(
             new EnvironmentFault(
               [...borderPath, "blendWidth"],
@@ -92,24 +118,32 @@ export function reconcileTerrainBorders(props: {
         }
       }
 
-      const readerA = readers.get(parcel.id)!;
-      const readerB = readers.get(neighbor.id)!;
+      const readerA = getReader(parcel);
+      const readerB = getReader(neighbor);
       const span: number = hypotBinary64(
         shared.end.x - shared.start.x,
         shared.end.z - shared.start.z,
       );
-      const sampleStep: number = Math.max(
-        0.5,
-        Math.min(parcel.terrain.tolerance * 4, neighbor.terrain.tolerance * 4, 2),
+      const rawStep: number = Math.min(
+        parcel.terrain.tolerance * 4,
+        neighbor.terrain.tolerance * 4,
+        2,
       );
-      const steps: number = Math.max(4, Math.min(128, Math.ceil(span / sampleStep)));
+      const sampleStep: number = Math.max(1e-3, rawStep > 0 ? rawStep : 0.5);
+      const steps: number = Math.max(4, Math.ceil(span / sampleStep));
 
-      const edgeDx: number = (shared.end.x - shared.start.x) / span;
-      const edgeDz: number = (shared.end.z - shared.start.z) / span;
-      // Unit normal across the border seam in XZ.
-      const nx: number = -edgeDz;
-      const nz: number = edgeDx;
-      const probeDist: number = Math.min(0.25, span * 0.1);
+      // Interior one-sided unit inward normals (never probe outside a parcel's own footprint).
+      const inwardA = edgeInwardNormalXZ(parcel.frame, border.edge);
+      const inwardB = edgeInwardNormalXZ(neighbor.frame, border.neighborEdge);
+      const signA: number = inwardA.x * inwardB.x + inwardA.z * inwardB.z >= 0 ? 1 : -1;
+      const probeDist: number = Math.min(
+        0.25,
+        parcel.terrain.width * 0.25,
+        parcel.terrain.depth * 0.25,
+        neighbor.terrain.width * 0.25,
+        neighbor.terrain.depth * 0.25,
+        span * 0.1,
+      );
 
       let maxHeightDiff: number = 0;
       let worstHeightAt: IAutoMovieVector3 = shared.start;
@@ -143,45 +177,103 @@ export function reconcileTerrainBorders(props: {
           worstHeightAt = { x, y: hA, z };
         }
 
-        // Compare cross-border slope at the seam station.
-        const slopeA: number =
-          (readerA.height(x + nx * probeDist, z + nz * probeDist) -
-            readerA.height(x - nx * probeDist, z - nz * probeDist)) /
-          (2 * probeDist);
-        const slopeB: number =
-          (readerB.height(x + nx * probeDist, z + nz * probeDist) -
-            readerB.height(x - nx * probeDist, z - nz * probeDist)) /
-          (2 * probeDist);
-        const slopeDiff: number = Math.abs(slopeA - slopeB);
-        if (slopeDiff > maxSlopeDiff) {
-          maxSlopeDiff = slopeDiff;
-          worstSlopeAt = { x, y: targetY, z };
+        if (probeDist > 0) {
+          const slopeA: number =
+            (signA * (readerA.height(x + inwardA.x * probeDist, z + inwardA.z * probeDist) - hA)) /
+            probeDist;
+          const slopeB: number =
+            (readerB.height(x + inwardB.x * probeDist, z + inwardB.z * probeDist) - hB) /
+            probeDist;
+          const slopeDiff: number = Math.abs(slopeA - slopeB);
+          if (slopeDiff > maxSlopeDiff) {
+            maxSlopeDiff = slopeDiff;
+            worstSlopeAt = { x, y: targetY, z };
+          }
         }
       }
 
-      // When blending or matching heights, check whether a remaining height or slope discrepancy persists.
-      const blended: boolean = border.heightRule === "blend" && (border.blendWidth ?? 0) > 0;
-      const matchedHeightDiff: number = blended ? 0 : maxHeightDiff;
-      const matchedSlopeDiff: number = blended ? 0 : maxSlopeDiff;
+      // Build real blended border height rules when blending is declared, then measure the
+      // actual post-rule residual at both stations and mid-station interiors.
+      let remainingHeightDiff: number = maxHeightDiff;
+      let remainingSlopeDiff: number = maxSlopeDiff;
+      let remainingHeightAt: IAutoMovieVector3 = worstHeightAt;
+      let remainingSlopeAt: IAutoMovieVector3 = worstSlopeAt;
 
-      if (!blended && maxHeightDiff > EPS) {
+      if (border.heightRule === "blend" && border.blendWidth !== undefined && border.blendWidth > 0) {
+        const blendLine: IAutoMovieHeightRule.IShapedLine = {
+          points: samples.map((s) => ({ x: s.x, z: s.z })),
+          heights: samples.map((s) => s.targetY),
+          falloffWidth: border.blendWidth,
+        };
+        const nextRuleA = applyBorderBlendRule(
+          reconciledRules.get(parcel.id) ?? parcel.rule,
+          parcel,
+          blendLine,
+          shared,
+          border.blendWidth,
+        );
+        const nextRuleB = applyBorderBlendRule(
+          reconciledRules.get(neighbor.id) ?? neighbor.rule,
+          neighbor,
+          blendLine,
+          shared,
+          border.blendWidth,
+        );
+        reconciledRules.set(parcel.id, nextRuleA);
+        reconciledRules.set(neighbor.id, nextRuleB);
+        const postReaderA = prepareGroundRule(nextRuleA);
+        const postReaderB = prepareGroundRule(nextRuleB);
+        readers.set(parcel.id, postReaderA);
+        readers.set(neighbor.id, postReaderB);
+
+        remainingHeightDiff = 0;
+        remainingSlopeDiff = 0;
+        const postProbe: number = Math.min(probeDist, border.blendWidth * 0.25);
+        for (let i: number = 0; i <= steps * 2; ++i) {
+          const t: number = i / (steps * 2);
+          const x: number = shared.start.x + (shared.end.x - shared.start.x) * t;
+          const z: number = shared.start.z + (shared.end.z - shared.start.z) * t;
+          const hA: number = postReaderA.height(x, z);
+          const hB: number = postReaderB.height(x, z);
+          const diff: number = Math.abs(hA - hB);
+          if (diff > remainingHeightDiff) {
+            remainingHeightDiff = diff;
+            remainingHeightAt = { x, y: hA, z };
+          }
+          if (postProbe > 0) {
+            const slopeA: number =
+              (signA * (postReaderA.height(x + inwardA.x * postProbe, z + inwardA.z * postProbe) - hA)) /
+              postProbe;
+            const slopeB: number =
+              (postReaderB.height(x + inwardB.x * postProbe, z + inwardB.z * postProbe) - hB) /
+              postProbe;
+            const slopeDiff: number = Math.abs(slopeA - slopeB);
+            if (slopeDiff > remainingSlopeDiff) {
+              remainingSlopeDiff = slopeDiff;
+              remainingSlopeAt = { x, y: (hA + hB) * 0.5, z };
+            }
+          }
+        }
+      }
+
+      if (remainingHeightDiff > EPS) {
         faults.push(
           new EnvironmentFault(
             borderPath,
-            `Border height mismatch of ${Number(maxHeightDiff.toFixed(6))} m between "${parcel.id}" and "${neighbor.id}" at (${Number(worstHeightAt.x.toFixed(3))}, ${Number(worstHeightAt.y.toFixed(3))}, ${Number(worstHeightAt.z.toFixed(3))})`,
+            `Border height mismatch of ${Number(remainingHeightDiff.toFixed(6))} m between "${parcel.id}" and "${neighbor.id}" at (${Number(remainingHeightAt.x.toFixed(3))}, ${Number(remainingHeightAt.y.toFixed(3))}, ${Number(remainingHeightAt.z.toFixed(3))})`,
             undefined,
             undefined,
-            maxHeightDiff,
+            remainingHeightDiff,
           ),
         );
-      } else if (!blended && maxSlopeDiff > SLOPE_EPS) {
+      } else if (remainingSlopeDiff > SLOPE_EPS) {
         faults.push(
           new EnvironmentFault(
             borderPath,
-            `Border slope mismatch of ${Number(maxSlopeDiff.toFixed(6))} between "${parcel.id}" and "${neighbor.id}" at (${Number(worstSlopeAt.x.toFixed(3))}, ${Number(worstSlopeAt.y.toFixed(3))}, ${Number(worstSlopeAt.z.toFixed(3))})`,
+            `Border slope mismatch of ${Number(remainingSlopeDiff.toFixed(6))} between "${parcel.id}" and "${neighbor.id}" at (${Number(remainingSlopeAt.x.toFixed(3))}, ${Number(remainingSlopeAt.y.toFixed(3))}, ${Number(remainingSlopeAt.z.toFixed(3))})`,
             undefined,
             undefined,
-            maxSlopeDiff,
+            remainingSlopeDiff,
           ),
         );
       }
@@ -190,6 +282,8 @@ export function reconcileTerrainBorders(props: {
       continueNamedFeatures(
         parcel,
         neighbor,
+        getFeatures(neighbor),
+        getReader(parcel),
         shared,
         borderPath,
         continuations,
@@ -206,14 +300,157 @@ export function reconcileTerrainBorders(props: {
         end: shared.end,
         samplesChecked: samples.length,
         initialHeightDiff: maxHeightDiff,
-        remainingHeightDiff: matchedHeightDiff,
-        remainingSlopeDiff: matchedSlopeDiff,
+        remainingHeightDiff,
+        remainingSlopeDiff,
         borderTargets: samples.map((s) => ({ x: s.x, y: s.targetY, z: s.z })),
       });
     }
   }
 
   return { seams, continuations, faults, reconciledRules };
+}
+
+function parcelExtent(parcel: reconcileTerrainBorders.IParcel): IAutoMovieHeightRule.IExtent {
+  const along = rotateVector(parcel.frame.rotation, { x: 1, y: 0, z: 0 });
+  return {
+    x: parcel.frame.position.x,
+    z: parcel.frame.position.z,
+    along: { x: along.x, z: along.z },
+    width: parcel.terrain.width,
+    depth: parcel.terrain.depth,
+  };
+}
+
+function applyBorderBlendRule(
+  rule: IAutoMovieHeightRule,
+  parcel: reconcileTerrainBorders.IParcel,
+  blendLine: IAutoMovieHeightRule.IShapedLine,
+  shared: { readonly start: IAutoMovieVector3; readonly end: IAutoMovieVector3 },
+  blendWidth: number,
+): IAutoMovieHeightRule {
+  if (rule.kind === "constant") {
+    return {
+      kind: "graded",
+      extent: parcelExtent(parcel),
+      relief: {
+        kind: "shaped",
+        base: { kind: "plane", originHeight: rule.value, slopeX: 0, slopeZ: 0 },
+        lines: [blendLine],
+        order: "noise-then-shapes",
+      },
+      beds: [],
+      tolerance: parcel.terrain.tolerance,
+    };
+  }
+  if (rule.kind === "plane") {
+    return {
+      kind: "graded",
+      extent: parcelExtent(parcel),
+      relief: {
+        kind: "shaped",
+        base: rule,
+        lines: [blendLine],
+        order: "noise-then-shapes",
+      },
+      beds: [],
+      tolerance: parcel.terrain.tolerance,
+    };
+  }
+  if (rule.kind === "graded") {
+    const baseRelief = rule.relief;
+    const shaped: IAutoMovieHeightRule.IShaped =
+      baseRelief.kind === "shaped"
+        ? {
+            ...baseRelief,
+            lines: [...(baseRelief.lines ?? []), blendLine],
+            order: "noise-then-shapes",
+          }
+        : baseRelief.kind === "plane"
+          ? {
+              kind: "shaped",
+              base: baseRelief,
+              lines: [blendLine],
+              order: "noise-then-shapes",
+            }
+          : {
+              kind: "shaped",
+              base: { kind: "plane", originHeight: baseRelief.mean, slopeX: 0, slopeZ: 0 },
+              noise: baseRelief,
+              lines: [blendLine],
+              order: "noise-then-shapes",
+            };
+    return { ...rule, relief: shaped };
+  }
+  // Heightfield: blend only lattice knots within `blendWidth` of the shared border segment.
+  const samples = [...rule.samples];
+  const minX: number = Math.min(shared.start.x, shared.end.x) - blendWidth;
+  const maxX: number = Math.max(shared.start.x, shared.end.x) + blendWidth;
+  const minZ: number = Math.min(shared.start.z, shared.end.z) - blendWidth;
+  const maxZ: number = Math.max(shared.start.z, shared.end.z) + blendWidth;
+  const cLo: number = Math.max(0, Math.floor((minX - rule.originX) / rule.spacingX));
+  const cHi: number = Math.min(rule.columns - 1, Math.ceil((maxX - rule.originX) / rule.spacingX));
+  const rLo: number = Math.max(0, Math.floor((minZ - rule.originZ) / rule.spacingZ));
+  const rHi: number = Math.min(rule.rows - 1, Math.ceil((maxZ - rule.originZ) / rule.spacingZ));
+
+  for (let r: number = rLo; r <= rHi; ++r) {
+    const z: number = rule.originZ + r * rule.spacingZ;
+    for (let c: number = cLo; c <= cHi; ++c) {
+      const x: number = rule.originX + c * rule.spacingX;
+      const nearest = nearestOnBorderLine(blendLine, x, z);
+      if (nearest === null || nearest.distance >= blendWidth) continue;
+      const w: number = 1 - nearest.distance / blendWidth;
+      const idx: number = r * rule.columns + c;
+      const prev: number = samples[idx]!;
+      samples[idx] = prev + w * (nearest.height - prev);
+    }
+  }
+  return { ...rule, samples };
+}
+
+function nearestOnBorderLine(
+  line: IAutoMovieHeightRule.IShapedLine,
+  qx: number,
+  qz: number,
+): { readonly distance: number; readonly height: number } | null {
+  const n: number = line.points.length;
+  if (n < 2) return null;
+  let bestDist: number = Infinity;
+  let bestHeight: number = 0;
+  for (let i: number = 0; i + 1 < n; ++i) {
+    const a = line.points[i]!;
+    const b = line.points[i + 1]!;
+    const abx: number = b.x - a.x;
+    const abz: number = b.z - a.z;
+    const lenSq: number = abx * abx + abz * abz;
+    const t: number = lenSq > 0
+      ? Math.max(0, Math.min(1, ((qx - a.x) * abx + (qz - a.z) * abz) / lenSq))
+      : 0;
+    const dx: number = qx - (a.x + t * abx);
+    const dz: number = qz - (a.z + t * abz);
+    const d: number = hypotBinary64(dx, dz);
+    if (d < bestDist) {
+      bestDist = d;
+      bestHeight = line.heights[i]! + t * (line.heights[i + 1]! - line.heights[i]!);
+    }
+  }
+  return bestDist < Infinity ? { distance: bestDist, height: bestHeight } : null;
+}
+
+function edgeInwardNormalXZ(
+  frame: IAutoMovieRigidTransform,
+  edge: IAutoMovieEnvironmentTerrain.Edge,
+): { readonly x: number; readonly z: number } {
+  const local: IAutoMovieVector3 =
+    edge === "minX"
+      ? { x: 1, y: 0, z: 0 }
+      : edge === "maxX"
+        ? { x: -1, y: 0, z: 0 }
+        : edge === "minZ"
+          ? { x: 0, y: 0, z: 1 }
+          : { x: 0, y: 0, z: -1 };
+  const world = rotateVector(frame.rotation, local);
+  const len: number = hypotBinary64(world.x, world.z);
+  return len > 0 ? { x: world.x / len, z: world.z / len } : { x: local.x, z: local.z };
 }
 
 function edgeSegmentWorld(
@@ -259,9 +496,89 @@ function sharedEdgeOverlap(
   };
 }
 
+function polylineCrossingOnBorder(
+  points: readonly { readonly type: string; readonly x?: number; readonly z?: number }[],
+  toWorld: (p: IAutoMovieVector3) => IAutoMovieVector3,
+  shared: { readonly start: IAutoMovieVector3; readonly end: IAutoMovieVector3 },
+): { readonly x: number; readonly z: number } | null {
+  const worldPts: IAutoMovieVector3[] = [];
+  for (const pt of points) {
+    if (pt.type === "local" && typeof pt.x === "number" && typeof pt.z === "number") {
+      worldPts.push(toWorld({ x: pt.x, y: 0, z: pt.z }));
+    }
+  }
+  if (worldPts.length === 0) return null;
+  const sx: number = shared.end.x - shared.start.x;
+  const sz: number = shared.end.z - shared.start.z;
+  const sLenSq: number = sx * sx + sz * sz;
+  if (!(sLenSq > 0)) return null;
+
+  // First check exact segment-to-border intersection.
+  for (let i: number = 0; i + 1 < worldPts.length; ++i) {
+    const a = worldPts[i]!;
+    const b = worldPts[i + 1]!;
+    const rx: number = b.x - a.x;
+    const rz: number = b.z - a.z;
+    const denom: number = rx * sz - rz * sx;
+    if (Math.abs(denom) > 1e-12) {
+      const qpx: number = shared.start.x - a.x;
+      const qpz: number = shared.start.z - a.z;
+      const t: number = (qpx * sz - qpz * sx) / denom;
+      const u: number = (qpx * rz - qpz * rx) / denom;
+      if (t >= -1e-6 && t <= 1 + 1e-6 && u >= -1e-6 && u <= 1 + 1e-6) {
+        const uc: number = Math.max(0, Math.min(1, u));
+        return { x: shared.start.x + uc * sx, z: shared.start.z + uc * sz };
+      }
+    }
+  }
+
+  // Fallback: closest vertex projection onto the shared border segment.
+  let bestDist: number = Infinity;
+  let bestPt: { readonly x: number; readonly z: number } | null = null;
+  for (const p of worldPts) {
+    const u: number = Math.max(
+      0,
+      Math.min(1, ((p.x - shared.start.x) * sx + (p.z - shared.start.z) * sz) / sLenSq),
+    );
+    const cx: number = shared.start.x + u * sx;
+    const cz: number = shared.start.z + u * sz;
+    const d: number = hypotBinary64(p.x - cx, p.z - cz);
+    if (d < bestDist) {
+      bestDist = d;
+      bestPt = { x: cx, z: cz };
+    }
+  }
+  return bestPt;
+}
+
+function outlineCrossingOnBorder(
+  outline: NonNullable<IAutoMovieEnvironmentTerrain["water"]>[number]["outline"],
+  toWorld: (p: IAutoMovieVector3) => IAutoMovieVector3,
+  shared: { readonly start: IAutoMovieVector3; readonly end: IAutoMovieVector3 },
+): { readonly x: number; readonly z: number } | null {
+  const localRing: { readonly type: "local"; readonly x: number; readonly z: number }[] =
+    outline.type === "rectangle"
+      ? [
+          { type: "local", x: outline.x, z: outline.z },
+          { type: "local", x: outline.x + outline.width, z: outline.z },
+          { type: "local", x: outline.x + outline.width, z: outline.z + outline.depth },
+          { type: "local", x: outline.x, z: outline.z + outline.depth },
+          { type: "local", x: outline.x, z: outline.z },
+        ]
+      : outline.vertices.length > 0
+        ? [
+            ...outline.vertices.map((v) => ({ type: "local" as const, x: v.x, z: v.z })),
+            { type: "local", x: outline.vertices[0]!.x, z: outline.vertices[0]!.z },
+          ]
+        : [];
+  return polylineCrossingOnBorder(localRing, toWorld, shared);
+}
+
 function continueNamedFeatures(
   parcel: reconcileTerrainBorders.IParcel,
   neighbor: reconcileTerrainBorders.IParcel,
+  neighborFeatures: IFeatureIndex,
+  readerA: IGroundRule,
   shared: { readonly start: IAutoMovieVector3; readonly end: IAutoMovieVector3 },
   borderPath: readonly (string | number)[],
   continuations: reconcileTerrainBorders.IContinuation[],
@@ -272,20 +589,22 @@ function continueNamedFeatures(
     y: (shared.start.y + shared.end.y) * 0.5,
     z: (shared.start.z + shared.end.z) * 0.5,
   };
+  const toWorldA = preparePoint(parcel.frame);
 
   // Paths by public id.
-  const neighborPaths = new Map(
-    (neighbor.terrain.paths ?? []).map((p) => [p.id, p]),
-  );
   for (const pA of parcel.terrain.paths ?? []) {
-    const pB = neighborPaths.get(pA.id);
+    const pB = neighborFeatures.paths.get(pA.id);
     if (!pB) continue;
+    const hit = polylineCrossingOnBorder(pA.points, toWorldA, shared);
+    const at: IAutoMovieVector3 = hit
+      ? { x: hit.x, y: readerA.height(hit.x, hit.z), z: hit.z }
+      : midpoint;
     const widthDiff: number = Math.abs(pA.width - pB.width);
     if (widthDiff > WIDTH_EPS) {
       faults.push(
         new EnvironmentFault(
           [...borderPath, "paths", pA.id],
-          `Path "${pA.id}" width differs by ${Number(widthDiff.toFixed(6))} m across border (${pA.width} m vs ${pB.width} m) at (${Number(midpoint.x.toFixed(3))}, ${Number(midpoint.y.toFixed(3))}, ${Number(midpoint.z.toFixed(3))})`,
+          `Path "${pA.id}" width differs by ${Number(widthDiff.toFixed(6))} m across border (${pA.width} m vs ${pB.width} m) at (${Number(at.x.toFixed(3))}, ${Number(at.y.toFixed(3))}, ${Number(at.z.toFixed(3))})`,
           undefined,
           undefined,
           widthDiff,
@@ -298,23 +617,24 @@ function continueNamedFeatures(
       fromParcel: parcel.id,
       toParcel: neighbor.id,
       width: Math.min(pA.width, pB.width),
-      at: midpoint,
+      at,
     });
   }
 
   // Streams by public id.
-  const neighborStreams = new Map(
-    (neighbor.terrain.streams ?? []).map((s) => [s.id, s]),
-  );
   for (const sA of parcel.terrain.streams ?? []) {
-    const sB = neighborStreams.get(sA.id);
+    const sB = neighborFeatures.streams.get(sA.id);
     if (!sB) continue;
+    const hit = polylineCrossingOnBorder(sA.points, toWorldA, shared);
+    const at: IAutoMovieVector3 = hit
+      ? { x: hit.x, y: readerA.height(hit.x, hit.z), z: hit.z }
+      : midpoint;
     const widthDiff: number = Math.abs(sA.width - sB.width);
     if (widthDiff > WIDTH_EPS) {
       faults.push(
         new EnvironmentFault(
           [...borderPath, "streams", sA.id],
-          `Stream "${sA.id}" width differs by ${Number(widthDiff.toFixed(6))} m across border (${sA.width} m vs ${sB.width} m) at (${Number(midpoint.x.toFixed(3))}, ${Number(midpoint.y.toFixed(3))}, ${Number(midpoint.z.toFixed(3))})`,
+          `Stream "${sA.id}" width differs by ${Number(widthDiff.toFixed(6))} m across border (${sA.width} m vs ${sB.width} m) at (${Number(at.x.toFixed(3))}, ${Number(at.y.toFixed(3))}, ${Number(at.z.toFixed(3))})`,
           undefined,
           undefined,
           widthDiff,
@@ -327,25 +647,26 @@ function continueNamedFeatures(
       fromParcel: parcel.id,
       toParcel: neighbor.id,
       width: Math.min(sA.width, sB.width),
-      at: midpoint,
+      at,
     });
   }
 
   // Still waters by public id.
-  const neighborWaters = new Map(
-    (neighbor.terrain.water ?? []).map((w) => [w.id, w]),
-  );
   for (const wA of parcel.terrain.water ?? []) {
-    const wB = neighborWaters.get(wA.id);
+    const wB = neighborFeatures.waters.get(wA.id);
     if (!wB) continue;
+    const hit = outlineCrossingOnBorder(wA.outline, toWorldA, shared);
     const levelA: number = parcel.frame.position.y + wA.height;
     const levelB: number = neighbor.frame.position.y + wB.height;
+    const at: IAutoMovieVector3 = hit
+      ? { x: hit.x, y: levelA, z: hit.z }
+      : { x: midpoint.x, y: levelA, z: midpoint.z };
     const levelDiff: number = Math.abs(levelA - levelB);
     if (levelDiff > EPS) {
       faults.push(
         new EnvironmentFault(
           [...borderPath, "water", wA.id],
-          `Still water "${wA.id}" level differs by ${Number(levelDiff.toFixed(6))} m across border (${levelA} m vs ${levelB} m) at (${Number(midpoint.x.toFixed(3))}, ${Number(levelA.toFixed(3))}, ${Number(midpoint.z.toFixed(3))})`,
+          `Still water "${wA.id}" level differs by ${Number(levelDiff.toFixed(6))} m across border (${levelA} m vs ${levelB} m) at (${Number(at.x.toFixed(3))}, ${Number(at.y.toFixed(3))}, ${Number(at.z.toFixed(3))})`,
           undefined,
           undefined,
           levelDiff,
@@ -358,7 +679,7 @@ function continueNamedFeatures(
       fromParcel: parcel.id,
       toParcel: neighbor.id,
       level: levelA,
-      at: { x: midpoint.x, y: levelA, z: midpoint.z },
+      at,
     });
   }
 }

@@ -3,10 +3,13 @@ import type {
   IAutoMovieEnvironmentWall,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { preparePoint } from "../rigid-transforms/rigidTransform";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IReleasedWallPiece } from "./IReleasedWallPiece";
 import { environmentFrame } from "./environmentFrame";
@@ -15,12 +18,20 @@ import { faceRectangle } from "./faceRectangle";
 
 const EPS: number = 1e-9;
 
+interface IRect2D {
+  readonly left: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly top: number;
+}
+
 /**
  * Evaluate releasable wall pieces against existing wall openings and answer
  * timed pre-release vs post-release state for one wall without compiling any
  * sibling wall (#8818).
  *
- * - Rejects any release that crosses an opening, naming both ids.
+ * - Rejects any release that extends outside the wall, crosses an opening, or
+ *   overlaps an earlier accepted release, naming both ids.
  * - Preserves exact volume conservation (`uncut = remaining + sum(pieces)`) and
  *   piece mass (`volume * densityKgPerM3`).
  * - Before the replacement instant: uncut wall face area (zero inner seam),
@@ -51,9 +62,17 @@ export function evaluateWallRelease(props: {
   const uncutVolume: number = uncutArea * props.wallThickness;
   let totalPieceVolume: number = 0;
 
+  const preparedOpenings = props.openings.map((opening) => ({
+    id: opening.id,
+    ring: opening.ring,
+    rect: faceRectangle(opening.ring),
+  }));
+  const acceptedRects: { readonly id: string; readonly ring: readonly IAutoMovieVector2[]; readonly rect: IRect2D }[] = [];
+
   const seen = new Set<string>();
   const validReleases: {
     readonly spec: IAutoMovieEnvironmentWall.IRelease;
+    readonly rect: IRect2D;
     readonly area: number;
     readonly thickness: number;
     readonly volume: number;
@@ -71,7 +90,7 @@ export function evaluateWallRelease(props: {
     }
     seen.add(spec.id);
     const area: number = Math.abs(measurePlanarArea(spec.outline));
-    if (area <= EPS) {
+    if (!(area > EPS)) {
       faults.push(
         new EnvironmentFault(
           [...basePath, spec.id, "outline"],
@@ -81,19 +100,57 @@ export function evaluateWallRelease(props: {
       continue;
     }
 
-    // Reject any release that crosses an opening/door, naming BOTH ids!
+    const thickness: number = spec.thickness ?? props.wallThickness;
+    if (!(thickness > 0 && thickness < Infinity)) {
+      faults.push(
+        new EnvironmentFault(
+          [...basePath, spec.id, "thickness"],
+          `Wall release "${spec.id}" thickness must be finite and positive`,
+        ),
+      );
+      continue;
+    }
+    if (
+      spec.densityKgPerM3 !== undefined &&
+      !(spec.densityKgPerM3 >= 0 && spec.densityKgPerM3 < Infinity)
+    ) {
+      faults.push(
+        new EnvironmentFault(
+          [...basePath, spec.id, "densityKgPerM3"],
+          `Wall release "${spec.id}" density must be finite and non-negative`,
+        ),
+      );
+      continue;
+    }
+
+    // Reject releases that extend outside the host wall outline.
+    const outside = combinePlanarRegions(
+      [{ outer: [...spec.outline] }],
+      [{ outer: [...props.wallOutline] }],
+      "difference",
+    );
+    if (!outside.success || planarRegionsArea(outside.value) > EPS) {
+      faults.push(
+        new EnvironmentFault(
+          [...basePath, spec.id, "outline"],
+          `Wall release "${spec.id}" extends outside wall "${props.wallId}" and is refused`,
+        ),
+      );
+      continue;
+    }
+
+    const specRect: IRect2D = faceRectangle(spec.outline);
+
+    // Reject any release that crosses an opening/door, naming BOTH ids (with 2D AABB pre-filter).
     let crossedOpening: string | null = null;
-    for (const opening of props.openings) {
+    for (const opening of preparedOpenings) {
+      if (!rectsOverlap(specRect, opening.rect)) continue;
       const hit = combinePlanarRegions(
         [{ outer: [...spec.outline] }],
         [{ outer: [...opening.ring] }],
         "intersection",
       );
-      const hitArea: number = (hit.value ?? []).reduce(
-        (sum, r) => sum + Math.abs(measurePlanarArea(r.outer)),
-        0,
-      );
-      if (hitArea > EPS) {
+      if (!hit.success || planarRegionsArea(hit.value) > EPS) {
         crossedOpening = opening.id;
         break;
       }
@@ -108,30 +165,62 @@ export function evaluateWallRelease(props: {
       continue;
     }
 
-    const thickness: number = spec.thickness ?? props.wallThickness;
+    // Reject any release that overlaps an already accepted release, naming BOTH ids.
+    let crossedRelease: string | null = null;
+    for (const prev of acceptedRects) {
+      if (!rectsOverlap(specRect, prev.rect)) continue;
+      const hit = combinePlanarRegions(
+        [{ outer: [...spec.outline] }],
+        [{ outer: [...prev.ring] }],
+        "intersection",
+      );
+      if (!hit.success || planarRegionsArea(hit.value) > EPS) {
+        crossedRelease = prev.id;
+        break;
+      }
+    }
+    if (crossedRelease !== null) {
+      faults.push(
+        new EnvironmentFault(
+          [...basePath, spec.id],
+          `Wall release "${spec.id}" overlaps release "${crossedRelease}" and is refused`,
+        ),
+      );
+      continue;
+    }
+
     const volume: number = area * thickness;
     totalPieceVolume += volume;
-    validReleases.push({ spec, area, thickness, volume });
+    validReleases.push({ spec, rect: specRect, area, thickness, volume });
     acceptedRings.push({ id: spec.id, ring: spec.outline });
+    acceptedRects.push({ id: spec.id, ring: spec.outline, rect: specRect });
   }
 
   const remainingWallVolume: number = Math.max(0, uncutVolume - totalPieceVolume);
 
+  // Transform piece centers, world bounds, and portal frames with `wallFrame`, and prebuild
+  // static rest collision shapes once using exact local half-extents (zero rebuilds in `atInstant`).
+  const toWorld = preparePoint(props.wallFrame);
+  const axisX: IAutoMovieVector3 = rotateVector(props.wallFrame.rotation, { x: 1, y: 0, z: 0 });
+  const axisY: IAutoMovieVector3 = rotateVector(props.wallFrame.rotation, { x: 0, y: 1, z: 0 });
+  const axisZ: IAutoMovieVector3 = rotateVector(props.wallFrame.rotation, { x: 0, y: 0, z: 1 });
+  const staticShapes: IAutoMovieEnvironmentCollisionShape[] = [];
+
   for (const item of validReleases) {
-    const rect = faceRectangle(item.spec.outline);
+    const { rect } = item;
     const cx: number = (rect.left + rect.right) * 0.5;
     const cy: number = (rect.bottom + rect.top) * 0.5;
+    const piecePos: IAutoMovieVector3 = toWorld({ x: cx, y: cy, z: 0 });
     const pieceFrame: IAutoMovieRigidTransform = {
-      position: {
-        x: props.wallFrame.position.x + cx,
-        y: props.wallFrame.position.y + cy,
-        z: props.wallFrame.position.z,
-      },
+      position: piecePos,
       rotation: props.wallFrame.rotation,
     };
     const halfW: number = (rect.right - rect.left) * 0.5;
     const halfH: number = (rect.top - rect.bottom) * 0.5;
     const halfT: number = item.thickness * 0.5;
+    const extX: number = Math.abs(axisX.x) * halfW + Math.abs(axisY.x) * halfH + Math.abs(axisZ.x) * halfT;
+    const extY: number = Math.abs(axisX.y) * halfW + Math.abs(axisY.y) * halfH + Math.abs(axisZ.y) * halfT;
+    const extZ: number = Math.abs(axisX.z) * halfW + Math.abs(axisY.z) * halfH + Math.abs(axisZ.z) * halfT;
     const pieceId: string = `${props.wallId}/releases/${item.spec.id}`;
     pieces.push({
       id: pieceId,
@@ -140,14 +229,14 @@ export function evaluateWallRelease(props: {
       frame: pieceFrame,
       bounds: {
         min: {
-          x: pieceFrame.position.x - halfW,
-          y: pieceFrame.position.y - halfH,
-          z: pieceFrame.position.z - halfT,
+          x: piecePos.x - extX,
+          y: piecePos.y - extY,
+          z: piecePos.z - extZ,
         },
         max: {
-          x: pieceFrame.position.x + halfW,
-          y: pieceFrame.position.y + halfH,
-          z: pieceFrame.position.z + halfT,
+          x: piecePos.x + extX,
+          y: piecePos.y + extY,
+          z: piecePos.z + extZ,
         },
       },
       outline: item.spec.outline,
@@ -164,11 +253,28 @@ export function evaluateWallRelease(props: {
         id: `${pieceId}/opening`,
         spaceId: props.wallId,
         kind: "opening",
-        frame: environmentFrame(pieceFrame.position),
+        frame: pieceFrame,
         width: rect.right - rect.left,
         height: rect.top - rect.bottom,
       },
     });
+    staticShapes.push(
+      environmentShape(
+        pieceId,
+        item.spec.id,
+        0,
+        pieceFrame,
+        {
+          id: item.spec.id,
+          material: "",
+          kind: "box",
+          halfExtents: { x: halfW, y: halfH, z: halfT },
+          transform: environmentFrame(),
+        },
+        true,
+        null,
+      ),
+    );
   }
 
   const atInstant = (
@@ -180,46 +286,27 @@ export function evaluateWallRelease(props: {
     const openPortals: IReleasedWallPiece["portal"][] = [];
     const obstacles: IAutoMovieEnvironmentCollisionShape[] = [];
     let totalMassKg: number = 0;
+    let releasedArea: number = 0;
 
-    for (const piece of pieces) {
+    for (let i: number = 0; i < pieces.length; ++i) {
+      const piece = pieces[i]!;
       const rep = replacements.get(piece.id) ?? replacements.get(piece.releaseId);
       const isReleased: boolean = rep !== undefined && second >= rep.from;
       if (isReleased) {
         releasedPieceIds.push(piece.id);
         openPortals.push(piece.portal);
         obstacles.push(rep!.bodyShape);
+        releasedArea += piece.areaSquareMeters;
       } else {
         activePieceIds.push(piece.id);
-        obstacles.push(
-          environmentShape(
-            piece.id,
-            piece.releaseId,
-            0,
-            piece.frame,
-            {
-              id: piece.releaseId,
-              material: "",
-              kind: "box",
-              halfExtents: {
-                x: (piece.bounds.max.x - piece.bounds.min.x) * 0.5,
-                y: (piece.bounds.max.y - piece.bounds.min.y) * 0.5,
-                z: (piece.bounds.max.z - piece.bounds.min.z) * 0.5,
-              },
-              transform: environmentFrame(),
-            },
-            true,
-            null,
-          ),
-        );
+        obstacles.push(staticShapes[i]!);
       }
       if (piece.massKg !== null) totalMassKg += piece.massKg;
     }
 
     const anyReleased: boolean = releasedPieceIds.length > 0;
     return {
-      drawnFaceAreaSquareMeters: anyReleased
-        ? uncutArea - pieces.filter((p) => releasedPieceIds.includes(p.id)).reduce((s, p) => s + p.areaSquareMeters, 0)
-        : uncutArea,
+      drawnFaceAreaSquareMeters: anyReleased ? Math.max(0, uncutArea - releasedArea) : uncutArea,
       hasInnerSeamFace: anyReleased,
       activePieceIds,
       releasedPieceIds,
@@ -237,6 +324,33 @@ export function evaluateWallRelease(props: {
     faults,
     atInstant,
   };
+}
+
+function rectsOverlap(a: IRect2D, b: IRect2D): boolean {
+  return (
+    a.left <= b.right + EPS &&
+    a.right >= b.left - EPS &&
+    a.bottom <= b.top + EPS &&
+    a.top >= b.bottom - EPS
+  );
+}
+
+function planarRegionsArea(
+  regions: readonly {
+    readonly outer: readonly IAutoMovieVector2[];
+    readonly holes?: readonly (readonly IAutoMovieVector2[])[];
+  }[] | null,
+): number {
+  if (!regions) return 0;
+  let total: number = 0;
+  for (const r of regions) {
+    let area: number = Math.abs(measurePlanarArea(r.outer));
+    if (r.holes) {
+      for (const h of r.holes) area -= Math.abs(measurePlanarArea(h));
+    }
+    if (area > 0) total += area;
+  }
+  return total;
 }
 
 export namespace evaluateWallRelease {

@@ -14,7 +14,12 @@ import type { IHollowedMatter } from "./IHollowedMatter";
 import { collisionIndex } from "./collisionIndex";
 
 const EPS: number = 1e-6;
-const MAX_ROUGH_SUBDIV: number = 24;
+const MAX_ROUGH_SUBDIV: number = 128;
+
+interface IBoundedTriangle {
+  readonly tri: IHollowedMatter.ITriangle;
+  readonly bounds: IAutoMovieWorldBounds;
+}
 
 /**
  * Hollow a host ground parcel or solid matter volume by named `#8812` regions (#8838).
@@ -27,8 +32,8 @@ const MAX_ROUGH_SUBDIV: number = 24;
  * - Opens the host boundary only at declared mouths (one open boundary loop per mouth,
  *   zero unexpected open edges) and reports any un-mouthed breakthrough or close
  *   region-to-region matter thickness.
- * - Indexes each region's floor triangles spatially so a floor query inside one region
- *   reads zero triangles of any distant region.
+ * - Indexes each region's floor triangles spatially (2D XZ per layer) so a floor query
+ *   reads O(1) local triangles regardless of distant galleries or floor subdivision size.
  */
 export function prepareHollowedMatter(props: {
   readonly hostId: string;
@@ -78,35 +83,65 @@ export function prepareHollowedMatter(props: {
       faults,
     );
 
+    let floorCappedMax: number = 0;
+    let wallCappedMax: number = 0;
     const floorTris: IHollowedMatter.ITriangle[] = [];
+    const wallSurfaceByFace = new Map<
+      IEnvironmentRegionRecord["faces"][number],
+      readonly IHollowedMatter.ITriangle[]
+    >();
+
     for (const face of region.faces) {
       if (face.kind === "floor") {
-        floorTris.push(
-          ...triangulateFaceWithRoughness(face.outline, face.normal, floorBand),
-        );
+        const built = triangulateFaceWithRoughness(face.outline, face.normal, floorBand);
+        if (built.cappedRequired > floorCappedMax) floorCappedMax = built.cappedRequired;
+        floorTris.push(...built.triangles);
       } else {
+        const built = triangulateFaceWithRoughness(face.outline, face.normal, wallBand);
+        if (built.cappedRequired > wallCappedMax) wallCappedMax = built.cappedRequired;
+        wallSurfaceByFace.set(face, built.triangles);
         surfaces.push({
           spaceId: region.spaceId,
           face,
-          triangles: triangulateFaceWithRoughness(
-            face.outline,
-            face.normal,
-            wallBand,
-          ),
+          triangles: built.triangles,
           roughness: wallBand,
         });
       }
     }
     // For swept regions where faces are labeled "wall" around the tube circumference,
-    // collect upward-facing bottom strips (normal.y > 0.5) as walkable floor triangles too.
+    // collect upward-facing bottom strips (normal.y > 0.5) as walkable floor triangles too,
+    // reusing already-built surface triangles whenever floor and wall roughness match.
     if (floorTris.length === 0) {
+      const bandsMatch: boolean = sameRoughnessBand(floorBand, wallBand);
       for (const face of region.faces) {
         if (face.normal.y > 0.5) {
-          floorTris.push(
-            ...triangulateFaceWithRoughness(face.outline, face.normal, floorBand),
-          );
+          const cached = bandsMatch ? wallSurfaceByFace.get(face) : undefined;
+          if (cached) {
+            floorTris.push(...cached);
+          } else {
+            const built = triangulateFaceWithRoughness(face.outline, face.normal, floorBand);
+            if (built.cappedRequired > floorCappedMax) floorCappedMax = built.cappedRequired;
+            floorTris.push(...built.triangles);
+          }
         }
       }
+    }
+
+    if (floorCappedMax > MAX_ROUGH_SUBDIV) {
+      faults.push(
+        new EnvironmentFault(
+          ["hollows", region.spaceId, "roughness", "floor"],
+          `Floor roughness wavelength on "${region.spaceId}" requires ${floorCappedMax} subdivisions and was capped at ${MAX_ROUGH_SUBDIV}`,
+        ),
+      );
+    }
+    if (wallCappedMax > MAX_ROUGH_SUBDIV) {
+      faults.push(
+        new EnvironmentFault(
+          ["hollows", region.spaceId, "roughness", "wall"],
+          `Wall roughness wavelength on "${region.spaceId}" requires ${wallCappedMax} subdivisions and was capped at ${MAX_ROUGH_SUBDIV}`,
+        ),
+      );
     }
 
     const floorBounds: IAutoMovieWorldBounds =
@@ -153,12 +188,59 @@ export function prepareHollowedMatter(props: {
     }
   }
 
-  // Pairwise matter thickness between nearby/crossing hollowing regions.
-  for (let i: number = 0; i < props.regions.length; ++i) {
-    const a = props.regions[i]!;
-    for (let j: number = i + 1; j < props.regions.length; ++j) {
-      const b = props.regions[j]!;
-      const sep = measureRegionSeparation(a, b);
+  // Pairwise matter thickness between nearby hollowing regions using `collisionIndex` broadphase
+  // (preventing O(N^2) work across distant regions), lazy per-region coarse triangles,
+  // and exact vertex-triangle + edge-edge triangle separation when AABBs overlap.
+  const coarseCache = new Map<
+    string,
+    {
+      readonly tris: readonly IBoundedTriangle[];
+      readonly index: ((q: IAutoMovieWorldBounds) => readonly IBoundedTriangle[]) | null;
+    }
+  >();
+  const getCoarse = (region: IEnvironmentRegionRecord) => {
+    let entry = coarseCache.get(region.spaceId);
+    if (!entry) {
+      const tris: IBoundedTriangle[] = [];
+      for (const f of region.faces) {
+        for (const tri of triangulateFace(f.outline)) {
+          tris.push({ tri, bounds: triangleBounds3D(tri) });
+        }
+      }
+      entry = { tris, index: tris.length > 4 ? collisionIndex(tris) : null };
+      coarseCache.set(region.spaceId, entry);
+    }
+    return entry;
+  };
+
+  const indexedRegions = props.regions.map((region, index) => ({
+    index,
+    region,
+    bounds: region.bounds,
+  }));
+  const regionSepIndex = indexedRegions.length > 2 ? collisionIndex(indexedRegions) : null;
+  const nearReach: number = Math.max(props.minThicknessMeters ?? 0, 5) + EPS;
+
+  for (let i: number = 0; i < indexedRegions.length; ++i) {
+    const a = indexedRegions[i]!.region;
+    const peers = regionSepIndex
+      ? regionSepIndex({
+          min: {
+            x: a.bounds.min.x - nearReach,
+            y: a.bounds.min.y - nearReach,
+            z: a.bounds.min.z - nearReach,
+          },
+          max: {
+            x: a.bounds.max.x + nearReach,
+            y: a.bounds.max.y + nearReach,
+            z: a.bounds.max.z + nearReach,
+          },
+        })
+      : indexedRegions;
+    for (const peer of peers) {
+      if (peer.index <= i) continue;
+      const b = peer.region;
+      const sep = measureRegionSeparation(a, b, getCoarse);
       separations.push({
         firstSpaceId: a.spaceId,
         secondSpaceId: b.spaceId,
@@ -182,12 +264,26 @@ export function prepareHollowedMatter(props: {
     }
   }
 
-  // Spatial AABB index over floor layers so querying one gallery reads ZERO triangles of distant ones.
-  const indexedLayers = floorLayers.map((layer, index) => ({
-    index,
-    layer,
-    bounds: layer.bounds,
-  }));
+  // Spatial AABB index over floor layers + per-layer 2D XZ triangle index so querying one
+  // large rough gallery reads O(1) local triangles and zero triangles of distant galleries.
+  let minFloorY: number = Infinity;
+  let maxFloorY: number = -Infinity;
+  const indexedLayers = floorLayers.map((layer, index) => {
+    if (layer.bounds.min.y < minFloorY) minFloorY = layer.bounds.min.y;
+    if (layer.bounds.max.y > maxFloorY) maxFloorY = layer.bounds.max.y;
+    const xzTris = layer.triangles.map((tri) => ({
+      tri,
+      bounds: triangleBoundsXZ(tri),
+    }));
+    const triIndex = xzTris.length > 4 ? collisionIndex(xzTris) : null;
+    return {
+      index,
+      layer,
+      bounds: layer.bounds,
+      xzTris,
+      triIndex,
+    };
+  });
   const layerIndex = indexedLayers.length > 0 ? collisionIndex(indexedLayers) : null;
 
   const floorAt = (
@@ -195,31 +291,71 @@ export function prepareHollowedMatter(props: {
     onTriangleRead?: (spaceId: string) => void,
   ): IHollowedMatter.IFloorSample | null => {
     if (!layerIndex) return null;
-    // Query a local vertical probe around the asked point's elevation so stacked floors
-    // (e.g., upper vs lower crossing gallery) select ONLY the floor layer containing `point`.
+    const minY: number = point.y - 2.0;
+    const maxY: number = point.y + 0.5;
     const probe: IAutoMovieWorldBounds = {
-      min: { x: point.x - EPS, y: point.y - 2.0, z: point.z - EPS },
-      max: { x: point.x + EPS, y: point.y + 0.5, z: point.z + EPS },
+      min: { x: point.x - EPS, y: minY, z: point.z - EPS },
+      max: { x: point.x + EPS, y: maxY, z: point.z + EPS },
+    };
+    const xzProbe: IAutoMovieWorldBounds = {
+      min: { x: point.x - EPS, y: 0, z: point.z - EPS },
+      max: { x: point.x + EPS, y: 0, z: point.z + EPS },
     };
     const candidates = layerIndex(probe);
     let best: { spaceId: string; height: number; dy: number } | null = null;
     let trianglesRead: number = 0;
 
     for (const item of candidates) {
-      for (const tri of item.layer.triangles) {
+      const nearTris = item.triIndex ? item.triIndex(xzProbe) : item.xzTris;
+      for (const entry of nearTris) {
         ++trianglesRead;
         onTriangleRead?.(item.layer.spaceId);
-        const yHit: number | null = sampleTriangleHeightXZ(tri, point.x, point.z);
+        const yHit: number | null = sampleTriangleHeightXZ(entry.tri, point.x, point.z);
         if (yHit === null) continue;
+        // Filter by actual triangle elevation so a sloped floor whose AABB overlaps the probe
+        // elsewhere cannot return an out-of-window elevation.
+        if (yHit < minY - EPS || yHit > maxY + EPS) continue;
         const dy: number = Math.abs(point.y - yHit);
         if (best === null || dy < best.dy) {
           best = { spaceId: item.layer.spaceId, height: yHit, dy };
         }
       }
     }
-    return best
-      ? { spaceId: best.spaceId, height: best.height, trianglesRead }
-      : null;
+    if (best !== null) {
+      return { spaceId: best.spaceId, height: best.height, trianglesRead };
+    }
+    // Fallback for tall spaces where the nearest floor below lies more than 2 m beneath `point.y`.
+    if (minFloorY <= maxFloorY) {
+      const columnProbe: IAutoMovieWorldBounds = {
+        min: { x: point.x - EPS, y: minFloorY - EPS, z: point.z - EPS },
+        max: { x: point.x + EPS, y: maxFloorY + EPS, z: point.z + EPS },
+      };
+      let bestBelow: { spaceId: string; height: number; dy: number } | null = null;
+      let bestAny: { spaceId: string; height: number; dy: number } | null = null;
+      for (const item of layerIndex(columnProbe)) {
+        const nearTris = item.triIndex ? item.triIndex(xzProbe) : item.xzTris;
+        for (const entry of nearTris) {
+          ++trianglesRead;
+          onTriangleRead?.(item.layer.spaceId);
+          const yHit: number | null = sampleTriangleHeightXZ(entry.tri, point.x, point.z);
+          if (yHit === null) continue;
+          const dy: number = Math.abs(point.y - yHit);
+          if (yHit <= point.y + EPS) {
+            if (bestBelow === null || dy < bestBelow.dy) {
+              bestBelow = { spaceId: item.layer.spaceId, height: yHit, dy };
+            }
+          }
+          if (bestAny === null || dy < bestAny.dy) {
+            bestAny = { spaceId: item.layer.spaceId, height: yHit, dy };
+          }
+        }
+      }
+      const chosen = bestBelow ?? bestAny;
+      if (chosen !== null) {
+        return { spaceId: chosen.spaceId, height: chosen.height, trianglesRead };
+      }
+    }
+    return null;
   };
 
   return {
@@ -231,6 +367,15 @@ export function prepareHollowedMatter(props: {
     faults,
     floorAt,
   };
+}
+
+function sameRoughnessBand(
+  a: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null,
+  b: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null,
+): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return a.amplitude === b.amplitude && a.wavelength === b.wavelength;
 }
 
 function validateRoughnessBand(
@@ -275,10 +420,10 @@ function triangulateFaceWithRoughness(
   outline: readonly IAutoMovieVector3[],
   normal: IAutoMovieVector3,
   roughness: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null,
-): IHollowedMatter.ITriangle[] {
-  if (outline.length < 3) return [];
+): { readonly triangles: IHollowedMatter.ITriangle[]; readonly cappedRequired: number } {
+  if (outline.length < 3) return { triangles: [], cappedRequired: 0 };
   if (roughness === null || !(roughness.amplitude > 0)) {
-    return triangulateFace(outline);
+    return { triangles: triangulateFace(outline), cappedRequired: 0 };
   }
   const { amplitude, wavelength } = roughness;
   const k: number = (2 * Math.PI) / wavelength;
@@ -304,22 +449,14 @@ function triangulateFaceWithRoughness(
     const p1 = outline[1]!;
     const p2 = outline[2]!;
     const p3 = outline[3]!;
-    const lenU: number = Math.max(
-      dist3(p0, p1),
-      dist3(p3, p2),
-    );
-    const lenV: number = Math.max(
-      dist3(p0, p3),
-      dist3(p1, p2),
-    );
-    const cols: number = Math.max(
-      2,
-      Math.min(MAX_ROUGH_SUBDIV, Math.ceil(lenU / (wavelength * 0.5))),
-    );
-    const rows: number = Math.max(
-      2,
-      Math.min(MAX_ROUGH_SUBDIV, Math.ceil(lenV / (wavelength * 0.5))),
-    );
+    const lenU: number = Math.max(dist3(p0, p1), dist3(p3, p2));
+    const lenV: number = Math.max(dist3(p0, p3), dist3(p1, p2));
+    const rawCols: number = Math.ceil(lenU / (wavelength * 0.5));
+    const rawRows: number = Math.ceil(lenV / (wavelength * 0.5));
+    const requiredMax: number = Math.max(rawCols, rawRows);
+    const nextEven = (n: number): number => (n % 2 === 0 ? n : n + 1);
+    const cols: number = Math.max(2, Math.min(MAX_ROUGH_SUBDIV, nextEven(rawCols)));
+    const rows: number = Math.max(2, Math.min(MAX_ROUGH_SUBDIV, nextEven(rawRows)));
     const grid: IAutoMovieVector3[][] = [];
     for (let r: number = 0; r <= rows; ++r) {
       const tv: number = r / rows;
@@ -354,7 +491,10 @@ function triangulateFaceWithRoughness(
         tris.push({ a, b, c: d }, { a, b: d, c: e });
       }
     }
-    return tris;
+    return {
+      triangles: tris,
+      cappedRequired: requiredMax > MAX_ROUGH_SUBDIV ? requiredMax : 0,
+    };
   }
 
   // General polygon face: pin boundary loop and displace a displaced centroid hub.
@@ -365,7 +505,29 @@ function triangulateFaceWithRoughness(
     const b = outline[(i + 1) % outline.length]!;
     tris.push({ a: center, b: a, c: b });
   }
-  return tris;
+  return { triangles: tris, cappedRequired: 0 };
+}
+
+function triangleBounds3D(t: IHollowedMatter.ITriangle): IAutoMovieWorldBounds {
+  return {
+    min: {
+      x: Math.min(t.a.x, t.b.x, t.c.x),
+      y: Math.min(t.a.y, t.b.y, t.c.y),
+      z: Math.min(t.a.z, t.b.z, t.c.z),
+    },
+    max: {
+      x: Math.max(t.a.x, t.b.x, t.c.x),
+      y: Math.max(t.a.y, t.b.y, t.c.y),
+      z: Math.max(t.a.z, t.b.z, t.c.z),
+    },
+  };
+}
+
+function triangleBoundsXZ(t: IHollowedMatter.ITriangle): IAutoMovieWorldBounds {
+  return {
+    min: { x: Math.min(t.a.x, t.b.x, t.c.x), y: 0, z: Math.min(t.a.z, t.b.z, t.c.z) },
+    max: { x: Math.max(t.a.x, t.b.x, t.c.x), y: 0, z: Math.max(t.a.z, t.b.z, t.c.z) },
+  };
 }
 
 function dist3(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
@@ -445,55 +607,155 @@ function detectBreakthroughs(
 function measureRegionSeparation(
   a: IEnvironmentRegionRecord,
   b: IEnvironmentRegionRecord,
+  getCoarse: (region: IEnvironmentRegionRecord) => {
+    readonly tris: readonly IBoundedTriangle[];
+    readonly index: ((q: IAutoMovieWorldBounds) => readonly IBoundedTriangle[]) | null;
+  },
 ): { readonly distance: number; readonly midpoint: IAutoMovieVector3 } {
   const boxSep = measureBoundsSeparation(a.bounds, b.bounds);
   if (boxSep.distance > 0 || a.faces.length === 0 || b.faces.length === 0) {
     return boxSep;
   }
-  // When AABBs overlap (e.g. diagonal or stepped galleries), measure face-triangle vertex separation.
-  const trisA: IHollowedMatter.ITriangle[] = [];
-  for (const f of a.faces) trisA.push(...triangulateFace(f.outline));
-  const trisB: IHollowedMatter.ITriangle[] = [];
-  for (const f of b.faces) trisB.push(...triangulateFace(f.outline));
-  if (trisA.length === 0 || trisB.length === 0) return boxSep;
+  // When AABBs overlap (e.g. diagonal or stepped galleries), measure exact triangle-triangle
+  // separation (both vertex-to-triangle and edge-to-edge) with spatial triangle pruning.
+  const coarseA = getCoarse(a);
+  const coarseB = getCoarse(b);
+  if (coarseA.tris.length === 0 || coarseB.tris.length === 0) return boxSep;
 
   let bestDist: number = Infinity;
   let bestMid: IAutoMovieVector3 = boxSep.midpoint;
-  for (const ta of trisA) {
-    for (const pa of [ta.a, ta.b, ta.c]) {
-      for (const tb of trisB) {
-        const q = closestPointOnTriangle(pa, tb);
-        const d: number = dist3(pa, q);
-        if (d < bestDist) {
-          bestDist = d;
-          bestMid = {
-            x: (pa.x + q.x) * 0.5,
-            y: (pa.y + q.y) * 0.5,
-            z: (pa.z + q.z) * 0.5,
-          };
-        }
-      }
-    }
-  }
-  for (const tb of trisB) {
-    for (const pb of [tb.a, tb.b, tb.c]) {
-      for (const ta of trisA) {
-        const q = closestPointOnTriangle(pb, ta);
-        const d: number = dist3(pb, q);
-        if (d < bestDist) {
-          bestDist = d;
-          bestMid = {
-            x: (pb.x + q.x) * 0.5,
-            y: (pb.y + q.y) * 0.5,
-            z: (pb.z + q.z) * 0.5,
-          };
-        }
+
+  // Seed bestDist using the first triangle pair so BVH expansion starts tight.
+  const seed = triangleToTriangleClosest(coarseA.tris[0]!.tri, coarseB.tris[0]!.tri);
+  bestDist = seed.distance;
+  bestMid = seed.midpoint;
+
+  for (const ea of coarseA.tris) {
+    if (bestDist === 0) break;
+    const nearB: readonly IBoundedTriangle[] = coarseB.index
+      ? coarseB.index({
+          min: {
+            x: ea.bounds.min.x - bestDist,
+            y: ea.bounds.min.y - bestDist,
+            z: ea.bounds.min.z - bestDist,
+          },
+          max: {
+            x: ea.bounds.max.x + bestDist,
+            y: ea.bounds.max.y + bestDist,
+            z: ea.bounds.max.z + bestDist,
+          },
+        })
+      : coarseB.tris;
+    for (const eb of nearB) {
+      if (measureBoundsSeparation(ea.bounds, eb.bounds).distance >= bestDist) continue;
+      const pair = triangleToTriangleClosest(ea.tri, eb.tri);
+      if (pair.distance < bestDist) {
+        bestDist = pair.distance;
+        bestMid = pair.midpoint;
+        if (bestDist === 0) break;
       }
     }
   }
   return bestDist < Infinity
     ? { distance: bestDist, midpoint: bestMid }
     : boxSep;
+}
+
+function triangleToTriangleClosest(
+  ta: IHollowedMatter.ITriangle,
+  tb: IHollowedMatter.ITriangle,
+): { readonly distance: number; readonly midpoint: IAutoMovieVector3 } {
+  let bestDist: number = Infinity;
+  let bestMid: IAutoMovieVector3 = ta.a;
+  const consider = (p: IAutoMovieVector3, q: IAutoMovieVector3): void => {
+    const d: number = dist3(p, q);
+    if (d < bestDist) {
+      bestDist = d;
+      bestMid = { x: (p.x + q.x) * 0.5, y: (p.y + q.y) * 0.5, z: (p.z + q.z) * 0.5 };
+    }
+  };
+
+  // 1. Vertex of A to triangle B.
+  consider(ta.a, closestPointOnTriangle(ta.a, tb));
+  consider(ta.b, closestPointOnTriangle(ta.b, tb));
+  consider(ta.c, closestPointOnTriangle(ta.c, tb));
+  // 2. Vertex of B to triangle A.
+  consider(closestPointOnTriangle(tb.a, ta), tb.a);
+  consider(closestPointOnTriangle(tb.b, ta), tb.b);
+  consider(closestPointOnTriangle(tb.c, ta), tb.c);
+  // 3. Exact edge-to-edge closest points for skew triangles (9 edge pairs).
+  const edgesA: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [
+    [ta.a, ta.b],
+    [ta.b, ta.c],
+    [ta.c, ta.a],
+  ];
+  const edgesB: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [
+    [tb.a, tb.b],
+    [tb.b, tb.c],
+    [tb.c, tb.a],
+  ];
+  for (const [a0, a1] of edgesA) {
+    for (const [b0, b1] of edgesB) {
+      const [p, q] = closestPointsOnSegments(a0, a1, b0, b1);
+      consider(p, q);
+    }
+  }
+  return { distance: bestDist, midpoint: bestMid };
+}
+
+/**
+ * Exact closest points between two 3D line segments `[p1, q1]` and `[p2, q2]`
+ * (Ericson, *Real-Time Collision Detection*, §5.1.9).
+ */
+function closestPointsOnSegments(
+  p1: IAutoMovieVector3,
+  q1: IAutoMovieVector3,
+  p2: IAutoMovieVector3,
+  q2: IAutoMovieVector3,
+): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+  const d1x: number = q1.x - p1.x;
+  const d1y: number = q1.y - p1.y;
+  const d1z: number = q1.z - p1.z;
+  const d2x: number = q2.x - p2.x;
+  const d2y: number = q2.y - p2.y;
+  const d2z: number = q2.z - p2.z;
+  const rx: number = p1.x - p2.x;
+  const ry: number = p1.y - p2.y;
+  const rz: number = p1.z - p2.z;
+
+  const a: number = d1x * d1x + d1y * d1y + d1z * d1z;
+  const e: number = d2x * d2x + d2y * d2y + d2z * d2z;
+  const f: number = d2x * rx + d2y * ry + d2z * rz;
+
+  let s: number = 0;
+  let t: number = 0;
+  if (a <= 0 && e <= 0) {
+    return [p1, p2];
+  }
+  if (a <= 0) {
+    t = Math.max(0, Math.min(1, f / e));
+  } else {
+    const c: number = d1x * rx + d1y * ry + d1z * rz;
+    if (e <= 0) {
+      s = Math.max(0, Math.min(1, -c / a));
+    } else {
+      const b: number = d1x * d2x + d1y * d2y + d1z * d2z;
+      const denom: number = a * e - b * b;
+      s = denom > 0 ? Math.max(0, Math.min(1, (b * f - c * e) / denom)) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) {
+        t = 0;
+        s = Math.max(0, Math.min(1, -c / a));
+      } else if (t > 1) {
+        t = 1;
+        s = Math.max(0, Math.min(1, (b - c) / a));
+      }
+    }
+  }
+  return [
+    { x: p1.x + d1x * s, y: p1.y + d1y * s, z: p1.z + d1z * s },
+    { x: p2.x + d2x * t, y: p2.y + d2y * t, z: p2.z + d2z * t },
+  ];
 }
 
 function closestPointOnTriangle(

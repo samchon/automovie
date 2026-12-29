@@ -12,6 +12,7 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { inverse as rigidInverse, preparePoint } from "../rigid-transforms/rigidTransform";
 import { inverse as quatInverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { collisionIndex } from "./collisionIndex";
 import { sightCone } from "./sightCone";
 
 /**
@@ -52,6 +53,25 @@ export function environmentSight(
   }
 
   const leafSpaces = layer ? collectLeafSpaces(layer) : [];
+  const boundaryById = layer
+    ? new Map(layer.boundaries.map((b) => [b.id, b]))
+    : null;
+  const openingById = layer
+    ? new Map(layer.openings.map((o) => [o.id, o]))
+    : null;
+  const reachConesCache = new Map<
+    string,
+    Map<string | null, readonly (sightCone.ICone | null)[]>
+  >();
+  const preparedObstacleCache = new Map<environmentSight.IObstacle, IPreparedObstacle>();
+  const getPreparedObstacle = (obs: environmentSight.IObstacle): IPreparedObstacle => {
+    let prep = preparedObstacleCache.get(obs);
+    if (!prep) {
+      prep = prepareObstacle(obs);
+      preparedObstacleCache.set(obs, prep);
+    }
+    return prep;
+  };
 
   return demands.map((demand): environmentSight.IAnswer => {
     if (demand.states?.length && activeState && !matchesAnyState(demand.states, activeState)) {
@@ -93,20 +113,31 @@ export function environmentSight(
     let targetCones: readonly (sightCone.ICone | null)[] | null = null;
 
     if (layer && srcSpace !== null) {
-      reachableCones = sightCone.reachCones({
-        environment: layer,
-        camera: eye,
-        starts: [srcSpace],
-        view: null,
-        closedOpenings: closedOpaque,
-        onOpeningVisited,
-      });
+      const coneKey: string = `${srcSpace}\0${eye.x}\0${eye.y}\0${eye.z}`;
+      let cachedCones = reachConesCache.get(coneKey);
+      if (!cachedCones) {
+        cachedCones = sightCone.reachCones({
+          environment: layer,
+          camera: eye,
+          starts: [srcSpace],
+          view: null,
+          closedOpenings: closedOpaque,
+          onOpeningVisited,
+        });
+        reachConesCache.set(coneKey, cachedCones);
+      }
+      reachableCones = cachedCones;
 
       if (dstSpace !== null) {
         const cones = reachableCones.get(dstSpace);
         if (!cones || cones.length === 0) {
           // Exact portal reach proof: closed opaque openings or geometry cut off the target room.
-          const blocker: string | null = findClosedOpeningBlocker(layer, closedOpaque, dstSpace);
+          const blocker: string | null = findClosedOpeningBlocker(
+            boundaryById!,
+            openingById!,
+            closedOpaque,
+            dstSpace,
+          );
           return buildProvenZero(demand, blocker);
         }
         targetCones = cones;
@@ -119,7 +150,7 @@ export function environmentSight(
 
     // Filter candidate opaque obstacles: skip transparent leaves and rooms behind closed doors.
     const queryBounds: IAutoMovieWorldBounds = expandBounds(toRegion.bounds, eye);
-    const candidates: environmentSight.IObstacle[] = [];
+    const demandCandidates: IDemandObstacle[] = [];
     for (const obs of obstacles) {
       if (obs.transparent) continue;
       if (reachableCones && obs.spaceId !== undefined && obs.spaceId !== null && !reachableCones.has(obs.spaceId)) {
@@ -127,79 +158,165 @@ export function environmentSight(
       }
       onObstacleRead?.(obs.id);
       if (boundsOverlap(obs.bounds, queryBounds)) {
-        candidates.push(obs);
+        const prep: IPreparedObstacle = getPreparedObstacle(obs);
+        const localEye: IAutoMovieVector3 = obs.kind === "sphere"
+          ? {
+              x: eye.x - obs.frame.position.x,
+              y: eye.y - obs.frame.position.y,
+              z: eye.z - obs.frame.position.z,
+            }
+          : prep.toLocal(eye);
+        demandCandidates.push({
+          index: demandCandidates.length,
+          prep,
+          localEye,
+          bounds: obs.bounds,
+        });
       }
     }
 
-    const cells: readonly ITargetCell[] = buildStratifiedTargetCells(
-      toRegion,
-      eye,
-      gridSize,
-    );
-    const totalRays: number = cells.length;
+    const candidateIndex = demandCandidates.length > 4
+      ? collisionIndex(demandCandidates)
+      : null;
+
+    const g: number = Math.max(1, Math.floor(gridSize));
+    const sampleGridPoint = makeTargetGridSampler(toRegion, eye);
+    const totalRays: number = g * g;
     let visibleHits: number = 0;
     let provenClear: number = 0;
     let provenBlocked: number = 0;
     const blockerCounts = new Map<string, number>();
 
-    // Precompute world corners for box obstacles once for fast pyramid-separation certification.
-    const preparedCandidates: readonly IPreparedObstacle[] = candidates.map(prepareObstacle);
-
-    for (const cell of cells) {
-      onRayCast?.();
-      const targetPt: IAutoMovieVector3 = cell.center;
-      const dx: number = targetPt.x - eye.x;
-      const dy: number = targetPt.y - eye.y;
-      const dz: number = targetPt.z - eye.z;
-      const dist: number = hypotBinary64(dx, dy, dz);
-      if (dist <= weldDistance(1)) {
-        ++visibleHits;
-        ++provenClear;
-        continue;
+    const getVertexBlockers = (vertex: IGridVertex): ReadonlySet<number> => {
+      if (vertex.blockedBy !== undefined) return vertex.blockedBy;
+      if (vertex.dist <= weldDistance(1) || demandCandidates.length === 0) {
+        vertex.blockedBy = EMPTY_SET;
+        return vertex.blockedBy;
       }
-      const dir: IAutoMovieVector3 = { x: dx / dist, y: dy / dist, z: dz / dist };
+      const hits = new Set<number>();
+      const near: readonly IDemandObstacle[] = candidateIndex
+        ? candidateIndex(expandBounds({ min: vertex.point, max: vertex.point }, eye))
+        : demandCandidates;
+      const maxT: number = vertex.dist - vertex.eps;
+      for (const item of near) {
+        const t: number | null = rayIntersectsPreparedObstacle(
+          item.localEye,
+          vertex.dir,
+          maxT,
+          item.prep,
+        );
+        if (t !== null && t >= vertex.eps) {
+          hits.add(item.index);
+        }
+      }
+      vertex.blockedBy = hits;
+      return hits;
+    };
 
-      // 1. Center ray visibility estimate and primary blocker accounting.
-      if (targetCones && !targetCones.some((cone) => sightCone.containsDirection(cone, dir))) {
-        blockerCounts.set("portal-clip", (blockerCounts.get("portal-clip") ?? 0) + 1);
-      } else {
-        const eps: number = weldDistance(1 + dist);
-        let nearestT: number = dist - eps;
-        let hitId: string | null = null;
-        for (const prep of preparedCandidates) {
-          const t: number | null = rayIntersectsObstacle(eye, dir, nearestT, prep.obstacle);
-          if (t !== null && t >= eps && t < nearestT) {
-            nearestT = t;
-            hitId = prep.obstacle.id;
+    const makeRow = (rowIdx: number): IGridVertex[] => {
+      const fv: number = rowIdx / g;
+      const row: IGridVertex[] = new Array<IGridVertex>(g + 1);
+      for (let i: number = 0; i <= g; ++i) {
+        const pt: IAutoMovieVector3 = sampleGridPoint(i / g, fv);
+        const dx: number = pt.x - eye.x;
+        const dy: number = pt.y - eye.y;
+        const dz: number = pt.z - eye.z;
+        const dist: number = hypotBinary64(dx, dy, dz);
+        row[i] = {
+          point: pt,
+          dist,
+          eps: weldDistance(1 + dist),
+          dir: dist > 0 ? { x: dx / dist, y: dy / dist, z: dz / dist } : ZERO_VEC,
+          blockedBy: undefined,
+        };
+      }
+      return row;
+    };
+
+    // Stream two rolling vertex rows so (g + 1)^2 distinct corners are evaluated instead of 4 * g^2.
+    let prevRow: IGridVertex[] = makeRow(0);
+    for (let j: number = 0; j < g; ++j) {
+      const nextRow: IGridVertex[] = makeRow(j + 1);
+      const fvMid: number = (j + 0.5) / g;
+      for (let i: number = 0; i < g; ++i) {
+        onRayCast?.();
+        const targetPt: IAutoMovieVector3 = sampleGridPoint((i + 0.5) / g, fvMid);
+        const dx: number = targetPt.x - eye.x;
+        const dy: number = targetPt.y - eye.y;
+        const dz: number = targetPt.z - eye.z;
+        const dist: number = hypotBinary64(dx, dy, dz);
+        if (dist <= weldDistance(1)) {
+          ++visibleHits;
+          ++provenClear;
+          continue;
+        }
+        const dir: IAutoMovieVector3 = { x: dx / dist, y: dy / dist, z: dz / dist };
+
+        // 1. Center ray visibility estimate and primary blocker accounting.
+        if (targetCones && !targetCones.some((cone) => sightCone.containsDirection(cone, dir))) {
+          blockerCounts.set("portal-clip", (blockerCounts.get("portal-clip") ?? 0) + 1);
+        } else {
+          const eps: number = weldDistance(1 + dist);
+          let nearestT: number = dist - eps;
+          let hitId: string | null = null;
+          const near: readonly IDemandObstacle[] = candidateIndex
+            ? candidateIndex(expandBounds({ min: targetPt, max: targetPt }, eye))
+            : demandCandidates;
+          for (const item of near) {
+            const t: number | null = rayIntersectsPreparedObstacle(
+              item.localEye,
+              dir,
+              nearestT,
+              item.prep,
+            );
+            if (t !== null && t >= eps && t < nearestT) {
+              nearestT = t;
+              hitId = item.prep.obstacle.id;
+            }
+          }
+          if (hitId === null) {
+            ++visibleHits;
+          } else {
+            blockerCounts.set(hitId, (blockerCounts.get(hitId) ?? 0) + 1);
           }
         }
-        if (hitId === null) {
-          ++visibleHits;
-        } else {
-          blockerCounts.set(hitId, (blockerCounts.get(hitId) ?? 0) + 1);
+
+        const v00: IGridVertex = prevRow[i]!;
+        const v10: IGridVertex = prevRow[i + 1]!;
+        const v11: IGridVertex = nextRow[i + 1]!;
+        const v01: IGridVertex = nextRow[i]!;
+        const corners: readonly [
+          IAutoMovieVector3,
+          IAutoMovieVector3,
+          IAutoMovieVector3,
+          IAutoMovieVector3,
+        ] = [v00.point, v10.point, v11.point, v01.point];
+
+        // 2. Exact algebraic cell certification (sound conservative bounds):
+        // (a) Proven blocked if every surviving portal cone separates all 4 cell corners,
+        //     OR if one single convex opaque obstacle intercepts all 4 corner rays before the cell.
+        if (
+          (targetCones !== null && !cornersIntersectAnyCone(eye, corners, targetCones)) ||
+          cellVerticesBlockedBySingleObstacle(v00, v10, v11, v01, getVertexBlockers)
+        ) {
+          ++provenBlocked;
+          continue;
+        }
+
+        // (b) Proven clear ONLY if ONE single surviving portal cone contains all 4 cell corners
+        //     (same-cone containment) AND every candidate obstacle is proven disjoint from the
+        //     cell's convex sight pyramid [eye, c00, c10, c11, c01].
+        const sameConeContainsCell: boolean =
+          targetCones === null ||
+          targetCones.some((cone) => allVerticesInCone([v00, v10, v11, v01], cone));
+        if (
+          sameConeContainsCell &&
+          cellPyramidClearOfObstacles(eye, corners, demandCandidates, candidateIndex)
+        ) {
+          ++provenClear;
         }
       }
-
-      // 2. Exact algebraic cell certification (sound conservative bounds):
-      // (a) Proven blocked if every surviving portal cone separates all 4 cell corners,
-      //     OR if one single convex opaque obstacle intercepts all 4 corner rays before the cell.
-      if (
-        (targetCones !== null && !cornersIntersectAnyCone(eye, cell.corners, targetCones)) ||
-        cellProvenBlockedBySingleObstacle(eye, cell.corners, preparedCandidates)
-      ) {
-        ++provenBlocked;
-        continue;
-      }
-
-      // (b) Proven clear ONLY if ONE single surviving portal cone contains all 4 cell corners
-      //     (same-cone containment) AND every candidate obstacle is proven disjoint from the
-      //     cell's convex sight pyramid [eye, c00, c10, c11, c01].
-      const sameConeContainsCell: boolean =
-        targetCones === null ||
-        targetCones.some((cone) => allPointsInCone(eye, cell.corners, cone));
-      if (sameConeContainsCell && cellPyramidClearOfObstacles(eye, cell.corners, preparedCandidates)) {
-        ++provenClear;
-      }
+      prevRow = nextRow;
     }
 
     let primaryBlocker: string | null = null;
@@ -333,31 +450,44 @@ export namespace environmentSight {
         : { ok: true, minimumDistance: d, minimumViewingDistance, breaches: [] };
     }
 
-    const rSq: number = minimumViewingDistance * minimumViewingDistance;
     let globalMin: number = Infinity;
     const rawBreaches: { start: number; end: number; minimumDistance: number }[] = [];
 
     for (let i: number = 0; i < samples.length - 1; ++i) {
       const s0 = samples[i]!;
       const s1 = samples[i + 1]!;
+      const lb: number = segmentBoxLowerBound(s0.position, s1.position, bounds);
+      const skipBreaches: boolean = lb >= minimumViewingDistance;
+      if (skipBreaches && lb >= globalMin) continue;
+
       const dt: number = s1.time - s0.time;
-      const seg = analyzeSegmentToBounds(s0.position, s1.position, bounds, rSq);
+      const seg = analyzeSegmentToBounds(
+        s0.position,
+        s1.position,
+        bounds,
+        minimumViewingDistance,
+        skipBreaches,
+      );
       if (seg.minDistance < globalMin) globalMin = seg.minDistance;
       for (const span of seg.breaches) {
+        const start: number =
+          span.u0 === 0 ? s0.time : span.u0 === 1 ? s1.time : s0.time + span.u0 * dt;
+        const end: number =
+          span.u1 === 0 ? s0.time : span.u1 === 1 ? s1.time : s0.time + span.u1 * dt;
         rawBreaches.push({
-          start: s0.time + span.u0 * dt,
-          end: s0.time + span.u1 * dt,
+          start: Math.min(start, end),
+          end: Math.max(start, end),
           minimumDistance: span.minDistance,
         });
       }
     }
 
-    // Merge touching or overlapping breach spans across adjacent segments/subintervals.
+    // Merge touching or overlapping breach spans across adjacent segments/subintervals
+    // using exact endpoint ownership (no time-magnitude weld that merges across real gaps).
     const merged: IBackdropBreach[] = [];
     for (const b of rawBreaches) {
       const prev = merged.at(-1);
-      const tol: number = weldDistance(1 + Math.abs(b.start) + Math.abs(b.end));
-      if (prev && b.start <= prev.end + tol) {
+      if (prev && b.start <= prev.end) {
         merged[merged.length - 1] = {
           start: prev.start,
           end: Math.max(prev.end, b.end),
@@ -377,91 +507,226 @@ export namespace environmentSight {
   }
 }
 
+const ZERO_VEC: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const EMPTY_SET: ReadonlySet<number> = new Set<number>();
+
+function pow2ShiftExponent(maxMag: number): number {
+  if (!(maxMag > 0) || maxMag === Infinity) return 0;
+  const exp: number = Math.floor(Math.log2(maxMag));
+  return Math.max(-960, Math.min(960, exp));
+}
+
+function segmentBoxLowerBound(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  bounds: IAutoMovieWorldBounds,
+): number {
+  const sMinX: number = Math.min(a.x, b.x);
+  const sMaxX: number = Math.max(a.x, b.x);
+  const sMinY: number = Math.min(a.y, b.y);
+  const sMaxY: number = Math.max(a.y, b.y);
+  const sMinZ: number = Math.min(a.z, b.z);
+  const sMaxZ: number = Math.max(a.z, b.z);
+  const dx: number = sMaxX < bounds.min.x ? bounds.min.x - sMaxX : sMinX > bounds.max.x ? sMinX - bounds.max.x : 0;
+  const dy: number = sMaxY < bounds.min.y ? bounds.min.y - sMaxY : sMinY > bounds.max.y ? sMinY - bounds.max.y : 0;
+  const dz: number = sMaxZ < bounds.min.z ? bounds.min.z - sMaxZ : sMinZ > bounds.max.z ? sMinZ - bounds.max.z : 0;
+  return hypotBinary64(dx, dy, dz);
+}
+
 function analyzeSegmentToBounds(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   bounds: IAutoMovieWorldBounds,
-  rSq: number,
+  minimumViewingDistance: number,
+  skipBreaches: boolean,
 ): {
   readonly minDistance: number;
   readonly breaches: readonly { readonly u0: number; readonly u1: number; readonly minDistance: number }[];
 } {
-  // Collect all axis plane crossing parameters u in (0, 1) where P_c(u) crosses min_c or max_c.
+  // Exact power-of-two rescaling prevents underflow at s = 2^-40 and overflow at s = 2^600.
+  const rFinite: number =
+    minimumViewingDistance > 0 && minimumViewingDistance < Infinity
+      ? minimumViewingDistance
+      : 0;
+  const maxCoord: number = Math.max(
+    Math.abs(a.x),
+    Math.abs(a.y),
+    Math.abs(a.z),
+    Math.abs(b.x),
+    Math.abs(b.y),
+    Math.abs(b.z),
+    Math.abs(bounds.min.x),
+    Math.abs(bounds.max.x),
+    Math.abs(bounds.min.y),
+    Math.abs(bounds.max.y),
+    Math.abs(bounds.min.z),
+    Math.abs(bounds.max.z),
+    rFinite,
+  );
+  const exp0: number = pow2ShiftExponent(maxCoord);
+  const invS0: number = exp0 === 0 ? 1 : Math.pow(2, -exp0);
+
+  const ax: number = a.x * invS0;
+  const ay: number = a.y * invS0;
+  const az: number = a.z * invS0;
+  const bx: number = b.x * invS0;
+  const by: number = b.y * invS0;
+  const bz: number = b.z * invS0;
+  const minX: number = bounds.min.x * invS0;
+  const maxX: number = bounds.max.x * invS0;
+  const minY: number = bounds.min.y * invS0;
+  const maxY: number = bounds.max.y * invS0;
+  const minZ: number = bounds.min.z * invS0;
+  const maxZ: number = bounds.max.z * invS0;
+  const dx: number = bx - ax;
+  const dy: number = by - ay;
+  const dz: number = bz - az;
+  const r0Scale: number = minimumViewingDistance * invS0;
+
+  // Collect ordered axis plane crossings u in (0, 1) (at most 6 splits => <= 7 pieces).
   const breaks: number[] = [0, 1];
-  const axes: readonly [number, number, number, number][] = [
-    [a.x, b.x - a.x, bounds.min.x, bounds.max.x],
-    [a.y, b.y - a.y, bounds.min.y, bounds.max.y],
-    [a.z, b.z - a.z, bounds.min.z, bounds.max.z],
-  ];
-  for (const [p0, dp, lo, hi] of axes) {
-    if (Math.abs(dp) > 1e-15) {
-      const uLo: number = (lo - p0) / dp;
-      const uHi: number = (hi - p0) / dp;
-      if (uLo > 0 && uLo < 1) breaks.push(uLo);
-      if (uHi > 0 && uHi < 1) breaks.push(uHi);
-    }
+  if (dx !== 0) {
+    const u0: number = (minX - ax) / dx;
+    const u1: number = (maxX - ax) / dx;
+    if (u0 > 0 && u0 < 1) breaks.push(u0);
+    if (u1 > 0 && u1 < 1) breaks.push(u1);
+  }
+  if (dy !== 0) {
+    const u0: number = (minY - ay) / dy;
+    const u1: number = (maxY - ay) / dy;
+    if (u0 > 0 && u0 < 1) breaks.push(u0);
+    if (u1 > 0 && u1 < 1) breaks.push(u1);
+  }
+  if (dz !== 0) {
+    const u0: number = (minZ - az) / dz;
+    const u1: number = (maxZ - az) / dz;
+    if (u0 > 0 && u0 < 1) breaks.push(u0);
+    if (u1 > 0 && u1 < 1) breaks.push(u1);
   }
   breaks.sort((x, y) => x - y);
 
-  let minDistSq: number = Infinity;
+  let minDist: number = Infinity;
   const breaches: { readonly u0: number; readonly u1: number; readonly minDistance: number }[] = [];
+  const checkBreach: boolean = !skipBreaches && minimumViewingDistance > 0;
 
   for (let k: number = 0; k < breaks.length - 1; ++k) {
     const uA: number = breaks[k]!;
     const uB: number = breaks[k + 1]!;
-    if (uB - uA <= 1e-15) continue;
-    const uMid: number = (uA + uB) / 2;
+    if (!(uB > uA)) continue;
+    const uMid: number = (uA + uB) * 0.5;
+    const oneMinusMid: number = 1 - uMid;
 
-    // On (uA, uB), each axis distance is strictly affine: dc(u) = c0 + c1 * u.
-    // Sum of squares f(u) = q2 * u^2 + q1 * u + q0 with q2 >= 0.
-    let q2: number = 0;
-    let q1: number = 0;
-    let q0: number = 0;
-    for (const [p0, dp, lo, hi] of axes) {
-      const midVal: number = p0 + uMid * dp;
-      let c0: number = 0;
-      let c1: number = 0;
-      if (midVal < lo) {
-        c0 = lo - p0;
-        c1 = -dp;
-      } else if (midVal > hi) {
-        c0 = p0 - hi;
-        c1 = dp;
-      }
-      q2 += c1 * c1;
-      q1 += 2 * c0 * c1;
-      q0 += c0 * c0;
+    // On (uA, uB), each axis distance is strictly affine: d_c(u) = c0 + c1 * u.
+    const midX: number = oneMinusMid * ax + uMid * bx;
+    let c0x: number = 0;
+    let c1x: number = 0;
+    if (midX < minX) {
+      c0x = minX - ax;
+      c1x = -dx;
+    } else if (midX > maxX) {
+      c0x = ax - maxX;
+      c1x = dx;
     }
 
-    const evalSq = (u: number): number => Math.max(0, q2 * u * u + q1 * u + q0);
-    const uStar: number = q2 > 1e-18 ? Math.max(uA, Math.min(uB, -q1 / (2 * q2))) : uA;
-    const subMinSq: number = Math.min(evalSq(uA), evalSq(uB), evalSq(uStar));
-    if (subMinSq < minDistSq) minDistSq = subMinSq;
+    const midY: number = oneMinusMid * ay + uMid * by;
+    let c0y: number = 0;
+    let c1y: number = 0;
+    if (midY < minY) {
+      c0y = minY - ay;
+      c1y = -dy;
+    } else if (midY > maxY) {
+      c0y = ay - maxY;
+      c1y = dy;
+    }
 
-    // Solve q2 * u^2 + q1 * u + (q0 - rSq) < 0 on [uA, uB].
-    if (subMinSq < rSq) {
-      if (q2 <= 1e-18) {
-        if (Math.abs(q1) <= 1e-18) {
-          if (q0 < rSq) breaches.push({ u0: uA, u1: uB, minDistance: Math.sqrt(subMinSq) });
+    const midZ: number = oneMinusMid * az + uMid * bz;
+    let c0z: number = 0;
+    let c1z: number = 0;
+    if (midZ < minZ) {
+      c0z = minZ - az;
+      c1z = -dz;
+    } else if (midZ > maxZ) {
+      c0z = az - maxZ;
+      c1z = dz;
+    }
+
+    // Secondary exact power-of-two shift keeps local squared distances normal even for far-offset tiny segments.
+    const localMag: number = Math.max(
+      Math.abs(c0x),
+      Math.abs(c1x),
+      Math.abs(c0y),
+      Math.abs(c1y),
+      Math.abs(c0z),
+      Math.abs(c1z),
+      r0Scale < Infinity ? Math.abs(r0Scale) : 0,
+    );
+    const exp1: number = pow2ShiftExponent(localMag);
+    const invS1: number = exp1 === 0 ? 1 : Math.pow(2, -exp1);
+    const s0x: number = c0x * invS1;
+    const s1x: number = c1x * invS1;
+    const s0y: number = c0y * invS1;
+    const s1y: number = c1y * invS1;
+    const s0z: number = c0z * invS1;
+    const s1z: number = c1z * invS1;
+    const totalScale: number = Math.pow(2, exp0 + exp1);
+
+    const q2: number = s1x * s1x + s1y * s1y + s1z * s1z;
+    const halfQ1: number = s0x * s1x + s0y * s1y + s0z * s1z;
+
+    const evalSq = (u: number): number => {
+      const vx: number = s0x + s1x * u;
+      const vy: number = s0y + s1y * u;
+      const vz: number = s0z + s1z * u;
+      return vx * vx + vy * vy + vz * vz;
+    };
+
+    const uStar: number = q2 > 0 ? Math.max(uA, Math.min(uB, -halfQ1 / q2)) : uA;
+    const subMinSq: number = Math.min(evalSq(uA), evalSq(uB), evalSq(uStar));
+    const subMin: number = Math.sqrt(Math.max(0, subMinSq)) * totalScale;
+    if (subMin < minDist) minDist = subMin;
+
+    if (!checkBreach) continue;
+    const r1Scale: number = r0Scale * invS1;
+    const rSq1: number = r1Scale * r1Scale;
+    if (!(subMinSq < rSq1)) continue;
+
+    if (q2 === 0) {
+      breaches.push({ u0: uA, u1: uB, minDistance: subMin });
+    } else {
+      // Shift to u = uMid + w and use Lagrange's identity + Citardauq roots for zero cancellation.
+      const d0x: number = s0x + s1x * uMid;
+      const d0y: number = s0y + s1y * uMid;
+      const d0z: number = s0z + s1z * uMid;
+      const crX: number = d0y * s1z - d0z * s1y;
+      const crY: number = d0z * s1x - d0x * s1z;
+      const crZ: number = d0x * s1y - d0y * s1x;
+      const discQuarter: number = q2 * rSq1 - (crX * crX + crY * crY + crZ * crZ);
+      if (discQuarter > 0) {
+        const sqrtD: number = Math.sqrt(discQuarter);
+        const halfB: number = d0x * s1x + d0y * s1y + d0z * s1z;
+        const cMid: number = d0x * d0x + d0y * d0y + d0z * d0z - rSq1;
+        const q: number = -(halfB + (halfB >= 0 ? sqrtD : -sqrtD));
+        let w0: number;
+        let w1: number;
+        if (q === 0) {
+          w0 = -sqrtD / q2;
+          w1 = sqrtD / q2;
         } else {
-          const root: number = (rSq - q0) / q1;
-          const b0: number = q1 > 0 ? uA : Math.max(uA, root);
-          const b1: number = q1 > 0 ? Math.min(uB, root) : uB;
-          if (b1 > b0) breaches.push({ u0: b0, u1: b1, minDistance: Math.sqrt(subMinSq) });
+          const wA: number = q / q2;
+          const wB: number = cMid / q;
+          w0 = wA < wB ? wA : wB;
+          w1 = wA < wB ? wB : wA;
         }
-      } else {
-        const disc: number = Math.max(0, q1 * q1 - 4 * q2 * (q0 - rSq));
-        const sqrtDisc: number = Math.sqrt(disc);
-        const r0: number = (-q1 - sqrtDisc) / (2 * q2);
-        const r1: number = (-q1 + sqrtDisc) / (2 * q2);
-        const b0: number = Math.max(uA, r0);
-        const b1: number = Math.min(uB, r1);
-        if (b1 > b0) breaches.push({ u0: b0, u1: b1, minDistance: Math.sqrt(subMinSq) });
+        const b0: number = Math.max(uA, uMid + w0);
+        const b1: number = Math.min(uB, uMid + w1);
+        if (b1 > b0) {
+          breaches.push({ u0: b0, u1: b1, minDistance: subMin });
+        }
       }
     }
   }
 
-  return { minDistance: Math.sqrt(Math.max(0, minDistSq)), breaches };
+  return { minDistance: minDist, breaches };
 }
 
 function buildProvenZero(
@@ -520,14 +785,14 @@ function locateSpace(
 }
 
 function findClosedOpeningBlocker(
-  layer: IAutoMovieSpaceLayer,
+  boundaryById: ReadonlyMap<string, IAutoMovieSpaceLayer["boundaries"][number]>,
+  openingById: ReadonlyMap<string, IAutoMovieSpaceLayer["openings"][number]>,
   closedOpaque: ReadonlySet<string>,
   dstSpace: string,
 ): string | null {
   if (closedOpaque.size === 0) return "wall";
-  const boundaryById = new Map(layer.boundaries.map((b) => [b.id, b]));
   for (const id of closedOpaque) {
-    const portal = layer.openings.find((o) => o.id === id);
+    const portal = openingById.get(id);
     const boundary = portal ? boundaryById.get(portal.boundary) : undefined;
     if (boundary && boundary.spaces.includes(dstSpace)) {
       return id;
@@ -569,20 +834,42 @@ function boxIntersectsAnyCone(
   return false;
 }
 
-interface ITargetCell {
-  readonly center: IAutoMovieVector3;
-  readonly corners: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+interface IGridVertex {
+  readonly point: IAutoMovieVector3;
+  readonly dist: number;
+  readonly eps: number;
+  readonly dir: IAutoMovieVector3;
+  blockedBy: ReadonlySet<number> | undefined;
 }
 
 interface IPreparedObstacle {
   readonly obstacle: environmentSight.IObstacle;
+  readonly toLocal: (p: IAutoMovieVector3) => IAutoMovieVector3;
+  readonly toLocalDir: (d: IAutoMovieVector3) => IAutoMovieVector3;
   readonly worldCorners: readonly IAutoMovieVector3[];
+}
+
+interface IDemandObstacle {
+  readonly index: number;
+  readonly prep: IPreparedObstacle;
+  readonly localEye: IAutoMovieVector3;
+  readonly bounds: IAutoMovieWorldBounds;
 }
 
 function prepareObstacle(obstacle: environmentSight.IObstacle): IPreparedObstacle {
   if (obstacle.kind === "sphere" || !obstacle.halfExtents) {
-    return { obstacle, worldCorners: [] };
+    const center = obstacle.frame.position;
+    return {
+      obstacle,
+      toLocal: (p) => ({ x: p.x - center.x, y: p.y - center.y, z: p.z - center.z }),
+      toLocalDir: (d) => d,
+      worldCorners: [],
+    };
   }
+  const invFrame = rigidInverse(obstacle.frame);
+  const toLocal = preparePoint(invFrame);
+  const invRot = quatInverse(obstacle.frame.rotation);
+  const toLocalDir = (d: IAutoMovieVector3): IAutoMovieVector3 => rotateVector(invRot, d);
   const map = preparePoint(obstacle.frame);
   const { x: hx, y: hy, z: hz } = obstacle.halfExtents;
   const worldCorners: IAutoMovieVector3[] = [];
@@ -593,7 +880,7 @@ function prepareObstacle(obstacle: environmentSight.IObstacle): IPreparedObstacl
       }
     }
   }
-  return { obstacle, worldCorners };
+  return { obstacle, toLocal, toLocalDir, worldCorners };
 }
 
 function cornersIntersectAnyCone(
@@ -618,21 +905,17 @@ function cornersIntersectAnyCone(
   return false;
 }
 
-function allPointsInCone(
-  eye: IAutoMovieVector3,
-  points: readonly IAutoMovieVector3[],
+function allVerticesInCone(
+  vertices: readonly IGridVertex[],
   cone: sightCone.ICone | null,
 ): boolean {
   if (cone === null) return true;
   if (cone.rays.length === 0) return false;
-  return points.every((c) => {
-    const dx: number = c.x - eye.x;
-    const dy: number = c.y - eye.y;
-    const dz: number = c.z - eye.z;
-    const len: number = hypotBinary64(dx, dy, dz);
-    if (len <= weldDistance(1)) return true;
-    return sightCone.containsDirection(cone, { x: dx / len, y: dy / len, z: dz / len });
-  });
+  for (const v of vertices) {
+    if (v.dist <= weldDistance(1)) continue;
+    if (!sightCone.containsDirection(cone, v.dir)) return false;
+  }
+  return true;
 }
 
 /**
@@ -640,35 +923,23 @@ function allPointsInCone(
  * rays from `eye` to the cell corners hit the SAME obstacle strictly in front of the cell,
  * every interior ray of the cell is also blocked by that obstacle.
  */
-function cellProvenBlockedBySingleObstacle(
-  eye: IAutoMovieVector3,
-  corners: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
-  candidates: readonly IPreparedObstacle[],
+function cellVerticesBlockedBySingleObstacle(
+  v00: IGridVertex,
+  v10: IGridVertex,
+  v11: IGridVertex,
+  v01: IGridVertex,
+  getBlockers: (v: IGridVertex) => ReadonlySet<number>,
 ): boolean {
-  if (candidates.length === 0) return false;
-  const rays: { readonly dir: IAutoMovieVector3; readonly dist: number; readonly eps: number }[] = [];
-  for (const c of corners) {
-    const dx: number = c.x - eye.x;
-    const dy: number = c.y - eye.y;
-    const dz: number = c.z - eye.z;
-    const dist: number = hypotBinary64(dx, dy, dz);
-    if (dist <= weldDistance(1)) return false;
-    rays.push({
-      dir: { x: dx / dist, y: dy / dist, z: dz / dist },
-      dist,
-      eps: weldDistance(1 + dist),
-    });
-  }
-  for (const { obstacle } of candidates) {
-    let coversAll: boolean = true;
-    for (const r of rays) {
-      const t: number | null = rayIntersectsObstacle(eye, r.dir, r.dist - r.eps, obstacle);
-      if (t === null || t < r.eps) {
-        coversAll = false;
-        break;
-      }
-    }
-    if (coversAll) return true;
+  const s0 = getBlockers(v00);
+  if (s0.size === 0) return false;
+  const s1 = getBlockers(v10);
+  if (s1.size === 0) return false;
+  const s2 = getBlockers(v11);
+  if (s2.size === 0) return false;
+  const s3 = getBlockers(v01);
+  if (s3.size === 0) return false;
+  for (const idx of s0) {
+    if (s1.has(idx) && s2.has(idx) && s3.has(idx)) return true;
   }
   return false;
 }
@@ -680,10 +951,16 @@ function cellProvenBlockedBySingleObstacle(
 function cellPyramidClearOfObstacles(
   eye: IAutoMovieVector3,
   corners: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
-  candidates: readonly IPreparedObstacle[],
+  candidates: readonly IDemandObstacle[],
+  candidateIndex: ((query: IAutoMovieWorldBounds) => readonly IDemandObstacle[]) | null,
 ): boolean {
   if (candidates.length === 0) return true;
   const pyrBounds: IAutoMovieWorldBounds = pointsBounds([eye, ...corners]);
+  const near: readonly IDemandObstacle[] = candidateIndex
+    ? candidateIndex(pyrBounds)
+    : candidates;
+  if (near.length === 0) return true;
+
   const center: IAutoMovieVector3 = {
     x: (corners[0].x + corners[1].x + corners[2].x + corners[3].x) / 4,
     y: (corners[0].y + corners[1].y + corners[2].y + corners[3].y) / 4,
@@ -700,11 +977,13 @@ function cellPyramidClearOfObstacles(
     const ebX: number = b.x - eye.x;
     const ebY: number = b.y - eye.y;
     const ebZ: number = b.z - eye.z;
+    const eaLen: number = hypotBinary64(eaX, eaY, eaZ);
+    const ebLen: number = hypotBinary64(ebX, ebY, ebZ);
     let nx: number = eaY * ebZ - eaZ * ebY;
     let ny: number = eaZ * ebX - eaX * ebZ;
     let nz: number = eaX * ebY - eaY * ebX;
     const len: number = hypotBinary64(nx, ny, nz);
-    if (len <= 1e-12) continue;
+    if (len <= weldDistance(eaLen * ebLen)) continue;
     nx /= len;
     ny /= len;
     nz /= len;
@@ -723,11 +1002,13 @@ function cellPyramidClearOfObstacles(
   const vX: number = corners[3].x - corners[0].x;
   const vY: number = corners[3].y - corners[0].y;
   const vZ: number = corners[3].z - corners[0].z;
+  const uLen: number = hypotBinary64(uX, uY, uZ);
+  const vLen: number = hypotBinary64(vX, vY, vZ);
   let fnX: number = uY * vZ - uZ * vY;
   let fnY: number = uZ * vX - uX * vZ;
   let fnZ: number = uX * vY - uY * vX;
   const fnLen: number = hypotBinary64(fnX, fnY, fnZ);
-  if (fnLen > 1e-12) {
+  if (fnLen > weldDistance(uLen * vLen)) {
     fnX /= fnLen;
     fnY /= fnLen;
     fnZ /= fnLen;
@@ -739,10 +1020,10 @@ function cellPyramidClearOfObstacles(
     planes.push({ origin: center, normal: { x: fnX, y: fnY, z: fnZ } });
   }
 
-  const pyrPts: readonly IAutoMovieVector3[] = [eye, ...corners];
-  for (const prep of candidates) {
+  for (const item of near) {
+    const { prep, localEye } = item;
     const obs = prep.obstacle;
-    if (!boundsOverlap(obs.bounds, pyrBounds)) continue;
+    if (!candidateIndex && !boundsOverlap(obs.bounds, pyrBounds)) continue;
     let separated: boolean = false;
     if (obs.kind === "sphere") {
       const r: number = obs.radius ?? 0;
@@ -762,20 +1043,27 @@ function cellPyramidClearOfObstacles(
           return signed < -weldDistance(1 + Math.abs(signed));
         }),
       );
-      // Also check obstacle's 3 local box slabs separating all 5 pyramid vertices.
+      // Also check obstacle's 3 local box slabs separating all 5 pyramid vertices using precomputed inverse.
       if (!separated && obs.halfExtents) {
-        const inv = rigidInverse(obs.frame);
-        const toLocal = preparePoint(inv);
-        const localPyr = pyrPts.map(toLocal);
+        const p1 = prep.toLocal(corners[0]);
+        const p2 = prep.toLocal(corners[1]);
+        const p3 = prep.toLocal(corners[2]);
+        const p4 = prep.toLocal(corners[3]);
         const { x: hx, y: hy, z: hz } = obs.halfExtents;
         const eps: number = weldDistance(1 + hx + hy + hz);
+        const minLx: number = Math.min(localEye.x, p1.x, p2.x, p3.x, p4.x);
+        const maxLx: number = Math.max(localEye.x, p1.x, p2.x, p3.x, p4.x);
+        const minLy: number = Math.min(localEye.y, p1.y, p2.y, p3.y, p4.y);
+        const maxLy: number = Math.max(localEye.y, p1.y, p2.y, p3.y, p4.y);
+        const minLz: number = Math.min(localEye.z, p1.z, p2.z, p3.z, p4.z);
+        const maxLz: number = Math.max(localEye.z, p1.z, p2.z, p3.z, p4.z);
         separated =
-          localPyr.every((p) => p.x < -hx - eps) ||
-          localPyr.every((p) => p.x > hx + eps) ||
-          localPyr.every((p) => p.y < -hy - eps) ||
-          localPyr.every((p) => p.y > hy + eps) ||
-          localPyr.every((p) => p.z < -hz - eps) ||
-          localPyr.every((p) => p.z > hz + eps);
+          maxLx < -hx - eps ||
+          minLx > hx + eps ||
+          maxLy < -hy - eps ||
+          minLy > hy + eps ||
+          maxLz < -hz - eps ||
+          minLz > hz + eps;
       }
     }
     if (!separated) return false;
@@ -797,17 +1085,13 @@ function pointsBounds(points: readonly IAutoMovieVector3[]): IAutoMovieWorldBoun
   return { min, max };
 }
 
-function buildStratifiedTargetCells(
+function makeTargetGridSampler(
   region: environmentSight.IRegion,
   eye: IAutoMovieVector3,
-  gridSize: number,
-): readonly ITargetCell[] {
-  const g: number = Math.max(1, Math.floor(gridSize));
-  const cells: ITargetCell[] = [];
-
+): (fu: number, fv: number) => IAutoMovieVector3 {
   if (region.face) {
     const { origin, uAxis, vAxis, width, height } = region.face;
-    const at = (uFrac: number, vFrac: number): IAutoMovieVector3 => {
+    return (uFrac: number, vFrac: number): IAutoMovieVector3 => {
       const u: number = (uFrac - 0.5) * width;
       const v: number = (vFrac - 0.5) * height;
       return {
@@ -816,85 +1100,59 @@ function buildStratifiedTargetCells(
         z: origin.z + u * uAxis.z + v * vAxis.z,
       };
     };
-    for (let i: number = 0; i < g; ++i) {
-      for (let j: number = 0; j < g; ++j) {
-        cells.push({
-          center: at((i + 0.5) / g, (j + 0.5) / g),
-          corners: [
-            at(i / g, j / g),
-            at((i + 1) / g, j / g),
-            at((i + 1) / g, (j + 1) / g),
-            at(i / g, (j + 1) / g),
-          ],
-        });
-      }
-    }
-    return cells;
   }
 
   const { min, max } = region.bounds;
-  const cx: number = (min.x + max.x) / 2;
-  const cy: number = (min.y + max.y) / 2;
-  const cz: number = (min.z + max.z) / 2;
-  const dx: number = eye.x - cx;
-  const dy: number = eye.y - cy;
-  const dz: number = eye.z - cz;
+  const dx: number = eye.x - (min.x + max.x) * 0.5;
+  const dy: number = eye.y - (min.y + max.y) * 0.5;
+  const dz: number = eye.z - (min.z + max.z) * 0.5;
   const ax: number = Math.abs(dx);
   const ay: number = Math.abs(dy);
   const az: number = Math.abs(dz);
+  const spanX: number = max.x - min.x;
+  const spanY: number = max.y - min.y;
+  const spanZ: number = max.z - min.z;
 
-  const at = (fu: number, fv: number): IAutoMovieVector3 => {
-    if (az >= ax && az >= ay) {
-      return {
-        x: min.x + fu * (max.x - min.x),
-        y: min.y + fv * (max.y - min.y),
-        z: dz >= 0 ? max.z : min.z,
-      };
-    }
-    if (ax >= ay && ax >= az) {
-      return {
-        x: dx >= 0 ? max.x : min.x,
-        y: min.y + fv * (max.y - min.y),
-        z: min.z + fu * (max.z - min.z),
-      };
-    }
-    return {
-      x: min.x + fu * (max.x - min.x),
-      y: dy >= 0 ? max.y : min.y,
-      z: min.z + fv * (max.z - min.z),
-    };
-  };
-
-  for (let i: number = 0; i < g; ++i) {
-    for (let j: number = 0; j < g; ++j) {
-      cells.push({
-        center: at((i + 0.5) / g, (j + 0.5) / g),
-        corners: [
-          at(i / g, j / g),
-          at((i + 1) / g, j / g),
-          at((i + 1) / g, (j + 1) / g),
-          at(i / g, (j + 1) / g),
-        ],
-      });
-    }
+  if (az >= ax && az >= ay) {
+    const faceZ: number = dz >= 0 ? max.z : min.z;
+    return (fu: number, fv: number): IAutoMovieVector3 => ({
+      x: min.x + fu * spanX,
+      y: min.y + fv * spanY,
+      z: faceZ,
+    });
   }
-  return cells;
+  if (ax >= ay && ax >= az) {
+    const faceX: number = dx >= 0 ? max.x : min.x;
+    return (fu: number, fv: number): IAutoMovieVector3 => ({
+      x: faceX,
+      y: min.y + fv * spanY,
+      z: min.z + fu * spanZ,
+    });
+  }
+  const faceY: number = dy >= 0 ? max.y : min.y;
+  return (fu: number, fv: number): IAutoMovieVector3 => ({
+    x: min.x + fu * spanX,
+    y: faceY,
+    z: min.z + fv * spanZ,
+  });
 }
 
-function rayIntersectsObstacle(
-  origin: IAutoMovieVector3,
-  dir: IAutoMovieVector3,
+function rayIntersectsPreparedObstacle(
+  localOrigin: IAutoMovieVector3,
+  worldDir: IAutoMovieVector3,
   maxT: number,
-  obstacle: environmentSight.IObstacle,
+  prep: IPreparedObstacle,
 ): number | null {
-  const invFrame = rigidInverse(obstacle.frame);
-  const localOrigin: IAutoMovieVector3 = preparePoint(invFrame)(origin);
-  const localDir: IAutoMovieVector3 = rotateVector(quatInverse(obstacle.frame.rotation), dir);
-
+  const { obstacle } = prep;
   if (obstacle.kind === "sphere") {
     const r: number = obstacle.radius ?? 0;
-    const b: number = localOrigin.x * localDir.x + localOrigin.y * localDir.y + localOrigin.z * localDir.z;
-    const c: number = localOrigin.x * localOrigin.x + localOrigin.y * localOrigin.y + localOrigin.z * localOrigin.z - r * r;
+    const b: number =
+      localOrigin.x * worldDir.x + localOrigin.y * worldDir.y + localOrigin.z * worldDir.z;
+    const c: number =
+      localOrigin.x * localOrigin.x +
+      localOrigin.y * localOrigin.y +
+      localOrigin.z * localOrigin.z -
+      r * r;
     const disc: number = b * b - c;
     if (disc < 0) return null;
     const root: number = Math.sqrt(disc);
@@ -906,29 +1164,58 @@ function rayIntersectsObstacle(
 
   const h = obstacle.halfExtents;
   if (!h) return null;
+  const localDir: IAutoMovieVector3 = prep.toLocalDir(worldDir);
   let tMin: number = 0;
   let tMax: number = maxT;
-  const axes: readonly [number, number, number][] = [
-    [localOrigin.x, localDir.x, h.x],
-    [localOrigin.y, localDir.y, h.y],
-    [localOrigin.z, localDir.z, h.z],
-  ];
-  for (const [o, d, extent] of axes) {
-    if (Math.abs(d) <= 1e-15) {
-      if (o < -extent || o > extent) return null;
-    } else {
-      let t1: number = (-extent - o) / d;
-      let t2: number = (extent - o) / d;
-      if (t1 > t2) {
-        const tmp: number = t1;
-        t1 = t2;
-        t2 = tmp;
-      }
-      if (t1 > tMin) tMin = t1;
-      if (t2 < tMax) tMax = t2;
-      if (tMin > tMax) return null;
+
+  if (localDir.x === 0) {
+    if (localOrigin.x < -h.x || localOrigin.x > h.x) return null;
+  } else {
+    const inv: number = 1 / localDir.x;
+    let t1: number = (-h.x - localOrigin.x) * inv;
+    let t2: number = (h.x - localOrigin.x) * inv;
+    if (t1 > t2) {
+      const tmp: number = t1;
+      t1 = t2;
+      t2 = tmp;
     }
+    if (t1 > tMin) tMin = t1;
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return null;
   }
+
+  if (localDir.y === 0) {
+    if (localOrigin.y < -h.y || localOrigin.y > h.y) return null;
+  } else {
+    const inv: number = 1 / localDir.y;
+    let t1: number = (-h.y - localOrigin.y) * inv;
+    let t2: number = (h.y - localOrigin.y) * inv;
+    if (t1 > t2) {
+      const tmp: number = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    if (t1 > tMin) tMin = t1;
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return null;
+  }
+
+  if (localDir.z === 0) {
+    if (localOrigin.z < -h.z || localOrigin.z > h.z) return null;
+  } else {
+    const inv: number = 1 / localDir.z;
+    let t1: number = (-h.z - localOrigin.z) * inv;
+    let t2: number = (h.z - localOrigin.z) * inv;
+    if (t1 > t2) {
+      const tmp: number = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    if (t1 > tMin) tMin = t1;
+    if (t2 < tMax) tMax = t2;
+    if (tMin > tMax) return null;
+  }
+
   return tMin <= maxT ? tMin : null;
 }
 
