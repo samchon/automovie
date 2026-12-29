@@ -130,7 +130,7 @@ describe("prepared clearance", (): void => {
   test("prepared valid reader performs zero link/solid re-validation across repeated poses at N and 2N while preserving error controls", (): void => {
     for (const count of [8, 16]) {
       const preparedBodies = AutoMoviePhysicsClearancePreparing.prepare({
-        links: Array.from({ length: count + 1 }, (_, i) => ({
+        links: Array.from({ length: count + 1 }, () => ({
           parent: -1,
           line: null,
           solids: [sphere(0.1, 0)],
