@@ -4,6 +4,7 @@ export type * from "./IAutoMovieStagingBodyStart";
 export type * from "./IAutoMovieStagingClearance";
 export type * from "./IAutoMovieStagingDemand";
 export type * from "./IAutoMovieStagingLayer";
+export type * from "./IAutoMovieStagingRidingSupport";
 export type * from "./IAutoMovieStagingStatement";
 export type * from "./IAutoMovieStagingValue";
 export type * from "./IAutoMovieStagingVelocity";
