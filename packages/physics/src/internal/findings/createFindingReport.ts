@@ -34,8 +34,8 @@ export function createFindingReport(
     left,
     keys,
     knows,
-    tell: (kind, value, expected, reason, fix, unmet): void => {
-      add([createFinding(producer, kind, value, expected, reason, fix)]);
+    tell: (kind, value, expected, reason, fix, unmet, severity): void => {
+      add([createFinding(producer, kind, value, expected, reason, fix, severity)]);
       for (const statement of unmet ?? []) left.add(statement);
     },
     take: (answer) => {

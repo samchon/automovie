@@ -691,4 +691,95 @@ describe("what was found at rest before the play", (): void => {
       assert.deepEqual(empty.getCounts(), { solidPartReads: 0, partFieldReads: 0, lapPairReads: 0 });
     }
   });
+
+  test("prepareLoose propagates successful wind-limiting sea warnings with warning severity and statement provenance without marking left", (): void => {
+    const ball = { kind: "sphere", id: "float", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
+    const flatCurve = (kind: IAutoMovieStagedCurve["kind"], vals: readonly number[]): IAutoMovieStagedCurve =>
+      curve(kind, [0, 2], [vals.map((v) => [v, 0] as const)]);
+    const worldFrame = {
+      type: "moves" as const,
+      move: { place: flatCurve("place", [0, 0, 0]), attitude: flatCurve("attitude", [0, 0, 0, 1]) },
+    };
+    const makeProps = (
+      laws: AutoMoviePhysicsLooseSimulation.IProps["laws"],
+    ): AutoMoviePhysicsLooseSimulation.IProps => ({
+      bodies: [{
+        body: 0,
+        loose: [],
+        pieces: null,
+        shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }],
+        rig: {
+          rig: { type: "rig", id: "b", materials: [], links: [{ id: "root", solids: [ball], mass: { mass: 2, centre: zero, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: zero } }] },
+          digest: "b",
+          links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+          coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+        },
+      }],
+      led: [],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws,
+      gravity: { x: 0, y: -9.80665, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 2 },
+      start: [],
+      most: 1000,
+    });
+    const seaLaw = (statement: number, choppiness: number, on: readonly number[] = [0]) => ({
+      statement,
+      during: { start: 0, end: 2 },
+      size: null,
+      type: "fluid" as const,
+      on,
+      surface: worldFrame,
+      bounded: true,
+      density: 1000,
+      viscosity: 0.001,
+      flow: zero,
+      waves: {
+        type: "sea" as const,
+        seed: "loose-wind",
+        level: 0,
+        wind: { x: 0, y: 0, z: 12 },
+        shortest: 0.3,
+        count: 16,
+        choppiness,
+      },
+    });
+
+    // 1. Two wind-limited statements: both produce distinct severity:"warning" findings naming
+    //    their statement, neither marks report.left, and both keep active wave frames.
+    const rLimited = createFindingReport("prepareLoose");
+    const cLimited = prepareLoose(rLimited, makeProps([seaLaw(7, 1), seaLaw(11, 1)]));
+    const windWarnings = rLimited.findings.filter(
+      (f) => f.severity === "warning" && f.kind === "range" && f.reason.includes("fold over"),
+    );
+    assert.equal(windWarnings.length, 2);
+    assert.ok(windWarnings.some((f) => f.reason.includes("Statement 7")));
+    assert.ok(windWarnings.some((f) => f.reason.includes("Statement 11")));
+    assert.equal(rLimited.left.has(7), false);
+    assert.equal(rLimited.left.has(11), false);
+    assert.ok(cLimited.laws.every((l) => l.wave !== null));
+
+    // 2. Positive no-fold control (choppiness: 0.01) produces zero wind-limiting warnings.
+    const rCalm = createFindingReport("prepareLoose");
+    prepareLoose(rCalm, makeProps([seaLaw(7, 0.01)]));
+    assert.equal(
+      rCalm.findings.filter((f) => f.reason.includes("fold over")).length,
+      0,
+    );
+
+    // 3. Unreachable fluid law (on: [99]) emits zero wave warnings.
+    const rUnreach = createFindingReport("prepareLoose");
+    prepareLoose(rUnreach, makeProps([seaLaw(7, 1, [99])]));
+    assert.equal(rUnreach.findings.length, 0);
+
+    // 4. Invalid/refused sea (choppiness: 2 > 1) emits an error finding and marks report.left.
+    const rRefused = createFindingReport("prepareLoose");
+    const cRefused = prepareLoose(rRefused, makeProps([seaLaw(9, 2)]));
+    assert.ok(rRefused.findings.some((f) => f.severity === "error" && f.kind === "range"));
+    assert.equal(rRefused.left.has(9), true);
+    assert.equal(cRefused.laws[0]?.wave, null);
+  });
 });

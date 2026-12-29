@@ -196,7 +196,19 @@ export function prepareLoose(
       for (const number of reached)
         if (matters[number].declared.type !== "cord") displaced[number] = listed.masses[number];
     const wave = law.type === "fluid" && law.waves
-      ? prepareWaveFrame(law.waves, props.gravity)
+      ? prepareWaveFrame(law.waves, props.gravity, (warnings) => {
+          for (const warning of warnings) {
+            report.tell(
+              "range",
+              [law.statement, warning.value],
+              "a choppiness whose waves do not fold over",
+              `Statement ${law.statement}: ${warning.reason}`,
+              warning.fix,
+              undefined,
+              "warning",
+            );
+          }
+        })
       : null;
     if (wave && typeof wave !== "function")
       report.tell("range", [law.statement, wave.value], "waves that a surface can have", `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix, [law.statement]);

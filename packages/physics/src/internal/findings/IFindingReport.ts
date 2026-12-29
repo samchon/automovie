@@ -28,6 +28,7 @@ export interface IFindingReport {
     reason: string,
     fix: string,
     left?: readonly number[],
+    severity?: IFinding["severity"],
   ) => void;
 
   /** Take the value of an answer and add its findings. */
