@@ -14,6 +14,6 @@ The width of a shared pan includes every place. Its slab, the part of the back b
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeSeat.test.ts` checks a dining chair, a three-place sofa, two round stools at their leg joints and an office chair through swivel and recline. The existing contract cases include `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/executable/cases/furnitureLiftCases.ts` and `src/executable/cases/seatArticulationCases.ts`.
+`AutoMovieArchetypeSeat.test.ts` checks a dining chair, a three-place sofa, two round stools at their leg joints and an office chair through swivel and recline. The existing contract cases include `packages/motions/src/executable/cases/staged/places/placedSupport.test.ts` and `src/executable/cases/furnitureLiftCases.ts` and `src/executable/cases/seatArticulationCases.ts`.
 
 - satisfied: true

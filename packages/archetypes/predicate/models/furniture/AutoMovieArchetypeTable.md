@@ -14,6 +14,6 @@ The two section planes are the upper and lower faces of the top. The compiler re
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTable.test.ts` measures the corner setback, length and stacking surface on all three supports. The existing contract cases include `src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` and `src/executable/cases/furnitureLiftCases.ts`.
+`AutoMovieArchetypeTable.test.ts` measures the corner setback, length and stacking surface on all three supports. The existing contract cases include `packages/motions/src/executable/cases/staged/places/placedSupport.test.ts` and `packages/motions/src/executable/cases/staged/places/placedFurniture.test.ts` and `src/executable/cases/furnitureLiftCases.ts`.
 
 - satisfied: true
