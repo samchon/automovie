@@ -136,6 +136,14 @@ export namespace IAutoMovieRoutePlan {
      * floor-supported links alone.
      */
     readonly manners?: readonly IAutoMovieRouteManner.IManner[];
+
+    /**
+     * Deepest water the body may wade through without stopping, metres; 0 or
+     * absent treats water as impassable (#8829).
+     *
+     * @minimum 0
+     */
+    readonly maxWaterDepth?: number;
   }
 
   /** The limits of turning. */

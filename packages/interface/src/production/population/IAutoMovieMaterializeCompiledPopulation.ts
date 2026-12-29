@@ -1,9 +1,30 @@
+import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 import type { IAutoMoviePopulationDesign } from "./IAutoMoviePopulationDesign";
 
 /** Inputs of the compilation of populations. */
 export namespace IAutoMovieMaterializeCompiledPopulation {
+  /** Compiled place ground, ways, sites and clear obstacles bound to a population (#8817). */
+  export interface IPlaceContext {
+    /** Sample compiled ground height and optional upward normal at world `(x, z)`. */
+    readonly groundAt?: (
+      x: number,
+      z: number,
+    ) => { readonly y: number; readonly normal?: IAutoMovieVector3 } | null;
+    /** Named compiled site or seat transforms keyed by canonical path. */
+    readonly sites?: ReadonlyMap<string, IAutoMovieRigidTransform>;
+    /** Named compiled route polylines keyed by canonical path. */
+    readonly ways?: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
+    /** Optional obstacle footprints or clear-area circles `(x, z, radius)` to exclude. */
+    readonly obstacles?: readonly {
+      readonly x: number;
+      readonly z: number;
+      readonly radius: number;
+    }[];
+  }
+
   /** What every population of a production is compiled against. */
   export interface IContext {
     /**
@@ -11,6 +32,12 @@ export namespace IAutoMovieMaterializeCompiledPopulation {
      * populations. Without it there are none.
      */
     world?: Partial<Pick<IAutoMovieWorldDesign, "routes" | "surfaces">>;
+
+    /**
+     * Compiled place ground, ways, sites and obstacles for populations bound via
+     * `IAutoMoviePopulationDesign.place` (#8817).
+     */
+    readonly place?: IPlaceContext;
 
     /**
      * Model groups by id. Each is hashed into the digest of its level and

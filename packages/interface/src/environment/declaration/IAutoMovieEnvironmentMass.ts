@@ -18,4 +18,9 @@ export interface IAutoMovieEnvironmentMass {
 
   /** Its faces. */
   finish: IAutoMovieEnvironmentFinish;
+
+  /**
+   * Optional enclosed region paths whose volumes hollow this mass (#8838).
+   */
+  hollows?: readonly (readonly [string, ...string[]])[];
 }

@@ -96,6 +96,11 @@ export interface IAutoMovieEnvironmentTerrain {
    * along shared edges (#8816).
    */
   borders?: readonly IAutoMovieEnvironmentTerrain.IBorder[];
+
+  /**
+   * Optional enclosed region paths whose volumes hollow this terrain (#8838).
+   */
+  hollows?: readonly (readonly [string, ...string[]])[];
 }
 
 export namespace IAutoMovieEnvironmentTerrain {

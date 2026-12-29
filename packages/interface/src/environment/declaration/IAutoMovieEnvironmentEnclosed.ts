@@ -40,6 +40,12 @@ export interface IAutoMovieEnvironmentEnclosed {
    * at walls and kept out of covered interiors (#8831).
    */
   readonly air?: IAutoMovieEnvironmentEnclosed.IAir;
+
+  /**
+   * Optional surface roughness bands applied to the region's floor or wall
+   * boundaries (#8838).
+   */
+  readonly roughness?: IAutoMovieEnvironmentEnclosed.IRoughness;
 }
 
 export namespace IAutoMovieEnvironmentEnclosed {
@@ -106,5 +112,19 @@ export namespace IAutoMovieEnvironmentEnclosed {
       /** @exclusiveMinimum 0 */
       readonly speedMetersPerSecond: number;
     };
+  }
+
+  /** One surface displacement band parameterized by amplitude and wavelength (#8838). */
+  export interface IRoughnessBand {
+    /** @minimum 0 */
+    readonly amplitude: number;
+    /** @exclusiveMinimum 0 */
+    readonly wavelength: number;
+  }
+
+  /** Surface roughness overrides for an enclosed region's floor and walls (#8838). */
+  export interface IRoughness {
+    readonly floor?: IRoughnessBand;
+    readonly wall?: IRoughnessBand;
   }
 }
