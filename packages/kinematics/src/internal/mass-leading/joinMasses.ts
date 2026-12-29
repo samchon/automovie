@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import { FINITE_MASS_BUFFERS } from "../tree-sweep/finiteMassBuffers";
+import { FINITE_MASS_BUFFERS } from "../tree-sweep/FINITE_MASS_BUFFERS";
 import type { IMassState } from "./IMassState";
 import { massCentre } from "./massCentre";
 

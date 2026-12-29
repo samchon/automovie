@@ -30,7 +30,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
-import { FINITE_MASS_BUFFERS } from "../tree-sweep/finiteMassBuffers";
+import { FINITE_MASS_BUFFERS } from "../tree-sweep/FINITE_MASS_BUFFERS";
 import { layWays } from "../way-playing/layWays";
 import type { IMassGroup } from "./IMassGroup";
 import { findMassGroups } from "./findMassGroups";

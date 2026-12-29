@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { FINITE_MASS_BUFFERS } from "./FINITE_MASS_BUFFERS";
 import type { ISweptLinks } from "./ISweptLinks";
-import { FINITE_MASS_BUFFERS } from "./finiteMassBuffers";
 
 const RADIAN: number = Math.PI / 180;
 
