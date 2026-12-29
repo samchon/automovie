@@ -18,7 +18,9 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
 import type { IStraightRun } from "./IStraightRun";
+import { earliestShare } from "./earliestShare";
 import { leadTargets } from "./leadTargets";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { straightLine } from "./straightLine";
 
 const START = 0;
@@ -84,5 +86,30 @@ test("a run that sets off at its target has no line and no speed of its own", ()
   withRun((timed, pieces, run) => {
     const line = acceptStaged(straightLine(timed, pieces, { ...run, movers: [{ body: 0, freedom: 0, start: END }] }, END));
     assert.equal(line.start, END);
+  });
+});
+
+test("earliestShare and straightLine share one prepared eased step per peak", () => {
+  const { shape } = AutoMovieKinematicsEasedStep;
+  withRun((timed, pieces, run) => {
+    const peak = run.time.peak;
+    const { steps, value } = countEasedSteps(peak, () => {
+      const shapeOf = preparePeakShapes({ shapeStep: shape });
+      const shared = shapeOf(peak);
+      const a = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 1, 0.05, false, shared));
+      const b = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 10, 0.05, true, shared));
+      const line = acceptStaged(straightLine({ ...timed, passes: { ...timed.passes, shapeStep: shape } }, pieces, run, END, shared));
+      const mid = acceptStaged(line.at(1));
+      return { a, b, mid };
+    });
+    assert.equal(steps, 1, `expected 1 shared easedStep preparation for peak=${peak}, got ${steps}`);
+    // Parity against independent unshared calls.
+    const coldA = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 1, 0.05, false));
+    const coldB = acceptStaged(earliestShare({ shapeStep: shape }, peak, 40, 10, 0.05, true));
+    const coldLine = acceptStaged(straightLine({ ...timed, passes: { ...timed.passes, shapeStep: shape } }, pieces, run, END));
+    const coldMid = acceptStaged(coldLine.at(1));
+    assert.deepEqual(value.a, coldA);
+    assert.deepEqual(value.b, coldB);
+    assert.deepEqual(value.mid.place, coldMid.place);
   });
 });

@@ -32,6 +32,7 @@ import { indexArrivals } from "./indexArrivals";
 import { listArrivals } from "./listArrivals";
 import { listSliding } from "./listSliding";
 import { mixRates } from "./mixRates";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { productAtEnd } from "./productAtEnd";
 import { rateBackWithin } from "./rateBackWithin";
 import { ratedPose } from "./ratedPose";
@@ -71,6 +72,7 @@ export function fitRates(
   index: number,
   based: readonly IAutoMovieResolvedPieces[] = [],
   slots = indexArrivals(plans)(index),
+  shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
 ): IAutoMovieStagingResult<IFitted> {
   const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
@@ -105,6 +107,7 @@ export function fitRates(
     plans,
     index,
     slots,
+    shapeOf,
   );
   if (!found.success) return found;
   // What a way can end with bounds a speed that is asked, and not that of a frame that moves on.
@@ -236,6 +239,7 @@ export function fitRates(
       plans,
       index,
       slots,
+      shapeOf,
     );
     if (!refreshed.success) return refreshed;
     settledArrivals = refreshed.value;
@@ -272,7 +276,7 @@ export function fitRates(
           tolerance: staging.staging.tolerance,
         });
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = earliestShare(
-      passes, meet.time.peak, way, room, near,
+      passes, meet.time.peak, way, room, near, false, shapeOf(meet.time.peak),
     );
     if (!step.success) return step;
     const seconds: number = (step.value.product * way) / rate;

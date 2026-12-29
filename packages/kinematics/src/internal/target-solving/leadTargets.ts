@@ -29,6 +29,7 @@ import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { preparePostures } from "./preparePostures";
 import { rankTargets } from "./rankTargets";
 import { straightWays } from "./straightWays";
@@ -145,6 +146,7 @@ export function leadTargets(
   // Only the last ways are played, so what an earlier laying tells goes with it.
   let release: () => void = () => undefined;
 
+  const shapeOf = preparePeakShapes(timed.passes);
   const lay = (): IAutoMovieStagingResult<null> => {
     const held: ReturnType<typeof holdFindings> = holdFindings(timed);
     const laid: ReturnType<typeof layApproaches> = layApproaches(
@@ -157,6 +159,7 @@ export function leadTargets(
         ? undefined
         : { changed: movedChanged, pieces: movedPieces },
       movement === start ? undefined : movement,
+      shapeOf,
     );
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
@@ -289,7 +292,7 @@ export function leadTargets(
   for (const index of targets.keys()) {
     if (handedBack.has(index)) continue;
     const one = madeOr(
-      fitRates(timed, movement, targets, plans, index, start.pieces, slots(index)),
+      fitRates(timed, movement, targets, plans, index, start.pieces, slots(index), shapeOf),
       {
         target: targets[index]!,
         plans,
@@ -304,11 +307,18 @@ export function leadTargets(
   }
   // Each laying writes the movement itself, so the answer here is the one that is there already.
   madeOr(
-    straightWays(timed, movement, targets, plans, (poses) => {
-      passed = poses;
-      const laid: IAutoMovieStagingResult<null> = lay();
-      return laid.success ? { success: true, value: movement } : laid;
-    }),
+    straightWays(
+      timed,
+      movement,
+      targets,
+      plans,
+      (poses) => {
+        passed = poses;
+        const laid: IAutoMovieStagingResult<null> = lay();
+        return laid.success ? { success: true, value: movement } : laid;
+      },
+      shapeOf,
+    ),
     movement,
   );
   const assumed = madeOr(assumeApproaches(timed, movement, targets, plans), []);

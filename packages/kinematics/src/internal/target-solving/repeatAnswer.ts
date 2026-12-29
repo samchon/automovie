@@ -213,8 +213,22 @@ export function repeatAnswer(
   /** Whether a wish asks the same at each second of its time and reads no other one. */
   function isLasting(index: number): boolean {
     const { statement, frames }: IAutoMovieResolvedStatement = staging.statements[index]!;
-    return statement.type === "goal" && !hasCurve(statement) && reads.statements[index]!.values.length === 0 &&
-      frames.every(({ type }) => type === "fixed");
+    if (
+      hasCurve(statement) ||
+      reads.statements[index]!.values.length > 0 ||
+      !frames.every(({ type }) => type === "fixed")
+    )
+      return false;
+    if (statement.type === "goal") return true;
+    // A standing non-rolling frames relation with no cord curve or kept direction asks the same pose at every second.
+    return (
+      statement.type === "relation" &&
+      statement.meet === "frames" &&
+      statement.cord === undefined &&
+      Object.values(statement.hold ?? {}).every(
+        (direction) => direction === undefined || direction.type !== "kept",
+      )
+    );
   }
 
   function isDistance(index: number): boolean {
@@ -238,24 +252,68 @@ export function repeatAnswer(
     now: IAutoMovieResolvedPose,
     stood: IAutoMovieResolvedPose,
   ): boolean {
-    const read: ReadonlySet<number> = new Set(
-      Array.from(part.statements).flatMap((index) =>
-        reads.statements[index]!.unknowns.map((one) => one.body),
-      ),
-    );
+    // Map each read body to the coordinates actually read by `part.statements`,
+    // or `null` when a mass/balance dependency reads the entire body's posture.
+    const readCoords = new Map<number, Set<number> | null>();
+    const requireWhole = (b: number): void => {
+      readCoords.set(b, null);
+    };
+    const ensureBody = (b: number): Set<number> | null => {
+      if (!readCoords.has(b)) {
+        const set = new Set<number>();
+        readCoords.set(b, set);
+        return set;
+      }
+      return readCoords.get(b)!;
+    };
+    for (let s: number = 0; s < part.statements.length; ++s) {
+      const index: number = part.statements[s]!;
+      const stmtReads = reads.statements[index]!;
+      for (let m: number = 0; m < stmtReads.masses.length; ++m)
+        requireWhole(stmtReads.masses[m]!);
+      for (const one of stmtReads.unknowns) {
+        const set = ensureBody(one.body);
+        if (set === null) continue;
+        for (let k: number = 0; k < one.coordinates.length; ++k)
+          set.add(one.coordinates[k]!);
+      }
+      const { frames } = staging.statements[index]!;
+      for (let f: number = 0; f < frames.length; ++f) {
+        const frame = frames[f]!;
+        if (frame.type !== "fixed" || frame.body < 0) continue;
+        const set = ensureBody(frame.body);
+        if (set === null) continue;
+        const bodyRig = staging.bodies[frame.body]!.rig;
+        const chain = new Set<number>();
+        let link: number = frame.link;
+        while (link > 0 && link < bodyRig.links.length && !chain.has(link)) {
+          chain.add(link);
+          link = bodyRig.links[link]!.parent;
+        }
+        if (chain.size > 0) {
+          for (let c: number = 0; c < bodyRig.coordinates.length; ++c)
+            if (chain.has(bodyRig.coordinates[c]!.link)) set.add(c);
+        }
+      }
+    }
     // A small rotation at a root can move a distant target by much more
-    // than its own tolerance. Only identical inputs prove the same answer.
-    for (const body of read) {
-      const first = bodyIn(now, body);
-      const other = bodyIn(stood, body);
+    // than its own tolerance. Only identical read inputs prove the same answer.
+    for (const [b, coords] of readCoords) {
+      const first = bodyIn(now, b);
+      const other = bodyIn(stood, b);
       if (
         !first ||
         !other ||
         !sameInput(first.root, other.root) ||
-        !sameInput(first.parted, other.parted) ||
-        !sameInput(first.values, other.values)
+        !sameInput(first.parted, other.parted)
       )
         return false;
+      if (coords === null) {
+        if (!sameInput(first.values, other.values)) return false;
+      } else {
+        for (const c of coords)
+          if (!Object.is(first.values[c], other.values[c])) return false;
+      }
     }
     return true;
   }

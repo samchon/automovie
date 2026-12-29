@@ -358,3 +358,164 @@ test.each([
   assert.equal(angleOf(ask(2, kept, [first])), angleOf(first));
   assert.equal(asked, 1);
 });
+
+test("repeatAnswer reuses a fixed world goal or standing frames relation when an independent limb moves, and invalidates on ancestor, root, rolled, or curved changes", (): void => {
+  // 1. World goal REACHES: moving independent neck (coordinate 3) reuses h2; moving ancestor h0 or root invalidates.
+  const goalTimed = stage(REACHES);
+  const goalStatement = numberOf(goalTimed, "holds");
+  const goalPart: IAutoMovieResolvedPart = {
+    unknowns: [FINGER],
+    statements: Int32Array.of(goalStatement),
+    after: new Int32Array(0),
+  };
+  const makePose = (rootX: number, values: readonly number[]): IAutoMovieResolvedPose => ({
+    bodies: [
+      { body: 0, root: placed(rootX, 0, 0), values: Float64Array.from(values), velocity: null, rates: null },
+      { body: 1, root: BLOCK, values: new Float64Array(0), velocity: null, rates: null },
+    ],
+  });
+  const stood = makePose(0, [0, 0, STOP, 0]);
+  const settled: AutoMovieKinematicsPoseSolve.ISolved = {
+    pose: { bodies: [stood.bodies[0]!] },
+    limits: [],
+    rounds: 5,
+    stopped: "settled",
+    eased: true,
+    answers: [{ statement: goalStatement, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+  };
+  const priorGoal: IPosedTarget = {
+    second: 0,
+    statements: [goalStatement],
+    open: [FINGER],
+    roots: [],
+    laid: [FINGER],
+    near: makePose(0, [0, 0, 0, 0]),
+    starts: () => "rest",
+    knot: { second: 0, pose: stood, asked: [goalPart], parts: [settled] },
+  };
+  const goalPieces = acceptStaged(layBase(goalTimed)).pieces;
+  const neckMoved = repeatAnswer(
+    goalTimed,
+    { pieces: goalPieces, part: goalPart, second: 0.2, near: makePose(0, [0, 0, 0, 45]), starts: () => "rest", solids: null },
+    [priorGoal],
+  );
+  assert.ok(neckMoved !== null, "moving independent neck must reuse world goal answer");
+  assert.equal(neckMoved.rounds, 0);
+  assert.equal(neckMoved.pose.bodies[0]!.values[2], STOP);
+  assert.equal(neckMoved.pose.bodies[0]!.values[3], 45);
+  assert.equal(
+    repeatAnswer(
+      goalTimed,
+      { pieces: goalPieces, part: goalPart, second: 0.2, near: makePose(0, [10, 0, 0, 0]), starts: () => "rest", solids: null },
+      [priorGoal],
+    ),
+    null,
+    "moving ancestor h0 must invalidate",
+  );
+  assert.equal(
+    repeatAnswer(
+      goalTimed,
+      { pieces: goalPieces, part: goalPart, second: 0.2, near: makePose(0.2, [0, 0, 0, 0]), starts: () => "rest", solids: null },
+      [priorGoal],
+    ),
+    null,
+    "moving root must invalidate",
+  );
+
+  // 2. Standing frames relation solved once across 0 -> 0.2 s while independent neck moves; rolled (surfaces) and curved relations invalidate.
+  const blockWithSite = createBlockRig({
+    id: "block",
+    half: { x: 0.05, y: 0.05, z: 0.05 },
+    mass: null,
+    sites: [{ id: "face", frame: TRIAL_ORIGIN }],
+  });
+  for (const variant of ["standing", "surfaces", "curved"] as const) {
+    const relTimed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `rel-${variant}`,
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      end: atMoment("end"),
+      bodies: [
+        placeBody("claw", CLAW, {}, true),
+        ...(variant === "surfaces" ? [placeBody("block", blockWithSite, { place: BLOCK }, true)] : []),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("mid", 0.2),
+        momentAt("end", 1),
+        {
+          type: "relation",
+          id: "pin",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          a: variant === "surfaces" ? onBody("block", "face") : TRIAL_WORLD,
+          b: onBody("claw", "tip"),
+          meet: variant === "surfaces" ? "surfaces" : "frames",
+          hold: {
+            x: variant === "curved"
+              ? {
+                  type: "held",
+                  value: {
+                    keys: [
+                      { at: atMoment("begin"), value: 0.15 },
+                      { at: atMoment("end"), value: 0.2 },
+                    ],
+                  },
+                }
+              : { type: "held", value: 0.15 },
+            z: { type: "held", value: 0.8598076211353316 },
+            turnY: { type: "held", value: STOP },
+          },
+        },
+      ],
+    });
+    const relIndex = numberOf(relTimed, "pin");
+    const relPart: IAutoMovieResolvedPart = {
+      unknowns: [FINGER],
+      statements: Int32Array.of(relIndex),
+      after: new Int32Array(0),
+    };
+    const relBodies = (neck: number, finger: number): IAutoMovieResolvedPose["bodies"] => [
+      { body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0, finger, neck), velocity: null, rates: null },
+      ...(variant === "surfaces" ? [{ body: 1, root: BLOCK, values: new Float64Array(0), velocity: null, rates: null }] : []),
+    ];
+    const relStood: IAutoMovieResolvedPose = { bodies: relBodies(0, STOP) };
+    const relSettled: AutoMovieKinematicsPoseSolve.ISolved = {
+      pose: { bodies: [relStood.bodies[0]!] },
+      limits: [],
+      rounds: 4,
+      stopped: "settled",
+      eased: true,
+      answers: [{ statement: relIndex, pair: -1, part: null, outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" } }],
+    };
+    const relBefore: IPosedTarget = {
+      second: 0,
+      statements: [relIndex],
+      open: [FINGER],
+      roots: [],
+      laid: [FINGER],
+      near: { bodies: relBodies(0, 0) },
+      starts: () => "rest",
+      knot: { second: 0, pose: relStood, asked: [relPart], parts: [relSettled] },
+    };
+    const relNext = repeatAnswer(
+      relTimed,
+      {
+        pieces: acceptStaged(layBase(relTimed)).pieces,
+        part: relPart,
+        second: 0.2,
+        near: { bodies: relBodies(35, 0) },
+        starts: () => "rest",
+        solids: null,
+      },
+      [relBefore],
+    );
+    if (variant === "standing") {
+      assert.ok(relNext !== null, "standing frames relation must reuse when only independent neck moves");
+      assert.equal(relNext.rounds, 0);
+      assert.equal(relNext.pose.bodies[0]!.values[2], STOP);
+      assert.equal(relNext.pose.bodies[0]!.values[3], 35);
+    } else {
+      assert.equal(relNext, null, `${variant} relation must invalidate reuse`);
+    }
+  }
+});

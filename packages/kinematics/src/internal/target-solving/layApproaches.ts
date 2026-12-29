@@ -59,6 +59,7 @@ import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { earliestShare } from "./earliestShare";
 import { hangWays } from "./hangWays";
 import { playSources } from "./playSources";
+import { preparePeakShapes } from "./preparePeakShapes";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
@@ -116,6 +117,7 @@ export function layApproaches(
     readonly pieces: readonly IAutoMovieResolvedPieces[];
   },
   before?: IMovement,
+  shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
 ): IAutoMovieStagingResult<ILaid> {
   const { staging, schedule: { seconds } } = timed;
   const most: number = start.added.statements.filter(readsBelow).length;
@@ -158,6 +160,7 @@ export function layApproaches(
       passages,
       hung.value,
       laying === 0 ? "" : `/${laying}`,
+      shapeOf,
       preview,
       previous,
     );
@@ -274,6 +277,7 @@ function layOnce(
   passages: ReadonlyMap<string, readonly number[]>,
   hung: IHungWays,
   part: string,
+  shapeOf: ReturnType<typeof preparePeakShapes>,
   preview?: {
     readonly changed: ReadonlyMap<number, readonly number[]>;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -562,7 +566,15 @@ function layOnce(
           // Only a forward step can need a later begin. It still runs
           // toward the same stop as the original requested arrival rate.
           if (way > 0 && speed * (second - at) >= EASED_PRODUCT * way) {
-            const step = earliestShare(passes, meet.time.peak, way, delay.room, delay.near);
+            const step = earliestShare(
+              passes,
+              meet.time.peak,
+              way,
+              delay.room,
+              delay.near,
+              false,
+              shapeOf(meet.time.peak),
+            );
             if (!step.success) return step;
             const seconds = (step.value.product * way) / speed;
             if (seconds > 0) at = second - seconds;

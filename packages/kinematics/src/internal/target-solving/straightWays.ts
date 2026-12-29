@@ -27,6 +27,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IStraightRun } from "./IStraightRun";
 import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
 import { prepareFrameQuestions } from "./prepareFrameQuestions";
+import { preparePeakShapes } from "./preparePeakShapes";
 import { solveSecond } from "./solveSecond";
 import { straightLine } from "./straightLine";
 
@@ -53,6 +54,7 @@ export function straightWays(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   lay: (passed: readonly IPassedPose[]) => IAutoMovieStagingResult<IMovement>,
+  shapeOf: ReturnType<typeof preparePeakShapes> = preparePeakShapes(timed.passes),
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
@@ -70,6 +72,7 @@ export function straightWays(
         movement.pieces,
         run,
         second,
+        shapeOf(run.time.peak),
       );
       if (!line.success) {
         tell(run, line);

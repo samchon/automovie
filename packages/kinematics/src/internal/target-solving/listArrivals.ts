@@ -20,6 +20,7 @@ import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { earliestShare } from "./earliestShare";
 import { indexArrivals } from "./indexArrivals";
+import type { preparePeakShapes } from "./preparePeakShapes";
 
 /**
  * Tell how far each freedom has come when a target is met, and in how many seconds.
@@ -41,6 +42,7 @@ export function listArrivals(
   plans: readonly IApproachPlan[],
   index: number,
   slots = indexArrivals(plans)(index),
+  shapeOf?: ReturnType<typeof preparePeakShapes>,
 ): IAutoMovieStagingResult<readonly IArrival[]> {
   const { second, knot }: IPosedTarget = targets[index]!;
   const led: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
@@ -109,11 +111,12 @@ export function listArrivals(
       (pace === null ? isBeginStated || stands : pace.type === "eased") &&
       way * whole > 0
     ) {
+      const peak: number = pace?.type === "eased" ? (pace.peak ?? 0.5) : time.peak;
       const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =
         pace !== null || time.share === null
           ? earliestShare(
               passes,
-              pace?.type === "eased" ? (pace.peak ?? 0.5) : time.peak,
+              peak,
               Math.abs(way),
               roomOf(
                 staging.bodies[body]!.rig.coordinates[freedom]!,
@@ -126,11 +129,14 @@ export function listArrivals(
                 tolerance: staging.staging.tolerance,
               }),
               true,
+              shapeOf?.(peak),
             )
-          : passes.shapeStep({
-              peak: time.peak,
-              meets: { type: "share", share: time.share },
-            });
+          : shapeOf !== undefined
+            ? shapeOf(time.peak)({ type: "share", share: time.share })
+            : passes.shapeStep({
+                peak: time.peak,
+                meets: { type: "share", share: time.share },
+              });
       if (!step.success) return step;
       most = (step.value.product * Math.abs(way)) / seconds;
       if (pace === null && time.share === null) least = step.value.share;

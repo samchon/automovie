@@ -11,6 +11,7 @@ import { joinCurves } from "../staged-motion/joinCurves";
 import { acceptStaged } from "../test/acceptStaged";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { slopeOnWay } from "../way-playing/slopeOnWay";
+import { timingTracks } from "./timingTracks";
 
 for (const [duration, speed, vertical] of [[2.75, 0.24, false], [1.5, -0.6, true], [2, 0.25, false]] as const)
   test(`an even path reaches the stated cut at ${duration} seconds without a rest`, (): void => {
@@ -103,4 +104,50 @@ test("an even way keeps its left speed through composition and a following place
       assert.ok(Math.abs(actual - speed) <= Number.EPSILON, detail);
     assert.deepEqual(ends, [duration, duration, duration], detail);
   }
+});
+
+test("timingTracks omits quartic squaredSlopes work on unconstrained nonscalar tracks and preserves constrained controls", (): void => {
+  const base = lineCurve("place", 0, 1, [0, 0, 0], [2, 0, 0]);
+  let unconstrainedReads: number = 0;
+  let constrainedReads: number = 0;
+  const unconstrainedCurve = {
+    ...base,
+    get coefficients() {
+      ++unconstrainedReads;
+      return base.coefficients;
+    },
+  };
+  const constrainedCurve = {
+    ...base,
+    get coefficients() {
+      ++constrainedReads;
+      return base.coefficients;
+    },
+  };
+  const tracks = timingTracks({
+    along: [
+      { curve: constrainedCurve, speed: 2, acceleration: 4, braking: null, jerk: null, limit: null },
+      { curve: unconstrainedCurve, speed: null, acceleration: null, braking: null, jerk: null, limit: null },
+    ],
+    pace: { type: "even", ramp: 0.2 },
+  });
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0]!.index, 0);
+  assert.equal(unconstrainedReads, 0, "unconstrained nonscalar track must not compute squaredSlopes");
+  assert.ok(constrainedReads > 0, "constrained nonscalar positive control must compute squaredSlopes");
+  assert.ok(tracks[0]!.squares.length > 0);
+  const timed = acceptStaged(AutoMovieKinematicsPathTiming.time({
+    along: [
+      { curve: base, speed: 2, acceleration: 4, braking: null, jerk: null, limit: null },
+      { curve: base, speed: null, acceleration: null, braking: null, jerk: null, limit: null },
+    ],
+    pace: { type: "even", ramp: 0.2 },
+    duration: null,
+    start: 0,
+    end: 0,
+    marks: [],
+    rests: [],
+    tolerance: 0.001,
+  }));
+  assert.ok(timed.duration > 0);
 });
