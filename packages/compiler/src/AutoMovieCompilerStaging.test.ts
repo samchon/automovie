@@ -2354,4 +2354,197 @@ describe("What a staging wants to have reported", (): void => {
       db2.close();
     }
   });
+
+  test("reuses inline staging with referenced rig across A, A, B, A edits and invalidates on rig or capacity bounds", (): void => {
+    const baseWalk = stageLimbWalk("flat", "walk");
+    const actorBody = baseWalk.bodies[1]!;
+    const baseRig = actorBody.rig as IAutoMovieRig;
+    const walkRig: IAutoMovieRig = { ...baseRig, id: "inline-ref-rig" };
+    const makeInline = (
+      swingHeight: number,
+      extraFloor?: number,
+      impossibleGoal?: boolean,
+    ): IAutoMovieStaging => {
+      const group = baseWalk.statements[2]!;
+      assert.equal(group.type, "group");
+      const editedStmts = group.statements.map((stmt) => {
+        if (stmt.type === "goal" && stmt.id === "swing3" && stmt.aim.type === "frame") {
+          return {
+            ...stmt,
+            ...(impossibleGoal ? { required: true } : {}),
+            aim: {
+              ...stmt.aim,
+              hold: {
+                ...stmt.aim.hold,
+                y: { type: "held" as const, value: impossibleGoal ? 9.5 : swingHeight },
+              },
+            },
+          };
+        }
+        return stmt;
+      });
+      return {
+        ...baseWalk,
+        id: "inline-ref-walk",
+        clearance: { margin: 0.02 },
+        bodies: [
+          baseWalk.bodies[0]!,
+          {
+            ...actorBody,
+            rig: { type: "reference", target: "rig", id: walkRig.id },
+          },
+          {
+            id: "floor-post",
+            fixed: true,
+            rig: {
+              type: "rig",
+              id: "floor-post-rig",
+              materials: [{ id: "surface", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+              links: [
+                {
+                  id: "post",
+                  mass: null,
+                  solids: [
+                    {
+                      id: "box",
+                      kind: "box",
+                      material: "surface",
+                      halfExtents: { x: 0.2, y: 0.2, z: 0.2 },
+                      transform: {
+                        position: { x: 0, y: 0, z: 0 },
+                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            start: {
+              in: { type: "world" },
+              place: {
+                position: { x: extraFloor ?? 1.0, y: 0.2, z: 0.8 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          },
+        ],
+        statements: [baseWalk.statements[0]!, baseWalk.statements[1]!, { ...group, statements: editedStmts }],
+      };
+    };
+
+    const events: { readonly type: string; readonly name: string }[] = [];
+    const count = (type: string, name: string): number =>
+      events.filter((e) => e.type === type && e.name === name).length;
+
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        events.push({ type, name });
+      },
+    });
+    let savedReader!: NonNullable<ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]>;
+    let savedSample!: ReturnType<typeof savedReader.read>;
+    try {
+      assert.ok(compiler.replace([walkRig]).success);
+
+      // 1. Cold inline A with referenced rig.
+      events.length = 0;
+      const coldA = compiler.staging.compile({ staging: makeInline(0.14) });
+      assert.ok(coldA.success, JSON.stringify(coldA.success ? null : coldA.errors));
+      assert.ok(count("service", "stagingCompilation.check") > 0);
+      assert.ok(count("service", "stagingCompilation.clearances") > 0);
+      assert.ok(count("execute", "stagingCompilation.pose") > 0);
+      assert.ok(count("execute", "stagingCompilation.report") > 0);
+
+      const prepA = AutoMovieKinematicsMotionPlaying.prepare({ motion: coldA.value.motion });
+      assert.ok(prepA.success);
+      savedReader = prepA.value;
+      savedSample = structuredClone(savedReader.read({ second: 1.0, side: "right", rates: true }));
+
+      // 2. Warm newly allocated equal inline A: zero checks, clearances, poses, reports, or evictions.
+      events.length = 0;
+      const warmA = compiler.staging.compile({ staging: makeInline(0.14) });
+      assert.deepEqual(warmA, coldA);
+      assert.equal(count("service", "stagingCompilation.check"), 0);
+      assert.equal(count("service", "stagingCompilation.clearances"), 0);
+      assert.equal(count("execute", "stagingCompilation.pose"), 0);
+      assert.equal(count("execute", "stagingCompilation.report"), 0);
+      assert.equal(count("evict", "stagingCompilation.playedContent"), 0);
+
+      // 3. Edited inline B recomputes and matches a fresh session identically.
+      events.length = 0;
+      const editB = compiler.staging.compile({ staging: makeInline(0.17) });
+      assert.ok(editB.success);
+      assert.notDeepEqual(editB.value.motion, coldA.value.motion);
+      assert.ok(count("service", "stagingCompilation.check") > 0);
+      assert.ok(count("execute", "stagingCompilation.pose") > 0);
+      using freshB = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(freshB.replace([walkRig]).success);
+      assert.deepEqual(editB, freshB.staging.compile({ staging: makeInline(0.17) }));
+
+      // 4. Exact revert with newly allocated equal inline A reuses playedContent + checkedReportContent with 0 work.
+      events.length = 0;
+      const revertA = compiler.staging.compile({ staging: makeInline(0.14) });
+      assert.deepEqual(revertA, coldA);
+      assert.equal(count("service", "stagingCompilation.check"), 0);
+      assert.equal(count("service", "stagingCompilation.clearances"), 0);
+      assert.equal(count("execute", "stagingCompilation.pose"), 0);
+      assert.equal(count("execute", "stagingCompilation.report"), 0);
+      assert.deepEqual(savedReader.read({ second: 1.0, side: "right", rates: true }), savedSample);
+
+      // 5. Findings-bearing A also reuses cleanly across A -> B -> A with identical ordered findings.
+      events.length = 0;
+      const faultyA1 = compiler.staging.compile({ staging: makeInline(0.14, 1.0, true) });
+      assert.ok(faultyA1.value !== null);
+      const faultyFindings1 = faultyA1.success ? [] : faultyA1.errors;
+      assert.ok(faultyFindings1.length > 0, "impossible 9.5 m swing must report findings");
+      assert.ok(compiler.staging.compile({ staging: makeInline(0.17, 1.0, false) }).success);
+      events.length = 0;
+      const faultyA2 = compiler.staging.compile({ staging: makeInline(0.14, 1.0, true) });
+      assert.deepEqual(faultyA2, faultyA1);
+      assert.equal(count("service", "stagingCompilation.check"), 0);
+      assert.equal(count("service", "stagingCompilation.clearances"), 0);
+      assert.equal(count("execute", "stagingCompilation.pose"), 0);
+
+      // 6. Negative rig dependency invalidation: editing the referenced rig invalidates inline A.
+      const shiftedRig: IAutoMovieRig = {
+        ...walkRig,
+        links: walkRig.links.map((l) =>
+          l.id === "body" && l.mass
+            ? { ...l, mass: { ...l.mass, mass: l.mass.mass + 2 } }
+            : l,
+        ),
+      };
+      assert.ok(compiler.update(shiftedRig).success);
+      events.length = 0;
+      const afterRigEdit = compiler.staging.compile({ staging: makeInline(0.14) });
+      assert.ok(afterRigEdit.success);
+      assert.ok(count("service", "stagingCompilation.check") > 0);
+      using freshShifted = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(freshShifted.replace([shiftedRig]).success);
+      assert.deepEqual(afterRigEdit, freshShifted.staging.compile({ staging: makeInline(0.14) }));
+    } finally {
+      compiler.close();
+    }
+    // Held reader stays intact after close.
+    assert.deepEqual(savedReader.read({ second: 1.0, side: "right", rates: true }), savedSample);
+
+    // 7. Tiny capacity control (capacity: 0) evicts rather than falsely claiming zero work, matching fresh results.
+    const tinyEvents: { readonly type: string; readonly name: string }[] = [];
+    using tiny = new AutoMovieCompiler({
+      capacity: 0,
+      observe({ type, name }) {
+        tinyEvents.push({ type, name });
+      },
+    });
+    assert.ok(tiny.replace([walkRig]).success);
+    const tinyA1 = tiny.staging.compile({ staging: makeInline(0.14) });
+    assert.ok(tinyA1.success);
+    tinyEvents.length = 0;
+    const tinyA2 = tiny.staging.compile({ staging: makeInline(0.14) });
+    assert.deepEqual(tinyA2, tinyA1);
+    assert.ok(
+      tinyEvents.some((e) => e.type === "service" && e.name === "stagingCompilation.check"),
+      "capacity: 0 must recompute rather than silently retaining evicted records",
+    );
+  });
 });

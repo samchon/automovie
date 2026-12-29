@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
@@ -809,5 +810,157 @@ describe("What is asked of a staging", (): void => {
     assert.ok(m2.success);
     assert.deepEqual(m2.value, opt.motion);
     assert.equal(liveExecs.filter((n) => n === "stagingCompilation.pose").length, 0);
+  });
+
+  test("resolves environment water declarations into fluid influences with buoyancy, waves, flow, and time-varying level (#8829)", (): void => {
+    const floatRig = createBlockRig({
+      id: "float-box",
+      half: { x: 0.25, y: 0.25, z: 0.25 },
+      // Volume = 0.125 m^3, mass = 62.5 kg -> density = 500 kg/m^3 (buoyant in 1000 kg/m^3 water).
+      mass: 62.5,
+      sites: [],
+    });
+    const makeHarbor = (
+      waterHeight: number,
+      steepness: number = 0.1,
+    ): IAutoMovieEnvironmentDeclaration => ({
+      type: "environment",
+      id: "harbor",
+      entries: [
+        {
+          type: "place",
+          id: "basin",
+          place: { offset: { x: 0, y: 0, z: 0 } },
+          content: {
+            type: "terrain",
+            width: 20,
+            depth: 20,
+            tolerance: 0.1,
+            relief: { type: "plane", height: -2 },
+            finish: { color: "#887766", roughness: 0.9 },
+            water: [
+              {
+                id: "pond",
+                outline: { type: "rectangle", x: 2, z: 2, width: 16, depth: 16 },
+                height: waterHeight,
+                depth: 3,
+                grade: { cut: 0.5, fill: 0.5 },
+                finish: { color: "#225588", roughness: 0.1 },
+                flow: { x: 0.4, y: 0, z: 0 },
+                waves: {
+                  type: "gerstner",
+                  level: 0,
+                  waves: [
+                    {
+                      amplitude: 0.04,
+                      length: 4,
+                      direction: { x: 1, y: 0, z: 0 },
+                      steepness,
+                      phase: 0,
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const makeBuoyStaging = (
+      envId: string | undefined,
+      waterPath: readonly [string, ...string[]],
+      levelRise: number = 0,
+    ): IAutoMovieStaging => ({
+      ...TRIAL_SETTING,
+      id: "buoy-test",
+      end: atMoment("t1"),
+      bodies: [
+        placeBody("buoy", floatRig, {
+          place: { position: { x: 0, y: 1.0, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+        }),
+      ],
+      statements: [
+        momentAt("t0", 0),
+        momentAt("t1", 1),
+        {
+          type: "influence",
+          id: "pond-fluid",
+          when: spanOf(atMoment("t0"), atMoment("t1")),
+          law: {
+            type: "fluid",
+            on: { bodies: ["buoy"] },
+            surface: { type: "world" },
+            bounded: true,
+            density: 1000,
+            viscosity: 0.001,
+            flow: { x: 0, y: 0, z: 0 },
+            water: {
+              ...(envId !== undefined ? { environment: envId } : {}),
+              path: waterPath,
+              ...(levelRise !== 0
+                ? {
+                    level: {
+                      keys: [
+                        { at: atMoment("t0"), value: 0 },
+                        { at: atMoment("t1"), value: levelRise },
+                      ],
+                    },
+                  }
+                : {}),
+            },
+          },
+        },
+      ],
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.replace([makeHarbor(1.5), makeBuoyStaging("harbor", ["basin", "pond"])]).success);
+    const lowWater = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(lowWater.success, JSON.stringify(lowWater.success ? null : lowWater.errors));
+    const lowBuoy = play(lowWater.value, 1)[0]!;
+    assert.equal(lowBuoy.type, "present");
+    // Water height 1.5 m lifts the 500 kg/m^3 box starting at y = 1.0 m upward and water flow drifts it along +X.
+    assert.ok(lowBuoy.frames[1]! > 1.2, `expected buoyancy lift from y=1.0 toward 1.5, got ${lowBuoy.frames[1]}`);
+    assert.ok(lowBuoy.frames[0]! > 0.01, `expected +X flow drift, got ${lowBuoy.frames[0]}`);
+
+    // Updating the environment water height to 2.5 m invalidates and lifts the buoy higher.
+    assert.ok(compiler.update(makeHarbor(2.5)).success);
+    const highWater = compiler.staging.motion({ staging: "buoy-test" });
+    assert.ok(highWater.success);
+    const highBuoy = play(highWater.value, 1)[0]!;
+    assert.equal(highBuoy.type, "present");
+    assert.ok(
+      highBuoy.frames[1]! > lowBuoy.frames[1]! + 0.1,
+      `expected higher water to lift buoy higher: ${highBuoy.frames[1]} vs ${lowBuoy.frames[1]}`,
+    );
+
+    // Negative controls: missing environment, missing water path, and non-invertible wave steepness.
+    assert.ok(compiler.update(makeBuoyStaging("no-such-env", ["basin", "pond"])).success);
+    const missingEnv = compiler.staging.motion({ staging: "buoy-test" });
+    assert.equal(missingEnv.success, false);
+    assert.equal(missingEnv.errors[0]?.kind, "reference");
+    assert.deepEqual(missingEnv.errors[0]?.segments, ["statements", 2, "law", "water", "environment"]);
+
+    assert.ok(compiler.update(makeBuoyStaging("harbor", ["basin", "missing-pond"])).success);
+    const missingPath = compiler.staging.motion({ staging: "buoy-test" });
+    assert.equal(missingPath.success, false);
+    assert.equal(missingPath.errors[0]?.kind, "reference");
+    assert.deepEqual(missingPath.errors[0]?.segments, ["statements", 2, "law", "water", "path"]);
+
+    assert.ok(compiler.replace([makeHarbor(1.5, 1.5), makeBuoyStaging("harbor", ["basin", "pond"])]).success);
+    const badWave = compiler.staging.motion({ staging: "buoy-test" });
+    assert.equal(badWave.success, false);
+    assert.ok(
+      badWave.errors.some(
+        (e) =>
+          e.kind === "range" &&
+          e.segments.length === 4 &&
+          e.segments[0] === "statements" &&
+          e.segments[1] === 2 &&
+          e.segments[2] === "law" &&
+          e.segments[3] === "water",
+      ),
+      JSON.stringify(badWave.errors),
+    );
   });
 });

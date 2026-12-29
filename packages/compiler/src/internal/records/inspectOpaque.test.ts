@@ -463,3 +463,102 @@ test("avoids repeated brand throws across class instances and verified session s
     Reflect.deleteProperty(sabGetter, "call");
   }
 });
+
+test("reuses kept opaque value owners across chained borrowable records without re-walking and clears on eviction and close", (): void => {
+  const origEntries = Map.prototype.entries;
+  let mapTraversals: number = 0;
+  const trackedMaps = new WeakSet<object>();
+  Map.prototype.entries = function (this: Map<unknown, unknown>) {
+    if (trackedMaps.has(this)) ++mapTraversals;
+    return origEntries.call(this);
+  };
+  try {
+    for (const parentCount of [4, 8] as const) {
+      mapTraversals = 0;
+      const db = createDatabase();
+      try {
+        const child = db.register<
+          string,
+          { readonly table: Map<string, number>; readonly bytes: Uint8Array },
+          never
+        >({
+          name: "test.opaqueChild",
+          opaque: true,
+          borrowable: true,
+          execute: () => {
+            const table = new Map<string, number>([
+              ["a", 1],
+              ["b", 2],
+            ]);
+            trackedMaps.add(table);
+            return {
+              success: true,
+              value: { table, bytes: new Uint8Array(4096) },
+            };
+          },
+        });
+        const parent = db.register<
+          number,
+          { readonly shared: unknown; readonly tag: number },
+          never
+        >({
+          name: "test.opaqueParent",
+          opaque: true,
+          borrowable: true,
+          execute: (context, { input }) => {
+            const inner = child(context, { input: "same" });
+            return {
+              success: true,
+              value: { shared: inner.value, tag: input },
+            };
+          },
+        });
+
+        const sharedRef = read(db, (context) => {
+          const first = child(context, { input: "same" });
+          assert.ok(first.success);
+          return first.value;
+        });
+        assert.ok(db.store.opaqueKept.has(sharedRef));
+        const bytesAfterChild: number = db.store.bytes;
+        assert.equal(mapTraversals, 1);
+
+        for (let i: number = 0; i < parentCount; ++i) {
+          const res = read(db, (context) => parent(context, { input: i }));
+          assert.ok(res.success);
+        }
+        // Chained borrowable parents hit `store.opaqueKept` in O(1) with ZERO re-walks of `sharedRef`,
+        // and `sharedRef`'s 4096-byte buffer is charged ONCE across child + all N / 2N parents.
+        assert.equal(mapTraversals, 1);
+        assert.ok(
+          db.store.bytes - bytesAfterChild < 4096,
+          `expected shared payload charged once, delta=${db.store.bytes - bytesAfterChild}`,
+        );
+        assert.equal(db.store.opaqueKept.size, parentCount + 1);
+      } finally {
+        db.close();
+      }
+      assert.equal(db.store.opaqueKept.size, 0);
+      assert.equal(db.store.bytes, 0);
+    }
+
+    // Zero-capacity eviction clears `store.opaqueKept` immediately at request end.
+    const zeroDb = createDatabase({ capacity: 0 });
+    try {
+      const q = zeroDb.register<string, { readonly bytes: Uint8Array }, never>({
+        name: "test.opaqueEvict",
+        opaque: true,
+        borrowable: true,
+        execute: () => ({ success: true, value: { bytes: new Uint8Array(256) } }),
+      });
+      const res = read(zeroDb, (context) => q(context, { input: "x" }));
+      assert.ok(res.success);
+      assert.equal(zeroDb.store.opaqueKept.size, 0);
+      assert.equal(zeroDb.store.bytes, 0);
+    } finally {
+      zeroDb.close();
+    }
+  } finally {
+    Map.prototype.entries = origEntries;
+  }
+});

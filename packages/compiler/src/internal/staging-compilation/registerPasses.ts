@@ -268,7 +268,7 @@ export function registerPasses(
           const last = previous;
           previous = undefined;
           try {
-            const prepared = last && owned.rounds === 0 && last.original === props.staging &&
+            const prepared = last && last.original === props.staging &&
                 equalValues(last.owned, owned.staging)
               ? last.prepared
               : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);

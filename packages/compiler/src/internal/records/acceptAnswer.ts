@@ -31,7 +31,7 @@ export function acceptAnswer(
   if (before && query.settled && !query.opaque && equalValues(before, answer, query.frozen))
     return before;
   const fresh: IFresh = query.opaque
-    ? ownOpaque(store, answer)
+    ? ownOpaque(store, answer, query)
     : ownPlain(store, answer, query, previous);
   if (before && (query.opaque
     ? equalObjects(query, before, fresh.answer)
@@ -43,6 +43,17 @@ export function acceptAnswer(
   const added = !query.opaque && value !== null && typeof value === "object" && !store.kept.has(value)
     ? value : undefined;
   if (added) keepValue(store, added, fresh.valueOwners);
+  const addedOpaque =
+    query.opaque &&
+    (query.borrowable || query.shareable) &&
+    value !== null &&
+    typeof value === "object" &&
+    !store.kept.has(value) &&
+    !store.opaqueKept.has(value) &&
+    fresh.valueOwners.size > 0
+      ? value
+      : undefined;
+  if (addedOpaque) store.opaqueKept.set(addedOpaque, fresh.valueOwners);
   let same: boolean = false;
   if (!before && record.digest !== null) {
     // Encode with the same kept root as at eviction. If encoding fails,
@@ -88,7 +99,36 @@ function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
     query.equals(before.value, after.value);
 }
 
-function ownOpaque(store: IStore, answer: IAnswer): IFresh {
+function ownOpaque(store: IStore, answer: IAnswer, query: IQuery): IFresh {
+  const raw = answer.value;
+  if (
+    (query.borrowable || query.shareable) &&
+    raw !== null &&
+    typeof raw === "object"
+  ) {
+    const existing: ReadonlyMap<object, number> | undefined =
+      store.kept.get(raw)?.owners ?? store.opaqueKept.get(raw);
+    const valueOwners: Map<object, number> = existing
+      ? new Map(existing)
+      : new Map();
+    if (!existing) {
+      const valueBytes: number = inspectOpaque(store, raw, (item, bytes) => {
+        valueOwners.set(item, bytes);
+      });
+      if (!valueOwners.has(raw))
+        valueOwners.set(raw, valueBytes > 8 ? valueBytes : 8);
+    }
+    const owners: Map<object, number> = new Map(valueOwners);
+    const restBytes: number = inspectOpaque(
+      store,
+      { ...answer, value: null },
+      (item, bytes) => {
+        owners.set(item, bytes);
+      },
+    );
+    owners.set(answer, restBytes > 8 ? restBytes : 8);
+    return { answer, owners, valueOwners, isAsBuilt: true };
+  }
   const owners: Map<object, number> = new Map();
   const measured: number = inspectOpaque(store, answer, (item, bytes) => {
     owners.set(item, bytes);

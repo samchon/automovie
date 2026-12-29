@@ -434,6 +434,7 @@ export function createDatabase(
     store.beside.clear();
     store.charges.clear();
     store.kept.clear();
+    store.opaqueKept.clear();
     store.partDigests.clear();
     store.queries.clear();
     store.handles = new WeakSet();

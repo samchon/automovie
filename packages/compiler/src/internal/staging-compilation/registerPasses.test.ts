@@ -998,4 +998,40 @@ describe("The recorded passes of a compilation", (): void => {
       session.close();
     }
   });
+
+  test("poseFor prepares poseSurfaces once across N and 2N pose solves with rounds > 0 on the same staging", () => {
+    for (const count of [8, 16] as const) {
+      const session = open();
+      try {
+        const { staging } = openStaging(session, 30);
+        const results = session.ask((passes) =>
+          Array.from({ length: count }, (_, i) => {
+            const props: AutoMovieKinematicsPoseSolve.IProps = {
+              ...poseInput(staging, Float64Array.of(i)),
+              rounds: 20,
+            };
+            return {
+              actual: passes.solvePose(`walk/${i}`, props),
+              expected: AutoMovieKinematicsPoseSolve.solve(props),
+            };
+          }),
+        );
+        for (const { actual, expected } of results) assert.deepEqual(actual, expected);
+        assert.equal(session.count("execute", "pose"), count);
+        // Same staging identity across all N / 2N pose solves prepares poseSurfaces exactly once.
+        assert.equal(session.count("service", "poseSurfaces"), 1);
+
+        // Positive control: a new staging object prepares poseSurfaces again.
+        const freshStageProps: AutoMovieKinematicsPoseSolve.IProps = {
+          ...poseInput({ ...staging }, Float64Array.of(0)),
+          rounds: 20,
+        };
+        const afterNewStage = session.ask((passes) => passes.solvePose("walk/fresh", freshStageProps));
+        assert.deepEqual(afterNewStage, AutoMovieKinematicsPoseSolve.solve(freshStageProps));
+        assert.equal(session.count("service", "poseSurfaces"), 2);
+      } finally {
+        session.close();
+      }
+    }
+  });
 });

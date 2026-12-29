@@ -16,6 +16,7 @@ export function charge(
     store.charges.delete(owner);
     // A replacement that still owns this object keeps its metadata alive.
     if (owners.has(owner)) continue;
+    store.opaqueKept.delete(owner);
     const kept: IKept | undefined = store.kept.get(owner);
     if (kept === undefined) continue;
     store.kept.delete(owner);

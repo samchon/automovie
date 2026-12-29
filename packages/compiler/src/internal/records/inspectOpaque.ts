@@ -22,7 +22,7 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  */
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
-    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain" | "brands">>,
+    Partial<Pick<IStore, "opaqueKept" | "immutable" | "charges" | "verifiedPlain" | "brands">>,
   root: unknown,
   retain: (item: object, bytes: number) => void,
 ): number {
@@ -63,6 +63,12 @@ export function inspectOpaque(
     const kept: IKept | undefined = store.kept.get(obj);
     if (kept !== undefined) {
       for (const [owner, size] of kept.owners) retain(owner, size);
+      continue;
+    }
+    const opaqueOwners: ReadonlyMap<object, number> | undefined =
+      store.opaqueKept?.get(obj);
+    if (opaqueOwners !== undefined) {
+      for (const [owner, size] of opaqueOwners) retain(owner, size);
       continue;
     }
     // Deeply frozen plain lists/subtrees already verified by the store hold no handles,

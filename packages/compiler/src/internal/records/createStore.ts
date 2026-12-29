@@ -71,6 +71,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     records: new Map(),
     beside: new Map(),
     kept: new Map(),
+    opaqueKept: new Map(),
     partDigests: new Map(),
     keptIds: 0,
     charges: new Map(),

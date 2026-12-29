@@ -38,6 +38,7 @@ import { projectStagingReport } from "../staging-compilation/projectStagingRepor
 import { evaluateEnvironmentAxisChanges } from "../staging-compilation/evaluateEnvironmentAxisChanges";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
+import { resolveStagingWater } from "../staging-compilation/resolveStagingWater";
 import { tellWorn } from "../staging-compilation/tellWorn";
 import { withReport } from "../staging-compilation/withReport";
 import type { SkinModel } from "../staging-skins/SkinModel";
@@ -95,7 +96,30 @@ export function installStaging(
         ),
     },
     passes,
-    (context, staging) => resolveStagedControls(context, staging, () => openPartModelQueries(registry)),
+    (context, staging) => {
+      const controls = resolveStagedControls(context, staging, () => openPartModelQueries(registry));
+      if (!controls.success && controls.value === null) return controls;
+      const afterControls = controls.value ?? staging;
+      const watered = resolveStagingWater(
+        afterControls,
+        (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
+      );
+      if (watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
+        return watered;
+      }
+      const errors = [
+        ...(controls.success ? [] : controls.errors),
+        ...(watered.success ? [] : watered.errors),
+      ];
+      const warnings = [
+        ...(controls.warnings ?? []),
+        ...(watered.warnings ?? []),
+      ];
+      const beside = warnings.length > 0 ? { warnings } : {};
+      return errors.length === 0 && watered.value !== null
+        ? { success: true, value: watered.value, ...beside }
+        : { success: false, value: watered.value, errors, ...beside };
+    },
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
     (context, staging, motionValue, continuesState) => {
       const env = activeEnvironment;
