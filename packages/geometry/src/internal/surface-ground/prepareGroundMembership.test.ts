@@ -136,22 +136,43 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
     assert.equal(tieRes.reason, "tie");
     assert.deepEqual(tieRes.candidates, [0, 1]);
 
-    // Nonplanar heightfield overlapping the ray -> unresolved nonplanar.
-    const hilly = SurfaceGround.prepareGroundMembership([
-      makeGround("hill", rect(0, 0, 10, 10), {
-        kind: "heightfield",
-        originX: 0,
-        originZ: 0,
-        spacingX: 5,
-        spacingZ: 5,
-        columns: 3,
-        rows: 3,
-        heights: [0, 0.2, 0, 0.2, 0.5, 0.2, 0, 0.2, 0],
-      }),
-    ]);
+    // Nonplanar compiled heightfield: `at()` samples true bilinear height/normal,
+    // while overlapping `projectRay()` and `boundBox()` report `unresolved`/`nonplanar`
+    // and distant planar grounds still resolve cleanly.
+    const hillGround = makeGround("hill", rect(0, 0, 10, 10), {
+      kind: "heightfield",
+      originX: 0,
+      originZ: 0,
+      spacingX: 5,
+      spacingZ: 5,
+      columns: 3,
+      rows: 3,
+      samples: [0, 0.2, 0, 0.2, 0.5, 0.2, 0, 0.2, 0],
+    });
+    const distantFlat = makeGround("farDeck", rect(20, 0, 30, 10), {
+      kind: "constant",
+      value: 1,
+    });
+    const hilly = SurfaceGround.prepareGroundMembership([hillGround, distantFlat]);
+    const peak = hilly.at(5, 5);
+    assert.equal(peak.status, "inside");
+    assert.ok(Math.abs(peak.height - 0.5) < 1e-12);
+    const slopeMid = hilly.at(2.5, 2.5);
+    assert.equal(slopeMid.status, "inside");
+    assert.ok(Math.abs(slopeMid.height - 0.225) < 1e-12);
+    assert.ok(slopeMid.normal !== null && slopeMid.normal.y > 0 && slopeMid.normal.y < 1);
     const nonplanarRes = hilly.projectRay({ x: 5, y: 5, z: 5 }, { x: 0, y: -1, z: 0 }, 0, 10);
     assert.equal(nonplanarRes.status, "unresolved");
     assert.equal(nonplanarRes.reason, "nonplanar");
+    assert.deepEqual(nonplanarRes.candidates, [0]);
+    const nonplanarBox = hilly.boundBox(2, 8, 2, 8);
+    assert.equal(nonplanarBox.status, "unresolved");
+    assert.equal(nonplanarBox.reason, "nonplanar");
+    assert.deepEqual(nonplanarBox.candidates, [0]);
+    const distantHit = hilly.projectRay({ x: 25, y: 5, z: 5 }, { x: 0, y: -1, z: 0 }, 0, 10);
+    assert.equal(distantHit.status, "hit");
+    assert.equal(distantHit.index, 1);
+    assert.ok(Math.abs(distantHit.lambda - 4) < 1e-12);
   });
 
   test("certifies single hole-free planar box coverage, rejects concave intrusions/holes/multiple, and skips distant grounds at N/2N", (): void => {
