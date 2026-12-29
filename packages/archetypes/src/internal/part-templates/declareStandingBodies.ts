@@ -53,12 +53,13 @@ export function declareStandingBodies(
   // Lay the ports before their bodies so each join can use its actual child.
   const connections: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const variants: IAutoMoviePartAssembly.IVariant[] = [];
-  for (const [key, joint] of Object.entries(input.joints ?? {})) {
+  const joints = Object.entries(input.joints ?? {}).map(([key, joint]) => {
     const { parent, child, at, turn } = joint;
     const port = `joint/${key}`;
     frame(parent)[port] = placedPort({ at, turn });
     frame(child)[port] = placedPort({ at, turn, accepts: "base" });
-  }
+    return { key, joint, parent, child, port };
+  });
   const mounted: Record<string, IAutoMoviePartUse> = {};
   for (const [key, mount] of Object.entries(input.mounts ?? {})) {
     const { body } = mount;
@@ -91,9 +92,8 @@ export function declareStandingBodies(
   }
   Object.assign(uses, mounted);
   const branches: Record<string, IMountedPart> = {};
-  for (const [key, joint] of Object.entries(input.joints ?? {})) {
-    const { parent, child, type, range, home, drive, travel } = joint;
-    const port = `joint/${key}`;
+  for (const { key, joint, parent, child, port } of joints) {
+    const { type, range, home, drive, travel } = joint;
     const from = A.ref(parent, port);
     const motion = {
       type, range,

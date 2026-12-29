@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import type { IAutoMoviePartReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -44,6 +45,7 @@ test("places wheel mount, hollow floor and rim sites and exposes worked when lat
 for (const detail of ["low", "high"] as const)
   test(`the ${detail} clay wall and floor each keep their volume halfway through both draws`, () => {
     const compiler = new AutoMovieCompiler();
+    let controls: IAutoMoviePartReader | undefined;
     try {
       const height = 0.16;
       const floor = 0.01;
@@ -51,13 +53,21 @@ for (const detail of ["low", "high"] as const)
         kind: "cylinder", height, floorThickness: floor,
         later: [{ stretchTo: 2 * height }, { stretchTo: height }],
       });
-      const model = requireArchetypeFixture(compiler.model.compile(A.model("clay", A.use(clay, { detail }))));
+      requireArchetypeFixture(compiler.parts.replace([A.model("clay", A.use(clay, { detail }))]));
+      const model = { type: "reference", target: "part-model", id: "clay" } as const;
+      const { parts } = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+      const pose = requireArchetypeFixture(compiler.parts.prepare("clay", {
+        ports: [], controls: ["worked", "floorWorked"],
+      }));
+      controls = pose;
       const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["mesh"], sites: [] }));
       // Integrate the triangles independently of the hand sites. The wall and
       // floor must still meet even if their errors would cancel in the total.
       const measure = (worked: number) => {
-        const state = { "wall:worked": [worked] };
-        const parts = model.model.parts;
+        // Mesh queries take resolved channel values. Only the wall is commanded.
+        const { values } = requireArchetypeFixture(pose.pose({ worked }));
+        assert.equal(values["floorWorked"], worked);
+        const state = { "wall:worked": [values["worked"]!], "floor:floorWorked": [values["floorWorked"]!] };
         const answers = reader.batch(parts.map(({ id }) => ({ type: "mesh" as const, part: id, state })));
         const shell = () => ({ volume: 0, low: Infinity, high: -Infinity });
         const base = shell();
@@ -84,6 +94,7 @@ for (const detail of ["low", "high"] as const)
         for (const [index, volume] of measure(worked).entries())
           assert.ok(Math.abs(volume - start[index]!) <= 1e-9, `piece ${index} at ${worked}: ${volume} m³`);
     } finally {
+      controls?.close();
       compiler.close();
     }
   });
