@@ -1115,7 +1115,7 @@ test("resolveDraw reads each band preset once, prunes conflicting prefixes acros
       a_first: {
         options: {
           needFix: { limits: { shared: { minimum: 0, maximum: 5, required: true, unit: "m", source } } },
-          fallback: { fixed: { shared: 1 } },
+          z_fallback: { fixed: { shared: 1 } },
         },
       },
       m_mid: {
@@ -1148,7 +1148,7 @@ test("resolveDraw reads each band preset once, prunes conflicting prefixes acros
     fixed: { span: 1 },
     choices: {
       a_fixed: { value: "keep", options: { keep: {}, unused: sharedOpt } },
-      b_varies: { options: { restricted: sharedOpt, open: { fixed: { span: 1 } } } },
+      b_varies: { options: { a_restricted: sharedOpt, open: { fixed: { span: 1 } } } },
     },
     unseeded: "midpoint",
   });

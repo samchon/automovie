@@ -10,6 +10,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { convexForm } from "../model-form/convexForm";
 import { modelForms } from "../model-form/modelForms";
+import { roundSegments } from "../model-form/roundSegments";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IModelInput } from "./IModelInput";
@@ -715,11 +716,12 @@ describe("formedForms and formMesh", (): void => {
       ],
     });
 
-    // 1. Standalone ordinary solid with inner === outer MUST still be refused (zero volume + warning).
+    // A standalone zero-volume solid is a range error on its stations.
     const standalone = modelForms({ shape: annulus(core, core, 24), physical: true });
     assert.equal(standalone.value?.length ?? 0, 0);
     assert.ok(
-      (standalone.warnings ?? []).some((w) => w.reason.includes("no volume")),
+      !standalone.success && standalone.errors.some((error) =>
+        error.kind === "range" && error.segments[0] === "stations" && error.reason.includes("no volume")),
       JSON.stringify(standalone),
     );
 
@@ -731,7 +733,7 @@ describe("formedForms and formMesh", (): void => {
       const record: IModelRecord = assembleModel(
         {
           ...PLAIN,
-          parts: [{ id: "roll", shape: annulus(roll, core, segments) }],
+          parts: [{ id: "roll", shape: annulus(roll, core, segments), color: "#d9c29c", roughness: 0.4 }],
           formings: [
             {
               id: "winding",
@@ -750,7 +752,7 @@ describe("formedForms and formMesh", (): void => {
       );
       assert.equal(issues.errors.length, 0, JSON.stringify(issues.errors));
       assert.equal(issues.warnings.length, 0, JSON.stringify(issues.warnings));
-      assert.ok(record.model.parts.length >= 24);
+      assert.equal(record.model.parts.length, segments ?? roundSegments(roll, 360, { from: 0 }));
 
       const measureAtWeight = (w: number): {
         readonly minR: number;
@@ -842,7 +844,7 @@ describe("formedForms and formMesh", (): void => {
       const rec: IModelRecord = assembleModel(
         {
           ...PLAIN,
-          parts: [{ id: "bad", shape: rest }],
+          parts: [{ id: "bad", shape: rest, color: "#d9c29c", roughness: 0.4 }],
           formings: [
             {
               id: "winding",

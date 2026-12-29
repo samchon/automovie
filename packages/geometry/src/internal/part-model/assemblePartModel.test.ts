@@ -24,6 +24,7 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { matchKeyedStations } from "../keyed-segments/matchKeyedStations";
+import { followRod } from "../rig-room/followRod";
 import { resolveKeyedPaintZones } from "../keyed-segments/resolveKeyedPaintZones";
 import { sampleKeyedChain } from "../keyed-segments/sampleKeyedChain";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
@@ -6735,10 +6736,21 @@ test("uniform scale on a use converts lengths, deferred mass/inertia, slides, co
     const posed = readerRes.value.pose({ crank: 90 });
     assert.ok(posed.success, JSON.stringify(posed));
     assert.ok(nclose(posed.value.values["door"]!, 0.5 * s, Math.max(1e-12, 0.5 * s * 1e-9)));
-    assert.ok(nclose(posed.value.values["drawer"]!, 2 * s, Math.max(1e-12, 2 * s * 1e-9)));
+    assert.equal(posed.value.values["drawer"], drawerCtrl.range[1]);
+    // Rod couplings are evaluated by the staging rig. A part pose only follows sums and tables.
+    const rod = compiled.value.statedRig?.couplings?.find((row) => row.type === "rod");
+    assert.ok(rod && rod.type === "rod");
+    assert.equal(rod.leader.of, "crank");
+    assert.equal(rod.follower.of, "piston");
+    assert.equal(rod.crank, 0.2 * s);
+    assert.equal(rod.rod, s);
+    const piston = followRod({
+      type: "rod", leader: 0, follower: 1, crank: rod.crank, rod: rod.rod,
+      offset: rod.offset ?? 0, dead: rod.dead ?? 0,
+    }, posed.value.values["crank"]!);
     // At 90 deg: crank*cos(90) + sqrt(rod^2 - crank^2) - (crank + rod) = (sqrt(0.96) - 1.2) * s.
     const expectedPiston: number = (Math.sqrt(1.0 * 1.0 - 0.2 * 0.2) - 1.2) * s;
-    assert.ok(nclose(posed.value.values["piston"]!, expectedPiston, Math.max(1e-12, Math.abs(expectedPiston) * 1e-9)));
+    assert.ok(nclose(piston.value, expectedPiston, Math.max(1e-12, Math.abs(expectedPiston) * 1e-9)));
 
     // Verify scaled lights preserve candela/luminance, scale positions, finite range, and area dimensions,
     // and keep infinite range === 0.
@@ -6857,7 +6869,9 @@ test("uniform scale on a use converts lengths, deferred mass/inertia, slides, co
             good: { part: unitCube },
             bad: { part: unitCube, scale: badScale },
           },
-          joins: {},
+          joins: {
+            stack: { type: "fixed", from: { use: "good", name: "top" }, to: { use: "bad", name: "base" } },
+          },
         },
       },
     });
@@ -6866,9 +6880,9 @@ test("uniform scale on a use converts lengths, deferred mass/inertia, slides, co
       partial.errors.some(
         (e) =>
           e.kind === "range" &&
-          e.segments.join("/") === "root/part/uses/bad/scale",
+          e.segments.join("/") === "root/uses/bad/scale",
       ),
-      `expected range finding at root/part/uses/bad/scale for scale=${String(badScale)}: ${JSON.stringify(partial.errors)}`,
+      `expected range finding at root/uses/bad/scale for scale=${String(badScale)}: ${JSON.stringify(partial.errors)}`,
     );
     assert.ok(
       partial.value !== null && partial.value.scene.parts.length >= 1,
@@ -7127,23 +7141,29 @@ test("integrates uniform scale across resolvePartSpace, evaluatePartOpeningPassa
       roughness: 0.5,
     },
     drawing: { type: "bevel", width: 1, height: 1, depth: 1, inset: 0.05 },
-    ports: { base: port(0, 0, 0) },
+    ports: { base: port(0, 0, 0), next: port(1, 0, 0) },
   };
   for (const count of [8, 16]) {
     let builds: number = 0;
     const uses: Record<string, IAutoMoviePartUse> = {};
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
     for (let i: number = 0; i < count; ++i) {
       uses[`u${i}`] = { part: unitLeaf, scale: 1 / 87 };
+      if (i > 0) joins[`connect${i}`] = {
+        type: "fixed",
+        from: { use: `u${i - 1}`, name: "next" },
+        to: { use: `u${i}`, name: "base" },
+      };
     }
     const row = AutoMovieGeometryModel.assemblePart({
       id: `scaled-reuse-${count}`,
-      root: { part: { type: "assembly", base: "u0", uses, joins: {} } },
+      root: { part: { type: "assembly", base: "u0", uses, joins } },
       formsOf: (req) => {
         ++builds;
         return AutoMovieGeometryModel.buildForms(req);
       },
     });
-    assert.ok(row.success);
+    assert.ok(row.success, JSON.stringify(row.success ? [] : row.errors));
     assert.equal(builds, 1, `${count} identical scaled uses must share 1 formsOf build`);
   }
   const mirrorAndScale = AutoMovieGeometryModel.assemblePart({
@@ -7289,7 +7309,8 @@ test("realizePartAppearance fast-paths all-low seam-free assemblies with zero pa
 
     // Public partFreedoms counts exact independent hinge DOFs linearly across N vs 2N links.
     const freedoms = AutoMovieGeometryModel.partFreedoms(compiled.value);
-    assert.equal(freedoms.total, count - 1);
+    assert.equal(Object.keys(freedoms).length, count - 1);
+    for (const joint of compiled.value.joints) assert.equal(freedoms[joint.id], 1);
 
     // Public holdsChoice evaluates linearly across N vs 2N option conditions.
     const chosen: Record<string, string> = {};

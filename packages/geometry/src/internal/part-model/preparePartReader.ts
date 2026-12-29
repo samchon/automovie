@@ -891,7 +891,7 @@ export function preparePartReader(
       const law: IPreparedLaw = (compiledLaws[idx] ??= prepareLaw(compiled.laws[idx]!));
       const asked: number = readCoord(coords, law.id);
       const [least, most] = law.evaluate(read, readBefore);
-      const value: number = Math.max(least, Math.min(most, asked));
+      let value: number = Math.max(least, Math.min(most, asked));
       if (
         (held.has(law.id) || commanded.has(law.id)) &&
         !isRounding(asked, value)
@@ -910,9 +910,12 @@ export function preparePartReader(
       const range = joint?.axes[0]?.range ?? null;
       // A value of its own is told already where it lies outside.
       if (range !== null && value !== asked) {
-        if (value >= range[0] && value <= range[1]) {
-          // Follower inside limits.
-        } else {
+        const endpoint: number = Math.max(range[0], Math.min(range[1], value));
+        // A scaled ratio times its full travel can round just past the scaled endpoint.
+        if (value !== endpoint && Number.isFinite(value) &&
+          Math.abs(value - endpoint) <= Number.EPSILON * Math.abs(endpoint))
+          value = endpoint;
+        else if (value !== endpoint) {
           told.tell(
             "model.reader",
             "range",

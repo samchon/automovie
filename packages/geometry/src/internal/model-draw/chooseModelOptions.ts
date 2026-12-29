@@ -56,6 +56,7 @@ export function chooseModelOptions(
   const variable: Set<string> = new Set();
   const conflicts: Set<string | undefined> = new Set();
   const choiceOptionNames: Map<Choice, readonly string[]> = new Map();
+  const optionsByChoice = new Map<Choice, ReadonlyMap<string, Option>>();
   const rawOptionAxes: Map<Option, readonly Axis[]> = new Map();
   const seenOptions: Map<Option, number> = new Map();
   const choiceTouchedCache: Map<Choice, ReadonlySet<number>> = new Map();
@@ -153,7 +154,7 @@ export function chooseModelOptions(
           for (const candidate of names) {
             const failure = check(
               axis,
-              choice.options[candidate]!,
+              optionOf(choice, candidate),
               rest,
             );
             if (failure) reasons.push(`${candidate}: ${failure.reason}`);
@@ -187,7 +188,7 @@ export function chooseModelOptions(
       name =
         fits ? eligible[seeded ? Math.floor(random("axis", axis) * eligible.length) : 0]! : names[0]!;
     }
-    const option = choice.options[name]!;
+    const option = optionOf(choice, name);
     chosen.set(axis, { name, option });
     const prepared: IPreparedOption = prepareOption(option);
     // The conflict of an option that fits nothing is told, and does not disqualify others.
@@ -206,6 +207,16 @@ export function chooseModelOptions(
       choiceOptionNames.set(choice, names);
     }
     return names;
+  }
+
+  // Eligibility, backtracking and the final choice must read the same declaration.
+  function optionOf(choice: Choice, name: string): Option {
+    let options = optionsByChoice.get(choice);
+    if (options === undefined) {
+      options = new Map(Object.entries(choice.options));
+      optionsByChoice.set(choice, options);
+    }
+    return options.get(name)!;
   }
 
   function childAxesOf(option: Option): readonly Axis[] {
@@ -302,7 +313,7 @@ export function chooseModelOptions(
     const touched: Set<number> = new Set();
     const visitChoice = (target: Choice): void => {
       for (const name of optionNamesOf(target)) {
-        const opt: Option = target.options[name]!;
+        const opt: Option = optionOf(target, name);
         const prepared: IPreparedOption = prepareOption(opt);
         for (const delta of prepared.deltas) touched.add(delta.keyIndex);
         for (const [, child] of prepared.childAxes) visitChoice(child);
@@ -320,7 +331,7 @@ export function chooseModelOptions(
         choice.value === undefined ||
         !Object.hasOwn(choice.options, choice.value);
       for (const name of names) {
-        const option: Option = choice.options[name]!;
+        const option: Option = optionOf(choice, name);
         const possible: boolean = varies || choice.value === name;
         const need: number = 1 | (possible ? 2 : 0) | (varies ? 4 : 0);
         const prev: number = seenOptions.get(option) ?? 0;
@@ -455,7 +466,7 @@ export function chooseModelOptions(
         const optName: string = optionNames[i]!;
         if (!Object.hasOwn(choice.options, optName))
           return reject(`unknown ${next} option ${optName}`);
-        const failure: IFailure | null = check(next, choice.options[optName]!, tail);
+        const failure: IFailure | null = check(next, optionOf(choice, optName), tail);
         if (!failure) return null;
         // Conflict-directed backjump: if the failure depends solely on one key that no
         // option of `choice` (nor its descendant choices) ever touches, no remaining option
