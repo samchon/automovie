@@ -1020,13 +1020,13 @@ function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
         const prevVal: number = readBefore(law.id);
         if (least !== null && most === null) {
           const prevFloor: number = prevSum + least;
-          const eps: number = ROUNDING * Math.max(1, Math.abs(prevVal), Math.abs(prevFloor));
+          const eps: number = ROUNDING * Math.max(pitch, Math.abs(prevVal), Math.abs(prevFloor));
           const teeth: number = Math.floor((prevVal - prevFloor + eps) / pitch);
           return [Math.max(prevVal, sum + least + teeth * pitch), Infinity];
         }
         if (least === null && most !== null) {
           const prevCeil: number = prevSum + most;
-          const eps: number = ROUNDING * Math.max(1, Math.abs(prevVal), Math.abs(prevCeil));
+          const eps: number = ROUNDING * Math.max(pitch, Math.abs(prevVal), Math.abs(prevCeil));
           const teeth: number = Math.floor((prevCeil - prevVal + eps) / pitch);
           return [-Infinity, Math.min(prevVal, sum + most - teeth * pitch)];
         }

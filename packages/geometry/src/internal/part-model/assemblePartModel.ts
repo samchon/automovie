@@ -126,6 +126,7 @@ import { mirrorBallMotion } from "./mirrorBallMotion";
 import { mirrorPartGeometry } from "./mirrorPartGeometry";
 import { parseBallJoin } from "./parseBallJoin";
 import { mirrorPartSolids } from "./mirrorPartSolids";
+import { scaleEnvironmentLight } from "../environment-runtime/scaleEnvironmentLight";
 import { scalePartGeometry } from "./scalePartGeometry";
 import { scalePartSolids } from "./scalePartSolids";
 import { importedBodyMass } from "./importedBodyMass";
@@ -7934,6 +7935,24 @@ function scaleSubtree(sub: ISubtree, factor: number): ISubtree {
       : {}),
   }));
 
+  const outputs: IAutoMovieModelOutput[] = sub.outputs.map((output) =>
+    scaleModelOutput(output, coordScale, s, s3),
+  );
+
+  const scaleFlight = (
+    flight: NonNullable<ISubtree["flight"]>,
+  ): NonNullable<ISubtree["flight"]> => ({
+    ...flight,
+    drag:
+      flight.drag !== null
+        ? { ...flight.drag, area: flight.drag.area * s2 }
+        : null,
+    contact:
+      flight.contact !== null && flight.contact.embed !== undefined
+        ? { ...flight.contact, embed: flight.contact.embed * s }
+        : flight.contact,
+  });
+
   return {
     ...sub,
     stated,
@@ -7959,11 +7978,14 @@ function scaleSubtree(sub: ISubtree, factor: number): ISubtree {
     seams,
     occurrences,
     couplings,
+    outputs,
     lights,
     lines,
     webs,
     yieldHolds,
     forms,
+    ...(sub.ownFlight !== undefined ? { ownFlight: scaleFlight(sub.ownFlight) } : {}),
+    ...(sub.flight !== undefined ? { flight: scaleFlight(sub.flight) } : {}),
   };
 }
 
@@ -8088,35 +8110,57 @@ function scaleRigCoupling(
   }
 }
 
+function scaleModelOutput(
+  output: IAutoMovieModelOutput,
+  coordScale: (id: string) => number,
+  s: number,
+  s3: number,
+): IAutoMovieModelOutput {
+  const chScale: number = coordScale(output.channel);
+  switch (output.to.type) {
+    case "fill":
+      return {
+        ...output,
+        factor: output.factor / chScale,
+        to:
+          output.to.mass !== undefined
+            ? { ...output.to, mass: output.to.mass * s3 }
+            : output.to,
+      };
+    case "light":
+      return {
+        ...output,
+        factor:
+          output.to.property === "range"
+            ? (output.factor * s) / chScale
+            : output.factor / chScale,
+      };
+    case "stream":
+      return {
+        ...output,
+        factor: (output.factor * s3) / chScale,
+        to: {
+          ...output.to,
+          speed: output.to.speed * s,
+          falls: output.to.falls * s,
+        },
+      };
+    case "morph":
+    case "material":
+    case "scale":
+      return chScale === 1 ? output : { ...output, factor: output.factor / chScale };
+  }
+}
+
 function scaleLightSpec(
   light: IAutoMovieLight,
   factor: number,
   scaleTransform: (t: IAutoMovieTransform) => IAutoMovieTransform,
 ): IAutoMovieLight {
-  const transform: IAutoMovieTransform = scaleTransform(light.transform);
-  switch (light.type) {
-    case "directional":
-      return { ...light, transform };
-    case "point":
-      return {
-        ...light,
-        transform,
-        range: light.range > 0 ? light.range * factor : 0,
-      };
-    case "spot":
-      return {
-        ...light,
-        transform,
-        range: light.range > 0 ? light.range * factor : 0,
-      };
-    case "area":
-      return {
-        ...light,
-        transform,
-        width: light.width * factor,
-        height: light.height * factor,
-      };
-  }
+  return scaleEnvironmentLight(
+    { ...light, transform: scaleTransform(light.transform) },
+    factor,
+  );
 }
 
 function scaleRigSurface(

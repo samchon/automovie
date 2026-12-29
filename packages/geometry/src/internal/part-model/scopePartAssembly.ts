@@ -37,6 +37,14 @@ export function scopePartAssembly(
       b: seam.b && scope(seam.b),
     })),
     occurrences: source.occurrences.map((row) => ({ ...row, path: path(row.path) })),
+    ...(source.drawingGroups !== undefined
+      ? {
+          drawingGroups: source.drawingGroups.map((group) => ({
+            ...group,
+            occurrence: path(group.occurrence),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -96,5 +104,13 @@ function nameLeaf(
     boundaries: Object.fromEntries(Object.entries(source.boundaries).map(([key, row]) =>
       [key, { ...row, partIds: row.partIds.map(name) }])),
     occurrences: source.occurrences.map((row) => ({ ...row, partIds: row.partIds.map(name) })),
+    ...(source.drawingGroups !== undefined
+      ? {
+          drawingGroups: source.drawingGroups.map((group) => ({
+            ...group,
+            partId: names.get(group.partId) ?? group.partId,
+          })),
+        }
+      : {}),
   };
 }

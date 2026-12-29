@@ -6789,3 +6789,291 @@ test("uniform scale on a use converts lengths, deferred mass/inertia, slides, co
     );
   }
 });
+
+test("integrates uniform scale across resolvePartSpace, evaluatePartOpeningPassage, shadow/output/flight scaling, N/2N reuse, scopePartResult, and mirror+scale (#8814)", () => {
+  // 1. Scaled hinged door opening + scaled world blocker through resolvePartSpace -> evaluatePartOpeningPassage.
+  const doorModel: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "frame",
+    uses: {
+      frame: {
+        part: {
+          type: "frame",
+          ports: {
+            mount: port(0, 0, 0),
+            hinge: port(-0.5, 1, 0),
+          },
+          sites: {
+            way: {
+              frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+              surface: { type: "rectangle", width: 1.0, depth: 0.04 },
+              width: 1.0,
+              height: 2.0,
+            },
+          },
+        },
+      },
+      leaf: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: 1.0, height: 2.0, depth: 0.04 },
+            weight: { type: "density", kgPerM3: 600 },
+            color: "#806040",
+            roughness: 0.6,
+          },
+          ports: { hinge: port(-0.5, 0, 0) },
+        },
+      },
+    },
+    joins: {
+      swing: {
+        type: "hinge",
+        from: { use: "frame", name: "hinge" },
+        to: { use: "leaf", name: "hinge" },
+        range: [0, 90],
+        home: 0,
+      },
+    },
+    ports: { mount: { use: "frame", name: "mount" } },
+    sites: { way: { use: "frame", name: "way" } },
+    controls: { swing: { joint: "swing" } },
+  };
+  const ringArea = (rings: readonly (readonly [number, number])[][]): number => {
+    let total: number = 0;
+    for (const ring of rings) {
+      let twice: number = 0;
+      for (let i: number = 0; i < ring.length; ++i) {
+        const a = ring[i]!;
+        const b = ring[(i + 1) % ring.length]!;
+        twice += a[0] * b[1] - b[0] * a[1];
+      }
+      total += twice / 2;
+    }
+    return total;
+  };
+  for (const s of [1, 1 / 87, 20]) {
+    const spaceRes = AutoMovieGeometryModel.resolvePartSpace({
+      space: {
+        type: "space",
+        id: `opening-scale-${s}`,
+        places: [],
+        children: [
+          {
+            name: "room",
+            scale: s,
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            space: {
+              type: "space",
+              id: "unitRoom",
+              layout: {
+                type: "environment",
+                id: "plan",
+                entries: [
+                  {
+                    type: "place",
+                    id: "wing",
+                    content: {
+                      type: "building",
+                      wallThickness: 0.2,
+                      slabThickness: 0.1,
+                      finish: { color: "#ffffff" },
+                      levels: [
+                        {
+                          id: "ground",
+                          height: 2.8,
+                          rooms: [
+                            { id: "a", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
+                            { id: "b", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } },
+                          ],
+                          openings: [
+                            {
+                              id: "door",
+                              kind: "door",
+                              wall: { from: "a", to: "b" },
+                              fill: { type: "void", width: 1.0, height: 2.0 },
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+              places: [],
+              openings: [
+                {
+                  path: ["wing", "ground", "door"],
+                  use: { part: doorModel },
+                  mount: "mount",
+                  cut: [
+                    [-0.5, 0],
+                    [0.5, 0],
+                    [0.5, 2.0],
+                    [-0.5, 2.0],
+                  ],
+                  passage: "way",
+                  controls: ["swing"],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    assert.ok(spaceRes.success, JSON.stringify(spaceRes.success ? null : spaceRes.errors));
+    const opening = spaceRes.value.openings[0]!;
+    // Closed door (swing=0) blocks the entire 1*2*s^2 opening.
+    const closed = AutoMovieGeometryModel.evaluatePartOpeningPassage(opening, { swing: 0 });
+    assert.ok(closed.success);
+    assert.ok(ringArea(closed.value) <= 1e-9 * s * s);
+    // Open door (swing=90) leaves clear passage proportional to s^2 (~(1 - 0.04)*2*s^2 = 1.92*s^2).
+    const open = AutoMovieGeometryModel.evaluatePartOpeningPassage(opening, { swing: 90 });
+    assert.ok(open.success);
+    const openArea: number = ringArea(open.value);
+    assert.ok(openArea > 1.8 * s * s && openArea < 2.0 * s * s, `openArea=${openArea} for s=${s}`);
+    // Adding a scaled world blocker centered in the doorway reduces clear area proportionally by s^2.
+    const blocker = {
+      id: "crate",
+      kind: "box" as const,
+      material: "wood",
+      halfExtents: { x: 0.25 * s, y: 0.5 * s, z: 0.25 * s },
+      transform: {
+        position: opening.worldFrame.translation,
+        rotation: opening.worldFrame.rotation,
+      },
+    };
+    const obstructed = AutoMovieGeometryModel.evaluatePartOpeningPassage(opening, { swing: 90 }, [blocker]);
+    assert.ok(obstructed.success);
+    const obstructedArea: number = ringArea(obstructed.value);
+    assert.ok(obstructedArea < openArea - 0.1 * s * s, `expected scaled blocker to shrink passage at s=${s}`);
+  }
+
+  // 2. Shadowed light, fill mass vs density output, and flight drag.area/contact.embed scaling.
+  const tankRes = AutoMovieGeometryModel.assemblePart({
+    id: "scaled-tank",
+    root: {
+      scale: 2,
+      part: {
+        type: "assembly",
+        base: "vessel",
+        uses: {
+          vessel: {
+            part: {
+              ...block({ top: port(0, 1, 0), side: port(0.2, 0, 0) }),
+              flight: {
+                restitution: 0.4,
+                drag: { coefficient: 0.8, area: 0.25 },
+                outcome: { embed: 0.05, rolling: 0.1 },
+              },
+            },
+          },
+          vessel2: {
+            part: block({ side: port(-0.2, 0, 0) }),
+          },
+        },
+        joins: {
+          couple: {
+            type: "fixed",
+            from: { use: "vessel", name: "side" },
+            to: { use: "vessel2", name: "side" },
+          },
+        },
+        flight: { use: "vessel" },
+        lights: {
+          lamp: {
+            type: "point",
+            color: { r: 1, g: 1, b: 1, a: null, hex: null },
+            intensity: 100,
+            range: 5,
+            shadow: {
+              mapSize: 1024,
+              bias: 0.001,
+              normalBias: 0.02,
+              near: 0.1,
+              far: 5,
+              sourceSize: 0.1,
+            },
+            at: { use: "vessel", name: "top" },
+          },
+        },
+        rig: {
+          channels: [{ id: "level", unit: "share", range: { least: 0, most: 1 }, rest: 0.5 }],
+        },
+        controls: { level: { channel: "level" } },
+        outputs: [
+          { channel: "level", factor: 1, to: { type: "fill", part: "vessel", share: 0.5, mass: 3 } },
+          { channel: "level", factor: 1, to: { type: "fill", part: "vessel2", share: 0.5, density: 1000 } },
+        ],
+      },
+    },
+  });
+  assert.ok(tankRes.success, JSON.stringify(tankRes));
+  assert.equal(tankRes.value.model.restitution, 0.4);
+  assert.ok(nclose(tankRes.value.model.drag!.area, 0.25 * 4, 1e-12));
+  assert.equal(tankRes.value.model.drag!.coefficient, 0.8);
+  assert.ok(nclose(tankRes.value.model.contact!.embed!, 0.05 * 2, 1e-12));
+  const lamp = tankRes.value.scene.lights![0]!.light;
+  assert.equal(lamp.type, "point");
+  assert.ok(lamp.shadow !== undefined);
+  assert.equal(lamp.shadow.mapSize, 1024);
+  assert.equal(lamp.shadow.bias, 0.001);
+  assert.ok(nclose(lamp.shadow.normalBias, 0.04, 1e-12));
+  assert.ok(nclose(lamp.shadow.near, 0.2, 1e-12));
+  assert.ok(nclose(lamp.shadow.far, 10, 1e-12));
+  assert.ok(nclose(lamp.shadow.sourceSize!, 0.2, 1e-12));
+  const massFill = tankRes.value.scene.outputs!.find((o) => o.to.type === "fill" && o.to.mass !== undefined)!;
+  const densityFill = tankRes.value.scene.outputs!.find((o) => o.to.type === "fill" && o.to.density !== undefined)!;
+  assert.equal(massFill.to.type, "fill");
+  assert.ok(nclose(massFill.to.mass!, 3 * 8, 1e-12));
+  assert.equal(densityFill.to.type, "fill");
+  assert.equal(densityFill.to.density, 1000);
+
+  // 3. N=8 and 2N=16 identical scaled uses share 1 formsOf build, and composite mirror+scale preserves
+  //    positive outward signed volume and exact s^3 mass / s^5 inertia.
+  const unitLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 1, height: 1, depth: 1 },
+      weight: { type: "density", kgPerM3: 1000 },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    drawing: { type: "bevel", width: 1, height: 1, depth: 1, inset: 0.05 },
+    ports: { base: port(0, 0, 0) },
+  };
+  for (const count of [8, 16]) {
+    let builds: number = 0;
+    const uses: Record<string, IAutoMoviePartUse> = {};
+    for (let i: number = 0; i < count; ++i) {
+      uses[`u${i}`] = { part: unitLeaf, scale: 1 / 87 };
+    }
+    const row = AutoMovieGeometryModel.assemblePart({
+      id: `scaled-reuse-${count}`,
+      root: { part: { type: "assembly", base: "u0", uses, joins: {} } },
+      formsOf: (req) => {
+        ++builds;
+        return AutoMovieGeometryModel.buildForms(req);
+      },
+    });
+    assert.ok(row.success);
+    assert.equal(builds, 1, `${count} identical scaled uses must share 1 formsOf build`);
+  }
+  const mirrorAndScale = AutoMovieGeometryModel.assemblePart({
+    id: "mirror-scale-combo",
+    root: { part: unitLeaf, mirror: "x", scale: 0.5 },
+  });
+  assert.ok(mirrorAndScale.success);
+  assert.ok(nclose(mirrorAndScale.value.model.properties!.mass, 1000 * 0.125, 1e-9));
+  assert.ok(nclose(mirrorAndScale.value.model.properties!.inertia.xx, (1000 / 6) * 0.03125, 1e-12));
+  const highCombo = AutoMovieGeometryModel.realizePartAppearance(mirrorAndScale.value, { detail: "high" });
+  assert.ok(highCombo.success);
+  const comboPart = highCombo.value.parts[0]!;
+  assert.equal(comboPart.geometry.type, "mesh");
+  assert.ok(inspectMeshTopology(comboPart.geometry.mesh).volume > 0);
+  // scopePartResult remaps single-leaf drawingGroups and preserves occurrence scale (#8814 + #8822).
+  const scoped = AutoMovieGeometryModel.scopePartResult(mirrorAndScale, "mini/box");
+  assert.ok(scoped.success);
+  assert.equal(scoped.value.occurrences[0]!.scale, 0.5);
+  assert.deepEqual(scoped.value.occurrences[0]!.path, ["mini/box"]);
+});
