@@ -10,6 +10,7 @@ import type { IHumanSurface } from "./IHumanSurface";
 import { buildHumanSurface } from "./buildHumanSurface";
 import { composeHumanSkin } from "./composeHumanSkin";
 import { meshHumanSurface } from "./meshHumanSurface";
+import { compareHumanStages } from "../test/stage-witness/compareHumanStages";
 
 /** A round rod along an axis through the origin. */
 function rod(axis: 0 | 1, radius: number, long: number): IHumanSkinSketch {
@@ -134,6 +135,22 @@ test("separate arms both appear for inspection and only the larger sheet survive
   assert.equal(loose.node, "arm.right");
   assert.equal(loose.contract, "one piece of skin");
   assert.ok(loose.detail.startsWith(`A loose piece of ${right} triangles`));
+  // Independent #9073 stage witness locates the discarded right arm at outerSkin without trusting notes.
+  const stages = compareHumanStages(
+    { sampledRing: sketches, rawAssembly: raw, outerSkin: skin },
+    {
+      checkSelfIntersections: false,
+      parts: [
+        { feature: "arm", side: "left", probe: [0, 0, -0.012], radius: 0.006, minTriangles: 4 },
+        { feature: "arm", side: "right", probe: [0, 0, 0.012], radius: 0.006, minTriangles: 4 },
+      ],
+    },
+    { mirrored: new Set(["arm"]) },
+  );
+  assert.equal(stages.earliestFailure?.stage, "outerSkin");
+  assert.equal(stages.earliestFailure?.kind, "missingPart");
+  assert.equal(stages.earliestFailure?.side, "right");
+  assert.equal(stages.earliestFailure?.feature, "arm");
 });
 
 test("a cavity too narrow for the mesh is named although it gets no faces", (): void => {
