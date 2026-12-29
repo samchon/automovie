@@ -14,8 +14,12 @@ import { pathToFileURL } from "node:url";
 import { API } from "typescript/sync";
 import { onTestFinished, test } from "vitest";
 
+import { assertionNumbers } from "../../assertions/assertionNumbers.ts";
+import { nclose } from "../../assertions/nclose.ts";
+import { ulps } from "../../assertions/ulps.ts";
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { statementCitationErrors } from "./statementCitationErrors.ts";
+import { testCitationErrors } from "./testCitationErrors.ts";
 
 const packages: string[] = [
   "archetypes", "environments", "compiler", "film", "geometry", "kinematics", "physics", "render",
@@ -228,6 +232,99 @@ test("gives the core models one claim in either order", () => {
       if (addition === "move") checkDeclarations(["primitives/Example.ts", "templates/Example.ts"],
         scopes.filter(({ page }) => page !== "models"));
     }
+  }
+});
+
+test("Reconcile original evidence cohorts and declaration proof after migration", () => {
+  const api = new API({ cwd: process.cwd() });
+  onTestFinished(() => api.close());
+  const root = findWorkspaceRoot(process.cwd());
+  const stop = "packages/kinematics/src/services/AutoMovieKinematicsLooseStopping.test.ts";
+  const cord = "packages/physics/src/services/AutoMoviePhysicsCordMechanics.test.ts";
+  const archive = "packages/compiler/src/internal/motion-archive/storedMotion.test.ts";
+  const cases = [
+    [stop, "stiffen, moverOf, and stop handle loose parts, whole-body simulation, and empty/non-crossing courses across scales"],
+    [cord, "distinguishes missing gravity, impossible spans and taut or folded limits"],
+    [archive, "it is the same in every row and plays"],
+    [archive, "it takes no byte more when a barrier waits longer"],
+  ] as const;
+  const read = (file: string): string => fs.readFileSync(path.join(root, file), "utf8");
+  assert.deepEqual(testCitationErrors(api, cases, read), []);
+  // A surviving test in another package cannot cover a retired address.
+  const moved = new Map([[stop, read(cord)], [archive, read(archive)]]);
+  assert.deepEqual(testCitationErrors(api, cases, (file) => moved.get(file)), [
+    "Missing case " + stop + "#" + cases[0][1],
+    "Missing test file " + cord,
+  ]);
+});
+
+test("Trace historical mission and issue claims to independent consumer checks", () => {
+  const api = new API({ cwd: process.cwd() });
+  onTestFinished(() => api.close());
+  const file = "packages/geometry/src/geometry/surface/AutoMovieGeometryPatchNetwork.test.ts";
+  const source = fs.readFileSync(path.join(findWorkspaceRoot(process.cwd()), file), "utf8");
+  const title = "a free common seam changes once for two odd panels and fixed odd counts fail";
+  const other = "a saddle interpolates its centre and refines beyond two levels";
+  const citations = [[file], [file, title], [file, other]] as const;
+  // The network and the saddle test still exist after the seam test is skipped.
+  const skipped = source.replace('test("' + title, 'test.skip("' + title);
+  for (const size of [8, 16]) {
+    const requests = Array.from({ length: size }, () => citations).flat();
+    for (const text of [source, skipped, source]) {
+      let reads = 0;
+      const errors = testCitationErrors(api, requests, () => {
+        ++reads;
+        return text;
+      });
+      assert.equal(reads, 1);
+      assert.deepEqual(errors, text === source ? [] :
+        Array.from({ length: size }, () => "Missing case " + file + "#" + title));
+    }
+  }
+  assert.notEqual(source, skipped);
+  assert.deepEqual(testCitationErrors(api, [], () => assert.fail("unused file")), []);
+});
+
+test("Recover full accuracy controls for least work and tolerance decisions", () => {
+  const api = new API({ cwd: process.cwd() });
+  onTestFinished(() => api.close());
+  // A strict orientation sign and a residual bound can change in one edit.
+  for (const size of [8, 16]) {
+    const original = Array.from({ length: size }, (_, i) =>
+      "assert.ok(side" + i + " > 0 && miss" + i + " <= 1e-6);");
+    const edited = original.map((line) => line.replace("> 0", ">= 0").replace("1e-6", "1e-3"));
+    const left = api.createSourceFile("left.test.ts", original.join("\n"));
+    const right = api.createSourceFile("right.test.ts", edited.join("\n"));
+    try {
+      const patch = original.map((_, i) => "@@ -" + (i + 1) + " +" + (i + 1) + " @@").join("\n");
+      const expected = original.flatMap((_, i) => [
+        "-" + (i + 1) + " 1e-6", "+" + (i + 1) + " 1e-3",
+        "-" + (i + 1) + " >", "+" + (i + 1) + " >=",
+      ]);
+      assert.deepEqual(assertionNumbers(left.sourceFile, right.sourceFile, patch), expected);
+      assert.deepEqual(assertionNumbers(left.sourceFile, left.sourceFile, patch), []);
+    } finally {
+      left.dispose();
+      right.dispose();
+    }
+  }
+});
+
+test("Distinguish direct arithmetic from solved residuals in historical precision tests", () => {
+  for (const scale of [1, 2]) {
+    const step = scale * Number.EPSILON;
+    const rounded = ulps(scale, 1);
+    assert.equal(rounded, step);
+    assert.equal(nclose(scale + step, scale, 0), false);
+    assert.equal(nclose(scale + step, scale, rounded), true);
+    assert.equal(nclose(scale + 2 * step, scale, rounded), false);
+    // A root bracket can enclose a valid result many representable steps away.
+    const width = scale / 1024;
+    const residual = (x: number): number => x * x - scale * scale;
+    const bound = width * (2 * scale + width);
+    assert.equal(nclose(residual(scale + width), 0, rounded), false);
+    assert.equal(nclose(residual(scale + width), 0, bound), true);
+    assert.equal(nclose(residual(scale + width + step), 0, bound), false);
   }
 });
 

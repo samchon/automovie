@@ -30,16 +30,13 @@ export function assertionNumbers(
   const result: string[] = [];
   const hunks: RegExp = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gmu;
   for (const [, from, removed, to, added] of patch.matchAll(hunks)) {
-    let old: Array<[number, string]> = selection(left, from, removed);
-    let next: Array<[number, string]> = selection(right, to, added);
-    // A change from < to <= can leave every number in this hunk unchanged.
-    if (
-      old.length === next.length &&
-      old.every(([, value], i) => value === next[i][1])
-    ) {
-      old = selection(oldSigns, from, removed);
-      next = selection(newSigns, to, added);
-    }
+    // A relaxed bound and a changed comparison can share a hunk.
+    append(selection(left, from, removed), selection(right, to, added));
+    append(selection(oldSigns, from, removed), selection(newSigns, to, added));
+  }
+  return result;
+
+  function append(old: Array<[number, string]>, next: Array<[number, string]>): void {
     // Remove shared context, keeping order and repeated numbers on either side.
     let first: number = 0;
     while (first < old.length && first < next.length &&
@@ -62,5 +59,4 @@ export function assertionNumbers(
       }
     }
   }
-  return result;
 }
