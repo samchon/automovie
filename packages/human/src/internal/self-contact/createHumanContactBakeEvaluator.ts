@@ -104,7 +104,7 @@ export function createHumanContactBakeEvaluator(
       // Keep the first child at the greatest positive distance, in rest order.
       for (const { bone: child, worldPosition: position } of rest) {
         const parent = parents.get(child);
-        if (parent == null || !moving.has(parent)) continue;
+        if (parent === undefined || parent === null || !moving.has(parent)) continue;
         const at = find(rest, parent).worldPosition;
         const way = V.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
         if (way > (farthest.get(parent)?.way ?? 0)) farthest.set(parent, { way, position });

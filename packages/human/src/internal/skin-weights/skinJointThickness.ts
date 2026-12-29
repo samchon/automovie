@@ -39,7 +39,7 @@ export function skinJointThickness({ rest, parents, given, ends, depth }: {
   const children = new Map<string, IAutoMovieVector3[]>();
   for (const { bone, worldPosition } of turning) {
     const parent = parents.get(bone);
-    if (parent == null) continue;
+    if (parent === undefined || parent === null) continue;
     const group = children.get(parent);
     if (group) group.push(worldPosition);
     else children.set(parent, [worldPosition]);

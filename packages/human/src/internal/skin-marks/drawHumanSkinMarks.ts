@@ -191,14 +191,12 @@ export function drawHumanSkinMarks(
     );
   }
 
-  // Density visits once. Ranked fields revisit the same triangles on every draw.
-  let areas: Float64Array | undefined;
-
   /** Visit the marks of one full density that arrive before the amount `until`. */
   function arrive(
     perSquareCm: number,
     until: number,
     visit: (i: number, k: number, arrival: number) => void,
+    areas?: Float64Array,
   ): void {
     for (let r: number = 0; r < order.length; ++r) {
       const i: number = order[r]!;
@@ -225,7 +223,8 @@ export function drawHumanSkinMarks(
   // Mark `j` arrives at the amount `j / count`, so no later one is drawn.
   const needed: number = Math.min(count, Math.ceil(field.amount * count));
   if (needed <= 0) return out;
-  areas = new Float64Array(order.length);
+  // Ranked fields revisit the same triangles on every draw.
+  const areas = new Float64Array(order.length);
   let total: number = 0;
   for (let r: number = 0; r < order.length; ++r) {
     const i: number = order[r]!;
@@ -241,9 +240,14 @@ export function drawHumanSkinMarks(
   let candidates: [number, number, number][] = [];
   for (; candidates.length < needed; mean *= 2) {
     candidates = [];
-    arrive(mean / total, 1, (i: number, k: number, arrival: number): void => {
-      candidates.push([i, k, arrival]);
-    });
+    arrive(
+      mean / total,
+      1,
+      (i: number, k: number, arrival: number): void => {
+        candidates.push([i, k, arrival]);
+      },
+      areas,
+    );
   }
   candidates.sort((
     a: [number, number, number], b: [number, number, number],
