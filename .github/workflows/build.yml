@@ -9,6 +9,7 @@ on:
       - "!packages/*/src/internal/test/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/host/fixtures/boundaries/**"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"
       - "package.json"
@@ -40,6 +41,27 @@ jobs:
           path: node_modules/.cache/ttsc
           key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm build
+      - name: Check Host imports against the workspace lint rules
+        shell: pwsh
+        working-directory: packages/host
+        run: |
+          $compiler = "node_modules/ttsc/lib/launcher/ttsc.js"
+          node $compiler -p tsconfig.boundaries.json --pretty false
+          if ($LASTEXITCODE -ne 0) { throw "Legal Host imports failed" }
+          $PSNativeCommandUseErrorActionPreference = $false
+          $result = node $compiler -p tsconfig.refused.json --pretty false 2>&1
+          if ($LASTEXITCODE -eq 0) { throw "Private Host imports passed" }
+          $lines = foreach ($diagnostic in $result) {
+            if ($diagnostic -notmatch 'error TS\d+:') { continue }
+            if ($diagnostic -notmatch 'fixtures/boundaries/refused\.ts(?:\(|:)([1-5])(?:,|:)\d+\)?:?\s*(?:- )?error TS\d+: \[no-restricted-imports\]') {
+              throw "Unexpected diagnostic: $diagnostic"
+            }
+            $Matches[1]
+          }
+          if (($lines | Sort-Object) -join ',' -ne '1,2,3,4,5') {
+            throw "Expected a restricted import on each line: $result"
+          }
+          exit 0
       - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

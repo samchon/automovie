@@ -263,6 +263,15 @@ describe("SDK boundaries", () => {
         'export * from "@automovie/archetypes";',
         'type Car = import("@automovie/archetypes/vehicles").Car;',
       ].join("\n"),
+      "packages/host/src/consumer.ts": [
+        'import type { Model } from "@automovie/interface";',
+        'import "./local.ts";',
+        'type Local = import("../lib/local").Value;',
+        'import type { Model } from "../../interface/src/Model.ts";',
+        'export type { Model } from "../../interface/lib/Model";',
+        'type Private = import("@automovie/interface/src/Model").Model;',
+        'void import("automovie/lib/private");',
+      ].join("\n"),
       "test/src/consumer.ts": [
         'import type { A } from "@automovie/a";',
         'type B = import("../../packages/b/src").B;',
@@ -276,6 +285,10 @@ describe("SDK boundaries", () => {
         "packages/a/src/example.test.ts:2 imports ../../b/src/private",
         "packages/environments/src/opening.test.ts:2 imports @automovie/archetypes",
         "packages/environments/src/opening.test.ts:3 imports @automovie/archetypes/vehicles",
+        "packages/host/src/consumer.ts:4 imports ../../interface/src/Model.ts",
+        "packages/host/src/consumer.ts:5 imports ../../interface/lib/Model",
+        "packages/host/src/consumer.ts:6 imports @automovie/interface/src/Model",
+        "packages/host/src/consumer.ts:7 imports automovie/lib/private",
         "test/src/consumer.ts:2 imports ../../packages/b/src",
         "test/src/consumer.ts:3 imports ../../packages/a/src/operation",
       ]);

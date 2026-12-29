@@ -16,7 +16,10 @@ export function crossPackageImports(
   const peer: string | undefined = owner && declarationPeer(owner);
   for (const node of source.imports) {
     if (!isStringLiteralLikeNode(node)) continue;
-    if (peer && (node.text === `@automovie/${peer}` || node.text.startsWith(`@automovie/${peer}/`)))
+    if (
+      /^(@automovie\/[^/]+|automovie)\/(src|lib)(\/|$)/u.test(node.text) ||
+      (peer && (node.text === `@automovie/${peer}` || node.text.startsWith(`@automovie/${peer}/`)))
+    )
       errors.push(`${sdkSourceLocation(root, node)} imports ${node.text}`);
     if (!node.text.startsWith(".")) continue;
     const target: string = path.resolve(
