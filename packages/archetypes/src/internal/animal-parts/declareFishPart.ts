@@ -7,6 +7,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { builtCount } from "../authored-measures/builtCount";
+import { statedCounts } from "../part-templates/statedCounts";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
@@ -59,7 +61,16 @@ export function declareFishPart(input: {
   const massKg: number = input.massKg ?? 0.22;
   const material: string = input.material ?? "scale";
 
-  const count: number = Math.max(2, sections.length - 1);
+  if (!builtCount(sections.length, 2))
+    return statedCounts(A.assemble({
+      base: "anchor",
+      uses: { anchor: A.use(A.frame({ base: partPort([0, 0, 0], "base") })) },
+      joins: {},
+      ports: { base: A.ref("anchor", "base") },
+    }), "fish", {
+      sections: { count: sections.length, least: 2, reason: "Two sections bound the first link." },
+    });
+  const count = sections.length - 1;
   const segLen = scaled(1 / count, peduncle);
 
   const bodyChain = declareSegmentChainPart({
@@ -71,6 +82,17 @@ export function declareFishPart(input: {
         length: segLen,
         frontRadius: scaled(0.5, a.depth),
         backRadius: scaled(0.5, b.depth),
+        widths: [scaled(0.5, a.width), scaled(0.5, b.width)] as const,
+        // Local Y points towards the tail and local Z points up.
+        mounts: {
+          ...(i === (count === 1 ? 0 : 1) ? {
+            dorsalMount: partPort([0, segLen, scaled(0.5, b.depth)], "support", PART_FRAMES.Y_TO_POS_Z),
+          } : {}),
+          ...(i === 0 ? {
+            leftPectoralRoot: partPort([scaled(0.5, b.width), segLen, 0], "support", PART_FRAMES.Y_TO_NEG_Y),
+            rightPectoralRoot: partPort([scaled(-0.5, b.width), segLen, 0], "support", PART_FRAMES.IDENTITY),
+          } : {}),
+        },
         share: 0.8 / count,
         color: i === 0 ? FISH_COLORS.head : FISH_COLORS.flanks,
         ...(i === 0 ? { drawing: input.drawing ?? ROUND_DRESSES.bar } : {}),
@@ -133,9 +155,6 @@ export function declareFishPart(input: {
   const anchor = A.frame({
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
     bodyMount: partPort([0, 0, 0], "support", PART_FRAMES.IDENTITY),
-    dorsalMount: partPort([0, scaled(0.5, sections[2]?.depth ?? 0.07), scaled(-2, segLen)], "support", PART_FRAMES.IDENTITY),
-    leftPectoralRoot: partPort([scaled(0.5, sections[1]?.width ?? 0.025), 0, scaled(-1, segLen)], "support", PART_FRAMES.Y_TO_POS_Z),
-    rightPectoralRoot: partPort([scaled(-0.5, sections[1]?.width ?? 0.025), 0, scaled(-1, segLen)], "support", PART_FRAMES.Y_TO_NEG_Z),
   });
 
   const negBeat = scaled(-1, finBeat);
@@ -151,9 +170,9 @@ export function declareFishPart(input: {
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
     bodyMount: A.fixed(A.ref("anchor", "bodyMount"), A.ref("body", "base")),
     caudalMount: A.fixed(A.ref("body", "tail"), A.ref("caudal", "base")),
-    dorsalMount: A.fixed(A.ref("anchor", "dorsalMount"), A.ref("dorsal", "base")),
-    leftPectoral: A.hinge(A.ref("anchor", "leftPectoralRoot"), A.ref("leftPectoral", "root"), [negBeat, finBeat]),
-    rightPectoral: A.hinge(A.ref("anchor", "rightPectoralRoot"), A.ref("rightPectoral", "root"), [negBeat, finBeat]),
+    dorsalMount: A.fixed(A.ref("body", "dorsalMount"), A.ref("dorsal", "base")),
+    leftPectoral: A.hinge(A.ref("body", "leftPectoralRoot"), A.ref("leftPectoral", "root"), [negBeat, finBeat]),
+    rightPectoral: A.hinge(A.ref("body", "rightPectoralRoot"), A.ref("rightPectoral", "root"), [negBeat, finBeat]),
   };
 
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
@@ -177,6 +196,7 @@ export function declareFishPart(input: {
       base: A.ref("anchor", "base"),
       leftPectoralTip: A.ref("leftPectoral", "tip"),
       rightPectoralTip: A.ref("rightPectoral", "tip"),
+      dorsalRoot: A.ref("body", "dorsalMount"),
       tailTip: A.ref("caudal", "tip"),
     },
     controls,

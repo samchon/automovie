@@ -60,3 +60,22 @@ describe("AutoMovieArchetypeFish", (): void => {
     });
   });
 });
+
+test("carries the dorsal root on its oval link even when the chain has a single link", () => {
+  const sections = [
+    { width: 0.02, depth: 0.03 }, { width: 0.04, depth: 0.07 }, { width: 0.03, depth: 0.05 },
+  ];
+  const fixture = openPartFixture({
+    short: AutoMovieArchetypeFish.part({ sections: sections.slice(0, 2), peduncle: 0.12 }),
+    bent: AutoMovieArchetypeFish.part({ sections, peduncle: 0.12 }),
+  });
+  try {
+    const root = fixture.port("short", "dorsalRoot").at;
+    assert.ok(Math.abs(root[1] - 0.035) < 1e-9 && Math.abs(root[2] + 0.12) < 1e-9);
+    const turn = fixture.port("bent", "dorsalRoot", { segment1: 20 }).at;
+    assert.ok(Math.abs(turn[0] + 0.06 * Math.sin(Math.PI / 9)) < 1e-9);
+    assert.ok(Math.abs(turn[1] - 0.025) < 1e-9);
+  } finally {
+    fixture.close();
+  }
+});

@@ -26,6 +26,9 @@ export function declareSegmentChainPart(input: {
     readonly length: PartMeasure;
     readonly frontRadius: PartMeasure;
     readonly backRadius: PartMeasure;
+    /** With transverse radii the two end sections are oval. */
+    readonly widths?: readonly [PartMeasure, PartMeasure];
+    readonly mounts?: IAutoMoviePartLeaf["ports"];
     readonly share: number;
     readonly material?: string;
     readonly color?: string;
@@ -46,6 +49,7 @@ export function declareSegmentChainPart(input: {
   };
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const ports: Record<string, IAutoMoviePartRef> = {};
   const sites: Record<string, IAutoMoviePartRef> = {};
 
   const negBend = scaled(-1, input.bend);
@@ -56,7 +60,13 @@ export function declareSegmentChainPart(input: {
     const seg = input.segments[i]!;
     const segLeaf: IAutoMoviePartLeaf = A.leaf({
       element: {
-        shape: {
+        shape: seg.widths ? {
+          type: "loft",
+          outer: [
+            { y: 0, radius: { x: seg.widths[0], z: seg.frontRadius }, segments: 20 },
+            { y: seg.length, radius: { x: seg.widths[1], z: seg.backRadius }, segments: 20 },
+          ],
+        } : {
           type: "tube",
           stations: [
             { y: 0, outer: seg.frontRadius, inner: 0 },
@@ -68,6 +78,7 @@ export function declareSegmentChainPart(input: {
         weight: { type: "allocated", share: seg.share },
       },
       ports: {
+        ...seg.mounts,
         front: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
         back: partPort([0, seg.length, 0], "support", PART_FRAMES.IDENTITY),
         pivot: partPort([0, seg.length, 0], "support", PART_FRAMES.Y_TO_POS_Z),
@@ -88,6 +99,7 @@ export function declareSegmentChainPart(input: {
       ...(seg.drawing !== undefined ? { drawing: seg.drawing } : {}),
     });
 
+    for (const name of Object.keys(seg.mounts ?? {})) ports[name] = A.ref(seg.key, name);
     uses[seg.key] = A.use(segLeaf);
     sites[`${seg.key}Rest`] = A.ref(seg.key, "rest");
 
@@ -125,6 +137,7 @@ export function declareSegmentChainPart(input: {
     uses,
     joins,
     ports: {
+      ...ports,
       base: A.ref("root", "base"),
       tail: A.ref(lastUseKey, lastPortName),
     },
