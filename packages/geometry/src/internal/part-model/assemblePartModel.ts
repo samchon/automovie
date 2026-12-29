@@ -1460,11 +1460,15 @@ export function assemblePartModel(
         const elementPath: readonly (string | number)[] = [...sourcePath, "element"];
         const partName: string = occPath.at(-1) ?? "leaf";
         const knownFaces: ReadonlySet<string> | null =
-          boundElement.shape.type === "extrusion" && boundElement.shape.keyedOuter
+          boundElement.shape.type === "extrusion" &&
+          (boundElement.shape.keyedOuter || (boundElement.shape.course && boundElement.shape.keyedHoles?.length))
             ? new Set([
                 "front",
                 "back",
-                ...boundElement.shape.keyedOuter.segments.map((s) => s.key),
+                ...(boundElement.shape.keyedOuter?.segments.map((s) => s.key) ?? []),
+                ...(boundElement.shape.course
+                  ? (boundElement.shape.keyedHoles ?? []).flatMap((h) => h.segments.map((s) => s.key))
+                  : []),
               ])
             : boundElement.shape.type === "cylinder"
               ? new Set(["side", "top", "bottom"])
@@ -7215,10 +7219,10 @@ function canonicalizeKeyedExtrusion(shape: IAutoMovieModelShape): {
   readonly outerKeys: readonly string[];
   readonly paintZones: ReadonlyMap<string, IAutoMovieModelShapeExtrusion.IPaintZone>;
 } | null {
-  if (shape.type !== "extrusion" || shape.keyedOuter === undefined) return null;
+  if (shape.type !== "extrusion" || (!shape.keyedOuter && !(shape.course && shape.keyedHoles?.length))) return null;
   const outerKeys: string[] = [];
   const outerKeySet: Set<string> = new Set();
-  for (const seg of shape.keyedOuter.segments) {
+  for (const seg of shape.keyedOuter?.segments ?? []) {
     if (!seg.key.trim() || outerKeySet.has(seg.key)) return null;
     outerKeySet.add(seg.key);
     outerKeys.push(seg.key);
@@ -7229,6 +7233,11 @@ function canonicalizeKeyedExtrusion(shape: IAutoMovieModelShape): {
       for (const seg of hole.segments) {
         if (!seg.key.trim() || holeKeys.has(seg.key)) return null;
         holeKeys.add(seg.key);
+        if (shape.course) {
+          if (outerKeySet.has(seg.key)) return null;
+          outerKeySet.add(seg.key);
+          outerKeys.push(seg.key);
+        }
       }
     }
   }
@@ -7239,14 +7248,15 @@ function canonicalizeKeyedExtrusion(shape: IAutoMovieModelShape): {
       paintZones.set(zone.segment, zone);
     }
   }
+  let ordinal: number = 0;
   const canonicalChain = (chain: IAutoMovieKeyedChain): IAutoMovieKeyedChain => ({
     ...chain,
-    segments: chain.segments.map((seg, i) => ({ ...seg, key: String(i) })),
+    segments: chain.segments.map((seg, i) => ({ ...seg, key: String(shape.course ? ordinal++ : i) })),
   });
   const { paintZones: _omittedZones, ...restShape } = shape;
   const canonical: IAutoMovieModelShapeExtrusion = {
     ...restShape,
-    keyedOuter: canonicalChain(shape.keyedOuter),
+    ...(shape.keyedOuter && { keyedOuter: canonicalChain(shape.keyedOuter) }),
     ...(shape.keyedHoles !== undefined
       ? { keyedHoles: shape.keyedHoles.map(canonicalChain) }
       : {}),

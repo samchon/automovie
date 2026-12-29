@@ -14,7 +14,7 @@ import { sectionLayout } from "./sectionLayout";
  * @param cuts Straight lengths of each piece; what the outline needs when absent.
  */
 export function coursedSections(
-  shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes" | "wall">,
+  shape: Parameters<typeof sectionLayout>[0],
   course: IAutoMovieModelShapeExtrusion.ICourse,
   cuts?: readonly number[],
   tell?: (field: string, reason: string) => void,
@@ -128,6 +128,7 @@ export function coursedSections(
   return {
     sections: places,
     faces: layout.faces,
+    ...(layout.bind && { bind: layout.bind }),
     line,
     cuts: lengths,
   };
