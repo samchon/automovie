@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { test, vi } from "vitest";
 
 import { bundleTests } from "./bundleTests.ts";
+import { programReplacesModules } from "./programReplacesModules.ts";
 import { replacesModules } from "./replacesModules.ts";
 
 test.each([8, 16])("Isolate failed bundle inputs and skip repeated transformation and startup (%i shared imports)", async (count) => {
@@ -67,6 +68,38 @@ test("bundles a file that replaces no module", (): void => {
     'console.log("vi.mock");',
   ])
     assert.ok(!replacesModules(code), code);
+});
+
+test.each([8, 16])("reads each mock reference at most once across %i statements", (count) => {
+  const identifier = (name: string) => ({ type: "Identifier", name });
+  const declaration = {
+    type: "ImportDeclaration",
+    source: { type: "Literal", value: "vitest" },
+    specifiers: [{ type: "ImportSpecifier", imported: identifier("vi"), local: identifier("v") }],
+  };
+  for (const replace of [false, true]) {
+    let enumerations = 0;
+    let reads = 0;
+    const statements = Array.from({ length: count }, (_, index) => new Proxy({
+      type: "ExpressionStatement",
+      get expression() {
+        ++reads;
+        return {
+          type: "MemberExpression", object: identifier("v"),
+          property: identifier(replace && index === 0 ? "mock" : "fn"),
+        };
+      },
+    }, {
+      ownKeys(target) {
+        ++enumerations;
+        return Reflect.ownKeys(target);
+      },
+    }));
+    assert.equal(programReplacesModules({ type: "Program", body: statements }), false);
+    assert.deepEqual([reads, enumerations], [0, 0]);
+    assert.equal(programReplacesModules({ type: "Program", body: [declaration, ...statements] }), replace);
+    assert.ok(reads <= count && enumerations <= count);
+  }
 });
 
 test("walks the syntax tree without Object.entries tuple allocations", (): void => {
