@@ -226,6 +226,7 @@ test("aggregates multiple cleanup failures while still releasing WebGL context",
   const observerError: Error = new Error("observer failure");
   const resizeError: Error = new Error("resize listener failure");
   let lostContextCalls: number = 0;
+  let context: object | null = null;
 
   class ThrowingResizeObserver {
     public observe(): void {}
@@ -251,22 +252,24 @@ test("aggregates multiple cleanup failures while still releasing WebGL context",
       createElement: (): object => ({
         addEventListener: (): void => {},
         removeEventListener: (): void => {},
-        getContext: (): object => ({
-          getExtension: (name: string): object | null =>
-            name === "WEBGL_lose_context"
-              ? {
-                  loseContext: (): void => {
-                    ++lostContextCalls;
-                  },
-                }
-              : null,
-        }),
+        getContext: (): object | null =>
+          context && {
+            getExtension: (name: string): object | null =>
+              name === "WEBGL_lose_context"
+                ? {
+                    loseContext: (): void => {
+                      ++lostContextCalls;
+                    },
+                  }
+                : null,
+          },
       }),
     },
   } as unknown as HTMLCanvasElement;
 
   const host: IAutoMovieViewerInspectorSceneHost = createInspectorCanvasHost(canvas);
   assert.throws((): unknown => host.createRenderer(), /WebGL/u);
+  context = {};
   assert.throws(
     (): void => host.dispose!(),
     (error: unknown): boolean =>

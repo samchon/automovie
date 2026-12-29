@@ -393,6 +393,7 @@ describe("AutoMovieViewerInspector", (): void => {
     // Multiple throws aggregate into AggregateError while still losing the WebGL context.
     const resizeError: Error = new Error("public resize remove failed");
     let multiLost: number = 0;
+    let multiContext: object | null = null;
     const multiCanvas = {
       clientWidth: 320,
       clientHeight: 180,
@@ -410,21 +411,23 @@ describe("AutoMovieViewerInspector", (): void => {
         createElement: (): object => ({
           addEventListener: (): void => {},
           removeEventListener: (): void => {},
-          getContext: (): object => ({
-            getExtension: (name: string): object | null =>
-              name === "WEBGL_lose_context"
-                ? {
-                    loseContext: (): void => {
-                      ++multiLost;
-                    },
-                  }
-                : null,
-          }),
+          getContext: (): object | null =>
+            multiContext && {
+              getExtension: (name: string): object | null =>
+                name === "WEBGL_lose_context"
+                  ? {
+                      loseContext: (): void => {
+                        ++multiLost;
+                      },
+                    }
+                  : null,
+            },
         }),
       },
     } as unknown as HTMLCanvasElement;
     const multiHost = AutoMovieViewerInspector.createCanvasHost(multiCanvas);
     assert.throws((): unknown => multiHost.createRenderer(), /WebGL/u);
+    multiContext = {};
     assert.throws(
       (): void => multiHost.dispose!(),
       (error: unknown): boolean =>
