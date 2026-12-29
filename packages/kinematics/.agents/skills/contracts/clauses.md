@@ -14,6 +14,6 @@ Name callback types and test methods and prepared readers through public service
 
 ## Reuse and preparation
 
-Use shared Geometry and Physics prepared queries directly and compile motion curves, indexes and schedules once per relevant dependency change without mandating preparation avoidable by a closed form. Serve repeated, forward, reverse and random time reads directly from prepared readers without frame-level reconstruction, searching, solving, integrating, scene-key serialization or hidden global caches including `WeakMap`.
+Use shared Geometry and Physics prepared queries directly and compile motion curves, indexes and schedules once per relevant dependency change before playback without mandating preparation avoidable by a closed form. Serve repeated, forward, reverse and random time reads by indexed segment lookup and evaluation alone, with zero preparation on the first playback read and no frame-level reconstruction, solution searches, solving, integrating, rediscovering held results, scene-key serialization or hidden global caches including `WeakMap`.
 
 Recompute only affected spans and coupled groups after a target edit and match fresh poses and findings on revert, proving zero rebuilds on unchanged spans while preserving demanded preparation and findings. Keep retained reader entries bounded and release compilation intermediates when preparation completes.
