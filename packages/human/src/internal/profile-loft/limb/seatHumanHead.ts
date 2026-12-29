@@ -99,7 +99,7 @@ export function seatHumanHead(
   const parallel = U.smoothstepBetween(rise, rise / 2, nape);
   const steep = slant * (1 - parallel);
   // The join runs from the first ring to the trunk tip on each
-  // meridian. Its quadratic departure already has zero slope there.
+  // meridian. The buried root leaves the tip with zero slope.
   // Leaving a level band below the tip exposes the rear of the head
   // on the oblique neck tape, especially on short necks.
   const rows = head.rows.map((row, i) => {
@@ -163,12 +163,20 @@ export function seatHumanHead(
       if (place >= tip) return seated;
       const startPlace: number = from(k);
       const way: number = Math.min(1, (tip - place) / (tip - startPlace));
-      const share: number = way * way * AutoMovieGeometryMath.exp(-apart * apart);
       // Evaluate the trunk frame at each vertex's own station so tilted jaw/neck rows
       // dive radially without vertical shear pleats, blending smoothly to `root` only
       // near the closing cap (`way -> 1`).
       const { origin, front } = trunk.frame(place + way * way * (root - place));
       const out = ray ?? trunk.bearing(point, place).out;
+      // A quadratic dive changes curvature where the nape enters the
+      // trunk. Subtract t²(1−t)³ on the rear meridian to match the
+      // exposed curvature at t = 0 and keep the value, slope and
+      // curvature at the closing ring. Squaring the rear component
+      // returns to the original dive with zero slope at the sides.
+      const back = AutoMovieGeometryMath.clamp(-V.dot(out, front), 0, 1);
+      const left = 1 - way;
+      const dive = way * way * (1 - back * back * left * left * left);
+      const share = dive * AutoMovieGeometryMath.exp(-apart * apart);
       return V.combine([[1 - share, seated], [share, origin], [share * middle, front], [share * ring, out]]);
     });
   });

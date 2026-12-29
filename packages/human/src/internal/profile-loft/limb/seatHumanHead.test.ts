@@ -150,6 +150,24 @@ test("the root of the head leaves the skin of the neck without a slope", (): voi
   for (const [i, point] of on!.entries()) assert.ok(V.norm(V.sub(point, at(TIP, TURNS[i]!))) < 1e-9);
 });
 
+test("the buried nape leaves the straight neck without adding curvature at the join", () => {
+  // On a straight meridian the normal offset divided by the square of
+  // the distance tends to half the change in curvature. Halving the
+  // distance must reduce that estimate for a smooth departure. Check
+  // the unchanged quadratic throat on the same sections as a control.
+  const rows = [FIRST, TIP - 2 / BONE, TIP - 1 / BONE, TIP].map(
+    (place) => TURNS.map((turn) => at(place, turn)),
+  );
+  const { rows: seated } = seatHumanHead({ detail: 1, rows }, TRUNK, NECK, NECK);
+  const offset = (row: number, column: number) => Math.abs(seated[row]![column]![2] - rows[row]![column]![2]);
+  const back = TURNS.indexOf(-90);
+  const front = TURNS.indexOf(90);
+  assert.ok(offset(3, back) < 1e-10);
+  assert.ok(offset(2, back) > 0);
+  assert.ok(offset(2, back) + 1e-10 < offset(1, back) / 4);
+  assert.ok(offset(2, front) > 0);
+  assert.ok(Math.abs(offset(2, front) - offset(1, front) / 4) < 1e-10);
+});
 
 test.each([12, 24])("a missing root stops after the first %s points and an exterior root seats inside", (n): void => {
   const ring: AutoMovieVector3Tuple[] = Array.from({ length: n }, (_, i) => {
