@@ -27,8 +27,8 @@ function matrix(value: unknown, rows: number, columns: number): boolean {
 }
 
 function vector(value: unknown, length?: number): value is number[] {
-  // Detects float32 conversion overflow on untrusted JSON numbers.
+  // Detects float32 conversion overflow or NaN on untrusted numbers.
   return Array.isArray(value) && (length === undefined ||
     value.length === length) &&
-    value.every((x: unknown): boolean => typeof x === "number" && Math.abs(Math.fround(x)) !== Infinity);
+    value.every((x: unknown): boolean => typeof x === "number" && Number.isFinite(Math.fround(x)));
 }

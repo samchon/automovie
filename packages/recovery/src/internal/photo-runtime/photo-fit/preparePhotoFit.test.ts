@@ -4,6 +4,7 @@ import { it } from "vitest";
 
 import { BODY_FIT_DESCRIPTION } from "./BODY_FIT_DESCRIPTION";
 import { PHOTO_FIT_LEVELS } from "./PHOTO_FIT_LEVELS";
+import { estimatePhotoFitControls } from "./estimatePhotoFitControls";
 import { preparePhotoFit } from "./preparePhotoFit";
 import { readPhotoFit } from "./readPhotoFit";
 import { preparePhotoPredictor } from "./tensor/preparePhotoPredictor";
@@ -54,7 +55,7 @@ it("reads the first document only with its description and every other one from 
     assert.throws(() => readPhotoFit({ ...second, ...broken }, "preview"), /incompatible/);
 });
 
-it("defers predictor preparation for layout reads until actual prediction and reuses it", async () => {
+it("defers predictor preparation for layout and rejected profiles until an admissible row and reuses it", async () => {
   const eagerScans: number[] = [];
   for (const n of [8, 16]) {
     const controls = [{ name: "girth", minimum: 0.5, maximum: 2 }];
@@ -88,6 +89,7 @@ it("defers predictor preparation for layout reads until actual prediction and re
     let meanReads: number = 0;
     let interceptMaps: number = 0;
     let errorScans: number = 0;
+    let gramReads: number = 0;
     const proxiedMean: number[] = new Proxy(rawFit.model.mean, {
       get(target, key, receiver) {
         if (key === "flatMap") ++meanFlatMaps;
@@ -107,21 +109,51 @@ it("defers predictor preparation for layout reads until actual prediction and re
         return Reflect.get(target, key, receiver);
       },
     });
+    const proxiedGram: number[][] = new Proxy(rawFit.model.gram, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++gramReads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
     const watchedFit = {
       ...rawFit,
       model: {
         ...rawFit.model,
         mean: proxiedMean,
         intercept: proxiedIntercept,
+        gram: proxiedGram,
       },
       errors: proxiedErrors,
     };
 
-    // Constructing the predictor or passing an empty batch performs zero predictor prep.
+    // Constructing the predictor, empty batch, wrong-length profile, missing-coverage profile
+    // and NaN width profile all perform zero projection setup (0 mean flatMaps, 0 intercept maps, 0 gram reads).
     const predict = preparePhotoPredictor(watchedFit);
-    assert.deepEqual([meanFlatMaps, meanReads, interceptMaps, errorScans], [0, 0, 0, 0]);
+    assert.deepEqual([meanFlatMaps, meanReads, interceptMaps, errorScans, gramReads], [0, 0, 0, 0, 0]);
     assert.deepEqual(await predict([]), []);
-    assert.deepEqual([meanFlatMaps, meanReads, interceptMaps, errorScans], [0, 0, 0, 0]);
+    assert.deepEqual([meanFlatMaps, meanReads, interceptMaps, errorScans, gramReads], [0, 0, 0, 0, 0]);
+
+    // Wrong-length rejection (as estimatePhotoFitControls([]) sends [[]]): zero reads and zero error scans.
+    assert.deepEqual(await predict([[]]), [null]);
+    assert.deepEqual([meanFlatMaps, meanReads, interceptMaps, errorScans, gramReads], [0, 0, 0, 0, 0]);
+
+    // Missing-coverage rejection (all-null front view eliminates all tested view sets): zero mean/intercept/gram reads.
+    const missingFront: (number | null)[] = new Array<number | null>(n).fill(null);
+    assert.deepEqual(await predict([missingFront]), [null]);
+    assert.deepEqual([meanFlatMaps, meanReads, interceptMaps, gramReads], [0, 0, 0, 0]);
+
+    // NaN width rejection: zero intercept maps, zero gram reads, no error row selected.
+    const nanProfile: (number | null)[] = new Array<number | null>(n).fill(0.5);
+    nanProfile[0] = Number.NaN;
+    let selectedOnNan: boolean = false;
+    assert.deepEqual(
+      await predict([nanProfile], (): void => {
+        selectedOnNan = true;
+      }),
+      [null],
+    );
+    assert.equal(selectedOnNan, false);
+    assert.deepEqual([meanFlatMaps, interceptMaps, gramReads], [0, 0, 0]);
 
     // Eager baseline control: upfront preparation scans every error row across model.mean even without predicting.
     const eagerBaseline = (): number => {
@@ -142,7 +174,7 @@ it("defers predictor preparation for layout reads until actual prediction and re
     assert.ok(baselineReads > 0);
     eagerScans.push(baselineReads);
 
-    // First actual prediction prepares once and returns exact estimate and selected error row.
+    // First admissible prediction prepares projection once (1 intercept map, N mean reads, 0 flatMaps, 1 solve).
     const profile: (number | null)[] = new Array<number | null>(n).fill(0.5);
     let selectedFirst: readonly number[] | undefined;
     const first = await predict([profile], (row): void => {
@@ -151,31 +183,35 @@ it("defers predictor preparation for layout reads until actual prediction and re
     assert.equal(first.length, 1);
     assert.ok(first[0] !== null && Math.abs(first[0][0]! - 1) <= 1e-6);
     assert.deepEqual(selectedFirst, [0.2]);
-    assert.equal(meanFlatMaps, errors.length);
+    assert.equal(meanFlatMaps, 0);
+    assert.equal(meanReads, n);
     assert.equal(interceptMaps, 1);
+    const gramReadsAfterFirst: number = gramReads;
+    assert.ok(gramReadsAfterFirst > 0);
     const scansAfterFirst: number = errorScans;
-    assert.ok(scansAfterFirst > 0);
 
-    // Second prediction reuses the prepared predictor with zero additional column scans or intercept maps.
+    // Second admissible prediction reuses prepared bias and cached complete weights (0 extra intercept/gram/error scans).
     let selectedSecond: readonly number[] | undefined;
     const second = await predict([profile], (row): void => {
       selectedSecond = row.values;
     });
     assert.deepEqual(second, first);
     assert.deepEqual(selectedSecond, [0.2]);
-    assert.equal(meanFlatMaps, errors.length);
+    assert.equal(meanFlatMaps, 0);
     assert.equal(interceptMaps, 1);
+    assert.equal(gramReads, gramReadsAfterFirst);
     assert.equal(errorScans, scansAfterFirst);
 
-    // Through preparePhotoFit (used by layout reads): loading the document performs zero predictor prep.
+    // Through preparePhotoFit + estimatePhotoFitControls: layout read and [] rejection trigger zero projection setup.
     const bytes: Uint8Array = new Uint8Array(gzipSync(JSON.stringify(doc)));
     const load = preparePhotoFit(async (): Promise<ArrayBuffer> => bytes.slice().buffer);
     const reader = await load();
-    let deferredMeanFlatMaps: number = 0;
+    let deferredMeanReads: number = 0;
     let deferredInterceptMaps: number = 0;
+    let deferredGramReads: number = 0;
     reader.fit.model.mean = new Proxy(reader.fit.model.mean, {
       get(target, key, receiver) {
-        if (key === "flatMap") ++deferredMeanFlatMaps;
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++deferredMeanReads;
         return Reflect.get(target, key, receiver);
       },
     });
@@ -185,7 +221,13 @@ it("defers predictor preparation for layout reads until actual prediction and re
         return Reflect.get(target, key, receiver);
       },
     });
-    // Reading layout fields triggers zero predictor preparation.
+    reader.fit.model.gram = new Proxy(reader.fit.model.gram, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++deferredGramReads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    // Reading layout fields and calling estimatePhotoFitControls with [] perform zero projection setup.
     assert.deepEqual(
       {
         controls: reader.fit.controls,
@@ -194,15 +236,22 @@ it("defers predictor preparation for layout reads until actual prediction and re
       },
       { controls, views, levels },
     );
-    assert.deepEqual([deferredMeanFlatMaps, deferredInterceptMaps], [0, 0]);
-    // First prediction on the reader triggers one-time predictor preparation on the wrapped model.
-    const predictedFirst = await reader.predict([profile]);
-    assert.deepEqual(predictedFirst, first);
-    assert.deepEqual([deferredMeanFlatMaps, deferredInterceptMaps], [errors.length, 1]);
-    // Second prediction reuses the prepared predictor.
-    const predictedSecond = await reader.predict([profile]);
-    assert.deepEqual(predictedSecond, first);
-    assert.deepEqual([deferredMeanFlatMaps, deferredInterceptMaps], [errors.length, 1]);
+    assert.equal(await estimatePhotoFitControls(reader, []), null);
+    assert.deepEqual([deferredMeanReads, deferredInterceptMaps, deferredGramReads], [0, 0, 0]);
+    // First admissible estimate triggers one-time preparation and solve.
+    const estimatedFirst = await estimatePhotoFitControls(reader, profile);
+    assert.ok(estimatedFirst !== null);
+    assert.deepEqual(estimatedFirst.controls, first[0]);
+    assert.deepEqual(estimatedFirst.errors, [0.2]);
+    assert.equal(deferredMeanReads, n);
+    assert.equal(deferredInterceptMaps, 1);
+    const deferredGramAfterFirst: number = deferredGramReads;
+    assert.ok(deferredGramAfterFirst > 0);
+    // Second admissible estimate reuses prepared bias and cached projection weights.
+    const estimatedSecond = await estimatePhotoFitControls(reader, profile);
+    assert.deepEqual(estimatedSecond, estimatedFirst);
+    assert.equal(deferredInterceptMaps, 1);
+    assert.equal(deferredGramReads, deferredGramAfterFirst);
   }
   assert.deepEqual(eagerScans, [16, 32]);
 });

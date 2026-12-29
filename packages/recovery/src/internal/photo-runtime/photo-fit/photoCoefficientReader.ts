@@ -24,10 +24,10 @@ export function photoCoefficientReader<T>(
   let source: string | PhotoModelLoader | undefined;
   let current: IPhotoModelFile | undefined;
   let committedPromise: Promise<T> | undefined;
-  let pendingSource: string | PhotoModelLoader | undefined;
-  let pendingFile: IPhotoModelFile | undefined;
-  let pendingPromise: Promise<T> | undefined;
+  let committedOrder: number = 0;
+  let requestOrder: number = 0;
   let generation: number = 0;
+  const inFlight: IInFlightLoad<T>[] = [];
 
   function sameFile(
     stored: IPhotoModelFile | undefined,
@@ -43,14 +43,18 @@ export function photoCoefficientReader<T>(
     );
   }
 
+  function removeInFlight(entry: IInFlightLoad<T>): void {
+    const index: number = inFlight.indexOf(entry);
+    if (index !== -1) inFlight.splice(index, 1);
+  }
+
   function close(): void {
     ++generation;
     source = undefined;
     current = undefined;
     committedPromise = undefined;
-    pendingSource = undefined;
-    pendingFile = undefined;
-    pendingPromise = undefined;
+    committedOrder = 0;
+    inFlight.length = 0;
   }
 
   function load(
@@ -62,14 +66,21 @@ export function photoCoefficientReader<T>(
       committedPromise &&
       source === models &&
       sameFile(current, name, length, sha256)
-    )
+    ) {
+      committedOrder = ++requestOrder;
       return committedPromise;
-    if (
-      pendingPromise &&
-      pendingSource === models &&
-      sameFile(pendingFile, name, length, sha256)
-    )
-      return pendingPromise;
+    }
+    for (const active of inFlight) {
+      if (
+        active.promise !== undefined &&
+        active.ticket === generation &&
+        active.source === models &&
+        sameFile(active.file, name, length, sha256)
+      ) {
+        active.order = ++requestOrder;
+        return active.promise;
+      }
+    }
     // The caller may edit its declaration while the loader is pending.
     const file: IPhotoModelFile = { name, bytes: length, sha256 };
     const candidate: () => Promise<T> = prepare(
@@ -104,33 +115,40 @@ export function photoCoefficientReader<T>(
       file,
     );
     const ticket: number = generation;
+    const entry: IInFlightLoad<T> = {
+      source: models,
+      file,
+      ticket,
+      order: ++requestOrder,
+      promise: undefined,
+    };
     const promise: Promise<T> = candidate()
       .then((value: T): T => {
-        if (ticket === generation) {
+        removeInFlight(entry);
+        if (ticket === generation && entry.order >= committedOrder) {
           source = models;
           current = file;
           committedPromise = promise;
-          if (pendingPromise === promise) {
-            pendingSource = undefined;
-            pendingFile = undefined;
-            pendingPromise = undefined;
-          }
+          committedOrder = entry.order;
         }
         return value;
       })
       .catch((error: unknown): never => {
-        if (pendingPromise === promise) {
-          pendingSource = undefined;
-          pendingFile = undefined;
-          pendingPromise = undefined;
-        }
+        removeInFlight(entry);
         throw error;
       });
-    pendingSource = models;
-    pendingFile = file;
-    pendingPromise = promise;
+    entry.promise = promise;
+    inFlight.push(entry);
     return promise;
   }
 
   return { load, close };
+}
+
+interface IInFlightLoad<T> {
+  readonly source: string | PhotoModelLoader;
+  readonly file: IPhotoModelFile;
+  readonly ticket: number;
+  order: number;
+  promise: Promise<T> | undefined;
 }

@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { it } from "vitest";
 
-import { AutoMovieRecoveryPhotoCoefficients } from "../../../photo/AutoMovieRecoveryPhotoCoefficients";
-import { estimatePhotoControls } from "../../../photo/runtime/estimatePhotoControls";
-import { loadPhotoControlLayout } from "../../../photo/runtime/loadPhotoControlLayout";
+import {
+  AutoMovieRecoveryPhotoCoefficients,
+  estimatePhotoControls,
+  loadPhotoControlLayout,
+} from "../../../photo/index";
 import { BODY_FIT_PIN } from "./BODY_FIT_PIN";
 import { photoCoefficientReader } from "./photoCoefficientReader";
 import { selectPhotoErrors } from "./selectPhotoErrors";
@@ -533,5 +535,219 @@ it("reuses one loaded model from public layout read into control estimation and 
     } finally {
       store.close();
     }
+  }
+});
+
+it("rejects finite coefficients overflowing float32 weights and NaN widths through @automovie/recovery/photo", async () => {
+  const makeFile = (name: string, crossValue: number) => {
+    const bytes: Uint8Array = new Uint8Array(
+      gzipSync(
+        JSON.stringify({
+          version: 2,
+          stage: "preview",
+          controls: [{ name: "girth", minimum: 0, maximum: 2 }],
+          views: ["front"],
+          levels: [0.5],
+          penalty: 0.125,
+          model: {
+            mean: [1],
+            scale: [1],
+            intercept: [1],
+            gram: [[0.125]],
+            cross: [[crossValue]],
+          },
+          errors: [{ views: ["front"], values: [0.2] }],
+        }),
+      ),
+    );
+    return {
+      bytes,
+      file: {
+        name,
+        bytes: bytes.length,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+      },
+    };
+  };
+
+  // Finite cross 1e38 solves to 4e38, which overflows float32 to Infinity; multiplying by z = 0 must not yield [NaN].
+  const overflowDoc = makeFile("overflow.json.gz", 1e38);
+  const validDoc = makeFile("valid.json.gz", 0.125);
+  let overflowLoads: number = 0;
+  let validLoads: number = 0;
+  const loadOverflow = async (): Promise<ArrayBuffer> => {
+    ++overflowLoads;
+    return overflowDoc.bytes.slice().buffer;
+  };
+  const loadValid = async (): Promise<ArrayBuffer> => {
+    ++validLoads;
+    return validDoc.bytes.slice().buffer;
+  };
+
+  // Stateless cold call rejects the unrepresentable projection and returns null without selecting errors.
+  assert.equal(await estimatePhotoControls([1], loadOverflow, overflowDoc.file), null);
+  assert.equal(overflowLoads, 1);
+
+  // Neighboring valid model succeeds with exact finite control and selected error row.
+  const validCold = await estimatePhotoControls([1], loadValid, validDoc.file);
+  assert.deepEqual(validCold, { names: ["girth"], controls: [1], errors: [0.2] });
+  assert.equal(validLoads, 1);
+
+  // Regular valid model also rejects NaN profile widths cold and warm without selecting errors.
+  assert.equal(await estimatePhotoControls([Number.NaN], loadValid, validDoc.file), null);
+
+  // Caller-owned store: rejects overflow cold and warm (reusing cached null projection), then handles valid & NaN.
+  const store = new AutoMovieRecoveryPhotoCoefficients();
+  try {
+    assert.equal(await store.estimateControls([1], loadOverflow, overflowDoc.file), null);
+    assert.equal(await store.estimateControls([1], loadOverflow, overflowDoc.file), null);
+    assert.equal(overflowLoads, 2);
+
+    assert.deepEqual(
+      await store.estimateControls([1], loadValid, validDoc.file),
+      { names: ["girth"], controls: [1], errors: [0.2] },
+    );
+    assert.equal(await store.estimateControls([Number.NaN], loadValid, validDoc.file), null);
+    assert.deepEqual(
+      await store.estimateControls([1], loadValid, validDoc.file),
+      { names: ["girth"], controls: [1], errors: [0.2] },
+    );
+    assert.equal(validLoads, 3);
+  } finally {
+    store.close();
+  }
+});
+
+it("coalesces overlapping A/B/A loads, prevents stale A from evicting completed B, and isolates close-before-settlement", async () => {
+  const bytesA = new Uint8Array([1, 2, 3, 4]);
+  const bytesB = new Uint8Array([9, 8, 7, 6]);
+  const fileA = {
+    name: "a.bin",
+    bytes: bytesA.length,
+    sha256: createHash("sha256").update(bytesA).digest("hex"),
+  };
+  const fileB = {
+    name: "b.bin",
+    bytes: bytesB.length,
+    sha256: createHash("sha256").update(bytesB).digest("hex"),
+  };
+
+  interface IDeferred {
+    readonly promise: Promise<ArrayBuffer>;
+    readonly resolve: (value: ArrayBuffer) => void;
+  }
+  function defer(): IDeferred {
+    let resolve!: (value: ArrayBuffer) => void;
+    const promise = new Promise<ArrayBuffer>((r): void => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  }
+
+  // 1. Overlapping A -> B: B finishes first, late A finishes second and must NOT evict completed B.
+  {
+    const queues: Record<string, IDeferred[]> = { "a.bin": [], "b.bin": [] };
+    let loadsA: number = 0;
+    let loadsB: number = 0;
+    const source = (name: string): Promise<ArrayBuffer> => {
+      if (name === "a.bin") ++loadsA;
+      else ++loadsB;
+      const d: IDeferred = defer();
+      queues[name]!.push(d);
+      return d.promise;
+    };
+    const reader = photoCoefficientReader<Uint8Array>(fileA, (read) =>
+      shareCoefficients(async () => new Uint8Array(await read())),
+    );
+    try {
+      const pA = reader.load(source, fileA);
+      const pB = reader.load(source, fileB);
+      queues["b.bin"]!.shift()!.resolve(bytesB.slice().buffer);
+      const gotB = await pB;
+      assert.deepEqual(Array.from(gotB), [9, 8, 7, 6]);
+
+      queues["a.bin"]!.shift()!.resolve(bytesA.slice().buffer);
+      const gotA = await pA;
+      assert.deepEqual(Array.from(gotA), [1, 2, 3, 4]);
+
+      // Completed B remains committed; requesting B again triggers 0 reloads.
+      const warmB = await reader.load(source, fileB);
+      assert.equal(warmB, gotB);
+      assert.deepEqual([loadsA, loadsB], [1, 1]);
+    } finally {
+      reader.close();
+    }
+  }
+
+  // 2. Overlapping A -> B -> A before settlement coalesces A (2 loads total, vs 3 sequential)
+  //    and commits newest requested A regardless of settlement order.
+  for (const settleBFirst of [true, false]) {
+    const queues: Record<string, IDeferred[]> = { "a.bin": [], "b.bin": [] };
+    let loadsA: number = 0;
+    let loadsB: number = 0;
+    const source = (name: string): Promise<ArrayBuffer> => {
+      if (name === "a.bin") ++loadsA;
+      else ++loadsB;
+      const d: IDeferred = defer();
+      queues[name]!.push(d);
+      return d.promise;
+    };
+    const reader = photoCoefficientReader<Uint8Array>(fileA, (read) =>
+      shareCoefficients(async () => new Uint8Array(await read())),
+    );
+    try {
+      const pA1 = reader.load(source, fileA);
+      const pB = reader.load(source, fileB);
+      const pA2 = reader.load(source, fileA);
+      assert.equal(pA2, pA1);
+      assert.deepEqual([loadsA, loadsB], [1, 1]);
+
+      if (settleBFirst) {
+        queues["b.bin"]!.shift()!.resolve(bytesB.slice().buffer);
+        assert.deepEqual(Array.from(await pB), [9, 8, 7, 6]);
+        queues["a.bin"]!.shift()!.resolve(bytesA.slice().buffer);
+        const gotA = await pA1;
+        assert.equal(await pA2, gotA);
+        assert.equal(await reader.load(source, fileA), gotA);
+      } else {
+        queues["a.bin"]!.shift()!.resolve(bytesA.slice().buffer);
+        const gotA = await pA1;
+        assert.equal(await pA2, gotA);
+        queues["b.bin"]!.shift()!.resolve(bytesB.slice().buffer);
+        assert.deepEqual(Array.from(await pB), [9, 8, 7, 6]);
+        assert.equal(await reader.load(source, fileA), gotA);
+      }
+      assert.deepEqual([loadsA, loadsB], [1, 1]);
+    } finally {
+      reader.close();
+    }
+  }
+
+  // 3. close() before settlement prevents late resolution from caching; post-close load reads fresh.
+  {
+    const queues: IDeferred[] = [];
+    let loads: number = 0;
+    const source = (): Promise<ArrayBuffer> => {
+      ++loads;
+      const d: IDeferred = defer();
+      queues.push(d);
+      return d.promise;
+    };
+    const reader = photoCoefficientReader<Uint8Array>(fileA, (read) =>
+      shareCoefficients(async () => new Uint8Array(await read())),
+    );
+    const pendingBeforeClose = reader.load(source, fileA);
+    reader.close();
+    queues.shift()!.resolve(bytesA.slice().buffer);
+    const settledLate = await pendingBeforeClose;
+    assert.deepEqual(Array.from(settledLate), [1, 2, 3, 4]);
+
+    const afterClose = reader.load(source, fileA);
+    assert.notEqual(afterClose, pendingBeforeClose);
+    queues.shift()!.resolve(bytesA.slice().buffer);
+    const fresh = await afterClose;
+    assert.notEqual(fresh, settledLate);
+    assert.equal(loads, 2);
+    reader.close();
   }
 });

@@ -37,7 +37,7 @@ export function readPhotoFit(
     if (data.version === PHOTO_FIT_VERSION &&
         "controls" in data && controls(data.controls) &&
         "views" in data && names(data.views) &&
-        "penalty" in data && typeof data.penalty === "number" && data.penalty > 0 &&
+        "penalty" in data && typeof data.penalty === "number" && Number.isFinite(data.penalty) && data.penalty > 0 &&
         "errors" in data) {
       const layout: Omit<IPhotoFit, "errors"> = {
         controls: data.controls,
@@ -65,7 +65,7 @@ function consistent(
       "views" in row && names(row.views) &&
       row.views.every((view: string): boolean => views.includes(view)) &&
       "values" in row && Array.isArray(row.values) && row.values.length === controls.length &&
-      row.values.every((x: unknown): boolean => typeof x === "number" && x >= 0));
+      row.values.every((x: unknown): boolean => typeof x === "number" && Number.isFinite(x) && x >= 0));
 }
 
 function sized(
@@ -94,7 +94,7 @@ function controls(value: unknown): value is IPhotoControl[] {
   return Array.isArray(value) &&
     value.every((row: unknown): boolean =>
       !!row && typeof row === "object" && "name" in row &&
-      "minimum" in row && typeof row.minimum === "number" &&
-      "maximum" in row && typeof row.maximum === "number" && row.minimum < row.maximum) &&
+      "minimum" in row && typeof row.minimum === "number" && Number.isFinite(row.minimum) &&
+      "maximum" in row && typeof row.maximum === "number" && Number.isFinite(row.maximum) && row.minimum < row.maximum) &&
     names(value.map((row: { name: unknown }): unknown => row.name));
 }
