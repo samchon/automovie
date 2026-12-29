@@ -1,12 +1,16 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieKeyedChain,
+  IAutoMovieMesh,
+  IAutoMovieModelReader,
   IAutoMovieModelRig,
   IAutoMovieModelShapeExtrusion,
   IAutoMoviePartAssembly,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
+  IAutoMovieResult,
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -4660,10 +4664,14 @@ test("Join moving members by a drawn web that follows boards, offers no solid an
   const restEdgeLen: number = 0.2;
   for (const angle of [0, 30, 60]) {
     const posed = reader.value.pose({ open: angle });
-    const websRes = reader.value.webs({ open: angle });
+    const websRes: IAutoMovieResult<
+      Readonly<Record<string, IAutoMovieMesh>>,
+      IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+      Readonly<Record<string, IAutoMovieMesh>> | null
+    > = reader.value.webs({ open: angle });
     assert.ok(posed.success);
     assert.ok(websRes.success);
-    const mesh = websRes.value["pleat"]!;
+    const mesh: IAutoMovieMesh = websRes.value["pleat"]!;
     // Strip 0 front vertices: [leftFront(0), leftBack(1), rightFront(2), rightBack(3)].
     const expected = [
       posed.value.ports["leftFront"]!.xyz,
