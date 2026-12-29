@@ -6,7 +6,7 @@ export interface IIndexedPart {
   /** The bytes by which it is written in full. */
   readonly bytes: Uint8Array | undefined;
 
-  /** Indexed objects that lie in one that is written in full. */
+  /** Direct indexed children of an object written in full. */
   readonly inner: readonly object[];
 
   /** How many kept answers hold it. */

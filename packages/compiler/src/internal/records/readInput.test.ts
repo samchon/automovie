@@ -10,11 +10,67 @@ import { box } from "../test/box";
 import { read } from "../test/read";
 import { createDatabase } from "./createDatabase";
 import { collectionKey } from "./inputs/collectionKey";
+import { releaseRecord } from "./releaseRecord";
+import { versionOf } from "./versionOf";
 
 interface IPrepared {
   readonly shared: { readonly data: Float64Array };
   readonly own: Float64Array;
 }
+
+test.each([[8, 0], [16, 0], [8, 2]] as const)("indexing %i levels and %i siblings keeps one edge per child across independent releases", (depth, siblings) => {
+  const db = createDatabase();
+  const { store } = db;
+  const leaf = Object.freeze(new Array<number>(160).fill(0.25));
+  assert.ok(Plain.encodePlainContent(leaf).bytes.length >= Plain.PLAIN_LARGE);
+  const chain = Array.from({ length: depth }).reduce<object>(
+    (child) => Object.freeze({ child }), leaf,
+  );
+  const branch = Object.freeze(siblings === 0 ? { child: chain } : [
+    chain, ...Array.from({ length: siblings }, (_, i) => Object.freeze(new Array<number>(160).fill(i + 0.5))),
+  ]);
+  const roots = [{ a: chain }, { b: branch, c: chain }, { d: branch }];
+  const prepare = db.register<number, object, never>({
+    name: "nested", frozen: true,
+    execute: (_, { input }) => ({ success: true, value: roots[input]! }),
+  });
+  const parts = store.partDigests;
+  const get = parts.get;
+  try {
+    const counts: number[][] = [];
+    const records = roots.map((root, index) => {
+      const answer = read(db, (context) => prepare(context, { input: index }));
+      assert.ok(answer.success);
+      const kept = store.kept.get(answer.value)!;
+      assert.ok(kept.named.length > 0);
+      let probes = 0;
+      parts.get = function (item) {
+        ++probes;
+        return get.call(this, item);
+      };
+      const version = versionOf({ root: answer.value }, store);
+      parts.get = get;
+      const encoded = Plain.encodePlainContent({ root }, undefined, new Map());
+      assert.equal(version, `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes)}`);
+      counts.push([probes, [...parts.values()].reduce((n, part) => n + part.inner.length, 0)]);
+      return [...store.records.values()].find((record) => record.key.input === index)!;
+    });
+    const owners = [parts.get(leaf)?.references];
+    for (const record of records) {
+      releaseRecord(store, record);
+      owners.push(parts.get(leaf)?.references);
+    }
+    assert.equal(parts.size, 0);
+    const size = depth + 2 + siblings;
+    assert.deepEqual({ counts, owners }, {
+      counts: [[depth + 1, depth], [size, size - 1], [size, size - 1]],
+      owners: [3, 2, 1, undefined],
+    });
+  } finally {
+    parts.get = get;
+    db.close();
+  }
+});
 
 test("a kept answer is encoded once for all inputs that hold it, and a copy of it each time", (): void => {
   const db = createDatabase();
