@@ -6,7 +6,9 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
+import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftSolid } from "./prepareLoftSolid";
+import { sumTriangleDipoles } from "./sumTriangleDipoles";
 
 test("a straight length of a tube has two rings for each sketch, however fine the detail", () => {
   /** Places along the tube at which it has a ring or a tip. */
@@ -130,4 +132,71 @@ test("preserves declared section widths across interior loft extrema without bul
     );
     assert.ok(Math.abs(len - 1) < 1e-9, `non-unit normal ${len} at ${v}`);
   }
+});
+
+test("prepareLoftNodeSlabs reuses dipole node areas without recomputing triangle cross products", () => {
+  const rows: AutoMovieVector3Tuple[][] = [0, 1, 2, 3, 4].map((i) => {
+    const y: number = 3 * i;
+    const r: number = 4 + 0.5 * i;
+    return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+      const a: number = (Math.PI * j) / 6;
+      return [r * AutoMovieGeometryMath.cos(a), y, r * AutoMovieGeometryMath.sin(a)];
+    });
+  });
+  const solid: ILoftSolid = prepareLoftSolid({
+    detail: 0.8,
+    rows,
+    start: [0, -3, 0],
+    end: [0, 15, 0],
+  });
+  const areas: Float64Array = new Float64Array(solid.nodes.length / 2);
+  const dipoles: Float64Array = sumTriangleDipoles(
+    solid.positions,
+    solid.triangles,
+    solid.nodes,
+    areas,
+  );
+  assert.deepEqual(dipoles, solid.dipoles);
+
+  let posReadsNoAreas: number = 0;
+  const countedNoAreas: Float64Array = new Proxy(solid.positions, {
+    get(target, prop): unknown {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++posReadsNoAreas;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const slabsDirect = prepareLoftNodeSlabs(
+    countedNoAreas,
+    solid.triangles,
+    solid.nodes,
+    solid.bounds,
+    dipoles,
+  );
+
+  let posReadsWithAreas: number = 0;
+  const countedWithAreas: Float64Array = new Proxy(solid.positions, {
+    get(target, prop): unknown {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++posReadsWithAreas;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const slabsReused = prepareLoftNodeSlabs(
+    countedWithAreas,
+    solid.triangles,
+    solid.nodes,
+    solid.bounds,
+    dipoles,
+    areas,
+  );
+
+  assert.deepEqual(slabsReused, slabsDirect);
+  assert.deepEqual(slabsReused, solid.nodeSlabs);
+  // Skipping the duplicate triangle area cross-product pass cuts position reads by 9 * triCount.
+  const triCount: number = solid.triangles.length / 3;
+  assert.ok(
+    posReadsNoAreas - posReadsWithAreas >= 9 * triCount,
+    `expected >= ${9 * triCount} fewer position reads, got ${posReadsNoAreas} vs ${posReadsWithAreas}`,
+  );
 });

@@ -58,12 +58,15 @@ export function measureLoftFold(
   const nz: number = normals[o + 2]!;
   // A fixed exterior point strictly outside the solid's root AABB avoids
   // full solid-angle summation on every shrinking-ball step.
+  const standoff: number = 1 + 0.13 * (bounds[3]! - bounds[0]! + 1);
   const middle = {
-    x: bounds[3]! + 1 + 0.13 * (bounds[3]! - bounds[0]! + 1),
+    x: bounds[3]! + standoff,
     y: bounds[1]! + 0.37 * (bounds[4]! - bounds[1]! + 1),
     z: bounds[2]! + 0.29 * (bounds[5]! - bounds[2]! + 1),
     turns: 0,
   };
+  const middleClear: number = standoff * (1 - 1e-12);
+  const middleClear2: number = middleClear * middleClear;
   const initialHint: number | undefined =
     hintSlot !== undefined && hintSlot[0]! >= 0 ? hintSlot[0]! : undefined;
   // Share the vertex and index tables across exact witness comparisons.
@@ -72,6 +75,7 @@ export function measureLoftFold(
     readonly solid: ILoftSolid;
     readonly root: number;
     readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
+    readonly middleClear: number;
     hint?: number;
   } = {
     solid,
@@ -79,6 +83,7 @@ export function measureLoftFold(
     triangles,
     root: 0,
     middle,
+    middleClear,
     ...(initialHint !== undefined ? { hint: initialHint } : {}),
   };
   let leafQuery:
@@ -149,10 +154,16 @@ export function measureLoftFold(
         const mx: number = middle.x - cx;
         const my: number = middle.y - cy;
         const mz: number = middle.z - cz;
-        const turns: number =
-          mx * mx + my * my + mz * mz < best * (1 - 1e-12)
-            ? middle.turns
-            : windLoftSolid(query, cx, cy, cz);
+        const d2: number = mx * mx + my * my + mz * mz;
+        const rSum: number = best > 0 && best < Infinity ? middleClear + Math.sqrt(best) : 0;
+        const rSum2: number = rSum * rSum;
+        const sameBall: boolean =
+          d2 < best * (1 - 1e-12) ||
+          (middleClear2 < Infinity && d2 < middleClear2 * (1 - 1e-12)) ||
+          (rSum > 0 && rSum2 < Infinity && d2 < rSum2 * (1 - 1e-11));
+        const turns: number = sameBall
+          ? middle.turns
+          : windLoftSolid(query, cx, cy, cz);
         if (turns <= 0) break;
         knownTurns = turns;
         nearest =
@@ -241,10 +252,16 @@ export function measureLoftFold(
         const mx: number = middle.x - cx;
         const my: number = middle.y - cy;
         const mz: number = middle.z - cz;
-        const turns: number =
-          mx * mx + my * my + mz * mz < best * (1 - 1e-12)
-            ? middle.turns
-            : windLoftSolid(query, cx, cy, cz);
+        const d2: number = mx * mx + my * my + mz * mz;
+        const rSum: number = middleClear + away;
+        const rSum2: number = rSum * rSum;
+        const sameBall: boolean =
+          d2 < best * (1 - 1e-12) ||
+          (middleClear2 < Infinity && d2 < middleClear2 * (1 - 1e-12)) ||
+          (rSum2 < Infinity && d2 < rSum2 * (1 - 1e-11));
+        const turns: number = sameBall
+          ? middle.turns
+          : windLoftSolid(query, cx, cy, cz);
         if ((turns > 0 ? inDistance : outDistance) >= threshold) break;
       }
       radius = next;

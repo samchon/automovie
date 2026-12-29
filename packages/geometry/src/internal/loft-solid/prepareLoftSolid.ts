@@ -313,10 +313,12 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     starts,
     corner: (r, c) => at(strips[r] ?? strips[r - 1]! + 1, columns[c] ?? wide),
   });
+  const nodeAreas: Float64Array = new Float64Array(hierarchy.nodes.length / 2);
   const dipoles: Float64Array = sumTriangleDipoles(
     positions,
     hierarchy.triangles,
     hierarchy.nodes,
+    nodeAreas,
   );
   const nodeSlabs: Float64Array | undefined = prepareLoftNodeSlabs(
     positions,
@@ -324,6 +326,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     hierarchy.nodes,
     hierarchy.bounds,
     dipoles,
+    nodeAreas,
   );
   return {
     detail: sketch.detail,

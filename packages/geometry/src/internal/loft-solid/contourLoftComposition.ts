@@ -15,6 +15,7 @@ import { faceLoftCreases } from "./faceLoftCreases";
 import { findFinestLoftDetail } from "./findFinestLoftDetail";
 import { findLoftCrumbs } from "./findLoftCrumbs";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
+import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { keepNearestLoftPlanes } from "./keepNearestLoftPlanes";
@@ -36,6 +37,7 @@ import { solveLoftPlanes } from "./solveLoftPlanes";
 import { splitLoftFaces } from "./splitLoftFaces";
 import { sumLoftPlanes } from "./sumLoftPlanes";
 import { tellTurnedLoftTriangles } from "./tellTurnedLoftTriangles";
+import { turnLoftFrame } from "./turnLoftFrame";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 import { widestLoftRoom } from "./widestLoftRoom";
 
@@ -217,6 +219,25 @@ export function contourLoftComposition(
     { length: 3 * (maxOctave + 1) },
     () => new Map(),
   );
+  // Call-local scratch for single-part crossing hint reuse.
+  const crossingHit: Float64Array = new Float64Array(3);
+  const crossingCursor: {
+    solid: ILoftSolid;
+    root: number | null;
+    middle: ILoftComposition.IPart["middle"];
+    middleClear: number | undefined;
+    leaves: Int32Array | undefined;
+    reach: number | undefined;
+    hint: number | undefined;
+  } = {
+    solid: placed[0]!.solid,
+    root: null,
+    middle: undefined,
+    middleClear: undefined,
+    leaves: undefined,
+    reach: undefined,
+    hint: undefined,
+  };
   const crossing = (
     near: ILoftComposition,
     x: number,
@@ -246,58 +267,151 @@ export function contourLoftComposition(
       let pz: number = z;
       const baseCoord: number = axis === 0 ? x : axis === 1 ? y : z;
       let [low, high, below, above] = [0, 1, start, end];
-      let reading: ILoftComposition.IReading | null = null;
       // A chord may have a second, opposing sheet closer to one end.
       // Keep the signed bracket and bisect only if the secant touched
       // that sheet. Halving to CROSSED of a cell suffices for a distance.
       const inward = start >= 0;
-      for (let step = 0;; ++step) {
-        const share: number = step < 2 && Math.abs(above - below) < Infinity
-          ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
-          : 0.5;
-        const at: number = low + share * (high - low);
-        const moved: number = baseCoord + at * size;
-        if (axis === 0) px = moved;
-        else if (axis === 1) py = moved;
-        else pz = moved;
-        reading = read(near, px, py, pz, 2 * size * unit);
-        if (!reading) break;
-        if (reading.distance < 0 === start < 0)
-          [low, below] = [at, reading.distance];
-        else [high, above] = [at, reading.distance];
-        const close = Math.abs(reading.distance) < CROSSED * size * unit;
-        if (step === 0 && !close) continue;
-        slopeInto(reading, slopeScratch);
-        if (inward ? slopeScratch[axis]! < 0 : slopeScratch[axis]! > 0) break;
-        if (high - low <= CROSSED) break;
-      }
-      if (reading) {
-        const nx: number = slopeScratch[0]!;
-        const ny: number = slopeScratch[1]!;
-        const nz: number = slopeScratch[2]!;
-        const shift: number = reading.distance / unit;
-        // The last reading moves the crossing plane the rest of the way.
-        // Filter contributing parts once to compute both finest detail and owner list.
-        result = [
-          px - shift * nx,
-          py - shift * ny,
-          pz - shift * nz,
-          nx,
-          ny,
-          nz,
-          Infinity,
-        ];
-        let finest: number = Infinity;
-        for (let i: number = 0; i < reading.parts.length; ++i) {
-          const entry = reading.parts[i]!;
-          if (Math.abs(entry.weight) > LIGHT) {
-            const detail: number = entry.part.solid.detail;
-            if (detail < finest) finest = detail;
-            result.push(placeOf(entry.part));
+      const limit: number = 2 * size * unit;
+      if (near.type === "part" && near.root !== null) {
+        crossingCursor.solid = near.solid;
+        crossingCursor.root = near.root;
+        crossingCursor.middle = near.middle;
+        crossingCursor.middleClear = near.middleClear;
+        crossingCursor.leaves = near.leaves;
+        crossingCursor.reach = near.reach;
+        crossingCursor.hint = near.hint;
+        const frame = near.frame;
+        let solidReading: ILoftSolidReading | null = null;
+        for (let step = 0;; ++step) {
+          const share: number = step < 2 && Math.abs(above - below) < Infinity
+            ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
+            : 0.5;
+          const at: number = low + share * (high - low);
+          const moved: number = baseCoord + at * size;
+          if (axis === 0) px = moved;
+          else if (axis === 1) py = moved;
+          else pz = moved;
+          const wx: number = ox + px * unit;
+          const wy: number = oy + py * unit;
+          const wz: number = oz + pz * unit;
+          let lx: number = wx;
+          let ly: number = wy;
+          let lz: number = wz;
+          if (frame !== null) {
+            const { axes: [p, q, r], origin: fo } = frame;
+            const a: number = wx - fo[0];
+            const b: number = wy - fo[1];
+            const c: number = wz - fo[2];
+            lx = p[0] * a + p[1] * b + p[2] * c;
+            ly = q[0] * a + q[1] * b + q[2] * c;
+            lz = r[0] * a + r[1] * b + r[2] * c;
           }
+          const nearest: number = nearestLoftTriangle(
+            crossingCursor,
+            lx,
+            ly,
+            lz,
+            limit,
+            crossingHit,
+          );
+          if (nearest >= 0) crossingCursor.hint = nearest;
+          const nextReading: ILoftSolidReading | null = finishLoftSolidReading(
+            crossingCursor,
+            lx,
+            ly,
+            lz,
+            nearest,
+            crossingHit[0]!,
+            crossingHit[1]!,
+            crossingHit[2]!,
+          );
+          if (nextReading === null || nextReading.distance >= limit) {
+            solidReading = null;
+            break;
+          }
+          solidReading = nextReading;
+          if (solidReading.distance < 0 === start < 0)
+            [low, below] = [at, solidReading.distance];
+          else [high, above] = [at, solidReading.distance];
+          const close = Math.abs(solidReading.distance) < CROSSED * size * unit;
+          if (step === 0 && !close) continue;
+          const [rn0, rn1, rn2] =
+            frame !== null
+              ? turnLoftFrame(frame, ...solidReading.normal)
+              : solidReading.normal;
+          const nLen: number = hypotBinary64(rn0, rn1, rn2) || 1;
+          slopeScratch[0] = rn0 / nLen;
+          slopeScratch[1] = rn1 / nLen;
+          slopeScratch[2] = rn2 / nLen;
+          if (inward ? slopeScratch[axis]! < 0 : slopeScratch[axis]! > 0) break;
+          if (high - low <= CROSSED) break;
         }
-        result[6] = finest;
-      } else result = [px, py, pz, 0, 0, 0, Infinity];
+        if (solidReading !== null) {
+          const nx: number = slopeScratch[0]!;
+          const ny: number = slopeScratch[1]!;
+          const nz: number = slopeScratch[2]!;
+          const shift: number = solidReading.distance / unit;
+          result = [
+            px - shift * nx,
+            py - shift * ny,
+            pz - shift * nz,
+            nx,
+            ny,
+            nz,
+            near.solid.detail,
+            placeOf(near),
+          ];
+        } else result = [px, py, pz, 0, 0, 0, Infinity];
+      } else {
+        let reading: ILoftComposition.IReading | null = null;
+        for (let step = 0;; ++step) {
+          const share: number = step < 2 && Math.abs(above - below) < Infinity
+            ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
+            : 0.5;
+          const at: number = low + share * (high - low);
+          const moved: number = baseCoord + at * size;
+          if (axis === 0) px = moved;
+          else if (axis === 1) py = moved;
+          else pz = moved;
+          reading = read(near, px, py, pz, limit);
+          if (!reading) break;
+          if (reading.distance < 0 === start < 0)
+            [low, below] = [at, reading.distance];
+          else [high, above] = [at, reading.distance];
+          const close = Math.abs(reading.distance) < CROSSED * size * unit;
+          if (step === 0 && !close) continue;
+          slopeInto(reading, slopeScratch);
+          if (inward ? slopeScratch[axis]! < 0 : slopeScratch[axis]! > 0) break;
+          if (high - low <= CROSSED) break;
+        }
+        if (reading) {
+          const nx: number = slopeScratch[0]!;
+          const ny: number = slopeScratch[1]!;
+          const nz: number = slopeScratch[2]!;
+          const shift: number = reading.distance / unit;
+          // The last reading moves the crossing plane the rest of the way.
+          // Filter contributing parts once to compute both finest detail and owner list.
+          result = [
+            px - shift * nx,
+            py - shift * ny,
+            pz - shift * nz,
+            nx,
+            ny,
+            nz,
+            Infinity,
+          ];
+          let finest: number = Infinity;
+          for (let i: number = 0; i < reading.parts.length; ++i) {
+            const entry = reading.parts[i]!;
+            if (Math.abs(entry.weight) > LIGHT) {
+              const detail: number = entry.part.solid.detail;
+              if (detail < finest) finest = detail;
+              result.push(placeOf(entry.part));
+            }
+          }
+          result[6] = finest;
+        } else result = [px, py, pz, 0, 0, 0, Infinity];
+      }
     }
     table.set(key, result);
     return result;
@@ -361,6 +475,36 @@ export function contourLoftComposition(
     const cx: number = ox + (x + size / 2) * unit;
     const cy: number = oy + (y + size / 2) * unit;
     const cz: number = oz + (z + size / 2) * unit;
+    // A child cell strictly inside its parent part's certified empty sphere cannot cross zero.
+    if (
+      around.type === "part" &&
+      around.middle !== undefined &&
+      around.middleClear !== undefined &&
+      around.middleClear > 0
+    ) {
+      let lx: number = cx;
+      let ly: number = cy;
+      let lz: number = cz;
+      const frame = around.frame;
+      if (frame !== null) {
+        const { axes: [p, q, r], origin: fo } = frame;
+        const a: number = cx - fo[0];
+        const b: number = cy - fo[1];
+        const c: number = cz - fo[2];
+        lx = p[0] * a + p[1] * b + p[2] * c;
+        ly = q[0] * a + q[1] * b + q[2] * c;
+        lz = r[0] * a + r[1] * b + r[2] * c;
+      }
+      const md: number = hypotBinary64(
+        lx - around.middle.x,
+        ly - around.middle.y,
+        lz - around.middle.z,
+      );
+      if (around.middleClear - md - around.solid.rise > reach * (1 + 1e-9)) {
+        passedByOct[oct]!.add(gridKey(x, y, z));
+        return;
+      }
+    }
     centerWinds.clear();
     // For a single part, no triangle within reach * (1 + 1e-12) + rise guarantees |distance| > reach
     // even inside, skipping the unbounded root-0 retry.

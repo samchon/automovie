@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Seven numbers per hierarchy node: the area vector of its triangles, their
  * centre of area and the radius that encloses them.
@@ -6,26 +8,36 @@
  * Soups and Clouds", first-order expansion.
  */
 export function sumTriangleDipoles(
-  positions: Float64Array, triangles: Int32Array, nodes: Int32Array,
+  positions: Float64Array,
+  triangles: Int32Array,
+  nodes: Int32Array,
+  outAreas?: Float64Array,
 ): Float64Array {
   const count: number = nodes.length / 2;
   const out: Float64Array = new Float64Array(7 * count);
-  const areas: Float64Array = new Float64Array(count);
+  const areas: Float64Array =
+    outAreas !== undefined && outAreas.length >= count
+      ? outAreas
+      : new Float64Array(count);
   // Children follow their parent, so the reverse order meets them first.
   for (let node = count - 1; node >= 0; --node) {
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     const o: number = 7 * node;
-    if (second > 0)
+    if (second > 0) {
+      let totalArea: number = 0;
       for (let side = 0; side < 2; ++side) {
         const child: number = nodes[2 * node + side]!;
-        areas[node]! += areas[child]!;
+        const childArea: number = areas[child]!;
+        totalArea += childArea;
         for (let a = 0; a < 3; ++a) {
           out[o + a]! += out[7 * child + a]!;
-          out[o + 3 + a]! += areas[child]! * out[7 * child + 3 + a]!;
+          out[o + 3 + a]! += childArea * out[7 * child + 3 + a]!;
         }
       }
-    else
+      areas[node] = totalArea;
+    } else {
+      let totalArea: number = 0;
       for (let k = first; k < first - second; ++k) {
         const a: number = 3 * triangles[3 * k]!;
         const b: number = 3 * triangles[3 * k + 1]!;
@@ -39,8 +51,8 @@ export function sumTriangleDipoles(
         const x: number = (uy * vz - uz * vy) / 2;
         const y: number = (uz * vx - ux * vz) / 2;
         const z: number = (ux * vy - uy * vx) / 2;
-        const area: number = Math.sqrt(x * x + y * y + z * z);
-        areas[node]! += area;
+        const area: number = hypotBinary64(x, y, z);
+        totalArea += area;
         out[o]! += x;
         out[o + 1]! += y;
         out[o + 2]! += z;
@@ -55,7 +67,10 @@ export function sumTriangleDipoles(
             positions[c +
             i]!) / 3;
       }
-    for (let a = 0; a < 3; ++a) out[o + 3 + a]! /= areas[node]! || 1;
+      areas[node] = totalArea;
+    }
+    const denom: number = areas[node]! || 1;
+    for (let a = 0; a < 3; ++a) out[o + 3 + a]! /= denom;
     const away = (at: Float64Array, from: number): number => {
       const x: number = at[from]! - out[o + 3]!;
       const y: number = at[from + 1]! - out[o + 4]!;
