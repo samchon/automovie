@@ -1,16 +1,29 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMoviePhysicsFluidWaves } from "@automovie/physics";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMoviePopulationDesign,
   IAutoMovieRigidTransform,
+  IAutoMovieSceneMedium,
+  IAutoMovieSceneSky,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPresentation";
+import { postMotion } from "../test/staged/postMotion";
+import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
 
 const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -401,5 +414,1346 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     });
     assert.equal(ok.admitted, true);
     assert.ok(ok.route?.connectors.includes("step"));
+  });
+
+  test("uses the staging clock for a trimmed set", (): void => {
+    // Set switches at staging seconds 1 and 2; shot is trimmed to [1.5, 2.5].
+    // Must begin in the second state ("mid") and switch to "late" at local 0.5 s (staging 2.0 s),
+    // preserving root `openings` and using staging clock for water wave troughs too!
+    const compiledOpeningsSeen: number[] = [];
+    const compiledChoicesSeen: string[] = [];
+    const underwaterMedium = { scattering: 0.25, absorption: 0.4, anisotropy: 0.6 };
+    // Zero-phase Gerstner wave at origin: T = 2 s, L = 9.80665 * 2 / pi, A = 0.1 m.
+    // At t = 0: crest (+0.1 m -> camera at y = 0.05 is UNDERWATER);
+    // At t = 1: trough (-0.1 m -> camera at y = 0.05 is ABOVE WATER, medium = [])!
+    const waveLength = (9.80665 * 2) / Math.PI;
+    const baseEnvDecl = {
+      type: "environment",
+      id: "set-8919",
+      choices: { phase: "early" },
+      openings: [{ id: "root-arch", host: ["wall"], outline: { type: "rectangle", x: 0, z: 0, width: 2, depth: 2 } }],
+      entries: [
+        {
+          id: "sea",
+          type: "place",
+          content: {
+            type: "terrain",
+            water: [
+              {
+                id: "wave",
+                height: 0,
+                depth: 4,
+                outline: { type: "rectangle", x: -10, z: -10, width: 20, depth: 20 },
+                grade: { slope: 1 },
+                finish: { material: "water" },
+                medium: underwaterMedium,
+                waves: {
+                  type: "gerstner",
+                  level: 0,
+                  waves: [
+                    { length: waveLength, amplitude: 0.1, steepness: 0, direction: { x: 1, z: 0 }, phase: 0 },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    const baseMotion = {
+      ...postMotion({ x: 0, y: 0.5, z: -4 }, { x: 0, y: 0, z: 0 }),
+      interval: { start: 0, end: 4 },
+      environmentStates: [
+        { from: 0, choices: { '["set-8919"]': { phase: "early" } } },
+        { from: 1, choices: { '["set-8919"]': { phase: "mid" } } },
+        { from: 2, choices: { '["set-8919"]': { phase: "late" } } },
+      ],
+    };
+
+    const buildFilm = (trimStart: number, trimDuration: number, playbackRate: number = 1) => {
+      const members: readonly object[] = [
+        baseEnvDecl,
+        {
+          type: "staging",
+          id: "stage",
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          bodies: [{ id: "post", rig: { type: "rig", id: "post" } }],
+        },
+        {
+          type: "scene",
+          id: "yard",
+          name: null,
+          environment: { type: "reference", target: "environment", id: "set-8919" },
+          staging: { type: "reference", target: "staging", id: "stage" },
+        },
+        {
+          type: "shot",
+          id: "shot-trim",
+          name: null,
+          scene: { type: "reference", target: "scene", id: "yard" },
+          source: {
+            start: { type: "second", seconds: trimStart },
+            end: { type: "second", seconds: trimStart + trimDuration },
+          },
+          lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+          focus: { type: "distance", metres: 4 },
+          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+          clearance: { type: "refuse", radius: 0.1 },
+          solve: { type: "track" },
+          lightSet: null,
+          subjects: [{ id: "hero", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null }],
+          placement: {
+            type: "fixed",
+            frame: { position: { x: 0, y: 0.05, z: 0 }, rotation: IDENTITY_ROT },
+          },
+        },
+        {
+          type: "sequence",
+          id: "edit",
+          name: null,
+          rate: { numerator: 24, denominator: 1 },
+          entries: [
+            {
+              type: "play",
+              id: "play-1",
+              shot: { type: "reference", target: "shot", id: "shot-trim" },
+              trim: { type: "seconds", start: 0, duration: trimDuration },
+              playbackRate,
+              transition: null,
+              continuity: [],
+            },
+          ],
+        },
+      ];
+      const registry: IAutoMovieCompilerRegistry = {
+        register(def) {
+          return (ctx, key) => def.execute(ctx, key);
+        },
+      };
+      const bind = AutoMovieFilmOperations.install(registry);
+      const context: IAutoMovieCompilerQueryContext = {
+        digest: () => `sha256:8919:${trimStart}:${playbackRate}`,
+        size: () => 0,
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length
+            ? undefined
+            : members.find((m) => (m as Record<string, unknown>).type === target && (m as Record<string, unknown>).id === id);
+          return found
+            ? ({ id, field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }) } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
+            : undefined;
+        },
+        service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+          return fn(i);
+        },
+      };
+      const request: IAutoMovieCompilerRequest = {
+        model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+        environment: {
+          compile: (arg: unknown) => {
+            const decl = arg as Partial<IAutoMovieEnvironmentDeclaration> & { readonly id?: string };
+            const phase = decl.choices?.phase ?? "early";
+            if (decl.type === "environment") {
+              compiledChoicesSeen.push(phase);
+              compiledOpeningsSeen.push(decl.openings?.length ?? 0);
+            }
+            return {
+              success: true as const,
+              value: { id: `set-${phase}`, key: `k-${phase}`, spaces: [], placements: [] },
+            };
+          },
+          display: (env: IAutoMovieCompiledEnvironment) => ({
+            success: true as const,
+            value: [{ placement: `draw-${env.id}`, model: { id: env.id } }],
+          }),
+          instances: () => ({ success: true as const, value: [] }),
+          lights: (env: IAutoMovieCompiledEnvironment) => ({
+            success: true as const,
+            value: {
+              image: null,
+              lights: [
+                {
+                  light: {
+                    id: `light-${env.id}`,
+                    type: "point",
+                    color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+                    intensity: 10,
+                    transform: { translation: { x: 0, y: 2, z: 0 }, rotation: IDENTITY_ROT, scale: { x: 1, y: 1, z: 1 } },
+                    range: 10,
+                    castShadow: false,
+                  },
+                  practical: null,
+                  channels: [],
+                },
+              ],
+            },
+          }),
+          lightSets: () => ({ success: true as const, value: [] }),
+          collisionWorld: () => ({ success: true as const, value: { key: "k", anchored: [], movable: [] } }),
+          anchor: () => ({ success: false as const, value: null, errors: [] }),
+        } as unknown as IAutoMovieCompilerEnvironment,
+        motion: {} as IAutoMovieCompilerMotion,
+        staging: {
+          compile: () => ({ success: true, value: { motion: baseMotion, report: { statements: [] } } }),
+        } as unknown as IAutoMovieCompilerRequest["staging"],
+        with: () => request,
+        run: (_s, ev) => ev(context) as never,
+      };
+      const prod = bind(request).prepare("edit");
+      assert.ok(prod.success);
+      return prod.value;
+    };
+
+    // 1) Trimmed [1.5, 2.5]: local 0 s = staging 1.5 s -> "mid"; local 0.5 s right -> "late"; left -> "mid"!
+    const trimmed = buildFilm(1.5, 1.0);
+    assert.ok(compiledOpeningsSeen.length >= 3 && compiledOpeningsSeen.every((n) => n === 1));
+    const atLocal0 = trimmed.read(0);
+    const atCutLeft = trimmed.present(0.5, "left");
+    const atCutRight = trimmed.present(0.5, "right");
+    const atReverse0 = trimmed.read(0);
+    assert.ok(atLocal0.success && atCutLeft.success && atCutRight.success && atReverse0.success);
+    assert.ok(atLocal0.value.picture.type === "play" && atCutLeft.value.picture.type === "play" && atCutRight.value.picture.type === "play" && atReverse0.value.picture.type === "play");
+    assert.equal(atLocal0.value.picture.view.environment?.id, "set-mid");
+    assert.equal(atLocal0.value.picture.view.draws[0]!.placement, "draw-set-mid");
+    assert.equal(atLocal0.value.picture.view.lighting?.lights[0]!.light.id, "light-set-mid");
+    assert.equal(atCutLeft.value.picture.view.environment?.id, "set-mid");
+    assert.equal(atCutRight.value.picture.view.environment?.id, "set-late");
+    assert.equal(atCutRight.value.picture.view.draws[0]!.placement, "draw-set-late");
+    assert.equal(atCutRight.value.picture.view.lighting?.lights[0]!.light.id, "light-set-late");
+    assert.equal(atReverse0.value.picture.view.environment?.id, "set-mid");
+
+    // 2) Double-speed [1.5, 2.5] at playbackRate 2 switches at production 0.25 s (local 0.5 s = staging 2.0 s).
+    const fast = buildFilm(1.5, 1.0, 2);
+    const fastBefore = fast.read(0.1);
+    const fastAfter = fast.read(0.3);
+    assert.ok(fastBefore.success && fastAfter.success && fastBefore.value.picture.type === "play" && fastAfter.value.picture.type === "play");
+    assert.equal(fastBefore.value.picture.view.environment?.id, "set-mid");
+    assert.equal(fastAfter.value.picture.view.environment?.id, "set-late");
+
+    // 3) Wave clock control: staging second 1 on untrimmed [0, 3] vs local second 0 on trimmed [1, 3]
+    //    must report IDENTICAL trough water media, and reverse seek to t=0 restores crest underwater medium!
+    const untrimmed = buildFilm(0, 3);
+    const trimmedAt1 = buildFilm(1, 2);
+    const uAt0 = untrimmed.read(0);
+    const uAt1 = untrimmed.read(1);
+    const tAt0 = trimmedAt1.read(0);
+    const uBack0 = untrimmed.read(0);
+    assert.ok(uAt0.success && uAt1.success && tAt0.success && uBack0.success);
+    assert.ok(uAt0.value.picture.type === "play" && uAt1.value.picture.type === "play" && tAt0.value.picture.type === "play" && uBack0.value.picture.type === "play");
+    assert.deepEqual(uAt1.value.picture.view.media, tAt0.value.picture.view.media);
+    assert.deepEqual(uAt0.value.picture.view.media, [underwaterMedium]);
+    assert.deepEqual(uBack0.value.picture.view.media, [underwaterMedium]);
+  });
+
+  test("samples scene sky and nested media in the active set", (): void => {
+    // 1) Nested pool inside `Site.terrain` with empty root `entries: []` + turned nested pool
+    //    + choice-disabled region excluded + covered precipitation = null!
+    const poolMedium = { scattering: 0.2, absorption: 0.3, anisotropy: 0.5 };
+    const disabledFog = { scattering: 0.9, absorption: 0.1, anisotropy: 0.1 };
+    const activeSmoke = { scattering: 0.05, absorption: 0.02, anisotropy: 0.3 };
+    const nestedDecl = {
+      type: "environment",
+      id: "nested-site",
+      northBearingDeg: 90,
+      choices: { mode: "dry" },
+      entries: [],
+      space: {
+        type: "space",
+        id: "root",
+        places: [],
+        children: [
+          {
+            name: "Site",
+            // Turned +90 deg around Y: local +X (pool at x in [2, 6], z in [-2, 2]) rotates to world -Z (z in [-6, -2], x in [-2, 2])!
+            frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "y", degrees: 90 }] },
+            space: {
+              type: "space",
+              id: "site-space",
+              places: [],
+              layout: {
+                type: "environment",
+                id: "site-layout",
+                entries: [
+                  {
+                    id: "terrain",
+                    type: "place",
+                    content: {
+                      type: "terrain",
+                      water: [
+                        {
+                          id: "pool",
+                          height: 2,
+                          depth: 4,
+                          outline: { type: "rectangle", x: 2, z: -2, width: 4, depth: 4 },
+                          grade: { slope: 1 },
+                          finish: { material: "water" },
+                          medium: poolMedium,
+                        },
+                      ],
+                    },
+                  },
+                  {
+                    id: "disabled-mist",
+                    type: "place",
+                    when: { axis: "mode", option: "foggy" },
+                    content: {
+                      type: "enclosed",
+                      extrude: { outline: { type: "rectangle", x: -5, z: -5, width: 10, depth: 10 }, base: 0, height: 4 },
+                      air: { medium: disabledFog, covered: true },
+                    },
+                  },
+                  {
+                    id: "covered-hall",
+                    type: "place",
+                    content: {
+                      type: "enclosed",
+                      extrude: { outline: { type: "rectangle", x: -8, z: -2, width: 4, depth: 4 }, base: 0, height: 4 },
+                      air: {
+                        medium: activeSmoke,
+                        covered: true,
+                        precipitation: { density: 40, sizeMeters: 0.002, speedMetersPerSecond: 5 },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    } as unknown as IAutoMovieEnvironmentDeclaration;
+
+    const envMedia = AutoMovieFilmPresentation.prepareEnvironmentMedia(nestedDecl);
+    assert.ok(envMedia !== null);
+    // Turned pool occupies world x in [-2, 2], z in [-6, -2]: submerged at (0, 1, -4), dry at unrotated (4, 1, 0)!
+    assert.deepEqual(envMedia.mediaAt({ x: 0, y: 1, z: -4 }, 0), [poolMedium]);
+    assert.deepEqual(envMedia.mediaAt({ x: 4, y: 1, z: 0 }, 0), []);
+    // Disabled `when: { axis: "mode", option: "foggy" }` region contributes nothing; covered hall suppresses precipitation.
+    assert.equal(envMedia.precipitationAt({ x: 0, y: 1, z: 6 }), null);
+
+    // 2) Active shot carries scene sky (north 0 deg -> +Z, 90 deg -> +X, incident -Z) and scene media
+    //    (visibility 100 m -> exp(-100 * extinction) = 0.02, zero amount omitted, missing carrier reported beside valid medium)!
+    const motion = postMotion({ x: 0, y: 1, z: -4 }, { x: 0, y: 0, z: 0 });
+    const runSkyShot = (northBearingDeg: number) => {
+      const sky: IAutoMovieSceneSky = { type: "angles", elevationDeg: 0, azimuthDeg: 0 };
+      const sceneMedia: readonly IAutoMovieSceneMedium[] = [
+        { id: "vis-100", optics: { type: "visibility", meters: 100, albedo: 0.8 }, anisotropy: 0.2, amount: 1 },
+        { id: "zero-fog", optics: { type: "visibility", meters: 10 }, anisotropy: 0, amount: 0 },
+        { id: "missing-carrier", optics: { type: "visibility", meters: 50 }, anisotropy: 0, amount: 1, carrier: "ghost" },
+      ];
+      const members: readonly object[] = [
+        { type: "environment", id: "sky-env", northBearingDeg, entries: [] },
+        { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, bodies: [{ id: "post", rig: { type: "rig", id: "post" } }] },
+        { type: "scene", id: "yard", name: null, environment: { type: "reference", target: "environment", id: "sky-env" }, staging: { type: "reference", target: "staging", id: "stage" }, sky, media: sceneMedia },
+        {
+          type: "shot",
+          id: "sh-sky",
+          name: null,
+          scene: { type: "reference", target: "scene", id: "yard" },
+          source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 1 } },
+          lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+          focus: { type: "distance", metres: 4 },
+          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+          clearance: { type: "refuse", radius: 0.1 },
+          solve: { type: "track" },
+          lightSet: null,
+          subjects: [{ id: "hero", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null }],
+          placement: { type: "fixed", frame: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY_ROT } },
+        },
+        {
+          type: "sequence",
+          id: "edit",
+          name: null,
+          rate: { numerator: 1, denominator: 1 },
+          entries: [{ type: "play", id: "play-1", shot: { type: "reference", target: "shot", id: "sh-sky" }, trim: { type: "seconds", start: 0, duration: 1 }, playbackRate: 1, transition: null, continuity: [] }],
+        },
+      ];
+      const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => d.execute(c, k) };
+      const bind = AutoMovieFilmOperations.install(registry);
+      const context: IAutoMovieCompilerQueryContext = {
+        digest: () => `sha256:sky:${northBearingDeg}`,
+        size: () => 0,
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length ? undefined : members.find((m) => (m as Record<string, unknown>).type === target && (m as Record<string, unknown>).id === id);
+          return found ? ({ id, field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }) } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>) : undefined;
+        },
+        service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+          return fn(i);
+        },
+      };
+      const request: IAutoMovieCompilerRequest = {
+        model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+        environment: {
+          compile: () => ({ success: true as const, value: { id: "sky-env", key: "k", spaces: [], placements: [] } }),
+          display: () => ({ success: true as const, value: [] }),
+          instances: () => ({ success: true as const, value: [] }),
+          lights: () => ({ success: true as const, value: null }),
+          lightSets: () => ({ success: true as const, value: [] }),
+          collisionWorld: () => ({ success: true as const, value: { key: "k", anchored: [], movable: [] } }),
+          anchor: () => ({ success: false as const, value: null, errors: [] }),
+        } as unknown as IAutoMovieCompilerEnvironment,
+        motion: {} as IAutoMovieCompilerMotion,
+        staging: { compile: () => ({ success: true, value: { motion, report: { statements: [] } } }) } as unknown as IAutoMovieCompilerRequest["staging"],
+        with: () => request,
+        run: (_s, ev) => ev(context) as never,
+      };
+      const prod = bind(request).prepare("edit");
+      assert.ok(prod.success);
+      const frame = prod.value.read(0);
+      assert.ok(frame.success && frame.value.picture.type === "play");
+      return { view: frame.value.picture.view, findings: frame.warnings ?? [] };
+    };
+
+    const atNorth0 = runSkyShot(0);
+    const atNorth90 = runSkyShot(90);
+    const sun0 = atNorth0.view.lighting!.lights[0]!.light;
+    const sun90 = atNorth90.view.lighting!.lights[0]!.light;
+    // Direction toward the sun (+Z rotated by light.transform.rotation): +Z at 0 deg, +X at 90 deg;
+    // incident light (-Z rotated) points opposite (-Z at 0 deg, -X at 90 deg)!
+    const toward0 = AutoMovieGeometryQuaternion.rotateVector(sun0.transform.rotation, { x: 0, y: 0, z: 1 });
+    const incident0 = AutoMovieGeometryQuaternion.rotateVector(sun0.transform.rotation, { x: 0, y: 0, z: -1 });
+    const toward90 = AutoMovieGeometryQuaternion.rotateVector(sun90.transform.rotation, { x: 0, y: 0, z: 1 });
+    const incident90 = AutoMovieGeometryQuaternion.rotateVector(sun90.transform.rotation, { x: 0, y: 0, z: -1 });
+    assert.ok(Math.abs(toward0.z - 1) < 1e-12 && Math.abs(incident0.z - -1) < 1e-12);
+    assert.ok(Math.abs(toward90.x - 1) < 1e-12 && Math.abs(incident90.x - -1) < 1e-12);
+    // Scene media: 100 m visibility gives exact 0.02 transmittance, zero-amount omitted, missing carrier reported!
+    assert.equal(atNorth0.view.media?.length, 1);
+    const ext = atNorth0.view.media![0]!.scattering + atNorth0.view.media![0]!.absorption;
+    assert.ok(Math.abs(Math.exp(-100 * ext) - 0.02) < 1e-12);
+    assert.ok(atNorth0.findings.some((f) => f.reason.includes("ghost")));
+  });
+
+  test("replaces a released piece exactly at its event", (): void => {
+    // 2 x 1 x 0.2 m piece at 2000 kg/m^3 = 800 kg inside a nested child space building,
+    // plus an independent door opening and an unsupported roof release request!
+    const buildingContent = {
+      type: "building",
+      wallThickness: 0.2,
+      slabThickness: 0.2,
+      finish: { material: "plaster" },
+      roofs: [{ id: "gable", releases: [{ id: "bad-roof-cut" }] }],
+      levels: [
+        {
+          id: "ground",
+          height: 3,
+          rooms: [],
+          walls: [
+            {
+              from: "room-a",
+              to: null,
+              edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
+              releases: [
+                {
+                  id: "panel-800",
+                  outline: [
+                    { x: 0.5, y: 0.5 },
+                    { x: 2.5, y: 0.5 },
+                    { x: 2.5, y: 1.5 },
+                    { x: 0.5, y: 1.5 },
+                  ],
+                  densityKgPerM3: 2000,
+                },
+              ],
+            },
+          ],
+          openings: [
+            {
+              id: "door-east",
+              kind: "door",
+              wall: { from: "room-a", to: null },
+              along: { at: 4.5 },
+              sill: 0,
+              fill: { type: "clear", width: 1, height: 2 },
+            },
+          ],
+        },
+      ],
+    };
+    const nestedDecl = {
+      type: "environment",
+      id: "nested-release-env",
+      entries: [],
+      space: {
+        type: "space",
+        id: "root",
+        places: [],
+        children: [
+          {
+            name: "wing",
+            frame: { xyz: [10, 0, 0], xyzw: [0, 0, 0, 1] },
+            space: {
+              type: "space",
+              id: "wing-space",
+              places: [],
+              layout: {
+                type: "environment",
+                id: "wing-layout",
+                entries: [{ id: "hall", type: "place", content: buildingContent }],
+              },
+            },
+          },
+        ],
+      },
+    } as unknown as IAutoMovieEnvironmentDeclaration;
+
+    const handle = AutoMovieFilmPresentation.prepareWallReleases(nestedDecl);
+    assert.ok(handle !== null);
+    const wallId = "wing/hall/ground/room-a->outdoors#0";
+    assert.ok(handle.walls.has(wallId));
+    // Unsupported roof release request surfaces a located fault without discarding valid wall release.
+    assert.ok(handle.faults.some((m) => m.includes("wing/hall/roofs/gable")));
+
+    const stagedBodyShape = { id: "panel-body" } as unknown as IAutoMovieEnvironmentCollisionShape;
+    const replacements = new Map([["panel-800", { from: 1.0, bodyShape: stagedBodyShape }]]);
+    const before = handle.atInstant(wallId, 0.5, replacements)!;
+    const atEvent = handle.atInstant(wallId, 1.0, replacements)!;
+    const after = handle.atInstant(wallId, 1.5, replacements)!;
+    const reverseBefore = handle.atInstant(wallId, 0.5, replacements)!;
+
+    // Exact 2 x 1 x 0.2 x 2000 = 800 kg mass; intact wall before event; 1 piece + 1 opening + 1 obstacle at & after event!
+    assert.ok(Math.abs(before.pieceMassKg - 800) < 1e-9);
+    assert.ok(Math.abs(atEvent.pieceMassKg - 800) < 1e-9);
+    assert.equal(before.hasInnerSeamFace, false);
+    assert.equal(before.openPortals.length, 0);
+    assert.equal(before.pieceObstacles.length, 1);
+    assert.equal(atEvent.hasInnerSeamFace, true);
+    assert.equal(atEvent.openPortals.length, 1);
+    assert.equal(atEvent.pieceObstacles.length, 1);
+    assert.strictEqual(atEvent.pieceObstacles[0], stagedBodyShape);
+    assert.deepEqual(after.openPortals, atEvent.openPortals);
+    assert.deepEqual(reverseBefore, before);
+  });
+
+  test("counts preparation before shot occurrence selection", (): void => {
+    // 8 and 16 shots sharing one compiled stage with 8 and 16 distant houses:
+    // Verify shared occurrence index cold-builds ONCE across all shots, skips distant draws,
+    // skips display completely when 0 placements match, and admits a moved-in house as positive control!
+    const runProductionScale = (count: number, moveOneIn: boolean, panoramicShadow: boolean) => {
+      let displayCalls: number = 0;
+      let compileCalls: number = 0;
+      const placements = Array.from({ length: count }, (_, i) => {
+        const x = moveOneIn && i === 0 ? 0 : 200 + i * 25;
+        const z = moveOneIn && i === 0 ? -5 : 0;
+        return {
+          id: `house-${i}`,
+          entryId: `house-${i}`,
+          path: [`house-${i}`] as readonly [string, ...string[]],
+          iterations: [],
+          frame: { position: { x, y: 0, z }, rotation: IDENTITY_ROT },
+          model: null,
+          bounds: { min: { x: x - 2, y: 0, z: z - 2 }, max: { x: x + 2, y: 4, z: z + 2 } },
+          anchored: true,
+          anchoredParts: [],
+        };
+      });
+      const motion = postMotion({ x: 0, y: 1, z: -5 }, { x: 0, y: 0, z: 0 });
+      const shots = Array.from({ length: count }, (_, i) => ({
+        type: "shot",
+        id: `sh-${i}`,
+        name: null,
+        scene: { type: "reference", target: "scene", id: "yard" },
+        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 1 } },
+        lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 30 },
+        focus: { type: "distance", metres: 5 },
+        exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+        clearance: { type: "refuse", radius: 0.1 },
+        solve: { type: "track" },
+        lightSet: null,
+        subjects: [{ id: "hero", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null }],
+        placement: { type: "fixed", frame: { position: { x: 0, y: 1.5, z: 0 }, rotation: IDENTITY_ROT } },
+      }));
+      const members: readonly object[] = [
+        { type: "environment", id: "town", entries: [] },
+        { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, bodies: [{ id: "post", rig: { type: "rig", id: "post" } }] },
+        { type: "scene", id: "yard", name: null, environment: { type: "reference", target: "environment", id: "town" }, staging: { type: "reference", target: "staging", id: "stage" } },
+        ...shots,
+        {
+          type: "sequence",
+          id: "edit",
+          name: null,
+          rate: { numerator: 1, denominator: 1 },
+          entries: shots.map((s, i) => ({
+            type: "play",
+            id: `p-${i}`,
+            shot: { type: "reference", target: "shot", id: s.id },
+            trim: { type: "seconds", start: 0, duration: 1 },
+            playbackRate: 1,
+            transition: null,
+            continuity: [],
+          })),
+        },
+      ];
+      const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => d.execute(c, k) };
+      const bind = AutoMovieFilmOperations.install(registry);
+      const context: IAutoMovieCompilerQueryContext = {
+        digest: () => `sha256:8945:${count}:${moveOneIn}:${panoramicShadow}`,
+        size: () => 0,
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length ? undefined : members.find((m) => (m as Record<string, unknown>).type === target && (m as Record<string, unknown>).id === id);
+          return found ? ({ id, field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }) } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>) : undefined;
+        },
+        service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+          return fn(i);
+        },
+      };
+      const compiledStage: IAutoMovieCompiledEnvironment = {
+        id: "town",
+        key: `k-${count}`,
+        spaces: [],
+        placements,
+      };
+      const request: IAutoMovieCompilerRequest = {
+        model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+        environment: {
+          compile: () => {
+            ++compileCalls;
+            return { success: true as const, value: compiledStage };
+          },
+          display: () => {
+            ++displayCalls;
+            return {
+              success: true as const,
+              value: placements.map((p) => ({ placement: p.id, model: { id: p.id } })),
+            };
+          },
+          instances: () => ({ success: true as const, value: [] }),
+          lights: () => ({
+            success: true as const,
+            value: panoramicShadow
+              ? {
+                  image: null,
+                  lights: [
+                    {
+                      light: {
+                        id: "sun",
+                        type: "directional",
+                        color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+                        intensity: 1,
+                        transform: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT, scale: { x: 1, y: 1, z: 1 } },
+                        castShadow: true,
+                      },
+                      practical: null,
+                      channels: [],
+                    },
+                  ],
+                }
+              : { image: null, lights: [] },
+          }),
+          lightSets: () => ({ success: true as const, value: [] }),
+          collisionWorld: () => ({ success: true as const, value: { key: "k", anchored: [], movable: [] } }),
+          anchor: () => ({ success: false as const, value: null, errors: [] }),
+        } as unknown as IAutoMovieCompilerEnvironment,
+        motion: {} as IAutoMovieCompilerMotion,
+        staging: { compile: () => ({ success: true, value: { motion, report: { statements: [] } } }) } as unknown as IAutoMovieCompilerRequest["staging"],
+        with: () => request,
+        run: (_s, ev) => ev(context) as never,
+      };
+      const prod = bind(request).prepare("edit");
+      assert.ok(prod.success);
+      const first = prod.value.read(0);
+      assert.ok(first.success && first.value.picture.type === "play");
+      return {
+        compileCalls,
+        displayCalls,
+        drawnCount: first.value.picture.view.draws.length,
+        drawnIds: first.value.picture.view.draws.map((d) => d.placement),
+      };
+    };
+
+    for (const count of [8, 16]) {
+      // All houses distant (x >= 200, camera far = 30): 0 draws published and 0 display calls!
+      const allDistant = runProductionScale(count, false, false);
+      assert.equal(allDistant.compileCalls, 1);
+      assert.equal(allDistant.displayCalls, 0);
+      assert.equal(allDistant.drawnCount, 0);
+
+      // Positive control: moving house-0 into view (z = -5) materializes display ONCE across all N shots and draws only house-0!
+      const oneNear = runProductionScale(count, true, false);
+      assert.equal(oneNear.compileCalls, 1);
+      assert.equal(oneNear.displayCalls, 1);
+      assert.deepEqual(oneNear.drawnIds, ["house-0"]);
+
+      // Shadow-casting directional light retains all N houses conservatively!
+      const withShadow = runProductionScale(count, false, true);
+      assert.equal(withShadow.displayCalls, 1);
+      assert.equal(withShadow.drawnCount, count);
+    }
+  });
+
+  test("bounds state boundary visits on reverse seeks", (): void => {
+    const linearOracle = <T extends { readonly from: number }>(
+      spans: readonly T[],
+      second: number,
+      side?: "left" | "right",
+    ): { readonly hit: T | null; readonly visits: number } => {
+      let chosen: T | null = null;
+      let visits: number = 0;
+      for (let i: number = 0; i < spans.length; ++i) {
+        ++visits;
+        const entry = spans[i]!;
+        if (side === "left" ? entry.from < second : entry.from <= second) {
+          chosen = entry;
+        } else {
+          break;
+        }
+      }
+      return { hit: chosen, visits };
+    };
+
+    for (const count of [8, 16]) {
+      const spans = Array.from({ length: count }, (_, i) => ({ from: i + 1, id: `s-${i}` }));
+      let binaryVisits: number = 0;
+      let linearVisits: number = 0;
+      // Reverse seeks near the end of all N spans:
+      for (let i: number = count - 1; i >= 0; --i) {
+        const q = count - 0.25 - i * 0.01;
+        const got = resolveTimedSpanAt(spans, q, "right", () => {
+          ++binaryVisits;
+        });
+        const expected = linearOracle(spans, q, "right");
+        linearVisits += expected.visits;
+        assert.strictEqual(got, expected.hit);
+      }
+      // Linear visits N*N (64 / 256); binary search stays strictly O(N log N)!
+      assert.ok(binaryVisits <= count * 5, `count=${count} binaryVisits=${binaryVisits}`);
+      assert.ok(binaryVisits < linearVisits, `binary=${binaryVisits} linear=${linearVisits}`);
+    }
+
+    // Exact ties, left vs right limits, initial fallback before first span, shift and undo!
+    const tied = [
+      { from: 1, id: "a" },
+      { from: 2, id: "b1" },
+      { from: 2, id: "b2" },
+      { from: 4, id: "c" },
+    ];
+    for (const q of [0, 0.99, 1, 1.5, 2, 3.5, 4, 5]) {
+      for (const side of ["left", "right"] as const) {
+        assert.strictEqual(
+          resolveTimedSpanAt(tied, q, side),
+          linearOracle(tied, q, side).hit,
+          `mismatch at q=${q} side=${side}`,
+        );
+      }
+    }
+    assert.equal(resolveTimedSpanAt(tied, 0.5, "right"), null);
+    assert.equal(resolveTimedSpanAt(tied, 1, "left"), null);
+    assert.equal(resolveTimedSpanAt(tied, 2, "right")?.id, "b2");
+    assert.equal(resolveTimedSpanAt(tied, 2, "left")?.id, "a");
+  });
+
+  test("aligns Film water media with registered occurrence yaw, displacement, nonzero levels and literal segments (#8930, #8931)", (): void => {
+    const pondMedium = { scattering: 0.25, absorption: 0.4, anisotropy: 0.6 };
+    const seaMedium = { scattering: 0.15, absorption: 0.5, anisotropy: 0.7 };
+    const quarter = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const gravity: number = 9.81;
+
+    // 1) Steep Gerstner wave with nonzero `waves.level` (0.75 m) and steepness 0.6:
+    //    At local (x = 0, z = 0, t = 0) with phase = 90 deg, undisplaced cosine is 0,
+    //    whereas Eulerian horizontal displacement shifts the surface significantly!
+    const steepWaves = {
+      type: "gerstner" as const,
+      level: 0.75,
+      waves: [
+        {
+          direction: { x: 1, y: 0, z: 0 },
+          length: 4,
+          amplitude: 0.4,
+          steepness: 0.6,
+          phase: 90,
+        },
+      ],
+    };
+    const physicsGerstner = AutoMoviePhysicsFluidWaves.prepare(steepWaves, gravity);
+    assert.ok(physicsGerstner.success);
+    const displacedLocalOrigin = physicsGerstner.value.at(0, 0, 0).height;
+    // Verify the test witness truly separates displaced Physics height from undisplaced (0.75 + 0 = 0.75)!
+    assert.ok(
+      Math.abs(displacedLocalOrigin - 0.75) > 0.08,
+      `expected steep Gerstner displacement shift at (0,0,0), got ${displacedLocalOrigin}`,
+    );
+
+    // 2) Elevated (+10 m), yawed (+90 deg CCW -> local +X points world -Z) repeated grid
+    //    with literal slash key "one/two" vs "other" (offset +40 m along +X), inactive "dry"
+    //    sibling entry, and a polygon island hole inside the pond!
+    const makeHarborDecl = (
+      pickChoice: "dry" | "wet",
+      wavesOverride: typeof steepWaves | {
+        readonly type: "sea";
+        readonly seed: string;
+        readonly level: number;
+        readonly wind: { readonly x: number; readonly y: number; readonly z: number };
+        readonly shortest: number;
+        readonly count: number;
+        readonly choppiness: number;
+      } | {
+        readonly type: "gerstner";
+        readonly level: number;
+        readonly waves: readonly {
+          readonly direction: { readonly x: number; readonly y: number; readonly z: number };
+          readonly length: number;
+          readonly amplitude: number;
+          readonly steepness: number;
+          readonly phase: number;
+        }[];
+      } = steepWaves,
+      unbounded: boolean = false,
+    ): IAutoMovieEnvironmentDeclaration =>
+      ({
+        type: "environment",
+        id: "harbor",
+        entries: [],
+        space: {
+          type: "space",
+          id: "bays",
+          places: [],
+          children: [
+            {
+              name: "piers",
+              repeat: {
+                keys: ["one/two", "other"],
+                relation: { type: "grid", columns: 2, stepX: 40, stepZ: 40 },
+              },
+              space: {
+                type: "space",
+                id: "bay",
+                places: [],
+                layout: {
+                  type: "environment",
+                  id: "bay-layout",
+                  axes: { pick: ["dry", "wet"] },
+                  choices: { pick: pickChoice },
+                  entries: [
+                    {
+                      id: "basin",
+                      type: "place",
+                      when: { axis: "pick", option: "dry" },
+                      place: { offset: { x: 0, y: -20, z: 0 } },
+                      content: {
+                        type: "terrain",
+                        water: [
+                          {
+                            id: "pond",
+                            height: 2,
+                            depth: 1.5,
+                            outline: { type: "rectangle", x: -10, z: -10, width: 20, depth: 20 },
+                            grade: { cut: 1, fill: 1 },
+                            finish: { material: "water" },
+                            medium: seaMedium,
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      id: "basin",
+                      type: "place",
+                      when: { axis: "pick", option: "wet" },
+                      place: { offset: { x: 0, y: 10, z: 0 }, turn: quarter },
+                      content: {
+                        type: "terrain",
+                        water: [
+                          {
+                            id: "pond",
+                            height: 2,
+                            depth: 1.5,
+                            unbounded,
+                            outline: {
+                              type: "polygon",
+                              vertices: [
+                                { x: -10, z: -10 },
+                                { x: 10, z: -10 },
+                                { x: 10, z: 10 },
+                                { x: -10, z: 10 },
+                              ],
+                              holes: [
+                                [
+                                  { x: 4, z: -1 },
+                                  { x: 6, z: -1 },
+                                  { x: 6, z: 1 },
+                                  { x: 4, z: 1 },
+                                ],
+                              ],
+                            },
+                            grade: { cut: 1, fill: 1 },
+                            finish: { material: "water" },
+                            medium: pondMedium,
+                            waves: wavesOverride,
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      }) as unknown as IAutoMovieEnvironmentDeclaration;
+
+    // 3) Full Film `prepare("edit")` consumer: uses selected environment, registered
+    //    `stage.placements` occurrence frames, staging gravity, and staged fluid `water.level`
+    //    shift targeting literal slash path `["piers", "one/two", "basin", "water", "pond"]`
+    //    (leaving `"other"` unshifted and ignoring an unrelated environment's fluid law)!
+    const runFilmWaterShot = (opts: {
+      readonly decl: IAutoMovieEnvironmentDeclaration;
+      readonly cameraPos: { readonly x: number; readonly y: number; readonly z: number };
+      readonly stagedLevelShift?: number;
+      readonly placementOverrides?: readonly {
+        readonly id: string;
+        readonly path: readonly [string, ...string[]];
+        readonly frame: IAutoMovieRigidTransform;
+      }[];
+    }) => {
+      const motion = postMotion({ x: 0, y: 12, z: -10 }, { x: 0, y: 0, z: 0 });
+      const statements: object[] = [
+        // Unrelated environment fluid law must never affect "harbor".
+        {
+          type: "influence",
+          law: {
+            type: "fluid",
+            on: { type: "all" },
+            surface: { type: "world" },
+            bounded: true,
+            density: 1000,
+            viscosity: 0.001,
+            flow: { x: 0, y: 0, z: 0 },
+            water: {
+              environment: "other-env",
+              path: ["piers", "one/two", "basin", "water", "pond"],
+              level: 100,
+            },
+          },
+        },
+      ];
+      if (opts.stagedLevelShift !== undefined) {
+        statements.push({
+          type: "influence",
+          law: {
+            type: "fluid",
+            on: { type: "all" },
+            surface: { type: "world" },
+            bounded: true,
+            density: 1000,
+            viscosity: 0.001,
+            flow: { x: 0, y: 0, z: 0 },
+            water: {
+              environment: "harbor",
+              path: ["piers", "one/two", "basin", "water", "pond"],
+              level: opts.stagedLevelShift,
+            },
+          },
+        });
+      }
+      const members: readonly object[] = [
+        opts.decl,
+        {
+          type: "staging",
+          id: "water-stage",
+          gravity: { x: 0, y: -gravity, z: 0 },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          bodies: [{ id: "post", rig: { type: "rig", id: "post" } }],
+          statements,
+        },
+        {
+          type: "scene",
+          id: "harbor-scene",
+          name: null,
+          environment: { type: "reference", target: "environment", id: "harbor" },
+          staging: { type: "reference", target: "staging", id: "water-stage" },
+        },
+        {
+          type: "shot",
+          id: "sh-water",
+          name: null,
+          scene: { type: "reference", target: "scene", id: "harbor-scene" },
+          source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } },
+          lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+          focus: { type: "distance", metres: 5 },
+          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+          clearance: { type: "refuse", radius: 0.1 },
+          solve: { type: "track" },
+          lightSet: null,
+          subjects: [{ id: "hero", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null }],
+          placement: { type: "fixed", frame: { position: opts.cameraPos, rotation: IDENTITY_ROT } },
+        },
+        {
+          type: "sequence",
+          id: "edit",
+          name: "Water",
+          rate: { numerator: 24, denominator: 1 },
+          entries: [{ type: "play", id: "play-water", shot: { type: "reference", target: "shot", id: "sh-water" }, trim: { type: "seconds", start: 0, duration: 2 }, playbackRate: 1, transition: null, continuity: [] }],
+        },
+      ];
+      const byTarget = new Map<string, Map<string, Record<string, unknown>>>();
+      for (const m of members) {
+        const rec = m as Record<string, unknown>;
+        const target = String(rec.type);
+        let bucket = byTarget.get(target);
+        if (!bucket) byTarget.set(target, (bucket = new Map()));
+        bucket.set(String(rec.id), rec);
+      }
+      const context: IAutoMovieCompilerQueryContext = {
+        digest: () => "sha256:8930-water",
+        size: () => 0,
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          if (scope.length > 0) return undefined;
+          const rec = byTarget.get(target)?.get(id);
+          if (!rec) return undefined;
+          return {
+            id,
+            field(name: string) {
+              return { value: rec[name] };
+            },
+          } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>;
+        },
+        index(target: string) {
+          return [...(byTarget.get(target)?.keys() ?? [])].map((id) => ({
+            id,
+            scope: [],
+          })) as unknown as ReturnType<IAutoMovieCompilerQueryContext["index"]>;
+        },
+        service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+          return fn(i);
+        },
+      };
+
+      const registry: IAutoMovieCompilerRegistry = {
+        register(def) {
+          return (ctx, key) => def.execute(ctx, key);
+        },
+      };
+      const compiledEnv: IAutoMovieCompiledEnvironment = {
+        id: "harbor",
+        scope: [],
+        key: "harbor-key",
+        placements: (opts.placementOverrides ?? [
+          {
+            id: "one-two-basin",
+            path: ["piers", "one/two", "basin"] as const,
+            frame: { position: { x: 0, y: 10, z: 0 }, rotation: quarter },
+          },
+          {
+            id: "other-basin",
+            path: ["piers", "other", "basin"] as const,
+            frame: { position: { x: 40, y: 10, z: 0 }, rotation: quarter },
+          },
+        ]).map((p) => ({
+          ...p,
+          entryId: "basin",
+          iterations: [],
+          model: null,
+          bounds: null,
+          anchored: true,
+          anchoredParts: [],
+        })),
+        spaces: [],
+      };
+      const req: IAutoMovieCompilerRequest = {
+        run: (_s, ev) => ev(context) as never,
+        with: () => req,
+        environment: {
+          compile: () => ({ success: true, value: compiledEnv }),
+          display: () => ({ success: true, value: [] }),
+          instances: () => ({ success: true, value: [] }),
+          collisionWorld: () => ({ success: true, value: { key: "harbor-key", anchored: [], movable: [] } }),
+          lights: () => ({ success: true, value: null }),
+          lightSets: () => ({ success: true, value: [] }),
+          anchors: () => ({ success: true, value: [] }),
+          anchor: () => ({ success: false, value: null, errors: [] }),
+        } as unknown as IAutoMovieCompilerEnvironment,
+        staging: {
+          compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
+        } as unknown as IAutoMovieCompilerRequest["staging"],
+        model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+        motion: {} as unknown as IAutoMovieCompilerMotion,
+      };
+      const film = AutoMovieFilmOperations.install(registry)(req);
+      const prepared = film.prepare("edit");
+      const read = prepared.value?.read(0);
+      return { prepared, read };
+    };
+
+    const restLevel: number = 12; // frame.position.y (10) + water.height (2)
+    // A) Elevated +10 m basin with nonzero `waves.level` (0.75) + Gerstner displacement at local (0, 0):
+    //    World surface Y = restLevel + displacedLocalOrigin (~12.90 m, NOT 12.0 m and NOT 12.75 m!).
+    const expectedSurfaceAtOrigin: number = restLevel + displacedLocalOrigin;
+    const midBetweenUndisplacedAndDisplaced: number = (12.75 + expectedSurfaceAtOrigin) * 0.5;
+    const expectUnderwaterAtMid: boolean = midBetweenUndisplacedAndDisplaced < expectedSurfaceAtOrigin;
+    const midShot = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: midBetweenUndisplacedAndDisplaced, z: 0 },
+    });
+    assert.ok(midShot.prepared.success && midShot.read?.success && midShot.read.value.picture.type === "play");
+    assert.deepEqual(
+      midShot.read.value.picture.view.media,
+      expectUnderwaterAtMid ? [pondMedium] : [],
+    );
+
+    // B) Yaw parity (+90 deg CCW rotates local +X to world -Z):
+    //    At world (0, y, -1.0), local = (+1.0, 0), whereas unrotated world (0, y, -1.0) had localX = 0!
+    const expectedYawedHeight: number = restLevel + physicsGerstner.value.at(1.0, 0, 0).height;
+    assert.ok(
+      Math.abs(expectedYawedHeight - expectedSurfaceAtOrigin) > 0.2,
+      `expected yawed wave height at (0,-1) to differ from (0,0): ${expectedYawedHeight} vs ${expectedSurfaceAtOrigin}`,
+    );
+    const belowYawed = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: expectedYawedHeight - 0.05, z: -1.0 },
+    });
+    const aboveYawed = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: expectedYawedHeight + 0.05, z: -1.0 },
+    });
+    assert.ok(belowYawed.read?.success && belowYawed.read.value.picture.type === "play");
+    assert.ok(aboveYawed.read?.success && aboveYawed.read.value.picture.type === "play");
+    assert.deepEqual(belowYawed.read.value.picture.view.media, [pondMedium]);
+    assert.deepEqual(aboveYawed.read.value.picture.view.media, []);
+
+    // C) Fixed bed stays at restLevel - depth = 10.5 m even with nonzero waves.level = +0.75 m:
+    const belowBed = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: 10.2, z: 0 },
+    });
+    assert.ok(belowBed.read?.success && belowBed.read.value.picture.type === "play");
+    assert.deepEqual(belowBed.read.value.picture.view.media, []);
+
+    // D) Polygon island hole at local x in [4, 6], z in [-1, 1] -> world x in [-1, 1], z in [-6, -4]:
+    const onIsland = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: 11.5, z: -5 },
+    });
+    assert.ok(onIsland.read?.success && onIsland.read.value.picture.type === "play");
+    assert.deepEqual(onIsland.read.value.picture.view.media, []);
+
+    // E) Repeated grid member "other" at x = 40 (and staged level shift targeting literal
+    //    slash path `["piers", "one/two", "basin", "water", "pond"]` shifts ONLY "one/two",
+    //    NOT "other", and undo restores the exact prior surface!):
+    const shiftedOneTwo = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: expectedSurfaceAtOrigin + 0.25, z: 0 },
+      stagedLevelShift: 0.5,
+    });
+    const unshiftedOther = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 40, y: expectedSurfaceAtOrigin + 0.25, z: 0 },
+      stagedLevelShift: 0.5,
+    });
+    const otherUnderwater = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 40, y: expectedSurfaceAtOrigin - 0.1, z: 0 },
+      stagedLevelShift: 0.5,
+    });
+    const undoneOneTwo = runFilmWaterShot({
+      decl: makeHarborDecl("wet"),
+      cameraPos: { x: 0, y: expectedSurfaceAtOrigin + 0.25, z: 0 },
+    });
+    assert.ok(shiftedOneTwo.read?.success && shiftedOneTwo.read.value.picture.type === "play");
+    assert.ok(unshiftedOther.read?.success && unshiftedOther.read.value.picture.type === "play");
+    assert.ok(otherUnderwater.read?.success && otherUnderwater.read.value.picture.type === "play");
+    assert.ok(undoneOneTwo.read?.success && undoneOneTwo.read.value.picture.type === "play");
+    assert.deepEqual(shiftedOneTwo.read.value.picture.view.media, [pondMedium]);
+    assert.deepEqual(unshiftedOther.read.value.picture.view.media, []);
+    assert.deepEqual(otherUnderwater.read.value.picture.view.media, [pondMedium]);
+    assert.deepEqual(undoneOneTwo.read.value.picture.view.media, []);
+
+    // F) Phillips wind sea (`type: "sea"`, `unbounded: true`) matches Physics `AutoMoviePhysicsFluidWaves.prepare`
+    //    and preserves air above the unbounded sea surface (#8948):
+    const windSea = {
+      type: "sea" as const,
+      seed: "bay",
+      level: 0.5,
+      wind: { x: 8, y: 0, z: 0 },
+      shortest: 1.5,
+      count: 16,
+      choppiness: 0.5,
+    };
+    const physicsSea = AutoMoviePhysicsFluidWaves.prepare(windSea, gravity);
+    assert.ok(physicsSea.success);
+    const farWorld = { x: 100, z: -20 };
+    // Under +90 deg CCW yaw at origin (0, 10, 0): localX = -dz = +20, localZ = dx = +100.
+    const seaSurfaceFar: number = restLevel + physicsSea.value.at(20, 100, 0).height;
+    const farBelow = runFilmWaterShot({
+      decl: makeHarborDecl("wet", windSea, true),
+      cameraPos: { x: farWorld.x, y: seaSurfaceFar - 0.05, z: farWorld.z },
+    });
+    const farAbove = runFilmWaterShot({
+      decl: makeHarborDecl("wet", windSea, true),
+      cameraPos: { x: farWorld.x, y: seaSurfaceFar + 0.05, z: farWorld.z },
+    });
+    assert.ok(farBelow.read?.success && farBelow.read.value.picture.type === "play");
+    assert.ok(farAbove.read?.success && farAbove.read.value.picture.type === "play");
+    assert.deepEqual(farBelow.read.value.picture.view.media, [pondMedium]);
+    assert.deepEqual(farAbove.read.value.picture.view.media, []);
+
+    // G) Invalid wave law (steepness >= 1) surfaces a fault and falls back to still `restLevel` (12 m):
+    const invalidWaveHandle = AutoMovieFilmPresentation.prepareEnvironmentMedia(
+      makeHarborDecl("wet", {
+        type: "gerstner",
+        level: 0.75,
+        waves: [
+          { direction: { x: 1, y: 0, z: 0 }, length: 4, amplitude: 0.4, steepness: 1.5, phase: 0 },
+        ],
+      }),
+    );
+    assert.ok(invalidWaveHandle !== null);
+    assert.ok(invalidWaveHandle.faults.length > 0);
+    assert.deepEqual(invalidWaveHandle.mediaAt({ x: 0, y: 11.8, z: 0 }, 0), [pondMedium]);
+    assert.deepEqual(invalidWaveHandle.mediaAt({ x: 0, y: 12.2, z: 0 }, 0), []);
+  });
+
+  test("applies shot set changes only to the selected staged environment body (#9042)", (): void => {
+    const runGroundCase = (
+      bodies: readonly object[],
+      states: readonly { readonly from: number; readonly choices: Readonly<Record<string, Readonly<Record<string, string>>>> }[],
+    ) => {
+      const envDecl = {
+        type: "environment",
+        id: "room",
+        axes: { mood: ["day", "night"] },
+        choices: { mood: "day" },
+        entries: [],
+      };
+      const motion = {
+        ...postMotion({ x: 0, y: 1, z: -4 }, { x: 0, y: 0, z: 0 }),
+        environmentStates: states,
+      };
+      const members: readonly object[] = [
+        envDecl,
+        {
+          type: "environment",
+          id: "other-env",
+          axes: { mood: ["day", "night"] },
+          choices: { mood: "day" },
+          entries: [],
+        },
+        {
+          type: "staging",
+          id: "stage-9042",
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          bodies,
+        },
+        {
+          type: "scene",
+          id: "scene-9042",
+          name: null,
+          environment: { type: "reference", target: "environment", id: "room" },
+          staging: { type: "reference", target: "staging", id: "stage-9042" },
+        },
+        {
+          type: "shot",
+          id: "shot-9042",
+          name: null,
+          scene: { type: "reference", target: "scene", id: "scene-9042" },
+          source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } },
+          lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+          focus: { type: "distance", metres: 4 },
+          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+          clearance: { type: "refuse", radius: 0.1 },
+          solve: { type: "track" },
+          lightSet: null,
+          subjects: [{ id: "hero", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null }],
+          placement: { type: "fixed", frame: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY_ROT } },
+        },
+        {
+          type: "sequence",
+          id: "edit",
+          name: null,
+          rate: { numerator: 24, denominator: 1 },
+          entries: [
+            {
+              type: "play",
+              id: "play-1",
+              shot: { type: "reference", target: "shot", id: "shot-9042" },
+              trim: { type: "seconds", start: 0, duration: 2 },
+              playbackRate: 1,
+              transition: null,
+              continuity: [],
+            },
+          ],
+        },
+      ];
+      const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => d.execute(c, k) };
+      const bind = AutoMovieFilmOperations.install(registry);
+      const context: IAutoMovieCompilerQueryContext = {
+        digest: () => "sha256:9042",
+        size: () => 0,
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length
+            ? undefined
+            : members.find((m) => (m as Record<string, unknown>).type === target && (m as Record<string, unknown>).id === id);
+          return found
+            ? ({ id, field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }) } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
+            : undefined;
+        },
+        service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+          return fn(i);
+        },
+      };
+      const request: IAutoMovieCompilerRequest = {
+        model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+        environment: {
+          compile: (arg: unknown) => {
+            const d = arg as Partial<IAutoMovieEnvironmentDeclaration>;
+            const mood = d.choices?.mood ?? "day";
+            return { success: true as const, value: { id: `room-${mood}`, scope: [], key: `k-${mood}`, spaces: [], placements: [] } };
+          },
+          display: () => ({ success: true as const, value: [] }),
+          instances: () => ({ success: true as const, value: [] }),
+          lights: () => ({ success: true as const, value: null }),
+          lightSets: () => ({ success: true as const, value: [] }),
+          collisionWorld: () => ({ success: true as const, value: { key: "k", anchored: [], movable: [] } }),
+          anchor: () => ({ success: false as const, value: null, errors: [] }),
+        } as unknown as IAutoMovieCompilerEnvironment,
+        motion: {} as unknown as IAutoMovieCompilerMotion,
+        staging: { compile: () => ({ success: true, value: { motion, report: { statements: [] } } }) } as unknown as IAutoMovieCompilerRequest["staging"],
+        with: () => request,
+        run: (_s, ev) => ev(context) as never,
+      };
+      const prod = bind(request).prepare("edit");
+      assert.ok(prod.success);
+      const r0 = prod.value.read(0.2);
+      const r1 = prod.value.read(1.2);
+      const rBack = prod.value.read(0.2);
+      assert.ok(r0.success && r1.success && rBack.success);
+      assert.ok(r0.value.picture.type === "play" && r1.value.picture.type === "play" && rBack.value.picture.type === "play");
+      return {
+        early: r0.value.picture.view.environment?.id,
+        late: r1.value.picture.view.environment?.id,
+        restored: rBack.value.picture.view.environment?.id,
+      };
+    };
+
+    const singleGroundBodies = [
+      { id: "post", rig: { type: "rig", id: "post" } },
+      { id: "ground-body", rig: { type: "reference", target: "environment", id: "room" } },
+      { id: "room", rig: { type: "reference", target: "environment", id: "other-env" } },
+    ];
+    const unrelatedSet = runGroundCase(singleGroundBodies, [
+      { from: 1, choices: { '["room"]': { mood: "night" } } },
+    ]);
+    assert.equal(unrelatedSet.early, "room-day");
+    assert.equal(unrelatedSet.late, "room-day");
+    assert.equal(unrelatedSet.restored, "room-day");
+
+    const ownSet = runGroundCase(singleGroundBodies, [
+      { from: 1, choices: { '["ground-body"]': { mood: "night" } } },
+    ]);
+    assert.equal(ownSet.early, "room-day");
+    assert.equal(ownSet.late, "room-night");
+    assert.equal(ownSet.restored, "room-day");
+
+    const twoGrounds = runGroundCase(
+      [
+        { id: "post", rig: { type: "rig", id: "post" } },
+        { id: "g1", rig: { type: "reference", target: "environment", id: "room" } },
+        { id: "g2", rig: { type: "reference", target: "environment", id: "room" } },
+      ],
+      [{ from: 1, choices: { '["room"]': { mood: "night" } } }],
+    );
+    assert.equal(twoGrounds.early, "room-day");
+    assert.equal(twoGrounds.late, "room-day");
   });
 });

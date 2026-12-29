@@ -1,3 +1,4 @@
+import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerDependency,
@@ -53,6 +54,10 @@ export function prepareStages(
       ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
     >
   > = new Map();
+  const occurrenceIndices: WeakMap<
+    IAutoMovieCompiledEnvironment,
+    ReturnType<typeof AutoMovieGeometryEnvironment.prepareOccurrenceIndex>
+  > = new WeakMap();
   const collectors: IAutoMovieCompilerDependency[][] = [];
 
   function record(dependency: IAutoMovieCompilerDependency): void {
@@ -127,6 +132,16 @@ export function prepareStages(
       }
       record(known.dependency);
       return known.value;
+    },
+    occurrenceIndex: (environment) => {
+      let known = occurrenceIndices.get(environment);
+      if (known === undefined) {
+        known = AutoMovieGeometryEnvironment.prepareOccurrenceIndex(
+          environment.placements,
+        );
+        occurrenceIndices.set(environment, known);
+      }
+      return known;
     },
     captureDependencies<Value>(operation: () => Value): {
       readonly value: Value;

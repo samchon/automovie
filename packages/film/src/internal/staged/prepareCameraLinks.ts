@@ -26,7 +26,7 @@ import { obstacleSolid } from "./obstacleSolid";
  */
 export function prepareCameraLinks(
   motion: Pick<IAutoMovieStagedMotion, "bodies">,
-  { radius, tolerance, obstacles, left }: {
+  { radius, tolerance, obstacles, left, timedObstacles }: {
     /** Metres that the camera keeps free around itself. */
     readonly radius: number;
     readonly tolerance: IAutoMovieTolerance;
@@ -34,6 +34,11 @@ export function prepareCameraLinks(
     readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
     /** Ids of the bodies whose solids stand among the obstacles already. */
     readonly left: ReadonlySet<string>;
+    /** Static obstacle entry ids replaced at a timed takeover instant (#9052). */
+    readonly timedObstacles?: ReadonlyMap<
+      string,
+      { readonly body: number; readonly from: number }
+    >;
   },
 ): IFilmResult<ICameraLinks, ICameraLinks> {
   const slack: number = tolerance.distance / 2;
@@ -43,8 +48,15 @@ export function prepareCameraLinks(
     id: string,
     of: ICameraLinks["solids"][number]["of"] | null,
     own: readonly IAutoMovieRigSolid[],
+    replacedBy?: { readonly body: number; readonly from: number },
   ): number {
-    if (own.length && of !== null) solids.push({ link: links.length, id, of });
+    if (own.length && of !== null)
+      solids.push({
+        link: links.length,
+        id,
+        of,
+        ...(replacedBy === undefined ? {} : { replacedBy }),
+      });
     return links.push({ parent: -1, line: null, solids: own }) - 1;
   }
   function ball(id: string, size: number): number {
@@ -80,7 +92,12 @@ export function prepareCameraLinks(
         : rig.rig.links.find((declared): boolean => declared.id === link.id)!.solids);
   }
   for (const shape of obstacles)
-    add(shape.id, shape.bounds, [obstacleSolid(shape)]);
+    add(
+      shape.id,
+      shape.bounds,
+      [obstacleSolid(shape)],
+      timedObstacles?.get(shape.entryId),
+    );
   const prepared: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> =
     AutoMoviePhysicsClearancePreparing.prepare({ links });
   const errors: IFilmFinding[] = (prepared.success ? [] : prepared.errors).map((

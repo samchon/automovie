@@ -18,16 +18,33 @@ import { placeCameraLinks } from "./placeCameraLinks";
  */
 export function prepareCameraSweep(
   links: ICameraLinks,
-  { bodies }: Pick<IAutoMovieStagedSample, "bodies">,
+  sample: Pick<IAutoMovieStagedSample, "bodies"> &
+    Partial<Pick<IAutoMovieStagedSample, "second" | "side">>,
 ): (line: ILine) => IAutoMovieCompilerFilm.ISweep {
+  const { bodies, second, side } = sample;
   const { slack } = links;
   const places: Float64Array = new Float64Array(7 * links.count);
   placeCameraLinks(links, bodies, places);
+  let takenOverStaticIds: Set<string> | undefined;
   const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = links.solids.map(
-    ({ id, of }): AutoMoviePhysicsBallSweep.ISolidObstacle =>
-      typeof of === "number"
-        ? { id, body: of, active: bodies[of]!.type === "present" }
-        : { id, bounds: of },
+    ({ id, of, replacedBy }): AutoMoviePhysicsBallSweep.ISolidObstacle => {
+      if (typeof of === "number") {
+        return { id, body: of, active: bodies[of]!.type === "present" };
+      }
+      if (replacedBy !== undefined) {
+        const takenOver: boolean =
+          second !== undefined
+            ? side === "left"
+              ? second > replacedBy.from
+              : second >= replacedBy.from
+            : bodies[replacedBy.body]?.type === "present";
+        if (takenOver) {
+          takenOverStaticIds ??= new Set();
+          takenOverStaticIds.add(id);
+        }
+      }
+      return { id, bounds: of };
+    },
   );
   const loose: AutoMoviePhysicsBallSweep.ILooseObstacle[] = [];
   for (const { id, of, part, radius, corners, cells: own } of links.loose) {
@@ -54,6 +71,12 @@ export function prepareCameraSweep(
     });
   return ({ from, to, ball, excluded, allowed }) => {
     const { link, pair } = links[ball];
+    const effectiveAllowed: ReadonlySet<string> | undefined =
+      takenOverStaticIds === undefined
+        ? allowed
+        : allowed === undefined
+          ? takenOverStaticIds
+          : new Set([...allowed, ...takenOverStaticIds]);
     return sweep({
       from,
       to,
@@ -63,7 +86,7 @@ export function prepareCameraSweep(
         radius: slack + (ball === "camera" ? links.radius : 0),
       },
       ...(excluded ? { excluded } : {}),
-      ...(allowed ? { allowed } : {}),
+      ...(effectiveAllowed ? { allowed: effectiveAllowed } : {}),
       ignoreEndTouch: ball === "sight",
     });
   };

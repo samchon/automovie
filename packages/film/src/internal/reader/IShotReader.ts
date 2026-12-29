@@ -8,6 +8,7 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
+import type { ICameraSample } from "../camera/ICameraSample";
 import type { frameInputs } from "../camera/frameInputs";
 import type { ContactEdges } from "../contact-foley/ContactEdges";
 import type { IStagedScene } from "../staged/IStagedScene";
@@ -43,6 +44,11 @@ export interface IShotReader {
     second: number,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">>;
+  /**
+   * Camera observation sample at a film second with any riding-place deltas and
+   * active timed environment state applied to environment targets (#8922).
+   */
+  follow?(second: number, side?: AutoMovieCompilerSide): ICameraSample | null;
   /**
    * Lightweight validity check matching `read` errors and warnings without
    * evaluating flames, lighting, materials, graphics or scene display views.

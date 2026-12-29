@@ -254,7 +254,23 @@ describe("shot lighting resolution", () => {
     assert.ok(endSun.solar!.elevationDeg > startSun.solar!.elevationDeg);
     assert.ok(endSun.sources[0]!.illuminance > startSun.sources[0]!.illuminance);
 
-    // 5. Turning environment by 90 deg with northBearingDeg keeps shadows against the houses:
+    // 5. Absolute north bearing from +Z toward +X (IAutoMovieEnvironmentDeclaration.northBearingDeg, #8924)
+    //    plus turning environment by 90 deg keeps shadows consistent against houses:
+    const absNorth0 = prepareSceneSky({
+      sky: { type: "angles", elevationDeg: 0, azimuthDeg: 0 },
+      northBearingDeg: 0,
+    }).read(0);
+    const absNorth90 = prepareSceneSky({
+      sky: { type: "angles", elevationDeg: 0, azimuthDeg: 0 },
+      northBearingDeg: 90,
+    }).read(0);
+    assert.ok(Math.abs(absNorth0.sources[0]!.direction.x) < 1e-12);
+    assert.ok(Math.abs(absNorth0.sources[0]!.direction.y) < 1e-12);
+    assert.ok(Math.abs(absNorth0.sources[0]!.direction.z - 1) < 1e-12);
+    assert.ok(Math.abs(absNorth90.sources[0]!.direction.x - 1) < 1e-12);
+    assert.ok(Math.abs(absNorth90.sources[0]!.direction.y) < 1e-12);
+    assert.ok(Math.abs(absNorth90.sources[0]!.direction.z) < 1e-12);
+
     const north0 = prepareSceneSky({
       sky: { type: "angles", elevationDeg: 45, azimuthDeg: 30 },
       northBearingDeg: 0,
@@ -265,10 +281,10 @@ describe("shot lighting resolution", () => {
     }).read(0);
     const d0 = north0.sources[0]!.direction;
     const d90 = north90.sources[0]!.direction;
-    // Clockwise 90 deg rotation around +Y maps (x, y, z) -> (-z, y, x).
-    assert.ok(Math.abs(d90.x - -d0.z) < 1e-12);
+    // Rotating +90 deg from +Z toward +X maps (x, y, z) -> (z, y, -x).
+    assert.ok(Math.abs(d90.x - d0.z) < 1e-12);
     assert.ok(Math.abs(d90.y - d0.y) < 1e-12);
-    assert.ok(Math.abs(d90.z - d0.x) < 1e-12);
+    assert.ok(Math.abs(d90.z - -d0.x) < 1e-12);
 
     // 6. Authored directional sun replaces derived sun AND reports direction mismatch > 0.5 deg;
     //    authored sky image replaces derived sky background.

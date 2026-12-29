@@ -1529,3 +1529,232 @@ test("prepareRidingPlaces composes once per link on nested 5 deg off-axis turns,
   assert.deepEqual(afterTakeover.stage.placements[2]!.frame.position, { x: 21, y: 2, z: -1 });
   assert.ok(afterTakeover.placementDeltas["ship/deck/lamp"] !== undefined);
 });
+
+test("switches an ordinary crate at its timed pickup", (): void => {
+  // Two ordinary crates on a fixed set: "crate" at (0, 0.5, -5) and sibling "sibling" at (4, 0.5, -5).
+  // At pickup = 1 s (or shifted 1.5 s, or untimed), a staged body replaces "crate" and moves +3 m along +X to (3, 0.5, -5).
+  // Before pickup: static "crate" stands in view.draws AND blocks camera clearance sweeps at (0, 0.5, -5).
+  // At/after pickup: static "crate" leaves view.draws AND old camera obstacle clears, while staged body blocks at (3, 0.5, -5).
+  // Sibling "sibling" stays unchanged in draws and obstacles on both sides!
+  const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const crateShape = {
+    id: "crate-solid",
+    entryId: "crate",
+    frame: { position: { x: 0, y: 0.5, z: -5 }, rotation: IDENTITY },
+    geometry: { kind: "box" as const, halfExtents: { x: 0.5, y: 0.5, z: 0.5 } },
+    bounds: { min: { x: -0.5, y: 0, z: -5.5 }, max: { x: 0.5, y: 1, z: -4.5 } },
+  };
+  const siblingShape = {
+    id: "sibling-solid",
+    entryId: "sibling",
+    frame: { position: { x: 4, y: 0.5, z: -5 }, rotation: IDENTITY },
+    geometry: { kind: "box" as const, halfExtents: { x: 0.5, y: 0.5, z: 0.5 } },
+    bounds: { min: { x: 3.5, y: 0, z: -5.5 }, max: { x: 4.5, y: 1, z: -4.5 } },
+  };
+  const placements = [
+    {
+      id: "crate",
+      entryId: "crate",
+      path: ["crate"] as readonly [string, ...string[]],
+      iterations: [],
+      frame: { position: { x: 0, y: 0.5, z: -5 }, rotation: IDENTITY },
+      model: null,
+      bounds: crateShape.bounds,
+      anchored: false,
+      anchoredParts: [],
+    },
+    {
+      id: "sibling",
+      entryId: "sibling",
+      path: ["sibling"] as readonly [string, ...string[]],
+      iterations: [],
+      frame: { position: { x: 4, y: 0.5, z: -5 }, rotation: IDENTITY },
+      model: null,
+      bounds: siblingShape.bounds,
+      anchored: false,
+      anchoredParts: [],
+    },
+  ];
+  const crateDraws: readonly IAutoMovieCompilerEnvironment.IDraw[] = [
+    { placement: "crate", model: { id: "crate-model", name: null, origin: "generated", asset: null, body: null, parts: [], materials: [], affordances: [] } },
+    { placement: "sibling", model: { id: "sibling-model", name: null, origin: "generated", asset: null, body: null, parts: [], materials: [], affordances: [] } },
+  ];
+
+  const runCrateScenario = (pickupAt: number | null) => {
+    const baseMotion = postMotion({ x: 0, y: 0.5, z: -10 }, { x: 0, y: 0, z: 0 });
+    const crateMotion = postMotion({ x: 3, y: 0.5, z: -5 }, { x: 0, y: 0, z: 0 });
+    const activeStart: number = pickupAt ?? 0;
+    const crateInterval = { start: activeStart, end: 3 };
+    const crateBody = {
+      ...crateMotion.bodies[0]!,
+      id: "moving-crate",
+      exists: [crateInterval],
+      placements: [{ type: "free" as const, interval: crateInterval, place: 2, attitude: 3 }],
+    };
+    const motion = {
+      ...baseMotion,
+      interval: { start: 0, end: 3 },
+      instants:
+        pickupAt === null
+          ? []
+          : [{ statement: { path: ["pickup"], passes: [] }, second: pickupAt }],
+      curves: [...baseMotion.curves, ...crateMotion.curves],
+      orders: [
+        ...(activeStart > 0
+          ? [{ interval: { start: 0, end: activeStart }, bodies: Int32Array.of(0) }]
+          : []),
+        { interval: crateInterval, bodies: Int32Array.of(0, 1) },
+      ],
+      bodies: [baseMotion.bodies[0]!, crateBody],
+    };
+    const members: readonly object[] = [
+      { type: "environment", id: "crate-set", entries: [] },
+      {
+        type: "staging",
+        id: "stage",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        bodies: [
+          { id: "post", rig: { type: "rig", id: "post" } },
+          {
+            id: "moving-crate",
+            rig: { type: "rig", id: "crate-rig" },
+            replaces:
+              pickupAt === null
+                ? { path: ["crate"], iterations: [] }
+                : { path: ["crate"], iterations: [], from: { type: "instant", id: "pickup" } },
+          },
+        ],
+      },
+      {
+        type: "scene",
+        id: "yard",
+        name: null,
+        environment: { type: "reference", target: "environment", id: "crate-set" },
+        staging: { type: "reference", target: "staging", id: "stage" },
+      },
+      {
+        type: "shot",
+        id: "sh-crate",
+        name: null,
+        scene: { type: "reference", target: "scene", id: "yard" },
+        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 3 } },
+        lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+        focus: { type: "distance", metres: 5 },
+        exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+        clearance: { type: "refuse", radius: 0.1 },
+        solve: { type: "track" },
+        lightSet: null,
+        subjects: [{ id: "hero", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null }],
+        placement: {
+          type: "fixed",
+          frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: IDENTITY },
+        },
+      },
+      {
+        type: "sequence",
+        id: "edit",
+        name: null,
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          {
+            type: "play",
+            id: "play-1",
+            shot: { type: "reference", target: "shot", id: "sh-crate" },
+            trim: { type: "seconds", start: 0, duration: 3 },
+            playbackRate: 1,
+            transition: null,
+            continuity: [],
+          },
+        ],
+      },
+    ];
+    const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => d.execute(c, k) };
+    const bind = AutoMovieFilmOperations.install(registry);
+    const context = {
+      digest: () => `sha256:9052:${pickupAt}`,
+      size: () => 0,
+      index: () => [],
+      member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+        const found = scope.length ? undefined : members.find((m) => (m as Record<string, unknown>).type === target && (m as Record<string, unknown>).id === id);
+        return found ? { id, field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }) } : undefined;
+      },
+      service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+        return fn(i);
+      },
+    };
+    const request: IAutoMovieCompilerRequest = {
+      model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerRequest["model"],
+      environment: {
+        compile: () => ({ success: true as const, value: { id: "crate-set", key: "k-crate", spaces: [], placements } }),
+        display: () => ({ success: true as const, value: crateDraws }),
+        instances: () => ({ success: true as const, value: [] }),
+        lights: () => ({ success: true as const, value: { lights: [], image: null } }),
+        lightSets: () => ({ success: true as const, value: [] }),
+        collisionWorld: () => ({
+          success: true as const,
+          value: { key: "k-crate", anchored: [], movable: [crateShape, siblingShape] },
+        }),
+        anchor: () => ({ success: false as const, value: null, errors: [] }),
+      } as unknown as IAutoMovieCompilerEnvironment,
+      motion: {} as IAutoMovieCompilerRequest["motion"],
+      staging: { compile: () => ({ success: true, value: { motion, report: { statements: [] } } }) } as unknown as IAutoMovieCompilerRequest["staging"],
+      with: () => request,
+      run: (_s, ev) => ev(context as never) as never,
+    };
+    const film = bind(request);
+    const prod = film.prepare("edit");
+    assert.ok(prod.success);
+    return { film, prod: prod.value };
+  };
+
+  // 1) Timed pickup at 1.0 s:
+  //    - Before pickup (0.5 s & 1.0 s left): BOTH "crate" and "sibling" in view.draws; camera visibility to post at (0,0.5,-10) is BLOCKED by static "crate-solid"!
+  //    - At/after pickup (1.0 s right & 1.5 s): "crate" DROPPED from view.draws, "sibling" RETAINED; old position (0,0.5,-5) is CLEAR of static "crate-solid"!
+  const timed = runCrateScenario(1.0);
+  const before = timed.prod.read(0.5);
+  const cutLeft = timed.prod.present(1.0, "left");
+  const cutRight = timed.prod.present(1.0, "right");
+  const after = timed.prod.read(1.5);
+  assert.ok(before.success && cutLeft.success && cutRight.success && after.success);
+  assert.ok(before.value.picture.type === "play" && cutLeft.value.picture.type === "play" && cutRight.value.picture.type === "play" && after.value.picture.type === "play");
+  assert.deepEqual(before.value.picture.view.draws.map((d) => d.placement), ["crate", "sibling"]);
+  assert.deepEqual(cutLeft.value.picture.view.draws.map((d) => d.placement), ["crate", "sibling"]);
+  assert.deepEqual(cutRight.value.picture.view.draws.map((d) => d.placement), ["sibling"]);
+  assert.deepEqual(after.value.picture.view.draws.map((d) => d.placement), ["sibling"]);
+
+  // Visibility sweep along (0,0.5,0) -> (0,0.5,-10) passes straight through old crate position (0,0.5,-5):
+  // blocked BEFORE pickup (t=0.5), clear AFTER pickup (t=1.5)!
+  const vis = timed.film.inspect({
+    subject: { type: "current", sequenceId: "edit", entryId: "play-1" },
+    interval: [0.5, 2.0],
+    target: "hero",
+    check: "visibility",
+    grid: { origin: 0.5, rate: { numerator: 1, denominator: 1 } },
+  });
+  assert.ok(vis.success);
+  assert.equal(vis.value.samples[0]!.result, "violated");
+  assert.equal(vis.value.samples[0]!.blocker, "crate-solid");
+  assert.equal(vis.value.samples[1]!.result, "passed");
+
+  // 2) Shift pickup to 1.5 s: at t = 1.25 s static crate is still present; undo back to 1.0 s drops it again!
+  const shifted = runCrateScenario(1.5);
+  const shiftedAt125 = shifted.prod.read(1.25);
+  assert.ok(shiftedAt125.success && shiftedAt125.value.picture.type === "play");
+  assert.deepEqual(shiftedAt125.value.picture.view.draws.map((d) => d.placement), ["crate", "sibling"]);
+  const undone = runCrateScenario(1.0);
+  const undoneAt125 = undone.prod.read(1.25);
+  assert.ok(undoneAt125.success && undoneAt125.value.picture.type === "play");
+  assert.deepEqual(undoneAt125.value.picture.view.draws.map((d) => d.placement), ["sibling"]);
+
+  // 3) Untimed replacement control: static "crate-solid" is absent from t = 0 onward while sibling stays!
+  const untimed = runCrateScenario(null);
+  const visUntimed = untimed.film.inspect({
+    subject: { type: "current", sequenceId: "edit", entryId: "play-1" },
+    interval: [0.5, 2.0],
+    target: "hero",
+    check: "visibility",
+    grid: { origin: 0.5, rate: { numerator: 1, denominator: 1 } },
+  });
+  assert.ok(visUntimed.success);
+  assert.equal(visUntimed.value.samples[0]!.result, "passed");
+});

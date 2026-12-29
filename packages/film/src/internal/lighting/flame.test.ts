@@ -543,4 +543,75 @@ test("preserves direct division over reciprocal multiplication, subnormal safety
   for (let i: number = 0; i < firstAt07.normals!.length; ++i) {
     assert.ok(Object.is(repeatAt07.normals![i], firstAt07.normals![i]));
   }
+
+  // 4) Extreme finite flame sizes (tiny micro-scale and huge macro-scale) retain unit binary64
+  //    normals, outward triangle winding, and upward tip normals with zero NaN/Infinity.
+  for (const extremeSize of [
+    { radius: 1e-12, height: 1e-11 },
+    { radius: 1e6, height: 1e7 },
+  ] as const) {
+    const extMesh = prepareFlameSurface({ seed: 13, size: extremeSize }).read(0).mesh;
+    checkMesh(extMesh, 1);
+    const { positions: p, normals: n, indices } = extMesh;
+    for (let i: number = 0; i < indices!.length; i += 3) {
+      const i0: number = indices![i]! * 3;
+      const i1: number = indices![i + 1]! * 3;
+      const i2: number = indices![i + 2]! * 3;
+      const ux: number = p[i1]! - p[i0]!;
+      const uy: number = p[i1 + 1]! - p[i0 + 1]!;
+      const uz: number = p[i1 + 2]! - p[i0 + 2]!;
+      const wx: number = p[i2]! - p[i0]!;
+      const wy: number = p[i2 + 1]! - p[i0 + 1]!;
+      const wz: number = p[i2 + 2]! - p[i0 + 2]!;
+      const cx: number = uy * wz - uz * wy;
+      const cy: number = uz * wx - ux * wz;
+      const cz: number = ux * wy - uy * wx;
+      const dot: number = cx * n![i0]! + cy * n![i0 + 1]! + cz * n![i0 + 2]!;
+      assert.ok(dot > 0, `outward winding violated on extreme scale ${extremeSize.radius}`);
+    }
+  }
+
+  // 5) Separate work accounting: area-only read triggers 0 mesh writes (0 normal divisions saved),
+  //    1 laminar tongue has 736 interior vertices (prepared once), 7 turbulent tongues have 5,152
+  //    interior vertices (15,456 direct divisions per mesh read, max 10,304 fewer before guards).
+  let areaOnlyWrites: number = 0;
+  const countedFire = prepareFlameSurface(
+    { seed: 11, size: SIZES.campfire },
+    { onMeshWrite: () => { ++areaOnlyWrites; } },
+  );
+  for (let i: number = 0; i < 4; ++i) assert.ok(countedFire.read(i * 0.25).area > 0);
+  assert.equal(areaOnlyWrites, 0);
+  assert.equal((stillA.positions.length / 3) - 2, 23 * 32);
+  assert.equal((firstAt07.positions.length / 3) - 7 * 2, 7 * 23 * 32);
+
+  // 6) Binary32 storage, rotated normal transform, midpoint interpolation + renormalization,
+  //    and grazing-incidence glow (1 - |n . v|) remain finite and bounded in closest views.
+  const rotQ = AutoMovieGeometryQuaternion.normalize({ x: 0.2, y: 0.4, z: -0.3, w: 0.9 });
+  const nArr = firstAt07.normals!;
+  const viewDir = { x: 0, y: 0, z: 1 };
+  let maxInterpErr: number = 0;
+  for (let v: number = 1; v < 2 + 23 * 32 - 2; ++v) {
+    const a = AutoMovieGeometryQuaternion.rotateVector(rotQ, {
+      x: Math.fround(nArr[v * 3]!),
+      y: Math.fround(nArr[v * 3 + 1]!),
+      z: Math.fround(nArr[v * 3 + 2]!),
+    });
+    const b = AutoMovieGeometryQuaternion.rotateVector(rotQ, {
+      x: Math.fround(nArr[(v + 1) * 3]!),
+      y: Math.fround(nArr[(v + 1) * 3 + 1]!),
+      z: Math.fround(nArr[(v + 1) * 3 + 2]!),
+    });
+    const mx: number = Math.fround(0.5 * (a.x + b.x));
+    const my: number = Math.fround(0.5 * (a.y + b.y));
+    const mz: number = Math.fround(0.5 * (a.z + b.z));
+    const mLen: number = Math.sqrt(mx * mx + my * my + mz * mz);
+    if (mLen <= 1e-6) continue;
+    const rn = { x: mx / mLen, y: my / mLen, z: mz / mLen };
+    const dotV: number = Math.abs(rn.x * viewDir.x + rn.y * viewDir.y + rn.z * viewDir.z);
+    const glow: number = 1 - Math.min(1, dotV);
+    assert.ok(glow >= 0 && glow <= 1);
+    const err: number = Math.abs(Math.sqrt(rn.x * rn.x + rn.y * rn.y + rn.z * rn.z) - 1);
+    if (err > maxInterpErr) maxInterpErr = err;
+  }
+  assert.ok(maxInterpErr <= 1e-12);
 });

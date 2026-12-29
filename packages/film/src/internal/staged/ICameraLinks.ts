@@ -36,6 +36,12 @@ export interface ICameraLinks {
 
     /** Number of the body that moves it, or the world bounds of a static obstacle. */
     readonly of: number | IAutoMovieWorldBounds;
+
+    /** Optional timed replacement takeover instant for a static obstacle (#9052). */
+    readonly replacedBy?: {
+      readonly body: number;
+      readonly from: number;
+    };
   }[];
 
   /** Every loose part that has points. Where these are is read from each sample. */

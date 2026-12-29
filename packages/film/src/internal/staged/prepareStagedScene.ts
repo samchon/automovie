@@ -5,6 +5,8 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -115,12 +117,48 @@ export function prepareStagedScene(
   for (const warning of followed.warnings ?? []) tell(warning);
 
   const placed: Map<string, IAutoMovieEnvironment.IPlacement> = new Map();
-  for (const [body, { path, iterations }] of replaces) {
+  const unconditionalPlaced: Map<string, IAutoMovieEnvironment.IPlacement> =
+    new Map();
+  const timedReplaces: Map<
+    string,
+    {
+      readonly placement: IAutoMovieEnvironment.IPlacement;
+      readonly bodyId: string;
+      readonly bodyIndex: number;
+      readonly from: number;
+    }
+  > = new Map();
+  const timedObstacles: Map<
+    string,
+    { readonly body: number; readonly from: number }
+  > = new Map();
+  for (const [body, { path, iterations, from }] of replaces) {
     const found: IAutoMovieEnvironment.IPlacement | undefined =
       placements.find((item): boolean =>
         placementMatches(item, { path, iterations }),
       );
-    if (found) placed.set(body, found);
+    if (found) {
+      placed.set(body, found);
+      if (from === undefined) {
+        unconditionalPlaced.set(body, found);
+      } else {
+        const bodyIndex: number | undefined = names.bodies.get(body);
+        const resolvedFrom: number = resolveReplacementTakeover(
+          motion,
+          bodyIndex,
+          from,
+        );
+        if (bodyIndex !== undefined && resolvedFrom < Infinity) {
+          timedReplaces.set(found.id, {
+            placement: found,
+            bodyId: body,
+            bodyIndex,
+            from: resolvedFrom,
+          });
+          timedObstacles.set(found.id, { body: bodyIndex, from: resolvedFrom });
+        }
+      }
+    }
     else told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], [...path, ...iterations].join("/"),
       "A placement of the environment of the scene",
       `The body "${body}" stands for a placement that the environment does not have.`,
@@ -133,12 +171,14 @@ export function prepareStagedScene(
     const said: IFindings = { errors: [], warnings: [] };
     const world: IAutoMovieEnvironmentCollisionWorld | null = room &&
       gather(said, room.world());
-    // The environment stands among the obstacles by the id of each thing, so the body that is the same is not met twice.
+    // Unconditional replacements leave static rest obstacles; timed replacements keep
+    // their static obstacle until the single resolved takeover instant (#9052).
     known = conclude<ICameraLinks | null>(room && gather(said, prepareCameraLinks(motion, {
       radius: room.radius,
       tolerance,
-      obstacles: world ? restObstacles(world, placed) : [],
+      obstacles: world ? restObstacles(world, unconditionalPlaced) : [],
       left: world ? grounds : new Set(),
+      ...(timedObstacles.size > 0 ? { timedObstacles } : {}),
     })), said);
     return known;
   }
@@ -179,6 +219,7 @@ export function prepareStagedScene(
       names,
       playerFor,
       placed,
+      ...(timedReplaces.size > 0 ? { timedReplaces } : {}),
       links,
       follow,
       read: (second, side, rates): IAutoMovieStagedSample =>
@@ -199,4 +240,71 @@ export function prepareStagedScene(
     },
     told,
   );
+}
+
+function resolveInstantRefSeconds(
+  motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
+  ref: IAutoMovieInstantReference,
+): number | null {
+  if (ref.type === "instant") {
+    const cleanId: string = ref.id.replace(/^(?:\.\.\/)+/u, "");
+    const matches = motion.instants.filter(
+      (item): boolean => item.statement.path.at(-1) === cleanId,
+    );
+    const chosen =
+      ref.pass !== undefined
+        ? matches.find(
+            (item): boolean =>
+              item.statement.passes.at(-1) === ref.pass ||
+              (ref.pass! < 0 &&
+                item.statement.passes.at(-1) ===
+                  matches.length + ref.pass!),
+          )
+        : matches[0];
+    if (chosen === undefined || chosen.second === null) return null;
+    const offset: number = typeof ref.offset === "number" ? ref.offset : 0;
+    return chosen.second + offset;
+  }
+  if (ref.type === "edge") {
+    const cleanId: string = ref.statement.replace(/^(?:\.\.\/)+/u, "");
+    const matches = motion.events.filter(
+      (item): boolean =>
+        item.kind === ref.side && item.statement.path.at(-1) === cleanId,
+    );
+    const chosen =
+      ref.pass !== undefined
+        ? matches.find(
+            (item): boolean => item.statement.passes.at(-1) === ref.pass,
+          )
+        : matches[0];
+    if (chosen === undefined || chosen.second === null) return null;
+    const offset: number = typeof ref.offset === "number" ? ref.offset : 0;
+    return chosen.second + offset;
+  }
+  // ref.type === "between"
+  const a: number | null = resolveInstantRefSeconds(motion, ref.from);
+  const b: number | null = resolveInstantRefSeconds(motion, ref.to);
+  if (a === null || b === null || typeof ref.share !== "number") return null;
+  const denom: number = typeof ref.of === "number" && ref.of > 0 ? ref.of : 1;
+  return a + ((b - a) * ref.share) / denom;
+}
+
+/**
+ * Resolve one takeover instant on the staging clock for a timed replacement
+ * (`replaces.from`), preferring the declared instant reference and falling back
+ * to the replacing body's first `exists` start (#9052).
+ */
+function resolveReplacementTakeover(
+  motion: Pick<IAutoMovieStagedMotion, "instants" | "events" | "bodies">,
+  bodyIndex: number | undefined,
+  from: IAutoMovieInstantReference,
+): number {
+  const byRef: number | null = resolveInstantRefSeconds(motion, from);
+  if (byRef !== null) return byRef;
+  if (bodyIndex !== undefined) {
+    const body = motion.bodies[bodyIndex];
+    const start: number | undefined = body?.exists?.[0]?.start;
+    if (typeof start === "number") return start;
+  }
+  return Infinity;
 }

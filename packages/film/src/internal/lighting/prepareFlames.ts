@@ -17,7 +17,7 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import type { ISceneReader } from "../reader/ISceneReader";
-import { placementMatches } from "../reader/placementMatches";
+import { indexMovedPlacements } from "../reader/indexMovedPlacements";
 import type { prepareRidingPlaces } from "../reader/prepareRidingPlaces";
 import type { IFlameSurface } from "./IFlameSurface";
 import { prepareFlameSurface } from "./prepareFlameSurface";
@@ -44,6 +44,7 @@ export function prepareFlames(
   side: AutoMovieCompilerSide | undefined,
   moved: ISceneReader.ISample["moved"],
   ridingTable?: prepareRidingPlaces.IPosedTable | null,
+  movedIndex?: ReadonlyMap<string, ISceneReader.IMoved>,
 ) => Pick<IAutoMovieFilmView, "flames" | "lighting"> {
   const prepared = resolved !== undefined
     ? resolved.map(({ cue, site, light, placement }) => {
@@ -106,7 +107,12 @@ export function prepareFlames(
           };
         });
       })();
-  return (second, side, moved, ridingTable) => {
+  return (second, side, moved, ridingTable, movedIndex) => {
+    const byKey: ReadonlyMap<string, ISceneReader.IMoved> | undefined =
+      movedIndex ??
+      (moved.length > 0 && prepared.length > 0
+        ? indexMovedPlacements(moved)
+        : undefined);
     const intensities: Map<string, number> = new Map();
     const flames: IAutoMovieFilmView.IFlame[] = prepared.map((
       { cue, surface, site, light, emission, placement },
@@ -117,8 +123,8 @@ export function prepareFlames(
       if (light)
         intensities.set(light.id, visible ? light.intensity * sample.area / surface.mean : 0);
       const body: ISceneReader.IMoved | undefined =
-        placement && moved.length > 0
-          ? moved.find((item): boolean => placementMatches(placement, item.placement))
+        placement && byKey !== undefined
+          ? byKey.get(indexMovedPlacements.key(placement))
           : undefined;
       const ridingDelta: IAutoMovieRigidTransform | undefined =
         body === undefined &&

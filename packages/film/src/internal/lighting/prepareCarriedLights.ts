@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISceneReader } from "../reader/ISceneReader";
-import { placementMatches } from "../reader/placementMatches";
+import { indexMovedPlacements } from "../reader/indexMovedPlacements";
 import type { prepareRidingPlaces } from "../reader/prepareRidingPlaces";
 import type { resolveShotFlames } from "./resolveShotFlames";
 
@@ -30,33 +30,43 @@ export function prepareCarriedLights(
   lighting: IAutoMovieFilmView["lighting"],
   moved: ISceneReader.ISample["moved"],
   ridingTable?: prepareRidingPlaces.IPosedTable | null,
+  movedIndex?: ReadonlyMap<string, ISceneReader.IMoved>,
 ) => IAutoMovieFilmView["lighting"] {
-  let placementsById: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement> | undefined =
-    index?.placementsById;
+  // Defer reading lazy `index.placementsById` / `index.drawsByPlacement` getters
+  // until an actual practical socket demands `emitterOf` (#9045).
+  let placementsById: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement> | undefined;
   let drawsByPlacement: ReadonlyMap<
     string,
     readonly IAutoMovieCompilerEnvironment.IDraw[]
-  > | undefined = index?.drawsByPlacement;
+  > | undefined;
   const localAffordances: WeakMap<
     IAutoMovieCompilerEnvironment.IDraw,
     Map<string, IAutoMovieModelPlace>
   > = new WeakMap();
   function ensureIndexes(): void {
     if (placementsById === undefined) {
-      const map = new Map<string, IAutoMovieEnvironment.IPlacement>();
-      for (const placement of placements) {
-        if (!map.has(placement.id)) map.set(placement.id, placement);
+      if (index !== undefined) {
+        placementsById = index.placementsById;
+      } else {
+        const map = new Map<string, IAutoMovieEnvironment.IPlacement>();
+        for (const placement of placements) {
+          if (!map.has(placement.id)) map.set(placement.id, placement);
+        }
+        placementsById = map;
       }
-      placementsById = map;
     }
     if (drawsByPlacement === undefined) {
-      const map = new Map<string, IAutoMovieCompilerEnvironment.IDraw[]>();
-      for (const draw of draws) {
-        const list = map.get(draw.placement);
-        if (list === undefined) map.set(draw.placement, [draw]);
-        else list.push(draw);
+      if (index !== undefined) {
+        drawsByPlacement = index.drawsByPlacement;
+      } else {
+        const map = new Map<string, IAutoMovieCompilerEnvironment.IDraw[]>();
+        for (const draw of draws) {
+          const list = map.get(draw.placement);
+          if (list === undefined) map.set(draw.placement, [draw]);
+          else list.push(draw);
+        }
+        drawsByPlacement = map;
       }
-      drawsByPlacement = map;
     }
   }
   function siteFor(
@@ -109,20 +119,33 @@ export function prepareCarriedLights(
     return emitter;
   }
 
-  return (lighting, moved, ridingTable): IAutoMovieFilmView["lighting"] => {
+  return (lighting, moved, ridingTable, movedIndex): IAutoMovieFilmView["lighting"] => {
     const hasRidingDeltas: boolean =
       ridingTable !== undefined &&
       ridingTable !== null &&
       ridingTable.deltas !== null;
     if (!lighting || (!moved.length && !hasRidingDeltas)) return lighting;
+    const hasAnyPractical: boolean = lighting.lights.some(
+      (item): boolean => item.practical !== null && item.practical !== undefined,
+    );
+    if (!hasAnyPractical && !hasRidingDeltas) return lighting;
+    const byKey: ReadonlyMap<string, ISceneReader.IMoved> | undefined =
+      hasAnyPractical
+        ? (movedIndex ??
+            (moved.length > 0 ? indexMovedPlacements(moved) : undefined))
+        : undefined;
     let carried: boolean = false;
     const lights: IAutoMovieEnvironmentLightSet.IEmitter[] = lighting.lights.map(
       (item): IAutoMovieEnvironmentLightSet.IEmitter => {
         const { light, practical } = item;
-        const emitter: IEmitterAtRest | null = practical && emitterOf(practical);
-        const body: ISceneReader.IMoved | null | undefined =
-          emitter &&
-          moved.find((one): boolean => placementMatches(emitter.placement, one.placement));
+        const emitter: IEmitterAtRest | null =
+          practical !== null && practical !== undefined && byKey !== undefined
+            ? emitterOf(practical)
+            : null;
+        const body: ISceneReader.IMoved | undefined =
+          emitter !== null && byKey !== undefined
+            ? byKey.get(indexMovedPlacements.key(emitter.placement))
+            : undefined;
         if (emitter && body) {
           const now: IAutoMovieRigidTransform | null = emitter.site
             ? body.carried(emitter.site)

@@ -4,6 +4,8 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
+  IAutoMovieSceneMedium,
+  IAutoMovieSceneSky,
   IAutoMovieShot,
   IAutoMovieShotBound,
   IAutoMovieStagingBody,
@@ -24,8 +26,17 @@ export interface IBinding {
   /** Linked continuation prefix node rooted at this shot's own scene. */
   readonly chain?: IBinding.IEarlierNode;
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
-  /** Minimum viewing distances in metres declared on environment backdrop objects, keyed by entry id. */
+  /** Minimum viewing distances in metres declared on environment backdrop objects, keyed by entry id or JSON path. */
   readonly backdropLimits?: ReadonlyMap<string, number>;
+  /** Wildcard backdrop viewing-distance patterns for generated repeated child spaces (#8923). */
+  readonly backdropPatterns?: readonly {
+    readonly segments: readonly (string | null)[];
+    readonly limit: number;
+  }[];
+  /** Physical sky authored on the shot's scene, if any (#8924). */
+  readonly sceneSky?: IAutoMovieSceneSky;
+  /** Participating air media authored on the shot's scene, if any (#8924). */
+  readonly sceneMedia?: readonly IAutoMovieSceneMedium[];
   /** Every body of the staging that has a picture. */
   readonly models: readonly {
     readonly id: string;

@@ -21,6 +21,7 @@ import { environmentRegionPoints } from "../camera/environmentRegionPoints";
 import { frameInputs } from "../camera/frameInputs";
 import { regionPoints } from "../camera/regionPoints";
 import { prepareCameraPush } from "../reader/prepareCameraPush";
+import { cutView } from "../reader/cutView";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
 import { checkShotBackdropDistance } from "./checkShotBackdropDistance";
@@ -606,4 +607,591 @@ test("public film prepare and inspect emit no spurious backdrop finding on clear
   };
   assert.equal(tighterBreach.minimumDistance, 1.5);
   assert.ok(tighterBreach.start > 0 && tighterBreach.end < 1);
+});
+
+test("frames the full moving place without a dummy point", (): void => {
+  // Room extent spans [-2, 2] x [0, 3] x [-6, -4] while its centered anchor sits at (0, 1.5, -5).
+  // A narrow hard zone [0.45, 0.55] fits the centered anchor point alone, but the room's full
+  // 8-corner extent spills outside the hard zone and must violate!
+  const roomBounds: IAutoMovieWorldBounds = {
+    min: { x: -2, y: 0, z: -6 },
+    max: { x: 2, y: 3, z: -4 },
+  };
+  const motion = postMotion({ x: 0, y: 1.5, z: -5 }, ORIGIN);
+  const compiledEnvironment: IAutoMovieEnvironment = {
+    id: "moving-cabin-env",
+    spaces: [{ id: "cabin", path: ["cabin"], surfaces: [] }],
+    placements: [
+      {
+        id: "cabin/shell",
+        entryId: "cabin",
+        path: ["cabin", "shell"],
+        iterations: [],
+        frame: { position: { x: 0, y: 1.5, z: -5 }, rotation: IDENTITY_ROTATION },
+        model: null,
+        bounds: roomBounds,
+        anchored: false,
+        anchoredParts: [],
+      },
+      {
+        id: "cabin/sign",
+        entryId: "cabin",
+        path: ["cabin", "sign"],
+        iterations: [],
+        frame: { position: { x: 0, y: 1.5, z: -5 }, rotation: IDENTITY_ROTATION },
+        model: null,
+        bounds: {
+          min: { x: -0.1, y: 1.4, z: -5.1 },
+          max: { x: 0.1, y: 1.6, z: -4.9 },
+        },
+        anchored: false,
+        anchoredParts: [],
+      },
+    ],
+  };
+
+  // Place-only subject (`frames: []` at runtime) referencing room extent ["cabin"], plus
+  // an invalid region ["cabin", "missing"] beside a valid frame, and an empty-target check.
+  const subjects: readonly IAutoMovieShotRegion[] = [
+    {
+      id: "room-extent",
+      frames: [] as unknown as IAutoMovieShotRegion["frames"],
+      environment: [{ path: ["cabin"] }],
+      hard: { left: 0.45, right: 0.55, top: 0.45, bottom: 0.55 },
+      dead: null,
+    },
+    {
+      id: "cabin-sign",
+      frames: [] as unknown as IAutoMovieShotRegion["frames"],
+      environment: [{ path: ["cabin", "sign"] }],
+      hard: { left: 0.3, right: 0.7, top: 0.3, bottom: 0.7 },
+      dead: null,
+    },
+    {
+      id: "mixed-missing",
+      frames: [{ type: "body", body: "post", frame: "base" }],
+      environment: [{ path: ["cabin", "missing"] }],
+      hard: { left: 0.2, right: 0.8, top: 0.2, bottom: 0.8 },
+      dead: null,
+    },
+  ];
+  const members: readonly object[] = [
+    {
+      type: "environment",
+      id: "moving-cabin-env",
+      entries: [],
+    },
+    {
+      type: "staging",
+      id: "stage",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: [{ id: "post", rig: { type: "rig", id: "post" } }],
+    },
+    {
+      type: "scene",
+      id: "cabin-scene",
+      name: null,
+      environment: { type: "reference", target: "environment", id: "moving-cabin-env" },
+      staging: { type: "reference", target: "staging", id: "stage" },
+    },
+    {
+      type: "shot",
+      id: "shot-cabin",
+      name: null,
+      scene: { type: "reference", target: "scene", id: "cabin-scene" },
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: 1 },
+      },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 5 },
+      exposure: {
+        aperture: 4,
+        shutter: 1 / 48,
+        iso: 100,
+        circleOfConfusion: 0.03,
+      },
+      clearance: { type: "refuse", radius: 0.1 },
+      solve: { type: "track" },
+      lightSet: null,
+      subjects,
+      placement: {
+        type: "fixed",
+        frame: { position: { x: 0, y: 1.5, z: 0 }, rotation: IDENTITY_ROTATION },
+      },
+    },
+    {
+      type: "sequence",
+      id: "edit",
+      name: null,
+      rate: { numerator: 1, denominator: 1 },
+      entries: [
+        {
+          type: "play",
+          id: "play-1",
+          shot: { type: "reference", target: "shot", id: "shot-cabin" },
+          trim: { type: "seconds", start: 0, duration: 1 },
+          playbackRate: 1,
+          transition: null,
+          continuity: [],
+        },
+      ],
+    },
+  ];
+  const registry: IAutoMovieCompilerRegistry = {
+    register(definition) {
+      return (context, key) => definition.execute(context, key);
+    },
+  };
+  const bind = AutoMovieFilmOperations.install(registry);
+  const context: IAutoMovieCompilerQueryContext = {
+    digest: (): string => "sha256:cabin",
+    size: (): number => 0,
+    index: (): readonly never[] => [],
+    member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+      const found = scope.length
+        ? undefined
+        : members.find((item) => {
+            const rec = item as Record<string, unknown>;
+            return rec.type === target && rec.id === id;
+          });
+      return found
+        ? ({
+            id,
+            field: (name: string) => ({
+              value: (found as Record<string, unknown>)[name],
+            }),
+          } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
+        : undefined;
+    },
+    service<Input, Output>(_name: string, fn: (input: Input) => Output, input: Input): Output {
+      return fn(input);
+    },
+  };
+  const request: IAutoMovieCompilerRequest = {
+    model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+    environment: {
+      compile: () => ({ success: true as const, value: compiledEnvironment }),
+      display: () => ({ success: true as const, value: [] }),
+      instances: () => ({ success: true as const, value: [] }),
+      lights: () => ({ success: true as const, value: { lights: [], image: null } }),
+      lightSets: () => ({ success: true as const, value: [] }),
+      anchors: () => ({
+        success: true as const,
+        value: [
+          {
+            path: ["cabin", "center-point"],
+            frame: { position: { x: 0, y: 1.5, z: -5 }, rotation: IDENTITY_ROTATION },
+          },
+        ],
+      }),
+      collisionWorld: () => ({
+        success: true as const,
+        value: { key: "moving-cabin-env", anchored: [], movable: [] },
+      }),
+      anchor: () => ({ success: false as const, value: null, errors: [] }),
+    } as unknown as IAutoMovieCompilerEnvironment,
+    motion: {} as IAutoMovieCompilerMotion,
+    staging: {
+      compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
+    } as unknown as IAutoMovieCompilerRequest["staging"],
+    with: (): IAutoMovieCompilerRequest => request,
+    run: (_site, evaluate) => evaluate(context) as never,
+  };
+  const film = bind(request);
+
+  // 1) Preparing reports the missing environment path ["cabin", "missing"] while preserving valid targets.
+  const prepared = film.prepare("edit");
+  assert.equal(prepared.success, true);
+  assert.ok(
+    (prepared.warnings ?? []).some((w) => w.reason.includes("cabin/missing")),
+    `expected missing environment path finding, got ${JSON.stringify(prepared.warnings)}`,
+  );
+
+  // 2) Full room extent ["cabin"] spans beyond narrow hard [0.45, 0.55] -> VIOLATED (whereas small sign passes!).
+  const roomInspect = film.inspect({
+    subject: { type: "current", sequenceId: "edit", entryId: "play-1" },
+    interval: [0, 1],
+    target: "room-extent",
+    check: "framing",
+    grid: { origin: 0, rate: { numerator: 1, denominator: 1 } },
+  });
+  assert.equal(roomInspect.success, true);
+  assert.equal(roomInspect.value.samples[0]!.result, "violated");
+
+  const signInspect = film.inspect({
+    subject: { type: "current", sequenceId: "edit", entryId: "play-1" },
+    interval: [0, 1],
+    target: "cabin-sign",
+    check: "framing",
+    grid: { origin: 0, rate: { numerator: 1, denominator: 1 } },
+  });
+  assert.equal(signInspect.success, true);
+  assert.equal(signInspect.value.samples[0]!.result, "passed");
+
+  // 3) Moving cabin sign and camera together by (+10, +3, 0): `reader.follow` keeps projected
+  //    screen center fixed at BOTH cuts in `inspectSample` and `cutView`!
+  const shotObj = {
+    subjects,
+    clearance: { type: "refuse", radius: 0.1 },
+    focus: { type: "distance", metres: 5 },
+    placement: { type: "fixed" },
+  };
+  const inputs = frameInputs(shotObj as unknown as Parameters<typeof frameInputs>[0]);
+  const staged = prepareTestScene(motion, { subjects, radius: 0.1 });
+  assert.ok(staged.success);
+  const restCamPos = { x: 0, y: 1.5, z: 0 };
+  const movedCamPos = { x: 10, y: 4.5, z: 0 };
+  const restSignPoints = [{ x: 0, y: 1.5, z: -5 }];
+  const movedSignPoints = [{ x: 10, y: 4.5, z: -5 }];
+  const makeMovingReader = (shift: boolean) => ({
+    binding: { shot: shotObj },
+    inputs,
+    pushes: [],
+    pushAt: prepareCameraPush([]),
+    staged: {
+      ...staged.value,
+      // Raw staged.follow returns rest points (without riding delta!)
+      follow: (second: number, side?: "left" | "right") => ({
+        ...staged.value.follow(second, side),
+        environmentPoints: () => restSignPoints,
+      }),
+    },
+    // Posed follow applies the cabin's riding delta (+10, +3, 0) matching the moving camera!
+    follow: (second: number, side?: "left" | "right") => ({
+      ...staged.value.follow(second, side),
+      environmentPoints: () => (shift ? movedSignPoints : restSignPoints),
+    }),
+    camera: () => ({
+      success: true as const,
+      value: {
+        camera: { position: shift ? movedCamPos : restCamPos, rotation: IDENTITY_ROTATION },
+        projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 20 },
+      },
+    }),
+    read: () => ({
+      success: true as const,
+      value: {
+        camera: { position: shift ? movedCamPos : restCamPos, rotation: IDENTITY_ROTATION },
+        projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 20 },
+        staged: { motion, sample: staged.value.read(0.5) },
+        focus: 5,
+        lens: { focalLength: 50 },
+        settings: { circleOfConfusion: 0.03 },
+        pupilDiameter: 20,
+      },
+    }),
+  });
+  const cutRest = cutView(makeMovingReader(false) as unknown as Parameters<typeof cutView>[0], 0.5, "left");
+  const cutMoved = cutView(makeMovingReader(true) as unknown as Parameters<typeof cutView>[0], 0.5, "right");
+  assert.ok(cutRest.subjects.get("cabin-sign") !== null && cutMoved.subjects.get("cabin-sign") !== null);
+  assert.ok(Math.abs(cutRest.subjects.get("cabin-sign")!.left - cutMoved.subjects.get("cabin-sign")!.left) < 1e-12);
+  assert.ok(Math.abs(cutRest.subjects.get("cabin-sign")!.right - cutMoved.subjects.get("cabin-sign")!.right) < 1e-12);
+  const inspectedMoved = inspectSample(
+    { target: "cabin-sign", check: "framing" } as IAutoMovieCompilerFilm.ICheck,
+    makeMovingReader(true) as unknown as Parameters<typeof inspectSample>[1],
+    { filmSecond: 0.5, productionSecond: null, origin: { type: "start" } },
+  );
+  assert.equal(inspectedMoved.result, "passed");
+  assert.equal(inspectedMoved.framed, 1);
+});
+
+test("checks viewing distance on a nested backdrop", (): void => {
+  // Flat has minimumViewingDistance = 5 m; camera approaches linearly from z = 6 m to z = 4 m
+  // over 2 seconds (crossing 5 m at t = 1 s, reaching 4 m at t = 2 s).
+  // Compare root entry, child layout entry, and two keyed repeated copies (only approached copy reported!).
+  const motion = postMotion({ x: 0, y: 0.5, z: -20 }, ORIGIN);
+  const runDepthCase = (mode: "root" | "nested" | "repeated") => {
+    const placements: IAutoMovieEnvironment.IPlacement[] =
+      mode === "root"
+        ? [
+            {
+              id: "flat",
+              entryId: "flat",
+              path: ["flat"],
+              iterations: [],
+              frame: { position: ORIGIN, rotation: IDENTITY_ROTATION },
+              model: null,
+              bounds: { min: { x: -2, y: 0, z: 0 }, max: { x: 2, y: 3, z: 0 } },
+              anchored: true,
+              anchoredParts: [],
+            },
+          ]
+        : mode === "nested"
+          ? [
+              {
+                id: "wing/flat",
+                entryId: "flat",
+                path: ["wing", "flat"],
+                iterations: [],
+                frame: { position: ORIGIN, rotation: IDENTITY_ROTATION },
+                model: null,
+                bounds: { min: { x: -2, y: 0, z: 0 }, max: { x: 2, y: 3, z: 0 } },
+                anchored: true,
+                anchoredParts: [],
+              },
+            ]
+          : [
+              {
+                id: "row/a/flat",
+                entryId: "flat",
+                path: ["row", "a", "flat"],
+                iterations: [0],
+                frame: { position: ORIGIN, rotation: IDENTITY_ROTATION },
+                model: null,
+                bounds: { min: { x: -2, y: 0, z: 0 }, max: { x: 2, y: 3, z: 0 } },
+                anchored: true,
+                anchoredParts: [],
+              },
+              {
+                id: "row/b/flat",
+                entryId: "flat",
+                path: ["row", "b", "flat"],
+                iterations: [1],
+                frame: { position: { x: 30, y: 0, z: 0 }, rotation: IDENTITY_ROTATION },
+                model: null,
+                bounds: { min: { x: 28, y: 0, z: 0 }, max: { x: 32, y: 3, z: 0 } },
+                anchored: true,
+                anchoredParts: [],
+              },
+            ];
+
+    const flatEntry = {
+      id: "flat",
+      type: "place",
+      content: {
+        type: "object",
+        model: { type: "reference", target: "model", id: "flat-model" },
+        minimumViewingDistance: 5,
+      },
+    };
+    const envDecl =
+      mode === "root"
+        ? { type: "environment", id: "env-8923", entries: [flatEntry] }
+        : mode === "nested"
+          ? {
+              type: "environment",
+              id: "env-8923",
+              entries: [],
+              space: {
+                type: "space",
+                id: "root",
+                places: [],
+                children: [
+                  {
+                    name: "wing",
+                    frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+                    space: {
+                      type: "space",
+                      id: "wing-space",
+                      places: [],
+                      layout: { type: "environment", id: "wing-layout", entries: [flatEntry] },
+                    },
+                  },
+                ],
+              },
+            }
+          : {
+              type: "environment",
+              id: "env-8923",
+              entries: [],
+              space: {
+                type: "space",
+                id: "root",
+                places: [],
+                children: [
+                  {
+                    name: "row",
+                    repeat: {
+                      keys: ["a", "b"],
+                      relation: { type: "grid", columns: 2, stepX: 30, stepZ: 0 },
+                    },
+                    space: {
+                      type: "space",
+                      id: "copy-space",
+                      places: [],
+                      layout: { type: "environment", id: "copy-layout", entries: [flatEntry] },
+                    },
+                  },
+                ],
+              },
+            };
+
+    const members: readonly object[] = [
+      envDecl,
+      {
+        type: "staging",
+        id: "stage",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        bodies: [{ id: "post", rig: { type: "rig", id: "post" } }],
+      },
+      {
+        type: "scene",
+        id: "yard",
+        name: null,
+        environment: { type: "reference", target: "environment", id: "env-8923" },
+        staging: { type: "reference", target: "staging", id: "stage" },
+      },
+      {
+        type: "shot",
+        id: "shot-approach",
+        name: null,
+        scene: { type: "reference", target: "scene", id: "yard" },
+        source: {
+          start: { type: "second", seconds: 0 },
+          end: { type: "second", seconds: 2 },
+        },
+        lens: {
+          focalLength: 50,
+          sensorWidth: 36,
+          sensorHeight: 24,
+          shiftX: 0,
+          shiftY: 0,
+          near: 0.1,
+          far: 100,
+        },
+        focus: { type: "distance", metres: 5 },
+        exposure: {
+          aperture: 4,
+          shutter: 1 / 48,
+          iso: 100,
+          circleOfConfusion: 0.03,
+        },
+        clearance: { type: "refuse", radius: 0.1 },
+        solve: { type: "track" },
+        lightSet: null,
+        subjects: [
+          {
+            id: "hero",
+            frames: [{ type: "body", body: "post", frame: "base" }],
+            hard: null,
+            dead: null,
+          },
+        ],
+        placement: {
+          type: "move",
+          from: {
+            type: "fixed",
+            frame: { position: { x: 0, y: 1.5, z: 6 }, rotation: IDENTITY_ROTATION },
+          },
+          to: {
+            type: "fixed",
+            frame: { position: { x: 0, y: 1.5, z: 4 }, rotation: IDENTITY_ROTATION },
+          },
+          start: 0,
+          end: 2,
+        },
+      },
+      {
+        type: "sequence",
+        id: "edit",
+        name: null,
+        rate: { numerator: 1, denominator: 1 },
+        entries: [
+          {
+            type: "play",
+            id: "play-1",
+            shot: { type: "reference", target: "shot", id: "shot-approach" },
+            trim: { type: "seconds", start: 0, duration: 2 },
+            playbackRate: 1,
+            transition: null,
+            continuity: [],
+          },
+        ],
+      },
+    ];
+    const registry: IAutoMovieCompilerRegistry = {
+      register(definition) {
+        return (context, key) => definition.execute(context, key);
+      },
+    };
+    const bind = AutoMovieFilmOperations.install(registry);
+    const context: IAutoMovieCompilerQueryContext = {
+      digest: (): string => `sha256:${mode}`,
+      size: (): number => 0,
+      index: (): readonly never[] => [],
+      member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+        const found = scope.length
+          ? undefined
+          : members.find((item) => {
+              const rec = item as Record<string, unknown>;
+              return rec.type === target && rec.id === id;
+            });
+        return found
+          ? ({
+              id,
+              field: (name: string) => ({
+                value: (found as Record<string, unknown>)[name],
+              }),
+            } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
+          : undefined;
+      },
+      service<Input, Output>(_name: string, fn: (input: Input) => Output, input: Input): Output {
+        return fn(input);
+      },
+    };
+    const request: IAutoMovieCompilerRequest = {
+      model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+      environment: {
+        compile: () => ({
+          success: true as const,
+          value: { id: "env-8923", spaces: [], placements },
+        }),
+        display: () => ({ success: true as const, value: [] }),
+        instances: () => ({ success: true as const, value: [] }),
+        lights: () => ({ success: true as const, value: { lights: [], image: null } }),
+        lightSets: () => ({ success: true as const, value: [] }),
+        collisionWorld: () => ({
+          success: true as const,
+          value: { key: "env-8923", anchored: [], movable: [] },
+        }),
+        anchor: () => ({ success: false as const, value: null, errors: [] }),
+      } as unknown as IAutoMovieCompilerEnvironment,
+      motion: {} as IAutoMovieCompilerMotion,
+      staging: {
+        compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
+      } as unknown as IAutoMovieCompilerRequest["staging"],
+      with: (): IAutoMovieCompilerRequest => request,
+      run: (_site, evaluate) => evaluate(context) as never,
+    };
+    const film = bind(request);
+    const prepared = film.prepare("edit");
+    assert.equal(prepared.success, true);
+    // Reverse seek verifies read stability alongside the finding.
+    const late = prepared.value.read(1.5);
+    const early = prepared.value.read(0.5);
+    assert.ok(late.success && early.success);
+    return (prepared.warnings ?? []).filter(
+      (w) => w.segments.at(-1) === "minimumViewingDistance",
+    );
+  };
+
+  const rootFindings = runDepthCase("root");
+  const nestedFindings = runDepthCase("nested");
+  const repeatedFindings = runDepthCase("repeated");
+
+  assert.equal(rootFindings.length, 1);
+  assert.equal(nestedFindings.length, 1);
+  assert.equal(repeatedFindings.length, 1);
+  // Only the approached copy ("row/a/flat") is reported; sibling "row/b/flat" is retained without a breach!
+  assert.equal(nestedFindings[0]!.segments.at(-2), "wing/flat");
+  assert.equal(repeatedFindings[0]!.segments.at(-2), "row/a/flat");
+  for (const f of [rootFindings[0]!, nestedFindings[0]!, repeatedFindings[0]!]) {
+    const val = f.value as {
+      readonly start: number;
+      readonly end: number;
+      readonly minimumDistance: number;
+    };
+    assert.ok(Math.abs(val.start - 1) < 1e-12, `start=${val.start}`);
+    assert.ok(Math.abs(val.end - 2) < 1e-12, `end=${val.end}`);
+    assert.ok(Math.abs(val.minimumDistance - 4) < 1e-12, `min=${val.minimumDistance}`);
+  }
 });

@@ -103,8 +103,9 @@ export function inspectSample(
           prepared?.exposureLookup,
         ),
       };
+    const followSample = reader.follow?.(filmSecond, side) ?? staged.follow(filmSecond, side);
     const points: IAutoMovieVector3[] | null = region
-      ? regionPoints(reader.inputs, staged.follow(filmSecond, side), region.id)
+      ? regionPoints(reader.inputs, followSample, region.id)
       : null;
     if (!points?.length) return sample;
     if (check.check === "accuracy") {
@@ -173,10 +174,14 @@ export function inspectSample(
   const view: IAutoMovieFilmView | null = collectRead(result);
   if (!view) return sample;
   const bodies: IAutoMovieStagedSample = view.staged.sample;
+  const followSample =
+    check.check === "clearance"
+      ? null
+      : (reader.follow?.(filmSecond, side) ?? staged.follow(filmSecond, side));
   const points: IAutoMovieVector3[] | null = check.check === "clearance"
     ? [view.camera.position]
-    : region
-      ? regionPoints(reader.inputs, staged.follow(filmSecond, side), region.id)
+    : region && followSample !== null
+      ? regionPoints(reader.inputs, followSample, region.id)
       : null;
   if (!points?.length) return sample;
   if (check.check === "focus") {

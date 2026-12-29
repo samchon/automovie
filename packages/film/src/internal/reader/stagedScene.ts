@@ -35,21 +35,34 @@ export function stagedScene(scene: IStagedScene): ISceneReader {
             const body: IAutoMovieStagedSample["bodies"][number] =
               staged.bodies[number]!;
             if (body.type !== "present") continue;
+            const carriedCache: WeakMap<
+              object,
+              IAutoMovieRigidTransform | null
+            > = new WeakMap();
+            let rootFrame: IAutoMovieRigidTransform | undefined;
             built.push({
               placement: { path, iterations },
-              root: AutoMovieKinematicsStagedSampling.linkFrame(body, 0),
+              get root(): IAutoMovieRigidTransform {
+                rootFrame ??= AutoMovieKinematicsStagedSampling.linkFrame(
+                  body,
+                  0,
+                );
+                return rootFrame;
+              },
               carried: (site): IAutoMovieRigidTransform | null => {
+                if (carriedCache.has(site)) return carriedCache.get(site)!;
                 const at: ReturnType<typeof carrySite> = carrySite(
                   scene,
                   number,
                   site,
                 );
-                return (
+                const result: IAutoMovieRigidTransform | null =
                   at &&
                   AutoMovieGeometryRigidTransform.prepareCompose(
                     AutoMovieKinematicsStagedSampling.linkFrame(body, at.link),
-                  )(at.transform)
-                );
+                  )(at.transform);
+                carriedCache.set(site, result);
+                return result;
               },
             });
           }

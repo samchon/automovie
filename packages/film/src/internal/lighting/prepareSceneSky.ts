@@ -242,14 +242,15 @@ export function prepareSceneSky(props: {
       };
     }
 
-    // Rotate azimuth by environment northBearingDeg clockwise from -Z toward +X.
+    // Rotate azimuth by environment northBearingDeg clockwise from +Z toward +X
+    // matching IAutoMovieEnvironmentDeclaration.northBearingDeg (#8924).
     const worldAzRad: number = (azimuthDeg + northBearingDeg) * DEG_TO_RAD;
     const elevRad: number = elevationDeg * DEG_TO_RAD;
     const cosElev: number = AutoMovieGeometryMath.cos(elevRad);
     const derivedDir: IAutoMovieVector3 = {
       x: cosElev * AutoMovieGeometryMath.sin(worldAzRad),
       y: AutoMovieGeometryMath.sin(elevRad),
-      z: -cosElev * AutoMovieGeometryMath.cos(worldAzRad),
+      z: cosElev * AutoMovieGeometryMath.cos(worldAzRad),
     };
 
     const { sunColor, sunIlluminance, skyRadiance } = evaluateAtmosphericLight(

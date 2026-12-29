@@ -8,6 +8,7 @@ import type {
   IAutoMovieStaging,
 } from "@automovie/interface";
 
+import { traverseEnvironmentEntries } from "../reader/traverseEnvironmentEntries";
 import type { IBindCache } from "./IBindCache";
 import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
@@ -99,23 +100,22 @@ export function projectShot(
       "environment",
     ]);
   let backdropLimits: Map<string, number> | undefined;
+  let backdropPatterns: IBinding["backdropPatterns"];
   if (!clockOnly && environment !== null) {
-    const envEntries = context
-      .member("environment", environment.id, environment.scope)
-      ?.field("entries")?.value;
-    if (envEntries) {
-      for (const entry of envEntries) {
-        if (
-          entry.content.type === "object" &&
-          typeof entry.content.minimumViewingDistance === "number" &&
-          entry.content.minimumViewingDistance > 0
-        ) {
-          backdropLimits ??= new Map();
-          backdropLimits.set(entry.id, entry.content.minimumViewingDistance);
-        }
-      }
-    }
+    const envMember = context.member(
+      "environment",
+      environment.id,
+      environment.scope,
+    );
+    const collected = traverseEnvironmentEntries.backdropLimits(
+      envMember?.field("entries")?.value,
+      envMember?.field("space")?.value,
+    );
+    if (collected.exact.size > 0) backdropLimits = collected.exact;
+    if (collected.patterns.length > 0) backdropPatterns = collected.patterns;
   }
+  const sceneSky = clockOnly ? undefined : stage.field("sky")?.value;
+  const sceneMedia = clockOnly ? undefined : stage.field("media")?.value;
   const earlier: ReturnType<typeof projectEarlier> = projectEarlier(
     context,
     scene,
@@ -155,6 +155,9 @@ export function projectShot(
     },
     environment,
     ...(backdropLimits ? { backdropLimits } : {}),
+    ...(backdropPatterns ? { backdropPatterns } : {}),
+    ...(sceneSky !== undefined ? { sceneSky } : {}),
+    ...(sceneMedia !== undefined && sceneMedia.length > 0 ? { sceneMedia } : {}),
     shot: {
       type: "shot",
       id: selection.id,

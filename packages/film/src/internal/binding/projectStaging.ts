@@ -20,6 +20,22 @@ const STRUCTURAL: ReadonlySet<string> = new Set([
   "sequence",
 ]);
 
+function sameEnvironmentSelection(
+  a: IAutoMovieCompilerSelection<"environment">,
+  b: IAutoMovieCompilerSelection<"environment">,
+): boolean {
+  if (a.id !== b.id) return false;
+  const scopeA = a.scope ?? [];
+  const scopeB = b.scope ?? [];
+  if (scopeA.length !== scopeB.length) return false;
+  for (let i: number = 0; i < scopeA.length; ++i) {
+    if (scopeA[i]!.type !== scopeB[i]!.type || scopeA[i]!.id !== scopeB[i]!.id) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Read the bodies of a staging as the subjects of a shot.
  *
@@ -57,7 +73,11 @@ export function projectStaging(
     else if (
       rig.type === "reference" &&
       rig.target === "environment" &&
-      rig.id === environment?.id
+      environment !== null &&
+      sameEnvironmentSelection(
+        findScope(context, "environment", rig, eachOwner(selection)),
+        environment,
+      )
     )
       grounds.add(id);
   }

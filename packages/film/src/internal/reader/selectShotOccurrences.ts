@@ -19,9 +19,10 @@ export function selectShotOccurrences(
   props: selectShotOccurrences.IProps,
 ): selectShotOccurrences.IResult {
   const { stage, draws, passes, provenBeautyHidden, onCandidateRead } = props;
-  const index = AutoMovieGeometryEnvironment.prepareOccurrenceIndex(
-    stage.placements,
-  );
+  const indexBuilds: number = props.index === undefined ? 1 : 0;
+  const index =
+    props.index ??
+    AutoMovieGeometryEnvironment.prepareOccurrenceIndex(stage.placements);
   const selectedPlacements = index.selectForShot({
     passes,
     ...(provenBeautyHidden === undefined ? {} : { provenBeautyHidden }),
@@ -37,6 +38,7 @@ export function selectShotOccurrences(
     draws: selectedDraws,
     keptIds,
     totalPlacements: stage.placements.length,
+    indexBuilds,
   };
 }
 
@@ -54,6 +56,10 @@ export namespace selectShotOccurrences {
         | "reflection";
       readonly volume: IAutoMovieWorldBounds | null;
     }[];
+    /** Optional prebuilt occurrence index shared across shots of one compiled stage (#8945). */
+    readonly index?: ReturnType<
+      typeof AutoMovieGeometryEnvironment.prepareOccurrenceIndex
+    >;
     readonly provenBeautyHidden?: ReadonlySet<string>;
     readonly onCandidateRead?: (placementId: string) => void;
   }
@@ -63,5 +69,6 @@ export namespace selectShotOccurrences {
     readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
     readonly keptIds: ReadonlySet<string>;
     readonly totalPlacements: number;
+    readonly indexBuilds: number;
   }
 }

@@ -26,6 +26,20 @@ export interface IStagedScene {
   readonly placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
 
   /**
+   * Timed replacements (`replaces.from !== undefined`) keyed by placement id,
+   * holding the single resolved takeover instant on the staging clock (#9052).
+   */
+  readonly timedReplaces?: ReadonlyMap<
+    string,
+    {
+      readonly placement: IAutoMovieEnvironment.IPlacement;
+      readonly bodyId: string;
+      readonly bodyIndex: number;
+      readonly from: number;
+    }
+  >;
+
+  /**
    * What the camera and a line of sight can meet, with what is wrong with it. It is
    * prepared when first asked. Null when the shot asks for no distance.
    */
