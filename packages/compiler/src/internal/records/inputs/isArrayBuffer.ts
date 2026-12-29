@@ -1,5 +1,6 @@
 import type { IBrands } from "./IBrands";
 import { bufferByteLength } from "./bufferByteLength";
+import { slotKind } from "./slotKind";
 
 /** Whether a value is an `ArrayBuffer`, also one of another realm. A shared buffer is none. */
 export function isArrayBuffer(
@@ -13,6 +14,7 @@ export function isArrayBuffer(
       return bufferByteLength(value, "ordinary") !== null;
     }
     if (!brands.isAnyArrayBuffer(value)) return false;
+    return bufferByteLength(value, "ordinary") !== null;
   }
-  return bufferByteLength(value, "ordinary") !== null;
+  return slotKind(value) === "buffer";
 }

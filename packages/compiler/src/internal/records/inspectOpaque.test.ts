@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { types } from "node:util";
+import vm from "node:vm";
 import { test } from "vitest";
 
 import { read } from "../test/read";
@@ -281,5 +282,169 @@ test("hosted shared-buffer brand checks incur zero ordinary ArrayBuffer refusals
   } finally {
     Reflect.deleteProperty(getter, "call");
     Reflect.deleteProperty(sharedGetter, "call");
+  }
+});
+
+test("avoids repeated brand throws across opaque revisits and class instances while preserving cross-realm and handle checks", (): void => {
+  const mapGetter = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
+  const setGetter = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
+  const abGetter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!;
+  const sabGetter = Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")!.get!;
+
+  let mapThrows = 0;
+  let setThrows = 0;
+  let abThrows = 0;
+  let sabThrows = 0;
+  let mapCalls = 0;
+  let setCalls = 0;
+  let abCalls = 0;
+  let sabCalls = 0;
+
+  const wrap = (
+    fn: () => unknown,
+    onCall: () => void,
+    onThrow: () => void,
+  ): void => {
+    Object.defineProperty(fn, "call", {
+      configurable: true,
+      value: (item: unknown): unknown => {
+        onCall();
+        try {
+          return Reflect.apply(fn, item, []);
+        } catch (err) {
+          onThrow();
+          throw err;
+        }
+      },
+    });
+  };
+  const reset = (): void => {
+    mapThrows = 0;
+    setThrows = 0;
+    abThrows = 0;
+    sabThrows = 0;
+    mapCalls = 0;
+    setCalls = 0;
+    abCalls = 0;
+    sabCalls = 0;
+  };
+  const totalThrows = (): number => mapThrows + setThrows + abThrows + sabThrows;
+  const totalCalls = (): number => mapCalls + setCalls + abCalls + sabCalls;
+
+  wrap(mapGetter, () => { ++mapCalls; }, () => { ++mapThrows; });
+  wrap(setGetter, () => { ++setCalls; }, () => { ++setThrows; });
+  wrap(abGetter, () => { ++abCalls; }, () => { ++abThrows; });
+  wrap(sabGetter, () => { ++sabCalls; }, () => { ++sabThrows; });
+
+  try {
+    // 1. With host `brands: types`, non-plain class instances (`Date`, custom classes) at N=8 and N=16
+    //    must incur ZERO ArrayBuffer/SharedArrayBuffer getter calls or throws.
+    class CustomNode {
+      public readonly x: number;
+      public constructor(x: number) {
+        this.x = x;
+      }
+    }
+    for (const count of [8, 16] as const) {
+      const items = [
+        ...Array.from({ length: count }, (_, i) => new Date(i)),
+        ...Array.from({ length: count }, (_, i) => new CustomNode(i)),
+      ];
+      reset();
+      inspectOpaque({ handles: new WeakSet(), kept: new Map(), brands: types }, items, () => {});
+      assert.equal(totalThrows(), 0, `brands=types must throw 0 times on ${count} class instances, got ${totalThrows()}`);
+      assert.equal(abCalls + sabCalls, 0, `brands=types must make 0 buffer getter calls on non-buffers, got ${abCalls + sabCalls}`);
+    }
+
+    // 2. Without `brands`, genuine same-realm Map, Set, ArrayBuffer and SharedArrayBuffer incur
+    //    ZERO throwing probes even on their first visit.
+    const sameRealmMap = new Map<string, number>([["a", 1]]);
+    const sameRealmSet = new Set<number>([1, 2]);
+    const sameRealmAb = new ArrayBuffer(16);
+    const sameRealmSab = new SharedArrayBuffer(24);
+    const sameRetained: [object, number][] = [];
+    reset();
+    inspectOpaque(
+      { handles: new WeakSet(), kept: new Map() },
+      [sameRealmMap, sameRealmSet, sameRealmAb, sameRealmSab],
+      (item, bytes) => { sameRetained.push([item, bytes]); },
+    );
+    assert.equal(totalThrows(), 0, `same-realm collections/buffers must throw 0 times, got ${totalThrows()}`);
+    assert.deepEqual(
+      sameRetained.map(([, b]) => b).sort((a, b) => a - b),
+      [16, 24],
+    );
+
+    // 3. Without `brands`, revisiting the same N=8 / N=16 plain objects across repeated opaque
+    //    inspections (e.g. canonicalLines -> lines, played -> loadReader, edit reuse) incurs
+    //    ZERO slot probes on the second pass, while fresh objects still exercise the counter
+    //    (positive control) and mutating a cached plain object to attach a handle STILL throws.
+    for (const count of [8, 16] as const) {
+      const nodes = Array.from({ length: count }, (_, i) => ({ id: `n-${i}`, value: i }));
+      const handles = new WeakSet<object>();
+      reset();
+      inspectOpaque({ handles, kept: new Map() }, nodes, () => {});
+      const firstPassCalls = totalCalls();
+      assert.ok(firstPassCalls >= count, `positive control: first pass must probe ${count} fresh objects, got ${firstPassCalls}`);
+
+      reset();
+      inspectOpaque({ handles, kept: new Map() }, nodes, () => {});
+      assert.equal(totalCalls(), 0, `second pass over ${count} revisited objects must do 0 slot probes, got ${totalCalls()}`);
+      assert.equal(totalThrows(), 0, `second pass over ${count} revisited objects must throw 0 times, got ${totalThrows()}`);
+
+      // Negative control: mutating an already-cached plain object to hold an escaped query handle still throws.
+      const escaped = {};
+      handles.add(escaped);
+      (nodes[count - 1] as Record<string, unknown>).leak = escaped;
+      assert.throws(
+        () => inspectOpaque({ handles, kept: new Map() }, nodes, () => {}),
+        /A query handle escaped its request/u,
+      );
+    }
+
+    // 4. Cross-realm Map, Set, ArrayBuffer and SharedArrayBuffer (both with and without `brands`)
+    //    still detect escaped handles and retain exact byte counts, and revisiting incurs 0 throws.
+    for (const brands of [undefined, types] as const) {
+      const handle = {};
+      const handles = new WeakSet<object>([handle]);
+      const foreignMap = vm.runInNewContext("new Map()") as Map<unknown, unknown>;
+      foreignMap.set("k", handle);
+      const foreignSet = vm.runInNewContext("new Set()") as Set<unknown>;
+      foreignSet.add(handle);
+      const foreignAb = vm.runInNewContext("new ArrayBuffer(32)") as ArrayBuffer;
+      const foreignSab = vm.runInNewContext("new SharedArrayBuffer(48)") as SharedArrayBuffer;
+
+      assert.throws(
+        () => inspectOpaque({ handles, kept: new Map(), brands }, foreignMap, () => {}),
+        /A query handle escaped its request/u,
+      );
+      assert.throws(
+        () => inspectOpaque({ handles, kept: new Map(), brands }, foreignSet, () => {}),
+        /A query handle escaped its request/u,
+      );
+      const retained: [object, number][] = [];
+      inspectOpaque({ handles, kept: new Map(), brands }, [foreignAb, foreignSab], (item, bytes) => {
+        retained.push([item, bytes]);
+      });
+      assert.deepEqual(retained.map(([, b]) => b).sort((a, b) => a - b), [32, 48]);
+      assert.equal(collectionKind(foreignAb, brands, true), "buffer");
+      assert.equal(collectionKind(foreignSab, brands, true), "shared");
+      assert.equal(isArrayBuffer(foreignAb, brands), true);
+      assert.equal(isArrayBuffer(foreignSab, brands), false);
+
+      // Revisit cached foreign buffers without throwing.
+      reset();
+      retained.length = 0;
+      inspectOpaque({ handles, kept: new Map(), brands }, [foreignAb, foreignSab], (item, bytes) => {
+        retained.push([item, bytes]);
+      });
+      assert.equal(totalThrows(), 0);
+      assert.deepEqual(retained.map(([, b]) => b).sort((a, b) => a - b), [32, 48]);
+    }
+  } finally {
+    Reflect.deleteProperty(mapGetter, "call");
+    Reflect.deleteProperty(setGetter, "call");
+    Reflect.deleteProperty(abGetter, "call");
+    Reflect.deleteProperty(sabGetter, "call");
   }
 });

@@ -1,17 +1,8 @@
 import type { IBrands } from "./IBrands";
+import { slotKind } from "./slotKind";
 
 /** Whether a value is a `Set`, also one of another realm. */
 export function isSet(value: object, brands?: IBrands): boolean {
   if (brands) return brands.isSet(value);
-  try {
-    SIZE.call(value);
-    return true;
-  } catch {
-    return false;
-  }
+  return slotKind(value) === "set";
 }
-
-const SIZE: () => number = Object.getOwnPropertyDescriptor(
-  Set.prototype,
-  "size",
-)!.get!;

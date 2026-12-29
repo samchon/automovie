@@ -1,8 +1,7 @@
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { bufferByteLength } from "./inputs/bufferByteLength";
-import { isMap } from "./inputs/isMap";
-import { isSet } from "./inputs/isSet";
+import { slotKind } from "./inputs/slotKind";
 
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
 const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
@@ -103,33 +102,24 @@ export function inspectOpaque(
             ? TYPED_ARRAY_LENGTH.call(view)
             : ((view as { readonly length?: number }).length ?? 0);
       }
-    } else if (isMap(obj, store.brands)) {
-      for (const [k, v] of Map.prototype.entries.call(obj)) {
-        visit(k);
-        visit(v);
+    } else {
+      const kind = slotKind(obj, store.brands);
+      if (kind === "map") {
+        for (const [k, v] of Map.prototype.entries.call(obj)) {
+          visit(k);
+          visit(v);
+        }
+      } else if (kind === "set") {
+        for (const v of Set.prototype.values.call(obj)) visit(v);
+      } else if (kind === "buffer" || kind === "shared") {
+        const length = bufferByteLength(obj, kind === "shared" ? "shared" : "ordinary");
+        if (length !== null) retain(obj, length);
       }
-    } else if (isSet(obj, store.brands)) {
-      for (const v of Set.prototype.values.call(obj)) visit(v);
-    } else if (!store.brands || store.brands.isAnyArrayBuffer(obj) || !isRecord(obj)) {
-      // Reading the intrinsic length identifies the storage and measures it in one pass.
-      const kind: "ordinary" | "shared" | undefined =
-        store.brands?.isSharedArrayBuffer?.(obj)
-          ? "shared"
-          : store.brands?.isArrayBuffer?.(obj)
-            ? "ordinary"
-            : undefined;
-      const length = bufferByteLength(obj, kind);
-      if (length !== null) retain(obj, length);
     }
     for (let i: number = first; i < keys.length; ++i)
       if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);
   }
   return bytes;
-}
-
-function isRecord(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 /** Read intrinsic backing buffer of a DataView across realms, or null if `item` is a TypedArray. */
