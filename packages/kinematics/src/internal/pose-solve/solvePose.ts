@@ -84,12 +84,29 @@ function reuse(
   if (props.staging !== before.staging || props.side !== before.side ||
       !Object.is(props.second, before.second) ||
       props.boundReach !== before.boundReach) return null;
-  const inputs = (
-    { guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props,
-  ) => rest;
-  if (props !== before && !sameValue(inputs(props), inputs(before))) return null;
+  if (props !== before && !sameInputs(props, before)) return null;
   const next = { ...problem, props, findings: [] };
   return sameValue(beginPose(next), state.pose) ? next : null;
+}
+
+/** Structural comparison of every non-rate input field without rest-object allocations. */
+function sameInputs(a: Props, b: Props): boolean {
+  return (a.part === b.part || sameValue(a.part, b.part)) &&
+    (a.seconds === b.seconds || sameValue(a.seconds, b.seconds)) &&
+    (a.near === b.near || sameValue(a.near, b.near)) &&
+    (a.costs === b.costs || sameValue(a.costs, b.costs)) &&
+    (a.kept === b.kept || sameValue(a.kept, b.kept)) &&
+    (a.ways === b.ways || sameValue(a.ways, b.ways)) &&
+    (a.rolled === b.rolled || sameValue(a.rolled, b.rolled)) &&
+    (a.tied === b.tied || sameValue(a.tied, b.tied)) &&
+    (a.moved === b.moved || sameValue(a.moved, b.moved)) &&
+    (a.stays === b.stays || sameValue(a.stays, b.stays)) &&
+    (a.solids === b.solids || sameValue(a.solids, b.solids)) &&
+    (a.tracks === b.tracks || sameValue(a.tracks, b.tracks)) &&
+    (a.bases === b.bases || sameValue(a.bases, b.bases)) &&
+    (a.habits === b.habits || sameValue(a.habits, b.habits)) &&
+    (a.masses === b.masses || sameValue(a.masses, b.masses)) &&
+    (a.reach === b.reach || sameValue(a.reach, b.reach));
 }
 
 function perform(
@@ -102,7 +119,7 @@ function perform(
     ? reuse(props, previous)
     : null;
   // A rate query that failed the identity check starts from a fresh problem.
-  const problem: IPoseProblem = reused ?? stateProblem(props, layout);
+  const problem: IPoseProblem = reused ?? stateProblem(props, props.rounds === 0 ? undefined : layout);
   const searched: ISolvedSteps = reused === null
     ? searchPose(problem)
     : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };
