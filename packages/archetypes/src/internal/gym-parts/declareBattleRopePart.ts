@@ -117,7 +117,7 @@ export function declareBattleRopePart(
       child: `${name}Swung`,
       at: pivot,
       turn: PART_FRAMES.IDENTITY,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[`${name}Aim`] = {
       type: "hinge",
@@ -125,7 +125,7 @@ export function declareBattleRopePart(
       child: `${name}Aimed`,
       at: pivot,
       turn: PART_FRAMES.Y_TO_POS_X,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[`${name}Twist`] = {
       type: "hinge",
@@ -133,7 +133,7 @@ export function declareBattleRopePart(
       child: `${name}Twisted`,
       at: pivot,
       turn: PART_FRAMES.Y_TO_NEG_Z,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[`${name}Draw`] = {
       type: "slide",

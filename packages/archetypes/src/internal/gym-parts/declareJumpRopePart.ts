@@ -184,7 +184,7 @@ export function declareJumpRopePart(
         child: "loop",
         at: [0, 0, 0],
         turn: PART_FRAMES.Y_TO_POS_X,
-        range: [-180, 180],
+        range: "endless",
       },
     },
     totalKg: massKg,

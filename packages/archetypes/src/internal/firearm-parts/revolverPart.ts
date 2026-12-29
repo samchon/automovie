@@ -150,7 +150,7 @@ export function revolverPart(
         type: "hinge",
         at: [0, axle, back],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        range: [0, 360],
+        range: "endless",
       },
       gate: {
         type: "hinge",

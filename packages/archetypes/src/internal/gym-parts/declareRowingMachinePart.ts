@@ -199,7 +199,7 @@ export function declareRowingMachinePart(
       child: "fan",
       at: [0, axleY, axleZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      range: [-180, 180],
+      range: "endless",
     };
   }
 

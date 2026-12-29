@@ -372,7 +372,7 @@ export function declareCableMachinePart(
       child: pulleyBody,
       at: [cx, low, aheadZ],
       turn: PART_FRAMES.IDENTITY,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[col.aim] = {
       type: "hinge",
@@ -380,7 +380,7 @@ export function declareCableMachinePart(
       child: aimBody,
       at: [cx, low, aheadZ],
       turn: PART_FRAMES.Y_TO_POS_X,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[col.twist] = {
       type: "hinge",
@@ -388,7 +388,7 @@ export function declareCableMachinePart(
       child: twistBody,
       at: [cx, low, aheadZ],
       turn: PART_FRAMES.Y_TO_NEG_Y,
-      range: [-180, 180],
+      range: "endless",
     };
     joints[col.draw] = {
       type: "slide",

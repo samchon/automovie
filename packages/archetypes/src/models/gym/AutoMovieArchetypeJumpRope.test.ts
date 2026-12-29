@@ -4,6 +4,14 @@ import { describe, test } from "vitest";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeHandgun } from "../weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
+import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeResistanceBand } from "./AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeSuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
@@ -57,4 +65,51 @@ describe("AutoMovieArchetypeJumpRope", (): void => {
     }
     assertPartDualDetail(parts);
   });
+});
+
+test("Preserve multiple complete turns across sporting joints and swivels", () => {
+  const fixture = openPartFixture({
+    rope: AutoMovieArchetypeJumpRope.part({ ...beaded, swing: { separation: 0.4, reach: 0.7 } }),
+    rower: AutoMovieArchetypeRowingMachine.part({ ...GYM_INPUTS.rower, legs: "standard" }),
+    cable: AutoMovieArchetypeCableMachine.part(),
+    suspension: AutoMovieArchetypeSuspensionTrainer.part(),
+    battle: AutoMovieArchetypeBattleRope.part(),
+    band: AutoMovieArchetypeResistanceBand.part({ kind: "tube" }),
+    stage: AutoMovieArchetypeHandgun.part({ frame: "revolver" }),
+  });
+  try {
+    for (const [id, control] of Object.entries({
+      rope: "ropeTurn", rower: "fan", cable: "twist", suspension: "leftTwist",
+      battle: "leftTwist", band: "leftTwist",
+    })) {
+      const reader = requireArchetypeFixture(
+        fixture.compiler.parts.prepare(id, { controls: [control], ports: [] }),
+      );
+      try {
+        for (const angle of [179, 181, 360, 720, -720]) {
+          const pose = requireArchetypeFixture(reader.pose({ [control]: angle }));
+          assert.equal(pose.values[control], angle, id);
+        }
+      } finally {
+        reader.close();
+      }
+    }
+    const reader = requireArchetypeFixture(
+      fixture.compiler.parts.prepare("stage", { controls: ["hammer", "cylinder"], ports: [] }),
+    );
+    try {
+      const { hammerTravel, spur } = AutoMovieArchetypeHandgun.BUILD;
+      const full = (hammerTravel.full / spur) * (180 / Math.PI);
+      let from = { hammer: 0, cylinder: 0 };
+      for (let step = 1; step <= 7; step++) {
+        const cocked = requireArchetypeFixture(reader.pose({ hammer: full }, from));
+        assertNear(cocked.values["cylinder"]!, step * 60, "stage cylinder");
+        from = { hammer: 0, cylinder: cocked.values["cylinder"]! };
+      }
+    } finally {
+      reader.close();
+    }
+  } finally {
+    fixture.close();
+  }
 });

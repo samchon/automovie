@@ -111,7 +111,7 @@ export function declareResistanceBandPart(
         child: `${name}Swung`,
         at: [0, level, 0],
         turn: PART_FRAMES.IDENTITY,
-        range: [-180, 180],
+        range: "endless",
       };
       joints[`${name}Aim`] = {
         type: "hinge",
@@ -119,7 +119,7 @@ export function declareResistanceBandPart(
         child: `${name}Aimed`,
         at: [0, level, 0],
         turn: aimTurn,
-        range: [-180, 180],
+        range: "endless",
       };
       joints[`${name}Twist`] = {
         type: "hinge",
@@ -127,7 +127,7 @@ export function declareResistanceBandPart(
         child: `${name}Twisted`,
         at: [0, level, 0],
         turn: twistTurn,
-        range: [-180, 180],
+        range: "endless",
       };
       joints[`${name}Stretch`] = {
         type: "slide",
@@ -293,7 +293,7 @@ export function declareResistanceBandPart(
         child: "swung",
         at: [0, outside, 0],
         turn: PART_FRAMES.IDENTITY,
-        range: [-180, 180],
+        range: "endless",
       },
       aim: {
         type: "hinge",
@@ -301,7 +301,7 @@ export function declareResistanceBandPart(
         child: "aimed",
         at: [0, outside, 0],
         turn: PART_FRAMES.Y_TO_NEG_X,
-        range: [-180, 180],
+        range: "endless",
       },
       twist: {
         type: "hinge",
@@ -309,7 +309,7 @@ export function declareResistanceBandPart(
         child: "nearBend",
         at: [0, outside, 0],
         turn: PART_FRAMES.Y_TO_POS_Z,
-        range: [-180, 180],
+        range: "endless",
       },
       stretch: {
         type: "slide",
