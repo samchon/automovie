@@ -16,7 +16,11 @@ export function placeCrossingShape({
   slot.place.set(frame);
   if (positions !== undefined) {
     slot.local = positions;
-    slot.extent = measureCrossingExtent(positions, slot.shape.stated.indices);
+    slot.extent = measureCrossingExtent(
+      positions,
+      slot.shape.stated.indices,
+      slot.shape.usedVertices,
+    );
   }
   if (slot.shape.stated.indices.length !== 0) boxCrossingPart(slot);
   return { shape, slot };

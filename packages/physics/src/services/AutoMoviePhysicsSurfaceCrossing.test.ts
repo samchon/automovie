@@ -692,4 +692,67 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       );
     }
   });
+
+  test("#8332: measureCrossingExtent visits each distinct used vertex once and disjoint pairs skip posing", () => {
+    for (const subdivs of [1, 2]) {
+      let mesh: Part = BIG;
+      for (let s = 0; s < subdivs; ++s) mesh = quarter(mesh);
+      // Append an unused stray vertex far outside the box to verify unused vertices are excluded.
+      const positionsWithStray: number[] = [...Array.from(mesh.positions), 1e6, -1e6, 1e6];
+      const usedCount: number = mesh.positions.length / 3;
+      const shape = AutoMoviePhysicsSurfaceCrossing.prepareShape({
+        positions: positionsWithStray,
+        indices: mesh.indices,
+        closed: true,
+      });
+      let posReads: number = 0;
+      const countedPos = new Proxy(positionsWithStray, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++posReads;
+          return Reflect.get(target, prop);
+        },
+      });
+      const placedA = AutoMoviePhysicsSurfaceCrossing.place({
+        shape,
+        frame: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        positions: countedPos,
+      });
+      // Every used vertex is read once (3 * usedCount), strictly below per-triangle-corner 3 * indices.length (~18 * usedCount).
+      assert.ok(
+        posReads <= 3 * usedCount,
+        `expected <= ${3 * usedCount} position reads (old corner scan = ${3 * mesh.indices.length}), got ${posReads}`,
+      );
+      assert.ok(3 * mesh.indices.length > 3 * usedCount);
+
+      // Disjoint pair (ignoring the stray 1e6 vertex!) rejects early at AABB level with 0 triangle tests and 0 extra reads.
+      const placedFar = AutoMoviePhysicsSurfaceCrossing.place({
+        shape,
+        frame: [1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 0],
+      });
+      const beforeJudgeReads: number = posReads;
+      const verdict = AutoMoviePhysicsSurfaceCrossing.judge({
+        a: { surface: placedA },
+        b: { surface: placedFar },
+        tolerance: TOLERANCE,
+        budget: PLENTY,
+      });
+      assert.equal(verdict.type, "clear");
+      assert.equal(verdict.tests, 0);
+      assert.equal(posReads, beforeJudgeReads);
+
+      // Positive control: overlapping pair poses and reports crossing.
+      const placedOverlap = AutoMoviePhysicsSurfaceCrossing.place({
+        shape,
+        frame: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0],
+      });
+      const hit = AutoMoviePhysicsSurfaceCrossing.judge({
+        a: { surface: placedA },
+        b: { surface: placedOverlap },
+        tolerance: TOLERANCE,
+        budget: PLENTY,
+      });
+      assert.equal(hit.type, "beyond");
+      assert.ok(hit.tests > 0);
+    }
+  });
 });

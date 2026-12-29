@@ -70,7 +70,11 @@ export function prepareSurfaceCrossing(
     for (const { part, positions, error } of bent) {
       const slot: ICrossingSlot = slots[part]!;
       slot.local = Float64Array.from(positions);
-      slot.extent = measureCrossingExtent(slot.local, slot.shape.stated.indices);
+      slot.extent = measureCrossingExtent(
+        slot.local,
+        slot.shape.stated.indices,
+        slot.shape.usedVertices,
+      );
       slot.error = error ?? slot.error;
       moved.add(part);
     }
