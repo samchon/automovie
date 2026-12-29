@@ -1,6 +1,6 @@
 # Check the static export
 
-Use the pull request's [website workflow](../../../../.github/workflows/website.yml) for [type checks](../../../../.agents/skills/development/testing/running.md#type-checking), the build and unit tests.
+Use the pull request's [website workflow](../../../../.github/workflows/website.yml) for type checks, the build and unit tests. The [shared type check](../../../../.agents/skills/development/testing/running.md#type-checking) and the root `pnpm test:unit` command exclude the site.
 
 For local inspection, run `pnpm run serve` from `website/` to serve the revision's static export.
 
