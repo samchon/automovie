@@ -1554,6 +1554,7 @@ describe("resolvePartSpace", () => {
       xyz: [10, 1, -5],
       xyzw: [quarterTurnY.x, quarterTurnY.y, quarterTurnY.z, quarterTurnY.w],
     };
+    const whiteLight = { r: 1, g: 1, b: 1, a: null, hex: "#ffffff" } as const;
 
     const makeBoxPart = (w: number, h: number, d: number) => ({
       type: "leaf" as const,
@@ -1618,7 +1619,7 @@ describe("resolvePartSpace", () => {
               type: "light",
               light: {
                 type: "point",
-                color: "#fff4e0",
+                color: whiteLight,
                 intensity: 100,
                 range: 0,
               },
@@ -1632,7 +1633,7 @@ describe("resolvePartSpace", () => {
               type: "light",
               light: {
                 type: "point",
-                color: "#ffffff",
+                color: whiteLight,
                 intensity: 80,
                 range: 10 * f,
                 shadow: {
@@ -1654,7 +1655,7 @@ describe("resolvePartSpace", () => {
               type: "light",
               light: {
                 type: "spot",
-                color: "#ffeedd",
+                color: whiteLight,
                 intensity: 200,
                 range: 12 * f,
                 coneAngle: 45,
@@ -1670,7 +1671,7 @@ describe("resolvePartSpace", () => {
               type: "light",
               light: {
                 type: "area",
-                color: "#eef6ff",
+                color: whiteLight,
                 intensity: 50,
                 width: 2 * f,
                 height: 1 * f,
@@ -1811,7 +1812,8 @@ describe("resolvePartSpace", () => {
 
     // Resolve via public AutoMovieGeometryModel.resolvePartSpace.
     const resolved = AutoMovieGeometryModel.resolvePartSpace({ space: parentSpace });
-    assert.ok(resolved.success, JSON.stringify(resolved.success ? null : resolved.errors));
+    if (!resolved.success) assert.fail(JSON.stringify(resolved.errors));
+    const resolvedSpace = resolved.value;
 
     // Compare each scaled child against an explicitly resized house declaration.
     for (const [childName, factor] of [
@@ -1826,10 +1828,11 @@ describe("resolvePartSpace", () => {
           children: [{ name: childName, frame: parentFrame, space: makeHouse(factor) }],
         },
       });
-      assert.ok(explicit.success, JSON.stringify(explicit.success ? null : explicit.errors));
+      if (!explicit.success) assert.fail(JSON.stringify(explicit.errors));
+      const explicitSpace = explicit.value;
 
-      const scaledOccs = resolved.value.occurrences.filter((o) => o.path[0] === childName);
-      const explicitOccs = explicit.value.occurrences;
+      const scaledOccs = resolvedSpace.occurrences.filter((o) => o.path[0] === childName);
+      const explicitOccs = explicitSpace.occurrences;
       assert.deepEqual(
         scaledOccs.map((o) => o.path),
         explicitOccs.map((o) => o.path),
@@ -1845,8 +1848,8 @@ describe("resolvePartSpace", () => {
       }
 
       // Opening cut, wall thickness, mount frame and effective scale match explicitly resized house.
-      const scaledOpen = resolved.value.openings.find((o) => o.path[0] === childName)!;
-      const explicitOpen = explicit.value.openings[0]!;
+      const scaledOpen = resolvedSpace.openings.find((o) => o.path[0] === childName)!;
+      const explicitOpen = explicitSpace.openings[0]!;
       assert.deepEqual(scaledOpen.path, explicitOpen.path);
       near(scaledOpen.wallThickness, 0.2 * factor);
       near(scaledOpen.cut[2]![1], 2.0 * factor); // 2.0 m door -> 22.99 mm at 1/87, 40 m at 20x
@@ -1856,7 +1859,7 @@ describe("resolvePartSpace", () => {
       near(scaledOpen.scale ?? 1, factor);
 
       // Parent origin translation [10, 1, -5] is preserved on layout frame while local deck/lights scale.
-      const scaledLayout = resolved.value.layouts.find((l) => l.path[0] === childName)!.layout;
+      const scaledLayout = resolvedSpace.layouts.find((l) => l.path[0] === childName)!.layout;
       near(scaledLayout.frame!.position.x, 10);
       near(scaledLayout.frame!.position.y, 1);
       near(scaledLayout.frame!.position.z, -5);
@@ -1868,16 +1871,16 @@ describe("resolvePartSpace", () => {
       near(deckEntry.content.model.scale ?? 1, factor);
 
       // Links scale reach/width/height while keeping duration (seconds) invariant.
-      const scaledLink = resolved.value.links!.find((l) => l.id === `${childName}/hallway`)!;
+      const scaledLink = resolvedSpace.links!.find((l) => l.id === `${childName}/hallway`)!;
       near(scaledLink.reach!, 0.5 * factor);
       near(scaledLink.width!, 0.9 * factor);
       near(scaledLink.height!, 2.0 * factor);
       assert.equal(scaledLink.duration, 1.5);
 
       // Ways and deferred stations scale their local metre lengths and clear areas.
-      const scaledWay = resolved.value.ways!.find((w) => w.path[0] === childName)!;
-      near(scaledWay.track.length!, 6 * factor);
-      const scaledDeferred = resolved.value.deferredStations!.find(
+      const scaledWay = resolvedSpace.ways!.find((w) => w.path[0] === childName)!;
+      near(scaledWay.track.length, 6 * factor);
+      const scaledDeferred = resolvedSpace.deferredStations!.find(
         (d) => d.spacePath[0] === childName,
       )!;
       near(scaledDeferred.stations[0]!.approach!.z, 0.8 * factor);
@@ -1891,7 +1894,7 @@ describe("resolvePartSpace", () => {
           models: { next: new Map() },
           unavailable: ["deck"],
         },
-        (id) => id,
+        () => "",
         () => {},
       );
       const ceiling = envState.lights.find((l) => l.light.id === "ceilingLamp")!.light;
@@ -2111,35 +2114,35 @@ describe("resolvePartSpace", () => {
         {
           type: "place",
           id: "sun",
-          content: {
-            type: "light",
-            light: {
-              type: "directional",
-              color: "#ffffff",
-              intensity: 100000,
-              shadow: {
-                mapSize: 2048,
-                bias: 0.0005,
-                normalBias: 0.01,
-                near: 1,
-                far: 100,
-                sourceSize: 0.53,
-                directional: {
-                  anchor: { x: 1, y: 2, z: 3 },
-                  left: -10,
-                  right: 10,
-                  bottom: -10,
-                  top: 10,
+            content: {
+              type: "light",
+              light: {
+                type: "directional",
+                color: whiteLight,
+                intensity: 100000,
+                shadow: {
+                  mapSize: 2048,
+                  bias: 0.0005,
+                  normalBias: 0.01,
+                  near: 1,
+                  far: 100,
+                  sourceSize: 0.53,
+                  directional: {
+                    anchor: { x: 1, y: 2, z: 3 },
+                    left: -10,
+                    right: 10,
+                    bottom: -10,
+                    top: 10,
+                  },
                 },
               },
             },
           },
-        },
-      ],
-    };
+        ],
+      };
     const dirState = environmentLayout(
       { source: dirSource, scope: [], models: { next: new Map() }, unavailable: [] },
-      (id) => id,
+      () => "",
       () => {},
       true,
     );
