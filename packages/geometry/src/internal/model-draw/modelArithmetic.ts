@@ -3,11 +3,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { logBinary64 } from "../binary64/binary64Operations/logBinary64";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
 import { modelFunction } from "./modelFunction";
 import { raiseModelUnit } from "./raiseModelUnit";
+
+const HALF_EPS: number = Number.EPSILON / 2;
+const OUTWARD: number = 1 + 4 * Number.EPSILON;
 
 export function modelArithmetic(
   input: Operand,
@@ -71,6 +75,9 @@ export function modelArithmetic(
     }
     let unit: string | undefined;
     let value: number;
+    let error: number = 0;
+    const ea: number = operandError(a);
+    const eb: number = operandError(b);
     switch (node.operator) {
       case ">":
         if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
@@ -83,35 +90,76 @@ export function modelArithmetic(
         if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
           throw new RangeError(`Cannot add dimensions in ${a.unit} and ${b.unit}`);
         unit = a.unit ?? b.unit;
-        value = node.operator === "min" ? Math.min(a.value, b.value)
-          : node.operator === "max" ? Math.max(a.value, b.value)
-          : node.operator === "+" ? a.value + b.value : a.value - b.value;
+        if (node.operator === "min" || node.operator === "max") {
+          value = node.operator === "min" ? Math.min(a.value, b.value) : Math.max(a.value, b.value);
+          error = Math.max(a.error ?? 0, b.error ?? 0);
+        } else {
+          value = node.operator === "+" ? a.value + b.value : a.value - b.value;
+          error = (ea + eb + HALF_EPS * Math.abs(value)) * OUTWARD;
+        }
         break;
       case "*":
         unit = a.unit === undefined ? carried(b)
           : b.unit === undefined ? carried(a) : combineModelUnits(a.unit, b.unit, "*");
         value = a.value * b.value;
+        error = (Math.abs(a.value) * eb + Math.abs(b.value) * ea + ea * eb + HALF_EPS * Math.abs(value)) * OUTWARD;
         break;
-      case "/":
+      case "/": {
         if (!b.value) throw new RangeError("A dimension divisor is zero");
         unit = b.unit === undefined || (a.unit === undefined && b.unit === "") ? carried(a)
           : combineModelUnits(a.unit ?? "", b.unit, "/");
         value = a.value / b.value;
+        const denom: number = Math.abs(b.value) - eb;
+        error = denom > 0
+          ? ((ea + Math.abs(value) * eb) / denom + HALF_EPS * Math.abs(value)) * OUTWARD
+          : Infinity;
         break;
-      case "^":
+      }
+      case "^": {
         if (b.unit)
           throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
-        if (a.value < 0 && !Number.isInteger(b.value))
-          throw new RangeError(`${a.value} has no power of ${b.value}`);
+        let base: number = a.value;
+        if (base < 0 && !Number.isInteger(b.value)) {
+          const derivedErr: number = a.error ?? 0;
+          if (derivedErr > 0 && derivedErr < Infinity && base + derivedErr >= 0) {
+            base = 0;
+          } else {
+            throw new RangeError(`${a.value} has no power of ${b.value}`);
+          }
+        }
         unit = a.unit === undefined ? undefined : raiseModelUnit(a.unit, b.value);
-        value = powBinary64(a.value, b.value);
+        value = powBinary64(base, b.value);
+        if (ea === 0 && eb === 0) {
+          error = Number.isSafeInteger(value) ? 0 : 2 * Number.EPSILON * Math.abs(value);
+        } else {
+          let prop: number = 0;
+          if (base !== 0 && ea > 0) {
+            prop += Math.abs((b.value * value) / base) * ea;
+          } else if (base === 0 && b.value > 0 && ea > 0) {
+            prop += powBinary64(ea, b.value);
+          }
+          if (base > 0 && eb > 0) {
+            prop += Math.abs(value * logBinary64(base)) * eb;
+          }
+          error = (prop + 2 * Number.EPSILON * Math.abs(value)) * OUTWARD;
+        }
         break;
+      }
     }
     // Own arithmetic operation can overflow binary64.
     if (Math.abs(value) === Infinity)
       throw new RangeError("Dimension arithmetic overflowed");
-    return unit === undefined ? { value } : { value, unit };
+    const boundedError: number | undefined = error > 0 && error < Infinity ? error : undefined;
+    return unit === undefined
+      ? (boundedError !== undefined ? { value, error: boundedError } : { value })
+      : (boundedError !== undefined ? { value, unit, error: boundedError } : { value, unit });
   }
+}
+
+/** Rounding error of an operand entering an arithmetic operation. */
+function operandError(m: IModelMeasure): number {
+  if (m.error !== undefined && m.error > 0) return m.error;
+  return Number.isSafeInteger(m.value) ? 0 : HALF_EPS * Math.abs(m.value);
 }
 
 const EMPTY_PATH: readonly (string | number)[] = [];

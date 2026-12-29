@@ -52,11 +52,12 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   if (path) {
     const { length } = path;
     if (typeof spacing === "number") {
-      const steps: number = length / spacing;
       if (path.closed && count !== undefined)
         throw new RangeError("A distance gives the number of copies on a closed path");
-      count ??= path.closed ? wholeAbove(steps) : wholeBelow(steps) + 1;
-      if (!path.closed && count - 1 > wholeBelow(steps))
+      count ??= path.closed
+        ? wholeAboveSteps(length, spacing)
+        : wholeBelowSteps(length, spacing) + 1;
+      if (!path.closed && count - 1 > wholeBelowSteps(length, spacing))
         throw new RangeError(`${count} copies do not fit on a path of ${length} m`);
       step = spacing;
     } else {
@@ -66,8 +67,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       const steps: number = spacing === undefined
         ? count! - open
         : "most" in spacing
-          ? wholeAbove(length / spacing.most)
-          : Math.max(1, wholeBelow(length / spacing.least));
+          ? wholeAboveSteps(length, spacing.most)
+          : Math.max(1, wholeBelowSteps(length, spacing.least));
       count = steps + open;
       // One copy on an open path has no step.
       step = steps > 0 ? length / steps : length;
@@ -86,13 +87,15 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
         if (space !== "start" && course.space)
           throw new RangeError("Only start spacing accepts a fixed step");
         count =
-          space === "start" ? Math.ceil(length / spacing) : Math.floor(length / spacing) + 1;
+          space === "start"
+            ? wholeAboveSteps(length, spacing)
+            : wholeBelowSteps(length, spacing) + 1;
       } else {
         if (typeof space === "object")
           throw new RangeError("An octave requires a fixed count");
         const steps = "most" in spacing
-          ? Math.ceil(length / spacing.most)
-          : Math.floor(length / spacing.least);
+          ? wholeAboveSteps(length, spacing.most)
+          : wholeBelowSteps(length, spacing.least);
         count = steps + (space === "between" ? 1 : space === "evenly" ? -1 : 0);
       }
     } else if (
@@ -121,10 +124,21 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     throw new RangeError("Invalid line pattern");
   if (numbers && (numbers.length !== size || new Set(numbers).size !== size ||
     spec.first !== undefined || spec.step !== undefined)) throw new RangeError("Invalid copy numbers");
-  const distances: number[] = [0];
-  if (course.type === "line" && typeof spacing === "number")
-    for (let i = 0; i < size; ++i)
-      distances.push(distances[i]! + spacing * (pattern?.[i % pattern.length] ?? 1));
+  let cyclePrefix: readonly number[] | null = null;
+  let cycleSpan: number = 0;
+  if (course.type === "line" && typeof spacing === "number" && pattern) {
+    const prefix: number[] = [0];
+    for (let i: number = 0; i < pattern.length; ++i)
+      prefix.push(prefix[i]! + spacing * pattern[i]!);
+    cyclePrefix = prefix;
+    cycleSpan = prefix[pattern.length]!;
+  }
+  const lineDistance = (index: number): number => {
+    const fixedStep: number = spacing as number;
+    if (!cyclePrefix || !pattern) return index * fixedStep;
+    const cycles: number = Math.floor(index / pattern.length);
+    return cycles * cycleSpan + cyclePrefix[index - cycles * pattern.length]!;
+  };
   const turn = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const cache: Map<number, IAutoMovieTransform> = new Map();
   let lastResolve: ((at: IAutoMovieModelAnchor) => IAutoMovieTransform) | undefined;
@@ -197,10 +211,10 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           return result;
         case "line": {
           const span = typeof spacing === "number"
-            ? distances[size - 1]!
+            ? lineDistance(size - 1)
             : course.length!;
           const distance = typeof spacing === "number"
-            ? distances[index]!
+            ? lineDistance(index)
             : span * courseShare(index, size, course.space);
           local.translation[course.along] =
             distance - span * (course.align === "max" ? 1 : course.align === "center" ? 0.5 : 0);
@@ -240,12 +254,28 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   }
 }
 
-/** The whole number of steps at or below a number that rounding can keep from being whole. */
-function wholeBelow(steps: number): number {
-  return Math.floor(steps + weldDistance(steps));
+/**
+ * Whole steps at or below `length / pitch`, deciding near-integers by the bounded
+ * residual in metres rather than a count-proportional quotient tolerance.
+ */
+function wholeBelowSteps(length: number, pitch: number): number {
+  const raw: number = length / pitch;
+  const lo: number = Math.floor(raw);
+  const hi: number = lo + 1;
+  const bound: number = 4 * Number.EPSILON * Math.max(length, hi * pitch);
+  return hi * pitch - length <= bound ? hi : lo;
 }
 
-/** The whole number of steps at or above such a number. */
-function wholeAbove(steps: number): number {
-  return Math.ceil(steps - weldDistance(steps));
+/**
+ * Whole steps at or above `length / pitch`, deciding near-integers by the bounded
+ * residual in metres rather than a count-proportional quotient tolerance.
+ */
+function wholeAboveSteps(length: number, pitch: number): number {
+  const raw: number = length / pitch;
+  const lo: number = Math.floor(raw);
+  if (lo >= 1) {
+    const bound: number = 4 * Number.EPSILON * Math.max(length, lo * pitch);
+    if (length - lo * pitch <= bound) return lo;
+  }
+  return Math.ceil(raw);
 }

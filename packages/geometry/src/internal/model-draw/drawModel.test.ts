@@ -815,3 +815,202 @@ test("solves narrow positive brackets below global width floors without declarin
     assert.ok(Math.abs(got - exact) <= 1e-6 * s, `s=${s} got=${got} exact=${exact}`);
   }
 });
+
+test("bounds draw constraints, arithmetic domains and solve brackets by derived rounding while scaling linearly (#8242)", (): void => {
+  // R3: band [0.1, 0.2] with other size 0.9 and x + y <= 1 must accept 0.1 with zero findings.
+  const r3 = drawModel({
+    family: "r3-closed",
+    unseeded: "midpoint",
+    units: { x: "m", y: "m" },
+    fixed: { y: 0.9 },
+    bands: { x: { unit: "m", minimum: 0.1, maximum: 0.2, source: { type: "estimate", reason: "span" } } },
+    constraints: [{ terms: { x: 1, y: 1 }, maximum: 1, reason: "fits unit" }],
+  });
+  assert.ok(r3.success, JSON.stringify(r3));
+  assert.equal(r3.value.dimensions.x, 0.1);
+
+  // R3 negative controls: genuine miss and strict equality must both fail.
+  const r3Miss = drawModel({
+    family: "r3-miss",
+    unseeded: "midpoint",
+    units: { x: "m", y: "m" },
+    fixed: { y: 0.9 },
+    bands: { x: { unit: "m", minimum: 0.100001, maximum: 0.2, source: { type: "estimate", reason: "span" } } },
+    constraints: [{ terms: { x: 1, y: 1 }, maximum: 1, reason: "fits unit" }],
+  });
+  assert.ok(!r3Miss.success);
+  const r3Strict = drawModel({
+    family: "r3-strict",
+    unseeded: "midpoint",
+    units: { x: "m", y: "m" },
+    fixed: { y: 0.9 },
+    bands: { x: { unit: "m", minimum: 0.1, maximum: 0.2, source: { type: "estimate", reason: "span" } } },
+    constraints: [{ terms: { x: 1, y: 1 }, maximum: 1, open: "maximum", reason: "strictly below unit" }],
+  });
+  assert.ok(!r3Strict.success);
+
+  // R4: whole band [3, 5] with 0.1 * n <= 0.3 must accept 3 (and reversed sign -0.1 * n >= -0.3).
+  const r4 = drawModel({
+    family: "r4-whole",
+    unseeded: "midpoint",
+    units: { n: "" },
+    bands: { n: { unit: "", minimum: 3, maximum: 5, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { n: 0.1 }, maximum: 0.3, reason: "three tenths" }],
+  });
+  assert.ok(r4.success, JSON.stringify(r4));
+  assert.equal(r4.value.dimensions.n, 3);
+  const r4Neg = drawModel({
+    family: "r4-whole-neg",
+    unseeded: "midpoint",
+    units: { n: "" },
+    bands: { n: { unit: "", minimum: 3, maximum: 5, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { n: -0.1 }, minimum: -0.3, reason: "three tenths reversed" }],
+  });
+  assert.ok(r4Neg.success, JSON.stringify(r4Neg));
+  assert.equal(r4Neg.value.dimensions.n, 3);
+  const r4Strict = drawModel({
+    family: "r4-strict",
+    unseeded: "midpoint",
+    units: { n: "" },
+    bands: { n: { unit: "", minimum: 3, maximum: 5, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { n: 0.1 }, maximum: 0.3, open: "maximum", reason: "strictly below three tenths" }],
+  });
+  assert.ok(!r4Strict.success);
+
+  // P11: 8 and 16 banded terms in one row must stay <= 3K band-extrema visits.
+  for (const k of [8, 16] as const) {
+    let bandReads: number = 0;
+    const units: Record<string, "m"> = {};
+    const bands: Record<string, IAutoMovieModelBand> = {};
+    const terms: Record<string, number> = {};
+    for (let i: number = 0; i < k; ++i) {
+      const key: string = `d${String(i).padStart(2, "0")}`;
+      units[key] = "m";
+      terms[key] = 1;
+      bands[key] = {
+        unit: "m",
+        get minimum(): number {
+          ++bandReads;
+          return 0.1;
+        },
+        maximum: 0.5,
+        source: { type: "estimate", reason: "slot" },
+      };
+    }
+    const res = drawModel({
+      family: `p11-${k}`,
+      unseeded: "midpoint",
+      units,
+      bands,
+      constraints: [{ terms, maximum: k * 0.25, reason: "sum cap" }],
+    });
+    assert.ok(res.success, JSON.stringify(res));
+    // narrowed() + suffix preparation + band loop itself stay strictly linear;
+    // the quadratic O(K^2) scan would do >= K*(K-1) + 4K reads (>= 88 at K=8, >= 304 at K=16).
+    const baseReadsPerBand: number = 5;
+    assert.ok(
+      bandReads <= (baseReadsPerBand + 3) * k,
+      `K=${k}: expected linear band reads <= ${(baseReadsPerBand + 3) * k}, got ${bandReads}`,
+    );
+  }
+
+  // R7: solve bracket from derived 0.1 + 0.2 to 0.3 collapses within rounding and verifies original law,
+  // whereas an inverted literal bracket is rejected.
+  const r7 = drawModel({
+    family: "r7-solve",
+    units: { x: "m" },
+    laws: {
+      x: {
+        type: "solve",
+        minimum: { operator: "+", left: 0.1, right: 0.2 },
+        maximum: 0.3,
+        measure: { operator: "*", left: { dimension: "x" }, right: 2 },
+        value: 0.6,
+      },
+    },
+  });
+  assert.ok(r7.success, JSON.stringify(r7));
+  assert.ok(Math.abs(r7.value.dimensions.x! - 0.3) <= 1e-15);
+  const r7Literal = drawModel({
+    family: "r7-literal",
+    units: { x: "m" },
+    laws: {
+      x: {
+        type: "solve",
+        minimum: 0.30000000000000004,
+        maximum: 0.3,
+        measure: { operator: "*", left: { dimension: "x" }, right: 2 },
+        value: 0.6,
+      },
+    },
+  });
+  assert.ok(!r7Literal.success);
+
+  // R8: sqrt cancellation 0.3 - (0.1 + 0.2) and acos/asin of (0.1 * 3 / 0.3) clamp within derived rounding,
+  // while bare invalid literals and genuine arithmetic misses stay refused.
+  const r8 = drawModel({
+    family: "r8-domains",
+    units: { a: "m", b: "m", c: "m", root: "m", angCos: "degrees", angSin: "degrees" },
+    fixed: { a: 0.1, b: 0.2, c: 0.3 },
+    laws: {
+      root: {
+        function: "sqrt",
+        of: {
+          operator: "*",
+          left: 1,
+          right: {
+            operator: "-",
+            left: { operator: "*", left: { dimension: "c" }, right: { dimension: "c" } },
+            right: {
+              operator: "*",
+              left: { operator: "+", left: { dimension: "a" }, right: { dimension: "b" } },
+              right: { operator: "+", left: { dimension: "a" }, right: { dimension: "b" } },
+            },
+          },
+        },
+      },
+      angCos: {
+        function: "acos",
+        of: {
+          operator: "/",
+          left: { operator: "*", left: { dimension: "a" }, right: 3 },
+          right: { dimension: "c" },
+        },
+      },
+      angSin: {
+        function: "asin",
+        of: {
+          operator: "/",
+          left: { operator: "*", left: { dimension: "a" }, right: 3 },
+          right: { dimension: "c" },
+        },
+      },
+    },
+  });
+  assert.ok(r8.success, JSON.stringify(r8));
+  assert.equal(r8.value.dimensions.root, 0);
+  assert.equal(r8.value.dimensions.angCos, 0);
+  assert.equal(r8.value.dimensions.angSin, 90);
+
+  const r8Bad = drawModel({
+    family: "r8-literal-refusal",
+    units: { litSqrt: "", litAcos: "degrees", badArith: "degrees" },
+    laws: {
+      litSqrt: { function: "sqrt", of: -1e-16 },
+      litAcos: { function: "acos", of: 1.0000000000000002 },
+      badArith: {
+        function: "acos",
+        of: {
+          operator: "+",
+          left: { operator: "/", left: { operator: "*", left: 0.1, right: 3 }, right: 0.3 },
+          right: 1e-12,
+        },
+      },
+    },
+  });
+  assert.ok(!r8Bad.success);
+  assert.deepEqual(
+    r8Bad.errors.map((e) => e.segments),
+    [["laws", "badArith"], ["laws", "litAcos"], ["laws", "litSqrt"]],
+  );
+});

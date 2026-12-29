@@ -69,6 +69,7 @@ export function drawModel(
   const strained: Set<string> = new Set();
   const dependencies: Map<string, Set<string>> = new Map();
   const roundings: Map<string, number> = new Map();
+  const measureErrors: Map<string, number> = new Map();
   const limits: Map<string, IAutoMovieModelLimit> = new Map();
   if (draw.seed !== undefined && !Number.isSafeInteger(draw.seed))
     tell(["seed"], "The seed must be a safe integer.");
@@ -268,31 +269,105 @@ export function drawModel(
   const constraints: readonly (IModelRow | null)[] = (draw.constraints ?? []).map(
     numeric,
   );
-  const rowsByName: Map<string, IModelRow[]> = new Map();
+  type IndexedConstraint = {
+    readonly row: IModelRow;
+    readonly pos: number;
+    readonly state?: {
+      prefixIndex: number;
+      prefixLow: number;
+      prefixHigh: number;
+      prefixLowAbs: number;
+      prefixHighAbs: number;
+      prefixLowErr: number;
+      prefixHighErr: number;
+      readonly suffixLow: readonly number[];
+      readonly suffixHigh: readonly number[];
+      readonly suffixLowAbs: readonly number[];
+      readonly suffixHighAbs: readonly number[];
+      readonly suffixLowErr: readonly number[];
+      readonly suffixHighErr: readonly number[];
+    };
+  };
+  const rowsByName: Map<string, IndexedConstraint[]> = new Map();
+  const HALF_EPS: number = Number.EPSILON / 2;
   for (const row of constraints) {
     if (row === null) continue;
+    const entries = row.entries ?? [];
     let activeRow: boolean = true;
-    for (const [key] of row.entries ?? []) {
+    for (let i: number = 0; i < entries.length; ++i) {
+      const key: string = entries[i]![0];
       if (!values.has(key) && !bands.has(key)) {
         activeRow = false;
         break;
       }
     }
     if (!activeRow) continue;
-    for (const [key] of row.entries ?? []) {
-      let bucket: IModelRow[] | undefined = rowsByName.get(key);
+    let state: IndexedConstraint["state"] | undefined;
+    if (entries.length >= 4) {
+      const len: number = entries.length;
+      const suffixLow: number[] = new Array<number>(len + 1);
+      const suffixHigh: number[] = new Array<number>(len + 1);
+      const suffixLowAbs: number[] = new Array<number>(len + 1);
+      const suffixHighAbs: number[] = new Array<number>(len + 1);
+      const suffixLowErr: number[] = new Array<number>(len + 1);
+      const suffixHighErr: number[] = new Array<number>(len + 1);
+      suffixLow[len] = 0;
+      suffixHigh[len] = 0;
+      suffixLowAbs[len] = 0;
+      suffixHighAbs[len] = 0;
+      suffixLowErr[len] = 0;
+      suffixHighErr[len] = 0;
+      for (let i: number = len - 1; i >= 0; --i) {
+        const [other, factor] = entries[i]!;
+        const fixed: number | undefined = values.get(other);
+        const loVal: number = fixed ?? bands.get(other)!.minimum;
+        const hiVal: number = fixed ?? bands.get(other)!.maximum;
+        const a: number = factor * loVal;
+        const b: number = factor * hiVal;
+        const minVal: number = a < b ? loVal : hiVal;
+        const maxVal: number = a > b ? loVal : hiVal;
+        const minProd: number = a < b ? a : b;
+        const maxProd: number = a > b ? a : b;
+        const ce: number = row.coeffErrors?.[other] ?? 0;
+        const absFactor: number = Math.abs(factor);
+        suffixLow[i] = minProd + suffixLow[i + 1]!;
+        suffixHigh[i] = maxProd + suffixHigh[i + 1]!;
+        suffixLowAbs[i] = Math.abs(minProd) + suffixLowAbs[i + 1]!;
+        suffixHighAbs[i] = Math.abs(maxProd) + suffixHighAbs[i + 1]!;
+        suffixLowErr[i] = (absFactor * HALF_EPS + ce) * Math.abs(minVal) + suffixLowErr[i + 1]!;
+        suffixHighErr[i] = (absFactor * HALF_EPS + ce) * Math.abs(maxVal) + suffixHighErr[i + 1]!;
+      }
+      state = {
+        prefixIndex: 0,
+        prefixLow: 0,
+        prefixHigh: 0,
+        prefixLowAbs: 0,
+        prefixHighAbs: 0,
+        prefixLowErr: 0,
+        prefixHighErr: 0,
+        suffixLow,
+        suffixHigh,
+        suffixLowAbs,
+        suffixHighAbs,
+        suffixLowErr,
+        suffixHighErr,
+      };
+    }
+    for (let i: number = 0; i < entries.length; ++i) {
+      const key: string = entries[i]![0];
+      let bucket: IndexedConstraint[] | undefined = rowsByName.get(key);
       if (!bucket) rowsByName.set(key, bucket = []);
-      bucket.push(row);
+      bucket.push({ row, pos: i, state });
     }
   }
   for (const [name, band] of bands) {
     if (values.has(name)) continue;
     let low: number = band.minimum;
     let high: number = band.maximum;
-    const relevant: readonly IModelRow[] | undefined = rowsByName.get(name);
+    const relevant: readonly IndexedConstraint[] | undefined = rowsByName.get(name);
     if (relevant) {
       try {
-        [low, high] = constrainDraw(name, band, relevant, values, bands);
+        [low, high] = constrainDraw(name, band, EMPTY_ROWS, values, bands, relevant);
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         tell(["bands", name], error.message);
@@ -412,12 +487,20 @@ export function drawModel(
     // Weighted sum of dimensions can overflow to Infinity.
     if (Math.abs(total) !== Infinity) {
       if (!row.open && total >= least && total <= most) continue;
-      const error: number = roundedSum(
-        terms.map(([name, factor]) => ({
-          factor,
-          term: { value: values.get(name)!, error: rounding(name) },
-        })),
-      );
+      let coeffErrTotal: number = 0;
+      if (row.coeffErrors) {
+        for (const [name] of terms) {
+          const ce: number | undefined = row.coeffErrors[name];
+          if (ce) coeffErrTotal += ce * Math.abs(values.get(name)!);
+        }
+      }
+      const error: number =
+        roundedSum(
+          terms.map(([name, factor]) => ({
+            factor,
+            term: { value: values.get(name)!, error: rounding(name) },
+          })),
+        ) + coeffErrTotal;
       // What rounding alone holds off an excluded bound lies on it.
       const above: boolean = row.open === "minimum" || row.open === "both"
         ? total > least + error
@@ -451,14 +534,23 @@ export function drawModel(
   function numeric(row: Constraint, index: number): IModelRow | null {
     const terms: Record<string, number | undefined> = {};
     const entries: [string, number][] = [];
+    let coeffErrors: Record<string, number> | undefined;
     let read: boolean = true;
     for (const [name, term] of Object.entries(row.terms).sort(compare))
       try {
-        const value: number | undefined = typeof term === "object"
-          ? modelArithmetic(term, (): never => {
-              throw new RangeError("A coefficient reads no dimension");
-            }).value
-          : term;
+        let value: number | undefined;
+        if (typeof term === "object") {
+          const measured: IModelMeasure = modelArithmetic(term, (): never => {
+            throw new RangeError("A coefficient reads no dimension");
+          });
+          value = measured.value;
+          if (measured.error !== undefined && measured.error > 0 && measured.error < Infinity) {
+            coeffErrors ??= {};
+            coeffErrors[name] = measured.error;
+          }
+        } else {
+          value = term;
+        }
         terms[name] = value;
         if (value) entries.push([name, value]);
       } catch (error) {
@@ -470,7 +562,7 @@ export function drawModel(
         );
         read = false;
       }
-    return read ? { ...row, terms, entries } : null;
+    return read ? (coeffErrors ? { ...row, terms, entries, coeffErrors } : { ...row, terms, entries }) : null;
   }
 
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
@@ -524,7 +616,10 @@ export function drawModel(
     if (unit === undefined || !Object.hasOwn(draw.units, name))
       throw new RangeError(`Unknown dimension ${name}`);
     const value: number | undefined = values.get(name);
-    if (value !== undefined) return { value, unit };
+    if (value !== undefined) {
+      const err: number | undefined = measureErrors.get(name);
+      return err !== undefined ? { value, unit, error: err } : { value, unit };
+    }
     if (blocked.has(name)) throw blocked;
     const law: Law | undefined = laws.get(name);
     if (!law) throw new RangeError(`Unavailable input ${name}`);
@@ -547,6 +642,8 @@ export function drawModel(
       if (result.unit !== undefined && result.unit !== unit)
         throw new RangeError(`Expected ${unit} for ${name}`);
       values.set(name, result.value);
+      if (result.error !== undefined && result.error > 0 && result.error < Infinity)
+        measureErrors.set(name, result.error);
       if (result.missed !== undefined)
         tell(["laws", name], result.missed,
           "Change the value asked for or a size that the measure reads.", result.value);
@@ -554,7 +651,9 @@ export function drawModel(
         figures.set(name, law.source);
         extrapolated(name, law);
       }
-      return { value: result.value, unit };
+      return result.error !== undefined && result.error > 0 && result.error < Infinity
+        ? { value: result.value, unit, error: result.error }
+        : { value: result.value, unit };
     } finally {
       visiting.delete(name);
     }
@@ -707,6 +806,8 @@ type Law =
     >;
 
 type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
+
+const EMPTY_ROWS: readonly IModelRow[] = [];
 
 /** Whether a band for whole numbers ends at whole numbers. */
 function counts({ whole, minimum, maximum }: IAutoMovieModelBand): boolean {

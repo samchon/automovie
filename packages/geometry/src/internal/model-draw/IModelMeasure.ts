@@ -9,4 +9,10 @@ export interface IModelMeasure {
 
   /** Why the value is the nearest one and not the one asked for. */
   readonly missed?: string;
+
+  /**
+   * Outward rounding error bound (in `unit`) accumulated from arithmetic or law
+   * evaluation. Omitted or 0 on bare literals and uncomputed fixed inputs.
+   */
+  readonly error?: number;
 }

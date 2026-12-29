@@ -41,7 +41,20 @@ export function turnToPlane(
   if (radius === Infinity || Math.abs(c) === Infinity)
     throw new RangeError("Unrepresentable plane turn");
   const start = Math.max(min, Math.min(0, max));
-  if (start === 0 && a === c) return 0;
+  if (start === 0) {
+    if (a === c) return 0;
+    // At rest the rotated point is `origin + arm`; the axial term cancels analytically.
+    const restGap: number = dot(
+      normal,
+      subtract(arm, subtract(plane.translation, origin)),
+    );
+    const scale: number = Math.max(
+      Math.abs(origin.x), Math.abs(origin.y), Math.abs(origin.z),
+      Math.abs(arm.x), Math.abs(arm.y), Math.abs(arm.z),
+      Math.abs(plane.translation.x), Math.abs(plane.translation.y), Math.abs(plane.translation.z),
+    );
+    if (Math.abs(restGap) <= 8 * Number.EPSILON * scale) return 0;
+  }
   if (!radius) {
     if (within) return start;
     throw new RangeError("The point's circle misses the plane");

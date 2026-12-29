@@ -38,10 +38,21 @@ export function modelSolve(
     return measured;
   };
   const target: IModelMeasure = modelArithmetic(law.value, readCached);
-  const low: number = end("minimum");
-  const high: number = end("maximum");
-  if (low > high)
-    throw new RangeError(`${open.name} cannot lie between ${low} and ${high}`);
+  const lowEnd: IModelMeasure = end("minimum");
+  const highEnd: IModelMeasure = end("maximum");
+  let low: number = lowEnd.value;
+  let high: number = highEnd.value;
+  if (low > high) {
+    const slack: number = (lowEnd.error ?? 0) + (highEnd.error ?? 0);
+    if (slack > 0 && slack < Infinity && low - high <= slack) {
+      const midSum: number = low + high;
+      const collapsed: number = Math.abs(midSum) === Infinity ? low / 2 + high / 2 : midSum / 2;
+      low = collapsed;
+      high = collapsed;
+    } else {
+      throw new RangeError(`${open.name} cannot lie between ${low} and ${high}`);
+    }
+  }
   let failure: unknown;
   const fixedOutline: readonly (IAutoMovieVector2 | IAutoMovieModelSolve.IArc | null)[] | null =
     typeof law.measure === "object" && "outline" in law.measure
@@ -243,19 +254,19 @@ export function modelSolve(
   }
 
   /** One end of the bracket, stated by the law or by the limit of the size. */
-  function end(side: "minimum" | "maximum"): number {
+  function end(side: "minimum" | "maximum"): IModelMeasure {
     const stated: Expression | undefined = law[side];
     const own: number | string | null = open.limit?.[side] ?? null;
     if (stated === undefined && own === null)
       throw new RangeError(`State the ${side} of ${open.name}, where the search for it ends`);
-    const { value, unit }: IModelMeasure = stated !== undefined
+    const measured: IModelMeasure = stated !== undefined
       ? modelArithmetic(stated, readCached)
       : typeof own === "string"
         ? readCached({ dimension: own })
         : { value: own! };
-    if (unit !== undefined && unit !== open.unit)
-      throw new RangeError(`The ${side} of ${open.name} is in ${unit || "no unit"}, not in ${open.unit || "no unit"}`);
-    return value;
+    if (measured.unit !== undefined && measured.unit !== open.unit)
+      throw new RangeError(`The ${side} of ${open.name} is in ${measured.unit || "no unit"}, not in ${open.unit || "no unit"}`);
+    return measured;
   }
 
   /** The size between two stations at which the miss changes its sign. */
