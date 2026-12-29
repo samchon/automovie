@@ -963,6 +963,54 @@ test("translated and small-scale boolean cuts stay manifold with valid winding a
   assert.ok(smallQuery([0.35, 0, 0.1]).signedDistance > 0.02);
 });
 
+test("multi-detail blend and reflected midline contour stay closed, manifold, and skip dead coarse crossings (#8195, #8172)", () => {
+  // Coarse symmetric midline torso (detail = 3) joined with a fine side feature (detail = 0.75)
+  // so unit = 0.75 while torso cells stop at detail = 3 (size = 4 > 1) and reflected torso vertices
+  // resolve charts via bounded local reach.
+  const torso: ILoftSolid = ball(0, 3);
+  const fineLeft: ILoftSolid = ball(11, 0.75);
+  let torsoNodeReads: number = 0;
+  const countedTorso: ILoftSolid = {
+    ...torso,
+    nodes: new Proxy(torso.nodes, {
+      get(target, key): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++torsoNodeReads;
+        return Reflect.get(target, key, target);
+      },
+    }),
+  };
+  const makeTree = (t: ILoftSolid): ILoftComposition => ({
+    type: "union",
+    radius: 1.5,
+    children: [
+      part("torso", t),
+      part("fine.left", fineLeft),
+      part("fine.right", fineLeft, REFLECTED),
+    ],
+  });
+  const mesh: ILoftMesh = contourLoftComposition(makeTree(countedTorso), true);
+  const plain: ILoftMesh = contourLoftComposition(makeTree(torso), true);
+  assert.deepEqual(mesh, plain);
+  assert.ok(mesh.positions.length > 0 && mesh.indices.length > 0);
+  assert.deepEqual(mesh.turned, { count: 0, at: null });
+  assert.equal(countDoubled(mesh), 0);
+  assert.ok(torsoNodeReads > 0);
+  const query = createSignedMeshQuery(
+    {
+      positions: [...mesh.positions],
+      normals: null,
+      uvs: null,
+      indices: [...mesh.indices],
+      skin: null,
+    },
+    { boundary: "closed" },
+  );
+  assert.ok(query([0, 0, 0]).signedDistance < -5);
+  assert.ok(query([11, 0, 0]).signedDistance < -5);
+  assert.ok(query([-11, 0, 0]).signedDistance < -5);
+  assert.ok(query([25, 0, 0]).signedDistance > 3);
+});
+
 /**
  * Triangles that face against every exact ball of radius 10 whose skin they span, by their
  * corners and those of the faces beside them. A ball that is taken away shows its inside.

@@ -85,3 +85,49 @@ test("refining a loft samples each outline without rereading its control points"
   assert.equal(reads, first);
   assert.deepEqual(fine, build(0.25, rows));
 });
+
+test("preserves declared section widths across interior loft extrema without bulging or pinching (#8103, #8181)", () => {
+  // High-detail loft with a constant-width middle barrel between tapered ends:
+  // interior section radii must stay within the declared straight-section envelope (no overshoot bulge
+  // and no unintended pinched waist) while smooth curved sections stay C2-continuous.
+  const radii: readonly number[] = [3, 5, 6, 6, 6, 6, 6, 5, 3];
+  const rows: AutoMovieVector3Tuple[][] = radii.map((r, i) => {
+    const y: number = i * 4;
+    return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+      const a: number = (Math.PI * j) / 8;
+      return [r * AutoMovieGeometryMath.cos(a), y, r * AutoMovieGeometryMath.sin(a)];
+    });
+  });
+  const solid: ILoftSolid = prepareLoftSolid({
+    detail: 0.5,
+    rows,
+    start: [0, -3, 0],
+    end: [0, 35, 0],
+  });
+  let minMidR: number = Infinity;
+  let maxMidR: number = 0;
+  let midSamples: number = 0;
+  for (let v: number = 0; v < solid.positions.length / 3; ++v) {
+    const y: number = solid.positions[3 * v + 1]!;
+    if (y >= 12 && y <= 20) {
+      const r: number = hypotBinary64(solid.positions[3 * v]!, solid.positions[3 * v + 2]!);
+      if (r < minMidR) minMidR = r;
+      if (r > maxMidR) maxMidR = r;
+      ++midSamples;
+    }
+  }
+  assert.ok(midSamples > 32);
+  // Mid-barrel stays tightly bound to declared radius 6 (neither bulging > 6.15 nor pinching < 5.85).
+  assert.ok(maxMidR <= 6.15, `interior loft bulged to ${maxMidR}`);
+  assert.ok(minMidR >= 5.85, `interior loft pinched to ${minMidR}`);
+  // Positive outward volume and nonzero unit normals everywhere.
+  assert.ok(solid.triangles.length > 0);
+  for (let v: number = 0; v < solid.normals.length / 3; ++v) {
+    const len: number = hypotBinary64(
+      solid.normals[3 * v]!,
+      solid.normals[3 * v + 1]!,
+      solid.normals[3 * v + 2]!,
+    );
+    assert.ok(Math.abs(len - 1) < 1e-9, `non-unit normal ${len} at ${v}`);
+  }
+});

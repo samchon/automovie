@@ -343,10 +343,14 @@ export function contourLoftComposition(
     oct: number,
   ): void => {
     if (x + size <= from0) return;
+    const isPart: boolean = around.type === "part";
+    if (around.type === "part" && around.root === null) {
+      passedByOct[oct]!.add(gridKey(x, y, z));
+      return;
+    }
     // A single part is 1-Lipschitz up to its curvature lift `rise`, so no point of the
     // cell can cross zero beyond half the diagonal plus `2 * rise`. A blend is steeper.
     const blendReach: number = Math.sqrt(3) / 2 * STEEPEST * size * unit;
-    const isPart: boolean = around.type === "part";
     const reach: number =
       around.type === "part"
         ? Math.min(
@@ -411,74 +415,74 @@ export function contourLoftComposition(
     ];
     let split: boolean = size * unit > COARSE.flat * finest || x < from0;
     if (!split && size > 1) {
-      // Ephemeral cell-scoped candidate leaf packet for single-part cells whose
-      // wider pruned tree exceeded LEAF_LIST_CAP (never retained in leavesByOct).
-      let cellNear: ILoftComposition = near;
-      if (
-        near.type === "part" &&
-        near.root !== null &&
-        near.leaves === undefined &&
-        near.middle !== undefined
-      ) {
-        const cellReach: number =
-          (Math.sqrt(3) / 2 * size * unit +
-            2 * size * unit +
-            near.solid.rise) *
-            (1 +
-            1e-9);
-        const cellLeaves: Int32Array | undefined = gatherCellLeaves(
-          near.solid.bounds,
-          near.solid.nodes,
-          near.root,
-          near.middle.x,
-          near.middle.y,
-          near.middle.z,
-          cellReach,
-        );
-        if (cellLeaves !== undefined)
-          cellNear = { ...near, leaves: cellLeaves, reach: cellReach };
-      }
-      const halfSize: number = size / 2;
-      // A gap or a wall thinner than the cell may lie between its edges. The
-      // distances at the corners then leave the plane through the centre.
-      for (
-        let k = 0;
-        k < 8 && !split && size * unit > parting * finest;
-        ++k
-      ) {
-        const dx: number = k & 1 ? size : 0;
-        const dy: number = k & 2 ? size : 0;
-        const dz: number = k & 4 ? size : 0;
-        const level: number = centre.distance
-          + unit * (fx * (dx -
-            halfSize) +
-            fy * (dy -
-            halfSize) +
-            fz * (dz -
-            halfSize));
-        const actual: number = height(cellNear, x + dx, y + dy, z + dz, size);
-        split = Math.abs(actual - level) > PLANE * size * unit
-          && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * size * unit;
-      }
-      if (near.type !== "part" || size * unit > parting * finest) {
-        for (let axis = 0; axis < 3 && !split; ++axis)
-          for (let k = 0; k < 4 && !split; ++k) {
-            const d1: number = k & 1 ? size : 0;
-            const d2: number = k & 2 ? size : 0;
-            const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
-            const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
-            const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
-            const mark: number[] | null = crossing(
-              cellNear,
-              ex,
-              ey,
-              ez,
-              axis,
-              size,
-              oct,
-            );
-            split = mark !== null && tooLarge(middle, [x, y, z], size, mark);
+      const side: number = size * unit;
+      const minDetail: number = Math.min(finest, minDetailOf(near));
+      const checkCorners: boolean = side > parting * finest;
+      const checkEdges: boolean = side > parting * minDetail;
+      if (checkCorners || checkEdges) {
+        // Ephemeral cell-scoped candidate leaf packet for single-part cells whose
+        // wider pruned tree exceeded LEAF_LIST_CAP (never retained in leavesByOct).
+        let cellNear: ILoftComposition = near;
+        if (
+          near.type === "part" &&
+          near.root !== null &&
+          near.leaves === undefined &&
+          near.middle !== undefined
+        ) {
+          const cellReach: number =
+            (Math.sqrt(3) / 2 * side + 2 * side + near.solid.rise) * (1 + 1e-9);
+          const cellLeaves: Int32Array | undefined = gatherCellLeaves(
+            near.solid.bounds,
+            near.solid.nodes,
+            near.root,
+            near.middle.x,
+            near.middle.y,
+            near.middle.z,
+            cellReach,
+          );
+          if (cellLeaves !== undefined)
+            cellNear = { ...near, leaves: cellLeaves, reach: cellReach };
+        }
+        const halfSize: number = size / 2;
+        // A gap or a wall thinner than the cell may lie between its edges. The
+        // distances at the corners then leave the plane through the centre.
+        if (checkCorners) {
+          for (let k = 0; k < 8 && !split; ++k) {
+            const dx: number = k & 1 ? size : 0;
+            const dy: number = k & 2 ? size : 0;
+            const dz: number = k & 4 ? size : 0;
+            const level: number = centre.distance
+              + unit * (fx * (dx -
+                halfSize) +
+                fy * (dy -
+                halfSize) +
+                fz * (dz -
+                halfSize));
+            const actual: number = height(cellNear, x + dx, y + dy, z + dz, size);
+            split = Math.abs(actual - level) > PLANE * side
+              && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * side;
           }
+        }
+        if (checkEdges && !split) {
+          for (let axis = 0; axis < 3 && !split; ++axis)
+            for (let k = 0; k < 4 && !split; ++k) {
+              const d1: number = k & 1 ? size : 0;
+              const d2: number = k & 2 ? size : 0;
+              const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
+              const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
+              const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
+              const mark: number[] | null = crossing(
+                cellNear,
+                ex,
+                ey,
+                ez,
+                axis,
+                size,
+                oct,
+              );
+              split = mark !== null && tooLarge(middle, [x, y, z], size, mark);
+            }
+        }
       }
     }
     if (!split) {
@@ -1252,7 +1256,11 @@ export function contourLoftComposition(
       positions[3 * id + 2]!,
     );
     hit ??= new Float64Array(3);
-    const nearest: number = nearestLoftTriangle(part, x, y, z, Infinity, hit);
+    // Landed vertices sit on the surface, so bounding the search to the source cell reach
+    // finds the exact global nearest triangle while avoiding an unbounded root-0 scan.
+    const localLimit: number = reaches[source]!;
+    let nearest: number = nearestLoftTriangle(part, x, y, z, localLimit, hit);
+    if (nearest < 0) nearest = nearestLoftTriangle(part, x, y, z, Infinity, hit);
     if (nearest < 0) {
       own(owner, readLoftSolid(part, x, y, z)!);
       continue;
@@ -1447,6 +1455,16 @@ const CELL_LEAF_CAP: number = 48;
 const CELL_GATHER_STEPS: number = 192;
 const cellGatherStack: Int32Array = new Int32Array(128);
 const cellGatherKept: Int32Array = new Int32Array(CELL_LEAF_CAP);
+
+function minDetailOf(node: ILoftComposition): number {
+  if (node.type === "part") return node.solid.detail;
+  let least: number = Infinity;
+  for (let i: number = 0; i < node.children.length; ++i) {
+    const childDetail: number = minDetailOf(node.children[i]!);
+    if (childDetail < least) least = childDetail;
+  }
+  return least;
+}
 
 function gatherCellLeaves(
   bounds: Float64Array,
