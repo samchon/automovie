@@ -7,6 +7,7 @@ import {
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import {
   hypotBinary64,
+  powBinary64,
   writeSineCosine,
 } from "../../binary64/binary64Operations";
 import type { ISectionPlace } from "../../loft/ISectionPlace";
@@ -46,13 +47,37 @@ export function generateSupportCurve64(
       "Support needs a positive zeroth cosine and zero zeroth sine",
     );
 
+  // Normalize harmonics by an exact binary64 power of two before evaluating
+  // high-order majorants and curvature bounds so extreme representable scales
+  // (e.g. r0 = 1e304) do not spuriously overflow intermediate terms before width^4.
+  let maxCoeff: number = coefficients[0]!.cosine;
+  for (let n: number = 1; n < coefficients.length; ++n) {
+    const cAbs: number = Math.abs(coefficients[n]!.cosine);
+    const sAbs: number = Math.abs(coefficients[n]!.sine);
+    if (cAbs > maxCoeff) maxCoeff = cAbs;
+    if (sAbs > maxCoeff) maxCoeff = sAbs;
+  }
+  const scaleExp: number =
+    maxCoeff > 0 && maxCoeff < Infinity
+      ? Math.max(-1000, Math.min(1000, Math.floor(Math.log2(maxCoeff))))
+      : 0;
+  const invScale: number = scaleExp === 0 ? 1 : powBinary64(2, -scaleExp);
+  const scale: number = scaleExp === 0 ? 1 : powBinary64(2, scaleExp);
+  const scaledCoeffs: readonly IAutoMovieGenerateSupportCurve64.IHarmonic[] =
+    scaleExp === 0
+      ? coefficients
+      : coefficients.map((pair) => ({
+          cosine: pair.cosine * invScale,
+          sine: pair.sine * invScale,
+        }));
+
   const perimeter: number = 2 * Math.PI * coefficients[0]!.cosine;
-  // Bound of the curve's fourth derivative by the normal angle.
-  let fourth: number = coefficients[0]!.cosine;
-  for (let n: number = 2; n < coefficients.length; ++n) {
+  // Bound of the scaled curve's fourth derivative by the normal angle.
+  let scaledFourth: number = scaledCoeffs[0]!.cosine;
+  for (let n: number = 2; n < scaledCoeffs.length; ++n) {
     const amplitude: number = hypotBinary64(
-      coefficients[n]!.cosine,
-      coefficients[n]!.sine,
+      scaledCoeffs[n]!.cosine,
+      scaledCoeffs[n]!.sine,
     );
     // In complex coordinates X=(h+i*h')*exp(i*theta), the two frequencies
     // contributed by harmonic n are n+1 and 1-n. Translation (n=1) vanishes.
@@ -63,8 +88,10 @@ export function generateSupportCurve64(
     const under2: number = under * under;
     const majorantFactor: number =
       (under * (over2 * over2) + over * (under2 * under2)) / 2;
-    fourth += amplitude * majorantFactor;
+    scaledFourth += amplitude * majorantFactor;
   }
+  const scaledDeviation: number =
+    typeof props.spans === "number" ? 0 : props.spans.deviation * invScale;
   const spanCount: number =
     typeof props.spans === "number"
       ? props.spans
@@ -74,18 +101,28 @@ export function generateSupportCurve64(
             2 *
               Math.PI *
               Math.sqrt(
-                Math.sqrt((Math.SQRT2 / 384) * (fourth / props.spans.deviation)),
+                Math.sqrt((Math.SQRT2 / 384) * (scaledFourth / scaledDeviation)),
               ),
           ),
         );
+  if (
+    !Number.isSafeInteger(spanCount) ||
+    spanCount < 3 ||
+    spanCount > 0xffff_ffff
+  )
+    throw new Error("Support curve qualifications must remain finite");
   const width: number = (2 * Math.PI) / spanCount;
   const width2: number = width * width;
-  const error: number = fourth * ((Math.SQRT2 * (width2 * width2)) / 384);
+  const scaledError: number =
+    scaledFourth * ((Math.SQRT2 * (width2 * width2)) / 384);
+  const error: number = scaledError * scale;
   // Detects overflow of this code's own qualification sums, not an invalid
   // input.
   if (perimeter === Infinity || error === Infinity)
     throw new Error("Support curve qualifications must remain finite");
-  const lower: number = boundSupportRadius(coefficients);
+  const lower: number = boundSupportRadius(scaledCoeffs) * scale;
+  if (!(lower > 0) || lower === Infinity)
+    throw new Error("Support curve qualifications must remain finite");
   const place: ISectionPlace = props.frame ?? {
     origin: [0, 0, 0],
     u: [1, 0, 0],
@@ -104,8 +141,8 @@ export function generateSupportCurve64(
 
   const points: Readonly<AutoMovieVector3Tuple>[] = new Array(spanCount);
   const tangents: Readonly<AutoMovieVector3Tuple>[] = new Array(spanCount);
-  const h0: number = coefficients[0]!.cosine;
-  const harmonicCount: number = coefficients.length;
+  const h0: number = scaledCoeffs[0]!.cosine;
+  const harmonicCount: number = scaledCoeffs.length;
   for (let i: number = 0; i < spanCount; ++i) {
     const s: number = ringTrig[2 * i]!;
     const c: number = ringTrig[2 * i + 1]!;
@@ -118,7 +155,7 @@ export function generateSupportCurve64(
       const cosine: number = ringTrig[2 * idx + 1]!;
       idx += i;
       if (idx >= spanCount) idx -= spanCount;
-      const coeff = coefficients[n]!;
+      const coeff = scaledCoeffs[n]!;
       const value: number = coeff.cosine * cosine + coeff.sine * sine;
       h += value;
       derivative += n * (-coeff.cosine * sine + coeff.sine * cosine);
@@ -132,12 +169,17 @@ export function generateSupportCurve64(
       )
         throw new Error("Support curve controls must remain finite");
     }
-    points[i] = placeSectionPoint(
-      place,
-      h * c - derivative * s,
-      h * s + derivative * c,
-    );
-    tangents[i] = placeSectionPoint(tangentPlace, -radius * s, radius * c);
+    const uh: number = h * scale;
+    const ud: number = derivative * scale;
+    const ur: number = radius * scale;
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(uh) ||
+      AutoMovieGeometryMath.overflowsBinary64(ud) ||
+      AutoMovieGeometryMath.overflowsBinary64(ur)
+    )
+      throw new Error("Support curve controls must remain finite");
+    points[i] = placeSectionPoint(place, uh * c - ud * s, uh * s + ud * c);
+    tangents[i] = placeSectionPoint(tangentPlace, -ur * s, ur * c);
   }
   const handleScale: number = width / 3;
   const spans: AutoMovieCubicBezierControls3[] = new Array(spanCount);
