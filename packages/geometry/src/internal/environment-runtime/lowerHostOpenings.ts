@@ -7,7 +7,7 @@ import type {
 import type { IPathTree } from "../path-tree/IPathTree";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { placeInRing } from "../planar-outline/placeInRing";
-import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { combineHostPlans } from "./combineHostPlans";
 import { prepareCompose, prepareLocalPoint, preparePoint, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { addScaled, cross, distance, dot, mean, normalize, subtract } from "../vectors/vector3";
@@ -108,7 +108,7 @@ export function lowerHostOpenings(
           if (measureFaceArea3d(outline, face.normal) < 0) outline.reverse();
           return [{ ...cut, outline, to }];
         }
-        const intersection = combinePlanarRegions([{ outer: face.outline.map(xy), holes: face.holes.map((h) => h.map(xy)) }],
+        const intersection = combineHostPlans([{ outer: face.outline.map(xy), holes: face.holes.map((h) => h.map(xy)) }],
           [{ outer: cut.outline.map(xy) }], "intersection");
         const base = face.outline[0]!;
         const n = face.normal;
@@ -160,7 +160,7 @@ export function lowerHostOpenings(
     const patches: IEnvironmentState.IPatch[] = [];
     const host = index.byId.get(id);
     if (body.type === "mass" && host?.outline) {
-      const plans = combinePlanarRegions([{ outer: host.outline, holes: host.holes }], cuts ?? [], "difference");
+      const plans = combineHostPlans([{ outer: host.outline, holes: host.holes }], cuts ?? [], "difference");
       const ring = (points: IAutoMoviePlanarRegion["outer"]) => points.map(({ x, y }) => ({ x, y: body.height, z: y }));
       for (const [i, plan] of (plans.value ?? []).entries())
         patches.push(environmentPatch(owner, owner, {
@@ -259,7 +259,7 @@ export function lowerHostOpenings(
       const shaft = target && !opening.host && host?.type === "slab" ? target : undefined;
       const ceiling = shaft?.faces.find((face) => face.kind === "ceiling");
       const lid = ceiling?.outline ?? shaft?.openSides.find((side) => side.id === "top")?.outline;
-      const plans = lid ? combinePlanarRegions(cut.clipped, [{
+      const plans = lid ? combineHostPlans(cut.clipped, [{
         outer: lid.map(local), holes: ceiling?.holes.map((ring) => ring.map(local)),
       }], "intersection").value : cut.clipped;
       if (!plans?.length || (shaft && !lid)) {
@@ -361,7 +361,7 @@ export function lowerHostOpenings(
           let previous = accepted.get(host.id);
           if (!previous) accepted.set(host.id, previous = []);
           for (const earlier of previous) {
-            const common = combinePlanarRegions(earlier.plans, footprints, "intersection");
+            const common = combineHostPlans(earlier.plans, footprints, "intersection");
             if (common.value?.length)
               report(new EnvironmentFault([...at, "outline"],
                 `Opening "${opening.id}" overlaps "${earlier.id}" on "${host.id}"`));
@@ -401,10 +401,10 @@ export function lowerHostOpenings(
           const opposite = host.faceId?.endsWith("/floor") ? "ceiling" : "floor";
           const barrier = byRoom.get(other)?.faces.filter((f) => f.kind === opposite) ?? [];
           for (const face of barrier) {
-            const obstacles = combinePlanarRegions([{ outer: face.outline.map(xy), holes: face.holes.map((h) => h.map(xy)) }],
+            const obstacles = combineHostPlans([{ outer: face.outline.map(xy), holes: face.holes.map((h) => h.map(xy)) }],
               face.openings.map((o) => ({ outer: o.outline.map(xy) })), "difference").value;
             const aperture = { outer: ring.map((p) => xy(world({ ...p, z: 0 }))) };
-            if (!obstacles || combinePlanarRegions(obstacles, [aperture], "intersection").value?.length) return;
+            if (!obstacles || combineHostPlans(obstacles, [aperture], "intersection").value?.length) return;
           }
         }
         if (first === second) state.portals.push(a);

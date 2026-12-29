@@ -100,3 +100,42 @@ test("keeps a bent passage unchanged when its section starts on another corner",
     assert.ok(Math.abs(removed - 2.8) < 1e-8, String(removed));
   }
 });
+
+test("keeps a thin residual and a thin notch on opposite sides of the same plane", () => {
+  const delta = 2 ** -41;
+  for (const leave of [true, false]) {
+    const result = read({ scope: [], models: { next: new Map() }, source: {
+      type: "environment", id: "set",
+      entries: [{ id: "block", type: "place", content: { type: "mass", height: 1, finish: stone,
+        outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+      } }],
+      openings: [{ id: "through", hostId: "block", from: null, to: null, kind: "hatch",
+        fill: { type: "void", width: 1, height: 1 },
+        outline: (leave ? [0, 1 - delta] : [1 - delta, 2]).flatMap((x, i) =>
+          i === 0 ? [{ x, y: 1 }, { x, y: 0 }] : [{ x, y: 0 }, { x, y: 1 }]),
+      }],
+    } });
+    assert.deepEqual(result.faults, []);
+    assert.equal(volume(result, "set/block/facade"), leave ? delta : 1 - delta);
+    const top = result.patches.find((row) => row.support.spaceId === "set/block")!;
+    const xs = top.support.boundary.map((p) => p.x);
+    assert.equal(Math.max(...xs) - Math.min(...xs), leave ? delta : 1 - delta);
+  }
+});
+
+test("detects a gallery through a concave notch inside the host bounds", () => {
+  const result = read({ scope: [], models: { next: new Map() }, source: {
+    type: "environment", id: "mine", entries: [
+      { id: "room", type: "place", content: { type: "enclosed", extrude: { height: 1, base: 1,
+        outline: { type: "rectangle", x: 0.5, z: 0.5, width: 1, depth: 1 } } } },
+      { id: "rock", type: "place", content: { type: "mass", height: 3, finish: stone, hollows: [["room"]],
+        outline: { type: "polygon", vertices: [
+          { x: -1, z: -1 }, { x: 3, z: -1 }, { x: 3, z: 1 },
+          { x: 1, z: 1 }, { x: 1, z: 3 }, { x: -1, z: 3 },
+        ] },
+      } },
+    ],
+  } });
+  assert.equal(result.faults.length, 1);
+  assert.match(result.faults[0]!.message, /breaks through the outline/);
+});

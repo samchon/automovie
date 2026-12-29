@@ -2,7 +2,7 @@ import type {
   IAutoMovieEnvironment, IAutoMoviePlanarRegion, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { combineHostPlans } from "./combineHostPlans";
 import { planeHeight } from "../surface-ground/planeHeight";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { groundShape } from "./groundShape";
@@ -19,7 +19,7 @@ export function clipHostSupports(
     const { support, rule } = patch;
     const cuts = openings.get(support.spaceId);
     if (!cuts || rule.kind !== "plane" || support.kind !== "floor") continue;
-    const diff = combinePlanarRegions([{ outer: support.boundary.map(xy),
+    const diff = combineHostPlans([{ outer: support.boundary.map(xy),
       holes: support.holes.map((h) => h.map(xy)) }], cuts, "difference");
     if (!diff.value) continue;
     const ring = (points: IAutoMoviePlanarRegion["outer"]) => points.map(({ x, y }) =>

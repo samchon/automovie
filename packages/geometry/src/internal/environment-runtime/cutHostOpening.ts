@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { combineHostPlans } from "./combineHostPlans";
 import { preparePoint, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -158,7 +158,7 @@ export function cutHostOpening(props: {
   const ring = { outer: cutRing };
   const domains = host.domains ?? (host.outline ? [{ outer: host.outline, holes: host.holes }] : undefined);
   const clipped = domains
-    ? combinePlanarRegions(domains, [ring], "intersection")
+    ? combineHostPlans(domains, [ring], "intersection")
     : { success: true as const, value: [ring] };
   if (!clipped.success)
     for (const error of clipped.errors)
@@ -169,7 +169,7 @@ export function cutHostOpening(props: {
     const tool = preparePoint(projected);
     for (const z of [-named.thickness / 2, named.thickness / 2]) {
       const point = (p: IAutoMovieVector2) => tool({ ...p, z });
-      pieces = combinePlanarRegions(pieces, extent.map((piece) => ({
+      pieces = combineHostPlans(pieces, extent.map((piece) => ({
         outer: piece.outer.map(point), holes: piece.holes?.map((h) => h.map(point)),
       })), "intersection").value ?? [];
     }

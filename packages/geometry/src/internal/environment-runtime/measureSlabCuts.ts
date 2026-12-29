@@ -4,11 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { combineHostPlans } from "./combineHostPlans";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ISlabCutResult } from "./ISlabCutResult";
-
-const AREA_EPS: number = 1e-12;
 
 /**
  * Evaluate the exact topological genus, removed volume and findings for one or
@@ -38,7 +36,7 @@ export function measureSlabCuts(
   const baseRegion: IAutoMoviePlanarRegion = { outer: normalizedSlab };
   const initialArea: number = Math.abs(measurePlanarArea(normalizedSlab));
 
-  if (!(thickness > 0) || initialArea <= AREA_EPS) {
+  if (!(thickness > 0) || initialArea === 0) {
     return {
       remaining: [baseRegion],
       genusDelta: 0,
@@ -57,7 +55,7 @@ export function measureSlabCuts(
   for (let i = 0; i < cuts.length; ++i) {
     const cut = cuts[i]!;
     const depth: number = cut.cutDepth ?? thickness;
-    if (depth + 1e-12 < thickness) {
+    if (depth < thickness) {
       const missingDepth: number = thickness - depth;
       faults.push(
         new EnvironmentFault(
@@ -69,7 +67,7 @@ export function measureSlabCuts(
     }
     const normRing: readonly IAutoMovieVector2[] =
       measurePlanarArea(cut.ring) >= 0 ? cut.ring : [...cut.ring].reverse();
-    if (Math.abs(measurePlanarArea(normRing)) <= AREA_EPS) continue;
+    if (Math.abs(measurePlanarArea(normRing)) === 0) continue;
     throughCuts.push({ id: cut.id, region: { outer: normRing } });
   }
 
@@ -87,15 +85,15 @@ export function measureSlabCuts(
   // Detect overlapping through-cut pairs (report one finding per overlapping pair, keep both cuts).
   for (let i = 0; i < throughCuts.length; ++i) {
     for (let j = i + 1; j < throughCuts.length; ++j) {
-      const inter = combinePlanarRegions(
+      const inter = combineHostPlans(
         [throughCuts[i]!.region],
         [throughCuts[j]!.region],
         "intersection",
       );
       const common = inter.value?.length
-        ? combinePlanarRegions(inter.value, [baseRegion], "intersection").value : [];
+        ? combineHostPlans(inter.value, [baseRegion], "intersection").value : [];
       const interArea = regionsArea(common ?? []);
-      if (interArea > AREA_EPS) {
+      if (interArea > 0) {
         faults.push(
           new EnvironmentFault(
             [...basePath, throughCuts[j]!.id],
@@ -107,7 +105,7 @@ export function measureSlabCuts(
   }
 
   // Subtract all through cuts from the slab in one planar difference.
-  const diff = combinePlanarRegions(
+  const diff = combineHostPlans(
     [baseRegion],
     throughCuts.map((c) => c.region),
     "difference",

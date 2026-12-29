@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { segmentPiercesTriangle } from "../mesh-crossing/segmentPiercesTriangle";
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
+import { prepareLocalPoint } from "../rigid-transforms/rigidTransform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { toTuple } from "../vectors/vector3";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { environmentElementResults } from "./environmentElementResults";
 import { environmentGround } from "./environmentGround";
@@ -35,6 +38,49 @@ function read(input: IEnvironmentInput, previous?: environmentElementResults.ISn
   return value;
 }
 
+/** The deck placement is at the origin. Probe the actual part and solid frames independently. */
+function ray(snapshot: environmentElementResults.ISnapshot, x: number): boolean[] {
+  const at = { x, y: 0.1, z: 0.37 };
+  const id = "set/deck/facade";
+  const solid = snapshot.collisions.some(({ entryId, frame, geometry }) => {
+    if (entryId !== id) return false;
+    const local = prepareLocalPoint(frame);
+    const point = local(at);
+    if (geometry.kind === "box")
+      return Math.abs(point.x) < geometry.halfExtents.x && Math.abs(point.z) < geometry.halfExtents.z;
+    if (geometry.kind !== "hull") return false;
+    const start = toTuple(local({ ...at, y: 1 }));
+    const end = toTuple(local({ ...at, y: -1 }));
+    return buildPhysicalHullFaces(geometry.points).faces.some(({ loop }) => {
+      for (let i = 2; i < loop.length; ++i)
+        if (segmentPiercesTriangle(start, end, [loop[0]!, loop[i - 1]!, loop[i]!].map(toTuple), 0)) return true;
+      return false;
+    });
+  });
+  const drawn = snapshot.drawings.find((row) => row.placement === id)!.model.parts.some(({ geometry, transform }) => {
+    const local = transform ? prepareLocalPoint({ position: transform.translation, rotation: transform.rotation })
+      : (p: typeof at) => p;
+    if (geometry.type === "primitive" && geometry.shape.type === "box") {
+      const point = local(at);
+      return Math.abs(point.x) < geometry.shape.width / 2 && Math.abs(point.z) < geometry.shape.depth / 2;
+    }
+    assert.equal(geometry.type, "mesh");
+    const { positions, indices } = geometry.mesh;
+    assert.ok(indices, "Residual hull drawings need indexed faces");
+    const start = toTuple(local({ ...at, y: 1 }));
+    const end = toTuple(local({ ...at, y: -1 }));
+    for (let i = 0; i < indices.length; i += 3) {
+      const tri = [0, 1, 2].map((d) => {
+        const j = 3 * indices[i + d]!;
+        return [positions[j]!, positions[j + 1]!, positions[j + 2]!];
+      });
+      if (segmentPiercesTriangle(start, end, tri, 0)) return true;
+    }
+    return false;
+  });
+  return [solid, drawn];
+}
+
 test("clips inline tube cuts on the named deck before combining their footprints", () => {
   const missed = read(deck([cut("a", 10)]));
   assert.match(missed.faults[0]!.message, /misses/);
@@ -62,6 +108,12 @@ test("clips inline tube cuts on the named deck before combining their footprints
   assert.ok(Math.abs(volume - 6.9) < 1e-9, String(volume));
   const undo = read(deck([cut("a", 10)]), pair);
   assert.deepEqual(undo.drawings, missed.drawings);
+  for (const x of [0.25, 0.75, 1.25]) {
+    assert.deepEqual(ray(missed, x), [true, true]);
+    assert.deepEqual(ray(pair, x), [false, false]);
+    assert.deepEqual(ray(undo, x), [true, true]);
+  }
+  assert.deepEqual(ray(pair, 1.75), [true, true]);
   assert.equal(at(1.25), null);
   const outside = measureSlabCuts(box(0, 0, 4, 4), 0.2, [
     { id: "a", ring: [{ x: 0, y: 1 }, { x: 0, y: -2 }, { x: 3, y: -2 }] },
