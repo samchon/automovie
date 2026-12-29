@@ -1,15 +1,13 @@
-import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
-import type { AutoMovieEnvironmentRide } from "../../templates/ride/AutoMovieEnvironmentRide";
 import type {
-  IAutoMoviePartPlacement,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieEnvironmentFixture } from "../../primitives/AutoMovieEnvironmentFixture";
+import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
+import type { AutoMovieEnvironmentRide } from "../../templates/ride/AutoMovieEnvironmentRide";
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
-import { asPartUse } from "../primitives/asPartUse";
-import { AutoMovieEnvironmentFixture } from "../../primitives/AutoMovieEnvironmentFixture";
 import { spaceFrame } from "./spaceFrame";
 import { spacePort } from "./spacePort";
 
@@ -29,8 +27,8 @@ export function declareRideSpace(
   input: AutoMovieEnvironmentRide.ITrackedRideSpaceProps,
 ): IAutoMoviePartSpace {
   const track = AutoMovieEnvironmentTrack.section(input.rail);
-  const places: IAutoMoviePartPlacement[] = [...AutoMovieEnvironmentFixture.placementSet({
-    pieces: input.cars.map((car) => ({
+  const pieces: AutoMovieEnvironmentFixture.IPlacementSet["pieces"][number][] =
+    input.cars.map((car) => ({
       name: car.id,
       part: car.part,
       along: {
@@ -38,26 +36,25 @@ export function declareRideSpace(
         ...(car.running === undefined ? {} : { site: car.running }),
       },
       ...(car.location === undefined ? {} : { location: car.location }),
-    })),
-  })];
+    }));
   const stops: { id: string; at: number; place: string }[] = [];
   if (input.stations?.length) {
     const { platform } = input;
-    const deck: IAutoMoviePartUse = "part" in platform
-      ? asPartUse(platform.part)
+    const deck: AutoMovieEnvironmentFixture.Source = "part" in platform
+      ? platform.part
       : platformDeck(platform);
     for (const station of input.stations) {
       const name = `stops/${station.id}`;
       const placement = {
-        name, use: deck,
+        name, part: deck,
         ...(station.location === undefined ? {} : { location: station.location }),
       };
       if (station.frame !== undefined) {
-        places.push({ ...placement, frame: station.frame });
+        pieces.push({ ...placement, frame: station.frame });
       } else {
         const { car, boarding, side, edge } = station;
         const gap = station.gap ?? platform.gap;
-        places.push({
+        pieces.push({
           ...placement,
           atStop: {
             way: track.id, stop: station.id, car, boarding, side, edge,
@@ -69,7 +66,7 @@ export function declareRideSpace(
         stops.push({ id: station.id, at: station.at, place: name });
     }
   }
-  if (input.places) places.push(...input.places);
+  const places = AutoMovieEnvironmentFixture.placementSet({ pieces });
   return {
     type: "space",
     id: input.id,
@@ -78,7 +75,7 @@ export function declareRideSpace(
       id: track.id, way: input.path, sections: [track],
       ...(stops.length === 0 ? {} : { stops }),
     }],
-    places,
+    places: input.places ? [...places, ...input.places] : places,
     ...(input.openings === undefined ? {} : { openings: input.openings }),
     ...(input.children === undefined ? {} : { children: input.children }),
     ...(input.location === undefined ? {} : { location: input.location }),
