@@ -7,11 +7,14 @@ import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieMotionAnimal } from "../../../templates/locomotion/walking/AutoMovieMotionAnimal";
 import { LEVEL } from "../../statement/LEVEL";
+import { at } from "../../statement/at";
+import { during } from "../../statement/during";
 import { ORIGIN } from "../../statement/ORIGIN";
 import { onPart } from "../../statement/onPart";
 import { GROUND } from "../staging/GROUND";
 import { HORSE_INPUTS } from "../staging/HORSE_INPUTS";
 import { STAGE_START } from "../staging/STAGE_START";
+import { drawActs } from "../staging/drawActs";
 import { placeBox } from "../staging/placeBox";
 import { placeModel } from "../staging/placeModel";
 import { useStageCompiler } from "../staging/useStageCompiler";
@@ -25,6 +28,50 @@ import { loopOfGarment } from "./loopOfGarment";
 import { reachOfStand } from "./reachOfStand";
 import { readActErrors } from "./readActErrors";
 import { readStillRigs } from "./readStillRigs";
+
+test("Preserve decisive conditions and report ambiguous precedence", () => {
+  const half = { x: 0.1, y: 0.1, z: 0.1 };
+  const late = { ...placeBox({ id: "late", mass: null, half, at: ORIGIN }), exists: during(at("start", 0.7), null) };
+  const option = (id: string, body: string, most: number) => ({
+    id, when: { type: "within", measure: { type: "distance", from: onPart("ground", "top"), to: onPart(body, "bottom") }, within: { most } },
+    statements: [{ type: "instant", id: id + " chosen", at: { type: "second", second: 0.8 } }],
+  } as const);
+  const yes = option("first", "ground", 2);
+  const no = option("false", "ground", 0.1);
+  const unknown = option("absent", "late", 1);
+  const fallback = { id: "fallback", statements: [{ type: "instant", id: "fallback chosen", at: { type: "second", second: 0.8 } }] } as const;
+  const run = (groups: readonly (ReturnType<typeof option> | typeof fallback)[], seed?: number) => {
+    const { played, errors } = drawActs({
+      bodies: [GROUND, late], seconds: 1,
+      statements: [{ type: "choice", id: "takes", at: at("start", 0.5), groups, ...(seed === undefined ? {} : { seed }) }],
+    });
+    return {
+      chosen: played.motion.instants.flatMap(({ statement, second }) =>
+        second !== null && statement.path.at(-1)?.endsWith(" chosen") ? [statement.path.at(-1)] : []),
+      errors: errors.map(({ kind, path, reason }) => ({ kind, path, reason })),
+    };
+  };
+  const decisive = run([yes, unknown, fallback]);
+  assert.deepEqual(run([no, fallback]), { chosen: ["fallback chosen"], errors: [] });
+  assert.deepEqual(run([fallback, yes]), { chosen: ["fallback chosen"], errors: [] });
+  const unresolved = run([unknown, fallback]);
+  assert.deepEqual(unresolved.chosen, []);
+  assert.deepEqual(unresolved.errors.map(({ kind, path }) => [kind, path]), [["undecided", "$.statements[2].groups[0].when"]]);
+  for (const count of [8, 16]) {
+    const later = Array.from({ length: count }, (_, i) => option("unknown" + i, "late", 1));
+    assert.deepEqual(run([yes, ...later]), { chosen: ["first chosen"], errors: [] });
+    const seeded = run([yes, ...later], 7);
+    assert.deepEqual(seeded.chosen, []);
+    assert.deepEqual(seeded.errors.map(({ kind, path }) => [kind, path]), later.map((_, i) =>
+      ["undecided", `$.statements[2].groups[${i + 1}].when`]));
+  }
+  const weighted = { ...yes, weight: 3 };
+  const drawn = run([weighted, fallback], 7);
+  assert.equal(drawn.chosen.length, 1);
+  assert.deepEqual(drawn.errors, []);
+  assert.deepEqual(run([weighted, fallback], 7), drawn);
+  assert.deepEqual(decisive, { chosen: ["first chosen"], errors: [] });
+});
 
 type Performer = keyof typeof MATRIX_PERFORMERS;
 type Garment = keyof typeof MATRIX_GARMENTS;

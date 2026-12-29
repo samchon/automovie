@@ -13,6 +13,7 @@ import { during } from "../../internal/statement/during";
 import { located } from "../../internal/statement/located";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
+import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkVaried } from "../../internal/test/staging/checkVaried";
@@ -35,6 +36,44 @@ import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionVariation } from "./AutoMovieMotionVariation";
 
 useStageCompiler();
+
+test.each([8, 16])("Hold draw identity and one sided motion results across reordered cut inputs (%i occurrences)", (count) => {
+  const body = placeReacher({ id: "arm", length: 0.5, at: ORIGIN });
+  const ids = Array.from({ length: count }, (_, i) => "beat" + i);
+  const run = (reverse: boolean, nested: boolean, seed: number) => {
+    const moments = ids.map((id, i) => {
+      const draw = { type: "drawn", per: "occurrence", key: "beat", law: "normal", mean: 0.25, deviation: 0.02, most: 0.05 } as const;
+      return after(id, at("start", i), nested ? sum(draw, 0) : draw);
+    });
+    const cut = at("start", count / 2);
+    const manners = [during(STAGE_START, cut), during(cut, null)].map((span, i) =>
+      AutoMovieMotionVariation.manner({ id: "mood" + i, body: "arm", during: span, of: ids.slice(i * count / 2, (i + 1) * count / 2), seed: seed + i }));
+    const { played, errors, warnings } = drawActs({
+      seconds: count, gravity: 0, bodies: [body],
+      statements: reverse ? [...moments.reverse(), ...manners.reverse()] : [...moments, ...manners],
+    });
+    assert.deepEqual(errors, []);
+    // A finite cut can require the resolved clock to disambiguate a scope.
+    for (const { kind, path, value, reason } of warnings) {
+      assert.equal(kind, "ambiguous");
+      assert.match(reason, /resolved bounds confirm/);
+      const scope = manners.findIndex(({ id }) => id === value);
+      assert.ok(scope >= 0);
+      assert.equal(path, `$.statements[${2 + count + scope}].during`);
+      assert.ok(manners[scope]!.of?.some((id) => reason.endsWith(`"${id}".`)));
+    }
+    const seconds = ids.map((id) => played.second(id));
+    for (const [i, second] of seconds.entries()) assertNear(second, i + 0.25, ids[i]!, 0.051);
+    const samples = (["left", "right"] as const).map((side) =>
+      played.reader.read({ second: count / 2, side, rates: true }));
+    return { seconds, samples };
+  };
+  const original = run(false, false, 7);
+  assert.deepEqual(run(true, false, 7), original);
+  assert.deepEqual(run(true, true, 7), original);
+  assert.notDeepEqual(run(false, false, 19).seconds, original.seconds);
+  assert.deepEqual(run(false, false, 7), original);
+});
 
 describe("Deviations of a body and of an occasion", (): void => {
   const NARROW = { deviation: 0.01, most: 0.02 } as const;
