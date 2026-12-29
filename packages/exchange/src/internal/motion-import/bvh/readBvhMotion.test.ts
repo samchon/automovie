@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
 import { AutoMovieIngestMotion } from "../../../motion/AutoMovieIngestMotion";
+import type { IAutoMovieJointRig } from "../../../motion/IAutoMovieJointRig";
 import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 
@@ -230,7 +231,18 @@ Frames: 1
 Frame Time: 0.1
 0 0 0`);
     assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
-    assert.deepEqual(AutoMovieIngestJoints.propose(nodes, AutoMovieIngestJoints.humanoid), [{ node: "node_0", joint: "hips" }]);
+    const callerRig: IAutoMovieJointRig<"hips" | "spine"> = {
+      parents: { hips: null, spine: "hips" },
+      main: new Set<"hips" | "spine">(["hips", "spine"]),
+      namings: [
+        {
+          name: "caller",
+          jointOf: (name: string): "hips" | "spine" | undefined =>
+            name === "Hips" ? "hips" : name === "Spine" ? "spine" : undefined,
+        },
+      ],
+    };
+    assert.deepEqual(AutoMovieIngestJoints.propose(nodes, callerRig), [{ node: "node_0", joint: "hips" }]);
   });
 
   test("tells what it cannot use and reads the rest", (): void => {

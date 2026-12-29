@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
+import type { IAutoMovieJointRig } from "../../../motion/IAutoMovieJointRig";
 import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 import { readGltfMotion } from "./readGltfMotion";
@@ -13,9 +14,24 @@ describe("readGltfMotion", (): void => {
     assert.deepEqual(nodes.map(({ name }): string | null => name), fixture.nodes.map(({ name }): string => name));
     assert.equal(nodes.some((node): boolean => "matrix" in node), false);
     assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
-    // A caller who trusts the names asks for them.
+    // A caller who trusts the names supplies its own rig convention.
+    const callerRig: IAutoMovieJointRig = {
+      parents: Object.fromEntries(
+        createMotionFixture.BONES.map(
+          ([bone, parent]): [string, string | null] => [bone, parent],
+        ),
+      ),
+      main: new Set<string>(["hips", "spine", "head"]),
+      namings: [
+        {
+          name: "fixture",
+          jointOf: (name: string): string | undefined =>
+            fixture.bones.has(name) ? name : undefined,
+        },
+      ],
+    };
     assert.deepEqual(
-      new Map(AutoMovieIngestJoints.propose(nodes, AutoMovieIngestJoints.humanoid).map(({ joint, node }): [string, string] => [joint, node])),
+      new Map(AutoMovieIngestJoints.propose(nodes, callerRig).map(({ joint, node }): [string, string] => [joint, node])),
       new Map([...fixture.bones].map(([bone, node]): [string, string] => [bone, `node_${node}`])),
     );
   });

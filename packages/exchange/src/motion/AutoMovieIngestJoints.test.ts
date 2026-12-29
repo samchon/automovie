@@ -44,7 +44,9 @@ test("resolver requires caller aliases and never strips Mixamo prefixes globally
   for (const [name, joint] of names) assert.equal(read(name), joint, name);
 });
 
-test("bind and propose work on unrelated rigs as well as the humanoid rig", (): void => {
+test("bind and propose require caller-declared rigs and expose no built-in subject table", (): void => {
+  assert.equal("humanoid" in AutoMovieIngestJoints, false);
+
   const craneNodes: Parameters<typeof AutoMovieIngestJoints.propose>[0] = [
     { id: "n0", name: "BaseTurntable", parent: null },
     { id: "n1", name: "MainBoom", parent: "n0" },
@@ -86,19 +88,63 @@ test("bind and propose work on unrelated rigs as well as the humanoid rig", (): 
     { node: "n2", joint: "stick" },
   ]);
 
-  const bones: readonly (readonly [name: string, parent: string | null, joint: string])[] = [
-    ["mixamorig:Hips", null, "hips"],
-    ["mixamorig:Spine", "mixamorig:Hips", "spine"],
-    ["mixamorig:Spine1", "mixamorig:Spine", "chest"],
-    ["mixamorig:LeftUpLeg", "mixamorig:Hips", "leftUpperLeg"],
-    ["mixamorig:LeftLeg", "mixamorig:LeftUpLeg", "leftLowerLeg"],
+  // Empty caller conventions propose nothing (no hidden default body table).
+  assert.deepEqual(
+    AutoMovieIngestJoints.propose(craneNodes, {
+      parents: craneRig.parents,
+      main: craneRig.main,
+      namings: [],
+    }),
+    [],
+  );
+
+  // Caller-declared multi-convention rig with custom prefix canonicalizer and fallback.
+  type LimbJoint = "root" | "link1" | "link2" | "branchA" | "tipA";
+  const callerPrefixTable: ReadonlyMap<string, LimbJoint> = new Map<string, LimbJoint>([
+    ["root", "root"],
+    ["link1", "link1"],
+    ["link2", "link2"],
+    ["brancha", "branchA"],
+    ["tipa", "tipA"],
+  ]);
+  const callerRig: IAutoMovieJointRig<LimbJoint> = {
+    parents: {
+      root: null,
+      link1: "root",
+      link2: "link1",
+      branchA: "root",
+      tipA: "branchA",
+    },
+    main: new Set<LimbJoint>(["root", "link1", "branchA"]),
+    canonicalize: (name: string): string =>
+      name.toLowerCase().replace(/^rig:/u, "").replace(/[\s_.:|-]/gu, ""),
+    namings: [
+      {
+        name: "complete-strict",
+        complete: true,
+        jointOf: (_name: string, canonical: string): LimbJoint | undefined =>
+          canonical === "root" ? "root" : undefined,
+      },
+      {
+        name: "caller-prefix",
+        jointOf: (_name: string, canonical: string): LimbJoint | undefined =>
+          callerPrefixTable.get(canonical),
+      },
+    ],
+  };
+  const joints: readonly (readonly [name: string, parent: string | null, joint: LimbJoint])[] = [
+    ["rig:Root", null, "root"],
+    ["rig:Link_1", "rig:Root", "link1"],
+    ["rig:Link.2", "rig:Link_1", "link2"],
+    ["rig:Branch-A", "rig:Root", "branchA"],
+    ["rig:Tip A", "rig:Branch-A", "tipA"],
   ];
   const nodes: Parameters<typeof AutoMovieIngestJoints.propose>[0] = [
     ...STRANGERS.map((name: string, index: number) => ({ id: `stranger-${index}`, name, parent: null })),
-    ...bones.map(([name, parent]) => ({ id: name, name, parent })),
+    ...joints.map(([name, parent]) => ({ id: name, name, parent })),
   ];
   assert.deepEqual(
-    new Map(AutoMovieIngestJoints.propose(nodes, AutoMovieIngestJoints.humanoid).map(({ node, joint }): [string, string] => [node, joint])),
-    new Map(bones.map(([name, , joint]): [string, string] => [name, joint])),
+    new Map(AutoMovieIngestJoints.propose(nodes, callerRig).map(({ node, joint }): [string, string] => [node, joint])),
+    new Map(joints.map(([name, , joint]): [string, string] => [name, joint])),
   );
 });

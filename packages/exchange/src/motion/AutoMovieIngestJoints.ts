@@ -2,7 +2,6 @@ import type {
   IAutoMovieExternalMotionNodeInspection,
 } from "@automovie/interface";
 
-import { HUMANOID_RIG } from "../internal/gltf/rig/HUMANOID_RIG";
 import { bindJointNames } from "../internal/joint-names/bindJointNames";
 import { proposeJoints } from "../internal/joint-names/proposeJoints";
 import { resolveJointName } from "../internal/joint-names/resolveJointName";
@@ -33,7 +32,7 @@ export namespace AutoMovieIngestJoints {
    * differently, give no pair.
    *
    * @param nodes Nodes of the file with their hierarchy.
-   * @param rig Joints and conventions of the body, such as {@link humanoid}.
+   * @param rig Joints and naming conventions declared by the caller.
    * @returns At most one node for each joint.
    */
   export function propose<Joint extends string>(
@@ -65,7 +64,4 @@ export namespace AutoMovieIngestJoints {
   ): (name: string) => Joint | undefined {
     return resolveJointName(joints, jointOf, canonicalize);
   }
-
-  /** The human body with the names that common authoring tools give it. */
-  export const humanoid: IAutoMovieJointRig = HUMANOID_RIG;
 }

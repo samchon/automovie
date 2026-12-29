@@ -106,12 +106,14 @@ function countPlaced<Joint extends string>(
   rig: Readonly<Record<Joint, Joint | null>>,
 ): number {
   const present: Set<Joint | undefined> = new Set(reading);
+  const maxHops: number = Object.keys(rig).length;
   const nearestAncestor: (number | null | undefined)[] = new Array(
     reading.length,
   );
   function resolveAncestor(node: number): number | null {
     const cached: number | null | undefined = nearestAncestor[node];
     if (cached !== undefined) return cached;
+    nearestAncestor[node] = null;
     const parent: number | undefined = parents[node];
     const resolved: number | null =
       parent === undefined
@@ -126,8 +128,14 @@ function countPlaced<Joint extends string>(
   for (const [node, joint] of reading.entries()) {
     if (joint === undefined || !scored[node]) continue;
     let expected: Joint | null = rig[joint];
-    while (expected !== null && !present.has(expected))
+    let hops: number = 0;
+    while (expected !== null && !present.has(expected)) {
+      if (++hops > maxHops) {
+        expected = null;
+        break;
+      }
       expected = rig[expected];
+    }
     const ancestor: number | null = resolveAncestor(node);
     if (
       expected === null ||
