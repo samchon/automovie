@@ -615,14 +615,16 @@ describe("Uniform scale (#8814) Compiler contract and public controls", (): void
           },
           joins: {},
           rig: {
-            channels: [{ id: "level", range: { least: 0, most: 1 }, unit: "ratio", rest: 1 }],
+            channels: [{ id: "level", range: { least: 0, most: 1 }, unit: "share", rest: 0.5 }],
           },
           outputs: [
             {
               channel: "level",
+              factor: 1,
               to: {
                 type: "fill",
                 part: "shell",
+                share: 0.5,
                 density: 1000,
               },
             },
