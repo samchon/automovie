@@ -1226,25 +1226,10 @@ export function layMassTrack(
       },
       level !== null && !base,
     );
-    // Enforce one-sided unilateral vertical acceleration a_0, a_1 >= -most over free interior
-    // rates/passing heights before attempting single-piece interior `breakFall` (#8517).
-    const bounded = !level || base || !(fall > 0)
-      ? eased
-      : boundUnilateralFall(
-          eased,
-          (spanIndex) =>
-            greatestFall(
-              keyAt((eased[spanIndex]!.second + eased[spanIndex + 1]!.second) / 2),
-            ),
-          {
-            pinStart: leaves[first] !== null,
-            pinEnd: arrives[last] !== null,
-          },
-        );
     // No cubic lets the mass fall away from its contacts where the way fits without that. It is braked no harder than a landing.
     const hardest: number = (2 * fall * (1 - BORNE)) / HARD;
-    const keys = !level || base || !(fall > 0) ? bounded : bounded.flatMap((key, index) => {
-      const before = bounded[index - 1];
+    const brokenKeys = !level || base || !(fall > 0) ? eased : eased.flatMap((key, index) => {
+      const before = eased[index - 1];
       if (!before) return [key];
       const most: number = greatestFall(keyAt((before.second + key.second) / 2));
       const broken = most < Infinity ? breakFall(before, key, most, hardest) : null;
@@ -1252,6 +1237,22 @@ export function layMassTrack(
         ? [broken, key]
         : [key];
     });
+    // Where no single-piece interior split (`breakFall`) can satisfy `a(t) >= -most`
+    // (for example, when `Delta y < v_0 h - most * h^2 / 2` across a short closing span),
+    // enforce one-sided unilateral vertical acceleration across adjacent spans (#8517).
+    const keys = !level || base || !(fall > 0)
+      ? brokenKeys
+      : boundUnilateralFall(
+          brokenKeys,
+          (spanIndex) =>
+            greatestFall(
+              keyAt((brokenKeys[spanIndex]!.second + brokenKeys[spanIndex + 1]!.second) / 2),
+            ),
+          {
+            pinStart: leaves[first] !== null,
+            pinEnd: arrives[last] !== null,
+          },
+        );
     return keys.slice(1).map((key, index): IPiece => {
       const before = keys[index]!;
       const length: number = key.second - before.second;
