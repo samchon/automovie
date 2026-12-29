@@ -7163,3 +7163,32 @@ test("part-model hollow tube leaf form discharges cleanly to exact-empty core wh
   assert.ok(!emptyOrdinary.success || (emptyOrdinary.warnings?.length ?? 0) > 0);
   assert.equal(emptyOrdinary.value?.scene.parts.length ?? 0, 0);
 });
+
+test("realizePartAppearance fast-paths all-low seam-free assemblies with zero part cloning across N vs 2N parts", () => {
+  for (const count of [8, 16]) {
+    const uses: Record<string, IAutoMoviePartUse> = {};
+    for (let i: number = 0; i < count; ++i) {
+      uses[`p_${i}`] = {
+        part: block({}),
+        frame: { xyz: [i * 0.5, 0, 0], xyzw: [0, 0, 0, 1] },
+      };
+    }
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: `low-fast-${count}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "p_0",
+          uses,
+        },
+      },
+    });
+    assert.ok(compiled.success);
+    const low = AutoMovieGeometryModel.realizePartAppearance(compiled.value);
+    assert.ok(low.success);
+    // All-low seam-free realization returns compiled.scene directly without cloning parts/materials.
+    assert.strictEqual(low.value, compiled.value.scene);
+    assert.strictEqual(low.value.parts, compiled.value.scene.parts);
+    assert.strictEqual(low.value.materials, compiled.value.scene.materials);
+  }
+});

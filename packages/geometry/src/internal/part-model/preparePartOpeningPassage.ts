@@ -27,7 +27,8 @@ export function preparePartOpeningPassage(
   const forwarded: ReadonlySet<string> = new Set(
     opening.controls.map(({ name }) => name),
   );
-  const prepared = preparePartReader(opening.compiled, {
+  const compiled = opening.compiled;
+  const prepared = preparePartReader(compiled, {
     ports: [],
     controls: [...forwarded],
   });
@@ -39,6 +40,23 @@ export function preparePartOpeningPassage(
   const carried = extraBlockers.map((shape) =>
     projectPhysicalShapeToXY(shape, worldToWall, window),
   );
+  // Pre-project fixed root-link solids of the opening model once during preparation so
+  // repeated state queries project only solids on moving links.
+  const fixedShapeSet: Set<IAutoMoviePhysicalShape> = new Set();
+  const fixedBlockers: IAutoMoviePlanarRegion[] = [];
+  let fixedNear: number = -opening.wallThickness / 2;
+  let fixedFar: number = opening.wallThickness / 2;
+  for (const [partId, shapes] of Object.entries(compiled.solids)) {
+    const link: string = compiled.links[partId] ?? compiled.rootLink;
+    if (link !== compiled.rootLink) continue;
+    for (const shape of shapes) {
+      fixedShapeSet.add(shape);
+      const projected = projectPhysicalShapeToXY(shape, modelToWall, window);
+      fixedNear = Math.min(fixedNear, projected.near);
+      fixedFar = Math.max(fixedFar, projected.far);
+      if (projected.ring.length >= 3) fixedBlockers.push({ outer: projected.ring });
+    }
+  }
   const fixed: ModelIssues = new ModelIssues();
   const passage = opening.passageSite === null
     ? [{ outer: [...base] }]
@@ -69,10 +87,11 @@ export function preparePartOpeningPassage(
     ];
     if (solids.value === null || fixed.errors.length > 0)
       return { success: false, value: null, errors };
-    const blockers: IAutoMoviePlanarRegion[] = [];
-    let near: number = -opening.wallThickness / 2;
-    let far: number = opening.wallThickness / 2;
+    const blockers: IAutoMoviePlanarRegion[] = fixedBlockers.length > 0 ? [...fixedBlockers] : [];
+    let near: number = fixedNear;
+    let far: number = fixedFar;
     for (const solid of solids.value) {
+      if (fixedShapeSet.has(solid)) continue;
       const shape = projectPhysicalShapeToXY(solid, modelToWall, window);
       near = Math.min(near, shape.near);
       far = Math.max(far, shape.far);

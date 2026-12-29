@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -13,12 +12,13 @@ import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3";
 import type { IProjectedPhysicalShape } from "./IProjectedPhysicalShape";
+import { ROUND_POLYGON_PAD_SHARE } from "./ROUND_POLYGON_PAD_SHARE";
 
 /** Sides of the polygon about a circle. It passes the circle by at most 0.87 % of the radius. */
 const CIRCLE_SIDES: number = 24;
 
 /** Circumscribed regular polygon secant `1 / cos(pi / CIRCLE_SIDES)`. */
-const ROUND_SECANT: number = 1 / cosBinary64(Math.PI / CIRCLE_SIDES);
+const ROUND_SECANT: number = 1 + ROUND_POLYGON_PAD_SHARE;
 
 /** Reusable planar convex hull projector over `{ x, y }` vertices. */
 const HULL_XY = prepareVertices("x", "y");

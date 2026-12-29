@@ -467,7 +467,6 @@ export function preparePartReader(
             (t: IAutoMovieRigidTransform) => IAutoMovieRigidTransform
           > = new Map();
           const result: IAutoMoviePhysicalShape[] = [];
-          solidEntries ??= prepareSolids();
           for (const entry of solidEntries) {
             if (entry.isRoot) {
               for (const shape of entry.shapes) result.push(shape);

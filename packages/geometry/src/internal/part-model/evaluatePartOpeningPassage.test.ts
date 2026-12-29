@@ -188,4 +188,94 @@ describe("evaluatePartOpeningPassage", () => {
     const whole: number = 0.86 * 1.2;
     near(free(opening, OPEN, [farBall, farSide]), whole);
   });
+
+  it("prunes distant solids via BVH in prepareOpeningBlockers while preserving declaration order and grazing margin", async () => {
+    const { ROUND_POLYGON_PAD_SHARE } = await import("./ROUND_POLYGON_PAD_SHARE");
+    const opening = install();
+    for (const distantCount of [16, 32]) {
+      const shapes: IAutoMoviePhysicalShape[] = [];
+      // Place two matching solids at indices 0 and distantCount+1 with distant solids between them.
+      const grazingZ: number = 2.45 + 0.1 * (1 + ROUND_POLYGON_PAD_SHARE * 0.5);
+      const outsideZ: number = 2.45 + 0.1 * (1 + ROUND_POLYGON_PAD_SHARE * 1.5);
+      shapes.push({
+        id: "grazing-in",
+        kind: "sphere",
+        radius: 0.1,
+        material: "wood",
+        transform: { position: { x: 4, y: 1, z: grazingZ }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      });
+      for (let i: number = 0; i < distantCount; ++i) {
+        shapes.push({
+          id: `far-${i}`,
+          kind: "box",
+          halfExtents: { x: 0.2, y: 0.2, z: 0.2 },
+          material: "wood",
+          transform: { position: { x: 4, y: 1, z: 20 + i * 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        });
+      }
+      shapes.push({
+        id: "grazing-out",
+        kind: "sphere",
+        radius: 0.1,
+        material: "wood",
+        transform: { position: { x: 4, y: 1, z: outsideZ }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      });
+      shapes.push({
+        id: "center-hit",
+        kind: "box",
+        halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+        material: "wood",
+        transform: { position: { x: 4, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      });
+      const select = AutoMovieGeometryModel.prepareOpeningBlockers(shapes);
+      assert.deepEqual(
+        select(opening).map(({ id }) => id),
+        ["grazing-in", "center-hit"],
+      );
+    }
+  });
+
+  it("pre-projects fixed root-link opening solids once across repeated state reads for N vs 2N fixed solids", () => {
+    const baseOpening = install();
+    for (const fixedCount of [8, 16]) {
+      let fixedTransformReads: number = 0;
+      const extraSolids: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
+      const extraLinks: Record<string, string> = {};
+      for (let i: number = 0; i < fixedCount; ++i) {
+        const partId: string = `fixed_trim_${i}`;
+        extraLinks[partId] = baseOpening.compiled.rootLink;
+        extraSolids[partId] = [
+          {
+            id: partId,
+            kind: "box",
+            material: "wood",
+            halfExtents: { x: 0.01, y: 0.01, z: 0.01 },
+            get transform() {
+              ++fixedTransformReads;
+              // Far outside the passable window so area is unchanged, still exercises projection.
+              return { position: { x: 50 + i, y: 50, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+            },
+          },
+        ];
+      }
+      const augmented: IAutoMovieGeometryPartSpaceCompiled.IOpening = {
+        ...baseOpening,
+        compiled: {
+          ...baseOpening.compiled,
+          solids: { ...baseOpening.compiled.solids, ...extraSolids },
+          links: { ...baseOpening.compiled.links, ...extraLinks },
+        },
+      };
+      const query = AutoMovieGeometryModel.preparePartOpeningPassage(augmented);
+      // Preparation projects each fixed root-link solid exactly once.
+      assert.equal(fixedTransformReads, fixedCount);
+      for (const state of [{}, OPEN, { left: 45, right: -45 }, OPEN, {}]) {
+        const res = query(state);
+        assert.ok(res.success);
+        assert.deepEqual(res, evaluatePartOpeningPassage(baseOpening, state));
+      }
+      // Repeated state evaluations must NOT re-project fixed root-link solids.
+      assert.equal(fixedTransformReads, fixedCount);
+    }
+  });
 });

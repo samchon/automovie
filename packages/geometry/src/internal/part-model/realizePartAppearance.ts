@@ -43,6 +43,43 @@ export function realizePartAppearance(
   IAutoMovieModel | null
 > {
   return modelResult("model.drawing", (issues: ModelIssues): IAutoMovieModel => {
+    const detailByOccurrence = options?.detailByOccurrence;
+    const defaultDetail: "low" | "high" | undefined = options?.detail;
+    const hasBrokenSeam: boolean = compiled.seams.some(
+      (seam) => seam.a === null || seam.b === null,
+    );
+    let anyHigh: boolean = false;
+    for (const occ of compiled.occurrences) {
+      const effectiveDetail: "low" | "high" =
+        detailByOccurrence !== undefined
+          ? (() => {
+              const occKey: string = JSON.stringify(occ.path);
+              return Object.hasOwn(detailByOccurrence, occKey)
+                ? detailByOccurrence[occKey]!
+                : (defaultDetail ?? occ.detail);
+            })()
+          : (defaultDetail ?? occ.detail);
+      if (effectiveDetail === "high") {
+        anyHigh = true;
+        break;
+      }
+    }
+    if (!anyHigh && !hasBrokenSeam) {
+      if (
+        compiled.scene.parts.length === 0 &&
+        !compiled.absentCourse &&
+        !options?.allowEmpty
+      )
+        issues.tell(
+          "model.drawing",
+          "missing",
+          ["root"],
+          `No part of the model "${compiled.id}" is drawn.`,
+          compiled.id,
+        );
+      return compiled.scene;
+    }
+
     const parts: IAutoMovieModelPart[] = compiled.scene.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...part }),
     );
@@ -78,25 +115,32 @@ export function realizePartAppearance(
     const indexByPartId: Map<string, number> = new Map(
       parts.map((part, index): [string, number] => [part.id, index]),
     );
-    const effectiveDetailByKey: Map<string, "low" | "high"> = new Map();
+    const hasSeams: boolean = compiled.seams.length > 0;
+    const effectiveDetailByKey: Map<string, "low" | "high"> | undefined =
+      hasSeams ? new Map() : undefined;
     const identify = prepareFormIdentity();
     const drawingMeshCache = new Map<number, IAutoMovieMesh>();
     // A finish can follow the generating outline as well as the measured box.
     // Share only successful drawings, so failures retain their occurrence paths.
     const finishes = new Map<
       IAutoMovieModelDrawingFinish,
-      Map<IFinishCell["shape"], Map<string, IAutoMovieMesh>>
+      Map<IFinishCell["shape"], Map<number, IAutoMovieMesh>>
     >();
 
     // Step 1: Realize per-occurrence High replacement drawings where requested.
     for (const occ of compiled.occurrences) {
-      const occKey: string = JSON.stringify(occ.path);
+      const occKey: string | undefined =
+        detailByOccurrence !== undefined || hasSeams
+          ? JSON.stringify(occ.path)
+          : undefined;
       const effectiveDetail: "low" | "high" =
-        options?.detailByOccurrence &&
-        Object.hasOwn(options.detailByOccurrence, occKey)
-          ? options.detailByOccurrence[occKey]!
-          : (options?.detail ?? occ.detail);
-      effectiveDetailByKey.set(occKey, effectiveDetail);
+        detailByOccurrence !== undefined &&
+        occKey !== undefined &&
+        Object.hasOwn(detailByOccurrence, occKey)
+          ? detailByOccurrence[occKey]!
+          : (defaultDetail ?? occ.detail);
+      if (effectiveDetailByKey !== undefined && occKey !== undefined)
+        effectiveDetailByKey.set(occKey, effectiveDetail);
 
       if (effectiveDetail !== "high") continue;
 
@@ -218,7 +262,7 @@ export function realizePartAppearance(
             if (!shapes) finishes.set(drawingForm, shapes = new Map());
             let boxes = shapes.get(cell.shape);
             if (!boxes) shapes.set(cell.shape, boxes = new Map());
-            const key = JSON.stringify([cell.half, cell.middle, cell.wall]);
+            const key: number = identify([cell.half, cell.middle, cell.wall]);
             let mesh = boxes.get(key);
             if (!mesh) {
               mesh = modelSurface({ form: drawingForm, cell });
@@ -270,18 +314,20 @@ export function realizePartAppearance(
     }
 
     // Step 2: Realize optional G0/G1 visual seams between two High ends on one rigid link.
-    const claimedStrips: Map<string, [number, number][]> = new Map();
-    const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
-      end === null
-        ? "low"
-        : (effectiveDetailByKey.get(JSON.stringify(end.occurrence)) ?? options?.detail ?? end.detail);
-    const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
-      (seam) => provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues) ?? [],
-    );
-    for (const { boundary: { partIds, restFrame }, mesh } of drawPartSeams(proven, issues)) {
-      const index: number | undefined = indexByPartId.get(partIds[0]!);
-      if (index !== undefined)
-        parts[index] = { ...parts[index]!, transform: restFrame, geometry: { type: "mesh", mesh } };
+    if (hasSeams) {
+      const claimedStrips: Map<string, [number, number][]> = new Map();
+      const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
+        end === null
+          ? "low"
+          : (effectiveDetailByKey?.get(JSON.stringify(end.occurrence)) ?? defaultDetail ?? end.detail);
+      const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
+        (seam) => provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues) ?? [],
+      );
+      for (const { boundary: { partIds, restFrame }, mesh } of drawPartSeams(proven, issues)) {
+        const index: number | undefined = indexByPartId.get(partIds[0]!);
+        if (index !== undefined)
+          parts[index] = { ...parts[index]!, transform: restFrame, geometry: { type: "mesh", mesh } };
+      }
     }
 
     return {

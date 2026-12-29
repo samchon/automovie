@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryAffordanceMarks } from "../../model/AutoMovieGeometryAffordanceMarks";
 import { markAffordances } from "./markAffordances";
 
 const QUARTER: number = Math.SQRT1_2;
@@ -139,6 +140,73 @@ describe("markAffordances", (): void => {
       markAffordances({ path: "box", bounds: BOUNDS, affordances: [site({})] })
         .length,
       1,
+    );
+  });
+
+  test("AutoMovieGeometryAffordanceMarks.of handles extreme/non-finite bounds, reads placement once for N vs 2N affordances, and color maps kinds", (): void => {
+    // Extreme wide finite bounds must not overflow max - min to Infinity.
+    const wide: number = 1e308;
+    const [wideMark] = AutoMovieGeometryAffordanceMarks.of({
+      path: "huge",
+      affordances: [site({})],
+      bounds: {
+        min: { x: -wide, y: -wide, z: -wide },
+        max: { x: wide, y: wide, z: wide },
+      },
+    });
+    assert.ok(wideMark?.shape.type === "arrows");
+    const wideLen: number = Math.hypot(...wideMark.shape.vectors);
+    assert.ok(wideLen > 0 && wideLen < Infinity, `expected finite arrow length, got ${wideLen}`);
+    assert.ok(Math.abs(wideLen / (0.4 * Math.sqrt(3) * wide) - 1) < 1e-12);
+
+    // Non-finite bounds (NaN / +Infinity) collapse cleanly to zero-length arrows.
+    for (const badBounds of [
+      { min: { x: Number.NaN, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } },
+      { min: { x: 0, y: 0, z: 0 }, max: { x: Infinity, y: 1, z: 1 } },
+    ]) {
+      const [badMark] = AutoMovieGeometryAffordanceMarks.of({
+        path: "bad",
+        affordances: [site({})],
+        bounds: badBounds,
+      });
+      assert.ok(badMark?.shape.type === "arrows");
+      assert.deepEqual([...badMark.shape.vectors], [0, 0, 0]);
+    }
+
+    // Placement is prepared once across N=8 and 2N=16 affordances and preserves declared order.
+    for (const count of [8, 16]) {
+      let placementReads: number = 0;
+      const placement = {
+        get translation() {
+          ++placementReads;
+          return { x: 2, y: 0, z: -1 };
+        },
+        get rotation() {
+          ++placementReads;
+          return { x: 0, y: QUARTER, z: 0, w: QUARTER };
+        },
+        scale: { x: 1, y: 1, z: 1 },
+      };
+      const affordances: IAutoMovieModelPlace[] = Array.from({ length: count }, (_, i) =>
+        site({ id: `s_${i}`, width: 0.4, depth: 0.2 }),
+      );
+      const out = AutoMovieGeometryAffordanceMarks.of({
+        path: "batch",
+        affordances,
+        placement,
+        bounds: BOUNDS,
+      });
+      assert.equal(out.length, count * 2);
+      assert.equal(placementReads, 2, `expected 1 translation + 1 rotation read for N=${count}, got ${placementReads}`);
+      assert.equal(out[0]!.path, "batch/affordance/s_0");
+      assert.equal(out[out.length - 1]!.path, `batch/affordance/s_${count - 1}`);
+    }
+
+    assert.equal(typeof AutoMovieGeometryAffordanceMarks.color(undefined), "number");
+    assert.equal(typeof AutoMovieGeometryAffordanceMarks.color("hinge"), "number");
+    assert.notEqual(
+      AutoMovieGeometryAffordanceMarks.color("hinge"),
+      AutoMovieGeometryAffordanceMarks.color("slider"),
     );
   });
 });
