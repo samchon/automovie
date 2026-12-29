@@ -83,6 +83,63 @@ test.each([false, true])("shared invariants preserve loan coverage (traced first
   }
 });
 
+test.each([8, 16])("sharing %i invariant reads charges one digest or leaves the parent out", (count) => {
+  const keys = Array.from({ length: count }, (_, i) => String(i).padStart(2, "0"));
+  function inspect(capacity: number, observed: boolean) {
+    const shared = createSharedStore({ capacity });
+    let children = 0;
+    let parents = 0;
+    function take() {
+      const db = createDatabase({ shared, capacity: 0 });
+      try {
+        assert.ok(db.submit("", []).success);
+        const size = query(db, "size", (_, id) => {
+          ++children;
+          return id.length;
+        });
+        const total = query(db, "total", (context) => {
+          ++parents;
+          return keys.reduce((sum, key) => sum + size(context, key), 0);
+        });
+        const ask = () => read(db, (context) => total(context, "all"));
+        return observed ? db.bind("", []).trace(ask) : { value: ask(), dependency: null };
+      } finally {
+        db.close();
+      }
+    }
+    try {
+      const first = take();
+      const { bytes, size } = shared;
+      assert.equal(first.value, 2 * count);
+      if (observed) assert.ok(first.dependency?.complete && first.dependency.digest);
+      assert.deepEqual(take(), first);
+      assert.equal(shared.bytes, bytes);
+      assert.equal(shared.size, size);
+      return { bytes, size, parents, children, dependency: first.dependency };
+    } finally {
+      shared.close();
+      assert.equal(shared.bytes, 0);
+      assert.equal(shared.size, 0);
+    }
+  }
+  const bare = inspect(Infinity, false);
+  assert.equal(bare.size, count + 1);
+  const fit = bare.bytes + 2 * ("sha256:".length + 64);
+  const full = inspect(fit, true);
+  assert.equal(full.bytes, fit);
+  assert.equal(full.size, count + 1);
+  assert.equal(full.children, count);
+  assert.equal(full.parents, 1);
+  const short = inspect(fit - 1, true);
+  // Each answer is a number with the same empty findings.
+  const childBytes = bare.bytes / (count + 1);
+  assert.deepEqual(short, { ...full, size: count, bytes: count * childBytes, parents: 2 });
+  for (const capacity of [0, 1])
+    assert.deepEqual(inspect(capacity, true), {
+      bytes: 0, size: 0, parents: 2, children: 2 * count, dependency: full.dependency,
+    });
+});
+
 test.each([false, true])("an evicted invariant cannot disappear from a retained parent (observed first: %s)", (observed) => {
   const db = createDatabase();
   try {
