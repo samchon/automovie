@@ -48,13 +48,23 @@ export function mixEvent(
     0,
     Math.floor(pcm.length / stage.channels) - start,
   );
+  const distGain: number = propagation?.distanceGain ?? event.attenuation;
+  const densityGain: number = event.densityGain;
+  // Skip source synthesis and absorption when an event adds exact zero to every PCM sample (#8315).
+  if (room === 0 || distGain === 0 || densityGain === 0) return;
   const gains: Float64Array = new Float64Array(stage.channels);
   stage.place(
     event.direction ?? { x: event.pan, y: 0, z: -Math.sqrt(Math.max(0, 1 - event.pan * event.pan)) },
     gains,
   );
-  const distGain: number = propagation?.distanceGain ?? event.attenuation;
-  const densityGain: number = event.densityGain;
+  let hasAudibleChannel: boolean = false;
+  for (let channel: number = 0; channel < gains.length; ++channel) {
+    if (gains[channel] !== 0) {
+      hasAudibleChannel = true;
+      break;
+    }
+  }
+  if (!hasAudibleChannel) return;
   const heard: Float64Array = absorb(
     signal ?? renderEventSignal(event, sampleRate, room),
     propagation,

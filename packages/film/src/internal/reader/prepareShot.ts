@@ -52,6 +52,7 @@ import { exactSeconds } from "../edit-clock/exactSeconds";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { checkShotBackdropDistance } from "../inspection/checkShotBackdropDistance";
 import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
+import { prepareEnvironmentMedia } from "../lighting/prepareEnvironmentMedia";
 import { prepareFlames } from "../lighting/prepareFlames";
 import { resolveShotFlames } from "../lighting/resolveShotFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
@@ -71,6 +72,7 @@ import { prepareAdjustments } from "./prepareAdjustments";
 import { prepareCameraPush } from "./prepareCameraPush";
 import { prepareOptics } from "./prepareOptics";
 import { prepareRidingPlaces } from "./prepareRidingPlaces";
+import { prepareWallReleases } from "./prepareWallReleases";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -554,6 +556,16 @@ export function prepareShot(
         timedSpanVisuals.push({ from: snap.from, visual: visual ?? null });
       }
   }
+  const environmentMedia: prepareEnvironmentMedia.IHandle | null =
+    display && baseDecl !== null ? prepareEnvironmentMedia(baseDecl) : null;
+  if (environmentMedia !== null) {
+    for (const reason of environmentMedia.faults) tell("scene", reason);
+  }
+  const wallReleases: prepareWallReleases.IHandle | null =
+    baseDecl !== null ? prepareWallReleases(baseDecl) : null;
+  if (wallReleases !== null) {
+    for (const reason of wallReleases.faults) tell("scene", reason);
+  }
   const visualAt = (
     shotSecond: number,
     side?: AutoMovieCompilerSide,
@@ -863,6 +875,10 @@ export function prepareShot(
       side,
       (err: IFilmFinding): void => void screenErrors.push(err),
     );
+    const dynamicMedia =
+      environmentMedia !== null
+        ? environmentMedia.mediaAt(pose.position, second - start)
+        : undefined;
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
@@ -871,6 +887,7 @@ export function prepareShot(
       draws: activeVisual.draws,
       ...(activeVisual.instances.length === 0 ? {} : { instances: activeVisual.instances }),
       ...(hasRidingPlaces ? { ridingPlacementDeltas: posed.placementDeltas } : {}),
+      ...(dynamicMedia === undefined ? {} : { media: dynamicMedia }),
       camera: pose, projection: at.projection,
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),

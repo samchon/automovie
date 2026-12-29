@@ -267,15 +267,22 @@ export function preparePlacement(
   function resolveFallbacks(
     activeOwn: readonly (IRead | null)[],
   ): readonly (IRead | null)[] {
-    return activeOwn.map((entry, i) => {
-      if (!needed[i]) return null;
-      if (entry !== null) return entry;
-      for (let j: number = i - 1; j >= 0; --j)
-        if (activeOwn[j] !== null) return activeOwn[j]!;
-      for (let j: number = i + 1; j < activeOwn.length; ++j)
-        if (activeOwn[j] !== null) return activeOwn[j]!;
-      return null;
-    });
+    const count: number = activeOwn.length;
+    const resolved: (IRead | null)[] = new Array<IRead | null>(count).fill(null);
+    // Ordered two-pass O(K) search: nearest valid key before i, else nearest after i (#8314).
+    let prev: IRead | null = null;
+    for (let i: number = 0; i < count; ++i) {
+      const entry: IRead | null = activeOwn[i]!;
+      if (entry !== null) prev = entry;
+      if (needed[i] && prev !== null) resolved[i] = prev;
+    }
+    let next: IRead | null = null;
+    for (let i: number = count - 1; i >= 0; --i) {
+      const entry: IRead | null = activeOwn[i]!;
+      if (entry !== null) next = entry;
+      if (needed[i] && resolved[i] === null && next !== null) resolved[i] = next;
+    }
+    return resolved;
   }
 
   if (own.every((entry): boolean => entry === null))

@@ -1194,3 +1194,37 @@ test("forProjection lazily binds only queried keys on multi-key tracks and prese
   };
   assert.equal(pairPlan.value.forProjection(ultraWideGate), null);
 });
+
+test("resolves ordered camera fallbacks in O(K) two-pass scan preserving nearest-before then nearest-after precedence (#8314)", (): void => {
+  const fixedStart: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const fixedEnd: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: { position: { x: 9, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const badKey: Extract<Placement, { type: "single" }> = {
+    ...from,
+    region: "missing-region",
+  };
+  // Keys: [bad(0), bad(1), fixedStart(2), bad(3), bad(4), fixedEnd(5), bad(6)]
+  // Expected fallbacks: 0,1 -> fixedStart (nearest after); 3,4 -> fixedStart (nearest before); 6 -> fixedEnd (nearest before).
+  const track: Extract<Placement, { type: "keys" }> = {
+    type: "keys",
+    keys: [
+      { seconds: 0, placement: badKey },
+      { seconds: 1, placement: badKey },
+      { seconds: 2, placement: fixedStart },
+      { seconds: 3, placement: badKey },
+      { seconds: 4, placement: badKey },
+      { seconds: 5, placement: fixedEnd },
+      { seconds: 6, placement: badKey },
+    ],
+  };
+  const plan = preparePlacement(track, inputs, gate, 10, [10, 16]);
+  assert.ok(!plan.success && plan.value !== null);
+  assert.deepEqual(plan.value(sample(10, 0), NO_PARENT, placeCamera)!.position, fixedStart.frame.position);
+  assert.deepEqual(plan.value(sample(13, 0), NO_PARENT, placeCamera)!.position, fixedStart.frame.position);
+  assert.deepEqual(plan.value(sample(16, 0), NO_PARENT, placeCamera)!.position, fixedEnd.frame.position);
+});

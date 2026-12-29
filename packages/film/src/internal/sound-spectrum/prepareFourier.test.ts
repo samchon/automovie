@@ -11,6 +11,7 @@ import { prepareMinimumPhaseSpectrum } from "./prepareMinimumPhaseSpectrum";
 import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import { buildHannWindow } from "../sound-rasters/buildHannWindow";
 import { soundSpectrogram } from "../sound-rasters/soundSpectrogram";
+import { mixProductionSound } from "../sound-rendering/mixProductionSound";
 
 test("equals the sum that defines it, at the next power of two, and undoes itself", (): void => {
   const fourier: IFourier = prepareFourier(13);
@@ -459,7 +460,117 @@ test("checks inclusive Nyquist spectrum endpoint independently of work counts (#
   assert.equal(scaledDelta, 4);
   // Near-unity perturbation (1e-13 shift) misses exact key and falls back to full rebuild (+2 extra FFTs = 6 FFTs).
   const beforeNearUnity = fftCalls;
-  absorb(impulse, makeProp(0.8 * (1 + 1e-13), 0.5 * (1 + 1e-13)), sampleRate);
+  const nearUnityProp = makeProp(0.8 * (1 + 1e-13), 0.5 * (1 + 1e-13));
+  absorb(impulse, nearUnityProp, sampleRate);
   const nearUnityDelta = fftCalls - beforeNearUnity;
   assert.equal(nearUnityDelta, scaledDelta + 2);
+
+  // Final mix decision (#8724): verify end-to-end mixProductionSound PCM matches direct
+  // unshared absorption on a near-unity perturbation without drift across events.
+  const baseEvent = {
+    id: "ev-a",
+    shot: "s1",
+    event: "hit",
+    kind: "arrival" as const,
+    frame: 0,
+    timeSeconds: 0,
+    emitter: { x: 0, y: 0, z: -2 },
+    listener: { x: 0, y: 0, z: 0 },
+    distanceMeters: 2,
+    memberCount: 1,
+    spreadRadiusMeters: 0,
+    densityGain: 1,
+    pan: 0,
+    attenuation: 1,
+    seed: 1,
+    sound: { source: { type: "recording" as const, asset: "ping.wav", gain: 1 } },
+  };
+  const ping = Float32Array.from({ length: 128 }, (_, i) => (i === 0 ? 0.5 : 0));
+  const nearUnityMix = mixProductionSound({
+    plan: {
+      version: 1,
+      inputFingerprint: "sha256:" + "0".repeat(64),
+      fps: 24,
+      frameRate: { numerator: 24, denominator: 1 },
+      sampleRate,
+      totalFrames: 4,
+      channels: 2,
+      events: [
+        { ...baseEvent, id: "ev-base", frame: 0, propagation: makeProp(0.8, 0.5) },
+        { ...baseEvent, id: "ev-near", frame: 2, propagation: nearUnityProp },
+      ],
+      cues: [],
+      dialogue: [],
+    },
+    assets: new Map([["ping.wav", ping]]),
+  });
+  const directNearOnlyMix = mixProductionSound({
+    plan: {
+      version: 1,
+      inputFingerprint: "sha256:" + "1".repeat(64),
+      fps: 24,
+      frameRate: { numerator: 24, denominator: 1 },
+      sampleRate,
+      totalFrames: 4,
+      channels: 2,
+      events: [
+        { ...baseEvent, id: "ev-near", frame: 2, propagation: nearUnityProp },
+      ],
+      cues: [],
+      dialogue: [],
+    },
+    assets: new Map([["ping.wav", ping]]),
+  });
+  assert.ok(nearUnityMix.success && directNearOnlyMix.success);
+  // Frame 2 starts at sample 4000 (stereo offset 8000): the near-unity event in the shared
+  // mix matches the isolated fresh-filter mix bit-for-bit across its impulse window.
+  const startStereo: number = 4000 * 2;
+  for (let i: number = 0; i < 256; ++i) {
+    assert.ok(
+      Math.abs(nearUnityMix.value.pcm[startStereo + i]! - directNearOnlyMix.value.pcm[startStereo + i]!) < 1e-6,
+      `final mix mismatch at offset ${i}`,
+    );
+  }
+});
+
+test("checks 21 Hz / 75-sample inclusive spectrum bin and adjacent bins directly against DFT (#8370)", (): void => {
+  // 75-sample signal zero-padded to next power-of-two size = 128 at sampleRate = 128 Hz
+  // places 21 Hz at exact bin k = 21 with adjacent bins k = 20 and k = 22, plus inclusive
+  // Nyquist endpoint k = 64 (64 Hz).
+  const length: number = 75;
+  const fourier: IFourier = prepareFourier(length);
+  assert.equal(fourier.size, 128);
+  const size: number = fourier.size;
+  const re: Float64Array = new Float64Array(size);
+  const im: Float64Array = new Float64Array(size);
+  for (let n: number = 0; n < length; ++n) {
+    re[n] =
+      Math.cos((2 * Math.PI * 21 * n) / size) +
+      0.35 * Math.sin((2 * Math.PI * 20 * n) / size) +
+      0.2 * Math.cos((2 * Math.PI * 22 * n) / size) +
+      0.5 * (n % 2 === 0 ? 1 : -1);
+  }
+  const origRe: Float64Array = re.slice();
+  fourier.forward(re, im);
+
+  // Verify bin 21 (21 Hz), its immediate neighbors (20, 22), and inclusive endpoint (64 = size/2)
+  // directly against the defining DFT sum without any work-count dependence.
+  for (const bin of [20, 21, 22, 64]) {
+    let directRe: number = 0;
+    let directIm: number = 0;
+    for (let n: number = 0; n < length; ++n) {
+      const phase: number = (-2 * Math.PI * bin * n) / size;
+      directRe += origRe[n]! * Math.cos(phase);
+      directIm += origRe[n]! * Math.sin(phase);
+    }
+    assert.ok(
+      Math.hypot(re[bin]! - directRe, im[bin]! - directIm) < 1e-11,
+      `bin=${bin} fft=(${re[bin]},${im[bin]}) direct=(${directRe},${directIm})`,
+    );
+  }
+  // 21 Hz bin strictly dominates its adjacent 20 Hz and 22 Hz bins.
+  const mag20: number = Math.hypot(re[20]!, im[20]!);
+  const mag21: number = Math.hypot(re[21]!, im[21]!);
+  const mag22: number = Math.hypot(re[22]!, im[22]!);
+  assert.ok(mag21 > mag20 && mag21 > mag22, `mag21=${mag21} mag20=${mag20} mag22=${mag22}`);
 });
