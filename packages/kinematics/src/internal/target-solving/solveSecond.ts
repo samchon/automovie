@@ -23,6 +23,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import { isRated } from "../joint-keeping/isRated";
 import { standLocked } from "../joint-keeping/standLocked";
 import { tiedAt } from "../joint-keeping/tiedAt";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { placedRoot } from "../least-work/placedRoot";
 import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -448,6 +449,16 @@ export function solveSecond(
         pose: near,
         parts: resolvedOrder.parts,
       });
+  const solvedOrder: IAutoMovieResolvedOrder =
+    props.needed !== undefined
+      ? {
+          ...resolvedOrder,
+          parts: neededParts(staging, resolvedOrder, props.needed, joinedMasses, movesMass),
+        }
+      : (() => {
+          const parts = rigLoopParts(staging, openForOrder, resolvedOrder.parts);
+          return parts === resolvedOrder.parts ? resolvedOrder : { ...resolvedOrder, parts };
+        })();
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveOnSupport(
     {
       passes,
@@ -458,12 +469,7 @@ export function solveSecond(
       second,
       side: arrives ? "left" : side,
       seconds,
-      order: props.needed === undefined
-        ? resolvedOrder
-        : {
-            ...resolvedOrder,
-            parts: neededParts(staging, resolvedOrder, props.needed, joinedMasses, movesMass),
-          },
+      order: solvedOrder,
       near: begun,
       // A solve of the rates alone keeps every place, and a guess has its own. Between the targets the curves go on from them.
       ...(props.rated !== undefined || props.guess !== undefined ? {} : {
@@ -642,7 +648,8 @@ function targetSources(
 
 /** Only a hold can repeat its pose at both ends. Individual goals keep their own records. */
 function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
-  return asked.rates === null &&
+  return asked.staging.statements.length > 0 &&
+    asked.rates === null &&
     asked.reach === null &&
     asked.masses.length === 0 &&
     !asked.tracks?.length &&
@@ -658,6 +665,58 @@ function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
         (most === undefined || typeof most === "number") &&
         frames.every((frame) => frame.type === "fixed");
     });
+}
+
+/**
+ * Emit zero-statement pose parts for open coordinates belonging to intrinsic rig loops
+ * when no active statement already owns them in `existing`.
+ */
+function rigLoopParts(
+  staging: ITimed["staging"],
+  open: readonly IAutoMovieResolvedPart.IUnknown[],
+  existing: readonly IAutoMovieResolvedPart[],
+): readonly IAutoMovieResolvedPart[] {
+  let owned: Map<number, Set<number>> | undefined;
+  const extra: IAutoMovieResolvedPart[] = [];
+  for (const { body, coordinates } of open) {
+    if (coordinates.length === 0) continue;
+    const { rig } = staging.bodies[body]!;
+    const loops = rig.couplings.filter((c) => c.type === "loop");
+    if (loops.length === 0) continue;
+    if (owned === undefined) {
+      owned = new Map();
+      for (const part of existing) {
+        for (const one of part.unknowns) {
+          let set = owned.get(one.body);
+          if (set === undefined) owned.set(one.body, (set = new Set()));
+          for (const coord of one.coordinates) set.add(coord);
+        }
+      }
+    }
+    const taken = owned.get(body);
+    const openSet = new Set<number>();
+    for (const coord of coordinates) {
+      if (!taken?.has(coord)) openSet.add(coord);
+    }
+    if (openSet.size === 0) continue;
+    const loopCoords = new Set<number>();
+    for (const loop of loops) {
+      const members = couplingCoordinates(rig, loop);
+      if (!members.some((c) => openSet.has(c))) continue;
+      for (const c of members) if (openSet.has(c)) loopCoords.add(c);
+    }
+    if (loopCoords.size === 0) continue;
+    extra.push({
+      statements: new Int32Array(0),
+      unknowns: [{
+        body,
+        root: false,
+        coordinates: Int32Array.from([...loopCoords].sort((a, b) => a - b)),
+      }],
+      after: new Int32Array(0),
+    });
+  }
+  return extra.length === 0 ? existing : [...existing, ...extra];
 }
 
 /** Moments whose poses some statements read, each once. */

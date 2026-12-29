@@ -957,3 +957,106 @@ test("solveSecond indexes active locks linearly across repeated coordinates and 
   assert.ok(Math.abs(plain.values[0]! - 15) < 0.5 && plain.values[1] === 0 && plain.values[2] === 0);
   assert.ok(Math.abs(coupled.values[0]! - 15) < 0.5 && Math.abs(coupled.values[1]! - 15) < 0.5 && coupled.values[2] === 0);
 });
+
+test("solveSecond closes intrinsic rig loops when no statement is active while skipping unrelated limbs and targeted solves", (): void => {
+  const rig: IAutoMovieRig = {
+    type: "rig",
+    id: "intrinsic-loop",
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "arm", mass: null, solids: [] },
+      { id: "tail", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "armJoint",
+        parent: "base",
+        child: "arm",
+        frame: TRIAL_ORIGIN,
+        motion: {
+          type: "axes",
+          axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }],
+        },
+      },
+      {
+        id: "tailJoint",
+        parent: "base",
+        child: "tail",
+        frame: { ...TRIAL_ORIGIN, position: { x: 2, y: 0, z: 0 } },
+        motion: {
+          type: "axes",
+          axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }],
+        },
+      },
+    ],
+    sites: [
+      { id: "anchor", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+      { id: "tip", surface: { type: "point" }, on: { type: "link", id: "arm", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+    ],
+    couplings: [
+      {
+        type: "loop",
+        id: "pin",
+        a: "tip",
+        b: "anchor",
+        hold: {
+          x: { type: "held", value: 0 },
+          y: { type: "held", value: 0 },
+          z: { type: "held", value: 0 },
+          turnX: { type: "open" },
+          turnY: { type: "open" },
+          turnZ: { type: "open" },
+        },
+      },
+    ],
+  };
+  const timed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "intrinsic-no-goal",
+    end: atMoment("end"),
+    bodies: [placeBody("looped", rig, { place: TRIAL_ORIGIN }, true)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const displacedNear = {
+    bodies: [{
+      body: 0,
+      root: TRIAL_ORIGIN,
+      values: Float64Array.of(30, 12),
+      velocity: null,
+      rates: null,
+    }],
+  };
+  const open = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+
+  // With no active goals/relations/keys and no `needed` filter, solveSecond closes the loop on coord 0 only.
+  const closed = acceptStaged(solveSecond(timed, {
+    unit: "intrinsic-open",
+    second: 0.5,
+    pieces,
+    open,
+    near: displacedNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(closed.asked.length, 1);
+  assert.equal(closed.asked[0]!.statements.length, 0);
+  assert.deepEqual([...closed.asked[0]!.unknowns[0]!.coordinates], [0]);
+  near(closed.pose.bodies[0]!.values[0]!, 0, 0.1, "intrinsic loop must close back to 0 deg");
+  near(closed.pose.bodies[0]!.values[1]!, 12, 1e-12, "unrelated limb must remain untouched");
+
+  // Negative control: targeted solve (`needed: []`) must not pull in intrinsic loop parts.
+  const targeted = acceptStaged(solveSecond(timed, {
+    unit: "intrinsic-targeted",
+    second: 0.5,
+    pieces,
+    open,
+    near: displacedNear,
+    stated: () => true,
+    solved: [],
+    needed: [],
+  }));
+  assert.equal(targeted.asked.length, 0);
+  near(targeted.pose.bodies[0]!.values[0]!, 30, 1e-12);
+  near(targeted.pose.bodies[0]!.values[1]!, 12, 1e-12);
+});

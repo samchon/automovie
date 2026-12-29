@@ -888,22 +888,21 @@ describe("A machine with loops as a rig", (): void => {
         ...(spineControl.axisId === undefined ? {} : { axis: spineControl.axisId }),
         value,
       });
-      const foldSteps: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       const staging: IAutoMovieStaging = {
         ...TRIAL_SETTING,
-        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        tolerance: { distance: 0.0002, angle: 0.1, time: 0.001 },
         id: `degree4-play-${sign > 0 ? "plus" : "minus"}`,
-        end: atMoment("f8"),
+        end: atMoment("end"),
         bodies: [placeBody("fold", made.value, {}, true)],
         statements: [
-          ...foldSteps.map((k) => momentAt(`f${k}`, k / 8)),
-          {
-            type: "keys",
-            id: "openFold",
-            body: "fold",
-            pace: { type: "keyed" },
-            keys: foldSteps.map((k) => ({ at: atMoment(`f${k}`), values: [spineValue(10 * k)] })),
-          },
+          momentAt("begin", 0),
+          momentAt("mid", 0.5),
+          momentAt("end", 1),
+          baseOf("openFold", "fold", spanOf(atMoment("begin"), atMoment("end")), [
+            { at: atMoment("begin"), values: [spineValue(0)] },
+            { at: atMoment("mid"), values: [spineValue(40)] },
+            { at: atMoment("end"), values: [spineValue(80)] },
+          ]),
         ],
       };
       const played = playRounds(staging);
@@ -1004,5 +1003,67 @@ describe("A machine with loops as a rig", (): void => {
       readSite(originOnlyAdmitted.value, originEnd.values, "rightTip"),
     );
     assert.ok(separatedGap > 0.05, `origin-only pin should allow leaf tips to separate, got ${separatedGap} m`);
+    // 3. Separate 9-key keyed-driver control at 0.001 m tolerance (preserved alongside the strict 3-key 0.0002 m baseOf regression above).
+    for (const sign of [1, -1] as const) {
+      const compiled = AutoMovieGeometryModel.assemblePart({
+        id: `degree4-fold-keyed-${sign > 0 ? "plus" : "minus"}`,
+        root: { part: buildFold(sign, true) },
+      });
+      assert.ok(compiled.success, JSON.stringify(compiled));
+      const made = partModelRig(compiled.value);
+      assert.ok(made.success, JSON.stringify(made));
+      const admittedRig = AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
+      assert.ok(admittedRig.success, JSON.stringify(admittedRig));
+      const rig: IAutoMovieResolvedRig = admittedRig.value;
+      const spineControl = made.value.controls?.spine;
+      assert.ok(spineControl && spineControl.target.length > 0);
+      const spineCoord: number = rig.coordinates.findIndex((c) => c.of === spineControl.target);
+      const spineValue = (value: number) => ({
+        of: spineControl.target,
+        ...(spineControl.axisId === undefined ? {} : { axis: spineControl.axisId }),
+        value,
+      });
+      const foldSteps: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        id: `degree4-keyed-play-${sign > 0 ? "plus" : "minus"}`,
+        end: atMoment("f8"),
+        bodies: [placeBody("fold", made.value, {}, true)],
+        statements: [
+          ...foldSteps.map((k) => momentAt(`f${k}`, k / 8)),
+          {
+            type: "keys",
+            id: "openFold",
+            body: "fold",
+            pace: { type: "keyed" },
+            keys: foldSteps.map((k) => ({ at: atMoment(`f${k}`), values: [spineValue(10 * k)] })),
+          },
+        ],
+      };
+      const played = playRounds(staging);
+      assert.deepEqual(played.violations, [], played.detail);
+      const written = AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, {
+        name: staging.id,
+        loose: [],
+      });
+      assert.ok(written.success && written.value !== null);
+      const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion: written.value });
+      assert.ok(prepared.success);
+      for (const [second, expectedDelta] of [[0, 90], [0.5, 130], [1, 170]] as const) {
+        const sample = prepared.value.read({ second, side: second === 1 ? "left" : "right", rates: false });
+        const body = sample.bodies[0];
+        assert.ok(body?.type === "present");
+        assert.ok(nclose(body.values[spineCoord]!, expectedDelta - delta0, 0.1));
+        const leftTip = readSite(rig, body.values, "leftTip");
+        const rightTip = readSite(rig, body.values, "rightTip");
+        assert.ok(between(leftTip, rightTip) <= 0.001, `keyed fold branch ${sign} tip gap at delta=${expectedDelta}`);
+        const wExpected = analyticEdge(expectedDelta, sign);
+        const expectedTip: IAutoMovieVector3 = { x: L * wExpected.x, y: L * wExpected.y, z: L * wExpected.z };
+        assert.ok(between(leftTip, expectedTip) <= 0.001, `keyed fold branch ${sign} drifted at delta=${expectedDelta}`);
+        const signedVol: number = dot(cross(uVec, vVec(expectedDelta)), leftTip);
+        assert.equal(Math.sign(signedVol), sign, `keyed fold branch ${sign} changed orientation at delta=${expectedDelta}`);
+      }
+    }
   });
 });
