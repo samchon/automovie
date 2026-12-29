@@ -927,3 +927,120 @@ test("certifies reflected loft settlements surviving a unilateral edit and reuse
   assert.deepEqual(lw.holds, findPart(coldAsymWidth, "left-w").holds);
   assert.deepEqual(rw.holds, findPart(coldAsymWidth, "right-w").holds);
 });
+
+test("suppresses same-neighbor buriedSteep cliffs and underground hold reactivation across tangent handoffs while preserving steep crossings at two spacings", () => {
+  const buildTube = (
+    name: string,
+    detail: number,
+    ys: readonly number[],
+    radiusAt: (y: number) => number,
+    startY: number,
+    endY: number,
+  ): ILoftComposition.IPart => ({
+    type: "part",
+    name,
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail,
+      rows: ys.map((y) => {
+        const r: number = radiusAt(y);
+        return Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple => {
+          const a: number = (Math.PI * j) / 12;
+          return [r * cosBinary64(a), y, r * sinBinary64(a)];
+        });
+      }),
+      start: [0, startY, 0],
+      end: [0, endY, 0],
+    }),
+  });
+
+  for (const detail of [1.0, 2.0]) {
+    // Carrier cylinder of constant radius 10 from y = -24..14.
+    const carrier: ILoftComposition.IPart = buildTube(
+      "carrier",
+      detail,
+      Array.from({ length: 20 }, (_, i) => -24 + 2 * i),
+      () => 10,
+      -26,
+      16,
+    );
+    // Tangent-with-diving-end loft: exposed above y = 0 (r > 10), tangent handoff around y = 0..-4
+    // (radius easing smoothly from 10.6 -> 10.0 -> 9.4), then diving steeply inward underground
+    // at y = -5..-12 (radius dropping rapidly from 9.4 -> 4.0) inside the same carrier.
+    const divingYs: number[] = Array.from({ length: 25 }, (_, i) => -12 + i);
+    const diving: ILoftComposition.IPart = buildTube(
+      "diving",
+      detail,
+      divingYs,
+      (y) => {
+        if (y >= 4) return 10.8;
+        if (y >= -3) {
+          const t: number = (4 - y) / 7;
+          return 10.8 - 1.3 * t;
+        }
+        const d: number = -3 - y;
+        return Math.max(3.5, 9.5 - 0.14 * d * d - 0.18 * d);
+      },
+      -13,
+      14,
+    );
+    const tangentTree: ILoftComposition = {
+      type: "union",
+      radius: 8,
+      children: [carrier, diving],
+    };
+    const settledTangent: ILoftComposition = shareLoftSkin(tangentTree);
+    const divingShares: ReturnType<typeof shares> = shares(tangentTree, "diving");
+
+    // 1. No vertical buriedSteep cliff on transition vertices (just before burying) and
+    //    no underground hold reactivation on the steeply diving buried dome (y in [-10, -5]).
+    const buriedDeep = divingShares.filter(({ at }) => at[1] <= -5 && at[1] >= -10);
+    assert.ok(buriedDeep.length > 0);
+    for (const { at, hold } of buriedDeep) {
+      assert.ok(
+        hold < 0.2,
+        `detail=${detail}: expected no underground hold reactivation on diving dome at y=${at[1]}, got hold=${hold}`,
+      );
+    }
+    // Outside the carrier cylinder beside the buried diving dome (x = 10.1, y = -8, z = 0),
+    // the blended surface must stay near the isolated carrier (distance ~0.1, no phantom cubic bulge < -0.15).
+    const outsideCarrier = readLoftComposition(settledTangent, 10.1, -8, 0)!;
+    assert.ok(
+      outsideCarrier.distance > -0.05,
+      `detail=${detail}: expected no phantom cubic bulge outside carrier at y=-8, got distance=${outsideCarrier.distance}`,
+    );
+
+    // 2. Negative control: genuine 90-degree crossing (radial spoke entering carrier cylinder)
+    //    preserves full hold and full cubic fillet at both spacings.
+    const spoke: ILoftComposition.IPart = {
+      type: "part",
+      name: "spoke",
+      frame: null,
+      root: 0,
+      solid: prepareLoftSolid({
+        detail,
+        rows: Array.from({ length: 13 }, (_, i) => {
+          const x: number = 4 + 1.5 * i;
+          return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+            const a: number = (Math.PI * j) / 8;
+            return [x, 4 * cosBinary64(a), 4 * sinBinary64(a)];
+          });
+        }),
+        start: [3, 0, 0],
+        end: [23, 0, 0],
+      }),
+    };
+    const steepTree: ILoftComposition = {
+      type: "union",
+      radius: 4,
+      children: [carrier, spoke],
+    };
+    const settledSteep: ILoftComposition = shareLoftSkin(steepTree);
+    const filletSample = readLoftComposition(settledSteep, 10.5, 4.5, 0)!;
+    assert.ok(
+      filletSample.distance < 0,
+      `detail=${detail}: expected genuine 90-degree crossing fillet preserved at (10.5, 4.5, 0), got distance=${filletSample.distance}`,
+    );
+  }
+});

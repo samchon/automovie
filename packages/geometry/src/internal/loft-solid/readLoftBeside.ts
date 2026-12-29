@@ -253,16 +253,16 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
       if (!(reading.distance < skin)) continue;
       if (reading.distance === -Infinity) {
         best = bare
-          ? { far: -Infinity, cell, width: joined, fold, bare: true }
-          : { far: -Infinity, cell, width: joined, fold };
+          ? { far: -Infinity, cell, width: joined, fold, bare: true, order }
+          : { far: -Infinity, cell, width: joined, fold, order };
         continue;
       }
       const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
       const cosine: number = nx * ox + ny * oy + nz * oz;
       if (reading.distance < -1e-6 * cell || cosine > 0)
         best = bare
-          ? { far: reading.distance, cell, width: joined, fold, cosine, bare: true }
-          : { far: reading.distance, cell, width: joined, fold, cosine };
+          ? { far: reading.distance, cell, width: joined, fold, cosine, bare: true, order }
+          : { far: reading.distance, cell, width: joined, fold, cosine, order };
     }
     if (best) result[v] = { ...best, fold };
     else if (fold > 0) result[v] = { ...open, fold };

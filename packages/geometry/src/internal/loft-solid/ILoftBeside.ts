@@ -14,4 +14,6 @@ export interface ILoftBeside {
   readonly fold: number;
   /** True where this vertex lies inside a cutter of its own part, so no join acts here. */
   readonly bare?: true;
+  /** Neighbor index in `joins` that produced this closest reading, when any neighbor won. */
+  readonly order?: number;
 }

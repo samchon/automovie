@@ -472,6 +472,73 @@ function settleSkin(
     : t <= 0
       ? 0
       : t * t * (3 - 2 * t));
+  const steep = (sine: number): number =>
+    ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
+  // Identify buried-rim representatives directly adjacent to unburied vertices so a skin
+  // that entered a neighbor tangentially cannot reactivate its crossing hold deeper inside
+  // that same neighbor solely because the buried dome curves steeply underground.
+  let rim: ILoftWays | null = null;
+  if (clear !== null && buried !== null && links !== null) {
+    const { same, offsets, neighbors } = links;
+    const rimMask: Uint8Array = new Uint8Array(count);
+    let anyRim: boolean = false;
+    let anyDeepBuried: boolean = false;
+    for (let v: number = 0; v < count; ++v) {
+      if (same[v] !== v) continue;
+      if (buried.ways[v] !== 0 || clear.ways[v] === Infinity) continue;
+      const end: number = offsets[v + 1]!;
+      let touchesUnburied: boolean = false;
+      for (let k: number = offsets[v]!; k < end; ++k) {
+        if (buried.ways[neighbors[k]!]! > 0) {
+          touchesUnburied = true;
+          break;
+        }
+      }
+      if (touchesUnburied) {
+        rimMask[v] = 1;
+        anyRim = true;
+      } else {
+        anyDeepBuried = true;
+      }
+    }
+    if (anyRim && anyDeepBuried) {
+      rim = measureLoftWays(
+        links,
+        (v) => (rimMask[same[v]!] !== 0 ? 0 : Infinity),
+        {
+          wanted: (v) =>
+            buried.ways[v] === 0 &&
+            clear.ways[v] !== Infinity &&
+            rimMask[same[v]!] === 0,
+          enough: 0,
+        },
+      );
+    }
+  }
+  const baseCrossingOf = (vertex: number): number => {
+    const vOut: number = clear !== null ? clear.ways[vertex]! : Infinity;
+    const vInside: number = buried !== null ? buried.ways[vertex]! : Infinity;
+    if (vOut === 0 || vInside === Infinity || vOut === Infinity) return 0;
+    const vBand: number = vOut + vInside;
+    const vWidth: number = Math.min(others[vertex]!.width, 1 / folds[vertex]!);
+    const vScale: number = Math.max(vWidth, others[vertex]!.cell);
+    const vBeside: number = 1 - ease(vBand / vScale - 1);
+    const vBv: number = buried!.from[vertex]!;
+    const vAcross: number =
+      vWidth && vBeside
+        ? (others[clear!.from[vertex]!]!.far +
+            depth(vBv, CROSSING.to * vBand)) /
+          (vBand || 1)
+        : 0;
+    const vCosine: number = others[vertex]!.cosine ?? 1;
+    const vLocal: number =
+      vWidth && vBeside < 1
+        ? Math.sqrt(Math.max(0, 1 - vCosine * vCosine))
+        : 0;
+    return vBeside * steep(vAcross) + (1 - vBeside) * steep(vLocal);
+  };
+  const rimCrossingCache: Float64Array | null =
+    rim !== null ? new Float64Array(count).fill(-1) : null;
   const holds: Float64Array = Float64Array.from({ length: count }, (_, v) => {
     const out: number = clear !== null ? clear.ways[v]! : Infinity;
     const inside: number = buried !== null ? buried.ways[v]! : Infinity;
@@ -484,35 +551,53 @@ function settleSkin(
     // Skins that cross at an angle join by their round, and near it both keep
     // their shares. A skin that sinks slowly passes over into the other one.
     const band: number = out + inside;
-    const width: number = Math.min(others[v]!.width, 1 / folds[v]!);
-    const scale: number = Math.max(width, others[v]!.cell);
-    const beside: number = 1 - ease(band / scale - 1);
-    // A straight side can span the whole join in one edge. As the two samples leave
-    // the join their distances cease to tell its slope. Read the angle of the two
-    // gradients there instead (Gourmel et al., A Gradient-Based Implicit Blend, 2013).
     const bv: number = buried!.from[v]!;
-    const across: number = width && beside &&
-      (others[clear!.from[v]!]!.far + depth(bv, CROSSING.to * band)) / (band || 1);
-    const cosine: number = others[v]!.cosine ?? 1;
-    const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
-    const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
-    const baseCrossing: number = beside * steep(across) + (1 - beside) * steep(local);
+    const baseCrossing: number = baseCrossingOf(v);
+    let effectiveBase: number = baseCrossing;
+    // A buried continuation inside the same neighbor cannot reactivate a steeper
+    // crossing hold than the exposed crossing rim where it went underground.
+    if (inside === 0 && rim !== null && rim.ways[v]! > 0 && !others[v]!.bare) {
+      const rv: number = rim.from[v]!;
+      const ownOrder: number | undefined = others[v]!.order;
+      const rimOrder: number | undefined = others[rv]!.order;
+      if (
+        ownOrder !== undefined &&
+        rimOrder !== undefined &&
+        ownOrder === rimOrder
+      ) {
+        let rc: number = rimCrossingCache![rv]!;
+        if (rc < 0) {
+          rc = baseCrossingOf(rv);
+          rimCrossingCache![rv] = rc;
+        }
+        if (rc < effectiveBase) effectiveBase = rc;
+      }
+    }
     // For unburied transition vertices (`inside > 0`), a steep third wall burying
     // the skin at `bv` keeps the exposed surface held even when an overlapping
-    // parallel apron occupies `others[v]` or widens `band`. Buried vertices
-    // (`inside === 0`, `bv === v`) keep `baseCrossing` unchanged beside cuts.
+    // parallel apron occupies `others[v]` or widens `band`. Require `bv` to belong
+    // to a different neighbor than `others[v]` so a same-neighbor tangent handoff
+    // whose buried dome curves steeply underground cannot jump `hold` up to 1.
     let buriedSteep: number = 0;
     if (inside > 0 && !others[v]!.bare) {
       if (others[bv]!.far === -Infinity && others[bv]!.width > 0)
         depth(bv, Infinity);
       const buriedEntry: ILoftBeside = others[bv]!;
-      const buriedWidth: number = Math.min(buriedEntry.width, 1 / folds[bv]!);
-      if (buriedWidth > 0 && buriedEntry.cosine !== undefined) {
-        const bc: number = buriedEntry.cosine;
-        buriedSteep = steep(Math.sqrt(Math.max(0, 1 - bc * bc)));
+      const ownOrder: number | undefined = others[v]!.order;
+      const buriedOrder: number | undefined = buriedEntry.order;
+      if (
+        ownOrder !== undefined &&
+        buriedOrder !== undefined &&
+        buriedOrder !== ownOrder
+      ) {
+        const buriedWidth: number = Math.min(buriedEntry.width, 1 / folds[bv]!);
+        if (buriedWidth > 0 && buriedEntry.cosine !== undefined) {
+          const bc: number = buriedEntry.cosine;
+          buriedSteep = steep(Math.sqrt(Math.max(0, 1 - bc * bc)));
+        }
       }
     }
-    const crossing: number = Math.max(baseCrossing, buriedSteep);
+    const crossing: number = Math.max(effectiveBase, buriedSteep);
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   const settled: ISettled = { holds, folds };
