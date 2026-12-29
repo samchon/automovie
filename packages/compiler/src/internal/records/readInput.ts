@@ -11,6 +11,7 @@ export function readInput(
   store: IStore,
   query: IQuery,
   key: IAutoMovieCompilerContentKey<unknown>,
+  projected?: WeakSet<object>,
 ): IAsked {
   const canonical: unknown = query.key ? query.key(key.input) : key.input;
   const version: string = versionOf(canonical, store);
@@ -18,7 +19,7 @@ export function readInput(
     version,
     identity: query.identity ? query.identity(key.input) : version,
     own: () => {
-      const owned = ownInput(store, canonical);
+      const owned = ownInput(store, canonical, projected);
       if (owned.sawAccessor && versionOf(owned.key.input, store) !== version)
         throw new TypeError("Unstable getter changed compiler input while reading");
       return owned;

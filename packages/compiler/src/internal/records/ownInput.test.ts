@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { box } from "../test/box";
+import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import { createDatabase } from "./createDatabase";
 import type { IQuery } from "./IQuery";
@@ -11,6 +13,55 @@ import { ownInput } from "./ownInput";
 import { readInput } from "./readInput";
 
 describe("ownInput single-pass plain ownership and defensive exotic guards", (): void => {
+  test.each([8, 16])("owns %i projected parts without describing frozen slots again", (size) => {
+    const db = createDatabase();
+    const describeSlot = Object.getOwnPropertyDescriptor;
+    try {
+      const parts: ReturnType<typeof box>["parts"] = Array.from({ length: size }, (_, i) => ({
+        ...box(i + 1).parts[0]!, id: String(i),
+      }));
+      const query = db.register<{ parts: readonly { readonly id: string }[]; offset: number }, number, never>({
+        name: "test.projectedParts",
+        execute(_context, { input }) {
+          assert.deepEqual(input.parts, parts);
+          return { success: true, value: input.parts.length + input.offset };
+        },
+      });
+      assert.ok(db.submit("", [{ ...box(), parts }]).success);
+      let descriptors = 0;
+      let offsets = 0;
+      read(db, (context) => {
+        const rows = context.member("model", "box")?.field("parts")?.value;
+        assert.ok(rows);
+        const projected = new Set<object>([rows]);
+        for (const row of rows) {
+          projected.add(row);
+          assert.ok(row.shape);
+          projected.add(row.shape);
+        }
+        Object.getOwnPropertyDescriptor = (item: object, key: PropertyKey) => {
+          if (projected.has(item)) ++descriptors;
+          return describeSlot(item, key);
+        };
+        const answer = query(context, {
+          input: { parts: rows, get offset() { ++offsets; return 1; } },
+        });
+        Object.getOwnPropertyDescriptor = describeSlot;
+        assert.deepEqual(answer, { success: true, value: size + 1 });
+        const record = [...db.store.records.values()].find((item) => item.query.name === "test.projectedParts")!;
+        for (const item of projected) assert.ok(record.inputObjects?.has(item));
+        assert.equal((record.key.input as { parts: unknown }).parts, rows);
+        const measured = measureValue(db.store, { parts: rows, offset: 1 });
+        assert.equal(record.owners.input.get(record.key), measured.bytes);
+      });
+      assert.ok(offsets >= 2);
+      assert.equal(descriptors, 0);
+    } finally {
+      Object.getOwnPropertyDescriptor = describeSlot;
+      db.close();
+    }
+  });
+
   test.each([8, 16])("owns inherited names and literal __proto__ across %i copied prefixes", (n) => {
     const db = createDatabase();
     const name = "testCompilerField";

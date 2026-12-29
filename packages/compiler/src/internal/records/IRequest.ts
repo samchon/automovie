@@ -20,6 +20,9 @@ export interface IRequest extends ISelection {
   readonly base: IForest;
   readonly bases: Set<IForest>;
 
+  /** Frozen declaration values lent by field reads during this request. */
+  projected?: WeakSet<object>;
+
   /** Proofs for entry answers read under other declarations, valid until a record changes. */
   borrowed?: Map<IForest, Map<IRecord, boolean>>;
 

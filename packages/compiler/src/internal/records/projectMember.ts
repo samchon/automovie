@@ -118,9 +118,12 @@ export function projectMember(
             `v|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${seenDigest}`,
           );
         }
-        return item === null || typeof item !== "object" || node.immutable?.has(item)
-          ? item
-          : structuredClone(item);
+        if (item === null || typeof item !== "object") return item;
+        if (!node.immutable?.has(item)) return structuredClone(item);
+        // Only a projection of the normalized snapshot proves its whole subtree.
+        request.projected ??= new WeakSet();
+        request.projected.add(item);
+        return item;
       },
       child: (step: string | number): object | undefined => project(item, next, step),
       named: (id: string): object | undefined => project(item, next, { id }),

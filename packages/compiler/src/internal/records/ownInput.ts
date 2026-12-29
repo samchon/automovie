@@ -23,7 +23,7 @@ const EMPTY_ARRAY: readonly unknown[] = Object.freeze([]);
  * What several places name is copied and charged once, and a long list by itself, by
  * the rules of `measureValue`.
  */
-export function ownInput(store: IStore, value: unknown): IOwnedInput {
+export function ownInput(store: IStore, value: unknown, projected?: WeakSet<object>): IOwnedInput {
   const owners: Map<object, number> = new Map();
   const objects: Set<object> = new Set();
   /** What was walked, as the record owns it. */
@@ -33,7 +33,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
   let elsewhere: number = 0;
   let sawAccessor: boolean = false;
 
-  function visit(item: unknown): unknown {
+  function visit(item: unknown, declared = false): unknown {
     bytes += 8;
     if (typeof item === "string") {
       bytes += 2 * item.length;
@@ -55,7 +55,8 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
       ++elsewhere;
       return known;
     }
-    const charged = Array.isArray(item) && Object.isFrozen(item)
+    const plain = declared || projected?.has(item) === true;
+    const charged = Array.isArray(item) && (plain || Object.isFrozen(item))
       ? store.charges.get(item)
       : undefined;
     if (charged) {
@@ -65,11 +66,11 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     }
     const before: number = bytes;
     const outside: number = elsewhere;
-    const copy: unknown = own(item);
+    const copy: unknown = plain ? ownDeclaration(item) : own(item);
     // A query may answer with its input or with a part of it. That holds data alone already.
     if (item === value || bytes - before > SMALL_PART || elsewhere !== outside)
       if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
-    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+    if (!plain && (ArrayBuffer.isView(item) || item instanceof ArrayBuffer)) {
       ++elsewhere;
       walked.set(item, copy);
     } else if (
@@ -87,6 +88,21 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
       bytes = before;
     }
     return copy;
+  }
+
+  // A projected field is already frozen plain data down to its leaves. Still
+  // visit each reference to count bytes and track any later overlap with answers.
+  function ownDeclaration(item: object): object {
+    if (Array.isArray(item)) {
+      for (let i = 0; i < item.length; ++i)
+        if (Object.hasOwn(item, i)) visit(item[i], true);
+    } else {
+      const record = item as Readonly<Record<string, unknown>>;
+      for (const name in record)
+        if (Object.hasOwn(record, name)) visit(record[name], true);
+    }
+    objects.add(item);
+    return item;
   }
 
   function own(item: object): unknown {

@@ -49,7 +49,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
     )
       throw new Error("Foreign or expired compiler context");
     const frame: IFrame = request.frame;
-    const asked: IAsked = readInput(store, query, key);
+    const asked: IAsked = readInput(store, query, key, request.projected);
     const { record, answer, borrowed } = find(request, frame, query, asked);
     noteAsked(request, record);
     const activeTrace = store.traces[store.traces.length - 1];
