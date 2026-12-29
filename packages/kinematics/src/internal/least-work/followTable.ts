@@ -25,6 +25,7 @@ export function followTable(
   rows: Float64Array,
   tolerance: number,
   interval?: IAutoMovieMotionInterval,
+  sharedCrossings?: Map<number, readonly Polynomial.IGridRoot[]>,
 ): IAutoMovieStagedCurve {
   const knots = listCurveKnots(leader, interval?.start ?? -Infinity, interval?.end ?? Infinity);
   if (interval) knots.push(interval.start, interval.end);
@@ -46,20 +47,48 @@ export function followTable(
       seconds[piece - 1]!,
       seconds[piece]!,
     ];
+    const duration: number = end - start;
     const own: Float64Array = curveStretch(leader, {
       start,
       end: start,
     })!.coefficients;
-    const passed: Polynomial.IGridRoot[] = [];
     const origin: number = own[0]!;
-    const local: Float64Array = Float64Array.of(0, own[1]!, own[2]!, own[3]!);
-    const { min, max } = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(local, 0, end - start);
+    const c1: number = own[1]!;
+    const c2: number = own[2]!;
+    const c3: number = own[3]!;
+    const isConstant: boolean = c1 === 0 && c2 === 0 && c3 === 0;
+    const isLinear: boolean = !isConstant && c2 === 0 && c3 === 0;
+    const { min, max } = isConstant
+      ? { min: 0, max: 0 }
+      : AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
+          Float64Array.of(0, c1, c2, c3),
+          0,
+          duration,
+        );
     const firstRow: number = firstTableRow(rows, 2, origin, min);
     let row: number = firstRow;
-    for (; row < rows.length; row += 2) {
-      const level: number = rows[row]!;
-      if (level - origin > max) break;
-      passed.push(...Polynomial.encloseCubicLevel(own, end - start, level).interior);
+    const cached: readonly Polynomial.IGridRoot[] | undefined = sharedCrossings?.get(piece);
+    const passed: Polynomial.IGridRoot[] = [];
+    if (isConstant || cached !== undefined) {
+      for (; row < rows.length; row += 2)
+        if (rows[row]! - origin > max) break;
+      if (cached !== undefined)
+        for (let k: number = 0; k < cached.length; ++k) passed.push(cached[k]!);
+    } else {
+      const linearDelta: number = isLinear ? c1 * duration : 0;
+      const linearEnd: number = origin + linearDelta;
+      for (; row < rows.length; row += 2) {
+        const level: number = rows[row]!;
+        if (level - origin > max) break;
+        if (isLinear) {
+          const pad: number =
+            4 * Number.EPSILON * (Math.abs(origin) + Math.abs(linearDelta) + Math.abs(level));
+          if (c1 > 0 ? level <= origin || level > linearEnd + pad : level >= origin || level < linearEnd - pad)
+            continue;
+        }
+        passed.push(...Polynomial.encloseCubicLevel(own, duration, level).interior);
+      }
+      if (sharedCrossings !== undefined) sharedCrossings.set(piece, passed);
     }
     // Keep both neighbouring rows for interpolating a value inside the hull.
     const nearby: Float64Array = rows.subarray(Math.max(0, firstRow - 2), row + 2);

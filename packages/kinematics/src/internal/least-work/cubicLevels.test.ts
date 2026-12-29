@@ -1,9 +1,13 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  type AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { followMeasure } from "../motion-addition/followMeasure";
+import type { IJointStretch } from "./IJointStretch";
 import { cubicFaults } from "./cubicFaults";
 import { cubicLevels } from "./cubicLevels";
 import { cutAnswer } from "./cutAnswer";
@@ -381,4 +385,78 @@ test("projected cubic collinear rows do not introduce an isolated chord speed", 
     assert.ok(Math.abs(value[0]! - 1) <= 0.001);
     assert.ok(Math.abs(rate[0]! - 3) < 1e-10);
   }
+});
+
+test("tableFaults skips row isolation when conservative hull stays inside bounds and shares crossings across least/most", () => {
+  const rows = Float64Array.of(0, -10, 10, 1, -5, 5, 2, -2, 2);
+  const leader = Float64Array.of(0, 2, 0, 0);
+  // Strictly inside [-2, +2] over the whole leader sweep: zero faults and zero tableBorders populated.
+  const insideStretch: IJointStretch = {
+    start: 0, seconds: 1, curves: [Float64Array.of(0, 0, 0, 0), leader],
+  };
+  assert.deepEqual(
+    tableFaults(insideStretch, rows, 3, 1, { least: 0, most: Infinity, tolerance: 0.01, scale: 1, unit: "deg" }),
+    [],
+  );
+  assert.deepEqual(
+    tableFaults(insideStretch, rows, 3, 2, { least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg" }),
+    [],
+  );
+  assert.equal(insideStretch.tableBorders, undefined);
+
+  // Negative control: follower crosses the narrowed upper table (+2 at leader=2) -> must fall through,
+  // isolate borders ONCE on the shared stretch, and report the exact violation.
+  const breachStretch: IJointStretch = {
+    start: 0, seconds: 1, curves: [Float64Array.of(3, 0, 0, 0), leader],
+  };
+  const upperFaults = tableFaults(breachStretch, rows, 3, 2, {
+    least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg",
+  });
+  assert.ok(upperFaults.length > 0);
+  assert.equal(breachStretch.tableBorders?.has(rows), true);
+  const cachedRef = breachStretch.tableBorders?.get(rows);
+  // Lower and upper breaches on the same stretch share the exact cached borders array.
+  const breachBoth: IJointStretch = {
+    start: 0, seconds: 1, curves: [Float64Array.of(-12, 16, 0, 0), leader],
+  };
+  const lowMiss = tableFaults(breachBoth, rows, 3, 1, {
+    least: 0, most: Infinity, tolerance: 0.01, scale: 1, unit: "deg",
+  });
+  const firstCached = breachBoth.tableBorders?.get(rows);
+  const highMiss = tableFaults(breachBoth, rows, 3, 2, {
+    least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg",
+  });
+  assert.ok(lowMiss.length > 0 && highMiss.length > 0);
+  assert.ok(cachedRef !== undefined && firstCached !== undefined);
+  assert.equal(breachBoth.tableBorders?.get(rows), firstCached);
+});
+
+test("followTable skips root isolation on constant pieces and shares crossings across columns", () => {
+  const rows1 = Float64Array.of(0, -10, 1, -5, 2, -2);
+  const rows2 = Float64Array.of(0, 10, 1, 5, 2, 2);
+  // Constant leader sitting directly on a table row (0) produces exact constant follower with zero crossings.
+  const constantLeader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 0, 0, 0),
+  };
+  const shared = new Map<number, readonly Polynomial.IGridRoot[]>();
+  const constOut = followTable(constantLeader, rows1, 0.001, undefined, shared);
+  const sample = new Float64Array(1);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(constOut, 0.5, "right", sample);
+  assert.equal(sample[0], -10);
+  assert.equal(shared.size, 0);
+
+  // Non-constant cubic leader shares isolated crossings between column 1 and column 2.
+  const cubicLeader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 3, -2, 1),
+  };
+  const out1 = followTable(cubicLeader, rows1, 0.001, undefined, shared);
+  assert.equal(shared.size, 1);
+  const firstEntry = shared.get(1);
+  const out2 = followTable(cubicLeader, rows2, 0.001, undefined, shared);
+  const out2Fresh = followTable(cubicLeader, rows2, 0.001);
+  assert.equal(shared.get(1), firstEntry);
+  assert.deepEqual(out2, out2Fresh);
+  assert.ok(out1.times.length >= 2);
 });

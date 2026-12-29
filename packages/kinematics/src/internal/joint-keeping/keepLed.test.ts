@@ -14,6 +14,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { withTimed } from "../test/trial/withTimed";
 import { keepLed } from "./keepLed";
+import { keepOpened } from "./keepOpened";
 
 /** Two solved endpoints agree, but the keyed axis alone passes them with speed. */
 function drive(ratio: number, both: boolean, slack: number, initial: number = 0) {
@@ -100,4 +101,57 @@ test.each([5.95, -2])("a path stated as a rate drives its free gear before and a
       }
     }
   });
+});
+
+test("keepOpened skips table following when conservatively inside and clamps when crossing a moving stop", () => {
+  const rows = Float64Array.of(0, -30, 30, 45, -20, 20, 90, -10, 10);
+  let filterCalls: number = 0;
+  const countedRows = new Proxy(rows, {
+    get(target, prop) {
+      if (prop === "filter") {
+        return (...args: Parameters<Float64Array["filter"]>) => {
+          ++filterCalls;
+          return target.filter(...args);
+        };
+      }
+      return Reflect.get(target, prop, target);
+    },
+  });
+  const opening: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 90, 0, 0),
+  };
+  const insideFollower: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 5, 0, 0),
+  };
+  // Follower stays in [0, 5], strictly inside [-10, +10] across the entire opening sweep: 0 followTable calls.
+  const kept = keepOpened(
+    { coordinate: 0, rows: countedRows },
+    1,
+    { coordinates: [opening, insideFollower], still: Float64Array.of(0, 0), interval: { start: 0, end: 1 } },
+    () => false,
+    0.01,
+    0.01,
+  );
+  assert.equal(kept, null);
+  assert.equal(filterCalls, 0);
+
+  // Negative control: follower rises to +25 while upper stop narrows to +10 -> must invoke only upper column (1 filter) and clamp.
+  const breachingFollower: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 25, 0, 0),
+  };
+  const clamped = keepOpened(
+    { coordinate: 0, rows: countedRows },
+    1,
+    { coordinates: [opening, breachingFollower], still: Float64Array.of(0, 0), interval: { start: 0, end: 1 } },
+    () => false,
+    0.01,
+    0.01,
+  );
+  assert.ok(clamped !== null && !(clamped instanceof Float64Array));
+  assert.equal(filterCalls, 1);
+  const atEnd = readKnot(clamped, 1, "left");
+  assert.ok(atEnd.value[0]! <= 10.02, `expected clamped <= 10.02 at end, got ${atEnd.value[0]}`);
 });
