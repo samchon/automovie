@@ -411,6 +411,110 @@ test("a carrier links its neighbouring stops on any way, level or not", (): void
   assert.ok(intruded.faults.some(({ message }) => /in the landing of/.test(message)), JSON.stringify(intruded.faults));
 });
 
+test("a carrier links open, closed-wrap, and coincident stops with exact bends at N and 2N stops", (): void => {
+  const { model, models } = crates("tram");
+  const landing = { length: 0.5, depth: 0.5, thickness: 0.1, finish: { color: "#888888" } };
+  // 8-segment perimeter (each segment 10 m -> total 80 m) with 90-degree corners so every span end is an unmistakable bend.
+  const openPoints = [
+    { x: 0, y: 0, z: 0 },
+    { x: 10, y: 0, z: 0 },
+    { x: 10, y: 0, z: 10 },
+    { x: 20, y: 0, z: 10 },
+    { x: 20, y: 0, z: 20 },
+    { x: 30, y: 0, z: 20 },
+    { x: 30, y: 0, z: 30 },
+    { x: 40, y: 0, z: 30 },
+    { x: 40, y: 0, z: 40 },
+  ] as const;
+  const closedPoints = [
+    { x: 0, y: 0, z: 0 },
+    { x: 20, y: 0, z: 0 },
+    { x: 20, y: 0, z: 20 },
+    { x: 0, y: 0, z: 20 },
+  ] as const;
+
+  for (const stopCount of [4, 8]) {
+    // Open route with N and 2N stops centered cleanly on straight segments (5 m from every corner):
+    const openStep: number = 80 / stopCount;
+    const openStops = Array.from({ length: stopCount }, (_, i) => ({
+      id: `s${i}`,
+      at: 5 + i * openStep,
+      site: "deck",
+      gap: 0.2,
+      landing,
+    }));
+    const openRes = laid([{ type: "place", id: "tram", content: {
+      type: "carrier",
+      way: { join: "straight", points: [...openPoints] },
+      level: true,
+      cars: [{ id: "car", model, rest: "s0" }],
+      stops: openStops,
+    } }], models);
+    assert.deepEqual(openRes.faults.map(({ message }) => message), [], JSON.stringify(openRes.faults));
+    // Two directed links per adjacent stop pair.
+    assert.equal(openRes.state.links.length, (stopCount - 1) * 2);
+    // Sum of internal bends across forward links equals number of interior 10 m corners strictly between first and last stop.
+    const firstAt: number = openStops[0]!.at;
+    const lastAt: number = openStops[stopCount - 1]!.at;
+    const expectedInteriorBends: number = [10, 20, 30, 40, 50, 60, 70].filter(
+      (corner) => corner > firstAt && corner < lastAt && !openStops.some((s) => s.at === corner),
+    ).length;
+    const forwardLinks = openRes.state.links.filter((_, idx) => idx % 2 === 0);
+    const actualBends: number = forwardLinks.reduce(
+      (sum, link) => sum + (link.sections[0]!.points.length - 2),
+      0,
+    );
+    assert.equal(actualBends, expectedInteriorBends);
+
+    // Closed wrap route with N and 2N stops: includes wrap-around link from last stop to first stop across seam at 80 m.
+    const closedStep: number = 80 / stopCount;
+    const closedStops = Array.from({ length: stopCount }, (_, i) => ({
+      id: `c${i}`,
+      at: 5 + i * closedStep,
+      site: "deck",
+      gap: 0.2,
+      landing,
+    }));
+    const closedRes = laid([{ type: "place", id: "tram", content: {
+      type: "carrier",
+      way: { join: "straight", points: [...closedPoints], closed: true },
+      level: true,
+      cars: [{ id: "car", model, rest: "c0" }],
+      stops: closedStops,
+    } }], models);
+    assert.deepEqual(closedRes.faults.map(({ message }) => message), [], JSON.stringify(closedRes.faults));
+    assert.equal(closedRes.state.links.length, stopCount * 2);
+    const wrapForward = closedRes.state.links[(stopCount - 1) * 2]!;
+    assert.equal(wrapForward.from, `yard/tram/stops/c${stopCount - 1}/opening`);
+    assert.equal(wrapForward.to, "yard/tram/stops/c0/opening");
+    // Wrap link crosses seam at 80 m (and corner 60 m if last stop < 60), so it must contain at least the seam bend at 80 m.
+    assert.ok(wrapForward.sections[0]!.points.length >= 3);
+  }
+
+  // Coincident stops mid-list on a closed loop:
+  // (s1 at 10, s2 at 10) produces goal = 10 + 80 = 90 (full loop of bends), AND the very next
+  // link (s2 at 10, s3 at 35) has shorter range (10, 35) which MUST still contain the 20 m corner bend!
+  const coincidentRes = laid([{ type: "place", id: "tram", content: {
+    type: "carrier",
+    way: { join: "straight", points: [...closedPoints], closed: true },
+    level: true,
+    cars: [{ id: "car", model, rest: "s0" }],
+    stops: [
+      { id: "s0", at: 4, site: "deck", gap: 0.2, landing },
+      { id: "s1", at: 10, site: "deck", gap: 0.2, landing },
+      { id: "s2", at: 10, site: "deck", gap: 1.2, landing },
+      { id: "s3", at: 35, site: "deck", gap: 0.2, landing },
+    ],
+  } }], models);
+  assert.deepEqual(coincidentRes.faults.map(({ message }) => message), [], JSON.stringify(coincidentRes.faults));
+  const coinForward = coincidentRes.state.links.filter((_, idx) => idx % 2 === 0);
+  assert.equal(coinForward.length, 4);
+  // s1 -> s2 (10 -> 10 + 80 = 90) crosses corners 20, 40, 60, 80 -> 4 internal bends (6 points).
+  assert.equal(coinForward[1]!.sections[0]!.points.length, 6);
+  // s2 -> s3 (10 -> 35) crosses corner 20 -> 1 internal bend (3 points), NOT dropped after the full-loop goal=90!
+  assert.equal(coinForward[2]!.sections[0]!.points.length, 3);
+});
+
 test("a placement cycle appears once alongside independent bad dimensions", (): void => {
   const block = { type: "mass", finish: { color: "#ffffff" }, height: -1,
     outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } as const;

@@ -750,6 +750,40 @@ export function environmentCarrier(
     const groups: readonly (string | undefined)[] = [
       ...new Set(stands.map(({ stop }) => stop.car)),
     ];
+    const spanEnds: readonly number[] = table.ends;
+    const spanCount: number = spanEnds.length;
+    function pushRunBends(
+      from: IStand,
+      goal: number,
+      shifted: boolean,
+      out: IAutoMovieVector3[],
+    ): void {
+      const valueAt = (index: number): number =>
+        shifted
+          ? (spanEnds[index]! + length) + start
+          : spanEnds[index]! + start;
+      let lo: number = 0;
+      let hi: number = spanCount;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (valueAt(mid) <= from.at) lo = mid + 1;
+        else hi = mid;
+      }
+      let endIdx: number = lo;
+      let endHi: number = spanCount;
+      while (endIdx < endHi) {
+        const mid: number = (endIdx + endHi) >>> 1;
+        if (valueAt(mid) < goal) endIdx = mid + 1;
+        else endHi = mid;
+      }
+      for (let k: number = lo; k < endIdx; ++k) {
+        const end: number = valueAt(k);
+        out.push(
+          world(edgeOf(from, end - start > length ? end - length : end))
+            .position,
+        );
+      }
+    }
     for (const car of groups) {
       const row: IStand[] = stands.filter((stand) => stand.stop.car === car && portals.has(stand)).sort(
         (a, b) => a.at - b.at,
@@ -761,12 +795,11 @@ export function environmentCarrier(
       ) {
         const from: IStand = row[i]!;
         const goal: number = to.at > from.at ? to.at : to.at + length;
-        const bends: IAutoMovieVector3[] = [...table.ends, ...table.ends.map((
-          end,
-        ) => end + length)]
-          .map((end) => end + start)
-          .filter((end) => end > from.at && end < goal)
-          .map((end) => world(edgeOf(from, end - start > length ? end - length : end)).position);
+        const bends: IAutoMovieVector3[] = [];
+        if (spanCount > 0) {
+          pushRunBends(from, goal, false, bends);
+          pushRunBends(from, goal, true, bends);
+        }
         const [a, b]: [Portal, Portal] = [portals.get(from)!, portals.get(to)!];
         const points: IAutoMovieVector3[] = [
           a.frame.position,
