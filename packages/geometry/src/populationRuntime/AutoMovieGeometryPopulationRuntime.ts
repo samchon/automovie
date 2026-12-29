@@ -20,6 +20,7 @@ import { populationRoom as room } from "../internal/population-runtime/populatio
 import { preparePopulationQueries as queries } from "../internal/population-runtime/preparePopulationQueries";
 import { preparePopulationSlot as internalPreparePopulationSlot } from "../internal/population-runtime/preparePopulationSlot";
 import { prepareSelectInstancePrototype as internalPrepareSelectInstancePrototype } from "../internal/population-runtime/prepareSelectInstancePrototype";
+import { seatPlacePopulation as internalSeatPlacePopulation } from "../internal/population-runtime/seatPlacePopulation";
 import { selectInstancePrototype as choose } from "../internal/population-runtime/selectInstancePrototype";
 import { summarizeCompiledSlotChunks as internalSummarizeCompiledSlotChunks } from "../internal/population-runtime/summarizeCompiledSlotChunks";
 import { summarizeCompiledSlotRange as internalSummarizeCompiledSlotRange } from "../internal/population-runtime/summarizeCompiledSlotRange";
@@ -67,6 +68,7 @@ export namespace AutoMovieGeometryPopulationRuntime {
   export const createCompiledSlotSummary = internalCreateCompiledSlotSummary;
   export const compiledPopulationRepresentation = internalCompiledPopulationRepresentation;
   export const prepareSelectInstancePrototype = internalPrepareSelectInstancePrototype;
+  export const seatPlacePopulation = internalSeatPlacePopulation;
   export const summarizeCompiledSlotChunks = internalSummarizeCompiledSlotChunks;
   export const summarizeCompiledSlotRange = internalSummarizeCompiledSlotRange;
 }

@@ -505,4 +505,155 @@ describe("terrainPlantings D1 (#8787)", () => {
       assert.ok(state.collisions.some((c) => c.entryId === expected && c.partId === "trunk"));
     }
   });
+
+  test("keeps every other draw when a key goes", () => {
+    // #8820: Removing one of 12 planted trees via an added exclusion hole leaves ALL surviving
+    // draws (id, prototype, translation, rotation, scale) bit-for-bit identical!
+    const oak = makeTreeModel({ id: "oak", trunkRadius: 0.4, trunkHeight: 2.0 });
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("land", oak.ref)).value = oak.model;
+
+    const baseTerrain = {
+      type: "terrain" as const,
+      width: 40,
+      depth: 40,
+      tolerance: 0.01,
+      finish: FINISH,
+      relief: { type: "plane" as const },
+      plantings: [
+        {
+          id: "row",
+          area: { type: "rectangle" as const, x: 4, z: 4, width: 32, depth: 32 },
+          spacing: 6,
+          count: 12,
+          variation: 1,
+          species: [
+            {
+              id: "oak",
+              model: oak.ref,
+              trunk: 0.8,
+              width: { least: 0.8, most: 1.3 },
+              height: { least: 0.8, most: 1.4 },
+            },
+          ],
+        },
+      ],
+    };
+
+    const full = layTerrain([{ type: "place", id: "land", content: baseTerrain }], models, 31);
+    assert.deepEqual(full.faults, []);
+    const baseline = full.state.instances[0]!.transforms;
+    assert.equal(baseline.length, 12);
+
+    // Place a small exclusion hole directly on top of the 4th planted tree to remove ONLY that 1 key.
+    const removed = baseline[3]!;
+    const holeX: number = removed.translation.x;
+    const holeZ: number = removed.translation.z;
+    const pruned = layTerrain(
+      [
+        {
+          type: "place",
+          id: "land",
+          content: {
+            ...baseTerrain,
+            holes: [
+              {
+                id: "excavation",
+                outline: { type: "rectangle", x: holeX - 0.5, z: holeZ - 0.5, width: 1, depth: 1 },
+              },
+            ],
+            plantings: [{ ...baseTerrain.plantings[0]!, count: 11 }],
+          },
+        },
+      ],
+      models,
+      31,
+    );
+    assert.deepEqual(pruned.faults, []);
+    const surviving = pruned.state.instances[0]!.transforms;
+    assert.equal(surviving.length, 11);
+    assert.equal(surviving.some((t) => t.id === removed.id), false);
+
+    const byId = new Map(surviving.map((t) => [t.id, t]));
+    for (const item of baseline) {
+      if (item.id === removed.id) continue;
+      assert.deepEqual(byId.get(item.id), item);
+    }
+  });
+
+  test("keeps distant plants after an exclusion", () => {
+    // #8830 disposition measurement: adding a 2 m exclusion hole changes ZERO plants outside
+    // 2 m across 20 seeds at both N (30x30) and 2N (60x30) parcel areas!
+    const oak = makeTreeModel({ id: "oak", trunkRadius: 0.3, trunkHeight: 2.0 });
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("land", oak.ref)).value = oak.model;
+
+    for (const width of [30, 60]) {
+      let distantMovedTotal: number = 0;
+      for (let seed: number = 1; seed <= 20; ++seed) {
+        const area = { type: "rectangle" as const, x: 2, z: 2, width: width - 4, depth: 26 };
+        const base = layTerrain(
+          [{
+            type: "place",
+            id: "land",
+            content: {
+              type: "terrain",
+              width,
+              depth: 30,
+              tolerance: 0.05,
+              finish: FINISH,
+              relief: { type: "plane" },
+              plantings: [{
+                id: "wood",
+                area,
+                spacing: 4,
+                variation: 1,
+                species: [{ id: "oak", model: oak.ref, trunk: 0.6 }],
+              }],
+            },
+          }],
+          models,
+          seed,
+        );
+        const cx: number = width * 0.5;
+        const cz: number = 15;
+        const edited = layTerrain(
+          [{
+            type: "place",
+            id: "land",
+            content: {
+              type: "terrain",
+              width,
+              depth: 30,
+              tolerance: 0.05,
+              finish: FINISH,
+              relief: { type: "plane" },
+              holes: [{ id: "clearing", outline: { type: "rectangle", x: cx - 1, z: cz - 1, width: 2, depth: 2 } }],
+              plantings: [{
+                id: "wood",
+                area,
+                spacing: 4,
+                variation: 1,
+                species: [{ id: "oak", model: oak.ref, trunk: 0.6 }],
+              }],
+            },
+          }],
+          models,
+          seed,
+        );
+        const editedById = new Map(edited.state.instances[0]!.transforms.map((t) => [t.id, t]));
+        for (const t of base.state.instances[0]!.transforms) {
+          const dx: number = Math.max(0, Math.abs(t.translation.x - cx) - 1);
+          const dz: number = Math.max(0, Math.abs(t.translation.z - cz) - 1);
+          if (Math.sqrt(dx * dx + dz * dz) > 2) {
+            const after = editedById.get(t.id);
+            if (!after || JSON.stringify(after) !== JSON.stringify(t)) {
+              ++distantMovedTotal;
+            }
+          }
+        }
+      }
+      assert.equal(distantMovedTotal, 0);
+    }
+  });
 });

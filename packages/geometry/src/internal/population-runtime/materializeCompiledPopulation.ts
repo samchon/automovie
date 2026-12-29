@@ -38,7 +38,17 @@ export function materializeCompiledPopulation(
   props: IAutoMovieMaterializeCompiledPopulation.IProps,
   tell?: TellPopulation,
 ): IAutoMovieCompiledPopulation {
-  const routes: readonly IAutoMovieWorldRoute[] = props.world?.routes ?? [];
+  const placeRoutes: IAutoMovieWorldRoute[] = props.place?.ways
+    ? [...props.place.ways.entries()].map(([id, pts]) => ({
+        id,
+        width: 2,
+        waypoints: pts.map((p) => ({ x: p.x, z: p.z })),
+      }))
+    : [];
+  const routes: readonly IAutoMovieWorldRoute[] =
+    props.world?.routes && props.world.routes.length > 0
+      ? props.world.routes
+      : placeRoutes;
   // Request-scoped prepared layout tables shared once across admission, grounding, chunks, and hero slots.
   const prepared: IPopulationPreparedLayouts = {
     scatters: new Map(),
@@ -133,6 +143,25 @@ export function materializeCompiledPopulation(
         const here: number | null = height({ x: at.x, z: at.z });
         if (here !== null)
           slotPositions[slot] = { x: at.x, y: at.y + (here - datum), z: at.z };
+      }
+    }
+  } else if (
+    (design.grounded === true || props.population.place?.ground === true) &&
+    props.place?.groundAt
+  ) {
+    const sampleGround = props.place.groundAt;
+    const datumSample = sampleGround(design.anchor.x, design.anchor.z);
+    if (datumSample !== null) {
+      for (let slot: number = 0; slot < design.count; ++slot) {
+        const at: IAutoMovieVector3 = slotPositions[slot]!;
+        const here = sampleGround(at.x, at.z);
+        if (here !== null) {
+          slotPositions[slot] = {
+            x: at.x,
+            y: at.y + (here.y - datumSample.y),
+            z: at.z,
+          };
+        }
       }
     }
   }
