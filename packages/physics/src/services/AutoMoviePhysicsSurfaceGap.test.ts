@@ -569,4 +569,43 @@ describe("AutoMoviePhysicsSurfaceGap", () => {
     // Half a metre deep no direction can prove it, and the boxes tell that alone.
     assert.equal(sinks(lean(0.27), put(floor, [0, 0, 0])), false);
   });
+
+  test("#8327: proveGap shares frame inversion with nesting check, handles flat frame without double inversion, and precomputes leaf B bounds", () => {
+    const outer = make(boxes([[0, 0, 0], [2, 2, 2]]));
+    const inner = make(boxes([[0, 0, 0], [0.5, 0.5, 0.5]]));
+    const nestedProof = AutoMoviePhysicsSurfaceGap.prove({
+      a: put(outer, [0, 0, 0]),
+      b: put(inner, [0, 0, 0]),
+      least: 0.5,
+    });
+    assert.ok(nestedProof !== null);
+    assert.equal(nestedProof.nested, true);
+    near(nestedProof.gap, 0.75, 1e-4);
+
+    // Flat (singular) frame on `a` swaps to `b`'s frame without recursive double inversion.
+    const flatA = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: inner,
+      frame: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    });
+    const apartB = put(inner, [0, 0.8, 0]);
+    const flatProof = AutoMoviePhysicsSurfaceGap.prove({ a: flatA, b: apartB, least: 0.1 });
+    assert.ok(flatProof !== null);
+    assert.equal(flatProof.nested, false);
+    near(flatProof.gap, 0.55, 1e-4);
+
+    // Both flat frames return null (cannot invert either frame).
+    const flatB = AutoMoviePhysicsSurfaceCrossing.place({
+      shape: inner,
+      frame: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0.8, 0],
+    });
+    assert.equal(AutoMoviePhysicsSurfaceGap.prove({ a: flatA, b: flatB, least: 0.1 }), null);
+
+    // Separated non-nested control with leaf triangle comparison (boxes overlap on Y via rotation).
+    const tiltedA = put(inner, [0, 0, 0], 0.4);
+    const closeB = put(inner, [0.85, 0, 0], -0.3);
+    const closeProof = AutoMoviePhysicsSurfaceGap.prove({ a: tiltedA, b: closeB, least: 0.05 });
+    assert.ok(closeProof !== null);
+    assert.equal(closeProof.nested, false);
+    assert.ok(closeProof.gap > 0.05 && closeProof.gap < 0.35);
+  });
 });

@@ -12,6 +12,7 @@ export function boxInGapFrame(
   box: Float64Array,
   at: number,
   out: Float64Array,
+  outOffset: number = 0,
 ): void {
   for (let axis: number = 0; axis < 3; ++axis) {
     let low: number = frame[9 + axis]!;
@@ -28,7 +29,7 @@ export function boxInGapFrame(
         high += one;
       }
     }
-    out[axis] = low;
-    out[axis + 3] = high;
+    out[outOffset + axis] = low;
+    out[outOffset + axis + 3] = high;
   }
 }

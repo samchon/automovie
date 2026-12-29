@@ -19,11 +19,18 @@ export function doesPieceLieWithin(
   side: IGapSide,
   holder: ICrossingSlot,
   around: IGapSide,
+  precomputedBetween?: Float64Array | null,
 ): boolean {
   if (!holder.shape.stated.closed) return false;
-  const inverse: Float64Array | null = invertGapFrame(around.frame);
-  if (inverse === null) return false;
-  const between: Float64Array = joinGapFrames(inverse, side.frame);
+  let between: Float64Array;
+  if (precomputedBetween !== undefined) {
+    if (precomputedBetween === null) return false;
+    between = precomputedBetween;
+  } else {
+    const inverse: Float64Array | null = invertGapFrame(around.frame);
+    if (inverse === null) return false;
+    between = joinGapFrames(inverse, side.frame);
+  }
   const { box }: IGapSide["tree"] = around.tree;
   const { points }: IGapSide = side;
   const place: [number, number, number] = [0, 0, 0];

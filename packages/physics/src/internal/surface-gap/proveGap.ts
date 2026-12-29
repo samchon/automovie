@@ -6,6 +6,8 @@ import type { IGapSide } from "./IGapSide";
 import { boundBoxGap } from "./boundBoxGap";
 import { boundGapRounding } from "./boundGapRounding";
 import { doesPieceLieWithin } from "./doesPieceLieWithin";
+import { invertGapFrame } from "./invertGapFrame";
+import { joinGapFrames } from "./joinGapFrames";
 import { measureSurfaceGap } from "./measureSurfaceGap";
 import { readGapSide } from "./readGapSide";
 
@@ -28,14 +30,24 @@ export function proveGap({
   if (boxes > least + unsure) return { gap: boxes - unsure, nested: false, a: one, b: other };
   const sideA: IGapSide = readGapSide(one);
   const sideB: IGapSide = readGapSide(other);
-  const gap: number | null = measureSurfaceGap(sideA, sideB, least + unsure, least + unsure);
+  const invA: Float64Array | null = invertGapFrame(sideA.frame);
+  const betweenAB: Float64Array | null =
+    invA === null ? null : joinGapFrames(invA, sideB.frame);
+  const gap: number | null = measureSurfaceGap(
+    sideA,
+    sideB,
+    least + unsure,
+    least + unsure,
+    invA,
+    betweenAB ?? undefined,
+  );
   return gap === null
     ? null
     : {
         gap: gap - unsure,
         nested:
           doesPieceLieWithin(one, sideA, other, sideB) ||
-          doesPieceLieWithin(other, sideB, one, sideA),
+          doesPieceLieWithin(other, sideB, one, sideA, betweenAB),
         a: one,
         b: other,
       };

@@ -31,11 +31,20 @@ export function measureSurfaceGap(
   b: IGapSide,
   least: number,
   enough: number,
+  precomputedInverseA?: Float64Array | null,
+  precomputedBetween?: Float64Array,
 ): number | null {
-  const inverse: Float64Array | null = invertGapFrame(a.frame);
-  if (inverse === null)
-    return invertGapFrame(b.frame) === null ? null : measureSurfaceGap(b, a, least, enough);
-  const between: Float64Array = joinGapFrames(inverse, b.frame);
+  let inverse: Float64Array | null =
+    precomputedInverseA !== undefined ? precomputedInverseA : invertGapFrame(a.frame);
+  let between: Float64Array;
+  if (inverse === null) {
+    inverse = invertGapFrame(b.frame);
+    if (inverse === null) return null;
+    [a, b] = [b, a];
+    between = joinGapFrames(inverse, b.frame);
+  } else {
+    between = precomputedBetween ?? joinGapFrames(inverse, b.frame);
+  }
   const sizeA: Float64Array = measureAxes(a.frame);
   const sizeB: Float64Array = measureAxes(b.frame);
   const widestA: number = Math.max(...sizeA);
@@ -51,22 +60,24 @@ export function measureSurfaceGap(
   const boxA: Float64Array = new Float64Array(6);
   const boxB: Float64Array = new Float64Array(6);
   const cornersA: Float64Array = new Float64Array(9);
-  const cornersB: Float64Array = new Float64Array(9);
   const scratch: Float64Array = new Float64Array(3);
   const crossed: Float64Array = new Float64Array(12);
   let best: number = Infinity;
 
   /**
-   * Metres that a box of `a` and one of `b` keep at least. The gaps along the axes add up as in a
-   * right-angled frame but for its share of skewness, and each of them counts alone as well.
+   * Metres that a box of `a` and one of `b` (already transformed into `a`'s frame) keep at least.
    */
-  function bound(one: Float64Array, at: number, other: Float64Array, bt: number): number {
-    boxInGapFrame(between, other, bt, held);
+  function boundHeld(
+    one: Float64Array,
+    at: number,
+    otherHeld: Float64Array,
+    bt: number,
+  ): number {
     let sum: number = 0;
     let single: number = 0;
     for (let axis: number = 0; axis < 3; ++axis) {
-      const below: number = one[at + axis]! - held[axis + 3]!;
-      const above: number = held[axis]! - one[at + axis + 3]!;
+      const below: number = one[at + axis]! - otherHeld[bt + axis + 3]!;
+      const above: number = otherHeld[bt + axis]! - one[at + axis + 3]!;
       const way: number = below > above ? below : above;
       if (way <= 0) continue;
       const long: number = way * sizeA[axis]!;
@@ -76,23 +87,49 @@ export function measureSurfaceGap(
     return Math.max(single, square * Math.sqrt(sum));
   }
 
+  /**
+   * Metres that a box of `a` and one of `b` keep at least. The gaps along the axes add up as in a
+   * right-angled frame but for its share of skewness, and each of them counts alone as well.
+   */
+  function bound(one: Float64Array, at: number, other: Float64Array, bt: number): number {
+    boxInGapFrame(between, other, bt, held);
+    return boundHeld(one, at, held, 0);
+  }
+
   /** @returns Whether all triangles of two leaves keep more than `least`. */
   function compare(one: number, other: number): boolean {
-    const endA: number = a.tree.first[one]! + a.tree.span[one]!;
-    const endB: number = b.tree.first[other]! + b.tree.span[other]!;
-    for (let k: number = a.tree.first[one]!; k < endA; ++k) {
+    const startA: number = a.tree.first[one]!;
+    const endA: number = startA + a.tree.span[one]!;
+    const startB: number = b.tree.first[other]!;
+    const spanB: number = b.tree.span[other]!;
+    // Precompute each leaf-B triangle's AABB in A's frame once per leaf pair,
+    // and carry leaf-B triangles to world coordinates lazily at most once each.
+    const heldB: Float64Array = new Float64Array(6 * spanB);
+    const carriedB: Float64Array = new Float64Array(9 * spanB);
+    const readyB: Uint8Array = new Uint8Array(spanB);
+    for (let j: number = 0; j < spanB; ++j) {
+      boxTriangle(b.tree.corner, 9 * (startB + j), boxB);
+      boxInGapFrame(between, boxB, 0, heldB, 6 * j);
+    }
+    for (let k: number = startA; k < endA; ++k) {
       boxTriangle(a.tree.corner, 9 * k, boxA);
       let carried: boolean = false;
-      for (let l: number = b.tree.first[other]!; l < endB; ++l) {
-        boxTriangle(b.tree.corner, 9 * l, boxB);
-        const apart: number = bound(boxA, 0, boxB, 0);
+      for (let j: number = 0; j < spanB; ++j) {
+        const apart: number = boundHeld(boxA, 0, heldB, 6 * j);
         if (apart > enough || apart >= best) {
           best = Math.min(best, apart);
           continue;
         }
-        if (!carried) carryTriangle(a.tree.corner, 9 * k, a.frame, cornersA);
-        carried = true;
-        carryTriangle(b.tree.corner, 9 * l, b.frame, cornersB);
+        if (!carried) {
+          carryTriangle(a.tree.corner, 9 * k, a.frame, cornersA);
+          carried = true;
+        }
+        const bOffset: number = 9 * j;
+        if (readyB[j] === 0) {
+          carryTriangle(b.tree.corner, 9 * (startB + j), b.frame, carriedB, bOffset);
+          readyB[j] = 1;
+        }
+        const cornersB: Float64Array = carriedB.subarray(bOffset, bOffset + 9);
         const distance: number = Math.sqrt(
           AutoMovieGeometryMeshSeparationOperations.triangleDistance2(cornersA, cornersB, scratch),
         );
@@ -185,10 +222,11 @@ function carryTriangle(
   at: number,
   frame: Float64Array,
   out: Float64Array,
+  outOffset: number = 0,
 ): void {
   for (let i: number = 0; i < 9; i += 3)
     for (let axis: number = 0; axis < 3; ++axis)
-      out[i + axis] =
+      out[outOffset + i + axis] =
         frame[axis]! * corner[at + i]! +
         frame[3 + axis]! * corner[at + i + 1]! +
         frame[6 + axis]! * corner[at + i + 2]! +
