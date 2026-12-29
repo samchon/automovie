@@ -1,5 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieSpaceLayer } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentContent,
+  IAutoMoviePartSpace,
+  IAutoMovieSpaceLayer,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -7,6 +12,8 @@ import { types } from "node:util";
 import { afterAll, describe, test } from "vitest";
 
 import * as environments from "../../index";
+import { plainBox } from "./place-changes/plainBox";
+import { plainDoor } from "./place-changes/plainDoor";
 
 type Published = typeof environments;
 
@@ -26,7 +33,7 @@ interface IEntry<P> {
   readonly uses: readonly string[];
 
   /** Declare the request and compile the smallest place that holds it. */
-  readonly stand: (props: P) => IAutoMovieSpaceLayer;
+  readonly stand: (props: P) => IAutoMovieSpaceLayer | IAutoMovieCompiledEnvironment | readonly unknown[];
 }
 
 /** The type checker asks for every export, function and optional input. */
@@ -46,7 +53,191 @@ const compiler: AutoMovieCompiler = new AutoMovieCompiler({
 });
 afterAll(() => compiler.close());
 
+const finish = { color: "#a68865", metallic: 0, roughness: 0.5 };
+const room = { type: "size", width: 8, depth: 8 } as const;
+const at = (x: number, y = 0) => ({ xyz: [x, y, 0], xyzw: [0, 0, 0, 1] }) as const;
+const block = plainBox([0.4, 0.4, 0.4]);
+const fixture = {
+  id: "stand", model: block, relation: { type: "at", at: { x: 0, z: 0 } },
+} as const;
+const seat = {
+  name: "seat", frame: at(0),
+  use: { part: {
+    ...block,
+    ports: { ...block.ports, top: { frame: at(0, 0.2), accepts: "support" as const } },
+  } },
+};
+const cell: IAutoMoviePartSpace = {
+  type: "space", id: "unit", places: [seat],
+  ports: { wait: { anchor: ["seat", "top"], accepts: "both" } },
+};
+const west = { name: "west", frame: at(-2), space: cell };
+const east = { name: "east", frame: at(2), space: cell };
+const cells = { name: "bay", keys: ["a", "b", "c", "d"], space: cell };
+const hall = {
+  id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 },
+} as const;
+const door = (name: string, x: number) => ({
+  placement: { name, frame: at(x), use: { part: plainDoor({}) } },
+  control: "swing", active: [10, 90],
+}) as const;
+const link = { id: "cross", from: ["west", "wait"], to: ["east", "wait"] } as const;
+
+function stand(subject: IAutoMovieEnvironmentContent | IAutoMoviePartSpace) {
+  const result = compiler.environment.compile(subject.type === "space"
+    ? { type: "environment", id: "site", entries: [], space: subject }
+    : { type: "environment", id: "site", entries: [{ type: "place", id: "unit", content: subject }] });
+  assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+  if (subject.type === "building") {
+    const display = compiler.environment.display(result.value);
+    assert.ok(display.success);
+    return display.value;
+  }
+  return result.value;
+}
+
+function composition<P>(
+  compose: (props: P) => IAutoMoviePartSpace | IAutoMovieEnvironmentContent,
+  base: NoInfer<P>,
+  choices: IEntry<NoInfer<P>>["choices"],
+  uses: readonly string[] = [],
+): IEntry<P> {
+  return { base, choices, uses, stand: (props) => stand(compose(props)) };
+}
+
 const CATALOG: Catalog = {
+  AutoMovieEnvironmentBuilding: {
+    building: composition(environments.AutoMovieEnvironmentBuilding.building, {
+      wallThickness: 0.2, slabThickness: 0.1, finish,
+      levels: [{ id: "low", height: 2.8, rooms: [hall] }, { id: "high", height: 3, rooms: [hall] }],
+    }, {
+      floor: { ...finish, color: "#315c48" },
+      roofs: [{ id: "top", thickness: 0.2, slopes: { "-z": 1, "+z": 1 }, outline: hall.outline }],
+      stairs: [{
+        id: "rise", from: { level: "low", room: "hall" }, to: { level: "high", room: "hall" },
+        width: 1, run: { type: "between", from: { x: 1, z: 1 }, to: { x: 5, z: 1 } }, steps: { count: 16 },
+      }],
+    }),
+  },
+  AutoMovieEnvironmentFixture: {
+    piece: {
+      base: fixture,
+      choices: {
+        prop: { modelRef: "stand" },
+        clear: [{ name: "approach", side: "left", depth: 0.6 }],
+      },
+      uses: [],
+      stand: (props) => stand({
+        type: "furnishing", room,
+        rows: [{ id: "row", count: 2, aisle: 1, pieces: [environments.AutoMovieEnvironmentFixture.piece(props)] }],
+      }),
+    },
+  },
+  AutoMovieEnvironmentFocus: {
+    compose: composition(environments.AutoMovieEnvironmentFocus.compose, {
+      room, focus: fixture,
+      stations: { id: "chair", model: block, relation: { keys: ["a", "b"], gap: 1 } },
+    }, {}, ["packages/cli/scaffold/production/src/examples/teaRoom.ts"]),
+  },
+  AutoMovieEnvironmentRoom: {
+    furnishedRoom: composition(environments.AutoMovieEnvironmentRoom.furnishedRoom, {
+      room, pieces: [fixture], rows: [{ id: "row", count: 1, aisle: 1, pieces: [fixture] }],
+    }, {
+      keepClear: [{ id: "exit", outline: { type: "rectangle", x: -3, z: -3, width: 1, depth: 1 } }],
+      pieces: [{ ...fixture, id: "second" }],
+      rows: [{ id: "row", count: 2, aisle: 1, pieces: [fixture] }],
+      overrides: { stand: { type: "at", at: { x: 1, z: 0 } } },
+    }, ["packages/motions/src/executable/cases/staged/composedSettings.test.ts"]),
+  },
+  AutoMovieEnvironmentSpace: {
+    compose: composition(environments.AutoMovieEnvironmentSpace.compose, { id: "yard", places: [] }, {
+      layout: {
+        id: "yard", type: "environment",
+        entries: [{ id: "stand", type: "place", content: { type: "object", model: { part: block } } }],
+      },
+      children: [west, east],
+    }, [
+      "packages/motions/src/executable/cases/staged/composedPanel.test.ts",
+      "packages/motions/src/executable/cases/staged/composedSettings.test.ts",
+    ]),
+  },
+  AutoMovieEnvironmentTrack: {
+    carrier: composition(environments.AutoMovieEnvironmentTrack.carrier, {
+      way: { direction: { x: 0, y: 1, z: 0 }, before: 1, after: 1 },
+      cars: [{ id: "cab", model: plainDoor({}), rest: 0 }],
+    }, {
+      level: true,
+      casing: { clearance: 0.25, wall: 0.1, finish },
+      stops: [{ id: "end", at: 1, site: "gate", gap: 0.15, landing: { depth: 1.5, thickness: 0.1, finish } }],
+      sections: [{ id: "rail", finish, outlines: [[
+        { x: 1, y: 0 }, { x: 1.1, y: 0 }, { x: 1.1, y: 0.1 }, { x: 1, y: 0.1 },
+      ]] }],
+      couplings: [{
+        type: "sum",
+        terms: [
+          { coordinate: { thing: ["cab"], joint: "swing" }, factor: 1 },
+          { coordinate: { thing: [], joint: "cab" }, factor: -1 },
+        ],
+        range: { least: 0, most: 0 },
+      }],
+    }),
+  },
+  AutoMovieEnvironmentLift: {
+    lift: composition(environments.AutoMovieEnvironmentLift.lift, {
+      car: block, entrances: { front: { site: "top" } },
+      rest: { stop: "low", doors: "closed" }, stops: { low: 0, high: 3 },
+      gap: 0.15, landingDepth: 1.5, unlocking: 0.35,
+      build: { wall: 0.05, slab: 0.05, landing: finish, shaft: finish },
+    }, {
+      runs: "foot", call: { model: { part: plainBox([0.05, 0.1, 0.02]) }, y: 1 },
+    }, ["packages/motions/src/executable/cases/staged/conveyanceCases.ts"]),
+  },
+  AutoMovieEnvironmentSpine: {
+    compose: composition(environments.AutoMovieEnvironmentSpine.compose, {
+      id: "line", cells, spacing: 2,
+      course: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }] },
+    }, {}),
+  },
+  AutoMovieEnvironmentCourt: {
+    compose: composition(environments.AutoMovieEnvironmentCourt.compose, {
+      id: "court", cells, radius: 5, middle: { name: "square", frame: at(0), space: cell },
+    }, {}),
+  },
+  AutoMovieEnvironmentStack: {
+    compose: composition(environments.AutoMovieEnvironmentStack.compose, {
+      id: "tower", cells, height: 3, links: [],
+    }, {}),
+  },
+  AutoMovieEnvironmentTiers: {
+    compose: composition(environments.AutoMovieEnvironmentTiers.compose, {
+      id: "stands", cells, rise: 1, run: 2, stage: { ...seat, name: "stage", frame: at(-3) }, sights: [],
+    }, {}),
+  },
+  AutoMovieEnvironmentGate: {
+    compose: composition(environments.AutoMovieEnvironmentGate.compose, {
+      id: "pair", thresholds: [door("west", -2), door("east", 2)], maxActive: 1,
+    }, {}),
+  },
+  AutoMovieEnvironmentNetwork: {
+    compose: composition(environments.AutoMovieEnvironmentNetwork.compose, {
+      id: "crossing", nodes: [west, east], links: [link],
+    }, {}),
+  },
+  AutoMovieEnvironmentWorkLine: {
+    compose: composition(environments.AutoMovieEnvironmentWorkLine.compose, {
+      id: "line", stations: [{ cell: west, wait: "wait" }, { cell: east, wait: "wait" }],
+      load: { name: "load", space: { type: "space", id: "box", places: [{ ...seat, frame: at(0, 0.2) }] } },
+    }, {}),
+  },
+  AutoMovieEnvironmentGround: {
+    compose: composition(environments.AutoMovieEnvironmentGround.compose, {
+      id: "yard", terrain: { width: 8, depth: 8, relief: { type: "plane" }, finish, tolerance: 0.05 },
+      paths: [], landmarks: [{
+        point: { id: "post", at: { x: 1, z: 1 } },
+        content: { type: "object", model: { part: block } },
+      }],
+    }, {}),
+  },
   AutoMovieEnvironmentOpening: {
     betweenRooms: {
       // The two rooms share a wall along z and one along x.
@@ -69,7 +260,7 @@ const CATALOG: Catalog = {
           { x: 0, y: 1.5 },
         ],
       },
-      uses: [],
+      uses: ["packages/motions/src/executable/cases/staged/composedSettings.test.ts"],
       stand: standOpening,
     },
   },
@@ -217,15 +408,15 @@ describe("environment catalog", (): void => {
       ["other.ts", "AutoMovieEnvironmentOpening.betweenRoomsLater({});"],
       ["reader.ts", "AutoMovieEnvironmentOpening.betweenRooms({});"],
     ]);
-    assert.deepEqual(callers(names, planted), {
-      "AutoMovieEnvironmentOpening.betweenRooms": ["reader.ts"],
-    });
+    assert.deepEqual(callers(names, planted), Object.fromEntries(names.map((name) => [
+      name, name === "AutoMovieEnvironmentOpening.betweenRooms" ? ["reader.ts"] : [],
+    ])));
   });
 
   test.each(entries)(
     "changes the place by every optional input of %s",
     (_name, { base, choices, stand }): void => {
-      const plain: IAutoMovieSpaceLayer = stand(base);
+      const plain = stand(base);
       assert.deepEqual(stand({ ...base }), plain);
       for (const [key, value] of Object.entries(choices))
         assert.notDeepEqual(stand({ ...base, [key]: value }), plain, key);

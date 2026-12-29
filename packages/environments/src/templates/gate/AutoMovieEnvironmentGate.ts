@@ -1,0 +1,24 @@
+import type {
+  IAutoMovieEnvironmentControlLimit,
+  IAutoMoviePartPlacement,
+  IAutoMoviePartSpace,
+} from "@automovie/interface";
+
+import { declareGate } from "../../internal/templates/declareGate";
+
+export namespace AutoMovieEnvironmentGate {
+  export interface IThreshold extends Omit<IAutoMovieEnvironmentControlLimit.IMember, "thing"> {
+    readonly placement: IAutoMoviePartPlacement;
+  }
+
+  export interface IProps {
+    readonly id: string;
+    readonly thresholds: readonly [IThreshold, IThreshold, ...IThreshold[]];
+    readonly maxActive: number;
+  }
+
+  /** Limit the number of supplied thresholds that can be open together. */
+  export function compose(props: IProps): IAutoMoviePartSpace {
+    return declareGate(props);
+  }
+}
