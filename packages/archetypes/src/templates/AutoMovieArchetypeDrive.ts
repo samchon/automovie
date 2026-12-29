@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeDrive {
   }
 
   /** A linear follower, including its signed direction and rest offset. */
-  export function follow(pair: IPair, ratio = 1, offset = 0): IAutoMovieRigCouplingSum {
+  export function follow(pair: IPair, ratio?: number, offset?: number): IAutoMovieRigCouplingSum {
     return declareDriveFollow(pair, ratio, offset);
   }
 
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeDrive {
   }
 
   /** A catch keeps its follower at home until released. */
-  export function catchAtHome(pair: IPair, until = 0): IAutoMovieRigCouplingSum {
+  export function catchAtHome(pair: IPair, until?: number): IAutoMovieRigCouplingSum {
     return declareDriveCatchAtHome(pair, until);
   }
 
