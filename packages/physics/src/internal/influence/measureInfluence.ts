@@ -226,6 +226,7 @@ export function measureInfluence(
       const second: number | null = findRise(
         (one) => depths.get(one) ?? -entry(one, place(one, reads)),
         marks,
+        ENTRY_EVENT_WIDTH,
       );
       if (second !== null)
         entered.push({ second, statement: law.statement, body: number });
@@ -315,6 +316,13 @@ const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
 
 /** Producer name for findings reported by {@link measureInfluence}. */
 const FALLBACK_TOLERANCE: number = 1 / 1000;
+
+/**
+ * Sided fluid-entry event time bracket (`2^-42` s ≈ 0.23 ps), keeping entry
+ * surface height accurate within `1e-12` m independently of the smooth force
+ * cubic's knot width.
+ */
+const ENTRY_EVENT_WIDTH: number = 1 / 4_398_046_511_104;
 
 /** Keep the pieces of a fit up to a second behind its begin. What was missed behind it is no fault any more. */
 function cutFit(

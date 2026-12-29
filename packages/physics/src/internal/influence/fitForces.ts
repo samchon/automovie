@@ -12,6 +12,24 @@ import { writeThrough } from "./writeThrough";
 type Reading = readonly [second: number, value: number];
 
 /**
+ * Exact crossing floor (`2^-30` s) used for discontinuous force jumps where even a
+ * narrow bracket straddling the jump changes the integrated force beyond tolerance.
+ */
+const CROSSING_FLOOR: number = 1 / 1_073_741_824;
+
+/**
+ * Initial smooth crossing bracket cap (`1/256` s) before certifying endpoint force
+ * continuity (`|F(after) - F(before)| <= SMOOTH_JUMP_SHARE * limit`) or refining jumps.
+ */
+const SMOOTH_CROSSING_MAX: number = 1 / 256;
+
+/**
+ * Maximum share of a group's force limit allowed across a smooth crossing bracket
+ * `[before, after]` so pointwise and integrated force errors stay strictly within tolerance.
+ */
+const SMOOTH_JUMP_SHARE: number = 0.5;
+
+/**
  * Fixed film-second span floor (`1/4096 s`) for sign-crossing isolation so
  * degenerate tangent zeros terminate deterministically; any unmet error is
  * returned in `IForceFit.miss` and reported by `measureInfluence`.
@@ -66,10 +84,37 @@ export function fitForces(
   const marks: number[] = [];
   let miss: IForceFit.IMiss | null = null;
 
+  const forceCache: Map<number, Float64Array> = new Map();
   const at = (second: number): Float64Array => {
+    const cached: Float64Array | undefined = forceCache.get(second);
+    if (cached !== undefined) return cached;
     const out: Float64Array = new Float64Array(width);
     read(second, out);
     return out;
+  };
+  const forceJump = (before: number, after: number): number => {
+    let fBefore: Float64Array | undefined = forceCache.get(before);
+    if (fBefore === undefined) {
+      fBefore = new Float64Array(width);
+      read(before, fBefore);
+      forceCache.set(before, fBefore);
+    }
+    let fAfter: Float64Array | undefined = forceCache.get(after);
+    if (fAfter === undefined) {
+      fAfter = new Float64Array(width);
+      read(after, fAfter);
+      forceCache.set(after, fAfter);
+    }
+    let greatest: number = 0;
+    for (let group: number = 0; 3 * group < width; ++group) {
+      let sum: number = 0;
+      for (let k: number = 3 * group; k < 3 * group + 3; ++k) {
+        const diff: number = fAfter[k]! - fBefore[k]!;
+        sum += diff * diff;
+      }
+      if (sum > 0) greatest = Math.max(greatest, Math.sqrt(sum) / limits[group]!);
+    }
+    return greatest;
   };
 
   /** Relative error of a cubic piece against an actual reading at `offset`. */
@@ -94,7 +139,7 @@ export function fitForces(
   for (let knotIndex: number = 1; knotIndex < knots.length; ++knotIndex)
     for (
       const span of
-      splitBySigns(signs, knots[knotIndex - 1]!, knots[knotIndex]!)
+      splitBySigns(signs, knots[knotIndex - 1]!, knots[knotIndex]!, forceJump)
     ) {
       const open: IPending[] = [
         {
@@ -238,6 +283,7 @@ function splitBySigns(
   signs: ((second: number, sign?: number) => readonly number[]) | null,
   start: number,
   end: number,
+  forceJump: (before: number, after: number) => number,
 ): readonly ISpan[] {
   const last: number = Math3.adjacentFloat64(end, false);
   if (signs === null) return [{ start, end, last }];
@@ -252,6 +298,10 @@ function splitBySigns(
   for (let splits: number = 0; splits < MAX_SIGN_SPLITS; ++splits) {
     if (cursor >= last) break;
     const length: number = end - cursor;
+    const smoothWidth: number = Math.max(
+      CROSSING_FLOOR,
+      Math.min(SMOOTH_CROSSING_MAX, length / 256),
+    );
     const marks: readonly number[] = [
       cursor,
       cursor + length / 4,
@@ -261,18 +311,38 @@ function splitBySigns(
     ];
     let split: readonly [before: number, after: number] | null = null;
     for (const sign of rowAt(cursor).keys()) {
+      const signMemo: Map<number, number> = new Map();
+      const refine = (second: number): number => {
+        const memo: number | undefined = signMemo.get(second);
+        if (memo !== undefined) return memo;
+        const known = rows.get(second);
+        if (known) {
+          const val: number = known[sign]!;
+          signMemo.set(second, val);
+          return val;
+        }
+        const one = signs(second, sign);
+        if (one.length === 1) {
+          const val: number = one[0]!;
+          signMemo.set(second, val);
+          return val;
+        }
+        rows.set(second, one);
+        const val: number = one[sign]!;
+        signMemo.set(second, val);
+        return val;
+      };
       const found: readonly [before: number, after: number] | null = cross(
-        (second) => rowAt(second)[sign]!,
+        (second) => {
+          const val: number = rowAt(second)[sign]!;
+          signMemo.set(second, val);
+          return val;
+        },
         marks,
         split?.[1] ?? end,
-        (second) => {
-          const known = rows.get(second);
-          if (known) return known[sign]!;
-          const one = signs(second, sign);
-          if (one.length === 1) return one[0]!;
-          rows.set(second, one);
-          return one[sign]!;
-        },
+        refine,
+        smoothWidth,
+        forceJump,
       );
       if (
         found !== null &&
@@ -297,6 +367,8 @@ function cross(
   marks: readonly number[],
   until: number,
   refine: (second: number) => number,
+  smoothWidth: number,
+  forceJump: (before: number, after: number) => number,
 ): readonly [before: number, after: number] | null {
   let from: Reading = [marks[0]!, value(marks[0]!)];
   const above: boolean = from[1] > 0;
@@ -306,7 +378,38 @@ function cross(
     const turn: Reading | null = to[1] > 0 !== above
       ? to
       : findTurn(value, from, to);
-    if (turn !== null) return findCrossing(refine, from, turn);
+    if (turn !== null) {
+      let [before, after]: readonly [number, number] = findCrossing(
+        refine,
+        from,
+        turn,
+        smoothWidth,
+      );
+      if (after - before > CROSSING_FLOOR) {
+        const jump: number = forceJump(before, after);
+        if (jump > SMOOTH_JUMP_SHARE) {
+          const targetWidth: number = Math.max(
+            CROSSING_FLOOR,
+            (after - before) * (0.25 / jump),
+          );
+          [before, after] = findCrossing(
+            refine,
+            [before, refine(before)],
+            [after, refine(after)],
+            targetWidth,
+          );
+          if (after - before > CROSSING_FLOOR && forceJump(before, after) > SMOOTH_JUMP_SHARE) {
+            [before, after] = findCrossing(
+              refine,
+              [before, refine(before)],
+              [after, refine(after)],
+              CROSSING_FLOOR,
+            );
+          }
+        }
+      }
+      return [before, after];
+    }
     from = to;
   }
   return null;

@@ -43,10 +43,29 @@ export function findCrossing(
     // 0 is not above, so it is no place at which the search may end.
     return found === 0 ? -Number.MIN_VALUE : found;
   };
+  // When one bracket endpoint is already at or within machine precision of 0 (e.g. a
+  // smooth root refined in an earlier stage), probe immediately across it so the Illinois
+  // inward guard (`tolerance / 2`) does not step away from the already-found zero.
+  const absFrom: number = Math.abs(from[1]);
+  const absTo: number = Math.abs(to[1]);
+  if (absFrom <= NEAR_ZERO_SHARE * absTo) {
+    const near: number = Math.max(
+      AutoMovieGeometryMath.adjacentFloat64(before, true),
+      before + NEAR_ZERO_SHARE * (after - before),
+    );
+    if (near > before && near < after) read(near);
+  } else if (absTo <= NEAR_ZERO_SHARE * absFrom) {
+    const near: number = Math.min(
+      AutoMovieGeometryMath.adjacentFloat64(after, false),
+      after - NEAR_ZERO_SHARE * (after - before),
+    );
+    if (near > before && near < after) read(near);
+  }
+  if (after - before <= limit) return [before, after];
   AutoMovieGeometryMath.bracketedRootSearch(
     read,
-    from[0],
-    to[0],
+    before,
+    after,
     limit,
     SECANTS,
   );
@@ -57,6 +76,9 @@ export function findCrossing(
   }
   return [before, after];
 }
+
+/** Relative endpoint magnitude threshold identifying a near-exact zero on one bracket side. */
+const NEAR_ZERO_SHARE: number = 1e-13;
 
 /** Secants before bounded bisection fallback on discontinuous jumps. */
 const SECANTS: number = 24;

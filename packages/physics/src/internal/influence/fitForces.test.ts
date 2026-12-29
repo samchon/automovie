@@ -154,4 +154,57 @@ describe("fitForces", (): void => {
     assert.ok(Math.abs(valueAt(fit, 0.25) - 0) <= 1e-6);
     assert.ok(Math.abs(valueAt(fit, 0.26) - 0) <= 1e-6);
   });
+
+  test("#8719: smooth C0 force bend stops at certified smooth width with fewer sign reads while step jumps still refine to 2^-30", (): void => {
+    // Smooth C0 force bend: continuous across t=0.37 (0 before, 2*(t-0.37) after),
+    // triggered by a non-smooth indicator sign (step sign -> bisection fallback) so
+    // refining to 2^-30 would take ~30 sign evaluations whereas certified smooth width stops early.
+    let smoothSignReads: number = 0;
+    const smoothForce = (t: number): number => (t <= 0.37 ? 0 : 2 * (t - 0.37));
+    const smoothFit = fitForces(
+      counted(smoothForce).read,
+      3,
+      [0, 1],
+      (t) => {
+        ++smoothSignReads;
+        return [t < 0.37 ? -1 : 1];
+      },
+      [0.01],
+    );
+    assert.equal(smoothFit.miss, null);
+    assert.equal(smoothFit.coefficients.length, 2);
+    // Pointwise error stays strictly within 0.01 across the entire interval, and integrated impulse error stays tiny.
+    let maxErr: number = 0;
+    let integratedErr: number = 0;
+    const samples: number = 2000;
+    for (let i: number = 0; i <= samples; ++i) {
+      const t: number = i / samples;
+      const err: number = Math.abs(valueAt(smoothFit, t) - smoothForce(t));
+      if (err > maxErr) maxErr = err;
+      integratedErr += err / samples;
+    }
+    assert.ok(maxErr <= 0.01, `smooth bend max pointwise error ${maxErr} > 0.01`);
+    assert.ok(integratedErr <= 1e-4, `smooth bend integrated error ${integratedErr} > 1e-4`);
+
+    // Discontinuous jump control on the exact same step sign: force jumps by 1.0 > 0.01,
+    // so fitForces MUST refine all the way to 2^-30 s (strictly more sign reads and < 1e-9 knot error).
+    let jumpSignReads: number = 0;
+    const jumpForce = (t: number): number => (t < 0.37 ? 0 : 1);
+    const jumpFit = fitForces(
+      counted(jumpForce).read,
+      3,
+      [0, 1],
+      (t) => {
+        ++jumpSignReads;
+        return [t < 0.37 ? -1 : 1];
+      },
+      [0.01],
+    );
+    assert.equal(jumpFit.miss, null);
+    assert.ok(Math.abs(jumpFit.times[1]! - 0.37) < 1e-8, `jump knot drifted to ${jumpFit.times[1]}`);
+    assert.ok(
+      smoothSignReads < jumpSignReads,
+      `expected smooth C0 bend (${smoothSignReads} sign reads) < step jump (${jumpSignReads} sign reads)`,
+    );
+  });
 });
