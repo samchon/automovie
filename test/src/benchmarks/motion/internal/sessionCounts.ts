@@ -128,6 +128,16 @@ export async function sessionCounts<Value>(enabled: boolean, run: () => Value) {
       "sampleSeen",
       "versionOf",
       "inspectOpaque",
+      "prepareActivity",
+      "findTargets",
+      "preparePhasePlacing",
+      "prepareReserveReader",
+      "resolveDemand",
+      "proveClearance",
+      "boundApartLinks",
+      "smoothTwoLinkSnap",
+      "easePinnedHeights",
+      "askHold",
     ]);
     // Only report functions actually found by V8. A missing function is
     // unobserved, never an inferred zero. Offsets separate namesakes.

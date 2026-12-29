@@ -1,0 +1,116 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type * as Geometry from "@automovie/geometry";
+import type { IAutoMovieStaging } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { types } from "node:util";
+
+import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { createCast } from "./createCast.ts";
+import { digest } from "./digest.ts";
+import { keptBytes } from "./keptBytes.ts";
+import { loadCast } from "./loadCast.ts";
+import { readWalk } from "./readWalk.ts";
+import { sessionCounts } from "./sessionCounts.ts";
+import { stringifyObservation } from "./stringifyObservation.ts";
+import { walkEdits } from "./walkEdits.ts";
+
+/** Count the actual SDK requests separately from CPU sampling. Emit each completed request before starting another. */
+export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Geometry }> = {
+  name: "walk-audit",
+  inputs: [{ count: ["1", "2"] }],
+  load: (read) => ({ ...loadCast(read), geometry: read<typeof Geometry>("@automovie/geometry") }),
+  required: () => [],
+  async run(source, { input, seed, observe, progress, workSinceLast, report }) {
+    assert(observe && workSinceLast && progress);
+    const count = Number(input.count);
+    assert(count === 1 || count === 2);
+    const before = keptBytes();
+    const open = () => new source.compiler.AutoMovieCompiler({ brands: types, observe });
+    const session = open();
+    const parity: string[] = [];
+    const outputs: Record<string, string> = {};
+    const original = new Map<string, string>();
+    const record = (phase: string, data: unknown) => progress(phase + ".observed", stringifyObservation(data));
+    function capture(owner: AutoMovieCompiler, staging: IAutoMovieStaging) {
+      const result = owner.staging.compile({ staging });
+      const findings = { errors: result.success ? [] : result.errors, warnings: result.warnings ?? [] };
+      const value = result.value;
+      if (!value) return { findings, play: null };
+      const { motion, report } = value;
+      const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      if (!reader.success) return { findings: { ...findings, reader: reader.errors }, play: null };
+      return { findings, play: { motion, report, reader: reader.value } };
+    }
+    const request = async (name: string, owner: AutoMovieCompiler, staging: IAutoMovieStaging) => {
+      progress(name + ".compile");
+      const { value: { findings, play }, calls } = await sessionCounts(true, () => capture(owner, staging));
+      record(name + ".compile", { findings, calls, work: workSinceLast(), digest: play?.motion.digest,
+        rounds: play?.report.rounds, limits: play?.report.limits, simulated: play?.report.simulated });
+      if (findings.errors.length || !play) parity.push(name + " failed");
+      if (!play) {
+        outputs[name] = digest(findings);
+        return;
+      }
+      const { motion, reader, report } = play;
+      const seek = () => readWalk(motion, (at) => reader.read(at),
+        source.geometry.AutoMovieGeometryRigidTransform, seed, name.endsWith("distance"));
+      progress(name + ".read");
+      const sample = await sessionCounts(true, seek);
+      const measure = sample.value;
+      if (measure.metrics.length !== count) parity.push(name + " actor count");
+      for (const { id, poses } of measure.metrics) {
+        if (name === "original") original.set(id, poses);
+        const changed = (name.endsWith("distance") || name.endsWith("mark")) && id === "person-" + (count - 1);
+        if (!changed && original.get(id) !== poses) parity.push(name + " changed " + id);
+      }
+      const hash = digest([motion.digest, report, motion.instants, motion.relations, motion.events, findings, measure.hash]);
+      outputs[name] = hash;
+      record(name + ".read", { ...measure, hash, calls: sample.calls, work: workSinceLast() });
+      for (const miss of measure.misses) parity.push(name + " " + miss);
+      return { seek, hash: measure.hash };
+    };
+    try {
+      progress("declare");
+      const stage = createCast(session, source, "person", count);
+      const edits = walkEdits(stage);
+      const inputHash = digest(edits);
+      record("declare", { seed, inputHash, count, work: workSinceLast() });
+      const first = await request("original", session, edits.original);
+      await request("distance", session, edits.distance);
+      await request("undo", session, edits.original);
+      if (outputs.undo !== outputs.original) parity.push("undo changed the original");
+      if (outputs.distance === outputs.original) parity.push("distance did not change the walk");
+      if (first) {
+        progress("retained.read");
+        const retained = await sessionCounts(true, first.seek);
+        record("retained.read", { hash: retained.value.hash, calls: retained.calls, work: workSinceLast() });
+        if (first.hash !== retained.value.hash) parity.push("retained reader changed");
+      }
+      for (const [name, staging] of Object.entries(edits)) {
+        if (name !== "original" && name !== "distance") {
+          await request(name, session, staging);
+          await request(name + ".undo", session, edits.original);
+          if (outputs[name + ".undo"] !== outputs.original) parity.push(name + " undo changed the original");
+        }
+        const fresh = open();
+        try {
+          progress("fresh." + name + ".declare");
+          const declared = fresh.replace(stage.declarations);
+          assert(declared.success);
+          record("fresh." + name + ".declare", { work: workSinceLast() });
+          await request("fresh." + name, fresh, staging);
+          if (outputs["fresh." + name] !== outputs[name]) parity.push(name + " differs from fresh");
+        } finally {
+          fresh.close();
+          workSinceLast();
+        }
+      }
+      const openBytes = keptBytes() - before;
+      record("complete", { outputs, parity, openBytes });
+      report({ outcome: "measured", inputHash, outputHash: digest(outputs), outputs, parity, openBytes });
+    } finally {
+      session.close();
+      progress("closed");
+    }
+  },
+};

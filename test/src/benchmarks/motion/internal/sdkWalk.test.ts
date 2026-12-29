@@ -1,11 +1,53 @@
+import type { IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { sdkWalk } from "./sdkWalk.ts";
+import { walkEdits } from "./walkEdits.ts";
 
 const start = { type: "instant", id: "ready" } as const;
 const held = { type: "held", value: 0 };
 const at = (name: string) => ({ type: "instant", id: "@Passage/" + name });
+
+test.each([1, 2])("isolate every SDK edit without moving unrelated actors for %i people", (count) => {
+  const people = Array.from({ length: count }, (_, i) => "person-" + i);
+  const stage = (distance: number): IAutoMovieStaging => ({
+    id: "cast", type: "staging", clearance: null, gravity: { x: 0, y: -9.81, z: 0 },
+    tolerance: { time: 0.001, distance: 0.001, angle: 0.5 },
+    bodies: ["floor", ...people].map((id) => ({ id, rig: { type: "reference", target: "human", id } })),
+    statements: [
+      { type: "instant", id: start.id, at: { type: "second", second: 0 } },
+      ...people.map((person, i) => sdkWalk({
+        id: person + "Walks", person, from: start, at: { x: i * 1.5, z: 0 },
+        metres: i === count - 1 ? distance : 1.25, steps: 4, seconds: 0.55, within: 0.005,
+      })),
+    ],
+  });
+  const staging = stage(1.25);
+  const edits = walkEdits({ staging, edited: stage(1.3), declarations: [] });
+  assert.deepEqual(staging, stage(1.25));
+  assert.deepEqual(edits.distance, stage(1.3));
+  assert.deepEqual(edits.insert.statements.slice(2), staging.statements.slice(1));
+  assert.equal(edits.insert.statements[1]!.id, "unrelated");
+  assert.equal(edits.reverse?.bodies[1]!.id, count === 1 ? undefined : "person-1");
+  assert.equal(edits.reverse?.statements[1]!.id, count === 1 ? undefined : "person-1Walks");
+  const touches = (input: IAutoMovieStaging) => {
+    const group = input.statements.at(-1)!;
+    assert(group.type === "group");
+    assert.equal(group.statements.filter((s) => /^(off|mid|land)\d+$|^stands$/u.test(s.id)).length, 13);
+    const way = group.statements.find((s) => s.id === "way");
+    assert(way?.type === "group");
+    return way.statements.filter((s) => s.type === "relation");
+  };
+  const before = touches(staging);
+  const after = touches(edits.mark);
+  assert.deepEqual(after.filter((t, i) => t !== before[i]).map((t) => t.id), ["touch5"]);
+  for (const [i, touch] of [before[5]!, after[5]!].entries()) {
+    assert(touch.a.type === "offset" && touch.a.from.type === "offset");
+    assert.equal(touch.a.from.by.position.z, 2 * (1.25 / 3) + i * 0.02);
+  }
+  if (count === 2) assert.equal(edits.mark.statements[1], staging.statements[1]);
+});
 
 function walk(person: string, x: number, metres: number) {
   const group = sdkWalk({

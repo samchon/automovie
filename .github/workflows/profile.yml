@@ -58,13 +58,15 @@ jobs:
         run: |
           if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
           $failed = $false
-          foreach ($case in 'human-first', 'human-stacks', 'people-1', 'people-2') {
+          foreach ($case in 'human-first', 'human-stacks', 'people-1', 'people-2', 'audit-1', 'audit-2') {
             $folder = Join-Path $env:PROFILE_ROOT $case
             New-Item -ItemType Directory -Path $folder | Out-Null
             $env:MOTION_PROFILE_DIRECTORY = $folder
             $options = if ($case.StartsWith('human-')) {
               '--workload', 'human-construction'
               if ($case -eq 'human-stacks') { '--profile' }
+            } elseif ($case.StartsWith('audit-')) {
+              '--workload', 'walk-audit', '--input', "count=$($case[-1])", '--seed', '307', '--owner-counts'
             } else {
               '--workload', 'cast', '--input', 'subjects=person', '--input', "count=$($case[-1])", '--seed', '307', '--profile'
             }
@@ -84,7 +86,7 @@ jobs:
           $lines = @(
             "## Human construction and walking at $($run.revision)"
             "From first step through capture: $elapsed s. [Full job duration and logs]($($run.run))."
-            "Each case starts a fresh Node process. Only human-first runs without the inspector. All phase times include boundary recording."
+            "Each case starts a fresh Node process. Only human-first runs without the inspector. The audit counts calls separately and supplies no timing evidence."
             "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Verification includes hashing. Package self time and nearest-operation time are separate views of the same main-thread samples."
             $firstMesh = $null
             foreach ($folder in Get-ChildItem -Directory $env:PROFILE_ROOT | Sort-Object Name) {
@@ -138,7 +140,20 @@ jobs:
               }
               ''
               if ($phases.Count) { "Last boundary: $($phases[-1].phase)." }
-              if ($folder.Name -eq 'human-first') { continue }
+              $records = Join-Path $folder.FullName 'observations.jsonl'
+              if (Test-Path -LiteralPath $records) {
+                foreach ($line in Get-Content -LiteralPath $records) {
+                  if (!$line -or !(Test-Json -Json $line -ErrorAction SilentlyContinue)) { continue }
+                  $row = ConvertFrom-Json -InputObject $line -AsHashtable
+                  $v = $row.value
+                  if ($row.phase.EndsWith('.findings')) { "$($row.phase) — $($v.Count) findings." }
+                  if ($row.phase.EndsWith('.compile.observed')) {
+                    "$($row.phase) — $($v.findings.errors.Count) errors, $($v.findings.warnings.Count) warnings."
+                  }
+                  if ($row.phase -eq 'complete.observed') { "Audit discrepancies: $($v.parity.Count)." }
+                }
+              }
+              if ($folder.Name -eq 'human-first' -or $folder.Name.StartsWith('audit-')) { continue }
               $file = Join-Path $folder.FullName 'cpu-slices.jsonl'
               if (!(Test-Path -LiteralPath $file)) { 'No complete CPU interval.'; continue }
               $totals = @{}

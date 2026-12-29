@@ -16,6 +16,7 @@ import { keptBytes } from "./keptBytes.ts";
 import { measure } from "./measure.ts";
 import { measureFrames } from "./measureFrames.ts";
 import { playbackTimes } from "./playbackTimes.ts";
+import { stringifyObservation } from "./stringifyObservation.ts";
 import { verifySeekOrder } from "./verifySeekOrder.ts";
 import { withCompiler } from "./withCompiler.ts";
 
@@ -66,7 +67,9 @@ export function measureStaging(
       ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
     };
     const cold = measure(() => prepare("firstPrepare", staged.staging));
+    progress?.("firstPrepare.findings", stringifyObservation(cold.value.findings));
     const warm = measure(() => prepare("repeatPrepare", staged.staging));
+    progress?.("repeatPrepare.findings", stringifyObservation(warm.value.findings));
     progress?.("checkRepeat");
     const { played, findings } = warm.value;
     if (played === null || cold.value.played === null)
@@ -85,7 +88,9 @@ export function measureStaging(
     const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed, "verify", progress));
     const { edited } = staged;
     const edit = edited === undefined ? null : measure(() => prepare("edit", edited));
+    if (edit) progress?.("edit.findings", stringifyObservation(edit.value.findings));
     const revert = edit && measure(() => prepare("revert", staged.staging));
+    if (revert) progress?.("revert.findings", stringifyObservation(revert.value.findings));
     progress?.("checkRevert");
     if (revert !== null) {
       assert.equal(revert.value.played?.motion.digest, motion.digest);
@@ -107,8 +112,8 @@ export function measureStaging(
       subjects: motion.bodies.length,
       firstPrepare: cold.timing,
       repeatPrepare: warm.timing,
-      ...(edit && { edit: edit.timing, editHash }),
-      ...(revert && { revert: revert.timing }),
+      ...(edit && { edit: edit.timing, editHash, editFindings: edit.value.findings }),
+      ...(revert && { revert: revert.timing, revertFindings: revert.value.findings }),
       sample,
       verify: verify.timing,
       ...(findings.length === 0 ? {} : { findings }),

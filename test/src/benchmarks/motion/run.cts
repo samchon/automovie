@@ -108,6 +108,11 @@ function readSeed(text: string): number {
 /** Keep the last boundary even if a synchronous request outlives the CI step. */
 function phaseWriter(folder: string) {
   return (phase: string, label?: string): void => {
+    if (label && (phase.endsWith(".observed") || phase.endsWith(".findings"))) {
+      fs.appendFileSync(path.join(folder, "observations.jsonl"),
+        `{"phase":${JSON.stringify(phase)},"value":${label}}\n`);
+      label = undefined;
+    }
     const atUs = Number(process.hrtime.bigint() / 1000n);
     const cpuUs = process.cpuUsage();
     const { rss, heapUsed, external, arrayBuffers } = process.memoryUsage();
@@ -266,7 +271,9 @@ async function main(): Promise<void> {
   );
   const workload: IMotionWorkload | undefined = values.workload === "reach"
     ? (await import("./internal/reach.ts")).reach
-    : workloads.get(values.workload);
+    : values.workload === "walk-audit"
+      ? (await import("./internal/walkAudit.ts")).walkAudit
+      : workloads.get(values.workload);
   if (workload === undefined)
     throw new Error(`Unknown workload ${values.workload}. There are ${[...workloads.keys()].join(", ")}.`);
   const castCounts = values["cast-counts"];
@@ -292,8 +299,12 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const folder = values.profile ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
+  const audit = workload.name === "walk-audit";
+  const folder = values.profile || audit ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
+  if (audit && (!folder || !values["owner-counts"]))
+    throw new Error("Use --owner-counts and an empty MOTION_PROFILE_DIRECTORY for walk-audit");
   const { work, locate, sourceMaps } = await prepareInputs(run, folder);
+  if (audit && folder) fs.writeFileSync(path.join(folder, "phases.jsonl"), "", { flag: "wx" });
   if (!values.profile) return await work();
   if (folder) {
     const { streamCpuProfile } = await import("./internal/streamCpuProfile.ts");
