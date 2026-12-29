@@ -180,7 +180,7 @@ export function prepareStages(
       return known.value;
     },
     roomFaces: (environment, spaceId) => {
-      if (typeof request.environment.roomFaces !== "function") return undefined;
+      if (typeof request.environment?.roomFaces !== "function") return undefined;
       const snapKey: string | null = snapshotKeyOf(environment);
       let bySpace =
         snapKey !== null ? facesByKey.get(snapKey) : facesByObj.get(environment);
@@ -200,7 +200,7 @@ export function prepareStages(
       return known.value;
     },
     pose: (poseRequest) => {
-      if (typeof request.environment.pose !== "function") return undefined;
+      if (typeof request.environment?.pose !== "function") return undefined;
       const key: string = poseKeyOf(poseRequest);
       let known = posedSnapshots.get(key);
       if (known === undefined) {
@@ -213,7 +213,7 @@ export function prepareStages(
       return known.value;
     },
     sights: (environment) => {
-      if (typeof request.environment.sights !== "function") return undefined;
+      if (typeof request.environment?.sights !== "function") return undefined;
       const snapKey: string | null = snapshotKeyOf(environment);
       let known =
         snapKey !== null

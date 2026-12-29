@@ -1373,10 +1373,13 @@ export function prepareShot(
       readonly jointId: string;
     }[];
   }
+  const hasEnvironmentPose: boolean =
+    typeof request.environment?.pose === "function" &&
+    stages.pose !== undefined;
   const poseablePlacedBodies: IPoseablePlacedBody[] = [];
   if (
-    typeof request.environment.pose === "function" &&
-    stages.pose !== undefined &&
+    stage !== null &&
+    hasEnvironmentPose &&
     activePlayed.placed.size > 0
   ) {
     for (const [bodyId, placement] of activePlayed.placed) {
@@ -1402,8 +1405,7 @@ export function prepareShot(
     }
   }
   const canPoseStage: boolean =
-    typeof request.environment.pose === "function" &&
-    stages.pose !== undefined &&
+    hasEnvironmentPose &&
     poseablePlacedBodies.length > 0;
 
   interface IPosedStageResult {
