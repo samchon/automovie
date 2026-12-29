@@ -107,12 +107,11 @@ describe("What of an earlier look still stands", (): void => {
       coordinates: [fixedCurve],
       still: Float64Array.of(0),
     }));
-    const reqInterval = { interval: span, anchors: [] };
     const priorAnswers: AutoMovieKinematicsBaseChecking.IAnswers = {
       requirements: [
-        { name: "jump-a", violations: [], asked: reqInterval },
-        { name: "jump-b", violations: [], asked: reqInterval },
-        { name: "rel-a", violations: [], asked: reqInterval },
+        { violations: [], untested: [], asked: { name: "jump-a", interval: span, anchors: [] } },
+        { violations: [], untested: [], asked: { name: "jump-b", interval: span, anchors: [] } },
+        { violations: [], untested: [], asked: { name: "rel-a", interval: span, anchors: [] } },
       ],
       supports: [],
       clearances: [],
@@ -132,14 +131,16 @@ describe("What of an earlier look still stands", (): void => {
         interval: span,
         masses: [],
         blows: oldBlows,
-        checked: { answers: priorAnswers, violations: [] },
+        checked: { answers: priorAnswers, violations: [], untested: [], spans: [] },
       };
       const keep = keepAnswers({
         staging: timed.staging,
         schedule: timed.schedule,
+        reads: timed.reads,
         pieces: fixedPieces,
         interval: span,
         masses: [],
+        wanted: [],
         blows: newBlows,
         last,
         clearances: [],

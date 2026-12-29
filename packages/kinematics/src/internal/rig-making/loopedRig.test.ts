@@ -323,6 +323,7 @@ describe("A machine with loops as a rig", (): void => {
           velocity: null,
           rates: null,
         },
+        want: {},
       });
       assert.ok(swept.success);
       const couplerTip: IAutoMovieVector3 = siteOf(swept.value.frames, "couplerTip");

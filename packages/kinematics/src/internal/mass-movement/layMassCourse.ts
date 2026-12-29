@@ -59,15 +59,30 @@ export function layMassCourse(
   let height: IMassTrack = alone ?? layTrack(level, leans);
   let eased: IMassTrack = combine(level, height, leans);
   // Reach is measured over the leaned course. Where a chain shortened
-  // the rise, use its actual lift to place the pressure once more.
+  // the rise or shifted its lift velocity on a short unloading ramp,
+  // use its actual lift to place the pressure once more (single pass).
   if (preview && !alone && leans.some(Boolean) &&
-    stretches.some(({ source }) => source.reaches?.length) &&
-    [...height.seconds, ...preview.seconds].some((second) =>
-      Math.abs(eased.read(second, "right").place.y - preview.read(second, "right").place.y) > world.tolerance)) {
-    leans = follow(eased);
-    level = layTrack(null, leans);
-    height = layTrack(level, leans);
-    eased = combine(level, height, leans);
+    stretches.some(({ source }) => source.reaches?.length)) {
+    const rateLimit: number = 0.1 * Math.sqrt(world.tolerance * world.fall);
+    const probes: readonly number[] = sortSeconds(
+      [...height.seconds, ...preview.seconds, ...eased.seconds],
+      world.near,
+    );
+    if (
+      probes.some((second) => {
+        const now = eased.read(second, "right");
+        const before = preview.read(second, "right");
+        return (
+          Math.abs(now.place.y - before.place.y) > world.tolerance ||
+          Math.abs(now.rate.y - before.rate.y) > rateLimit
+        );
+      })
+    ) {
+      leans = follow(eased);
+      level = layTrack(null, leans);
+      height = layTrack(level, leans);
+      eased = combine(level, height, leans);
+    }
   }
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
