@@ -184,12 +184,28 @@ function appendPosed(
   world: THREE.Matrix4,
   point: THREE.Vector3,
 ): void {
-  for (const { positions, indices } of chosen) {
+  if (chosen.length === 1) {
+    const { positions, indices } = chosen[0]!;
     const base: number = positions.length / 3;
     for (let i: number = 0; i < posed.length; i += 3) {
       point.fromArray(posed, i).applyMatrix4(world);
       positions.push(point.x, point.y, point.z);
     }
+    for (const vertex of faces) indices.push(base + vertex);
+    return;
+  }
+  // Transform posed vertices once across all matching section patterns (#8441).
+  const transformed: Float64Array = new Float64Array(posed.length);
+  for (let i: number = 0; i < posed.length; i += 3) {
+    point.fromArray(posed, i).applyMatrix4(world);
+    transformed[i] = point.x;
+    transformed[i + 1] = point.y;
+    transformed[i + 2] = point.z;
+  }
+  for (const { positions, indices } of chosen) {
+    const base: number = positions.length / 3;
+    for (let i: number = 0; i < transformed.length; ++i)
+      positions.push(transformed[i]!);
     for (const vertex of faces) indices.push(base + vertex);
   }
 }

@@ -22,6 +22,7 @@ import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 import type { IMeasureCameraOcclusionPixelsProps } from "./IMeasureCameraOcclusionPixelsProps";
 import { OCCLUSION_SAMPLES } from "./OCCLUSION_SAMPLES";
+import { countIsolatedSubjectPixels } from "./countIsolatedSubjectPixels";
 import { countSubjectPixels } from "./countSubjectPixels";
 import { readSubjectRange } from "./readSubjectRange";
 import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
@@ -130,24 +131,28 @@ export function measureCameraOcclusionPixels(
       subject,
       scratch.pixels?.("isolated", 4 * window!.width * window!.height),
     );
-    let found: number = 0;
-    for (let at: number = 1; at < alone.length; at += 4)
-      if (alone[at] !== 0) ++found;
+    const canRefine: boolean = fits(look(scale + 1));
+    const found: number = countIsolatedSubjectPixels(
+      alone,
+      canRefine ? OCCLUSION_SAMPLES.least : 1,
+    );
     if (found === 0)
       return { success: true, value: { passes, pixels: { isolated: 0, visible: 0 }, hiders: [] } };
-    let finer: number = Math.ceil(
-      scale * Math.sqrt(OCCLUSION_SAMPLES.least / found),
-    );
-    while (finer > scale && !fits(look(finer))) --finer;
-    if (finer > scale) {
-      window = look(finer)!;
-      alone = draw(
-        scratch.isolated,
-        window,
-        subject,
-        scratch.pixels?.("isolated", 4 * window.width * window.height),
+    if (canRefine && found < OCCLUSION_SAMPLES.least) {
+      let finer: number = Math.ceil(
+        scale * Math.sqrt(OCCLUSION_SAMPLES.least / found),
       );
-      ++passes;
+      while (finer > scale && !fits(look(finer))) --finer;
+      if (finer > scale) {
+        window = look(finer)!;
+        alone = draw(
+          scratch.isolated,
+          window,
+          subject,
+          scratch.pixels?.("isolated", 4 * window.width * window.height),
+        );
+        ++passes;
+      }
     }
     const isOwn: (body: number) => boolean = buildSubjectBodyPredicate(
       bodies,

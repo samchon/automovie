@@ -50,6 +50,8 @@ export function prepareWindBend(
 ): IAutoMovieRenderWindBendObject {
   const undo: Array<() => void> = [];
   const bound: [IWindBend, readonly AutoMoviePhysicsWind.IGust[]][] = [];
+  const bladeCache: Map<THREE.BufferGeometry, IWindBlades | string> = new Map();
+  const geometryAttributed: Set<THREE.BufferGeometry> = new Set();
   function release(): void {
     for (const step of undo.splice(0).reverse()) step();
   }
@@ -84,24 +86,31 @@ export function prepareWindBend(
           message: `The wind-bending mesh "${mesh.name}" turns in what could be read of the wind: ${refused}.`,
         });
       const { geometry } = mesh;
-      const blades: IWindBlades | string = readWindBlades(geometry);
+      let blades: IWindBlades | string | undefined = bladeCache.get(geometry);
+      if (blades === undefined) {
+        blades = readWindBlades(geometry);
+        bladeCache.set(geometry, blades);
+      }
       if (typeof blades === "string") {
         stand(blades);
         continue;
       }
       const { harmonics } = plates;
-      geometry.setAttribute(
-        "automovieBendBase",
-        new THREE.BufferAttribute(blades.base, 3),
-      );
-      geometry.setAttribute(
-        "automovieBendTip",
-        new THREE.BufferAttribute(blades.tip, 3),
-      );
-      undo.push((): void => {
-        geometry.deleteAttribute("automovieBendBase");
-        geometry.deleteAttribute("automovieBendTip");
-      });
+      if (!geometryAttributed.has(geometry)) {
+        geometryAttributed.add(geometry);
+        geometry.setAttribute(
+          "automovieBendBase",
+          new THREE.BufferAttribute(blades.base, 3),
+        );
+        geometry.setAttribute(
+          "automovieBendTip",
+          new THREE.BufferAttribute(blades.tip, 3),
+        );
+        undo.push((): void => {
+          geometry.deleteAttribute("automovieBendBase");
+          geometry.deleteAttribute("automovieBendTip");
+        });
+      }
 
       updateWorldPlacement(mesh);
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
@@ -175,6 +184,15 @@ export function prepareWindBend(
       const copies: THREE.Material[] = [];
       const deformation: IPlacedDeformation =
         createWindBendDeformation(bend);
+      // Register restoration before mutating materials or shadow clones so any
+      // partial-installation failure unwinds every binding and clone (#8436).
+      undo.push((): void => {
+        mesh.material = own;
+        mesh.customDepthMaterial = customDepthMaterial;
+        mesh.customDistanceMaterial = customDistanceMaterial;
+        bindVertexDeformations(mesh, others);
+        for (const made of copies) made.dispose();
+      });
       const copy = (source: THREE.Material): THREE.Material => {
         const made: THREE.Material = copyRenderMaterial(source);
         copies.push(made);
@@ -197,13 +215,6 @@ export function prepareWindBend(
         customDistanceMaterial !== BLENDED_PROJECTIONS.distance
       )
         mesh.customDistanceMaterial = copy(customDistanceMaterial);
-      undo.push((): void => {
-        mesh.material = own;
-        mesh.customDepthMaterial = customDepthMaterial;
-        mesh.customDistanceMaterial = customDistanceMaterial;
-        bindVertexDeformations(mesh, others);
-        for (const made of copies) made.dispose();
-      });
     }
   } catch (error) {
     release();
@@ -239,10 +250,13 @@ function measurePlacements(
     transformed.copy(baseBox).applyMatrix4(mesh.matrixWorld);
     return { top: transformed.max.y, maxSpread: spread(mesh.matrixWorld) };
   }
+  if (mesh.count <= 0) {
+    return { top: 0, maxSpread: 1 };
+  }
   const own: THREE.Matrix4 = new THREE.Matrix4();
   const world: THREE.Matrix4 = new THREE.Matrix4();
   let top: number = -Infinity;
-  let maxSpread: number = -Infinity;
+  let maxSpread: number = 1;
   for (let i: number = 0; i < mesh.count; ++i) {
     mesh.getMatrixAt(i, own);
     world.multiplyMatrices(mesh.matrixWorld, own);
@@ -260,7 +274,9 @@ function spread(place: THREE.Matrix4): number {
   const s0: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
   const s1: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
   const s2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
-  return Math.max(s0, s1, s2) / Math.min(s0, s1, s2);
+  const minScale: number = Math.min(s0, s1, s2);
+  if (minScale <= 0) return 1;
+  return Math.max(s0, s1, s2) / minScale;
 }
 
 function vector(
