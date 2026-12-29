@@ -1150,6 +1150,17 @@ function stripFrame(
   return rest;
 }
 
+function readEnvironmentFinish(
+  content: IEnvironmentInput["source"]["entries"][number]["content"],
+): IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish> | null {
+  if (!("finish" in content)) return null;
+  const finish: unknown = content.finish;
+  if (typeof finish !== "object" || finish === null || !("color" in finish) || typeof finish.color !== "string") {
+    return null;
+  }
+  return finish as IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish>;
+}
+
 /**
  * Strip ONLY visual-only finish fields (`color`, `metallic`, `roughness`) while
  * keeping physical `finish.material` inside the structural key so collision/patch
@@ -1158,8 +1169,9 @@ function stripFrame(
 function stripVisualFinish(
   content: IEnvironmentInput["source"]["entries"][number]["content"],
 ): unknown {
-  if ("finish" in content) {
-    const { finish, ...rest } = content;
+  const finish = readEnvironmentFinish(content);
+  if (finish !== null) {
+    const { finish: _ignored, ...rest } = content as { readonly finish?: unknown; readonly [key: string]: unknown };
     return { ...rest, finishMaterial: finish.material ?? null };
   }
   return content;
@@ -1172,18 +1184,19 @@ function extractVisualFinish(
   readonly metallic: number | null;
   readonly roughness: number | null;
 } | null {
-  if (!("finish" in content)) return null;
+  const finish = readEnvironmentFinish(content);
+  if (finish === null) return null;
   return {
-    color: content.finish.color,
-    metallic: content.finish.metallic ?? null,
-    roughness: content.finish.roughness ?? null,
+    color: finish.color,
+    metallic: finish.metallic ?? null,
+    roughness: finish.roughness ?? null,
   };
 }
 
 function extractFinish(
   content: IEnvironmentInput["source"]["entries"][number]["content"],
 ): IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish> | null {
-  return "finish" in content ? content.finish : null;
+  return readEnvironmentFinish(content);
 }
 
 /** Deterministically serialize a model path-tree slice so edits to resolved resources invalidate only affected elements. */
