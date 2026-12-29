@@ -1172,18 +1172,26 @@ describe("What is asked of a staging", (): void => {
     assert.ok(compiler.replace([actorRig, makeStaging({ y0: 0.25, y1: 0.2 })]).success);
 
     // 1. Equivalent effective demands share ONE playedContent execution (reordered/duplicate outputs).
+    // Uses actual resolved coordinate label `"hinge.lift"` (`of.axis` per Kinematics `resolveDemand.ts`).
     events.length = 0;
     const m1 = compiler.staging.motion({
       staging: "equiv-demand-walk",
       demand: {
         outputs: [
-          { body: "actor-1", links: ["arm", "post"], channels: ["hinge:lift"] },
+          { body: "actor-1", links: ["arm", "post"], channels: ["hinge.lift"] },
           { body: "actor-0", links: ["post"] },
         ],
       },
     });
     assert.ok(m1.success);
     assert.equal(countExec("stagingCompilation.playedContent"), 1);
+    const prep1 = AutoMovieKinematicsMotionPlaying.prepare({ motion: m1.value });
+    assert.ok(prep1.success);
+    const reach1 = prep1.value.read({ second: 1, side: "right", rates: false });
+    const a1Reach = reach1.bodies[1];
+    assert.ok(a1Reach?.type === "present");
+    // Positive demand proof: `"hinge.lift"` was genuinely solved to a nonzero turn to reach y = 0.2.
+    assert.ok(Math.abs(a1Reach.values[0]!) > 1e-3, `expected nonzero hinge.lift, got ${a1Reach.values[0]}`);
 
     events.length = 0;
     const m2 = compiler.staging.motion({
@@ -1191,8 +1199,8 @@ describe("What is asked of a staging", (): void => {
       demand: {
         outputs: [
           { body: "actor-0", links: ["post", "post"] },
-          { body: "actor-1", links: ["post"], channels: ["hinge:lift"] },
-          { body: "actor-1", links: ["arm", "post"], channels: ["hinge:lift", "hinge:lift"] },
+          { body: "actor-1", links: ["post"], channels: ["hinge.lift"] },
+          { body: "actor-1", links: ["arm", "post"], channels: ["hinge.lift", "hinge.lift"] },
         ],
       },
     });
@@ -1200,6 +1208,25 @@ describe("What is asked of a staging", (): void => {
     assert.equal(countExec("stagingCompilation.playedContent"), 0);
     assert.equal(countExec("stagingCompilation.pose"), 0);
     assert.deepEqual(m2.value, m1.value);
+
+    // Negative control: an unresolved channel spelling (`"hinge:lift"`) selects no channel and
+    // leaves actor-1's `"hinge.lift"` coordinate at rest (0), distinct from `"hinge.lift"`.
+    const mUnresolved = compiler.staging.motion({
+      staging: "equiv-demand-walk",
+      demand: {
+        outputs: [
+          { body: "actor-1", links: ["post"], channels: ["hinge:lift"] },
+          { body: "actor-0", links: ["post"] },
+        ],
+      },
+    });
+    assert.ok(mUnresolved.success);
+    const prepUnresolved = AutoMovieKinematicsMotionPlaying.prepare({ motion: mUnresolved.value });
+    assert.ok(prepUnresolved.success);
+    const reachUnresolved = prepUnresolved.value.read({ second: 1, side: "right", rates: false });
+    const a1Unresolved = reachUnresolved.bodies[1];
+    assert.ok(a1Unresolved?.type === "present");
+    assert.ok(Math.abs(a1Unresolved.values[0]!) < 1e-9);
 
     // Equivalent signed-zero point demands (-0 === 0) also share one play.
     events.length = 0;
