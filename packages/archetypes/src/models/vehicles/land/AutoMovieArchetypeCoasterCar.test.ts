@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCoasterCar as Car } from "./AutoMovieArchetypeCoasterCar";
 
 test("a wider lap mounting moves both steel arms and leaves the seat in place", () => {
@@ -13,19 +14,33 @@ test("a wider lap mounting moves both steel arms and leaves the seat in place", 
     restraint: true, colors, seatWidth: 0.6, seatAside: 0,
     build: { lap: { ...Car.CAR_BUILD.lap, beside } },
   });
-  readObjects({ narrow: car(0.03), wide: car(0.08) }, ({ compiler, site }) => {
+  const cars = { narrow: car(0.03), wide: car(0.08) };
+  readObjects(cars, ({ compiler, site }) => {
     for (const [id, reach] of [["narrow", 0.35], ["wide", 0.4]] as const) {
       const model = requireArchetypeFixture(compiler.parts.appearance(id));
       const paint = new Map(model.materials.map((m) => [m.id, m.baseColor.hex]));
-      const colored = (hex: string) => model.parts.filter((part) => paint.get(part.material ?? "") === hex);
+      // A single wheel can occupy several convex cells. Count the authored occurrences
+      // and require every cell of each occurrence to have its finish.
+      const { occurrences } = requireArchetypeFixture(
+        AutoMovieGeometryModel.assemblePart({ id, root: A.use(cars[id]) }),
+      );
+      const pieces = new Map(model.parts.map((part) => [part.id, part]));
+      const bodies = occurrences.filter(({ partIds }) => partIds.length > 0).map(({ partIds }) =>
+        partIds.map((key) => {
+          const part = pieces.get(key);
+          assert.ok(part, key);
+          return part;
+        }));
+      const colored = (hex: string) => bodies.filter((body) =>
+        body.every((part) => paint.get(part.material ?? "") === hex));
       assert.equal(colored(colors.shell).length, 4);
       assert.equal(colored(colors.upholstery).length, 3);
       assert.equal(colored(colors.wheels).length, 4);
       const steel = colored(colors.steel);
       assert.equal(steel.length, 4);
-      const arms = steel.filter((piece) => AutoMovieGeometryModel.restExtent([piece]).max.y > 0.38);
+      const arms = steel.filter((body) => AutoMovieGeometryModel.restExtent(body).max.y > 0.38);
       assert.equal(arms.length, 2);
-      const { min, max } = AutoMovieGeometryModel.restExtent(arms);
+      const { min, max } = AutoMovieGeometryModel.restExtent(arms.flat());
       assert.ok(Math.abs(max.x - reach) < 1e-6 && Math.abs(min.x + reach) < 1e-6);
       const closed = site(id, "restraintBar").at;
       const raised = site(id, "restraintBar", { restraintRelease: 1, restraint: 60 }).at;

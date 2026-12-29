@@ -529,7 +529,7 @@
 {"target":"AC38:StageMatchlock","owner":"AC38","variants":["default"],"uses":[]},
 {"target":"AC38:StagePercussionRifle","owner":"AC38","variants":["cap=true"],"uses":["motions"]},
 {"target":"AC38:Sword","owner":"AC38","variants":["kind=armingSword","kind=dagger","kind=katana","kind=knife","kind=longsword","kind=rapier","kind=sabre","model=knight","model=poitiers","model=specimen"],"uses":["motions"]},
-{"target":"AC38:WeaponLoop","owner":"AC38","variants":["kind=back","kind=belt","section=round","section=square","sizes=published","sizes=specimen","strapAt=above","strapAt=middle"],"uses":[]},
+{"target":"AC38:WeaponLoop","owner":"AC38","variants":["kind=back","kind=belt","section=round","section=square","sizes=published","sizes=specimen","strapAt=above","strapAt=middle"],"uses":[],"variantEquivalents":{"sizes=specimen":{"replacement":"aperture","witness":"The loop accepts the measured aperture directly or by a named dimension, as checked in AutoMovieArchetypeWeaponLoop.test.ts."},"sizes=published":{"replacement":"aperture","witness":"Pass the selected MODELS.belt aperture directly, as checked with safariland692s in AutoMovieArchetypeWeaponLoop.test.ts. Seeded model selection stays on create."}}},
 {"target":"AC38:WeaponRack","owner":"AC38","variants":["model=gladney","model=medievalExtreme","model=specimen","sizes=published","sizes=specimen"],"uses":[]},
 {"target":"AutoMovieEnvironmentLayout.create","owner":"AC39","variants":["default"],"uses":["motions"]},
 {"target":"AutoMovieEnvironmentLayout.building","owner":"AC39","variants":["default"],"uses":["motions"]},

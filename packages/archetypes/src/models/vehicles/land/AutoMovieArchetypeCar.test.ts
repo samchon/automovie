@@ -1,12 +1,15 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
 
 describe("AutoMovieArchetypeCar seat geometry", (): void => {
@@ -162,3 +165,113 @@ for (const model of ["corolla", "camry"] as const)
       label: `car-${model}-52`,
     });
   });
+
+describe("car wheel clearance and cockpit", () => {
+  const manual = { transmission: "manual", start: "key", parkingBrake: "lever" } as const;
+  const automatic = { transmission: "automatic", start: "key", parkingBrake: "button" } as const;
+
+  test("a wheel fits between the liner and the front door or reports each violated clearance", () => {
+    const { compiler, close } = openPartFixture({});
+    try {
+      const read = (frontWheelhouse: number, wheelClearance: number) => {
+        const part = Car.part({
+          frontWheelhouse, wheelClearance, wheelDiameter: 0.6, tyreWidth: 0.2, wheelInset: 0.02,
+          doorAxle: 0.5, frontOverhang: 0.9,
+        });
+        requireArchetypeFixture(compiler.parts.replace([A.model("car", A.use(part))]));
+        return compiler.parts.appearance("car");
+      };
+      const good = requireArchetypeFixture(read(0.241, 0.189));
+      const depth = "The front wheelhouse is deeper than its tyre is wide.";
+      const clearance = "The front door hangs behind the front wheel arch.";
+      for (const [width, room, reasons] of [
+        [0.239, 0.189, [depth]], [0.241, 0.191, [clearance]], [0.239, 0.191, [depth, clearance]],
+      ] as const) {
+        const result = read(width, room);
+        if (result.success) assert.fail("Expected insufficient wheel room");
+        assert.deepEqual(result.errors.map(({ reason }) => reason), reasons);
+        assert.ok(result.value && result.value.parts.length > 0);
+      }
+      assert.deepEqual(requireArchetypeFixture(read(0.241, 0.189)), good);
+    } finally {
+      close();
+    }
+  });
+
+  test("the cut follows the rear wheel lip and keeps the leading jamb in place", () => {
+    const car = (rearDoorCut: number) => Car.part({
+      rearDoorCut, wheelbase: 2.7, wheelDiameter: 0.6, bumpTravel: 0.08,
+      wheelClearance: 0.04, floorHeight: 0.3, rearDoorAxle: 0.2, doorAxle: 0.58, frontDoor: 1.15,
+    });
+    const fixture = openPartFixture({ shallow: car(30), steep: car(45) });
+    try {
+      for (const [id, angle] of [["shallow", 30], ["steep", 45]] as const) {
+        const radians = angle * Math.PI / 180;
+        const foot = -1.35 + (0.37 + 0.08 * Math.sin(radians)) / Math.cos(radians);
+        const front = 1.35 - 0.58 - 1.15;
+        const sill = fixture.port(id, "rearLeftSillEdge").at;
+        assert.ok(Math.abs(sill[2] - (foot + front) / 2) < 1e-6);
+        const scene = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+        const panel = scene.parts.filter(({ id }) => id.includes("rearLeftDoor-panel"));
+        const { min, max } = AutoMovieGeometryModel.restExtent(panel);
+        assert.ok(Math.abs(max.z - front) < 1e-6 && Math.abs(min.z + 1.15) < 1e-6);
+      }
+      assert.deepEqual(fixture.port("shallow", "driverDoorGrip"), fixture.port("steep", "driverDoorGrip"));
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("both inside and outside handles release a door and the latch rides on it", () => {
+    const part = Car.part({ cockpit: manual, latchPull: 0.03 });
+    readPart(part, (car) => {
+      for (const [role, dx] of [["driver", -0.03], ["passenger", 0.03],
+        ["rearLeft", -0.03], ["rearRight", 0.03]] as const) {
+        const name = role + "InteriorDoorLatch";
+        car.shifts(name + "Face", { [name]: 0.03 }, [dx, 0, 0]);
+        car.refuses({ [name]: 0.031 });
+      }
+      const face = "driverInteriorDoorLatchFace";
+      assert.notDeepEqual(car.port(face, { driverDoor: 40, driverDoorRelease: 1 }).at, car.port(face).at);
+    });
+    assertPartPlay.catchAtRest(part, "driverDoor", 40, "driverDoorRelease");
+    const pose = (driverInteriorDoorLatch: number, driverDoor: number) =>
+      ({ driverInteriorDoorLatch, driverDoor });
+    assertPartPlay(part, [pose(0, 0), pose(0.03, 0), pose(0.03, 40), pose(0, 40), pose(0, 10)]);
+    assertPartPlay(part, [pose(0, 0), pose(0.01, 0), pose(0.01, 40)], "driverDoorCatch");
+  });
+
+  test("the selector turns either way while the raised lever locks both rear wheels", () => {
+    readPart(Car.part({ cockpit: manual, gearSwing: 30, parkingSwing: 45 }), (car) => {
+      const height = 0.16 + 0.05 / 2;
+      for (const sign of [-1, 1])
+        car.shifts("gearKnob", { gearSelector: sign * 30 },
+          [0, height * (Math.sqrt(3) / 2 - 1), sign * height / 2]);
+      car.refuses({ gearSelector: 31 }, { gearSelector: -31 }, { parkingBrake: 46 });
+      car.omits("parkingBrakeButton", "parkingBrakeSet", "startButton");
+      const held = { parkingBrake: 45 };
+      assert.ok(car.port("parkingBrakeGrip", held).at[1] > car.port("parkingBrakeGrip").at[1]);
+      car.locks(held, { ...held, rearLeftSpin: 45 }, { ...held, rearRightSpin: 45 });
+      car.port("base", { parkingBrake: 0, rearLeftSpin: 45, rearRightSpin: 45 });
+    });
+  });
+
+  test("the button returns independently of the brake and shares its travel with a button start", () => {
+    for (const start of ["key", "button"] as const)
+      readPart(Car.part({ cockpit: { ...automatic, start }, buttonPress: 0.006 }), (car) => {
+        car.omits("clutchPedal", "parkingBrake", start === "key" ? "startButton" : "ignition");
+        car.shifts("parkingBrakeButtonFace", { parkingBrakeButton: 0.006 }, [0, -0.006, 0]);
+        car.refuses({ parkingBrakeButton: 0.007 });
+        if (start === "button") {
+          car.port("base", { startButton: 0.006 });
+          car.refuses({ startButton: 0.007 });
+        }
+        const held = { parkingBrakeSet: 1, parkingBrakeButton: 0 };
+        car.locks(held, { ...held, rearLeftSpin: 45 }, { ...held, rearRightSpin: 45 });
+        car.port("base", { parkingBrakeButton: 0.006, rearLeftSpin: 45, rearRightSpin: 45 });
+      });
+    readPart(Car.part(), (car) => {
+      car.omits("driverInteriorDoorLatch", "gearSelector", "parkingBrake", "parkingBrakeSet");
+    });
+  });
+});

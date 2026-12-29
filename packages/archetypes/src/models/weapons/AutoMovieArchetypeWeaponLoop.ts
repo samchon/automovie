@@ -222,10 +222,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     /** Strap attachment position (`"above"` or `"middle"`); defaults by kind. */
     readonly strapAt?: "above" | "middle";
 
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
-
-    /** Inner opening diameter or width in metres; defaults to `0.038`. */
+    /** Opening diameter or width in metres. For a published belt ring, pass its aperture from {@link MODELS}. */
     readonly aperture?: PartMeasure;
 
     /** Loop height in metres; defaults to `0.032` (belt) or `0.3` (back). */
@@ -250,7 +247,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
     const length: PartMeasure = params.length ?? (kind === "belt" ? 0.032 : 0.3);
     const radius: PartMeasure = scaled(0.5, aperture);
     const material: string = params.material ?? "leather";
-    const beltY: PartMeasure = strapAt === "above" ? length : scaled(0.5, length);
+    const top = section === "round" ? length : scaled(0.5, length);
+    const beltY = strapAt === "above" ? top : section === "round" ? scaled(0.5, length) : 0;
 
     return declareSolidPart({
       shape:
@@ -267,16 +265,16 @@ export namespace AutoMovieArchetypeWeaponLoop {
       weight: params.weight ?? { type: "measured", kg: params.kg ?? (kind === "belt" ? 0.085 : 0.35) },
       ports: {
         base: partPort([0, section === "round" ? 0 : scaled(-0.5, length), 0], "base"),
-        mount: partPort([0, section === "round" ? length : scaled(0.5, length), 0], "support"),
+        mount: partPort([0, top, 0], "support"),
       },
       sites: {
         mount: {
-          frame: partFrame([0, section === "round" ? length : scaled(0.5, length), 0]),
+          frame: partFrame([0, top, 0]),
           surface: section === "round" ? { type: "round", radius } : { type: "rectangle", width: aperture, depth: aperture },
           material,
         },
         belt: {
-          frame: partFrame([scaled(-1, radius), section === "round" ? beltY : 0, 0], PART_FRAMES.Y_TO_NEG_X),
+          frame: partFrame([scaled(-1, radius), beltY, 0], PART_FRAMES.Y_TO_NEG_X),
           surface: { type: "rectangle", width: 0.04, depth: 0.06 },
           material,
         },

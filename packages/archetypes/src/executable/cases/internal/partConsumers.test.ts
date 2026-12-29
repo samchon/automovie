@@ -9,6 +9,7 @@ import { AutoMovieArchetypeSandbag as Sandbag } from "../../../models/architectu
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeComb as Comb } from "../../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTabletopSocialProps as Cards } from "../../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
 import { additionalPartConsumers } from "./additionalPartConsumers";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
 import { readArchetypeMigration } from "./readArchetypeMigration";
@@ -98,6 +99,53 @@ test("the comb count is read by its limit even with a measured mass", () => {
   assert.deepEqual(unread("comb", comb), []);
 });
 
+test("a car binds the measurements of the equipment it carries", () => {
+  const examples: readonly Car.IPartParams[] = [
+    {},
+    { kind: "pickup", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" } },
+    { kind: "van", cockpit: { transmission: "automatic", start: "key", parkingBrake: "button" } },
+    {
+      kind: "own", body: { rows: 2, rear: "room", slidingDoor: false },
+      cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
+    },
+  ];
+  for (const params of examples) {
+    const { kind = "sedan", cockpit } = params;
+    const part = Car.part(params);
+    const bindings = part.uses.drawn?.bindings;
+    assert.ok(bindings);
+    const check = (present: boolean, ...names: Car.Dimension[]) => {
+      for (const name of names) assert.equal(Object.hasOwn(bindings, name), present, kind + " " + name);
+    };
+    check(kind !== "van", "floorHeight", "rearWindowTravel");
+    check(kind === "van", "sideStep", "sideDoorWidth", "sideDoorHeight");
+    check(kind === "van" || kind === "own", "cargoFloor", "loadLength");
+    check(kind === "pickup", "bedDepth", "bedFloor", "bedWidth", "bedLength");
+    check(kind === "sedan", "bootSwing", "rearWheelhouse", "rearDoorAxle", "rearSeatPillar");
+    check(kind === "sedan" || kind === "pickup", "rearDoorCut");
+    check(kind === "pickup" || kind === "own", "rowPitch");
+    check(cockpit !== undefined, "hornPress", "gearSwing", "latchPull");
+    check(cockpit?.parkingBrake === "lever", "parkingSwing");
+    check(cockpit?.parkingBrake === "button" || cockpit?.start === "button", "buttonPress");
+    assert.deepEqual(unread(kind, part).filter(({ kind }) => kind === "size"), [], kind);
+  }
+});
+
+test("a stated unused car size and a detached wheel check each give one finding", () => {
+  const unchecked = changeUse(Car.part(), "drawn", (use) => {
+    assert.ok(use.draw?.constraints);
+    return { ...use, draw: { ...use.draw, constraints: use.draw.constraints.slice(1) } };
+  });
+  for (const [name, part] of [
+    ["buttonPress", Car.part({ buttonPress: 0.003 })],
+    ["frontWheelhouse", unchecked],
+  ] as const) {
+    assert.deepEqual(unread(name, part).filter(({ kind }) => kind === "size"), [{
+      kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
+    }]);
+  }
+});
+
 test("checks templates and standalone builders with their own public inputs", () => {
   const reports: string[] = [];
   const read = (id: string, part: IAutoMoviePart | IAutoMoviePartUse) => {
@@ -115,6 +163,10 @@ test("reports unread declarations once per public part choice across the catalog
   const include = (module: string) =>
     module.startsWith("models/") && !module.startsWith("models/garment/") && !module.startsWith("models/core/");
   const subjects = collectCommittedPartFamilies(include);
+  const attachments = subjects.filter(({ key }) => key.endsWith("#AutoMovieArchetypeWeaponLoop.part"));
+  for (const axis of ["section", "strapAt"])
+    assert.ok(attachments.some(({ choice }) => choice?.includes(axis + "=")), axis);
+  assert.ok(attachments.every(({ choice }) => !choice?.includes("sizes=")));
   const covered = new Set<string>();
   const reports = new Map<string, string[]>();
   for (const { key, choice = "default", build } of subjects) {

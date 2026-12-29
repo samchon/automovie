@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartUse } fr
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertBoundPart } from "../../internal/test/archetypes/assertBoundPart";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -70,7 +71,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
       near(mount.out[1], 1, "mount faces up");
       near(belt.out[0], -1, "belt faces wearer");
       near(belt.at[0], -0.0381 / 2, "belt on wearer face");
-      assert.ok(mount.at[1] > belt.at[1], "mount sits at top of square sleeve");
+      near(belt.at[1], mount.at[1], "above meets the top of the square sleeve");
     });
   });
 
@@ -103,6 +104,45 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
       }),
     );
     assertPartDualDetail({ above });
+  });
+
+  for (const section of ["round", "square"] as const)
+    test(`the ${section} loop locates its attachment relative to its top`, () => {
+      for (const length of [0.032, 0.3]) {
+        const top = section === "round" ? length : length / 2;
+        for (const strapAt of ["above", "middle"] as const) {
+          const make = (size: AutoMovieArchetypeWeaponLoop.PartMeasure) =>
+            asAssembly(AutoMovieArchetypeWeaponLoop.part({
+              kind: "belt", section, strapAt, aperture: 0.04, length: size, kg: 0.085,
+            }));
+          assertBoundPart("m", length, make, {
+            mass: 0.085,
+            sites: {
+              mount: { at: [0, top, 0], out: [0, 1, 0] },
+              belt: { at: [-0.02, strapAt === "above" ? top : top - length / 2, 0], out: [-1, 0, 0] },
+            },
+          });
+          assertPartDualDetail({ loop: make(length) });
+        }
+      }
+    });
+
+  test("published and measured openings move the belt face without moving the top", () => {
+    const published = AutoMovieArchetypeWeaponLoop.MODELS.belt?.safariland692s.aperture;
+    assert.equal(published, 0.035);
+    for (const diameter of [published, 0.05]) {
+      assertBoundPart("m", diameter, (aperture) =>
+        asAssembly(AutoMovieArchetypeWeaponLoop.part({ aperture })), {
+        mass: 0.085,
+        sites: {
+          mount: { at: [0, 0.032, 0], out: [0, 1, 0] },
+          belt: { at: [-diameter / 2, 0.032, 0], out: [-1, 0, 0] },
+        },
+      });
+    }
+    const back = asAssembly(AutoMovieArchetypeWeaponLoop.part({ kind: "back" }));
+    readObjects({ back }, ({ site }) =>
+      near(site("back", "mount").at[1] - site("back", "belt").at[1], 0.15, "back attachment"));
   });
 
   test("declares pure part variants", () => {

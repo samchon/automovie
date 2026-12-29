@@ -53,14 +53,15 @@ for (const [name, unit, value, make, worked] of [
   [
     "car seat", "degrees", 0,
     (recline: BoundMeasure) => Car.part({ kind: "sedan", recline }),
-    // The seat stands 0.266 (the middle of 0.127 to 0.405) over a floor at 0.3. From the front axle
+    // The hip stands 0.266 (the middle of 0.127 to 0.405) over a floor at 0.3. The cushion
+    // lies 0.1 below the hip. From the front axle
     // at 1.35 go back 0.5786 to the door, 1.155 along it, and ahead 0.262 to the seating reference
     // and 0.24 to the front edge.
     {
       mass: 1380,
       sites: {
-        driverSeat: { at: [0.381, 0.566, 0.1184], out: [0, 1, 0] },
-        passengerSeat: { at: [-0.381, 0.566, 0.1184], out: [0, 1, 0] },
+        driverSeat: { at: [0.381, 0.466, 0.1184], out: [0, 1, 0] },
+        passengerSeat: { at: [-0.381, 0.466, 0.1184], out: [0, 1, 0] },
       },
     },
   ],
