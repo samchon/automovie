@@ -322,16 +322,33 @@ export function leanMass(
   /**
    * Tighten load nodes where simultaneous horizontal acceleration and horizontal
    * limb pitching couple into yaw friction (`M_{p,y} = H'_y + (a_x H'_x + a_z H'_z) / (g + a_y)`),
-   * chamfering polygon corners inward beyond what zero-acceleration `outlineAt` sees.
-   * Skips immediately with zero extra work when no stretch in the run has `inner`.
+   * chamfering polygon corners inward beyond what zero-acceleration `outlineAt` sees,
+   * or where wide-stance horizontal acceleration exceeds the Coulomb friction cone
+   * (`||a_horiz|| > mu * (g + a_y)`, #8517).
+   * Skips immediately with zero extra work when no stretch has `inner` or finite friction.
    */
   function tightenTurning(
     own: readonly number[],
     initial: ILoads,
     way: IWay,
   ): IWay {
+    const maxFrictionOf = (index: number): number => {
+      const contacts = stretches[index]!.source.contacts;
+      if (contacts.length === 0) return Infinity;
+      let highest: number = 0;
+      for (const { at: { friction, pull } } of contacts) {
+        if (pull === Infinity || friction === null) return Infinity;
+        if (friction > highest) highest = friction;
+      }
+      return highest > 0 ? highest : Infinity;
+    };
+    const frictions: readonly number[] = own.map((index) =>
+      heights[index]! > 0 ? maxFrictionOf(index) : Infinity,
+    );
     const active: readonly number[] = own.filter(
-      (index) => heights[index]! > 0 && stretches[index]!.source.inner !== null,
+      (index, slot) =>
+        heights[index]! > 0 &&
+        (stretches[index]!.source.inner !== null || frictions[slot]! < Infinity),
     );
     if (active.length === 0) return way;
     let current: ILoads = initial;
@@ -340,14 +357,20 @@ export function leanMass(
       { readonly second: number; readonly side: AutoMovieCompilerSide; readonly sides: readonly ILevelSide[] }[]
     > = new Map();
     let checkStretches: Set<number> | null = null;
-    for (let pass = 0; pass < 2; ++pass) {
+    for (let pass = 0; pass < 3; ++pass) {
       let changed: boolean = false;
       const nextLoads: Map<number, readonly (readonly [number, Vector])[]> = new Map(current);
       let cursor = 0;
-      for (const index of own) {
+      for (let slot = 0; slot < own.length; ++slot) {
+        const index: number = own[slot]!;
         const beginPiece = cursor;
         while (cursor < way.length && way[cursor]!.stretch === index) ++cursor;
-        if (!heights[index] || stretches[index]!.source.inner === null) continue;
+        const maxFriction: number = frictions[slot]!;
+        if (
+          !heights[index] ||
+          (stretches[index]!.source.inner === null && maxFriction === Infinity)
+        )
+          continue;
         if (checkStretches !== null && !checkStretches.has(index)) continue;
         const mine = way.slice(beginPiece, cursor);
         const stretch: IMassStretch = stretches[index]!;
@@ -375,11 +398,9 @@ export function leanMass(
         for (const { second, node, existing } of samples) {
           const side: AutoMovieCompilerSide =
             second >= sEnd - near ? "left" : "right";
-          const turning: Vector = frame.enter(readInnerRate(inner!, second, side));
-          if (turning.x === 0 && turning.z === 0) {
-            if (existing) updated.push([second, node]);
-            continue;
-          }
+          const turning: Vector = inner
+            ? frame.enter(readInnerRate(inner, second, side))
+            : NONE;
           const { place: levelPlace, acceleration: accHoriz } = sampleWay(
             mine,
             sEnd,
@@ -388,10 +409,16 @@ export function leanMass(
           );
           const ay: number = sampleVerticalAcceleration(sBegin, sEnd, second, side);
           const lift: number = Math.max(fall * LIFT_FLOOR, fall + ay);
-          const coupledYaw: number = Math.abs(
-            accHoriz.x * turning.x + accHoriz.z * turning.z,
-          ) / lift;
-          if (coupledYaw <= 1e-4 * mass * lift * Math.max(world.tolerance, 1e-3)) {
+          const horizAcc: number = Math.sqrt(
+            accHoriz.x * accHoriz.x + accHoriz.z * accHoriz.z,
+          );
+          const exceedsFriction: boolean =
+            maxFriction < Infinity && horizAcc > maxFriction * lift * 0.99;
+          const hasYawCoupling: boolean =
+            (turning.x !== 0 || turning.z !== 0) &&
+            Math.abs(accHoriz.x * turning.x + accHoriz.z * turning.z) / lift >
+              1e-4 * mass * lift * Math.max(world.tolerance, 1e-3);
+          if (!exceedsFriction && !hasYawCoupling) {
             if (existing) updated.push([second, node]);
             continue;
           }
@@ -413,6 +440,44 @@ export function leanMass(
             world,
           );
           if (!raw) {
+            // No contact placement can bear this horizontal acceleration (e.g., wide-stance
+            // Coulomb friction violation ||a_horiz|| > mu * (g + a_y)): pull `node` radially
+            // toward the centre of mass along `accHoriz` and add the corresponding half-space
+            // so `aimLoads` preserves the friction-cone limit.
+            if (horizAcc > 0 && maxFriction < Infinity) {
+              const omegaSq: number = lift / Math.max(1e-6, heights[index]!);
+              const targetAcc: number = 0.95 * maxFriction * lift;
+              const ratio: number =
+                horizAcc > targetAcc ? targetAcc / horizAcc : 0.85;
+              const pullScale: number = (1 - ratio) / omegaSq;
+              const targetNode: Vector = {
+                x: node.x + pullScale * accHoriz.x,
+                y: 0,
+                z: node.z + pullScale * accHoriz.z,
+              };
+              const ux: number = accHoriz.x / horizAcc;
+              const uz: number = accHoriz.z / horizAcc;
+              const sideLimit: ILevelSide = {
+                x: -ux,
+                z: -uz,
+                most: -(ux * targetNode.x + uz * targetNode.z),
+              };
+              if (!extra) {
+                extra = [];
+                extraSides.set(index, extra);
+              }
+              extra.push({ second, side, sides: [sideLimit] });
+              const clamped: Vector = clampBy(
+                targetNode,
+                [regionOf(index, second, side)],
+                "wished",
+              );
+              if (V.distance(clamped, node) > close) {
+                updated.push([second, clamped]);
+                stretchChanged = true;
+                continue;
+              }
+            }
             if (existing) updated.push([second, node]);
             continue;
           }

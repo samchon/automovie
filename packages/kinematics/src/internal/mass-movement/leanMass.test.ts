@@ -820,4 +820,119 @@ describe("leanMass analytical load parabola", (): void => {
       assert.ok(Math.abs(heldEnd.rate.x) <= world.close, `landing wish (rank ${rank}) must hold zero rate, got ${heldEnd.rate.x}`);
     }
   });
+
+  test("wide quadruped four-contact stance respects Coulomb friction cone when shifting load before a kick (#8517)", (): void => {
+    const world = {
+      frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+      gravity: { x: 0, y: -9.81, z: 0 },
+      fall: 9.81,
+      tolerance: 0.001,
+      near: 1e-9,
+      fine: 1e-6,
+      close: 1e-6,
+    };
+    const h: number = 1.0;
+    const g: number = world.fall;
+    const mu: number = 0.6;
+    const hoof = (
+      x: number,
+      z: number,
+      relation: number,
+    ): IMassCourse["stretches"][number]["source"]["contacts"][number] => ({
+      moves: null,
+      at: {
+        relation,
+        normal: { x: 0, y: 1, z: 0 },
+        corners: [
+          { x: x - 0.05, y: 0, z: z - 0.05 },
+          { x: x + 0.05, y: 0, z: z - 0.05 },
+          { x: x + 0.05, y: 0, z: z + 0.05 },
+          { x: x - 0.05, y: 0, z: z + 0.05 },
+        ],
+        friction: mu,
+        most: null,
+        share: null,
+        force: null,
+        habit: null,
+        pull: 0,
+      },
+    });
+    // Wide 1.6 m quadruped stance: front hooves at z = +0.8 m, rear hooves at z = -0.8 m (|z|/h = 0.8 > mu = 0.6).
+    const fourHooves = [
+      hoof(-0.25, 0.8, 0),
+      hoof(0.25, 0.8, 1),
+      hoof(-0.25, -0.8, 2),
+      hoof(0.25, -0.8, 3),
+    ];
+    const threeHooves = [
+      hoof(-0.25, 0.8, 0),
+      hoof(0.25, 0.8, 1),
+      hoof(-0.25, -0.8, 2),
+    ];
+    // Also add nonzero limb angular momentum rate `inner` pitching during the 4-hoof -> 3-hoof
+    // transition (as when a quadruped shifts weight and winds up a hind leg to kick at t = 0.5 s).
+    const kickInner = {
+      kind: "place" as const,
+      width: 3 as const,
+      times: Float64Array.of(0, 0.5),
+      coefficients: Float64Array.of(
+        0, 80, 120, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+      ),
+    };
+    const course: IMassCourse = {
+      base: null,
+      start: { place: { x: 0, y: h, z: 0 }, rate: ZERO },
+      end: { place: { x: 0.1, y: h, z: 0.6 }, rate: ZERO },
+      wants: [
+        {
+          second: 0.5,
+          rank: 1,
+          weight: 1,
+          along: [{ direction: { x: 0, y: 0, z: 1 }, place: 0.55 }],
+        },
+      ],
+      stretches: [
+        {
+          begin: 0,
+          end: 0.5,
+          law: "borne",
+          joins: [],
+          pushes: [],
+          holders: [],
+          source: { phase: 0, interval: { start: 0, end: 0.5 }, mass: 450, contacts: fourHooves, applied: [], inner: kickInner },
+        },
+        {
+          begin: 0.5,
+          end: 1.0,
+          law: "borne",
+          joins: [],
+          pushes: [],
+          holders: [],
+          source: { phase: 1, interval: { start: 0.5, end: 1.0 }, mass: 450, contacts: threeHooves, applied: [], inner: null },
+        },
+      ],
+    };
+    const leaned = leanMass(course, world, () => []);
+    assert.ok(leaned[0] && leaned[1]);
+    // Measure actual horizontal acceleration near t = 0.0, 0.25, and 0.5 (left side of four-hoof stretch):
+    // must stay within the Coulomb friction cone ||a_horiz|| <= mu * g!
+    const eps: number = 1e-4;
+    for (const [t0, t1, side] of [
+      [0, eps, "right"],
+      [0.25 - eps / 2, 0.25 + eps / 2, "right"],
+      [0.5 - eps, 0.5, "left"],
+    ] as const) {
+      const r0 = leaned[0]!.read(t0, side).rate;
+      const r1 = leaned[0]!.read(t1, side).rate;
+      const ax: number = (r1.x - r0.x) / eps;
+      const az: number = (r1.z - r0.z) / eps;
+      const ratio: number = Math.sqrt(ax * ax + az * az) / g;
+      assert.ok(
+        ratio <= mu + 0.02,
+        `at t=${t1} expected horizontal friction ratio <= ${mu}, got ${ratio} (ax=${ax}, az=${az})`,
+      );
+    }
+  });
 });
