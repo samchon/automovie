@@ -28,6 +28,13 @@ export function gatherEarlier(
         { segments: [...path, "staging"], value: earlier.staging.id },
         earlier.result,
       );
+    if (scene.handoffReport)
+      gatherCauses(
+        found,
+        "film.bind",
+        { segments: [...path, "staging"], value: earlier.staging.id },
+        scene.handoffReport.value,
+      );
     path.pop();
     for (const { value, expected, reason, fix } of scene.faults)
       found.errors.push(

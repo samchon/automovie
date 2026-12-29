@@ -31,6 +31,7 @@ function sceneInputs(
   begins: number = 1,
   instants: readonly IAutoMovieStagedInstant[] = [],
   pass?: number,
+  edit?: object,
 ): {
   readonly request: IAutoMovieCompilerRequest;
   readonly motions: readonly IAutoMovieStagedMotion[];
@@ -61,7 +62,7 @@ function sceneInputs(
         playbackRate: 1, transition: null });
     }
   }
-  members.push({ type: "sequence", id: "film", name: null, rate: { numerator: 24, denominator: 1 }, entries } as IMember);
+  members.push({ type: "sequence", id: "film", name: null, rate: { numerator: 24, denominator: 1 }, entries, ...edit } as IMember);
   const context = {
     index: () => [],
     member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
@@ -90,6 +91,18 @@ function bind(...args: Parameters<typeof sceneInputs>) {
 }
 
 describe("bindEdit", (): void => {
+  test("an omitted gap reserves its id before binding later plays and overlays", (): void => {
+    const gap = { type: "gap", id: "X", frames: 0, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } };
+    const play = { type: "play", id: "X", shot: reference("shot", "shot0.0"), trim: null, playbackRate: 1, transition: null };
+    const { result } = bind(1, 2, 1, [], undefined, {
+      entries: [gap, play, { ...gap, id: "valid", frames: 120 }],
+      layers: [{ id: "top", clips: [{ ...play, start: 0, shot: reference("shot", "shot0.1") }] }],
+    });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.value.edit.layers, []);
+    assert.ok(!result.value.bindings.has("X") && !result.value.entryDependencies?.has("X"));
+    assert.deepEqual(result.errors.at(-1)?.segments, ["layers", 0, "clips", 0, "id"]);
+  });
   test("installed layout reads the necessary moments without evaluating cameras", (): void => {
     for (const count of [8, 16]) {
       for (const pass of [undefined, -1]) {

@@ -19,7 +19,7 @@ import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
-import type { ICompiledScene } from "./ICompiledScene";
+import type { ICompiledScene, IReportRead } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
 import { gatherEarlier } from "./gatherEarlier";
 import { resolveBound } from "./resolveBound";
@@ -37,6 +37,7 @@ import { resolveBound } from "./resolveBound";
 export function bindShot(
   read: IFilmResult<IBinding.IProjected, IBinding.IProjected | null>,
   scene: ICompiledScene | null,
+  recordReport?: (read: IReportRead) => void,
 ): IFilmResult<IBinding, IBinding | null> {
   type IPath = readonly (string | number)[];
   const found: IFindings = { errors: [], warnings: [] };
@@ -67,6 +68,18 @@ export function bindShot(
     );
   }
   const current: ICompiledScene = scene;
+  let reported = false;
+  function onReport(): void {
+    if (reported || !current.reportRead) return;
+    reported = true;
+    recordReport?.(current.reportRead);
+    gatherCauses(
+      found,
+      "film.bind",
+      { segments: ["scene", "staging"], value: current.staging.id },
+      current.reportRead.value,
+    );
+  }
   function resolve(
     bound: Parameters<typeof resolveBound>[0],
     path: IPath,
@@ -75,7 +88,7 @@ export function bindShot(
     const before: number = found.errors.length;
     const time: IRatio | null = resolveBound(
       bound,
-      (moment): IFilmResult<number> => stagedBound(compiled, moment, current),
+      (moment): IFilmResult<number> => stagedBound(compiled, moment, current, onReport),
       (findings): void => {
         for (const { expected, reason, fix } of findings)
           found.errors.push(filmFinding("film.bind", "edit", path, bound, expected, `${reason} ${instead}`, fix));

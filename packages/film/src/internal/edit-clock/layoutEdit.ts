@@ -266,7 +266,7 @@ export function layoutEdit(
     boundaries,
   };
   if (!sequence.layers?.length) return conclude<IEdit | null>(edit, found);
-  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ??
+  const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit, ids)) ??
     [];
   const layerRuns: ILayerSpan[][] = [];
   const validIntervals: [IRatio, IRatio][] = [];

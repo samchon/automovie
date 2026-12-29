@@ -98,15 +98,17 @@ export function bindEdit(
           }
         } else {
           const rawLayers: IBoundEdit["sequence"]["layers"] = member.field("layers")?.value;
-          let matchedLayer:
-            | NonNullable<IBoundEdit["sequence"]["layers"]>[number]
-            | undefined;
-          for (const layer of rawLayers ?? []) {
-            const clip = layer.clips.find(
+          // Earlier declarations own their ids, and an earlier clip may move
+          // the opening of the next one. Keep their original clock positions.
+          for (const [i, layer] of (rawLayers ?? []).entries()) {
+            const index: number = layer.clips.findIndex(
               (item): boolean => item.id === targetEntryId,
             );
-            if (clip) {
-              matchedLayer = { ...layer, clips: [clip] };
+            if (index >= 0) {
+              layers = [
+                ...rawLayers!.slice(0, i),
+                { ...layer, clips: layer.clips.slice(0, index + 1) },
+              ];
               break;
             }
           }
@@ -119,13 +121,12 @@ export function bindEdit(
                 ]),
                 mode: "clock",
               });
-          if (matchedLayer) {
-            layers = [matchedLayer];
-            selected.push({
-              shot: findScope(context, "shot", matchedLayer.clips[0]!.shot, scope),
-              mode: "full",
-            });
-          }
+          for (const layer of layers ?? [])
+            for (const clip of layer.clips)
+              selected.push({
+                shot: findScope(context, "shot", clip.shot, scope),
+                mode: clip.id === targetEntryId ? "full" : "clock",
+              });
         }
       } else {
         for (const entry of entries)
@@ -196,9 +197,16 @@ export function bindEdit(
     reads.map(({ value }) => value),
     selected.map(({ mode }) => mode),
   );
+  const reports = new Map<number, IAutoMovieCompilerDependency>();
   const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) =>
-    bindShot(read, scenes[i]!),
+    bindShot(read, scenes[i]!, ({ dependency }) => reports.set(i, dependency)),
   );
+  function dependencies(index: number): readonly IAutoMovieCompilerDependency[] {
+    const rows = [readDeps[index]!, ...(scenes[index]?.dependencies ?? [])];
+    const report = reports.get(index);
+    if (report) rows.push(report);
+    return rows;
+  }
   const entryDependencies: Map<string, readonly IAutoMovieCompilerDependency[]> =
     new Map();
   let next: number = 0;
@@ -214,32 +222,27 @@ export function bindEdit(
     entryDependencies.set(id, deps);
   }
   for (const [index, entry] of sequence.entries.entries()) {
-    if (entry.type !== "play") continue;
+    if (entry.type !== "play") {
+      if (!ranges.has(entry.id)) ranges.set(entry.id, null);
+      continue;
+    }
     const selIndex: number = next++;
     const bound: ReturnType<typeof bindShot> = bounds[selIndex]!;
-    const deps: IAutoMovieCompilerDependency[] = [
-      readDeps[selIndex]!,
-      ...(scenes[selIndex]?.dependencies ?? []),
-    ];
     const { value, warnings } = bound;
     if (!bound.success && !value)
       failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
     else gather(found, bound, index);
-    keep(entry.id, value, deps);
+    keep(entry.id, value, dependencies(selIndex));
   }
   for (const [i, layer] of (sequence.layers ?? []).entries()) for (
     const [j, clip] of
     layer.clips.entries()
   ) {
     const selIndex: number = next++;
-    const deps: IAutoMovieCompilerDependency[] = [
-      readDeps[selIndex]!,
-      ...(scenes[selIndex]?.dependencies ?? []),
-    ];
     keep(
       clip.id,
       gather(found, bounds[selIndex]!, ["layers", i, "clips", j]),
-      deps,
+      dependencies(selIndex),
     );
   }
   const edit: IEdit | null = gather(
