@@ -17,6 +17,8 @@ import { describe, test } from "vitest";
 
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { addLaws } from "../internal/motion-addition/addLaws";
+import { constantPieces } from "../internal/motion-addition/constantPieces";
+import { writeWave } from "../internal/motion-addition/writeWave";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { clockSeconds } from "../internal/test/clockSeconds";
 import { drawCurve } from "../internal/test/drawCurve";
@@ -184,13 +186,39 @@ describe("Laws over a chain of hinges", (): void => {
     assert.ok(miss(curve, (second) => law(Math.min(3, Math.max(0.5, second))), every(0, 4, 1000)) < 1e-11);
   });
 
+  const waveSpans = [[0.1, 10], [2, 3], [20, 1]] as const;
+  const rateError = (curve: IAutoMovieStagedCurve, omega: number, amplitude: number, end: number): number =>
+    every(0, end, 2000).reduce((most, second) =>
+      Math.max(most, Math.abs(read(curve, second, 1) / omega - amplitude * Math.cos(omega * second))), 0);
+
+  test("a value-only wave uses exactly the pieces required by its fourth derivative", (): void => {
+    for (const [frequency, end] of waveSpans)
+      for (const amplitude of [0.01, 1, 100]) {
+        const curve = writeWave([{ amplitude, phase: 0 }], constantPieces(1 / frequency, 0, end), ERROR);
+        assert.ok(typeof curve === "object" && "times" in curve);
+        const omega: number = 2 * Math.PI * frequency;
+        assert.ok(miss(curve, (second) => amplitude * Math.sin(omega * second), every(0, end, 2000)) <= ERROR * (1 + 1e-6));
+        assert.equal(curve.times.length - 1, Math.max(1, Math.ceil(end / ((384 * ERROR) / (amplitude * omega ** 4)) ** 0.25)));
+        // Eight cubics meet the value bound for a unit sine, but miss its slope between knots.
+        if (amplitude === 1 && frequency * end === 1) assert.ok(rateError(curve, omega, amplitude, end) > ERROR);
+      }
+  });
+
   test("a wave stays within its error and has the pieces of its bound", (): void => {
-    for (const [frequency, end] of [[0.1, 10], [2, 3], [20, 1]] as const)
+    for (const [frequency, end] of waveSpans)
       for (const amplitude of [0.01, 1, 100]) {
         const curve = layAdditions({ rig: drawRig([-1, 0]), end, additions: [lay("wave", sine(1 / frequency, amplitude), [on(1)])] }).curveOf(0);
         const omega: number = 2 * Math.PI * frequency;
         assert.ok(miss(curve, (second) => amplitude * Math.sin(omega * second), every(0, end, 2000)) <= ERROR * (1 + 1e-6));
-        assert.equal(curve.times.length - 1, Math.max(1, Math.ceil(end / ((384 * ERROR) / (amplitude * omega ** 4)) ** 0.25)));
+        assert.ok(rateError(curve, omega, amplitude, end) <= ERROR);
+        // A staged addition supplies both value and rate. For phase width h the
+        // Hermite bounds are A h⁴ / 384 and A h³ / 81 per radian respectively.
+        const values = Math.ceil(omega * end * Math.sqrt(Math.sqrt(amplitude / (384 * ERROR))));
+        const rates = Math.ceil(omega * end * Math.cbrt(amplitude / (81 * ERROR)));
+        // Only the 20-cycle, 100-degree case stores one cycle of this matrix.
+        const passes = frequency === 20 && amplitude === 100 ? 20 : 1;
+        assert.equal(curve.repeats?.count ?? 1, passes);
+        assert.equal(curve.times.length - 1, Math.ceil(Math.max(1, values, rates) / passes));
       }
   });
 
