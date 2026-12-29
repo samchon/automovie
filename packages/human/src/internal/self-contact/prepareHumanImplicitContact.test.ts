@@ -23,7 +23,42 @@ import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { humanContactClearance } from "./humanContactClearance";
+import { createHumanContactBakeEvaluator } from "./createHumanContactBakeEvaluator";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
+
+test.each([1, 2, 16, 32])("Prepare contact regions once and skip unused rest poses for %i requests", (count): void => {
+  const upper = "leftUpperArm";
+  const lower = "leftLowerArm";
+  const rig = createHumanHingeRig(upper, { x: 1, y: 0, z: 0 }, [
+    { link: lower, parent: upper, at: { x: 0, y: 0.05, z: 0 }, most: 110 },
+  ]);
+  let reads = 0;
+  const vertexRegions = new Proxy([0, 1], {
+    get(rows, key) {
+      if (key === "0" || key === "1") ++reads;
+      return Reflect.get(rows, key);
+    },
+  });
+  const sample = createHumanContactBakeEvaluator({
+    rig, vertexRegions, carriers: [upper, lower], clearance: humanContactClearance(HUMAN_SKIN_ACCURACY),
+    positions: [0, 0.025, 0, 0, 0.075, 0], normals: null, indices: null,
+    skin: { joints: [upper, lower], method: "dual-quaternion", boneIndices: [0, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0] },
+    jobs: [
+      { bone: lower, pair: [1, 0], rest: 0, range: [0, 110] },
+      { bone: lower, pair: [1, 0], rest: 0, range: [0, 90] },
+    ],
+  });
+  for (let i = 0; i < count; ++i)
+    assert.deepEqual(sample(0, 0), { vertices: new Int32Array(), shifts: new Float64Array() });
+  assert.equal(reads, 0);
+  const bent = sample(0, 55);
+  assert.equal(reads, 2);
+  assert.deepEqual(sample(1, 55), bent);
+  sample(0, 0);
+  assert.deepEqual(sample(0, 55), bent);
+  assert.equal(reads, 2);
+});
 
 test("baked elbow flexion keeps both limbs on their own side and preserves the neutral arm",(): void => {
   const length: number = 0.05;

@@ -30,6 +30,7 @@ import type { IHumanTissue } from "./IHumanTissue";
  * @param rest Rest places of the body skin and its parts, `[x, y, z, ...]`, metres.
  * @param regions Region names by number.
  * @param vertexRegions The region of each vertex.
+ * @param members Ordered region members shared with pressure measurement.
  * @returns The tissue of a region at one of its vertices, `null` for a region without a bone.
  */
 export function prepareHumanTissue(
@@ -37,6 +38,7 @@ export function prepareHumanTissue(
   rest: ArrayLike<number>,
   regions: readonly string[],
   vertexRegions: ArrayLike<number>,
+  members?: (region: number) => readonly number[],
 ): (region: string, vertex: number) => IHumanTissue | null {
   const joints: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     prepared.restBones.map(({ bone, worldPosition }) => [bone, worldPosition]),
@@ -79,8 +81,12 @@ export function prepareHumanTissue(
     const number: number = regions.indexOf(region);
     if (form === undefined || from === undefined || number < 0) return null;
     const skin: IAutoMovieVector3[] = [];
-    for (let v: number = 0; v < vertexRegions.length; ++v)
-      if (vertexRegions[v] === number) skin.push(place(v));
+    if (members) {
+      for (const v of members(number)) skin.push(place(v));
+    } else {
+      for (let v: number = 0; v < vertexRegions.length; ++v)
+        if (vertexRegions[v] === number) skin.push(place(v));
+    }
     if (skin.length === 0) return null;
     const riding: IAutoMovieVector3[] = form.ends
       ? []

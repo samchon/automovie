@@ -36,6 +36,31 @@ const fold = ({ positions }: IHumanSurface): number => {
   return far;
 };
 
+test.each([16, 32])("an isolated narrow loft keeps its sections and winding across %i samples", (count): void => {
+  const radius = 2;
+  const arm = rod(1, radius, 8);
+  const sketch = { ...arm, detail: 0.1, rows: arm.rows.map(([first]) =>
+    Array.from({ length: count }, (_, i): AutoMovieVector3Tuple => [
+      radius * AutoMovieGeometryMath.cos(2 * Math.PI * i / count), first![1],
+      radius * AutoMovieGeometryMath.sin(2 * Math.PI * i / count),
+    ])) };
+  const first = buildHumanSurface("arm", { arm: sketch });
+  const again = buildHumanSurface("arm", { arm: sketch, unused: rod(0, 1, 4) });
+  assert.deepEqual(again.indices, first.indices);
+  assert.deepEqual(again.positions, first.positions);
+  assert.deepEqual(again.normals, first.normals);
+  assert.equal(again.notes.length, first.notes.length + 1);
+  let checked = 0;
+  for (let i = 0; i < first.positions.length; i += 3) {
+    if (Math.abs(first.positions[i + 1]!) > 0.004) continue;
+    const x = first.positions[i]!, z = first.positions[i + 2]!;
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z) - 0.002) <= 0.0001);
+    assert.ok(x * first.normals[i]! + z * first.normals[i + 2]! > 0);
+    ++checked;
+  }
+  assert.ok(checked >= count);
+});
+
 test("a join measured by a part grows with the body", (): void => {
   const radius: IHumanSkinNode.IRadius = { share: 1.5, of: ["trunk", "arm"] };
   const [one, two] = [1, 2].map((size) => buildHumanSurface(joined(radius), cross(size)));

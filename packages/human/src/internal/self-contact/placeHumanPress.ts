@@ -12,6 +12,7 @@ import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geome
  * @param positions Posed places, `[x, y, z, ...]`, metres.
  * @param surface The regions of the measured surface.
  * @param vertexRegions The region of each vertex.
+ * @param members Ordered region members shared with tissue measurement.
  * @returns One vertex for each region of the pair, or `null` where they met nowhere.
  */
 export function placeHumanPress(
@@ -19,6 +20,7 @@ export function placeHumanPress(
   positions: ArrayLike<number>,
   surface: Pick<AutoMovieGeometryMeshInspectionOperations.IMeshRegionContact, "regions" | "indices">,
   vertexRegions: ArrayLike<number>,
+  members?: (region: number) => readonly number[],
 ): readonly [number, number] | null {
   const [first, second] = pair.pockets ?? [null, null];
   if (first === null && second === null) {
@@ -64,8 +66,11 @@ export function placeHumanPress(
     const number: number = surface.regions.indexOf(region);
     let best: number = to;
     let least: number = Infinity;
-    for (let v: number = 0; v < vertexRegions.length; ++v) {
-      if (vertexRegions[v] !== number || v === to) continue;
+    const vertices = members?.(number);
+    const count = vertices?.length ?? vertexRegions.length;
+    for (let i = 0; i < count; ++i) {
+      const v = vertices ? vertices[i]! : i;
+      if (v === to || (!vertices && vertexRegions[v] !== number)) continue;
       let square: number = 0;
       for (let axis: number = 0; axis < 3; ++axis) {
         const way: number = positions[3 * v +

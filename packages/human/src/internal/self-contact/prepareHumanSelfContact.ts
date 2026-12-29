@@ -21,6 +21,7 @@ import type { IHumanTissue } from "./IHumanTissue";
 import type { IHumanTissuePlace } from "./IHumanTissuePlace";
 import { carryHumanLinks } from "./carryHumanLinks";
 import { humanContactClearance } from "./humanContactClearance";
+import { humanRegionMembers } from "./humanRegionMembers";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import { placeHumanPress } from "./placeHumanPress";
 import { prepareHumanTissue } from "./prepareHumanTissue";
@@ -153,8 +154,9 @@ export function prepareHumanSelfContact(
     // Each side stops at the clearance, so two of them lie between faces that touch.
     2 * (body.contact?.clearance ?? humanContactClearance(HUMAN_SKIN_ACCURACY)),
   );
+  const members = humanRegionMembers(vertexRegions);
   const tissueOf: (region: string, vertex: number) => IHumanTissue | null =
-    prepareHumanTissue(prepared, positions, regions, vertexRegions);
+    prepareHumanTissue(prepared, positions, regions, vertexRegions, members);
   return {
     ...surface,
     parts: partNames,
@@ -164,7 +166,7 @@ export function prepareHumanSelfContact(
       posed: ArrayLike<number>,
     ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null {
       const vertices: readonly [number, number] | null = placeHumanPress(
-        pair, posed, surface, vertexRegions,
+        pair, posed, surface, vertexRegions, members,
       );
       if (vertices === null) return null;
       const [first, second] = vertices;

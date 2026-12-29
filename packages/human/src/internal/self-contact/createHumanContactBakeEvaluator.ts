@@ -64,6 +64,8 @@ export function createHumanContactBakeEvaluator(
   ): readonly IAutoMovieResolvedBone[] =>
     place([{ coordinate: { of: bone, axis: "flexion" }, value: angle }]).bones;
   const byName = new Map(rest.map(({ bone }, index) => [bone, index]));
+  const farthest = new Map<string, { way: number; position: IAutoMovieResolvedBone["worldPosition"] }>();
+  let indexed = false;
   const find = (
     bones: readonly IAutoMovieResolvedBone[],
     name: string,
@@ -77,11 +79,6 @@ export function createHumanContactBakeEvaluator(
   function restLimb(region: number): Limb {
     const known = limbsByRegion.get(region);
     if (known) return known;
-    if (regions.size === 0) {
-      for (const { pair } of jobs)
-        for (const member of pair) regions.set(member, []);
-      for (let v = 0; v < vertexRegions.length; ++v) regions.get(vertexRegions[v]!)?.push(v);
-    }
     const vertices = Int32Array.from(regions.get(region)!);
     regions.delete(region);
     const limb = { vertices, points: skinned(rest, vertices) };
@@ -99,18 +96,24 @@ export function createHumanContactBakeEvaluator(
       find(rest, bone),
       find(rest, carriers[other]!),
     ];
-    const from: AutoMovieVector3Tuple = [
-      open[0].worldPosition.x,
-      open[0].worldPosition.y,
-      open[0].worldPosition.z,
-    ];
-    // The bone runs to the farthest joint on it.
-    const end: IHinge["end"] = rest.filter((one) => parents.get(one.bone) === bone)
-      .map(({ worldPosition }) => ({ worldPosition, way: V.distance([worldPosition.x, worldPosition.y, worldPosition.z], from) }))
-      .filter(({ way }) => way > 0).sort((a, b) => b.way - a.way)[0]?.worldPosition;
+    if (!indexed) {
+      const moving = new Set(jobs.map((job) => job.bone));
+      for (const { pair } of jobs)
+        for (const member of pair) regions.set(member, []);
+      for (let v = 0; v < vertexRegions.length; ++v) regions.get(vertexRegions[v]!)?.push(v);
+      // Keep the first child at the greatest positive distance, in rest order.
+      for (const { bone: child, worldPosition: position } of rest) {
+        const parent = parents.get(child);
+        if (parent == null || !moving.has(parent)) continue;
+        const at = find(rest, parent).worldPosition;
+        const way = V.distance([position.x, position.y, position.z], [at.x, at.y, at.z]);
+        if (way > (farthest.get(parent)?.way ?? 0)) farthest.set(parent, { way, position });
+      }
+      indexed = true;
+    }
     return {
       open,
-      end,
+      end: farthest.get(bone)?.position,
       limbs: [restLimb(turned), restLimb(other)],
     };
   }
@@ -121,7 +124,6 @@ export function createHumanContactBakeEvaluator(
       return { vertices: new Int32Array(0), shifts: new Float64Array(0) };
     const { open, end, limbs }: IHinge = hingeOf(jobIndex);
     const bones: readonly IAutoMovieResolvedBone[] = bonesAt(bone, angle);
-    // At rest the hinge has not turned, and what rounding leaves of its turn has no axis.
     const folded: ReturnType<typeof foldHumanLimbs> = foldHumanLimbs(open, find(bones, bone), end);
     if (!folded)
       return { vertices: new Int32Array(0), shifts: new Float64Array(0) };

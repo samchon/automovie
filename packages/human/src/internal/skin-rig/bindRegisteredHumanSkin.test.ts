@@ -286,14 +286,22 @@ describe("a registered woman with unequal sides, with material coordinates and n
   const drawings: Parameters<typeof drawHumanArms>[0][] = [];
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
   let identity: string;
+  let identities = 0;
+  let bindReads = 0;
   let surface: IRegisteredHumanConstruction.IPacked;
   let bound: IRegisteredHumanSkin;
   let restored: IAutoMovieHumanPreparedSkin;
   let bytes: Uint8Array;
 
   beforeAll((): void => {
-    identity = humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey);
-    const result = prepareHumanSkinSurface({ ...survey, identity }, undefined, (request) => {
+    identity = humanSkinIdentity({ digest: (input) => {
+      ++identities;
+      return AutoMovieGeometryPlainContentOperations.digestPlainContent(input);
+    } }, survey);
+    const result = prepareHumanSkinSurface({
+      ...survey, identity,
+      get bind() { ++bindReads; return survey.bind!; },
+    }, undefined, (request) => {
       drawings.push(request);
       return drawHumanArms(request);
     });
@@ -320,7 +328,7 @@ describe("a registered woman with unequal sides, with material coordinates and n
   test("the surface takes both shoulders from the native bind at the declared accuracy", (): void => {
     const native = readHumanSkinJoints(survey.bind!, "human.skin");
     assert.ok(native.success);
-    assert.equal(drawings.length, 1);
+    assert.deepEqual({ identities, bindReads, drawings: drawings.length }, { identities: 1, bindReads: 1, drawings: 1 });
     const drawing = drawings[0]!;
     assert.ok(drawing.ridge?.depths?.length);
     assert.deepEqual(drawing.hands[0]!.own.leftUpperArm, native.value.leftUpperArm);

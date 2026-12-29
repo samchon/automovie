@@ -361,6 +361,35 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
   });
 
+  test("five successive poses keep the bound rows and corrective targets independent of query order", (): void => {
+    const prepared = prepareWithoutContact();
+    const mesh = prepared.bodyMesh;
+    const weights = Array.from(mesh.skin!.weights);
+    const targets = mesh.targets!.map(({ name }) => name);
+    const instance = prepared.instantiate();
+    try {
+      for (const bend of [0, 45, 95, 45, 0]) {
+        const pose = { root: null, values: stateHumanValues({ leftLowerArm: { flexion: bend, twist: bend / 2 } }) };
+        const fresh = prepared.instantiate();
+        try {
+          assert.deepEqual(instance.applyPose(pose).warnings, fresh.applyPose(pose).warnings);
+          const actual = instance.positions().slice();
+          const expected = fresh.morphWeights();
+          assert.equal(expected.length, targets.length);
+          assert.deepEqual(actual, fresh.positions());
+          assert.deepEqual(instance.morphWeights(), expected);
+          assert.deepEqual(instance.missed(), fresh.missed());
+        } finally {
+          fresh.dispose();
+        }
+      }
+      assert.deepEqual(Array.from(mesh.skin!.weights), weights);
+      assert.deepEqual(mesh.targets!.map(({ name }) => name), targets);
+    } finally {
+      instance.dispose();
+    }
+  });
+
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
     const prepared: IAutoMovieHumanPreparedSkin = prepareWithoutContact();
     // The folds are laid by rays from each joint, so only the weights and
