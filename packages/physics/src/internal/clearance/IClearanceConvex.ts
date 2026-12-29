@@ -8,4 +8,6 @@ export interface IClearanceConvex {
   readonly corners: AutoMovieGeometrySeparationOperations.ISeparationCore;
   /** Metres by which the corners stand out of the solid at most. 0 but for a cylinder. */
   readonly spread: number;
+  /** Support excess of a supplied outer hull over its affine capsule, in metres. */
+  readonly enclosure?: number;
 }

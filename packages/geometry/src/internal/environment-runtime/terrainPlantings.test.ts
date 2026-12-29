@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { pathNode } from "../path-tree/pathNode";
+import { preparePhysicalShapeSpan } from "../physical-shape/ray/preparePhysicalShapeSpan";
+import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
 import { planRoute } from "../route-plan/planRoute";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
@@ -20,6 +22,7 @@ import { environmentReport } from "./environmentReport";
 import { environmentScene } from "./environmentScene";
 import { placedModelPath } from "./placedModelPath";
 import { roomViews } from "./roomViews";
+import { scalePhysicalShape } from "./scalePhysicalShape";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const ONE = { x: 1, y: 1, z: 1 } as const;
@@ -147,6 +150,107 @@ function layTerrain(
 }
 
 describe("terrainPlantings D1 (#8787)", () => {
+  test("matches a stretched crown in collision and clearance", () => {
+    const sphere = { id: "crown", material: "leaves", kind: "sphere", radius: 1, transform: environmentFrame() } as const;
+    for (const y of [2, 0.5, 1]) {
+      const shape = scalePhysicalShape(sphere, { x: 1, y, z: 1 });
+      if (y === 1) {
+        assert.equal(shape, sphere);
+        continue;
+      }
+      assert.ok(shape.kind === "hull");
+      assert.ok(shape.affineCapsule);
+      const read = prepareReadShapeSupport(shape)({
+        centre: sphere.transform.position, rotation: IDENTITY, inverse: IDENTITY,
+      });
+      const cast = preparePhysicalShapeSpan(shape);
+      const along = { x: 0, y: 0, z: 1 };
+      assert.equal(cast({ x: 1.000001, y: 0, z: -2 }, along), undefined);
+      if (y === 2) assert.equal(cast({ x: 0.95, y: 1, z: -2 }, along), undefined);
+      else {
+        const span = cast({ x: 0.9, y: 0.2, z: -2 }, along)!;
+        assert.ok(Math.abs(span.enter - (2 - Math.sqrt(0.03))) < 1e-12);
+        assert.ok(span.leave > 2);
+        assert.ok(Math.abs(span.normal.x / span.normal.y - 0.9 / 0.8) < 1e-12);
+      }
+      for (const [x, v, z] of [[1, 0, 0], [0.95, 0.25, 0], [0.9, 0.8, 0], [1, 1, 1]] as const) {
+        const support = Math.max(...shape.points.map((p) => p.x * x + p.y * v + p.z * z));
+        const exact = Math.sqrt(x * x + y * y * v * v + z * z);
+        const p = read({ x, y: v, z });
+        assert.ok(Math.abs(p.x * x + p.y * v + p.z * z - exact) < 1e-12);
+        assert.ok(support >= exact);
+        assert.ok(support - exact <= shape.affineCapsule.excess * Math.sqrt(x * x + v * v + z * z));
+        if (y === 0.5) assert.ok(support > 0.9 * x + 0.2 * v);
+        if (y === 2 && x === 0.95) assert.ok(support < 0.95 * x + v);
+      }
+    }
+    const inclined = scalePhysicalShape({
+      ...sphere, kind: "capsule", halfLength: 1,
+      transform: { ...sphere.transform, rotation: { x: 0, y: 0, z: 0.5, w: Math.sqrt(0.75) } },
+    }, { x: 1, y: 2, z: 1 });
+    const axisHit = preparePhysicalShapeSpan(inclined)(
+      { x: -Math.sqrt(0.75) / 2, y: 0.5, z: -2 }, { x: 0, y: 0, z: 1 });
+    assert.ok(axisHit && Math.abs(axisHit.enter - 1) < 1e-12);
+    const uniform = scalePhysicalShape(sphere, { x: 2, y: 2, z: 2 });
+    assert.ok(uniform.kind === "sphere" && uniform.radius === 2);
+
+    const oak = makeTreeModel({ id: "oak" });
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("land", oak.ref)).value = {
+      ...oak.model, solids: { ...oak.model.solids, crown: [sphere] },
+    };
+    const snapshots = [2, 0.5, 2].map((y) => {
+      const { state } = layTerrain([{ type: "place", id: "land", content: {
+        type: "terrain", width: 20, depth: 20, tolerance: 0.01,
+        relief: { type: "plane" }, finish: FINISH,
+        plantings: [{ id: "grove", count: 1,
+          area: { type: "rectangle", x: 1, z: 1, width: 18, depth: 18 },
+          species: [{ id: "oak", model: oak.ref, trunk: 1, height: { least: y, most: y } }],
+        }],
+      } }], models);
+      const plant = state.instances[0]!.transforms[0]!;
+      const owner = state.layout.placements.find((p) => p.path.at(-1) === plant.id)!;
+      const crown = state.collisions.find((s) => s.entryId === owner.id && s.partId === "crown")!;
+      assert.ok(crown.geometry.kind === "hull");
+      assert.deepEqual(crown.geometry.affineCapsule?.radii, plant.scale);
+      assert.equal(plant.scale?.y, y);
+      return crown;
+    });
+    assert.equal(snapshots[0]!.id, snapshots[1]!.id);
+    assert.deepEqual(snapshots[0], snapshots[2]);
+  });
+
+  test("reports fractional counts without rounding the supplied request", () => {
+    const oak = makeTreeModel({ id: "oak" });
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    pathNode(models, placedModelPath("land", oak.ref)).value = oak.model;
+    const row = {
+      area: { type: "rectangle", x: 1, z: 1, width: 18, depth: 18 },
+      lean: { most: 60, toward: 0 },
+      species: [{ id: "oak", model: oak.ref, trunk: 1 }],
+    } as const;
+    const { state, faults } = layTerrain([{ type: "place", id: "land", content: {
+      type: "terrain", width: 20, depth: 20, tolerance: 0.01,
+      relief: { type: "plane" }, finish: FINISH,
+      plantings: [
+        ...[1.5, 0, -1].map((count) => ({ ...row, count, id: String(count) })),
+        { ...row, id: "all" }, { ...row, id: "two", count: 2 },
+      ],
+    } }], models);
+    assert.deepEqual(faults.map((f) => [f.segments.at(-1), f.measured]), [
+      ["count", 1.5], ["count", 0], ["count", -1],
+    ]);
+    assert.deepEqual(state.instances.map((s) => s.path.at(-1)), ["all", "two"]);
+    assert.equal(state.instances[1]!.transforms.length, 2);
+    const sites = state.instances[0]!.transforms;
+    assert.ok(sites.length > 2);
+    for (const [i, a] of sites.entries()) for (const b of sites.slice(i + 1)) {
+      const dx = a.translation.x - b.translation.x;
+      const dz = a.translation.z - b.translation.z;
+      const radius = ({ rotation: q }: typeof a): number => 0.5 / (1 - 2 * (q.x * q.x + q.z * q.z));
+      assert.ok(Math.sqrt(dx * dx + dz * dz) >= radius(a) + radius(b));
+    }
+  });
   test("publishes ten distinct plant addresses to instances, placements, contact index, route and single-plant replacement", () => {
     const oak = makeTreeModel({ id: "oak", trunkRadius: 0.4, trunkHeight: 2.0 });
     const models: IEnvironmentInput["models"] = { next: new Map() };

@@ -28,6 +28,7 @@ export function prepareClearanceReader(
     linkCount,
   ).fill(null);
   const roundnessByLink: Float64Array = new Float64Array(linkCount);
+  let enclosed: Set<number> | undefined;
   const allSolids: IClearanceSolid[] = [];
   for (const link of selected ?? bodies.links.keys()) {
     if (!bodies.links[link]?.solids.length) continue;
@@ -36,6 +37,8 @@ export function prepareClearanceReader(
     let spread: number = 0;
     for (const solid of gathered) {
       allSolids.push(solid);
+      if (solid.type === "convex" && solid.enclosure)
+        (enclosed ??= new Set()).add(link);
       if (solid.type === "convex" && solid.spread > spread)
         spread = solid.spread;
     }
@@ -128,11 +131,12 @@ export function prepareClearanceReader(
     // coordinates. The lower bound may also belong to a different solid.
     const { normal, pointA, pointB, distance } = best;
     const uncertainty: number = best.far - best.near;
-    const exact: boolean = uncertainty <=
+    const bounded = uncertainty > 0 && (enclosed?.has(a) || enclosed?.has(b));
+    const exact: boolean = !bounded && uncertainty <=
       roundnessByLink[a]! + roundnessByLink[b]! + 4 * Number.EPSILON * Math.abs(best.near);
     if (best.exhausted && !exact) exhausted?.(uncertainty);
     return {
-      distance,
+      distance: bounded ? best.near : distance,
       exact,
       pointA: { ...pointA },
       pointB: { ...pointB },

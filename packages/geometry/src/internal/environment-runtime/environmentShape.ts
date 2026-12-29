@@ -34,6 +34,10 @@ export function environmentShape(
               radius: shape.radius,
               halfLength: shape.halfLength,
             }
-          : { kind: "hull", points: shape.points },
+          : {
+              kind: "hull",
+              points: shape.points,
+              ...(shape.affineCapsule ? { affineCapsule: shape.affineCapsule } : {}),
+            },
   };
 }

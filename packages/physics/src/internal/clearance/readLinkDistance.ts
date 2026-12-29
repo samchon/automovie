@@ -2,7 +2,9 @@ import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { copyReadout } from "./copyReadout";
+import { lowerSum } from "./lowerSum";
 import { readSolidDistance } from "./readSolidDistance";
+import { upperSum } from "./upperSum";
 
 /**
  * Read the distance of all solids of one link from all of another one, or with
@@ -40,6 +42,12 @@ export function readLinkDistance(
           !readSolidDistance(type, first, atA, second, atB, places, Math.min(within, best.far), work, undefined, -Infinity, skipBall)
         )
           continue;
+        // Shrinking either outer hull can only increase separation. Widen
+        // each candidate before choosing a witness or pruning the next one.
+        if (first.type === "convex" && first.enclosure)
+          trial.far = upperSum(trial.far, first.enclosure);
+        if (second.type === "convex" && second.enclosure)
+          trial.far = upperSum(trial.far, second.enclosure);
         if (!known || trial.far < best.far) take(trial, trial.far);
         best.near = Math.min(best.near, trial.near);
         if (trial.exhausted) best.exhausted = true;
@@ -51,7 +59,8 @@ export function readLinkDistance(
   inner: for (const first of a) {
     let widest: number = -Infinity;
     const bounded: boolean = convex && first.type === "convex";
-    const limit: number = bounded ? Math.min(within, best.near) : best.near;
+    const previous = b.length === 1 ? best.far : best.near;
+    const limit: number = bounded ? Math.min(within, previous) : previous;
     for (const second of b) {
       trial.exhausted = false;
       readSolidDistance(
@@ -66,6 +75,12 @@ export function readLinkDistance(
         undefined,
         bounded ? widest : -Infinity,
       );
+      // For containment, shrinking the wall reduces the margin, while
+      // shrinking the object inside increases it.
+      if (second.type === "convex" && second.enclosure)
+        trial.near = lowerSum(trial.near, -second.enclosure);
+      if (first.type === "convex" && first.enclosure)
+        trial.far = upperSum(trial.far, first.enclosure);
       // Another wall can only increase this maximum. An equal reading leaves the first witness.
       if (bounded && trial.near >= limit) continue inner;
       if (trial.near <= widest) continue;
@@ -74,9 +89,9 @@ export function readLinkDistance(
       if (b.length > 1) copyReadout(trial, held);
     }
     if (widest >= limit) continue;
-    best.near = widest;
     if (b.length > 1) take(held, Infinity);
-    else take(trial, trial.far);
+    else if (trial.far < best.far || best.near === Infinity) take(trial, trial.far);
+    best.near = Math.min(best.near, widest);
   }
   return best.near < within;
 

@@ -7,6 +7,8 @@ import type {
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { dot } from "../../vectors/vector3/dot";
+import { normalize } from "../../vectors/vector3/normalize";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 import { prepareHullSupport } from "./prepareHullSupport";
 
@@ -133,6 +135,18 @@ export function prepareReadShapeSupport(
     };
   }
   if (shape.kind === "hull") {
+    if (shape.affineCapsule) {
+      const { a, b, radii } = shape.affineCapsule;
+      // The support of A times the unit ball is A normalize(A^T d).
+      return ({ inverse, rotation, centre }) => (direction) => {
+        const d = rotateVectorQuaternion(inverse, normalize(direction));
+        const end = dot(a, d) > dot(b, d) ? a : b;
+        const unit = normalize({ x: d.x * radii.x, y: d.y * radii.y, z: d.z * radii.z });
+        return rotateAndTranslate(rotation,
+          end.x + radii.x * unit.x, end.y + radii.y * unit.y, end.z + radii.z * unit.z,
+          centre.x, centre.y, centre.z);
+      };
+    }
     const points: readonly IAutoMovieVector3[] = shape.points;
     const support = prepareHullSupport(points);
     return (placed) => {

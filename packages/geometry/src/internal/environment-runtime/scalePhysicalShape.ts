@@ -4,6 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 
 const IDENTITY_FRAME: IAutoMovieRigidTransform = {
@@ -11,35 +14,11 @@ const IDENTITY_FRAME: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-const INV_SQRT2: number = Math.SQRT1_2;
-const INV_SQRT3: number = 1 / Math.sqrt(3);
-
-const SPHERE_DIRECTIONS: readonly IAutoMovieVector3[] = [
-  { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 },
-  { x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 },
-  { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 },
-  { x: INV_SQRT2, y: INV_SQRT2, z: 0 }, { x: INV_SQRT2, y: -INV_SQRT2, z: 0 },
-  { x: -INV_SQRT2, y: INV_SQRT2, z: 0 }, { x: -INV_SQRT2, y: -INV_SQRT2, z: 0 },
-  { x: INV_SQRT2, y: 0, z: INV_SQRT2 }, { x: INV_SQRT2, y: 0, z: -INV_SQRT2 },
-  { x: -INV_SQRT2, y: 0, z: INV_SQRT2 }, { x: -INV_SQRT2, y: 0, z: -INV_SQRT2 },
-  { x: 0, y: INV_SQRT2, z: INV_SQRT2 }, { x: 0, y: INV_SQRT2, z: -INV_SQRT2 },
-  { x: 0, y: -INV_SQRT2, z: INV_SQRT2 }, { x: 0, y: -INV_SQRT2, z: -INV_SQRT2 },
-  { x: INV_SQRT3, y: INV_SQRT3, z: INV_SQRT3 }, { x: INV_SQRT3, y: INV_SQRT3, z: -INV_SQRT3 },
-  { x: INV_SQRT3, y: -INV_SQRT3, z: INV_SQRT3 }, { x: INV_SQRT3, y: -INV_SQRT3, z: -INV_SQRT3 },
-  { x: -INV_SQRT3, y: INV_SQRT3, z: INV_SQRT3 }, { x: -INV_SQRT3, y: INV_SQRT3, z: -INV_SQRT3 },
-  { x: -INV_SQRT3, y: -INV_SQRT3, z: INV_SQRT3 }, { x: -INV_SQRT3, y: -INV_SQRT3, z: -INV_SQRT3 },
-];
-
-const RING_DIRECTIONS: readonly (readonly [number, number])[] = [
-  [1, 0], [INV_SQRT2, INV_SQRT2], [0, 1], [-INV_SQRT2, INV_SQRT2],
-  [-1, 0], [-INV_SQRT2, -INV_SQRT2], [0, -1], [INV_SQRT2, -INV_SQRT2],
-];
-
 /**
  * Apply a positive local scale to a physical collision shape in its owner's local axes.
  *
  * Preserves analytic primitives whenever the scale commutes with the shape's local axes,
- * and falls back to an exact-extrema convex hull otherwise.
+ * and encloses stretched round sections with tangent polygons otherwise.
  */
 export function scalePhysicalShape(
   shape: IAutoMoviePhysicalShape,
@@ -89,6 +68,12 @@ export function scalePhysicalShape(
       kind: "hull",
       transform: scaledTransform,
       points: shape.points.map(scalePoint),
+      ...(shape.affineCapsule ? { affineCapsule: {
+        a: scalePoint(shape.affineCapsule.a),
+        b: scalePoint(shape.affineCapsule.b),
+        radii: scalePoint(shape.affineCapsule.radii),
+        excess: sx * shape.affineCapsule.excess,
+      } } : {}),
     };
   }
 
@@ -105,6 +90,12 @@ export function scalePhysicalShape(
       kind: "hull",
       transform: IDENTITY_FRAME,
       points: shape.points.map((pt) => scalePoint(localToOwner(pt))),
+      ...(identityRotation && shape.affineCapsule ? { affineCapsule: {
+        a: scalePoint(localToOwner(shape.affineCapsule.a)),
+        b: scalePoint(localToOwner(shape.affineCapsule.b)),
+        radii: scalePoint(shape.affineCapsule.radii),
+        excess: Math.max(sx, sy, sz) * shape.affineCapsule.excess,
+      } } : {}),
     };
   }
   if (shape.kind === "box") {
@@ -133,61 +124,40 @@ export function scalePhysicalShape(
       points: corners,
     };
   }
-  if (shape.kind === "capsule") {
-    const r: number = shape.radius;
-    const h: number = shape.halfLength;
-    if (sx === sz && uprightRotation && (h + r) * sy >= r * sx) {
-      return {
-        ...shape,
-        transform: scaledTransform,
-        radius: r * sx,
-        halfLength: h * sy + r * (sy - sx),
-      };
-    }
-    const points: IAutoMovieVector3[] = [
-      scalePoint(localToOwner({ x: 0, y: h + r, z: 0 })),
-      scalePoint(localToOwner({ x: 0, y: -(h + r), z: 0 })),
-    ];
-    for (const [cx, cz] of RING_DIRECTIONS) {
-      points.push(scalePoint(localToOwner({ x: cx * r, y: h, z: cz * r })));
-      points.push(scalePoint(localToOwner({ x: cx * r, y: -h, z: cz * r })));
-      points.push(
-        scalePoint(
-          localToOwner({ x: cx * r * INV_SQRT2, y: h + r * INV_SQRT2, z: cz * r * INV_SQRT2 }),
-        ),
-      );
-      points.push(
-        scalePoint(
-          localToOwner({ x: cx * r * INV_SQRT2, y: -(h + r * INV_SQRT2), z: cz * r * INV_SQRT2 }),
-        ),
-      );
-    }
-    return {
-      id: shape.id,
-      material: shape.material,
-      kind: "hull",
-      transform: IDENTITY_FRAME,
-      points,
-    };
+  // Intersect consecutive tangent lines to a unit semicircle and sweep
+  // each vertex around the axis with a circumscribed polygon. Both
+  // secant factors together give sec(pi / count) squared minus one relative
+  // excess in support, also after a linear map by duality. A capsule
+  // adds its exact axis segment to this enclosing ball.
+  const count = 32;
+  const half = Math.PI / count;
+  const secant = 1 / cosBinary64(half);
+  const points: IAutoMovieVector3[] = [];
+  const h = shape.kind === "capsule" ? shape.halfLength : 0;
+  // Reserve rounding room before scaling. The same allowance bounds the
+  // difference between separately placed tangent vertices and endpoints.
+  const p = shape.transform.position;
+  const pad = weldDistance(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z), h + shape.radius));
+  const radius = shape.radius + pad;
+  const ring = Array.from({ length: count }, (_, j) => {
+    const turn = (2 * j + 1) * half;
+    return { x: cosBinary64(turn), z: sinBinary64(turn) };
+  });
+  for (let i = 0; i < count / 2; ++i) {
+    const angle = (2 * i + 1) * half;
+    const y = radius * secant * cosBinary64(angle) + (i < count / 4 ? h : -h);
+    const r = radius * secant * secant * sinBinary64(angle);
+    for (const { x, z } of ring)
+      points.push(scalePoint(localToOwner({ x: r * x, y, z: r * z })));
   }
-  const r: number = shape.radius;
-  if (sx === sz && sy > sx) {
-    return {
-      id: shape.id,
-      material: shape.material,
-      kind: "capsule",
-      transform: { position: scaledTransform.position, rotation: IDENTITY_FRAME.rotation },
-      radius: r * sx,
-      halfLength: r * (sy - sx),
-    };
-  }
+  const radii = scalePoint({ x: shape.radius, y: shape.radius, z: shape.radius });
+  const a = scalePoint(localToOwner({ x: 0, y: -h, z: 0 }));
+  const b = scalePoint(localToOwner({ x: 0, y: h, z: 0 }));
   return {
-    id: shape.id,
-    material: shape.material,
-    kind: "hull",
-    transform: IDENTITY_FRAME,
-    points: SPHERE_DIRECTIONS.map((dir) =>
-      scalePoint(localToOwner({ x: dir.x * r, y: dir.y * r, z: dir.z * r })),
-    ),
+    id: shape.id, material: shape.material, kind: "hull", transform: IDENTITY_FRAME, points,
+    affineCapsule: {
+      a, b, radii,
+      excess: Math.max(sx, sy, sz) * (radius * secant * secant - shape.radius + pad),
+    },
   };
 }

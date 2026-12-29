@@ -3,7 +3,9 @@ import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMoviePhysicsClearance } from "../../services/AutoMoviePhysicsClearance";
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
@@ -14,6 +16,109 @@ import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { prepareClearancePart } from "./prepareClearancePart";
 import { prepareClearanceReader } from "./prepareClearanceReader";
 import { readLinkDistance } from "./readLinkDistance";
+
+test("distinguishes proven gaps, contact and uncertainty for affine capsule enclosures", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const transform = { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  // The cube encloses a unit ball with support excess sqrt(3) - 1.
+  // Stretching both by the same map scales that bound by its largest axis.
+  const crown = (height: number, exactBox: boolean = false): IAutoMovieRigSolid => ({
+    kind: "hull", id: "crown", material: "leaves", transform,
+    points: [-1, 1].flatMap((x) => [-height, height].flatMap((y) =>
+      [-1, 1].map((z) => ({ x, y, z })))),
+    ...(!exactBox && { affineCapsule: {
+      a: origin, b: origin, radii: { x: 1, y: height, z: 1 },
+      excess: 0.75 * Math.max(1, height),
+    } }),
+  });
+  const sphere = (radius: number): IAutoMovieRigSolid => ({
+    kind: "sphere", id: "probe", material: "stone", radius, transform,
+  });
+  const ask = (type: "apart" | "inside", a: IAutoMovieRigSolid, b: IAutoMovieRigSolid, x: number, y = 0) => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [a, b].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+    });
+    assert.ok(prepared.success);
+    const places = Float64Array.of(x, y, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const result = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value, pairs: [{ type, a: 0, b: 1, gap: 0 }],
+      domain: [{ from: 0, to: 1 }], resolution: Float64Array.of(0.5),
+      slack: 0.001, most: 16, until: "whole",
+      place: (_, out) => out.set(places), vary: (_, __, out) => out.fill(0),
+    });
+    assert.ok(result.success);
+    const answer = result.value[0]!;
+    if (answer.type === "undecided") {
+      assert.ok(answer.spans.length > 0 && answer.spans.every((s) => s.worst === null));
+      assert.ok(answer.reason);
+    }
+    const reader = prepareClearanceReader(prepared.value);
+    const reading = reader.readPair(type, 0, 1, 0, places);
+    assert.deepEqual(reader.readPair(type, 0, 1, 0, places), reading);
+    return [answer.type, reading.exact];
+  };
+  const tip = sphere(0.05);
+  const tall = crown(2);
+  const short = crown(0.5);
+  const wall = crown(1.125);
+  assert.deepEqual([
+    ask("apart", tip, tall, 2),
+    ask("apart", sphere(0.5), short, 0),
+    ask("apart", tip, tall, 0.95, 1),
+    ask("apart", short, tip, 0.9, 0.2),
+    ask("apart", wall, wall, 0.75),
+    ask("inside", tip, wall, 0),
+    ask("inside", tip, wall, 1.25),
+    ask("inside", tip, wall, 0.8),
+    ask("inside", wall, box(1.1, 0), 0),
+    ask("apart", tip, crown(2, true), 0.95, 1),
+    ask("apart", tip, tall, 0.95, 1),
+  ], [
+    ["clear", false], ["below", false], ["undecided", false],
+    ["undecided", false], ["undecided", false],
+    ["clear", false], ["below", false], ["undecided", false],
+    ["undecided", false], ["below", true], ["undecided", false],
+  ]);
+});
+
+test.each([8, 16])("prepares %i selected affine enclosures once across repeated pose reads", (count) => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const transform = { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const reads = new Uint32Array(count + 1);
+  const capsule = { a: origin, b: origin, radii: { x: 1, y: 0.5, z: 1 }, excess: 0.75 };
+  const links = Array.from({ length: count + 1 }, (_, index) => ({
+    parent: -1, line: null, solids: [{
+      kind: "hull" as const, id: String(index), material: "leaf", transform,
+      points: [-1, 1].flatMap((x) => [-0.5, 0.5].flatMap((y) =>
+        [-1, 1].map((z) => ({ x, y, z })))),
+      get affineCapsule() {
+        ++reads[index]!;
+        return capsule;
+      },
+    }],
+  }));
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
+  assert.ok(prepared.success);
+  reads.fill(0);
+  const read = AutoMoviePhysicsClearance.prepare({
+    bodies: prepared.value,
+    pairs: Array.from({ length: count - 1 }, (_, i) => ({
+      type: "apart" as const, a: 0, b: i + 1, gap: 0,
+    })),
+  });
+  const initial = reads.slice();
+  const places = new Float64Array(7 * links.length);
+  for (let i = 0; i < links.length; ++i) places[7 * i + 6] = 1;
+  for (const x of [1.75, 4, 1.75]) {
+    places[0] = x;
+    const result = read(places);
+    assert.ok(result.success);
+    assert.equal(result.value.length, count - 1);
+    assert.ok(result.value.every((row) => !row.exact && Math.abs(row.distance - (x - 2)) < 1e-12));
+    assert.deepEqual(reads, initial);
+  }
+  assert.deepEqual([...initial], [...Array(count).fill(1), 0]);
+});
 
 test("the least even prism is found on both sides of a spread boundary", () => {
   const out = (n: number) => cylinderSpread(1, n);
