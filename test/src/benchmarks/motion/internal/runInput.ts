@@ -5,6 +5,7 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { InputFailure } from "./InputFailure.ts";
 import { countWork } from "./countWork.ts";
 import type { planInputs } from "./planInputs.ts";
+import { rangeQuestions } from "./rangeQuestions.ts";
 
 /** Report each case once, keeping work outside the measured requests in the input total. */
 export async function runInput<Source>(
@@ -19,12 +20,16 @@ export async function runInput<Source>(
   checkpoint?: (phase: string, totals?: Readonly<Record<string, number>>) => void,
 ): Promise<Readonly<Record<string, number>> | undefined> {
   const counter = counts && countWork();
+  let ranges: ReturnType<typeof rangeQuestions> | undefined;
+  let interval = 1;
+  const totals = () => ranges ? { ...counter!.read(), ...ranges.totals() } : counter?.read();
   let phase = "setup";
   let published = 0;
   let last = checkpoint ? performance.now() : 0;
   function mark(name: string): void {
+    if (name !== phase) ++interval;
     phase = name;
-    checkpoint!(phase, counter?.read());
+    checkpoint!(phase, totals());
   }
   const reportedCases = new Set<string | undefined>();
   const rows: IMotionRow[] = [];
@@ -38,6 +43,10 @@ export async function runInput<Source>(
       name: string; amount?: number; mode?: "add" | "set" | "peak";
     };
     counter!.add(name, amount, mode);
+    if (checkpoint && name === "ranges.all") {
+      ranges ??= rangeQuestions();
+      ranges.record(message as rangeQuestions.IRequest, interval);
+    }
     // Sample the clock sparsely and publish cumulative counts during long synchronous solves.
     if (checkpoint && ++published % 1024 === 0 && performance.now() - last >= 1000) {
       last = performance.now();
@@ -76,7 +85,7 @@ export async function runInput<Source>(
           ...reported,
           workload: workload.name,
           input,
-          ...(counter && { work: reported.work ?? counter.workSinceLast() }),
+          ...(counter && { work: { ...(reported.work ?? counter.workSinceLast()), ...ranges?.totals() } }),
         };
         rows.push(row);
       },
@@ -93,7 +102,7 @@ export async function runInput<Source>(
       reached,
       reported: [...reportedCases],
       unreached: labels.slice(Math.max(reached.length, reportedCases.size)),
-      totalWork: counter?.read(),
+      totalWork: totals(),
     });
   } finally {
     if (counter) probe.unsubscribe(receive);
@@ -107,5 +116,5 @@ export async function runInput<Source>(
           !Number.isSafeInteger(row.work[name]) || row.work[name]! <= 0)
         fault(new Error(`The count ${name} never fired`), row.case);
   }
-  return counter?.read();
+  return totals();
 }

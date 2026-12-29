@@ -125,7 +125,7 @@ async function prepareInputs(
   );
   const { markWorkload } = await import("./internal/markWorkload.ts");
   const markers = castDirectory && counts
-    ? (await import("./internal/markSessions.ts")).markSessions()
+    ? (await import("./internal/markSessions.ts")).markSessions(true)
     : await markWorkload(workload.name, counts, castCounts);
   const before: number = performance.now();
   const { read, locate, sourceMaps }: ILoaded = await loadSources({
