@@ -61,6 +61,7 @@ interface ISources {
   readonly loose?: boolean;
   /** Only counted runs insert probes in the source, before bundling. */
   readonly instrument?: (file: string, contents: string) => string;
+  readonly instrumentBundle?: (file: string, code: string, target: object) => string;
 }
 
 /** The modules of one version, and where the functions of its bundles stand. */
@@ -98,7 +99,7 @@ const SHARED: readonly string[] = ["test/src/benchmarks/motion"];
  * manifests and the installed modules are those on disk.
  */
 async function loadSources(
-  { root, benchmarkRoot, target, tree, overlay = [], sessions = false, plan = false, loose = false, instrument }: ISources,
+  { root, benchmarkRoot, target, tree, overlay = [], sessions = false, plan = false, loose = false, instrument, instrumentBundle }: ISources,
 ): Promise<ILoaded> {
   assert(
     tree !== undefined || overlay.length === 0,
@@ -332,7 +333,8 @@ async function loadSources(
         // A file inside a package would be a second copy of what its bundle holds.
         assert(built, `No package entry that a benchmark reads: ${file}`);
         if ("error" in built) throw built.error;
-        (module as ICompilableModule)._compile(built.code, file);
+        const code = instrumentBundle ? instrumentBundle(file, built.code, module) : built.code;
+        (module as ICompilableModule)._compile(code, file);
         return;
       }
       const source: string = fs.existsSync(file) ? file : (sharedFile(file) ?? file);

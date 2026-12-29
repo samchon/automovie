@@ -18,6 +18,7 @@ const { loadSources }: {
       root: string; benchmarkRoot: string; target: string; tree?: string; overlay?: readonly string[];
       sessions?: boolean; plan?: boolean; loose?: boolean;
       instrument?: (file: string, contents: string) => string;
+      instrumentBundle?: (file: string, code: string, target: object) => string;
     },
   ): Promise<ILoaded>;
 } = require("./loadSources.cts");
@@ -111,6 +112,7 @@ function phaseWriter(folder: string) {
     if (label && (phase.endsWith(".observed") || phase.endsWith(".findings"))) {
       fs.appendFileSync(path.join(folder, "observations.jsonl"),
         `{"phase":${JSON.stringify(phase)},"value":${label}}\n`);
+      if (phase.endsWith(".partial.observed")) return;
       label = undefined;
     }
     const atUs = Number(process.hrtime.bigint() / 1000n);
@@ -155,6 +157,7 @@ async function constructHuman(folder: string, profile: boolean): Promise<void> {
 async function prepareInputs(
   { workload, chosen, seed, tree, overlay, counts, castCounts }: IRun,
   folder?: string,
+  instrumentBundle?: (file: string, code: string, target: object) => string,
 ): Promise<{ readonly work: () => Promise<void> } & Pick<ILoaded, "locate" | "sourceMaps">> {
   const { planInputs } = await import("./internal/planInputs.ts");
   const { expandOverlay } = await import("./internal/expandOverlay.ts");
@@ -180,6 +183,7 @@ async function prepareInputs(
     tree,
     overlay: expanded,
     instrument: markers?.instrument,
+    instrumentBundle,
     sessions: workload.name === "sessions",
     plan: workload.name === "plan",
     loose: workload.name === "loose",
@@ -270,11 +274,10 @@ async function main(): Promise<void> {
     path.join(__dirname, "workloads"),
     ["sessions", "plan", "footing", "loose"].includes(values.workload),
   );
+  const audit = values.workload === "walk-audit" ? (await import("./internal/walkAudit.ts")).walkAudit : undefined;
   const workload: IMotionWorkload | undefined = values.workload === "reach"
     ? (await import("./internal/reach.ts")).reach
-    : values.workload === "walk-audit"
-      ? (await import("./internal/walkAudit.ts")).walkAudit
-      : workloads.get(values.workload);
+    : audit ?? workloads.get(values.workload);
   if (workload === undefined)
     throw new Error(`Unknown workload ${values.workload}. There are ${[...workloads.keys()].join(", ")}.`);
   const castCounts = values["cast-counts"];
@@ -300,11 +303,10 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const audit = workload.name === "walk-audit";
   const folder = values.profile || audit ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
   if (audit && (!folder || !values["owner-counts"]))
     throw new Error("Use --owner-counts and an empty MOTION_PROFILE_DIRECTORY for walk-audit");
-  const { work, locate, sourceMaps } = await prepareInputs(run, folder);
+  const { work, locate, sourceMaps } = await prepareInputs(run, folder, audit?.instrumentBundle);
   if (audit && folder) fs.writeFileSync(path.join(folder, "phases.jsonl"), "", { flag: "wx" });
   if (!values.profile) return await work();
   if (folder) {

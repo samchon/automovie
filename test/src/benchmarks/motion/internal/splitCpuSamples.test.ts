@@ -5,6 +5,38 @@ import { test } from "vitest";
 
 import { splitCpuSamples } from "./splitCpuSamples.ts";
 
+test("compile samples separate reading, planning, solves and nested validation across shared callees", () => {
+  const root = path.resolve(__dirname, "../../../../..");
+  const files = [
+    "compiler/src/internal/staging-compilation/registerStaging",
+    "kinematics/src/internal/staging-reading/readStaging",
+    "kinematics/src/internal/least-work/traceMotionDemand",
+    "kinematics/src/internal/pose-solve/solvePose",
+    "geometry/src/internal/shared",
+    "kinematics/src/internal/leg-solving/checkMovement",
+    "geometry/src/internal/shared",
+  ];
+  const nodes = files.map((file, i) => ({
+    id: i + 1, children: i + 1 < files.length ? [i + 2] : [],
+    callFrame: {
+      functionName: path.basename(file), scriptId: "1",
+      url: path.join(root, "packages", file + ".ts"), lineNumber: 0, columnNumber: 0,
+    },
+  }));
+  const slices = splitCpuSamples([root]);
+  const result = slices.add({
+    startTime: 0, endTime: 28000, nodes,
+    samples: nodes.map(({ id }) => id), timeDeltas: nodes.map(({ id }) => id * 1000),
+  }, [{ phase: "firstPrepare.compile", atUs: 0 }, { phase: "edit.compile", atUs: 21000 }]);
+  assert.deepEqual(result.map((row) => row.passes), [
+    { other: 1, reading: 2, planning: 3, solving: 9 },
+    { validation: 13 },
+  ]);
+  assert.deepEqual(slices.summary().passes, {
+    other: 1, reading: 2, planning: 3, solving: 9, validation: 13,
+  });
+});
+
 test("CPU samples retain phase and caller across independent trees with overlapping ids", () => {
   const root = path.resolve(__dirname, "../../../../..");
   function frame(id: number, name: string, file: string, ...children: number[]): Profiler.ProfileNode {

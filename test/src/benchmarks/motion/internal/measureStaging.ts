@@ -52,23 +52,32 @@ export function measureStaging(
     const staged: IMotionStage = stage(compiler);
     progress?.("inputHash");
     const inputHash: string = digest(staged);
-    const prepare = (phase: string, staging: IAutoMovieStaging): IPrepared => {
+    function compile(phase: string, staging: IAutoMovieStaging): IPrepared {
       progress?.(phase + ".compile");
+      const start = performance.now();
       const compiled = compiler.staging.compile({ staging });
-      progress?.(phase + ".reader");
+      const compileMs = performance.now() - start;
       const findings: readonly unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
-      if (compiled.value === null) return { played: null, findings };
+      if (compiled.value === null) return { played: null, findings, compileMs };
       const { motion, report } = compiled.value;
+      progress?.(phase + ".reader");
+      const readerStart = performance.now();
       const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      const readerMs = performance.now() - readerStart;
       if (!reader.success)
-        return { played: null, findings: [...findings, ...reader.errors] };
+        return { played: null, findings: [...findings, ...reader.errors], compileMs, readerMs };
       return { played: { motion, report, read: (
         second: number,
-      ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
-    };
-    const cold = measure(() => prepare("firstPrepare", staged.staging));
+      ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings, compileMs, readerMs };
+    }
+    function prepare(phase: string, staging: IAutoMovieStaging) {
+      const { value, timing } = measure(() => compile(phase, staging));
+      const { compileMs, readerMs } = value;
+      return { value, timing: { ...timing, compileMs, readerMs } };
+    }
+    const cold = prepare("firstPrepare", staged.staging);
     progress?.("firstPrepare.findings", stringifyObservation(cold.value.findings));
-    const warm = measure(() => prepare("repeatPrepare", staged.staging));
+    const warm = prepare("repeatPrepare", staged.staging);
     progress?.("repeatPrepare.findings", stringifyObservation(warm.value.findings));
     progress?.("checkRepeat");
     const { played, findings } = warm.value;
@@ -87,9 +96,9 @@ export function measureStaging(
     progress?.("verify");
     const verify: measure.IMeasured<string> = measure((): string => hashOf(played, seed, "verify", progress));
     const { edited } = staged;
-    const edit = edited === undefined ? null : measure(() => prepare("edit", edited));
+    const edit = edited === undefined ? null : prepare("edit", edited);
     if (edit) progress?.("edit.findings", stringifyObservation(edit.value.findings));
-    const revert = edit && measure(() => prepare("revert", staged.staging));
+    const revert = edit && prepare("revert", staged.staging);
     if (revert) progress?.("revert.findings", stringifyObservation(revert.value.findings));
     progress?.("checkRevert");
     if (revert !== null) {
@@ -126,6 +135,10 @@ export function measureStaging(
 }
 
 interface IPrepared {
+  /** Wall times of the SDK calls alone. A refused compilation may have no reader. */
+  readonly compileMs: number;
+  readonly readerMs?: number;
+
   /** `null`, there is nothing to draw. */
   readonly played: IPlayed | null;
 

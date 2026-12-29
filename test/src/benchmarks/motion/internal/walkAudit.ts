@@ -5,17 +5,21 @@ import assert from "node:assert/strict";
 import { types } from "node:util";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { countWalkCalls } from "./countWalkCalls.ts";
 import { createCast } from "./createCast.ts";
 import { digest } from "./digest.ts";
 import { keptBytes } from "./keptBytes.ts";
 import { loadCast } from "./loadCast.ts";
 import { readWalk } from "./readWalk.ts";
-import { sessionCounts } from "./sessionCounts.ts";
 import { stringifyObservation } from "./stringifyObservation.ts";
 import { walkEdits } from "./walkEdits.ts";
 
+const counter = countWalkCalls();
+
 /** Count the actual SDK requests separately from CPU sampling. Emit each completed request before starting another. */
-export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Geometry }> = {
+export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Geometry }> &
+    Pick<typeof counter, "instrumentBundle"> = {
+  instrumentBundle: counter.instrumentBundle,
   name: "walk-audit",
   inputs: [{ count: ["1", "2"] }],
   load: (read) => ({ ...loadCast(read), geometry: read<typeof Geometry>("@automovie/geometry") }),
@@ -31,6 +35,10 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
     const outputs: Record<string, string> = {};
     const original = new Map<string, string>();
     const record = (phase: string, data: unknown) => progress(phase + ".observed", stringifyObservation(data));
+    const measureCalls = <Value>(phase: string, run: () => Value) =>
+      counter.measure(run, (calls, stack) => record(phase + ".partial", {
+        atUs: Number(process.hrtime.bigint() / 1000n), cpuUs: process.cpuUsage(), calls, stack,
+      }));
     const workFor = (name: string) => {
       const work = workSinceLast();
       const read = name.endsWith(".read");
@@ -59,7 +67,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
     }
     const request = async (name: string, owner: AutoMovieCompiler, staging: IAutoMovieStaging) => {
       progress(name + ".compile");
-      const { value: { findings, play }, calls } = await sessionCounts(true, () => capture(owner, staging));
+      const { value: { findings, play }, calls } = measureCalls(name + ".compile", () => capture(owner, staging));
       record(name + ".compile", { findings, calls, work: workFor(name), digest: play?.motion.digest,
         rounds: play?.report.rounds, limits: play?.report.limits, simulated: play?.report.simulated });
       if (findings.errors.length || !play) parity.push(name + " failed");
@@ -71,7 +79,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       const seek = () => readWalk(motion, (at) => reader.read(at),
         source.geometry.AutoMovieGeometryRigidTransform, seed, name.endsWith("distance"));
       progress(name + ".read");
-      const sample = await sessionCounts(true, seek);
+      const sample = measureCalls(name + ".read", seek);
       const measure = sample.value;
       if (measure.metrics.length !== count) parity.push(name + " actor count");
       for (const { id, poses } of measure.metrics) {
@@ -98,7 +106,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       if (outputs.distance === outputs.original) parity.push("distance did not change the walk");
       if (first) {
         progress("retained.read");
-        const retained = await sessionCounts(true, first.seek);
+        const retained = measureCalls("retained.read", first.seek);
         record("retained.read", { hash: retained.value.hash, calls: retained.calls, work: workFor("retained.read") });
         if (first.hash !== retained.value.hash) parity.push("retained reader changed");
       }

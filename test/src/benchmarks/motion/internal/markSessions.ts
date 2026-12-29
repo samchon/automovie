@@ -202,7 +202,13 @@ export function markSessions() {
         break;
       }
       case compiler + "ownInput.ts": {
-        const copied = "const copy: unknown = own(item);";
+        // Both paths finish at this assignment. Projected lists retain their identity.
+        const copied = code.has("function ownDeclaration(")
+          ? "const copy: unknown = plain ? ownDeclaration(item) : own(item);"
+          : "const copy: unknown = own(item);";
+        assert.equal(code.find("own(item)").length, 1, "Unexpected input ownership count");
+        assert.equal(code.find("ownDeclaration(item)").length, code.has("function ownDeclaration(") ? 1 : 0,
+          "Unexpected projected ownership count");
         replace(copied, copied + "\nif (Array.isArray(item) && copy !== item) { " +
           count("input.listCopies") + "; " + count("input.listSlotBytes", "8 * item.length") +
           "; } else if (ArrayBuffer.isView(copy) || copy instanceof ArrayBuffer) { " +
@@ -290,14 +296,19 @@ export function markSessions() {
           note("pose-widened", "unit, answer: returned") + " return returned;");
         break;
       }
-      case movement + "pose-solve/solvePose.ts":
-        replace("const reused = props.rounds === 0 && previous !== undefined",
-          count("pose.solve") + "; " + note("pose-solving", "props") +
-          "\nconst reused = props.rounds === 0 && previous !== undefined");
+      case movement + "pose-solve/solvePose.ts": {
+        const entries = [
+          "const reused = props.rounds === 0 && previous !== undefined",
+          "let reused: IPoseProblem | null = null;",
+        ].filter(code.has);
+        assert.equal(entries.length, 1, "Unexpected pose reuse entry in " + file);
+        const entry = entries[0]!;
+        replace(entry, count("pose.solve") + "; " + note("pose-solving", "props") + "\n" + entry);
         replace("const searched: ISolvedSteps = reused === null",
           count("pose.variables", "problem.freedoms.length") +
           "; if (reused === null) " + count("pose.search") + ";\nconst searched: ISolvedSteps = reused === null");
         break;
+      }
       case movement + "target-solving/recallPoses.ts":
         tally("const last = known.get(unit);", "components.lookups");
         if (code.has("components.push(prior)")) {

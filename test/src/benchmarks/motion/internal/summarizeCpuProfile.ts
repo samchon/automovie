@@ -70,7 +70,7 @@ function listStages(
   { nodes, samples = [], timeDeltas = [] }: Profiler.Profile,
   selfUs: ReadonlyMap<number, number>,
   roots: readonly string[],
-): Pick<summarizeCpuProfile.ISummary, "operations" | "stages" | "pose" | "corrections" | "clearances"> {
+): Pick<summarizeCpuProfile.ISummary, "operations" | "passes" | "stages" | "pose" | "corrections" | "clearances"> {
   const parents: Map<number, Profiler.ProfileNode> = new Map(
     nodes.flatMap((node: Profiler.ProfileNode) =>
       (node.children ?? []).map(
@@ -91,9 +91,14 @@ function listStages(
   const paths = new Map<number, string>();
   const operations = new Map<number, string>();
   const operationUs = new Map<string, number>();
+  const passes = new Map<number, string>();
+  const passUs = new Map<string, number>();
   for (const { id, callFrame: { functionName, url } } of nodes) {
-    const operation = operationOf(functionName, url.replaceAll("\\", "/"));
+    const file = url.replaceAll("\\", "/");
+    const operation = operationOf(functionName, file);
     if (operation) operations.set(id, operation);
+    const pass = passOf(file);
+    if (pass) passes.set(id, pass);
     if (/^(?:perform|solvePose)\d*$/u.test(functionName) &&
       locate(url, roots).file === "packages/kinematics/src/internal/pose-solve/solvePose.ts")
       solves.add(id);
@@ -119,6 +124,7 @@ function listStages(
     if (us === undefined) continue;
     if (["(idle)", "(root)"].includes(node.callFrame.functionName)) continue;
     let operation: string | undefined;
+    let pass: string | undefined;
     // A function that calls itself counts once for each sample.
     let belowRates = false;
     let belowKnot = false;
@@ -130,6 +136,7 @@ function listStages(
       at = parents.get(at.id)
     ) {
       operation ??= operations.get(at.id);
+      pass ??= passes.get(at.id);
       if (solves.has(at.id)) {
         inPose.add(node.id);
         if (belowRates) inRates.add(node.id);
@@ -162,6 +169,8 @@ function listStages(
     }
     const owner = operation ?? "other";
     operationUs.set(owner, (operationUs.get(owner) ?? 0) + us);
+    const bucket = pass ?? "other";
+    passUs.set(bucket, (passUs.get(bucket) ?? 0) + us);
   }
   // An absent sample is different from a recorded sample lasting zero microseconds.
   const measure = (ids: ReadonlySet<number>): summarizeCpuProfile.IMeasure => {
@@ -190,6 +199,7 @@ function listStages(
     .slice(0, 60);
   return {
     operations: Object.fromEntries([...operationUs].map(([name, us]) => [name, us / 1000])),
+    passes: Object.fromEntries([...passUs].map(([name, us]) => [name, us / 1000])),
     stages: longest,
     pose: { solve, rates, share },
     corrections: {
@@ -199,6 +209,23 @@ function listStages(
     },
     clearances: measure(inClearance),
   };
+}
+
+/** Charge shared callees to the innermost recognized motion pass. */
+function passOf(file: string): string | undefined {
+  if (file.endsWith("/compiler/src/internal/staging/readStaging.ts")) return "reading";
+  const path = file.split("/kinematics/src/internal/")[1];
+  if (!path) return undefined;
+  if (/^(?:staging-reporting|clearance-measuring|statement-measuring|condition-judging)\//u.test(path) ||
+      /^(?:least-work|leg-solving)\/checkMovement\.ts$/u.test(path))
+    return "validation";
+  if (/^(?:pose-solve|target-solving|ranked-program|limb-ik)\//u.test(path))
+    return "solving";
+  if (/^(?:solve-order|movement-plan|schedule-setting)\//u.test(path) ||
+      /^least-work\/(?:traceMotionDemand|statementDemand|prepareParts|prepareWantedPlaces)\.ts$/u.test(path))
+    return "planning";
+  if (/^staging-(?:reading|opening)\//u.test(path)) return "reading";
+  return undefined;
 }
 
 /** The closest recognized caller owns a sample, including calls into shared math and native code. */
@@ -273,6 +300,9 @@ export declare namespace summarizeCpuProfile {
 
     /** Exclusive sampled milliseconds, grouped by the nearest operation on the stack. */
     readonly operations: Readonly<Record<string, number>>;
+
+    /** Exclusive sampled milliseconds by motion pass, including its shared callees. */
+    readonly passes: Readonly<Record<string, number>>;
 
     /** The twenty functions with the most self time. */
     readonly functions: readonly ISpot[];

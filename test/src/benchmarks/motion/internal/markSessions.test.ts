@@ -56,6 +56,18 @@ test("session accounting instruments the complete physical owner set before acce
   assert.deepEqual(failures, []);
   const { sites } = markers.finish();
   assert.deepEqual(sites, expected);
+  const inputFile = "packages/compiler/src/internal/records/ownInput.ts";
+  const current = source(inputFile);
+  const legacy = current.replace("function ownDeclaration(", "function oldDeclaration(")
+    .replace("plain ? ownDeclaration(item) : own(item)", "own(item)");
+  for (const contents of [current, legacy]) {
+    const marked = markSessions().instrument(inputFile, contents);
+    for (const counter of ["listCopies", "listSlotBytes", "binaryCopies", "binaryBytes"])
+      assert.equal(marked.split('name: "input.' + counter + '"').length, 2);
+    for (const call of ["own(item)", "ownDeclaration(item)"])
+      assert.throws(() => markSessions().instrument(inputFile, contents + "\n" + call + ";"), /Unexpected/u);
+    assert.throws(() => markSessions().instrument(inputFile, contents.replace("own(item)", "other(item)")), /Unexpected/u);
+  }
   const shareFile = "packages/compiler/src/internal/records/shareLists.ts";
   const legacyShare = source(shareFile).replace(
     "const left: unknown = before[i];",
@@ -63,6 +75,24 @@ test("session accounting instruments the complete physical owner set before acce
   );
   const legacyMarked = markSessions().instrument(shareFile, legacyShare);
   assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
+});
+
+test("session accounting records one solve before either reuse strategy and counts only fresh searches", () => {
+  const file = "packages/kinematics/src/internal/pose-solve/solvePose.ts";
+  const previous = "const reused = props.rounds === 0 && previous !== undefined ? reuse(props, previous) : null;";
+  const recent = "let reused: IPoseProblem | null = null;";
+  const search = "const searched: ISolvedSteps = reused === null ? searchPose(problem) : settled;";
+  const mark = (entry: string) => markSessions().instrument(file, entry + "\n" + search);
+  for (const entry of [previous, recent]) {
+    const marked = mark(entry);
+    assert.match(marked, /^ownerProbe\.publish\(\{ name: "pose\.solve".*"pose-solving".*\n/u);
+    assert.ok(marked.includes(entry));
+    assert.match(marked, /if \(reused === null\) ownerProbe\.publish\(\{ name: "pose\.search"/u);
+    assert.ok(marked.includes(search));
+    assert.throws(() => mark(entry + entry), /Unexpected/u);
+  }
+  assert.throws(() => mark(previous + recent), /Unexpected/u);
+  assert.throws(() => mark("// " + recent), /Unexpected/u);
 });
 
 test("session accounting counts the shared read once and preserves each revision's key", () => {
