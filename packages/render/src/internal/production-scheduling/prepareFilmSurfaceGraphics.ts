@@ -62,6 +62,18 @@ export function prepareFilmSurfaceGraphics(
   const mounts: Map<string, IMountedFilmGraphics> = new Map();
   const ownedRoots: Set<THREE.Object3D> = new Set();
   const shotStages: Map<string, IFilmResponseStage> = new Map();
+  const noGraphicsEntries: Set<string> = new Set();
+  const fetchLayer:
+    | ((
+        entryId: string,
+        seconds: number,
+      ) => ReturnType<IAutoMovieProductionReader["layer"]>)
+    | undefined =
+    props.readLayer ??
+    (typeof props.reader.layer === "function"
+      ? (entryId: string, seconds: number) =>
+          props.reader.layer(entryId, seconds)
+      : undefined);
   let active: IMountedFilmGraphics | null = null;
   let lastPlacement: IActivePlacement | null = null;
   let inNestedShotRender: boolean = false;
@@ -233,18 +245,27 @@ export function prepareFilmSurfaceGraphics(
       lastPlacement =
         placed === undefined ? { seconds } : { seconds, shot: placed };
       const entryId: string | null = props.playAt(seconds, placed)?.entryId ?? null;
-      if (entryId === null || typeof props.reader.layer !== "function") {
+      if (
+        entryId === null ||
+        fetchLayer === undefined ||
+        noGraphicsEntries.has(entryId)
+      ) {
         setActive(null);
         return;
       }
-      const layerResult = props.reader.layer(entryId, seconds);
+      const layerResult = fetchLayer(entryId, seconds);
       if (!layerResult.success || layerResult.value === null) {
         setActive(null);
         return;
       }
       const view: IAutoMovieFilmView = layerResult.value.view;
+      if (view.surfaceGraphics === undefined) {
+        noGraphicsEntries.add(entryId);
+        setActive(null);
+        return;
+      }
       const surfaceGraphicsList: readonly IAutoMovieFilmView.IGraphic[] =
-        view.surfaceGraphics ?? [];
+        view.surfaceGraphics;
       if (surfaceGraphicsList.length === 0) {
         setActive(null);
         return;
@@ -429,6 +450,7 @@ export function prepareFilmSurfaceGraphics(
       }
       mounts.clear();
       ownedRoots.clear();
+      noGraphicsEntries.clear();
       for (const stage of shotStages.values()) {
         disposeFilmResponseStage(stage);
       }
@@ -452,6 +474,10 @@ export namespace prepareFilmSurfaceGraphics {
       },
     ) => { readonly entryId: string } | null | undefined;
     readonly placeAt: (seconds: number) => void;
+    readonly readLayer?: (
+      entryId: string,
+      seconds: number,
+    ) => ReturnType<IAutoMovieProductionReader["layer"]>;
     readonly placeShot?: (
       shot: string,
       time: number,

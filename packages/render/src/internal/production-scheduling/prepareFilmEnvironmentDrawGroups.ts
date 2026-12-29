@@ -1,9 +1,5 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryRigidTransform,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
@@ -47,6 +43,10 @@ export function prepareFilmEnvironmentDrawGroups(
   scene: THREE.Scene,
   layout: IAutoMovieProductionReader["layout"] = production.layout,
   prepared?: ReturnType<typeof preparePlacedPlay>,
+  readLayer?: (
+    entryId: string,
+    seconds: number,
+  ) => ReturnType<IAutoMovieProductionReader["layer"]>,
 ): {
   place(
     seconds: number,
@@ -61,23 +61,25 @@ export function prepareFilmEnvironmentDrawGroups(
 } {
   const playAt: ReturnType<typeof preparePlacedPlay> =
     prepared ?? preparePlacedPlay(production, layout);
+  const fetchLayer:
+    | ((
+        entryId: string,
+        seconds: number,
+      ) => ReturnType<IAutoMovieProductionReader["layer"]>)
+    | undefined =
+    readLayer ??
+    (typeof production.layer === "function"
+      ? (entryId: string, seconds: number) => production.layer(entryId, seconds)
+      : undefined);
   const mountedByEntry: Map<string, IEnvironmentDrawGroups | null> = new Map();
   const managedRoots: Set<THREE.Object3D> = new Set();
   const entryLightingDigests: Map<string, string> = new Map();
   const entryLastSeconds: Map<string, number> = new Map();
-  const entryRestFrames: Map<
+  const entryTracksRiding: Map<string, boolean> = new Map();
+  const entryMovedRidingIds: Map<string, Set<string>> = new Map();
+  const entryLastRidingDeltas: Map<
     string,
-    Map<
-      string,
-      {
-        readonly rest: IAutoMovieRigidTransform;
-        readonly restInverse: IAutoMovieRigidTransform;
-      }
-    >
-  > = new Map();
-  const entryLastEnvironment: Map<
-    string,
-    IAutoMovieCompiledEnvironment | null
+    Readonly<Record<string, IAutoMovieRigidTransform>> | undefined
   > = new Map();
   const entryDiagnostics: Map<
     string,
@@ -398,26 +400,27 @@ export function prepareFilmEnvironmentDrawGroups(
     entryId: string,
     seconds: number,
     groups: IEnvironmentDrawGroups,
-  ): void {
+  ): boolean {
     if (
       entryLastSeconds.get(entryId) === seconds ||
-      typeof production.layer !== "function"
+      fetchLayer === undefined
     ) {
-      return;
+      return true;
     }
     const hasLiveProxy: boolean = groups.proxies.some(
       (proxy: IImageProxy): boolean => proxy.valid,
     );
-    const restMap = entryRestFrames.get(entryId);
-    const tracksRidingFrames: boolean = restMap !== undefined && restMap.size > 0;
-    if (!hasLiveProxy && !tracksRidingFrames) return;
-    const layerResult = production.layer(entryId, seconds);
+    const tracksRidingFrames: boolean =
+      entryTracksRiding.get(entryId) === true;
+    if (!hasLiveProxy && !tracksRidingFrames) return true;
+    const layerResult = fetchLayer(entryId, seconds);
     if (!layerResult.success || layerResult.value === null) {
+      lastDiagnostics = projectInspectionResult(
+        "environment-draw-groups",
+        layerResult,
+      );
+      groups.root.visible = false;
       if (hasLiveProxy) {
-        lastDiagnostics = projectInspectionResult(
-          "environment-draw-groups",
-          layerResult,
-        );
         for (const proxy of groups.proxies) {
           if (!proxy.valid) continue;
           proxy.invalidate({
@@ -427,14 +430,14 @@ export function prepareFilmEnvironmentDrawGroups(
           });
         }
       }
-      return;
+      return false;
     }
     entryLastSeconds.set(entryId, seconds);
     const view: IAutoMovieFilmView = layerResult.value.view;
     if (tracksRidingFrames) {
-      syncRidingPlacementFrames(entryId, view, groups, seconds);
+      syncRidingPlacementDeltas(entryId, view, groups, seconds);
     }
-    if (!hasLiveProxy) return;
+    if (!hasLiveProxy) return true;
     const nextDigest: string = viewLightingDigest(view);
     const priorDigest: string | undefined = entryLightingDigests.get(entryId);
     const dynamicNodes: Set<string> = collectDynamicNodes(view);
@@ -448,7 +451,7 @@ export function prepareFilmEnvironmentDrawGroups(
           lightingDigest: nextDigest,
         });
       }
-      return;
+      return true;
     }
     if (dynamicNodes.size > 0) {
       for (const proxy of groups.proxies) {
@@ -460,53 +463,51 @@ export function prepareFilmEnvironmentDrawGroups(
         });
       }
     }
+    return true;
   }
 
-  function syncRidingPlacementFrames(
+  function syncRidingPlacementDeltas(
     entryId: string,
     view: IAutoMovieFilmView,
     groups: IEnvironmentDrawGroups,
     seconds: number,
   ): void {
-    const env: IAutoMovieCompiledEnvironment | null | undefined =
-      view.environment;
-    if (env === undefined || env === null) return;
-    if (entryLastEnvironment.get(entryId) === env) return;
-    entryLastEnvironment.set(entryId, env);
-    const restMap = entryRestFrames.get(entryId);
-    if (restMap === undefined || restMap.size === 0) return;
-    for (const placement of env.placements) {
-      const restEntry = restMap.get(placement.id);
-      if (restEntry === undefined) continue;
-      const occ = groups.occurrences.get(placement.id);
-      if (occ === undefined) continue;
-      const f: IAutoMovieRigidTransform = placement.frame;
-      const r: IAutoMovieRigidTransform = restEntry.rest;
-      if (
-        f.position.x === r.position.x &&
-        f.position.y === r.position.y &&
-        f.position.z === r.position.z &&
-        f.rotation.x === r.rotation.x &&
-        f.rotation.y === r.rotation.y &&
-        f.rotation.z === r.rotation.z &&
-        f.rotation.w === r.rotation.w
-      ) {
+    const deltas: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined =
+      view.ridingPlacementDeltas;
+    if (deltas === undefined) return;
+    if (entryLastRidingDeltas.get(entryId) === deltas) return;
+    entryLastRidingDeltas.set(entryId, deltas);
+
+    let movedIds: Set<string> | undefined = entryMovedRidingIds.get(entryId);
+    if (movedIds === undefined) {
+      movedIds = new Set();
+      entryMovedRidingIds.set(entryId, movedIds);
+    }
+
+    // Reset previously moved occurrences that returned to rest at this instant.
+    for (const prevId of movedIds) {
+      if (Object.hasOwn(deltas, prevId)) continue;
+      const occ = groups.occurrences.get(prevId);
+      if (occ !== undefined) {
         occ.setLocalTransform({
           position: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         });
-        continue;
       }
-      const delta: IAutoMovieRigidTransform =
-        AutoMovieGeometryRigidTransform.prepareCompose(f)(
-          restEntry.restInverse,
-        );
+      movedIds.delete(prevId);
+    }
+
+    // Apply owner-supplied rigid deltas directly from rest to posed frame.
+    for (const [id, delta] of Object.entries(deltas)) {
+      const occ = groups.occurrences.get(id);
+      if (occ === undefined) continue;
       occ.setLocalTransform({
         position: delta.position,
         rotation: delta.rotation,
       });
+      movedIds.add(id);
       for (const proxy of groups.proxies) {
-        if (proxy.valid && proxy.id === placement.id) {
+        if (proxy.valid && proxy.id === id) {
           proxy.invalidate({
             sourceDigest: proxy.id,
             materialDigest: `riding-place:${seconds}`,
@@ -520,7 +521,7 @@ export function prepareFilmEnvironmentDrawGroups(
   function ensureEntry(
     entryId: string,
     seconds: number,
-  ): IEnvironmentDrawGroups | null {
+  ): { readonly groups: IEnvironmentDrawGroups | null; readonly visible: boolean } {
     if (mountedByEntry.has(entryId)) {
       lastDiagnostics = entryDiagnostics.get(entryId) ?? {
         findings: [],
@@ -529,16 +530,17 @@ export function prepareFilmEnvironmentDrawGroups(
       const existing: IEnvironmentDrawGroups | null =
         mountedByEntry.get(entryId) ?? null;
       if (existing !== null) {
-        refreshMountedEntry(entryId, seconds, existing);
+        const ok: boolean = refreshMountedEntry(entryId, seconds, existing);
+        return { groups: existing, visible: ok };
       }
-      return existing;
+      return { groups: null, visible: false };
     }
-    if (typeof production.layer !== "function") {
+    if (fetchLayer === undefined) {
       mountedByEntry.set(entryId, null);
       lastDiagnostics = { findings: [], coverage: [] };
-      return null;
+      return { groups: null, visible: false };
     }
-    const layerResult = production.layer(entryId, seconds);
+    const layerResult = fetchLayer(entryId, seconds);
     const projected: Pick<
       IAutoMovieInspectionDiagnostics,
       "findings" | "coverage"
@@ -547,7 +549,9 @@ export function prepareFilmEnvironmentDrawGroups(
     // Do not poison entry cache on a transient layer refusal so a later valid
     // time in the same entry still mounts its environment draw groups, while
     // preserving the refusal's findings for inspection diagnostics.
-    if (!layerResult.success || layerResult.value === null) return null;
+    if (!layerResult.success || layerResult.value === null) {
+      return { groups: null, visible: false };
+    }
     entryDiagnostics.set(entryId, projected);
 
     const view: IAutoMovieFilmView = layerResult.value.view;
@@ -557,7 +561,7 @@ export function prepareFilmEnvironmentDrawGroups(
       view.instances ?? [];
     if (draws.length === 0 && instances.length === 0) {
       mountedByEntry.set(entryId, null);
-      return null;
+      return { groups: null, visible: false };
     }
     const existingPaths: Set<string> = collectExistingScenePaths();
     const unmountedDraws: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter(
@@ -566,7 +570,7 @@ export function prepareFilmEnvironmentDrawGroups(
     );
     if (unmountedDraws.length === 0 && instances.length === 0) {
       mountedByEntry.set(entryId, null);
-      return null;
+      return { groups: null, visible: false };
     }
     const sampledCameras = sampleEntryCameras(entryId);
     const lightingDigest: string = viewLightingDigest(view);
@@ -611,33 +615,20 @@ export function prepareFilmEnvironmentDrawGroups(
     if (groups.occurrences.size === 0 && groups.root.children.length === 0) {
       groups.dispose();
       mountedByEntry.set(entryId, null);
-      return null;
+      return { groups: null, visible: false };
     }
     groups.root.name = `environment:draw-groups:${entryId}`;
     managedRoots.add(groups.root);
     scene.add(groups.root);
     entryLightingDigests.set(entryId, lightingDigest);
     entryLastSeconds.set(entryId, seconds);
-    if (view.environment !== undefined && view.environment !== null) {
-      const restMap = new Map<
-        string,
-        {
-          readonly rest: IAutoMovieRigidTransform;
-          readonly restInverse: IAutoMovieRigidTransform;
-        }
-      >();
-      for (const placement of view.environment.placements) {
-        if (!groups.occurrences.has(placement.id)) continue;
-        restMap.set(placement.id, {
-          rest: placement.frame,
-          restInverse: AutoMovieGeometryRigidTransform.inverse(placement.frame),
-        });
-      }
-      entryRestFrames.set(entryId, restMap);
-      entryLastEnvironment.set(entryId, view.environment);
+    const tracksRiding: boolean = view.ridingPlacementDeltas !== undefined;
+    entryTracksRiding.set(entryId, tracksRiding);
+    if (tracksRiding) {
+      syncRidingPlacementDeltas(entryId, view, groups, seconds);
     }
     mountedByEntry.set(entryId, groups);
-    return groups;
+    return { groups, visible: true };
   }
 
   return {
@@ -654,11 +645,8 @@ export function prepareFilmEnvironmentDrawGroups(
         lastDiagnostics = { findings: [], coverage: [] };
         return;
       }
-      const current: IEnvironmentDrawGroups | null = ensureEntry(
-        entryId,
-        seconds,
-      );
-      if (current !== null) current.root.visible = true;
+      const current = ensureEntry(entryId, seconds);
+      if (current.groups !== null) current.groups.root.visible = current.visible;
     },
     diagnostics(): Pick<
       IAutoMovieInspectionDiagnostics,
@@ -677,8 +665,9 @@ export function prepareFilmEnvironmentDrawGroups(
       mountedByEntry.clear();
       entryLightingDigests.clear();
       entryLastSeconds.clear();
-      entryRestFrames.clear();
-      entryLastEnvironment.clear();
+      entryTracksRiding.clear();
+      entryMovedRidingIds.clear();
+      entryLastRidingDeltas.clear();
       entryDiagnostics.clear();
       managedRoots.clear();
       lastDiagnostics = { findings: [], coverage: [] };

@@ -6,6 +6,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
+import { prepareFilmEnvironmentDrawGroups } from "../production-scheduling/prepareFilmEnvironmentDrawGroups";
 import { AutoMovieRenderSurfaceGraphic } from "../../scene/material/AutoMovieRenderSurfaceGraphic";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -1155,8 +1156,12 @@ describe("prepare", (): void => {
       (mesh.material as THREE.Material).dispose();
     }
 
-    // 2. Render #8811 consumer: riding placement moves rigidly across N=8 and 2N=16 seeks
-    //    while reusing the single mounted rest draw group (0 group rebuilds)!
+    // 2. Render #8811 consumer (Audit 120):
+    //    (a) Fresh FIRST seek mid-shot at t = 2 immediately applies owner ridingPlacementDeltas (+4 Y),
+    //        return to t = 0 resets cleanly to 0, 90° Y rotation applies cleanly, 0 group rebuilds across N=8 and 2N=16;
+    //    (b) Second entry first visited mid-shot mounts with exact owner delta immediately;
+    //    (c) Static shot (no ridingPlacementDeltas) calls production.layer ONCE on mount and 0 times on 8 seeks;
+    //    (d) Refresh refusal updates diagnostics() and hides stale geometry, recovering on next valid instant!
     const propModel: IAutoMovieModel = {
       ...kiosk(1),
       id: "riding-lamp",
@@ -1183,60 +1188,89 @@ describe("prepare", (): void => {
       { placement: "cabin/lamp", model: propModel },
       { placement: "outside/bench", model: propModel },
     ];
-    const baseProd = createTestProduction([{ shot: "lift", duration: 10 }]);
+    const halfPiY = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    let refuseRidingLayer: boolean = false;
+    const baseProd = createTestProduction([
+      { shot: "lift-1", duration: 5 },
+      { shot: "lift-2", duration: 5 },
+      { shot: "static-room", duration: 5 },
+    ]);
+    let staticLayerReads: number = 0;
     const ridingProd = Object.assign(Object.create(baseProd), {
-      layer: (_entryId: string, seconds: number) => ({
-        success: true as const,
-        value: {
-          view: {
-            shotId: "lift",
-            shotSecond: seconds,
-            environment: {
-              id: "shaft",
-              key: "k-shaft",
-              spaces: [],
-              placements: [
-                {
-                  id: "cabin/lamp",
-                  entryId: "cabin",
-                  path: ["cabin", "lamp"],
-                  iterations: [],
-                  frame: {
-                    position: { x: 2, y: 1 + seconds * 2, z: 3 },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                  model: null,
-                  bounds: null,
-                  anchored: false,
-                  anchoredParts: [],
-                },
-                {
-                  id: "outside/bench",
-                  entryId: "outside",
-                  path: ["outside", "bench"],
-                  iterations: [],
-                  frame: {
-                    position: { x: 10, y: 0, z: 0 },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                  model: null,
-                  bounds: null,
-                  anchored: true,
-                  anchoredParts: [],
-                },
-              ],
+      layer: (entryId: string, seconds: number) => {
+        if (entryId === "play-2") {
+          ++staticLayerReads;
+          return {
+            success: true as const,
+            value: {
+              view: {
+                shotId: "static-room",
+                shotSecond: seconds - 10,
+                draws: [{ placement: "outside/bench", model: propModel }],
+                surfaceGraphics: [],
+                fonts: [],
+              },
             },
-            draws: restDraws,
-            surfaceGraphics: [],
-            fonts: [],
+          };
+        }
+        if (refuseRidingLayer) {
+          return {
+            success: false as const,
+            value: null,
+            errors: [
+              {
+                domain: "compiler" as const,
+                kind: "presentation" as const,
+                producer: "film.layer",
+                severity: "error" as const,
+                path: "",
+                value: seconds,
+                segments: ["second"],
+                sources: [],
+                iterations: [],
+                expected: "A valid pose",
+                reason: "Transient layer refusal during riding refresh.",
+                fix: "Check shot interval.",
+              },
+            ],
+          };
+        }
+        const localSec: number = entryId === "play-1" ? seconds - 5 : seconds;
+        const deltas: Record<string, { position: { x: number; y: number; z: number }; rotation: { x: number; y: number; z: number; w: number } }> =
+          localSec === 0
+            ? {}
+            : localSec === 3.5
+              ? {
+                  "cabin/lamp": {
+                    position: { x: 1, y: 7, z: -2 },
+                    rotation: halfPiY,
+                  },
+                }
+              : {
+                  "cabin/lamp": {
+                    position: { x: 0, y: localSec * 2, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                };
+        return {
+          success: true as const,
+          value: {
+            view: {
+              shotId: entryId === "play-1" ? "lift-2" : "lift-1",
+              shotSecond: localSec,
+              draws: restDraws,
+              ridingPlacementDeltas: deltas,
+              surfaceGraphics: [],
+              fonts: [],
+            },
           },
-        },
-      }),
+        };
+      },
     });
     const rScene = new THREE.Scene();
     const rCam = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
     const subject = await AutoMovieRenderFilm.subject("riding-render-film", {
-      durationSeconds: 10,
+      durationSeconds: 15,
       fps: 24,
       create: async () => ({
         scene: rScene,
@@ -1247,20 +1281,296 @@ describe("prepare", (): void => {
       }),
     }).create();
     try {
-      await subject.seek(0);
-      const lampObj = rScene.getObjectByName("cabin/lamp");
-      const benchObj = rScene.getObjectByName("outside/bench");
+      // (a) Fresh FIRST seek directly to t = 2 (mid-shot): mounts with +4 Y immediately!
+      await subject.seek(2);
+      const entry0Root = rScene.getObjectByName("environment:draw-groups:play-0");
+      assert.ok(entry0Root !== undefined);
+      const lampObj = entry0Root.getObjectByName("cabin/lamp");
+      const benchObj = entry0Root.getObjectByName("outside/bench");
       assert.ok(lampObj !== undefined && benchObj !== undefined);
+      assert.ok(Math.abs(lampObj.position.y - 4) < 1e-9);
+      assert.deepEqual(benchObj.position.toArray(), [0, 0, 0]);
+
+      // Return to rest at t = 0: resets cleanly to 0 (NOT -4)!
+      await subject.seek(0);
+      assert.deepEqual(lampObj.position.toArray(), [0, 0, 0]);
+
+      // Rotation delta at t = 3.5 applies quaternion & translation cleanly.
+      await subject.seek(3.5);
+      assert.deepEqual(lampObj.position.toArray(), [1, 7, -2]);
+      assert.ok(Math.abs(lampObj.quaternion.y - Math.SQRT1_2) < 1e-9);
+      assert.ok(Math.abs(lampObj.quaternion.w - Math.SQRT1_2) < 1e-9);
+
+      // Reuse same mounted Object3D across N = 8 and 2N = 16 seeks (0 rebuilds).
       for (const steps of [8, 16]) {
         for (let i: number = 1; i <= steps; ++i) {
-          const t: number = (i / steps) * 4;
+          const t: number = (i / steps) * 3;
           await subject.seek(t);
-          // Same mounted Object3D instance (0 rebuilds), exact rigid delta (0, t*2, 0), bench fixed at (0, 0, 0).
-          assert.equal(rScene.getObjectByName("cabin/lamp"), lampObj);
+          assert.equal(entry0Root.getObjectByName("cabin/lamp"), lampObj);
           assert.ok(Math.abs(lampObj.position.y - t * 2) < 1e-9);
           assert.deepEqual(benchObj.position.toArray(), [0, 0, 0]);
         }
       }
+
+      // (d) Refresh refusal on a riding shot hides stale root and reports diagnostics, then recovers.
+      refuseRidingLayer = true;
+      await subject.seek(2.25);
+      assert.equal(entry0Root.visible, false);
+      const refusedDiag = subject.inspectPlaced?.({
+        time: { filmTime: 2.25 },
+        scene: rScene,
+        camera: rCam,
+        width: 64,
+        height: 64,
+        mode: "capture",
+      });
+      assert.ok(
+        refusedDiag !== undefined &&
+          refusedDiag.findings.some((f) => f.message.includes("Transient layer refusal")),
+      );
+      refuseRidingLayer = false;
+      await subject.seek(2.5);
+      assert.equal(entry0Root.visible, true);
+      assert.ok(Math.abs(lampObj.position.y - 5) < 1e-9);
+
+      // (b) Second entry (play-1, [5, 10)) first visited mid-shot at t = 7 (localSec = 2): mounts at +4 Y immediately!
+      await subject.seek(7);
+      const entry1Root = rScene.getObjectByName("environment:draw-groups:play-1");
+      assert.ok(entry1Root !== undefined && entry1Root.visible === true);
+      assert.equal(entry0Root.visible, false);
+      const lamp1 = entry1Root.getObjectByName("cabin/lamp");
+      assert.ok(lamp1 !== undefined && Math.abs(lamp1.position.y - 4) < 1e-9);
+
+      // (c) Static shot (play-2, [10, 15)) with NO ridingPlacementDeltas:
+      //     prepareFilmEnvironmentDrawGroups calls production.layer ONCE on mount and 0 times across 8 subsequent seeks!
+      const staticScene = new THREE.Scene();
+      const staticGroups = prepareFilmEnvironmentDrawGroups(ridingProd, staticScene);
+      try {
+        staticLayerReads = 0;
+        staticGroups.place(10.5);
+        assert.equal(staticLayerReads, 1);
+        for (let i: number = 1; i <= 8; ++i) {
+          staticGroups.place(10.5 + i * 0.4);
+        }
+        assert.equal(staticLayerReads, 1);
+      } finally {
+        staticGroups.dispose();
+      }
+    } finally {
+      subject.dispose();
+    }
+  });
+
+  test("exercises non-substitute seekShot posing actual target shot camera and scene visibility into screen render target and restoring parent pose (#8801)", async (): Promise<void> => {
+    const screenGraphic: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.1, g: 0.1, b: 0.1, a: null, hex: null },
+      layers: [
+        {
+          kind: "shot",
+          x: 0,
+          y: 0,
+          width: 0.5,
+          height: 1,
+          shot: "corridor",
+          trimStart: 1.5,
+          trimEnd: 5.0,
+          rate: 0.5,
+          afterEnd: "hold",
+          pixels: 64,
+        },
+      ],
+    };
+    const boothModel: IAutoMovieModel = {
+      ...kiosk(2),
+      id: "real-seek-booth",
+      materials: [{
+        id: "frame",
+        name: "frame",
+        baseColor: { r: 0.2, g: 0.2, b: 0.2, a: 1, hex: null },
+        metallic: 0,
+        roughness: 0.8,
+        emissive: null,
+        opacity: 1,
+        baseColorTexture: null,
+      }],
+      parts: [{
+        id: "housing",
+        name: "housing",
+        material: "frame",
+        attachedBone: null,
+        transform: null,
+        geometry: { type: "primitive", shape: { type: "box", width: 2, height: 1, depth: 0.1 } },
+      }],
+    };
+    // Two-shot production: e0 = guard-room [0, 5), e1 = corridor [5, 10) with distinct camera poses.
+    const baseProd = createTestProduction([
+      { shot: "guard-room", duration: 5 },
+      { shot: "corridor", duration: 5 },
+    ]);
+    let lookAtScreen: boolean = false;
+    let corridorLayerReads: number = 0;
+    const prod = Object.assign(Object.create(baseProd), {
+      layer: (entryId: string, seconds: number) => {
+        if (entryId === "e1") {
+          ++corridorLayerReads;
+          const local: number = seconds - 5;
+          return {
+            success: true as const,
+            value: {
+              view: {
+                shotId: "corridor",
+                shotSecond: local,
+                camera: {
+                  position: { x: 12, y: 2.5, z: -4 + 0.5 * local },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+                draws: [],
+                surfaceGraphics: [],
+                fonts: [],
+              },
+            },
+          };
+        }
+        return {
+          success: true as const,
+          value: {
+            view: {
+              shotId: "guard-room",
+              shotSecond: seconds,
+              camera: {
+                position: { x: 0, y: 1, z: 5 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              draws: [{ placement: "booth", model: boothModel }],
+              surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: screenGraphic }],
+              fonts: [],
+            },
+          },
+        };
+      },
+    });
+
+    const scene: THREE.Scene = new THREE.Scene();
+    const guardRoomGroup: THREE.Group = new THREE.Group();
+    guardRoomGroup.name = "guard-room-set";
+    const corridorGroup: THREE.Group = new THREE.Group();
+    corridorGroup.name = "corridor-set";
+    corridorGroup.visible = false;
+    scene.add(guardRoomGroup, corridorGroup);
+
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    const applyShotPose = (entryId: string, productionSec: number): void => {
+      const read = prod.layer(entryId, productionSec);
+      if (!read.success || !read.value) return;
+      const pos = read.value.view.camera.position;
+      camera.position.set(pos.x, pos.y, pos.z);
+      if (entryId === "e0") {
+        guardRoomGroup.visible = true;
+        corridorGroup.visible = false;
+        if (lookAtScreen) camera.lookAt(0, 1, 0);
+        else camera.lookAt(0, 1, 10);
+      } else {
+        guardRoomGroup.visible = false;
+        corridorGroup.visible = true;
+        camera.lookAt(pos.x, pos.y, pos.z - 6);
+      }
+      camera.updateMatrixWorld(true);
+    };
+
+    const subject = await AutoMovieRenderFilm.subject("real-seekshot-film", {
+      durationSeconds: 10,
+      fps: 24,
+      create: async () => ({
+        scene,
+        camera,
+        playback: { production: prod },
+        seek: (seconds: number): void => applyShotPose(seconds < 5 ? "e0" : "e1", seconds),
+        seekShot: (shot: string, time: number): void => {
+          // Real non-substitute seekShot: resolves target shot entry via production.layer and poses camera + scene!
+          const entryId: string = shot === "corridor" ? "e1" : "e0";
+          const start: number = shot === "corridor" ? 5 : 0;
+          applyShotPose(entryId, start + time);
+        },
+        dispose: (): void => undefined,
+      }),
+    }).create();
+
+    const capturedRenderCameras: {
+      readonly pos: readonly [number, number, number];
+      readonly corridorVisible: boolean;
+      readonly guardVisible: boolean;
+      readonly depth1StandIn: boolean;
+      readonly materialsDuringRender: readonly THREE.Material[];
+    }[] = [];
+    const hostRenderer = Object.assign(
+      renderer((target): void => {
+        if (target === null) return;
+        const screenRoot = scene.getObjectByName(surfaceGraphicNodeName("booth", "screen"));
+        const meshes: THREE.Mesh[] = [];
+        screenRoot?.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) meshes.push(obj);
+        });
+        // Depth-1 suppression swaps every dynamic screen layer mesh to its mapless background stand-in material.
+        const mats: THREE.Material[] = meshes
+          .map((m) => m.material)
+          .filter((m): m is THREE.Material => m instanceof THREE.Material);
+        capturedRenderCameras.push({
+          pos: [camera.position.x, camera.position.y, camera.position.z],
+          corridorVisible: corridorGroup.visible,
+          guardVisible: guardRoomGroup.visible,
+          depth1StandIn:
+            mats.length > 0 &&
+            mats.every((m) => m instanceof THREE.MeshBasicMaterial && m.map === null),
+          materialsDuringRender: mats,
+        });
+      }),
+      {
+        getViewport: (v: THREE.Vector4) => v,
+        setViewport: (): void => undefined,
+        getScissor: (v: THREE.Vector4) => v,
+        setScissor: (): void => undefined,
+        getScissorTest: (): boolean => false,
+        setScissorTest: (): void => undefined,
+      },
+    ) as unknown as THREE.WebGLRenderer;
+
+    try {
+      // Offscreen across N = 6 and 2N = 12 frames: 0 corridor layer reads, 0 target renders!
+      lookAtScreen = false;
+      for (const count of [6, 12]) {
+        for (let i: number = 0; i < count; ++i) {
+          const t: number = (i % 3) * 0.5;
+          await subject.seek(t);
+          AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, t);
+        }
+        assert.equal(corridorLayerReads, 0);
+        assert.equal(capturedRenderCameras.length, 0);
+      }
+
+      // Look at screen at t = 1.0 -> corridor posed at 1.5 + 0.5*1.0 = 2.0 (z = -4 + 1.0 = -3)!
+      lookAtScreen = true;
+      await subject.seek(1.0);
+      AutoMovieRenderDraw.preparePlacedScene(subject, hostRenderer, 1.0);
+
+      assert.equal(corridorLayerReads, 1);
+      assert.equal(capturedRenderCameras.length, 1);
+      assert.deepEqual({ pos: capturedRenderCameras[0]!.pos, corridorVisible: capturedRenderCameras[0]!.corridorVisible, guardVisible: capturedRenderCameras[0]!.guardVisible, depth1StandIn: capturedRenderCameras[0]!.depth1StandIn }, {
+        pos: [12, 2.5, -3],
+        corridorVisible: true,
+        guardVisible: false,
+        depth1StandIn: true,
+      });
+      // Immediately after preparePlacedScene, parent guard-room camera, scene visibility & shot layer mesh are restored!
+      assert.deepEqual(camera.position.toArray(), [0, 1, 5]);
+      assert.equal(guardRoomGroup.visible, true);
+      assert.equal(corridorGroup.visible, false);
+      const restoredScreen = scene.getObjectByName(surfaceGraphicNodeName("booth", "screen"));
+      const restoredMeshes: THREE.Mesh[] = [];
+      restoredScreen?.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) restoredMeshes.push(obj);
+      });
+      assert.ok(restoredMeshes.some((m, idx) => m.material !== capturedRenderCameras[0]!.materialsDuringRender[idx]), "shot layer live material restored after depth-1 render");
     } finally {
       subject.dispose();
     }

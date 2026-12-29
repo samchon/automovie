@@ -19,6 +19,7 @@ import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessComp
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
+import { PURE_COMPILER_DRAW_SCENES } from "../draw-session/pureCompilerDrawScenes";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
@@ -96,6 +97,12 @@ export function selectFilmSubject(
       let environmentDrawGroups:
         | ReturnType<typeof prepareFilmEnvironmentDrawGroups>
         | undefined;
+      let sharedReadLayer:
+        | ((
+            entryId: string,
+            seconds: number,
+          ) => ReturnType<IAutoMovieProductionReader["layer"]>)
+        | undefined;
       let staged: ReturnType<typeof listStagedPlays> | undefined;
       if (reader !== undefined) {
         try {
@@ -104,6 +111,27 @@ export function selectFilmSubject(
           let index: ReturnType<typeof preparePlacedPlay> | undefined;
           playAt = (seconds, shot) =>
             (index ??= preparePlacedPlay(reader, layout))(seconds, shot);
+          if (typeof reader.layer === "function") {
+            let lastEntryId: string | null = null;
+            let lastSeconds: number = NaN;
+            let lastResult:
+              | ReturnType<IAutoMovieProductionReader["layer"]>
+              | undefined;
+            sharedReadLayer = (entryId: string, seconds: number) => {
+              if (
+                lastResult !== undefined &&
+                lastEntryId === entryId &&
+                lastSeconds === seconds
+              ) {
+                return lastResult;
+              }
+              const next = reader!.layer(entryId, seconds);
+              lastEntryId = entryId;
+              lastSeconds = seconds;
+              lastResult = next;
+              return next;
+            };
+          }
           staged = listStagedPlays(reader, layout);
           bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt, staged);
           environmentDrawGroups = prepareFilmEnvironmentDrawGroups(
@@ -111,6 +139,7 @@ export function selectFilmSubject(
             production.scene,
             layout,
             playAt,
+            sharedReadLayer,
           );
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
@@ -245,6 +274,7 @@ export function selectFilmSubject(
               camera: production.camera,
               playAt,
               placeAt,
+              ...(sharedReadLayer === undefined ? {} : { readLayer: sharedReadLayer }),
               ...(placeShot === undefined ? {} : { placeShot }),
               ...(placeNestedShot === undefined ? {} : { placeNestedShot }),
               ...(optics === undefined
@@ -427,6 +457,27 @@ export function selectFilmSubject(
         production.inspectionChecks === undefined
       )
         stockDrawInspectors.set(mounted, inspectPlaced);
+      // Certify purely compiler-driven scenes so describeDrawScene may retain
+      // per-frame dependency spans without assuming custom bundle hooks are tracked (#8001).
+      if (
+        reader !== undefined &&
+        production.beforeDraw === undefined &&
+        production.marks === undefined &&
+        production.views === undefined &&
+        production.labelFont === undefined &&
+        production.sound === undefined &&
+        production.drawn === undefined &&
+        production.optics === undefined &&
+        production.shading === undefined &&
+        production.ready === undefined &&
+        production.passes === undefined &&
+        production.motionTrails === undefined &&
+        (production.placedSteps === undefined ||
+          production.placedSteps.length === 0) &&
+        (production.events === undefined || production.events.length === 0)
+      ) {
+        PURE_COMPILER_DRAW_SCENES.add(mounted);
+      }
       return mounted;
     },
   };

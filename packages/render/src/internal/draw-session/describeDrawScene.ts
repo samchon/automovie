@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerFilm,
   IAutoMovieInspectionDrawable,
   IAutoMovieMark,
 } from "@automovie/interface";
@@ -17,6 +18,7 @@ import { readInspectionIdentities } from "../inspection-identity/readInspectionI
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { drawLabelFont } from "../raster-processing/drawLabelFont";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
+import { PURE_COMPILER_DRAW_SCENES } from "./pureCompilerDrawScenes";
 
 /**
  * Describe a created subject as a capture plans against it, from the scene as
@@ -77,6 +79,34 @@ export function describeDrawScene(
     (mark: IAutoMovieMark): string => mark.kind,
   );
 
+  let schedule: IAutoMovieCompilerFilm.ISchedule | undefined;
+  if (scene.production !== undefined) {
+    const rawSchedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
+      scene.production,
+    );
+    const pureCompilerScene: boolean =
+      PURE_COMPILER_DRAW_SCENES.has(scene) &&
+      scene.beforeDraw === undefined &&
+      scene.views === undefined &&
+      scene.labelFont === undefined &&
+      scene.sound === undefined &&
+      scene.soundEvents === undefined &&
+      scene.instants === undefined &&
+      scene.buildup === undefined;
+    schedule =
+      pureCompilerScene || rawSchedule.frameDependencies === undefined
+        ? rawSchedule
+        : {
+            ...rawSchedule,
+            frameDependencies: rawSchedule.frameDependencies.map((span) => ({
+              ...span,
+              complete: false,
+              identity: null,
+              files: [],
+            })),
+          };
+  }
+
   const subject: IAutoMovieCaptureSubject = {
     name,
     durationSeconds: scene.durationSeconds,
@@ -90,7 +120,7 @@ export function describeDrawScene(
       : scene.soundEvents === undefined
         ? {}
         : { soundEvents: scene.soundEvents() }),
-    ...(scene.production === undefined ? {} : { schedule: productionSchedule(scene.production) }),
+    ...(schedule === undefined ? {} : { schedule }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),

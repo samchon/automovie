@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieFilmOperations } from "@automovie/film";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
   IAutoMovieInspectionDrawable,
   IAutoMovieMixFilmSound,
   IAutoMovieModel,
+  IAutoMovieStagedMotion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import {
   AutoMovieRenderCapture,
+  AutoMovieRenderFilm,
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionPalette,
   AutoMovieRenderSceneLayout,
@@ -391,5 +396,187 @@ describe("stable identities", (): void => {
     });
     assert.equal(described.soundEventPreparation, prepared);
     assert.equal(lowered, 2);
+  });
+
+  test("preserves schedule.frameDependencies for pure compiler-driven film subjects and downgrades custom hooks or non-production scenes to incomplete (#8001)", async (): Promise<void> => {
+    const emptyMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "st",
+      digest: "",
+      interval: { start: 0, end: 2 },
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [],
+      orders: [{ interval: { start: 0, end: 2 }, bodies: Int32Array.of() }],
+      bodies: [],
+    };
+    const makeShot = (id: string, fontAsset?: string) => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: { type: "reference", target: "scene", id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: 1 },
+      },
+      ...(fontAsset
+        ? { fonts: [{ kind: "asset", id: "f1", asset: fontAsset }] }
+        : {}),
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 0, y: 1, z: 4 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 50,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 100,
+      },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+    const members: Record<string, unknown>[] = [
+      { type: "staging", id: "st", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st" },
+        environment: null,
+      },
+      makeShot("a", "fonts/title.ttf"),
+      makeShot("b"),
+      {
+        type: "sequence",
+        id: "seq",
+        name: "seq",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "p0", shot: { type: "reference", target: "shot", id: "a" }, trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "p1", shot: { type: "reference", target: "shot", id: "b" }, trim: null, playbackRate: 1, transition: null },
+        ],
+      },
+    ];
+    let traceSeq: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      trace: <V>(op: (req: IAutoMovieCompilerRequest) => V) => ({
+        value: op(request),
+        dependency: {
+          complete: true,
+          digest: `sha256:${String(++traceSeq).padStart(64, "0")}`,
+        },
+      }),
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member: (target: string, id: string) => {
+            const hit = members.find((m) => m.type === target && m.id === id);
+            return hit ? { id: hit.id, field: (name: string) => ({ value: hit[name] }) } : undefined;
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: null }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion: emptyMotion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    const prepared = AutoMovieFilmOperations.install(registry)(request).prepare("seq");
+    assert.ok(prepared.success && prepared.value !== null);
+    const prod = prepared.value;
+
+    // 1. Pure compiler-driven selectFilmSubject preserves real Film frameDependencies intact.
+    const pureScene = await AutoMovieRenderFilm.subject("pure-film", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        playback: { production: prod },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+    try {
+      const pureSubject = describeDrawScene("pure-film", pureScene);
+      const deps = pureSubject.schedule?.frameDependencies;
+      assert.ok(deps !== undefined && deps.length === 2);
+      assert.equal(deps[0]!.startFrame, 0);
+      assert.equal(deps[0]!.endFrame, 24);
+      assert.equal(deps[0]!.complete, true);
+      assert.match(deps[0]!.identity ?? "", /^sha256:[0-9a-f]{64}$/u);
+      assert.deepEqual(deps[0]!.files, ["fonts/title.ttf"]);
+      assert.equal(deps[1]!.startFrame, 24);
+      assert.equal(deps[1]!.endFrame, 48);
+      assert.equal(deps[1]!.complete, true);
+      assert.deepEqual(deps[1]!.files, []);
+    } finally {
+      pureScene.dispose();
+    }
+
+    // 2. Film subject with custom beforeDraw hook downgrades all spans to complete: false, identity: null, files: [].
+    const customBeforeDrawScene = await AutoMovieRenderFilm.subject("custom-before-draw", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        playback: { production: prod },
+        beforeDraw: (): void => undefined,
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+    try {
+      const customSubject = describeDrawScene("custom-before-draw", customBeforeDrawScene);
+      assert.deepEqual(customSubject.schedule?.frameDependencies, [
+        { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
+        { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
+      ]);
+    } finally {
+      customBeforeDrawScene.dispose();
+    }
+
+    // 3. Direct non-selectFilmSubject draw scene with production attached also fails closed.
+    const rawDrawScene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 2,
+      fps: 24,
+      width: 64,
+      height: 64,
+      production: prod,
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+    const rawDescribed = describeDrawScene("raw-scene", rawDrawScene);
+    assert.deepEqual(rawDescribed.schedule?.frameDependencies, [
+      { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
+      { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
+    ]);
   });
 });
