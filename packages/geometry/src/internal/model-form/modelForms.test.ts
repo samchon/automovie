@@ -7,8 +7,14 @@ import { test } from "vitest";
 
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
+import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import type { IModelForm } from "./IModelForm";
 import { modelForms } from "./modelForms";
+import { polygonSection } from "./polygonSection";
+import { radialDirections } from "./radialDirections";
+import { radialForms } from "./radialForms";
+import { stretchForms } from "./stretchForms";
+import { turnedMatter } from "./turnedMatter";
 
 function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
   const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
@@ -598,4 +604,144 @@ test("a walled extrusion with an empty holes array builds cleanly without a warn
   });
   assert.ok(result.success, JSON.stringify(result));
   assert.ok(result.value.length > 0);
+});
+
+test("Reuse bent prism hulls and rotationally equivalent sector data", (): void => {
+  // 1. Bent triangular prisms: stretchForms passes its hull and flatSided decision to prismForms
+  // instead of rebuilding a 5th hull per twisted triangular face.
+  const measureBentPrisms = (count: number): { readonly reads: number; readonly forms: readonly IModelForm[] } => {
+    let reads: number = 0;
+    const before: IAutoMovieVector3[] = [];
+    const after: IAutoMovieVector3[] = [];
+    const faces: number[][] = [];
+    for (let k: number = 0; k < count; ++k) {
+      const ox: number = k * 2;
+      const base: number = before.length;
+      const wrap = (x: number, y: number, z: number): IAutoMovieVector3 => ({
+        get x(): number {
+          ++reads;
+          return x;
+        },
+        y,
+        z,
+      });
+      before.push(wrap(ox, 0, 0), wrap(ox + 1, 0, 0), wrap(ox, 1, 0));
+      const c: number = Math.cos(Math.PI / 6);
+      const s: number = Math.sin(Math.PI / 6);
+      after.push(wrap(ox, 0, 1), wrap(ox + c, s, 1), wrap(ox - s, c, 1));
+      faces.push([base, base + 1, base + 2]);
+    }
+    const built = stretchForms(before, after, faces);
+    assert.equal(built.crossed, false);
+    assert.equal(built.forms.length, 3 * count);
+    return { reads, forms: built.forms };
+  };
+  const bent8 = measureBentPrisms(8);
+  const bent16 = measureBentPrisms(16);
+  // Before reuse, 5 hulls + 2 flatSided passes per bent prism did 8536 reads at 8 (17072 at 16).
+  // Reusing stretchForms' hull and flat decision drops to 4 hulls + 1 flatSided (~6800 / ~13600).
+  assert.ok(bent8.reads < 7400, `bent prism reads at 8: ${bent8.reads}`);
+  assert.ok(bent16.reads < 14800, `bent prism reads at 16: ${bent16.reads}`);
+  const bentRepeat = measureBentPrisms(8);
+  assert.equal(
+    bent8.forms.reduce((s, f) => s + f.volume, 0),
+    bentRepeat.forms.reduce((s, f) => s + f.volume, 0),
+  );
+
+  // Side lying at the tolerance boundary: stretchForms decision stays deterministic and consistent.
+  const eps: number = 1e-13;
+  const nearFlat = stretchForms(
+    [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+    [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 1 }, { x: eps, y: 1, z: 1 }],
+    [[0, 1, 2]],
+  );
+  assert.ok(nearFlat.forms.length === 1 || nearFlat.forms.length === 3);
+  assert.ok(Math.abs(nearFlat.forms.reduce((s, f) => s + f.volume, 0) - 0.5) < 1e-11);
+
+  // 2. Radial forms: reuse shared meridian placements and rotationally equivalent sector matter.
+  const measureRingMeridians = (segments: number, open: boolean): { readonly reads: number; readonly forms: readonly IModelForm[] } => {
+    let reads: number = 0;
+    const rawProfile: readonly [number, number][] = [
+      [0.4, 0],
+      [0.8, 0],
+      [0.8, 0.3],
+      [0.4, 0.3],
+    ];
+    const profile: IAutoMovieVector2[] = rawProfile.map(([px, py]) => ({
+      get x(): number {
+        ++reads;
+        return px;
+      },
+      y: py,
+    }));
+    const warnings: string[] = [];
+    const forms: IModelForm[] = radialForms(
+      {
+        type: "ring",
+        profile,
+        segments,
+        ...(open ? { arc: { from: 0, to: 180 } } : {}),
+      },
+      (_f, reason) => warnings.push(reason),
+    );
+    assert.equal(warnings.length, 0);
+    assert.equal(forms.length, segments);
+    return { reads, forms };
+  };
+  const closed8 = measureRingMeridians(8, false);
+  const closed16 = measureRingMeridians(16, false);
+  const open8 = measureRingMeridians(8, true);
+  const open16 = measureRingMeridians(16, true);
+  const closedDelta: number = closed16.reads - closed8.reads;
+  const openDelta: number = open16.reads - open8.reads;
+  assert.ok(closedDelta <= 68, `closed ring meridian reads delta (16-8): ${closedDelta}`);
+  assert.ok(openDelta <= 68, `open ring meridian reads delta (16-8): ${openDelta}`);
+
+  // Verify rotational equivalence of turnedMatter against independent per-sector turnedMatter.
+  const ringProfile: readonly IAutoMovieVector2[] = [
+    { x: 0.4, y: 0 },
+    { x: 0.8, y: 0.05 },
+    { x: 0.75, y: 0.35 },
+    { x: 0.4, y: 0.3 },
+  ];
+  for (const arc of [undefined, { from: 15, to: 195 }] as const) {
+    const warnings: string[] = [];
+    const forms: IModelForm[] = radialForms(
+      { type: "ring", profile: ringProfile, ...(arc ? { arc } : {}) },
+      (_f, reason) => warnings.push(reason),
+    );
+    assert.equal(warnings.length, 0);
+    const dirs = radialDirections(forms.length, arc, "vertex");
+    const half: number = ((arc ? arc.to - arc.from : 360) / forms.length) * (Math.PI / 360);
+    const sec = polygonSection(ringProfile);
+    for (let i: number = 0; i < forms.length; ++i) {
+      const a = dirs[i]!;
+      const b = dirs[(i + 1) % dirs.length]!;
+      const len: number = Math.hypot(a.x + b.x, a.y + b.y);
+      const ref = turnedMatter(sec, { middle: { x: (a.x + b.x) / len, y: (a.y + b.y) / len }, half });
+      const actual = forms[i]!;
+      assert.ok(Math.abs(actual.volume - ref.volume) <= ulps(ref.volume, 32));
+      assert.ok(Math.hypot(actual.centroid.x - ref.centroid.x, actual.centroid.y - ref.centroid.y, actual.centroid.z - ref.centroid.z) <= 1e-13);
+      assert.ok(Math.hypot(actual.unit.x - ref.unit.x, actual.unit.y - ref.unit.y, actual.unit.z - ref.unit.z) <= 1e-12);
+      const rowActual = [{ mass: actual.volume, centerOfMass: actual.centroid, inertia: actual.unit, inertiaRotation: actual.inertiaRotation }];
+      const rowRef = [{ mass: ref.volume, centerOfMass: ref.centroid, inertia: ref.unit, inertiaRotation: ref.inertiaRotation }];
+      const tActual = preparePhysicalInertiaTensor(rowActual)(rowActual, actual.centroid);
+      const tRef = preparePhysicalInertiaTensor(rowRef)(rowRef, ref.centroid);
+      for (let r: number = 0; r < 3; ++r)
+        for (let c: number = 0; c < 3; ++c)
+          assert.ok(Math.abs(tActual[r]![c]! - tRef[r]![c]!) <= 1e-12, `sector ${i} I[${r}][${c}]`);
+    }
+  }
+
+  // Stretched ellipsoid (x !== z) is NOT rotationally congruent and must keep distinct per-sector tensors.
+  const stretched = radialForms(
+    { type: "ellipsoid", radii: { x: 0.6, y: 0.3, z: 0.2 }, arc: { from: 0, to: 270 } },
+    () => {},
+  );
+  assert.ok(stretched.length > 2);
+  const firstUnits = stretched[0]!.unit;
+  assert.ok(
+    stretched.some((f) => Math.hypot(f.unit.x - firstUnits.x, f.unit.y - firstUnits.y, f.unit.z - firstUnits.z) > 1e-4),
+    "stretched ellipsoid sectors must not share unstretched principal moments",
+  );
 });

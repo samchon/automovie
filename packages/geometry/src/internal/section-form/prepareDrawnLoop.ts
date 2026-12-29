@@ -23,10 +23,26 @@ export function prepareDrawnLoop(
   const read: ILoftLoop | string = preRead ?? readLoftLoop(loop);
   if (typeof read === "string") return read;
   const { stations, outlines, knots } = read;
-  const marks: readonly number[] = [...new Set([
-    ...stations.map((station) => station / 1000),
-    ...(loop.guides ?? []).flatMap(({ points }) => points.map(({ station }) => station)),
-  ])].sort((a, b) => a - b);
+  // Carry exact millimetre stations and section indices once so passes(phase) never searches
+  // stations or suffers (station / 1000) * 1000 rounding drift.
+  const entries: IMarkEntry[] = stations.map(
+    (mm: number, stationIndex: number): IMarkEntry => ({
+      mark: mm / 1000,
+      mm,
+      stationIndex,
+    }),
+  );
+  const seenGuideMarks: Set<number> = new Set();
+  for (const { points } of loop.guides ?? []) {
+    for (const { station } of points) {
+      if (seenGuideMarks.has(station)) continue;
+      seenGuideMarks.add(station);
+      entries.push({ mark: station, mm: 1000 * station, stationIndex: -1 });
+    }
+  }
+  entries.sort((a: IMarkEntry, b: IMarkEntry): number => a.mm - b.mm);
+  const marks: readonly number[] = entries.map(({ mark }) => mark);
+  const markMm: readonly number[] = entries.map(({ mm }) => mm);
   const plain = (phase: number): readonly AutoMovieVector2Tuple[] =>
     outlines.map((outline) => outline.at(phase, phase)[0]);
   // How far each guide leads its knot away from the line through the sections alone.
@@ -47,13 +63,15 @@ export function prepareDrawnLoop(
     const sections: readonly AutoMovieVector2Tuple[] = plain(phase);
     if (guides.length === 0) return sections;
     const line: ILine = join(stations, sections);
-    return marks.map((mark) => {
-      const at: number = stations.indexOf(1000 * mark);
-      if (at >= 0) return sections[at]!;
-      const sum: AutoMovieVector2Tuple = line(1000 * mark);
-      for (const { guide, way } of guides) {
-        const [share] = shareLoftGuide(guide, phase, phase);
-        const [x, y] = way(1000 * mark);
+    const shares: readonly number[] = guides.map(
+      ({ guide }): number => shareLoftGuide(guide, phase, phase)[0],
+    );
+    return entries.map(({ mm, stationIndex }): AutoMovieVector2Tuple => {
+      if (stationIndex >= 0) return sections[stationIndex]!;
+      const sum: AutoMovieVector2Tuple = line(mm);
+      for (let g: number = 0; g < guides.length; ++g) {
+        const share: number = shares[g]!;
+        const [x, y] = guides[g]!.way(mm);
         sum[0] += share * x;
         sum[1] += share * y;
       }
@@ -65,13 +83,30 @@ export function prepareDrawnLoop(
     knots,
     passes: (phase) => passes(phase).map(inMetres),
     line: (phase) => {
-      const line: ILine = join(
-        marks.map((mark) => 1000 * mark),
-        passes(phase),
-      );
+      const line: ILine = join(markMm, passes(phase));
       return (station) => inMetres(line(1000 * station));
     },
+    lineFrom: (passPoints) => {
+      const x: (station: number) => number = interpolateMonotone({
+        knots: [...markMm],
+        values: passPoints.map(({ x: px }) => px),
+      });
+      const y: (station: number) => number = interpolateMonotone({
+        knots: [...markMm],
+        values: passPoints.map(({ y: py }) => py),
+      });
+      return (station) => {
+        const atMm: number = 1000 * station;
+        return { x: x(atMm), y: y(atMm) };
+      };
+    },
   };
+}
+
+interface IMarkEntry {
+  readonly mark: number;
+  readonly mm: number;
+  readonly stationIndex: number;
 }
 
 /** A line along the stations, in millimetres. */

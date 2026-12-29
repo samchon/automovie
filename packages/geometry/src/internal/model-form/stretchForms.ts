@@ -51,6 +51,10 @@ export function stretchForms(
       count + k,
     ]);
     if (flatSided(whole, points, sides)) forms.push(whole);
+    else if (count === 3)
+      // A triangular face already built `whole` and tested all three side quads;
+      // its stretchForms flatness decision governs at the tolerance without rebuilding the hull.
+      forms.push(...prismForms(prisms[0]!.points, { cell: whole, flat: false }));
     else for (const { points: prism } of prisms)
       forms.push(...prismForms(prism));
   }

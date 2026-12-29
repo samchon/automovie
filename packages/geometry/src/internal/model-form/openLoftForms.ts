@@ -90,14 +90,22 @@ export function openLoftForms(
     );
     const crossed: number[] = [];
     const forms: IModelForm[] = [];
+    let abandoned: boolean = false;
     for (let k: number = 1; k < sections.length; ++k) {
       const stretch = stretchForms(sections[k - 1]!, sections[k]!, faces);
-      if (stretch.crossed) crossed.push(k);
+      if (stretch.crossed) {
+        crossed.push(k);
+        // A later attempt wins only with strictly fewer crossings; stop once tied.
+        if (best && crossed.length >= best.crossed.length) {
+          abandoned = true;
+          break;
+        }
+      }
       forms.push(...stretch.forms);
     }
-    if (!best || crossed.length < best.crossed.length)
+    if (!abandoned && (!best || crossed.length < best.crossed.length))
       best = { forms, crossed };
-    if (!crossed.length) break;
+    if (!abandoned && !crossed.length) break;
   }
   if (!best) {
     for (const [i, section] of flat.entries()) {
@@ -140,11 +148,19 @@ export function openLoftForms(
       );
       const crossed: number[] = [];
       const forms: IModelForm[] = [];
+      let abandoned: boolean = false;
       for (let k: number = 1; k < lifted.length; ++k) {
         const stretch = stretchForms(lifted[k - 1]!, lifted[k]!, faces);
-        if (stretch.crossed) crossed.push(k);
+        if (stretch.crossed) {
+          crossed.push(k);
+          if (best && crossed.length >= best.crossed.length) {
+            abandoned = true;
+            break;
+          }
+        }
         forms.push(...stretch.forms);
       }
+      if (abandoned) continue;
       const defect = parted.success
         ? undefined
         : {

@@ -43,15 +43,58 @@ export function weighedExtrusion(
     { along: { pieces: [{ length: depth! }] } };
   const volume: number = mass / weight.density;
   // The size decides how many edges an arc takes, which moves the volume by their error.
-  const near: IAutoMovieModelShapeExtrusion = scaled(
-    shape,
-    sizeOf(shape, course, volume),
-  );
-  const sized: IAutoMovieModelShapeExtrusion = scaled(
-    near,
-    sizeOf(near, course, volume),
-  );
+  const first: ISizeSolve = sizeOf(shape, course, volume);
+  const near: IAutoMovieModelShapeExtrusion = scaled(shape, first.scale);
+  const needsSecond: boolean =
+    hasCurvedOutline(shape) ||
+    (course.segments === undefined &&
+      !isStraightCourse(course) &&
+      (shape.wall !== undefined || cutsChanged(first, first.scale)));
+  const sized: IAutoMovieModelShapeExtrusion = needsSecond
+    ? scaled(near, sizeOf(near, course, volume).scale)
+    : near;
   return shape.course ? sized : extrusionRings(sized);
+}
+
+interface ISizeSolve {
+  readonly scale: number;
+  readonly cuts: readonly number[];
+  readonly line: ICoursedSections["line"];
+  readonly unitCorners: readonly { readonly x: number; readonly y: number }[];
+}
+
+function hasCurvedOutline(
+  shape: Pick<IAutoMovieModelShapeExtrusion, "outer" | "holes">,
+): boolean {
+  if (shape.outer.some((item): boolean => !("x" in item))) return true;
+  if (
+    shape.holes?.some((hole): boolean =>
+      hole.some((item): boolean => !("x" in item)),
+    )
+  )
+    return true;
+  return false;
+}
+
+function isStraightCourse(
+  course: IAutoMovieModelShapeExtrusion.ICourse,
+): boolean {
+  const { along } = course;
+  if ("pieces" in along)
+    return !along.closed && along.pieces.every((piece): boolean => !("radius" in piece));
+  return !along.closed && along.join === "straight" && along.points.length === 2;
+}
+
+function cutsChanged(solve: ISizeSolve, factor: number): boolean {
+  const scaledCorners = solve.unitCorners.map((p) => ({
+    x: p.x * factor,
+    y: p.y * factor,
+  }));
+  const next: readonly number[] = solve.line.cuts(scaledCorners);
+  if (next.length !== solve.cuts.length) return true;
+  for (let i: number = 0; i < next.length; ++i)
+    if (next[i] !== solve.cuts[i]) return true;
+  return false;
 }
 
 function scaled(
@@ -71,7 +114,7 @@ function sizeOf(
   { outer, holes, wall }: IAutoMovieModelShapeExtrusion,
   course: IAutoMovieModelShapeExtrusion.ICourse,
   volume: number,
-): number {
+): ISizeSolve {
   const fixed: IAutoMovieModelShapeExtrusion = {
     type: "extrusion",
     outer: outlinePoints(outer),
@@ -79,8 +122,47 @@ function sizeOf(
     ...(wall && { wall }),
   };
   const firstRun: ICoursedSections = coursedSections(fixed, course);
-  const { cuts } = firstRun;
+  const { cuts, line } = firstRun;
+  const unitCorners: readonly { readonly x: number; readonly y: number }[] =
+    fixed.outer.map((item) => ({ x: (item as { readonly x: number }).x, y: (item as { readonly y: number }).y }));
   const one: number = volumeOf(firstRun);
+  // Without a wall every corner moves linearly from its section centre (C + s*q).
+  // Every tetrahedron triple product with >= 2 centre-difference columns vanishes,
+  // leaving V(s) = c2*s^2 + c3*s^3, and on a straight course c3 = 0 identically.
+  if (!wall) {
+    if (isStraightCourse(course)) {
+      const areaLen: number = Math.abs(one);
+      if (areaLen > 0) {
+        const direct: number = Math.sqrt(volume / areaLen);
+        if (direct > 0 && direct !== Infinity)
+          return { scale: direct, cuts, line, unitCorners };
+        throw new RangeError("No size of the outline gives this mass along so bent a course");
+      }
+    } else {
+      const two: number = volumeOf(coursedSections(scaled(fixed, 2), course, cuts));
+      const rawC3: number = (two - 4 * one) / 4;
+      const rawC2: number = one - rawC3;
+      if (rawC2 !== 0) {
+        const sign: number = Math.sign(rawC2);
+        const c2: number = sign * rawC2;
+        const c3: number = sign * rawC3;
+        const read = (size: number): number => size * size * (c2 + c3 * size);
+        const deriv = (size: number): number => size * (2 * c2 + 3 * c3 * size);
+        const peak: number = c3 < 0 ? (-2 * c2) / (3 * c3) : Infinity;
+        if (peak < Infinity && read(peak) < volume)
+          throw new RangeError("No size of the outline gives this mass along so bent a course");
+        const guess: number = solvePositiveCubicRoot(-volume, 0, c2, c3, peak);
+        if (guess <= 0 || Math.abs(guess) === Infinity)
+          throw new RangeError("No size of the outline gives this mass along so bent a course");
+        return {
+          scale: polishPositiveRoot(guess, volume, peak, read, deriv),
+          cuts,
+          line,
+          unitCorners,
+        };
+      }
+    }
+  }
   const two: number = volumeOf(coursedSections(scaled(fixed, 2), course, cuts));
   const three: number = volumeOf(coursedSections(scaled(fixed, 3), course, cuts));
   const four: number = volumeOf(coursedSections(scaled(fixed, 4), course, cuts));
@@ -131,7 +213,21 @@ function sizeOf(
   if (guess <= 0 || Math.abs(guess) === Infinity)
     throw new RangeError("No size of the outline gives this mass along so bent a course");
 
-  // Polish the closed-form root with up to 6 safeguarded Newton steps on the exact Newton-form polynomial.
+  return {
+    scale: polishPositiveRoot(guess, volume, peak, read, deriv),
+    cuts,
+    line,
+    unitCorners,
+  };
+}
+
+function polishPositiveRoot(
+  guess: number,
+  volume: number,
+  peak: number,
+  read: (size: number) => number,
+  deriv: (size: number) => number,
+): number {
   let lo: number = Math.max(0, guess * (1 - 1e-6));
   let hi: number = Math.min(peak, guess * (1 + 1e-6));
   while (lo > 0 && read(lo) >= volume) lo *= 0.5;

@@ -58,8 +58,15 @@ export function prepareLoftForm(
           : [],
       ),
     );
-    const lines: ((station: number) => IAutoMovieVector2)[] = divideLoftColumns(
-      drawn, marks.flatMap((at, mark) => tips.has(at) ? [] : [mark]), deviation).map(drawn.line);
+    const lines: ((station: number) => IAutoMovieVector2)[] = [];
+    divideLoftColumns(
+      drawn,
+      marks.flatMap((at, mark) => (tips.has(at) ? [] : [mark])),
+      deviation,
+      (phase, columnPasses) => {
+        lines.push(drawn.lineFrom ? drawn.lineFrom(columnPasses) : drawn.line(phase));
+      },
+    );
     walls.push({
       marks,
       hole: loop.hole === true,

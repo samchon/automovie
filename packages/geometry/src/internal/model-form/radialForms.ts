@@ -247,6 +247,13 @@ export function radialForms(
         : radialDirections(shape.sides);
       for (let turn: number = 0; turn < turns; ++turn) {
         const y: number = turn * 2 * shape.tube;
+        const baseTorusMatter: ReturnType<typeof turnedMatter> | undefined =
+          !profile && round
+            ? turnedMatter(circleSection(shape.radius, shape.tube, y), {
+                middle: { x: 1, y: 0 },
+                half,
+              })
+            : undefined;
         if (!profile) for (let i: number = 0; i < segments; ++i) {
           const a: IAutoMovieVector3 = place(directions[i]!, shape.radius, y);
           const b: IAutoMovieVector3 = place(
@@ -266,10 +273,14 @@ export function radialForms(
                 ...(i === segments - 1 ? [halfBall(directions[segments]!, 1)] : []),
               ]
             : [];
-          const matter = turnedMatter(
-            circleSection(shape.radius, shape.tube, y),
-            { middle: middle(i), half, ends },
-          );
+          const matter =
+            ends.length > 0
+              ? turnedMatter(circleSection(shape.radius, shape.tube, y), {
+                  middle: middle(i),
+                  half,
+                  ends,
+                })
+              : rotateTurnedMatter(baseTorusMatter!, middle(i));
           const back: IAutoMovieQuaternion = inverse(bar.frame.rotation);
           result.push({
             ...bar,
@@ -338,12 +349,27 @@ export function radialForms(
             z: 0,
           }),
         );
+        const congruentEllipsoid: boolean = x === z;
+        const baseEllipsoidMatter: ReturnType<typeof turnedMatter> | undefined =
+          round && congruentEllipsoid
+            ? turnedMatter(ball, {
+                middle: { x: 1, y: 0 },
+                half,
+                stretch: shape.radii,
+              })
+            : undefined;
         for (let i: number = 0; i < directions.length - 1; ++i) {
           const wedge: IAutoMovieVector3[] = [...axisPoints];
           for (const row of rowsOfPoints) wedge.push(row[i]!, row[i + 1]!);
-          keep(wedge, undefined, round
-            ? turnedMatter(ball, { middle: middle(i), half, stretch: shape.radii })
-            : undefined);
+          keep(
+            wedge,
+            undefined,
+            round
+              ? baseEllipsoidMatter !== undefined
+                ? rotateTurnedMatter(baseEllipsoidMatter, middle(i))
+                : turnedMatter(ball, { middle: middle(i), half, stretch: shape.radii })
+              : undefined,
+          );
         }
         return result;
       }
@@ -357,6 +383,7 @@ export function radialForms(
         tell("wall", "Dome wall exceeds the inner clearance; drawn solid");
         inner = 0;
       }
+      const congruentDome: boolean = x === z;
       for (let j: number = 0; j < rows; ++j) {
         const band: ITurnedSection | undefined = round
           ? ballSection(
@@ -365,6 +392,14 @@ export function radialForms(
               1,
             )
           : undefined;
+        const baseBandMatter: ReturnType<typeof turnedMatter> | undefined =
+          band && congruentDome
+            ? turnedMatter(band, {
+                middle: { x: 1, y: 0 },
+                half,
+                stretch: shape.radii,
+              })
+            : undefined;
         for (let i: number = 0; i < segments; ++i) {
           const next: number = (i + 1) % directions.length;
           const corners: IAutoMovieVector3[] = [];
@@ -386,10 +421,18 @@ export function radialForms(
           };
           const before: IAutoMovieVector3[] = meridian(i);
           const after: IAutoMovieVector3[] = meridian(next);
-          keep(corners, [
-            { centre: meanPoint(before), points: before },
-            { centre: meanPoint(after), points: after },
-          ], band && turnedMatter(band, { middle: middle(i), half, stretch: shape.radii }));
+          keep(
+            corners,
+            [
+              { centre: meanPoint(before), points: before },
+              { centre: meanPoint(after), points: after },
+            ],
+            band
+              ? baseBandMatter !== undefined
+                ? rotateTurnedMatter(baseBandMatter, middle(i))
+                : turnedMatter(band, { middle: middle(i), half, stretch: shape.radii })
+              : undefined,
+          );
         }
       }
       if (!result.length) tell("wall", "The dome has no volume");
@@ -448,24 +491,64 @@ export function radialForms(
     const section: ITurnedSection | undefined = round
       ? polygonSection(profile)
       : undefined;
+    const baseMatter: ReturnType<typeof turnedMatter> | undefined = section
+      ? turnedMatter(section, { middle: { x: 1, y: 0 }, half })
+      : undefined;
+    const coords: readonly { readonly x: number; readonly y: number; readonly nonzero: boolean }[] =
+      profile.map((p: IAutoMovieVector2) => {
+        const px: number = p.x;
+        return { x: px, y: p.y, nonzero: px !== 0 };
+      });
+    // Place each unique meridian once and share it between neighbouring sectors.
+    const meridians: readonly (readonly IAutoMovieVector3[])[] = directions.map(
+      (d: IAutoMovieVector2): IAutoMovieVector3[] =>
+        coords.map((p): IAutoMovieVector3 => place(d, p.x, p.y)),
+    );
+    const centres: readonly IAutoMovieVector3[] = meridians.map(meanPoint);
     for (let i: number = 0; i < directions.length - (full ? 0 : 1); ++i) {
       const next: number = (i + 1) % directions.length;
+      const before: readonly IAutoMovieVector3[] = meridians[i]!;
+      const after: readonly IAutoMovieVector3[] = meridians[next]!;
       const points: IAutoMovieVector3[] = [];
-      const before: IAutoMovieVector3[] = [];
-      const after: IAutoMovieVector3[] = [];
-      for (const p of profile) {
-        const first: IAutoMovieVector3 = place(directions[i]!, p.x, p.y);
-        const second: IAutoMovieVector3 = place(directions[next]!, p.x, p.y);
-        points.push(first);
-        if (p.x) points.push(second);
-        before.push(first);
-        after.push(second);
+      for (let k: number = 0; k < coords.length; ++k) {
+        points.push(before[k]!);
+        if (coords[k]!.nonzero) points.push(after[k]!);
       }
-      keep(points, [
-        { centre: meanPoint(before), points: before },
-        { centre: meanPoint(after), points: after },
-      ], section && turnedMatter(section, { middle: middle(i), half }));
+      keep(
+        points,
+        [
+          { centre: centres[i]!, points: before },
+          { centre: centres[next]!, points: after },
+        ],
+        baseMatter && rotateTurnedMatter(baseMatter, middle(i)),
+      );
     }
+  }
+
+  /** Unit quaternion rotating `+X` to `(direction.x, 0, direction.y)` about `+Y`. */
+  function rotateAboutY(direction: IAutoMovieVector2): IAutoMovieQuaternion {
+    const { x: c, y: s } = direction;
+    if (c >= 0) {
+      const w: number = Math.sqrt((1 + c) / 2);
+      return { x: 0, y: -s / (2 * w), z: 0, w };
+    }
+    const mag: number = Math.sqrt((1 - c) / 2);
+    const qy: number = s >= 0 ? -mag : mag;
+    return { x: 0, y: qy, z: 0, w: -s / (2 * qy) };
+  }
+
+  /** Rotate a canonical `+X` sector's centroid and principal frame about `+Y`. */
+  function rotateTurnedMatter(
+    base: ReturnType<typeof turnedMatter>,
+    direction: IAutoMovieVector2,
+  ): ReturnType<typeof turnedMatter> {
+    const q: IAutoMovieQuaternion = rotateAboutY(direction);
+    return {
+      volume: base.volume,
+      centroid: rotateVector(q, base.centroid),
+      unit: base.unit,
+      inertiaRotation: multiply(q, base.inertiaRotation),
+    };
   }
 
   /** @param matter What a drawn cell stands for, where that is round. */

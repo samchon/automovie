@@ -13,4 +13,7 @@ export interface IDrawnLoop {
 
   /** The line of a phase through its marks. */
   line(phase: number): (station: number) => IAutoMovieVector2;
+
+  /** Build the line through pre-read mark passes without re-evaluating `passes(phase)`. */
+  lineFrom?(passes: readonly IAutoMovieVector2[]): (station: number) => IAutoMovieVector2;
 }
