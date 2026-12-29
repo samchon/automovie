@@ -49,10 +49,29 @@ describe("The mass of a link that nobody stated", (): void => {
         indices: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3),
       },
     ];
+    const expectedBase = [
+      // Box 0.2 x 0.4 x 0.3 at water density 1000 kg/m^3 -> 24 kg, sphere r^2 = 0.0725 -> I = 0.696 kg*m^2.
+      { mass: 24, centre: { x: 0.3, y: -0.1, z: 0.2 }, moment: (2 / 5) * 24 * (0.01 + 0.04 + 0.0225) },
+      // Capsule r = 0.05, h = 0.2 -> V = pi * 0.05^2 * (0.4 + 0.2/3), sphere r = 0.25.
+      {
+        mass: 1000 * Math.PI * 0.05 * 0.05 * (0.4 + (4 / 3) * 0.05),
+        centre: { x: -0.2, y: 0.1, z: 0 },
+        moment: (2 / 5) * (1000 * Math.PI * 0.05 * 0.05 * (0.4 + (4 / 3) * 0.05)) * 0.25 * 0.25,
+      },
+      // Right tetrahedron a = 0.2 -> V = 0.2^3 / 6 -> 4/3 kg, AABB midpoint (0.1, 0.3, 0), sphere r^2 = 0.03.
+      { mass: 1000 * (0.008 / 6), centre: { x: 0.1, y: 0.3, z: 0 }, moment: (2 / 5) * (1000 * (0.008 / 6)) * 0.03 },
+    ] as const;
     for (let i: number = 0; i < 3; ++i) {
       const base = AutoMoviePhysicsMassAssuming.assume({ solids: [shapes(1)[i]!] });
       const scaled = AutoMoviePhysicsMassAssuming.assume({ solids: [shapes(sL)[i]!] });
-      assert.ok(base.mass > 0);
+      const exp = expectedBase[i]!;
+      near(base.mass, exp.mass);
+      near(base.centre.x, exp.centre.x);
+      near(base.centre.y, exp.centre.y);
+      near(base.centre.z, exp.centre.z);
+      near(base.moments.x, exp.moment);
+      near(base.moments.y, exp.moment);
+      near(base.moments.z, exp.moment);
       near(scaled.mass, base.mass * sL ** 3);
       near(scaled.centre.x, base.centre.x * sL);
       near(scaled.centre.y, base.centre.y * sL);

@@ -1,8 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryEnvironment,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMoviePhysicsFluidWaves } from "../fluid/AutoMoviePhysicsFluidWaves";
 import { AutoMoviePhysicsInfluenceMeasuring } from "./AutoMoviePhysicsInfluenceMeasuring";
 import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 
@@ -496,6 +500,96 @@ describe("Forces along a known movement", (): void => {
     });
     assert.ok(prepJump.success);
     assert.ok(prepJump.value.jumps.includes(1), `expected jump at t=1, got [${prepJump.value.jumps.join(", ")}]`);
+
+    // Shared Geometry water query (#8829): prepares waves once with zero fluid simulation,
+    // agrees with Physics wave surface and buoyancy depth across dry/partial/submerged states,
+    // and keeps heeled-corridor wet lines horizontal in world Y.
+    const sharedWaves = {
+      type: "gerstner" as const,
+      level: 0,
+      waves: [
+        { direction: { x: 1, z: 0 }, amplitude: 0.05, length: 2 * Math.PI, steepness: 0, phase: 0 },
+      ],
+    };
+    let preparedWaterWaves: number = 0;
+    const sharedWater = AutoMovieGeometryEnvironment.prepareWaterQuery({
+      waters: [
+        {
+          id: "canal",
+          path: ["site", "water", "canal"],
+          frame: { position: zero, rotation: still },
+          levelAnchor: zero,
+          restLevel: 0,
+          bedDepth: 2,
+          regionSpaceId: null,
+          unbounded: true,
+          bounds: {
+            min: { x: -Infinity, y: -2, z: -Infinity },
+            max: { x: Infinity, y: 2, z: Infinity },
+          },
+          waves: sharedWaves,
+          flow: zero,
+        },
+      ],
+      levelOverrides: new Map([["canal", (t: number) => 0.5 * t]]),
+      onWavesPrepared: () => {
+        ++preparedWaterWaves;
+      },
+    });
+    assert.equal(sharedWater.wavesPreparedCount, 1);
+    assert.equal(preparedWaterWaves, 1);
+    assert.deepEqual(sharedWater.faults, []);
+
+    const gStd: number = 9.80665;
+    const waveSurface = AutoMoviePhysicsFluidWaves.prepare(sharedWaves, gStd);
+    assert.equal(waveSurface.success, true);
+    for (const second of [0.2, 1.0, 1.8]) {
+      const envSample = sharedWater.surfaceAt(0.4, 0, second);
+      assert.ok(envSample !== null && envSample.visible && !envSample.covered);
+      const physLevel: number = 0.5 * second + waveSurface.value.at(0.4, 0, second).height;
+      assert.ok(
+        Math.abs(envSample.level - physLevel) < 1e-12,
+        `t=${second}: env ${envSample.level} vs physics ${physLevel}`,
+      );
+    }
+
+    const prepShared = AutoMoviePhysicsInfluencePreparing.prepare({
+      body: { body: 0, links: [link] },
+      laws: [{ ...risingFluid, waves: sharedWaves }],
+      gravity: { x: 0, y: -gStd, z: 0 },
+      interval,
+      tolerance: 0.001,
+    });
+    assert.ok(prepShared.success);
+    const outSharedDry = new Float64Array(6);
+    const outSharedMid = new Float64Array(6);
+    const outSharedFull = new Float64Array(6);
+    // At t = 0.2 s, shared surface <= 0.15 m < 0.4 m (ball bottom) -> dry (0 buoyancy).
+    assert.ok(sharedWater.surfaceAt(0, 0, 0.2)!.level < 0.4);
+    prepShared.value.read(0.2, pose, outSharedDry);
+    assert.equal(outSharedDry[1], 0);
+    // At t = 1.0 s, shared surface straddles the ball around y = 0.5 m -> positive partial buoyancy.
+    const midLevel: number = sharedWater.surfaceAt(0, 0, 1.0)!.level;
+    assert.ok(midLevel > 0.4 && midLevel < 0.6);
+    prepShared.value.read(1.0, pose, outSharedMid);
+    const fullStdBuoyancy: number = 1000 * ((4 / 3) * Math.PI * 0.001) * gStd;
+    assert.ok(outSharedMid[1]! > 0 && outSharedMid[1]! < fullStdBuoyancy * 2);
+    // At t = 1.8 s, shared surface >= 0.85 m > 0.6 m (ball top) -> full rho * V * g buoyancy.
+    assert.ok(sharedWater.surfaceAt(0, 0, 1.8)!.level > 0.6);
+    prepShared.value.read(1.8, pose, outSharedFull);
+    assert.ok(Math.abs(outSharedFull[1]! - fullStdBuoyancy) < 1e-9);
+    // In a heeled place (15 deg roll around Z), Geometry wet line stays horizontal in world Y
+    // while Physics buoyancy stays strictly vertical along -gravity.
+    const heelHalf: number = (15 * Math.PI) / 360;
+    const heeledFrame = {
+      position: zero,
+      rotation: { x: 0, y: 0, z: Math.sin(heelHalf), w: Math.cos(heelHalf) },
+    };
+    const wetLeft = sharedWater.localWetLineY("canal", -1, 0, heeledFrame, 1.8);
+    const wetRight = sharedWater.localWetLineY("canal", 1, 0, heeledFrame, 1.8);
+    assert.ok(wetLeft !== null && wetRight !== null && wetLeft > wetRight);
+    assert.ok(Math.abs(outSharedFull[0]!) < 1e-12 && Math.abs(outSharedFull[2]!) < 1e-12);
+    assert.equal(sharedWater.wavesPreparedCount, 1);
   });
 
   test("propagates successful wind-limiting sea warnings from prepareWaveFrame into measured warnings", (): void => {

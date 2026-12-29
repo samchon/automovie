@@ -129,6 +129,28 @@ describe("What the links weigh with their contents", (): void => {
     const [scaledFrame, scaledTank] = fillMasses(scaled.rig, scaled.masses, () => 0.5);
     assert.equal(baseFrame, base.masses[0]);
     assert.equal(scaledFrame, scaled.masses[0]);
+    // Absolute parallel-axis check at base scale (share rises 0.25 -> 0.75: adds +0.5 of full contents):
+    // m1=4 at (0.1, 0.2, -0.05) + m2=3 at (0.3, -0.1, 0.2) -> M=7, C=(1.3/7, 0.5/7, 0.4/7).
+    const m1: number = 4;
+    const m2: number = 3;
+    const mTot: number = m1 + m2;
+    const cx: number = (m1 * 0.1 + m2 * 0.3) / mTot;
+    const cy: number = (m1 * 0.2 + m2 * -0.1) / mTot;
+    const cz: number = (m1 * -0.05 + m2 * 0.2) / mTot;
+    const [d1x, d1y, d1z] = [0.1 - cx, 0.2 - cy, -0.05 - cz];
+    const [d2x, d2y, d2z] = [0.3 - cx, -0.1 - cy, 0.2 - cz];
+    const expIx: number = 0.2 + 0.25 + m1 * (d1y * d1y + d1z * d1z) + m2 * (d2y * d2y + d2z * d2z);
+    const expIy: number = 0.3 + 0.2 + m1 * (d1z * d1z + d1x * d1x) + m2 * (d2z * d2z + d2x * d2x);
+    const expIz: number = 0.25 + 0.3 + m1 * (d1x * d1x + d1y * d1y) + m2 * (d2x * d2x + d2y * d2y);
+    const expPx: number = 0.02 - 0.015 - m1 * (d1y * d1z) - m2 * (d2y * d2z);
+    assert.ok(nclose(baseTank!.mass, mTot, 1e-12));
+    assert.ok(nclose(baseTank!.centre.x, cx, 1e-12));
+    assert.ok(nclose(baseTank!.centre.y, cy, 1e-12));
+    assert.ok(nclose(baseTank!.centre.z, cz, 1e-12));
+    assert.ok(nclose(baseTank!.moments.x, expIx, 1e-12));
+    assert.ok(nclose(baseTank!.moments.y, expIy, 1e-12));
+    assert.ok(nclose(baseTank!.moments.z, expIz, 1e-12));
+    assert.ok(nclose(baseTank!.products.x, expPx, 1e-12));
     assert.ok(nclose(scaledTank!.mass / baseTank!.mass, sM, 1e-12));
     assert.ok(nclose(scaledTank!.centre.x / baseTank!.centre.x, sL, 1e-12));
     assert.ok(nclose(scaledTank!.centre.z / baseTank!.centre.z, sL, 1e-12));

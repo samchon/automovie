@@ -38,8 +38,12 @@ test("hashes step, depths, face velocities and the four ledgers in order", () =>
   );
 });
 
-test("pads the hash to eight lowercase hex digits", () => {
-  assert.match(fluidStateDigest(state()), /^[0-9a-f]{8}$/);
+test("pads the hash to eight lowercase hex digits including leading zeros", () => {
+  const padded: string = fluidStateDigest(state({ step: 7 }));
+  assert.equal(padded, "03b4f96c");
+  assert.equal(padded.length, 8);
+  assert.ok(padded.startsWith("0"));
+  assert.match(padded, /^[0-9a-f]{8}$/);
 });
 
 test("omits domain and time and does not encode array boundaries", () => {

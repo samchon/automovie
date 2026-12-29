@@ -86,12 +86,30 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
 
   test("normalizes a single sphere without an explicit direction, and leaves unmeasurable or undirected links unchanged", (): void => {
     const sphereLinks: readonly IAutoMovieRigLink[] = [link("board", knob)];
+    const expectedSphereArea: number = 0.47 * Math.PI * 0.05 * 0.05;
     const sphereNormalized = AutoMoviePhysicsFluidDrag.normalizeLinks({
       drag: { coefficient: 0.47, area: Math.PI * 0.05 * 0.05 },
       links: sphereLinks,
       frames,
     });
     assert.ok(sphereNormalized[0]!.flow !== undefined);
+    for (const out of [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 1, y: 1, z: 1 },
+    ]) {
+      const measured = AutoMoviePhysicsFluidDrag.measureArea({
+        links: sphereNormalized,
+        frames,
+        out,
+        flow: sphereNormalized[0]!.flow!,
+      });
+      assert.equal(measured.success, true);
+      assert.ok(
+        nclose(measured.value, expectedSphereArea, 1e-9),
+        `normalized sphere C_D*A=${measured.value} vs ${expectedSphereArea} along ${JSON.stringify(out)}`,
+      );
+    }
 
     const mixed: readonly IAutoMovieRigLink[] = [link("board", plate, knob)];
     assert.equal(

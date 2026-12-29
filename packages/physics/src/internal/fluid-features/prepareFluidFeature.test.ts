@@ -140,14 +140,31 @@ test("stands from the last step on that it can reach", () => {
 });
 
 test("static feature preparation skips PDE baking even when maxSteps is huge", () => {
-  const largeHorizon: IAutoMovieFluidDomain = {
-    ...dam,
-    solver: { ...dam.solver, maxSteps: 100_000 },
+  const measureFloat64 = (maxSteps: number): { readonly frame: IAutoMovieFluidFeatureFrame; readonly floats: number } => {
+    const OriginalFloat64 = globalThis.Float64Array;
+    let floats: number = 0;
+    globalThis.Float64Array = new Proxy(OriginalFloat64, {
+      construct(target, args, newTarget) {
+        const built = Reflect.construct(target, args, newTarget) as Float64Array;
+        floats += built.length;
+        return built;
+      },
+    });
+    try {
+      const read = prepareFluidFeature({
+        feature: feature("static"),
+        domain: { ...dam, solver: { ...dam.solver, maxSteps } },
+      });
+      return { frame: read(500), floats };
+    } finally {
+      globalThis.Float64Array = OriginalFloat64;
+    }
   };
-  const read = prepareFluidFeature({ feature: feature("static"), domain: largeHorizon });
-  const frame = read(500);
-  assert.equal(frame.state.step, 0);
-  assert.deepEqual(frame.state.depth, [1, 0]);
+  const small = measureFloat64(10);
+  const large = measureFloat64(100_000);
+  assert.equal(large.frame.state.step, 0);
+  assert.deepEqual(large.frame.state.depth, [1, 0]);
+  assert.equal(large.floats, small.floats, `static PDE baking must not scale with maxSteps (${large.floats} vs ${small.floats})`);
 });
 
 test("keeps each drop launch depth from its birth step and caches frozen drops per frame", () => {

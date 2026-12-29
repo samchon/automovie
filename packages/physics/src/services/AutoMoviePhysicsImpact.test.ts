@@ -364,7 +364,9 @@ describe("Speeds after an impact", (): void => {
           if (slide !== 0 && Math.sign(across) !== Math.sign(slide)) continue;
           ++compared;
           near(after?.linear.y, -1 + push / 2, 1e-4);
-          near(after?.linear.x, slide + rub / 2, 1e-4);        }
+          near(after?.linear.x, slide + rub / 2, 1e-4);
+        }
+    assert.ok(compared >= 20, `expected non-reversing slanted-rod comparisons, got ${compared}`);
   });
 
   test("a stiff joint puts more mass behind the touch", (): void => {
@@ -591,7 +593,9 @@ describe("Speeds after an impact", (): void => {
     const base = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(1)] });
     const sL: number = 2.5;
     const scaled = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(sL)] });
-    assert.ok(base.mass > 0);
+    // Box 0.2 x 0.4 x 0.3 at water density 1000 kg/m^3 -> 24 kg and even-ball moment (2/5) * 24 * 0.0725 = 0.696.
+    near(base.mass, 24, 1e-12);
+    near(base.moments.x, 0.696, 1e-12);
     near(scaled.mass / base.mass, Math3.pow(sL, 3), 1e-12);
     near(scaled.moments.x / base.moments.x, Math3.pow(sL, 5), 1e-12);
   });

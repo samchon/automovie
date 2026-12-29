@@ -82,6 +82,21 @@ describe("A body that comes apart", (): void => {
     assert.equal(scaled.success, true);
     near(scaled.value.momentum, V.create());
     near(scaled.value.moment, V.create());
+
+    // Positive nonzero-residual control on tilted axis (1, 1, 1): omitting the right 2 kg piece
+    // bar(2, 2, 0.5) from whole bar(3, 3, 0) leaves the omitted piece's exact linear and angular momentum.
+    const tiltedWhole: AutoMoviePhysicsBodyParting.IWhole = {
+      mass: 3,
+      centre: V.create(0, 0, 0),
+      inertia: Float64Array.of(0, 2.25, 2.25, 0, 0, 0),
+      linear: V.create(1, 2, 3),
+      angular: V.create(Math3.degrees(1), Math3.degrees(1), Math3.degrees(1)),
+    };
+    const partial = AutoMoviePhysicsBodyParting.part({ whole: tiltedWhole, pieces: [bar(1, 1, -1)] });
+    assert.equal(partial.success, false);
+    assert.ok(partial.value !== null);
+    near(partial.value.momentum, V.create(2, 5, 5));
+    near(partial.value.moment, V.create(0, -11 / 6, 19 / 6));
   });
 
   test("rejects non-PSD and triangle-inequality-violating inertia tensors on whole or pieces", (): void => {
