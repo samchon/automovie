@@ -244,13 +244,23 @@ export namespace AutoMovieKinematicsPathLaying {
     return layWay(props);
   }
 
+  /** Inputs for continuous link crossing admissibility (#8813). */
+  export type ILinkAdmissionProps = admitLinkWindow.IProps;
+
+  /** Three-valued continuous link crossing verdict (`"open"`, `"undecided"`, or `"refused"`). */
+  export type LinkAdmissionVerdict = admitLinkWindow.Verdict;
+
+  /** Continuous crossing admission result retaining longest certain and possible spans (#8813). */
+  export type ILinkAdmissionResult = admitLinkWindow.IResult;
+
   /**
-   * Compute maximal half-open crossing windows inside a domain after intersecting
-   * admissible reach/control spans and complementing clearance breaches (#8813).
+   * Compute continuous three-valued crossing admissibility (`"open"`, `"undecided"`, or `"refused"`)
+   * inside a domain after intersecting reach/control spans and complementing proven blocked and
+   * undecided bracket spans, retaining longest certain and possible spans before duration filtering (#8813).
    */
   export function admitLink(
-    props: admitLinkWindow.IProps,
-  ): admitLinkWindow.IResult {
+    props: ILinkAdmissionProps,
+  ): ILinkAdmissionResult {
     return admitLinkWindow(props);
   }
 }

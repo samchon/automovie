@@ -6,6 +6,7 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import { admitLinkWindow } from "./admitLinkWindow";
 
 describe("Interval crossing admissibility over moving portals and obstructions (#8813)", (): void => {
@@ -101,10 +102,149 @@ describe("Interval crossing admissibility over moving portals and obstructions (
     // Merged open: [0.5, 5]; merged blocked: [1, 2.4], [3.8, 4.6].
     // Free: [0.5, 1] (0.5s), [2.4, 3.8] (1.4s), [4.6, 5] (0.4s < 0.5s rejected).
     assert.equal(result.admitted, true);
+    assert.equal(result.verdict, "open");
+    assert.equal(result.longestCertain, 1.4);
+    assert.equal(result.longestPossible, 1.4);
     assert.deepEqual(result.windows, [
       { start: 0.5, end: 1 },
       { start: 2.4, end: 3.8 },
     ]);
     assert.equal(result.earliest, 0.5);
+  });
+
+  test("closure bracket [1.9, 2.1] yields open at 1.8, undecided fail-closed at 2.0, and refused at 2.2 through public admitLink (#8813)", (): void => {
+    const domain = { start: 0, end: 4 };
+    const blocked = [{ start: 2.1, end: 4 }];
+    const undecided = [{ start: 1.9, end: 2.1 }];
+
+    // 1.8 s fits inside the certainly open [0, 1.9) span -> open.
+    const at18 = AutoMovieKinematicsPathLaying.admitLink({
+      domain,
+      crossingSeconds: 1.8,
+      blocked,
+      undecided,
+    });
+    assert.equal(at18.verdict, "open");
+    assert.equal(at18.admitted, true);
+    assert.equal(at18.earliest, 0);
+    assert.equal(at18.longestCertain, 1.9);
+    assert.equal(at18.longestPossible, 2.1);
+    assert.deepEqual(at18.bracket, [1.9, 2.1]);
+    assert.deepEqual(at18.certainSpans, [{ start: 0, end: 1.9 }]);
+    assert.deepEqual(at18.possibleSpans, [{ start: 0, end: 2.1 }]);
+    assert.deepEqual(at18.windows, [{ start: 0, end: 1.9 }]);
+    assert.deepEqual(at18.possibleWindows, [{ start: 0, end: 2.1 }]);
+
+    // 2.0 s exceeds longestCertain (1.9) but fits inside longestPossible (2.1) -> undecided (fail-closed).
+    const at20 = AutoMovieKinematicsPathLaying.admitLink({
+      domain,
+      crossingSeconds: 2.0,
+      blocked,
+      undecided,
+    });
+    assert.equal(at20.verdict, "undecided");
+    assert.equal(at20.admitted, false);
+    assert.equal(at20.earliest, null);
+    assert.equal(at20.longestCertain, 1.9);
+    assert.equal(at20.longestPossible, 2.1);
+    assert.deepEqual(at20.bracket, [1.9, 2.1]);
+    assert.deepEqual(at20.windows, []);
+    assert.deepEqual(at20.possibleWindows, [{ start: 0, end: 2.1 }]);
+
+    // 2.2 s exceeds even longestPossible (2.1) -> refused.
+    const at22 = AutoMovieKinematicsPathLaying.admitLink({
+      domain,
+      crossingSeconds: 2.2,
+      blocked,
+      undecided,
+    });
+    assert.equal(at22.verdict, "refused");
+    assert.equal(at22.admitted, false);
+    assert.equal(at22.earliest, null);
+    assert.equal(at22.longestCertain, 1.9);
+    assert.equal(at22.longestPossible, 2.1);
+    assert.deepEqual(at22.bracket, [1.9, 2.1]);
+    assert.deepEqual(at22.windows, []);
+    assert.deepEqual(at22.possibleWindows, []);
+
+    // Exact inclusive boundary (no excess epsilon): 1.9 admitted, 1.9 + 2^-41 without undecided refused.
+    const exact19 = AutoMovieKinematicsPathLaying.admitLink({
+      domain,
+      crossingSeconds: 1.9,
+      blocked: [{ start: 1.9, end: 4 }],
+    });
+    assert.equal(exact19.verdict, "open");
+    assert.equal(exact19.admitted, true);
+    assert.equal(exact19.bracket, undefined);
+    const excess19 = AutoMovieKinematicsPathLaying.admitLink({
+      domain,
+      crossingSeconds: 1.9 + 2 ** -41,
+      blocked: [{ start: 1.9, end: 4 }],
+    });
+    assert.equal(excess19.verdict, "refused");
+    assert.equal(excess19.admitted, false);
+  });
+
+  test("handles two-interruption division, reach/control brackets, and non-finite inputs fail-closed (#8813)", (): void => {
+    // Two interruptions over [0, 6]: proven [1.5, 2.0] and undecided [3.5, 4.0].
+    // Certain spans: [0, 1.5] (1.5s), [2.0, 3.5] (1.5s), [4.0, 6.0] (2.0s) -> longestCertain = 2.0.
+    // Possible spans: [0, 1.5] (1.5s), [2.0, 6.0] (4.0s) -> longestPossible = 4.0.
+    const twoInterruptions = (crossingSeconds: number) =>
+      AutoMovieKinematicsPathLaying.admitLink({
+        domain: { start: 0, end: 6 },
+        crossingSeconds,
+        blocked: [{ start: 1.5, end: 2.0 }],
+        undecided: [{ start: 3.5, end: 4.0 }],
+      });
+    const openAt18 = twoInterruptions(1.8);
+    assert.equal(openAt18.verdict, "open");
+    assert.equal(openAt18.earliest, 4.0);
+    assert.equal(openAt18.longestCertain, 2.0);
+    assert.equal(openAt18.longestPossible, 4.0);
+
+    const undecidedAt25 = twoInterruptions(2.5);
+    assert.equal(undecidedAt25.verdict, "undecided");
+    assert.equal(undecidedAt25.admitted, false);
+    assert.deepEqual(undecidedAt25.bracket, [3.5, 4.0]);
+    assert.deepEqual(undecidedAt25.possibleWindows, [{ start: 2.0, end: 6.0 }]);
+
+    const refusedAt45 = twoInterruptions(4.5);
+    assert.equal(refusedAt45.verdict, "refused");
+    assert.equal(refusedAt45.admitted, false);
+
+    // Combined reach/control bracket (possibleOpen extends open) + clearance bracket.
+    const combined = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 5 },
+      crossingSeconds: 2.0,
+      open: [{ start: 0.5, end: 2.4 }],
+      possibleOpen: [{ start: 0.5, end: 2.6 }],
+      blocked: [{ start: 3.0, end: 5.0 }],
+    });
+    assert.equal(combined.verdict, "undecided");
+    assert.equal(combined.admitted, false);
+    assert.deepEqual(combined.bracket, [2.4, 2.6]);
+    assert.ok(Math.abs(combined.longestCertain - 1.9) < 1e-12);
+    assert.ok(Math.abs(combined.longestPossible - 2.1) < 1e-12);
+
+    // Non-finite crossing duration or corrupt blocked/undecided spans fail closed.
+    assert.equal(
+      AutoMovieKinematicsPathLaying.admitLink({ domain: { start: 0, end: 4 }, crossingSeconds: Number.NaN }).verdict,
+      "refused",
+    );
+    assert.equal(
+      AutoMovieKinematicsPathLaying.admitLink({
+        domain: { start: 0, end: 4 },
+        crossingSeconds: 1,
+        blocked: [{ start: Number.NaN, end: 2 }],
+      }).verdict,
+      "refused",
+    );
+    const corruptUndecided = AutoMovieKinematicsPathLaying.admitLink({
+      domain: { start: 0, end: 4 },
+      crossingSeconds: 1,
+      undecided: [{ start: Number.NaN, end: 2 }],
+    });
+    assert.equal(corruptUndecided.verdict, "undecided");
+    assert.equal(corruptUndecided.admitted, false);
   });
 });
