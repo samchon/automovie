@@ -38,7 +38,13 @@ export function reportHeld(
       ? "right"
       : "left";
     const reasons: readonly IAutoMovieStagingOpponent[] = found
-      ? found.against
+      // A retained solve can still name the previous reading's occurrences.
+      // Give each opponent the address shared by this report, including its pass.
+      ? found.against.map((one): IAutoMovieStagingOpponent => {
+          if (one.type !== "statement") return one;
+          const address = context.staging.statements[context.statementAt(one.statement)]?.address;
+          return !address || address === one.statement ? one : { ...one, statement: address };
+        })
       : pressedLimits(context, unknowns, worst, side);
     const against: readonly IAutoMovieStagingOpponent[] = addOpponents(
       reasons,
