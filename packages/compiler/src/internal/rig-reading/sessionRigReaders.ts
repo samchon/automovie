@@ -5,6 +5,7 @@ import type { IPartModelQueries } from "../session/part-model/IPartModelQueries"
 import { createPartModelRigReader } from "../session/part-model/createPartModelRigReader";
 import type { IRigReader } from "./IRigReader";
 import { RIG_READERS } from "./RIG_READERS";
+import { readEnvironmentRig } from "./readEnvironmentRig";
 import { readProductRig } from "./readProductRig";
 
 /**
@@ -40,5 +41,7 @@ export function sessionRigReaders(
   }
 
   table["part-model"] = createPartModelRigReader(openPartModelQueries) as IRigReader;
+  table["environment"] = ((request, key) =>
+    readEnvironmentRig(request, key, openPartModelQueries)) as IRigReader;
   return table;
 }

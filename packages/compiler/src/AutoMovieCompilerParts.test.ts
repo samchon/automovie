@@ -1992,10 +1992,10 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
     const midMesh = midWebs.value[canopySpec.partId];
     const endMesh = endWebs.value[canopySpec.partId];
     assert.ok(restMesh && midMesh && endMesh);
-    assert.ok(restMesh.positions.length > 0 && restMesh.indices.length > 0);
+    assert.ok(restMesh.positions.length > 0 && restMesh.indices !== null && restMesh.indices.length > 0);
 
     // Verify arm-tip vertices actually move between 0, 45, and 90 deg while frame-bottom stays fixed.
-    const maxDelta = (a: Float32Array, b: Float32Array): number => {
+    const maxDelta = (a: ArrayLike<number>, b: ArrayLike<number>): number => {
       let best = 0;
       for (let i = 0; i < a.length; ++i) best = Math.max(best, Math.abs(a[i]! - b[i]!));
       return best;

@@ -340,27 +340,15 @@ export function createPartPlay(
         let carrierOrigin: { readonly x: number; readonly y: number; readonly z: number } | undefined;
         let carrierLinear: readonly [number, number, number] = [0, 0, 0];
         let carrierAngular: readonly [number, number, number] = [0, 0, 0];
-        const composedById = new Map<string, IAutoMovieRigidTransform>();
 
+        // Compose each riding link exactly once via Geometry's single-pass `poseRidingPlaces`
+        // callback: static carriers return parent-relative rest frames, while dynamic carriers
+        // return `{ frame, absolute: true }` so Geometry multiplies `carrierWorld * restOffset` once.
         const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
           ridingChain,
-          (node): IAutoMovieRigidTransform => {
+          (node): AutoMovieGeometryEnvironment.RidingPlaceCarrierFrame => {
             const meta = ridingMetaById.get(node.id)!;
-            const parentWorld =
-              node.parent !== null ? composedById.get(node.parent) : undefined;
             if (meta.carrierBody === null) {
-              const staticWorld =
-                parentWorld !== undefined
-                  ? AutoMovieGeometryRigidTransform.prepareCompose(parentWorld)(
-                      meta.staticCarrierFrame,
-                    )
-                  : meta.staticCarrierFrame;
-              composedById.set(
-                node.id,
-                AutoMovieGeometryRigidTransform.prepareCompose(staticWorld)(
-                  node.restOffset,
-                ),
-              );
               return meta.staticCarrierFrame;
             }
             const cIdx = bodyIndexById.get(meta.carrierBody);
@@ -399,17 +387,7 @@ export function createPartPlay(
               carrierLinear = [0, 0, 0];
               carrierAngular = [0, 0, 0];
             }
-            composedById.set(
-              node.id,
-              AutoMovieGeometryRigidTransform.prepareCompose(carrierWorld)(
-                node.restOffset,
-              ),
-            );
-            return parentWorld !== undefined
-              ? AutoMovieGeometryRigidTransform.prepareRelative(parentWorld)(
-                  carrierWorld,
-                )
-              : carrierWorld;
+            return { frame: carrierWorld, absolute: true };
           },
         );
         if (missingCarrier !== undefined) {

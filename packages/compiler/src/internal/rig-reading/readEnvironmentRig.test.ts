@@ -86,3 +86,76 @@ test("the solids and the anchors of an environment are read from one compilation
     compiler.close();
   }
 });
+
+test("forwards riding-place moving links into environment rig through direct staging admission (#8811)", (): void => {
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.replace([
+    {
+      type: "environment",
+      id: "ferry-env",
+      entries: [],
+      space: {
+        type: "space",
+        id: "harbor",
+        places: [
+          {
+            name: "hull",
+            frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: cubeModel("hull", 1).root,
+          },
+        ],
+        children: [
+          {
+            name: "deck",
+            frame: { xyz: [3, 1, 0], xyzw: [0, 0, 0, 1] },
+            ride: { part: ["hull"] },
+            space: {
+              type: "space",
+              id: "deck-space",
+              places: [
+                {
+                  name: "crate",
+                  frame: { xyz: [0, 0.5, 0], xyzw: [0, 0, 0, 1] },
+                  use: cubeModel("crate", 0.2).root,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      type: "staging",
+      id: "direct-ferry",
+      tolerance: { distance: 0.005, angle: 1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      bodies: [
+        {
+          id: "world",
+          rig: { type: "reference", target: "environment", id: "ferry-env" },
+          start: {
+            in: { type: "world" },
+            place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          fixed: true,
+        },
+      ],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "end", at: { type: "second", second: 1 } },
+      ],
+      end: { type: "instant", id: "end" },
+    },
+  ]).success);
+
+  const compiled = compiler.staging.compile({ staging: "direct-ferry" });
+  assert.ok(compiled.success, JSON.stringify(compiled.success ? null : compiled.errors));
+  const worldBody = compiled.value.motion.bodies.find((b) => b.id === "world");
+  assert.ok(worldBody !== undefined);
+  // Environment rig includes both the static ground link and the riding child link for "deck".
+  assert.ok(
+    worldBody.rig.links.length >= 2,
+    `expected riding-place link on environment rig, got links=${JSON.stringify(worldBody.rig.links.map((l) => l.id))}`,
+  );
+});
