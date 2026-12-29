@@ -139,11 +139,14 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly model: Slot;
   };
 
-  /** A repeated group of a plan. */
+  /** Remove the pieces from each row variant so its keys or count stay required. */
+  type IRowFields<Row> = Row extends unknown ? Omit<Row, "pieces"> : never;
+
+  /** A repeated group of a plan, named by keys or numbered by a count. */
   export type IPlanRow<
     Slot extends string = string,
     Measure extends string = string,
-  > = IPlanned<Omit<IAutoMovieEnvironmentPieceRow, "pieces">, Measure> & {
+  > = IPlanned<IRowFields<IAutoMovieEnvironmentPieceRow>, Measure> & {
     readonly pieces: readonly IPlanPiece<Slot, Measure>[];
   };
 

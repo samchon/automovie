@@ -3,11 +3,16 @@ import type {
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentPiece,
-  IAutoMovieEnvironmentPieceRow,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { declareFurnishing } from "./declareFurnishing";
+
+type IFilled<Value> = Value extends Record<"measure", unknown>
+  ? number
+  : Value extends object
+    ? { [Key in keyof Value]: IFilled<Value[Key]> }
+    : Value;
 
 /**
  * A room by its plan: each piece with the model of its slot, and each named measure
@@ -35,7 +40,8 @@ export function furnishPlan<Slot extends string, Measure extends string>(
     );
   };
   /** The same data with every named measure replaced by its number. */
-  const filled = (value: unknown): unknown => {
+  function filled<Value>(value: Value): IFilled<Value>;
+  function filled(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(filled);
     if (typeof value !== "object" || value === null) return value;
     if ("measure" in value) return measured(value.measure as Measure);
@@ -44,7 +50,7 @@ export function furnishPlan<Slot extends string, Measure extends string>(
         .map(([key, field]) => [key, filled(field)] as const)
         .filter(([, field]) => field !== undefined),
     );
-  };
+  }
   const models: Map<Slot, IAutoMovieEnvironmentModelSource> = new Map();
   for (const slot of Object.keys(plan.models) as Slot[]) {
     const { create, sizes, optional } = plan.models[slot];
@@ -53,7 +59,7 @@ export function furnishPlan<Slot extends string, Measure extends string>(
     models.set(
       slot,
       piece?.source ??
-        create({ ...piece, location, ...(filled(sizes ?? {}) as object) }, seed),
+        create({ ...piece, location, ...filled(sizes ?? {}) }, seed),
     );
   }
   const pieces = (
@@ -66,14 +72,14 @@ export function furnishPlan<Slot extends string, Measure extends string>(
           models.has(model) && !choices.without?.includes(`${scope}${id}`),
       )
       .map(({ model, ...piece }) => ({
-        ...(filled(piece) as Omit<IAutoMovieEnvironmentPiece, "model">),
+        ...filled(piece),
         model: models.get(model)!,
       }));
   return declareFurnishing(
     choices,
     pieces(plan.pieces ?? [], ""),
     (plan.rows ?? []).map(({ pieces: group, ...row }) => ({
-      ...(filled(row) as Omit<IAutoMovieEnvironmentPieceRow, "pieces">),
+      ...filled(row),
       pieces: pieces(group, `${row.id}/`),
     })),
   );

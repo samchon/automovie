@@ -793,6 +793,48 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     assert.ok(nclose(edge.z, counter.max.z, 1e-9), "its front edge runs on");
   });
 
+  test("a planned row takes either keys or a count and keeps independent pieces on a conflict", (): void => {
+    type Row = AutoMovieArchetypeEnvironmentFurnishing.IPlanRow<"case", "copies">;
+    const group = {
+      id: "locker",
+      wall: "-z",
+      lead: "case",
+      pieces: [
+        { id: "case", model: "case", relation: { type: "at", at: { x: 0, z: 0 } } },
+      ],
+    } as const;
+    const furnish = (row: Row): Result =>
+      attempt(AutoMovieArchetypeEnvironmentFurnishing.plannedRoom(undefined, {
+        models: { case: { create: () => cube("case") } },
+        pieces: [{ id: "spare", model: "case", relation: { type: "wall", wall: "+z" } }],
+        rows: [row],
+      }, {
+        room: OFFICE,
+        models: { case: undefined },
+        measures: { copies: 2 },
+      }));
+    const roles = (result: Result): string[] => {
+      assert.ok(result.value);
+      return result.value.placements.map(({ id }) => id).sort();
+    };
+    const keyed = furnish({ ...group, keys: ["a", "c"] });
+    const counted = furnish({ ...group, count: { measure: "copies" } });
+    assert.ok(keyed.success && counted.success);
+    assert.deepEqual(roles(keyed), ["flat/room/locker-a", "flat/room/locker-c", "flat/room/spare"]);
+    assert.deepEqual(roles(counted), ["flat/room/locker-1", "flat/room/locker-2", "flat/room/spare"]);
+    for (const invalid of [
+      // @ts-expect-error A row with explicit keys cannot also name a count.
+      furnish({ ...group, keys: ["a"], count: { measure: "copies" } }),
+      // @ts-expect-error A row must say how its groups are named.
+      furnish(group),
+    ]) {
+      assert.deepEqual(requireDrawnFaults(invalid).map(({ path }) => path), [
+        "$.entries.room.content.rows.locker.count",
+      ]);
+      assert.deepEqual(roles(invalid), ["flat/room/spare"]);
+    }
+  });
+
   test("a new kind of room is a list: its models, named measures, optional pieces and rows", (): void => {
     const plan: AutoMovieArchetypeEnvironmentFurnishing.IRoomPlan<
       "bench" | "plant" | "desk",
