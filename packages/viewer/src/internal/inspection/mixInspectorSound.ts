@@ -43,6 +43,9 @@ export async function mixInspectorSound(
             ),
           )),
       loudness: instance.delivery?.loudness,
+      ...(instance.production === undefined
+        ? {}
+        : { production: instance.production }),
       ...(instance.prepareSoundEvents !== undefined
         ? { eventPreparation: instance.prepareSoundEvents() }
         : { events: instance.soundEvents?.() }),
@@ -89,6 +92,7 @@ interface IMixInspectorSoundProps {
     | "soundEvents"
     | "prepareSoundEvents"
     | "delivery"
+    | "production"
     | "fps"
     | "durationSeconds"
   >;
