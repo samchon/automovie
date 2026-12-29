@@ -388,54 +388,51 @@ function isRootSupportTakeover(
   riderId: string,
 ): boolean {
   const { statement, frames } = resolved;
-  switch (statement.type) {
-    case "relation": {
-      if (statement.meet !== "frames" && statement.meet !== "surfaces")
-        return false;
-      const aBodies = bodiesOfFrame(frames[0]!);
-      const bBodies = bodiesOfFrame(frames[1]!);
-      const hasRider =
-        aBodies.includes(riderIndex) || bBodies.includes(riderIndex);
-      if (!hasRider) return false;
-      const hasExternal =
-        aBodies.length === 0 ||
-        bBodies.length === 0 ||
-        aBodies.some((b) => b !== riderIndex) ||
-        bBodies.some((b) => b !== riderIndex);
-      return hasExternal;
-    }
-    case "release":
-      return statement.body === riderId && statement.joints === undefined;
-    case "path": {
-      if (statement.course.type === "rate") return false;
-      const moved = frames[0];
-      return (
-        moved !== undefined &&
-        moved.type === "fixed" &&
-        moved.body === riderIndex &&
-        moved.link === 0
-      );
-    }
-    case "base":
-      return statement.body === riderId && statement.root !== undefined;
-    case "goal": {
-      if (statement.aim.type !== "frame") return false;
-      const target = frames[0];
-      if (
-        target === undefined ||
-        target.type !== "fixed" ||
-        target.body !== riderIndex ||
-        target.link !== 0
-      )
-        return false;
-      if (statement.by !== undefined && statement.by.length > 0) return false;
-      if (statement.roots !== undefined && !statement.roots.includes(riderId))
-        return false;
-      return true;
-    }
-    default:
+  if (statement.type === "relation") {
+    if (statement.meet !== "frames" && statement.meet !== "surfaces")
       return false;
+    const aBodies = bodiesOfFrame(frames[0]!);
+    const bBodies = bodiesOfFrame(frames[1]!);
+    const hasRider =
+      aBodies.includes(riderIndex) || bBodies.includes(riderIndex);
+    if (!hasRider) return false;
+    const hasExternal =
+      aBodies.length === 0 ||
+      bBodies.length === 0 ||
+      aBodies.some((b) => b !== riderIndex) ||
+      bBodies.some((b) => b !== riderIndex);
+    return hasExternal;
   }
+  if (statement.type === "release")
+    return statement.body === riderId && statement.joints === undefined;
+  if (statement.type === "path") {
+    if (statement.course.type === "rate") return false;
+    const moved = frames[0];
+    return (
+      moved !== undefined &&
+      moved.type === "fixed" &&
+      moved.body === riderIndex &&
+      moved.link === 0
+    );
+  }
+  if (statement.type === "base")
+    return statement.body === riderId && statement.root !== undefined;
+  if (statement.type === "goal") {
+    if (statement.aim.type !== "frame") return false;
+    const target = frames[0];
+    if (
+      target === undefined ||
+      target.type !== "fixed" ||
+      target.body !== riderIndex ||
+      target.link !== 0
+    )
+      return false;
+    if (statement.by !== undefined && statement.by.length > 0) return false;
+    if (statement.roots !== undefined && !statement.roots.includes(riderId))
+      return false;
+    return true;
+  }
+  return false;
 }
 
 function resolveCarrierLink(
