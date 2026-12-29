@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
@@ -116,11 +117,38 @@ export function writeWave(
     let rate: number = sample[1]!;
     const from: number = phase;
     const basePeriod: number = periods.coefficients[4 * piece]!;
+    const periodSlope: number = periods.coefficients[4 * piece + 1]!;
+    const isAffinePeriod: boolean =
+      first !== 0 &&
+      periodSlope !== 0 &&
+      periods.coefficients[4 * piece + 2] === 0 &&
+      periods.coefficients[4 * piece + 3] === 0 &&
+      basePeriod > 0;
+    const endRatio: number = isAffinePeriod ? (periodSlope * seconds) / basePeriod : 0;
+    const useAffinePhase: boolean =
+      isAffinePeriod &&
+      Number.isFinite(endRatio) &&
+      endRatio > -1 + 1e-9 &&
+      Math.abs(endRatio) >= 1e-12 &&
+      Number.isFinite(AutoMovieGeometryMath.log1p(endRatio) / periodSlope);
     for (let step: number = 1; step <= count; ++step) {
       const u: number = (seconds * step) / count;
       const before: number = (seconds * (step - 1)) / count;
-      phase =
-        first === 0 ? from + u / basePeriod : phase + passes(piece, before, u);
+      if (first === 0) {
+        phase = from + u / basePeriod;
+      } else if (useAffinePhase) {
+        const ratio: number = (periodSlope * u) / basePeriod;
+        const delta: number =
+          Number.isFinite(ratio) && ratio > -1 && ratio !== 0
+            ? AutoMovieGeometryMath.log1p(ratio) / periodSlope
+            : Number.NaN;
+        phase =
+          Number.isFinite(delta) && delta >= 0
+            ? from + delta
+            : phase + passes(piece, before, u);
+      } else {
+        phase += passes(piece, before, u);
+      }
       readInto(phase, cubicValue(periods.coefficients, 4 * piece, u));
       const nextValue: number = sample[0]!;
       const nextRate: number = sample[1]!;
@@ -193,12 +221,9 @@ export function writeWave(
       const harmonic: number = index + 1;
       const share: number = harmonic * at + ahead;
       const angle: number = whole * (share - Math.floor(share));
-      value += amplitude * AutoMovieGeometryMath.sin(angle);
-      rate +=
-        ((amplitude *
-        whole *
-        harmonic) /
-        period) * AutoMovieGeometryMath.cos(angle);
+      AutoMovieGeometryBinary64Operations.writeSineCosine(angle, sample, 0);
+      value += amplitude * sample[0]!;
+      rate += ((amplitude * whole * harmonic) / period) * sample[1]!;
     }
     sample[0] = value;
     sample[1] = rate;

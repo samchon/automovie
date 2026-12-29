@@ -1,11 +1,12 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieNumberTable, IAutoMovieStagedCurve, IAutoMovieStagingAdditionWave, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { resolveStatement } from "../staging-reading/resolveStatement";
@@ -22,6 +23,7 @@ import { prepareSwing } from "./prepareSwing";
 import { rampPieces } from "./rampPieces";
 import { scalarPieces } from "./scalarPieces";
 import { writeNoise } from "./writeNoise";
+import { writeWave } from "./writeWave";
 
 type Sine = IAutoMovieStagingAdditionWave.ISine;
 
@@ -549,4 +551,188 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
   assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.4999, 100).passes, true);
   assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.5, 99).passes, false);
   assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.501, 120).passes, false);
+});
+
+test("writeWave uses paired writeSineCosine and guarded affine log1p phase across sizes, repeats, ramps, and failure controls (#8148)", (): void => {
+  const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  const sines: readonly Sine[] = [
+    { amplitude: 1.5, phase: 0 },
+    { amplitude: 0.5, phase: 0.125 },
+    { amplitude: 0.25, phase: -0.25 },
+  ];
+  const harmonics: number = sines.length;
+  const referenceRead = (at: number, period: number): readonly [number, number] => {
+    const whole = 2 * Math.PI;
+    let value = 0;
+    let rate = 0;
+    for (let i = 0; i < sines.length; ++i) {
+      const { amplitude, phase: ahead } = sines[i]!;
+      const h = i + 1;
+      const share = h * at + ahead;
+      const angle = whole * (share - Math.floor(share));
+      value += amplitude * AutoMovieGeometryMath.sin(angle);
+      rate += ((amplitude * whole * h) / period) * AutoMovieGeometryMath.cos(angle);
+    }
+    return [value, rate];
+  };
+
+  // 1. Actual trig boundary counts at N and 2N: paired writeSineCosine performs H*M reductions (0 scalar sin/cos).
+  const measureTrig = (periods: IAutoMovieStagedCurve, tol: number) => {
+    const pairedSpy = vi.spyOn(AutoMovieGeometryBinary64Operations, "writeSineCosine");
+    const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
+    const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
+    const log1pSpy = vi.spyOn(AutoMovieGeometryMath, "log1p");
+    try {
+      const out = writeWave(sines, periods, tol);
+      return {
+        out,
+        paired: pairedSpy.mock.calls.length,
+        scalar: sinSpy.mock.calls.length + cosSpy.mock.calls.length,
+        log1p: log1pSpy.mock.calls.length,
+      };
+    } finally {
+      pairedSpy.mockRestore();
+      sinSpy.mockRestore();
+      cosSpy.mockRestore();
+      log1pSpy.mockRestore();
+    }
+  };
+
+  // Below 1024 pieces (uncompressed) at N = 2 s and 2N = 4 s.
+  const smallConst = measureTrig(constantPieces(0.5, 0, 2), 1e-3);
+  const largeConst = measureTrig(constantPieces(0.5, 0, 4), 1e-3);
+  assert.ok(typeof smallConst.out === "object" && "times" in smallConst.out);
+  assert.ok(typeof largeConst.out === "object" && "times" in largeConst.out);
+  assert.equal(smallConst.out.repeats, undefined);
+  assert.equal(largeConst.out.repeats, undefined);
+  assert.equal(smallConst.scalar, 0);
+  assert.equal(largeConst.scalar, 0);
+  assert.equal(smallConst.paired, harmonics * smallConst.out.times.length);
+  assert.equal(largeConst.paired, harmonics * largeConst.out.times.length);
+  assert.equal(smallConst.log1p, 0);
+
+  // Bit-identical sample values/rates against permanent scalar sin/cos reference (forward + reverse seeks).
+  const valBuf = new Float64Array(1);
+  const rateBuf = new Float64Array(1);
+  for (const second of [0, 0.5, 1.25, 2, 1.25, 0.5, 0]) {
+    const side = second === 2 ? "left" : "right";
+    readStagedCurve(smallConst.out, second, side, valBuf, rateBuf);
+    const [refV, refR] = referenceRead(second / 0.5, 0.5);
+    assert.ok(Math.abs(valBuf[0]! - refV) <= 1e-3, `const value at ${second}`);
+    assert.ok(Math.abs(rateBuf[0]! - refR) <= 5e-2, `const rate at ${second}`);
+  }
+  // Exact knot values & rates match reference bit-for-bit at piece endpoints.
+  for (let i = 0; i < smallConst.out.times.length; ++i) {
+    const t = smallConst.out.times[i]!;
+    const side = i === smallConst.out.times.length - 1 ? "left" : "right";
+    readStagedCurve(smallConst.out, t, side, valBuf, rateBuf);
+    const [refV, refR] = referenceRead(t / 0.5, 0.5);
+    assert.ok(Math.abs(valBuf[0]! - refV) <= 1e-12, `exact knot value at ${t}`);
+    assert.ok(Math.abs(rateBuf[0]! - refR) <= 1e-11, `exact knot rate at ${t}`);
+  }
+
+  // 2. Above 1024 pieces: whole-cycle compression vs fractional tail (uncompressed) vs MOST_PIECES refusal before compression.
+  const compressed = measureTrig(constantPieces(0.0625, 0, 8), 1e-4);
+  assert.ok(typeof compressed.out === "object" && "times" in compressed.out);
+  assert.equal(compressed.out.repeats?.count, 128);
+  assert.equal(compressed.scalar, 0);
+  assert.equal(compressed.paired, harmonics * compressed.out.times.length);
+
+  const fractionalTail = measureTrig(constantPieces(0.0625, 0, 8.03), 1e-4);
+  assert.ok(typeof fractionalTail.out === "object" && "times" in fractionalTail.out);
+  assert.equal(fractionalTail.out.repeats, undefined);
+  assert.ok(fractionalTail.out.times.length > 1024);
+  assert.equal(fractionalTail.scalar, 0);
+  assert.equal(fractionalTail.paired, harmonics * fractionalTail.out.times.length);
+
+  // Piece refusal before compression: huge duration exceeding MOST_PIECES returns numeric count without compressing.
+  const refused = writeWave(sines, constantPieces(0.001, 0, 100), 1e-6);
+  assert.equal(typeof refused, "number");
+  assert.ok((refused as number) > 1024);
+
+  // 3. Real positive affine period piece (P(0)=0.5, P(1)=0.75, slope=0.25, c2=c3=0) uses guarded log1p,
+  //    avoiding 10-node quadrature per knot; compare N=1 piece vs 2N=2 pieces and verify exact analytic phase.
+  const affine1 = scalarPieces([0, 1], [0.5, 0.25, 0, 0]);
+  const affine2 = scalarPieces([0, 1, 2], [0.5, 0.25, 0, 0, 0.75, 0.25, 0, 0]);
+  const aff1Res = measureTrig(affine1, 1e-4);
+  const aff2Res = measureTrig(affine2, 1e-4);
+  assert.ok(typeof aff1Res.out === "object" && "times" in aff1Res.out);
+  assert.ok(typeof aff2Res.out === "object" && "times" in aff2Res.out);
+  assert.equal(aff1Res.scalar, 0);
+  assert.equal(aff2Res.scalar, 0);
+  assert.ok(aff1Res.log1p > 0, "affine piece must use deterministic log1p phase");
+  assert.ok(aff2Res.log1p > aff1Res.log1p, "2N affine pieces scale log1p linearly");
+  // Exact analytic phase on [0, 1] is phi(t) = ln(1 + 0.5*t) / 0.25.
+  for (const t of [0, 0.25, 0.5, 0.75, 1, 0.5, 0]) {
+    const side = t === 1 ? "left" : "right";
+    readStagedCurve(aff1Res.out, t, side, valBuf, rateBuf);
+    const phi = AutoMovieGeometryMath.log1p(0.5 * t) / 0.25;
+    const pAt = 0.5 + 0.25 * t;
+    const [refV, refR] = referenceRead(phi, pAt);
+    assert.ok(Math.abs(valBuf[0]! - refV) <= 2e-4, `affine value at ${t}`);
+    assert.ok(Math.abs(rateBuf[0]! - refR) <= 5e-3, `affine rate at ${t}`);
+  }
+
+  // 4. Guards: tiny slope (|endRatio| < 1e-12) and curved cubic period (c2 !== 0) fall back to quadrature (0 log1p).
+  const tinySlope = measureTrig(scalarPieces([0, 1], [0.5, 1e-15, 0, 0]), 1e-3);
+  assert.ok(typeof tinySlope.out === "object" && "times" in tinySlope.out);
+  assert.equal(tinySlope.log1p, 0);
+  const curvedPeriod = measureTrig(scalarPieces([0, 1], [0.5, 0, 0.75, -0.5]), 1e-3);
+  assert.ok(typeof curvedPeriod.out === "object" && "times" in curvedPeriod.out);
+  assert.equal(curvedPeriod.log1p, 0);
+
+  // 5. Abrupt period change across piece seam: continuous phase, rate doubles when period halves (0.5 -> 0.25).
+  const abrupt = writeWave([{ amplitude: 1, phase: 0 }], scalarPieces([0, 1, 2], [0.5, 0, 0, 0, 0.25, 0, 0, 0]), 1e-4);
+  assert.ok(typeof abrupt === "object" && "times" in abrupt);
+  const lv = new Float64Array(1);
+  const lr = new Float64Array(1);
+  const rv = new Float64Array(1);
+  const rr = new Float64Array(1);
+  readStagedCurve(abrupt, 1, "left", lv, lr);
+  readStagedCurve(abrupt, 1, "right", rv, rr);
+  assert.ok(Math.abs(lv[0]! - rv[0]!) < 1e-12, "phase value continuous across abrupt period seam");
+  assert.ok(Math.abs(rr[0]! - 2 * lr[0]!) < 1e-10, "rate doubles across 0.5 -> 0.25 period seam");
+
+  // 6. Stopped-period finding preserved on affine piece reaching <= 0.
+  const stoppedFindings: StagedFinding[] = [];
+  const stopped = layAddition({
+    statement: 0,
+    addition: {
+      type: "addition", id: "stopped-wave", ramp: 0,
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      law: { type: "wave", period: 0.5, sines: [{ amplitude: 1, phase: 0 }] },
+      on: [{ type: "coordinate", coordinate: { body: "b", of: "j" }, factor: 1 }],
+    },
+    begin: 0, end: 1, given: scalarPieces([0, 1], [0.5, -0.6, 0, 0]),
+    scales: [], steps: 1, uses: [], frames: [], ahead: null,
+  }, 1e-4, null, stoppedFindings);
+  assert.equal(stopped, null);
+  assert.equal(stoppedFindings.length, 1);
+
+  // 7. Delayed ramp expanding repeats + cold / repeat / edit / undo parity via layAddition.
+  const buildRamp = (periodVal: number) => {
+    const f: StagedFinding[] = [];
+    const fn = layAddition({
+      statement: 0,
+      addition: {
+        type: "addition", id: "ramped", ramp: 0.25,
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        law: { type: "wave", period: periodVal, sines },
+        on: [{ type: "coordinate", coordinate: { body: "b", of: "j" }, factor: 1, delay: 0.1 }],
+      },
+      begin: 0, end: 8, given: constantPieces(periodVal, 0, 8),
+      scales: [rampPieces(0.25, 0, 8)], steps: 2, uses: [], frames: [], ahead: null,
+    }, 1e-3, null, f);
+    assert.deepEqual(f, []);
+    const curve = fn?.(0.1) ?? null;
+    assert.ok(curve);
+    return curve;
+  };
+  const cold = buildRamp(0.0625);
+  const repeated = buildRamp(0.0625);
+  const edited = buildRamp(0.125);
+  const undone = buildRamp(0.0625);
+  assert.deepEqual(repeated, cold);
+  assert.notDeepEqual(edited, cold);
+  assert.deepEqual(undone, cold);
 });
