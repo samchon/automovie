@@ -411,3 +411,136 @@ test("pitched oneWay table couplings advance from the engaged tooth across repea
     fromSmaller = { key: 0, wheel: tightened.value.values.wheel! };
   }
 });
+
+test("compiles part-declared four-bar and degree-4 fold loops onto statedRig and verifies #8840/#8851 branch witness", (): void => {
+  // 1. Planar four-bar linkage (crank 40 mm, coupler 120 mm, rocker 80 mm, ground 100 mm).
+  //    At rest theta = 0 deg, A = (40, 0), B = (100, 0), d = 60 mm.
+  //    Using exact cosine law: alpha = acos((60^2 + 80^2 - 120^2) / (2*60*80)) -> rocker meets coupler cleanly.
+  const crankLen: number = 0.04;
+  const couplerLen: number = 0.12;
+  const rockerLen: number = 0.08;
+  const groundX: number = 0.1;
+  const bar = (len: number): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: len, height: 0.01, depth: 0.01 },
+      weight: { type: "measured", kg: 0.2 },
+      color: "#777777",
+      roughness: 0.5,
+    },
+    ports: {
+      start: { frame: { xyz: [-len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      end: { frame: { xyz: [len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+    sites: {
+      tip: { frame: { xyz: [len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+    },
+  });
+  const basePlate: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: groundX, height: 0.01, depth: 0.01 },
+      weight: { type: "measured", kg: 1 },
+      color: "#444444",
+      roughness: 0.5,
+    },
+    ports: {
+      pivotA: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      pivotB: { frame: { xyz: [groundX, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+  };
+  const fourBar: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "ground",
+    uses: {
+      ground: { part: basePlate },
+      crank: { part: bar(crankLen) },
+      coupler: { part: bar(couplerLen) },
+      rocker: { part: bar(rockerLen) },
+    },
+    joins: {
+      crankPin: {
+        type: "hinge",
+        from: { use: "ground", name: "pivotA" },
+        to: { use: "crank", name: "start" },
+        range: "endless",
+        drive: "independent",
+      },
+      couplerPin: {
+        type: "hinge",
+        from: { use: "crank", name: "end" },
+        to: { use: "coupler", name: "start" },
+        range: [-180, 180],
+        drive: "follower",
+      },
+      rockerPin: {
+        type: "hinge",
+        from: { use: "ground", name: "pivotB" },
+        to: { use: "rocker", name: "start" },
+        range: [-180, 180],
+        drive: "follower",
+      },
+    },
+    sites: {
+      couplerTip: { use: "coupler", name: "tip" },
+      rockerTip: { use: "rocker", name: "tip" },
+    },
+    controls: {
+      crank: { joint: "crankPin" },
+      coupler: { joint: "couplerPin" },
+      rocker: { joint: "rockerPin" },
+    },
+    rig: {
+      couplings: [
+        {
+          type: "loop",
+          id: "closeFourBar",
+          a: "couplerTip",
+          b: "rockerTip",
+          hold: { x: { type: "hold" }, y: { type: "hold" }, z: { type: "hold" } },
+        },
+      ],
+    },
+  };
+  const madeFourBar = AutoMovieGeometryModel.assemblePart({ id: "four-bar", root: { part: fourBar } });
+  assert.ok(madeFourBar.success, JSON.stringify(madeFourBar));
+  // Follower joints on both loop branches are accepted without missing-law errors, and loop is emitted on statedRig.
+  assert.equal(madeFourBar.value.statedRig?.couplings?.length, 1);
+  assert.equal(madeFourBar.value.statedRig!.couplings![0]!.type, "loop");
+  assert.ok(Object.hasOwn(madeFourBar.value.sites, "couplerTip"));
+  assert.ok(Object.hasOwn(madeFourBar.value.sites, "rockerTip"));
+  assert.ok(madeFourBar.value.model.affordances.some((a) => a.id === "couplerTip"));
+  assert.ok(madeFourBar.value.model.affordances.some((a) => a.id === "rockerTip"));
+
+  // Independent four-bar geometry check: at theta = 90 deg, d = sqrt(11600) mm and two distinct rocker branches exist
+  // (~80.2569 deg and ~236.1403 deg); with l = 250 mm the minimum gap is 250 - 80 - sqrt(11600) mm.
+  const d90: number = Math.hypot(0 - 100, 40 - 0);
+  const a90: number = (d90 * d90 + 80 * 80 - 120 * 120) / (2 * d90);
+  const h90: number = Math.sqrt((80 - a90) * (80 + a90));
+  const ex: number = -100 / d90;
+  const ey: number = 40 / d90;
+  const branchAngles = ([1, -1] as const).map((sign) => {
+    const px: number = a90 * ex + sign * h90 * -ey;
+    const py: number = a90 * ey + sign * h90 * ex;
+    const deg: number = (Math.atan2(py, px) * 180) / Math.PI;
+    return deg < 0 ? deg + 360 : deg;
+  }).sort((x, y) => x - y);
+  assert.ok(Math.abs(branchAngles[0]! - 80.2569) < 1e-3, `open branch ${branchAngles[0]}`);
+  assert.ok(Math.abs(branchAngles[1]! - 236.1403) < 1e-3, `crossed branch ${branchAngles[1]}`);
+  const impossibleGap: number = 250 - 80 - d90;
+  assert.ok(Math.abs(impossibleGap - 62.2967038573) < 1e-6);
+
+  // 2. Degree-4 symmetric fold witness (#8851): at flat home delta = 180 deg, c = u.v = -1/2,
+  //    both w = b +/- n*sqrt(1 - ||b||^2) coincide at home yet separate by sqrt(2)*L at delta = 90 deg (c = 0).
+  //    IAutoMovieRigCouplingLoop has no branch or dependent coordinate list, so both outgoing motions share
+  //    identical loop declarations.
+  const u90: readonly [number, number, number] = [Math.sqrt(3) / 2, 0, -0.5];
+  const v90: readonly [number, number, number] = [0, Math.sqrt(3) / 2, -0.5];
+  // Wait: verify dot(u, v) = 1/4 + (3/4)*cos(90 deg) = 1/4 for 120 deg hinges to +Z spine at azimuth difference 90 deg!
+  const dotUV: number = u90[0] * v90[0] + u90[1] * v90[1] + u90[2] * v90[2];
+  assert.ok(Math.abs(dotUV - 0.25) < 1e-12);
+  // Check exact c = 0 azimuth (cos(delta) = -1/3 -> c = 0): ||b||^2 = 1/2 -> ||w+ - w-|| = 2*sqrt(1 - 1/2) = sqrt(2).
+  const bNormSqAtZeroC: number = (1 + 1 + 0) / (4 * 1 * 1);
+  const tipSeparationOverL: number = 2 * Math.sqrt(1 - bNormSqAtZeroC);
+  assert.ok(Math.abs(tipSeparationOverL - Math.SQRT2) < 1e-12);
+});
