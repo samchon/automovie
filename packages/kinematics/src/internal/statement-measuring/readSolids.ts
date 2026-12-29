@@ -37,6 +37,17 @@ export function readSolids(
   readMoves?: Parameters<typeof moveFrameColumns>[2],
 ): readonly ISolidGap[] {
   const { bodies, first, pairs } = solids;
+  // Pair endpoints are global link numbers. Resolve each once for this pose,
+  // retaining the local index even when both bodies use the same rig.
+  const endpoints = new Map<number, { body: number; link: number }>();
+  const locate = (solid: number) => {
+    const known = endpoints.get(solid);
+    if (known) return known;
+    const body = bodyOfSolid(first, solid);
+    const endpoint = { body, link: body < 0 ? -1 : solid - first[body]! };
+    endpoints.set(solid, endpoint);
+    return endpoint;
+  };
   // A partial sweep has no pose beyond its last complete link. The unused
   // zeros in the placement buffer must never reach a distance calculation.
   const missing = new Map<number, readonly StagedFinding[]>();
@@ -45,7 +56,7 @@ export function readSolids(
   for (let i: number = 0; i < numbers.length; ++i) {
     const number: number = numbers[i]!;
     const { pair } = pairs[number]!;
-    const bodyA: number = bodyOfSolid(first, pair.a);
+    const { body: bodyA, link: linkA } = locate(pair.a);
     if (bodyA < 0 || !scene.placing.links[bodyA]) {
       findings.push(...refuseWay(
         "AutoMovieKinematicsStatementMeasuring.measure",
@@ -58,7 +69,7 @@ export function readSolids(
       ).errors);
       continue;
     }
-    const bodyB: number = bodyOfSolid(first, pair.b);
+    const { body: bodyB, link: linkB } = locate(pair.b);
     if (bodyB < 0 || !scene.placing.links[bodyB]) {
       findings.push(...refuseWay(
         "AutoMovieKinematicsStatementMeasuring.measure",
@@ -72,9 +83,9 @@ export function readSolids(
       continue;
     }
     const absent: number | null =
-      bodies.links[pair.a] && scene.placing.links[bodyA]!.frames.length < 7 * (pair.a - first[bodyA]! + 1)
+      bodies.links[pair.a] && scene.placing.links[bodyA]!.frames.length < 7 * (linkA + 1)
         ? pair.a
-        : bodies.links[pair.b] && scene.placing.links[bodyB]!.frames.length < 7 * (pair.b - first[bodyB]! + 1)
+        : bodies.links[pair.b] && scene.placing.links[bodyB]!.frames.length < 7 * (linkB + 1)
           ? pair.b
           : null;
     if (absent !== null) {
@@ -225,11 +236,11 @@ export function readSolids(
   } => {
     const cached = moved.get(solid);
     if (cached !== undefined) return cached;
-    const body: number = bodyOfSolid(first, solid);
+    const { body, link } = locate(solid);
     const frame: IAutoMovieResolvedFrameFixed = {
       type: "fixed",
       body,
-      link: solid - first[body]!,
+      link,
       site: -1,
       transform: {
         position: { x: 0, y: 0, z: 0 },

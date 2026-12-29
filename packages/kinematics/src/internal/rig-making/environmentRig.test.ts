@@ -8,6 +8,7 @@ import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieRig,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -43,6 +44,50 @@ function read(anchored: readonly IAutoMovieEnvironmentCollisionShape[], movable:
 }
 
 describe("The rig of an environment", (): void => {
+  test("retains moving collision around a hatch", () => {
+    for (const spaceId of ["deck", "ship/deck"]) {
+      const shape = ground({ kind: "constant", value: 0 }, [[
+        { x: 2, z: 0.5 }, { x: 4, z: 0.5 }, { x: 4, z: 1.5 }, { x: 2, z: 1.5 },
+      ]]);
+      assert.ok(shape.geometry.kind === "ground");
+      const rig = environmentRig("ship", {
+        key: "ship", movable: [], anchored: [
+          { ...shape, geometry: { ...shape.geometry, spaceId }, id: "hatch" },
+          thing("pier", { kind: "box", halfExtents: { x: 1, y: 0.1, z: 1 } }),
+        ],
+      }, [], [], [{ path: ["deck"], parentPath: null, restOffset: still }]);
+      assert.deepEqual(rig.links[0]!.solids.map(({ id }) => id), ["pier"]);
+      const deck = rig.links[1]!;
+      assert.deepEqual(deck.solids.map(({ id }) => id), ["hatch"]);
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
+      if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
+      const values = new Float64Array(admitted.value.coordinates.length);
+      values[admitted.value.coordinates.findIndex(({ axis }) => axis === "rz")] = 5;
+      const sweep = AutoMovieKinematicsTreeSweep.sweep({
+        rig: admitted.value, pose: { body: 0, root: still, values, rates: null, velocity: null }, want: {},
+      });
+      if (!sweep.success) assert.fail(JSON.stringify(sweep.errors));
+      assert.deepEqual([...sweep.value.frames.subarray(0, 7)], [0, 0, 0, 0, 0, 0, 1]);
+      const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [
+        { parent: -1, line: null, solids: deck.solids },
+        { parent: -1, line: null, solids: [{
+          kind: "sphere", radius: 0.05, material: "probe", id: "probe", transform: still,
+        }] },
+      ] });
+      if (!bodies.success) assert.fail(JSON.stringify(bodies.errors));
+      const places = new Float64Array(14);
+      places.set(sweep.value.frames.subarray(7, 14));
+      const angle = Math.PI / 36;
+      for (const x of [1, 3]) for (const y of [-0.2, -0.01, 0.01, 0.2]) {
+        places.set([x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), 1, 0, 0, 0, 1], 7);
+        const read = AutoMoviePhysicsClearanceReading.read({
+          bodies: bodies.value, places, pairs: [{ a: 0, b: 1, gap: 0, type: "apart" }],
+        });
+        if (!read.success) assert.fail(JSON.stringify(read.errors));
+        assert.equal(read.value[0]!.distance < 0, x === 1 && Math.abs(y) < 0.05, JSON.stringify(read.value));
+      }
+    }
+  });
   test("is one link with every fixed thing and every named place, and passes the admission", (): void => {
     const box = { kind: "box", halfExtents: { x: 0.5, y: 0.5, z: 0.5 } } as const;
     const rig = read([ground({ kind: "constant", value: 0.3 }), thing("wall", box)], [thing("cart", box)]);

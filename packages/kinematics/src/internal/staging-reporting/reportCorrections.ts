@@ -31,13 +31,13 @@ import { rigCoordinate } from "./rigCoordinate";
  * empty.
  *
  * @param reads What each statement reads.
- * @param only Bodies with a base whose growth time the report has to explain.
+ * @param only When only growth is asked, the base intervals that need a witness for each body.
  * @param reuse Optional prior raw cell/root facts and callback to receive this run's facts.
  */
 export function reportCorrections(
   { context, held }: IReportBasis,
   reads: IAutoMovieResolvedReads,
-  only?: ReadonlySet<number>,
+  only?: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]>,
   reuse?: {
     readonly from?: ICorrectionFacts;
     readonly into?: (facts: ICorrectionFacts) => void;
@@ -79,23 +79,28 @@ export function reportCorrections(
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((
       one,
     ) => clipTimes(laid.bodies[number]!.exists, one));
-    const coordinates: readonly IAutoMovieStagingReportCorrection[] = rig.coordinates.flatMap((
-      { unit },
-      coordinate,
-    ) => {
-      if (isSameNumber(motion, laid, number, coordinate)) return [];
+    let pending = only?.get(number);
+    const coordinates: IAutoMovieStagingReportCorrection[] = [];
+    for (const [coordinate, { unit }] of rig.coordinates.entries()) {
+      if (isSameNumber(motion, laid, number, coordinate)) continue;
       const near: number = coordinateTolerance(rig, coordinate, tolerance);
-      return times
-        .flatMap((interval) =>
-          compareCoordinate(motion, laid, number, coordinate, near, interval, coordReuse),
-        )
-        .map(({ interval, most, worst, local }): IAutoMovieStagingReportCorrection => ({
-          ...(local ? { local } : {}),
-          body: body.id, coordinate: rigCoordinate(rig, coordinate), interval,
-          most: worst === null && local?.extreme === undefined ? null : { value: most, unit },
-          turn: null, worst, for: causes(number, interval),
-        }));
-    });
+      for (const time of times) {
+        const changes = compareCoordinate(motion, laid, number, coordinate, near, time, coordReuse);
+        for (const { interval, most, worst, local } of changes) {
+          coordinates.push({
+            ...(local ? { local } : {}),
+            body: body.id, coordinate: rigCoordinate(rig, coordinate), interval,
+            most: worst === null && local?.extreme === undefined ? null : { value: most, unit },
+            turn: null, worst, for: causes(number, interval),
+          });
+          // Each base needs its own overlapping correction, even on the same body.
+          if (pending) {
+            pending = pending.filter((base) => interval.start >= base.end || interval.end <= base.start);
+            if (pending.length === 0) return coordinates;
+          }
+        }
+      }
+    }
     const roots: readonly IAutoMovieStagingReportCorrection[] = times
       .flatMap((interval) => {
         const key: string | null =

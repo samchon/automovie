@@ -124,15 +124,33 @@ export function findMassGroups(
       );
     const isLed = (body: number): boolean =>
       all.some((one) => one.body === body && overlaps(one.interval));
-    const bondsOf = (bodies: readonly number[]): readonly IBond[] =>
-      Array.from(relations).flatMap((relation): readonly IBond[] => {
-        // What a run holds comes back as its load.
-        if (isLoose(relation)) return [];
-        const sides: readonly (readonly number[])[] = staging.statements[relation]!.frames.slice(0, 2).map(ownersOfFrame);
-        const own: readonly boolean[] = sides.map((side) => side.some((body) => bodies.includes(body)));
+    // Index occurrences, not statement numbers. A multi-body frame can reach
+    // the same bond along several paths and must contribute only once.
+    const bonds: { relation: number; sides: readonly (readonly number[])[] }[] = [];
+    const byBody = new Map<number, number[]>();
+    for (const relation of relations) {
+      if (isLoose(relation)) continue;
+      const sides = staging.statements[relation]!.frames.slice(0, 2).map(ownersOfFrame);
+      const index = bonds.length;
+      bonds.push({ relation, sides });
+      for (const body of new Set(sides.flat())) {
+        const list = byBody.get(body);
+        if (list) list.push(index);
+        else byBody.set(body, [index]);
+      }
+    }
+    const bondsOf = (bodies: readonly number[]): readonly IBond[] => {
+      const group = new Set(bodies);
+      const indices = bodies.length === 1
+        ? byBody.get(bodies[0]!) ?? []
+        : [...new Set(bodies.flatMap((body) => byBody.get(body) ?? []))].sort((a, b) => a - b);
+      return indices.flatMap((index): readonly IBond[] => {
+        const { relation, sides } = bonds[index]!;
+        const own = sides.map((side) => side.some((body) => group.has(body)));
         if (own[0] === own[1]) return [];
         return [{ relation, others: sides[own[0] ? 1 : 0]!.filter((body) => !staging.bodies[body]!.fixed) }];
       });
+    };
     const readContacts = (
       bodies: readonly number[],
       bonds: readonly IBond[],
@@ -181,6 +199,15 @@ export function findMassGroups(
       for (const body of node.bodies)
         if (!nodeByBody.has(body)) nodeByBody.set(body, node);
     const links: ILink[] = [];
+    const incident = new Map<INode, ILink[]>();
+    const join = (link: ILink): void => {
+      links.push(link);
+      for (const node of [link.a, link.b]) {
+        const list = incident.get(node);
+        if (list) list.push(link);
+        else incident.set(node, [link]);
+      }
+    };
     const seenLinks: Set<number> = new Set();
     // The list grows by what lies on its members, so each of them is looked at once.
     for (let index: number = 0; index < nodes.length; ++index) {
@@ -217,10 +244,10 @@ export function findMassGroups(
           for (const body of next.bodies)
             if (!nodeByBody.has(body)) nodeByBody.set(body, next);
           seenLinks.add(bond.relation);
-          links.push({ relation: bond.relation, a: node, b: next });
+          join({ relation: bond.relation, a: node, b: next });
         } else if (!seenLinks.has(bond.relation)) {
           seenLinks.add(bond.relation);
-          links.push({ relation: bond.relation, a: node, b: beside });
+          join({ relation: bond.relation, a: node, b: beside });
         }
       }
     }
@@ -236,8 +263,8 @@ export function findMassGroups(
       ) => burden.bodies)].sort(
         (a, b) => a - b,
       );
-      const own: readonly ILink[] = links.filter(
-        (link) => !removedLinks.has(link) && (link.a === node || link.b === node),
+      const own: readonly ILink[] = (incident.get(node) ?? []).filter(
+        (link) => !removedLinks.has(link),
       );
       const bearers: readonly INode[] = [
         ...new Set(own.map(({ a, b }) => (a === node ? b : a))),

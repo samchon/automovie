@@ -30,16 +30,72 @@ import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
+import { FINITE_MASS_BUFFERS } from "../tree-sweep/finiteMassBuffers";
 import { layWays } from "../way-playing/layWays";
 import type { IMassGroup } from "./IMassGroup";
 import { findMassGroups } from "./findMassGroups";
 import { inertiaOfMasses } from "./inertiaOfMasses";
 import { joinMasses } from "./joinMasses";
 import { ledInStep } from "./ledInStep";
+import { massAt } from "./massAt";
 import { weighPhase } from "./weighPhase";
 
 /** From the sole of a stand to its deck, metres. */
 const HEIGHT = 0.7;
+
+test("centre-only mass requests skip both momentum products on reversed groups", () => {
+  for (const n of [8, 16]) {
+    const passes = bindPasses();
+    const rig = createBlockRig({ id: "load", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    const { staging } = valueOf(readDeclaration({
+      passes, rig: () => assert.fail("All rigs are inline."),
+      staging: {
+        ...TRIAL_SETTING, id: "loads", end: atMoment("end"),
+        bodies: Array.from({ length: n }, (_, i) => placeBody("load" + i, rig)),
+        statements: [momentAt("end", 1)],
+      },
+    }));
+    const bodies = staging.bodies.map((_, body) => ({
+      body, root: { ...TRIAL_ORIGIN, position: { x: body, y: 0, z: 0 } },
+      values: new Float64Array(0), rates: null,
+      velocity: { linear: { x: body % 2 ? 1 : -1, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+    })).reverse();
+    let reads = 0;
+    const pose = { bodies: new Proxy(bodies, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    }) };
+    let products = 0;
+    let sweeps = 0;
+    const probe: Pick<IPasses, "sweepTree"> = {
+      sweepTree(props) {
+        ++sweeps;
+        const result = passes.sweepTree(props);
+        if (!result.success || !result.value.mass) return result;
+        const mass = new Proxy(result.value.mass, {
+          get(target, key) {
+            if (key === "derivative" || key === "turning") ++products;
+            return Reflect.get(target, key, target);
+          },
+        });
+        return { ...result, value: { ...result.value, mass } };
+      },
+    };
+    const order = bodies.map(({ body }) => body).reverse();
+    const centre = valueOf(massAt(probe, staging, pose, order, "centre"));
+    assert.deepEqual(centre, { mass: 2 * n, centre: { x: (n - 1) / 2, y: 0, z: 0 } });
+    assert.equal(products, 0);
+    assert.equal(sweeps, n);
+    assert.ok(reads <= n, String(reads));
+    const full = valueOf(massAt(probe, staging, pose, order));
+    assert.deepEqual(full.centre, centre.centre);
+    assert.equal(full.velocity.x, 0);
+    assert.ok(products >= 2 * n);
+    assert.equal(sweeps, 2 * n);
+  }
+});
 
 /** A trunk on one hinged foot, with a deck on which another one can stand. */
 const createStandRig = (id: string, mass: number): IAutoMovieRig => {
@@ -184,6 +240,36 @@ describe("What lies on a mass that a step moves", (): void => {
     ]);
   });
 
+  test.each([8, 16])("keep load paths without rereading every relation for each of %i leaders", (size) => {
+    const passes = bindPasses();
+    const staging = stack(Array.from({ length: size }, () => 10), false);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => assert.fail("Inline rigs only") }));
+    const ways = valueOf(layWays({ passes, ...declared }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const step = timed.steps.findIndex((_, index) => ledInStep(timed, index).some(({ body }) => body === 1));
+    const { pieces } = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+    let visits = 0;
+    const phases = timed.schedule.phases.map((phase) => ({
+      ...phase, relations: new Proxy(phase.relations, {
+        get(target, key) {
+          if (key === Symbol.iterator) return function* () {
+            for (const relation of target) { ++visits; yield relation; }
+          };
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          const value = Reflect.get(target, key, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      }),
+    }));
+    const { groups, holds } = valueOf(findMassGroups({ ...timed, schedule: { ...timed.schedule, phases } },
+      pieces, step, [{ body: 1, isLed: true, interval: { start: 0, end: 1 } }]));
+    assert.deepEqual(holds, []);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0]!.phases[0]!.burdens.map(({ bodies }) => [...bodies]),
+      [Array.from({ length: size - 1 }, (_, i) => i + 2)]);
+    assert.ok(visits <= size * 3, String(visits));
+  });
+
   test("indexes holders by phase and sweeps cuts linearly across many phases", (): void => {
     const passes = bindPasses();
     const staging = stack([30, 50], false);
@@ -288,26 +374,38 @@ describe("What lies on a mass that a step moves", (): void => {
         want: { mass: true },
       })).mass!);
 
-      // Count entries touched in inertiaOfMasses on certified buffers via proxy on plain uncertified copy vs certified.
-      const certified = inertiaOfMasses(swept, bodies, 0);
-      // Permanent uncertified reference copy forces full 6+U scan and must match bit-for-bit.
+      // The proxy forwards numeric reads to the very buffer certified by the
+      // sweep. A detached copy lacks that proof and must scan every column.
+      let certifiedReads = 0;
       let uncertifiedReads = 0;
+      const counted = (array: Float64Array, certified: boolean) => {
+        const view = new Proxy(array, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) {
+              if (certified) ++certifiedReads;
+              else ++uncertifiedReads;
+            }
+            return Reflect.get(target, prop, target);
+          },
+        });
+        if (certified) {
+          assert.ok(FINITE_MASS_BUFFERS.has(array));
+          FINITE_MASS_BUFFERS.add(view);
+        }
+        return view;
+      };
+      const certified = inertiaOfMasses(swept.map((m) => ({
+        ...m, derivative: counted(m.derivative, true), turning: counted(m.turning, true),
+      })), bodies, 0);
       const uncertifiedSwept = swept.map((m) => ({
         ...m,
-        derivative: new Proxy(m.derivative.slice(), {
-          get(target, prop, receiver) {
-            if (typeof prop === "string" && /^\d+$/.test(prop)) ++uncertifiedReads;
-            return Reflect.get(target, prop, receiver);
-          },
-        }),
-        turning: new Proxy(m.turning.slice(), {
-          get(target, prop, receiver) {
-            if (typeof prop === "string" && /^\d+$/.test(prop)) ++uncertifiedReads;
-            return Reflect.get(target, prop, receiver);
-          },
-        }),
+        derivative: counted(m.derivative.slice(), false),
+        turning: counted(m.turning.slice(), false),
       }));
       const reference = inertiaOfMasses(uncertifiedSwept, bodies, 0);
+      assert.ok(certifiedReads <= 108 * bodies.length);
+      assert.ok(uncertifiedReads > 108 * bodies.length);
+      assert.deepEqual(certified, reference);
       for (let i = 0; i < 6; ++i) near(certified[i]!, reference[i]!, 1e-12, `inertia[${i}] U=${jointCount}`);
 
       // Verify rotated-frame invariance of inertia tensor and joinMasses opposite-rate parity.
@@ -342,7 +440,10 @@ describe("What lies on a mass that a step moves", (): void => {
     const u16 = measureInertiaReads(16);
     assert.ok(u16.uncertifiedReads > u8.uncertifiedReads, "uncertified full scan grows with U");
 
-    // 2. Public AutoMovieKinematicsStepPlaying.play parity (cold, repeated, edited, undone) with real injected sweepTree.
+  });
+
+  test("StepPlaying.play keeps mass sweep parity across a repeated stack, edit and undo (#8143)", () => {
+    // Public AutoMovieKinematicsStepPlaying.play parity with real injected sweepTree.
     const runPublicPlay = (topMass: number) => {
       let sweepCalls = 0;
       const basePasses = bindPasses();

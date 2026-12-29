@@ -1,5 +1,6 @@
 import type {
   AutoMovieStagingReportPart,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedReads,
   IAutoMovieStagingAnswer,
   IAutoMovieStagingAssumed,
@@ -15,6 +16,7 @@ import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMov
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { findDeclared } from "../condition-judging/findDeclared";
 import { distinctFindings } from "../finding-placing/distinctFindings";
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -122,13 +124,20 @@ export function reportStaging(
   }
   // Even without the detailed correction report, a base can owe its
   // growth time to the solver. Compare just those bodies to their bases.
-  const implicit = new Set<number>();
+  const implicit = new Map<number, IAutoMovieMotionInterval[]>();
   if (corrections === null && laid && laid !== motion)
-    for (const { statement, bodies } of staging.statements)
-      if (statement.type === "base" && statement.correction?.fade === undefined)
-        implicit.add(bodies[0]!);
+    for (const resolved of staging.statements) {
+      const { statement, bodies } = resolved;
+      if (statement.type !== "base" || statement.correction?.fade !== undefined) continue;
+      const interval = statementInterval(resolved, schedule);
+      if (!interval) continue;
+      const body = bodies[0]!;
+      const windows = implicit.get(body);
+      if (windows) windows.push(interval);
+      else implicit.set(body, [interval]);
+    }
   const changed = corrections ??
-    (implicit.size ? reportCorrections(basis, reads, implicit) : []);
+    (implicit.size ? reportCorrections(basis, reads, implicit, correctionReuse) : []);
   const growth = prepareGrowth(context, reads, changed);
   const shifts = prepareShifts(context);
   const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
@@ -137,9 +146,10 @@ export function reportStaging(
   const statementsAt: ReturnType<typeof prepareStatementsAt> = prepareStatementsAt(
     context,
   );
+  const empty = held.length ? { ...basis, held: [] } : basis;
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location, statement }, number) => {
-      const local = { ...basis, held: obstacles[number] ?? [] };
+      const local = obstacles[number] ? { ...basis, held: obstacles[number]! } : empty;
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
         local,
         number,

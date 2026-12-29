@@ -187,6 +187,42 @@ test("rig motion audit flags only material slip across a placement handover", ()
   }
 });
 
+test.each([4, 8])("stop growth checks only on decisive proof across %i joints", (size) => {
+  const rig = drawChain("arm", Array.from({ length: size }, () => ({ length: 1 })));
+  const base = baseOf("initial", "arm", spanOf(atMoment("start"), atMoment("last")),
+    ["start", "last"].map((id) => ({
+      at: atMoment(id), values: [{ of: "joint-1", axis: "turn", value: 0 }],
+    })));
+  const write = (start: number) => playStated({
+    end: 2, statements: [base],
+    bodies: [{ id: "arm", fixed: true, rig, values: Object.fromEntries(
+      Array.from({ length: size }, (_, i) => ["joint-" + (i + 1), [0, i >= start ? i + 1 : 0]]),
+    ) }],
+  });
+  const laid = write(size).motion;
+  for (const start of [0, size - 1, size, 0]) {
+    const played = write(start);
+    const run = (detailed: boolean) => {
+      let cells = 0;
+      const report = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+        ...played, laid, assumed: [], untested: [], rounds: [], held: [], masses: [],
+        staging: {
+          ...played.staging,
+          staging: { ...played.staging.staging, report: detailed ? ["corrections"] : [] },
+        },
+        onCorrections: (facts) => { cells = facts.cells.size; },
+      }));
+      const growth = report.statements[played.numberOf("initial")]!.assumed.filter(({ type }) => type === "growth");
+      assert.deepEqual(growth, start < size ? [{ type: "growth" }] : []);
+      if (detailed) assert.equal(report.corrections?.length, size - start);
+      else assert.equal(report.corrections, null);
+      return cells;
+    };
+    assert.equal(run(true), size - start);
+    assert.ok(run(false) <= 1, "one changed cell proves the only base changed");
+  }
+});
+
 test("growth is a decision even without a detailed report of corrections", () => {
   const rig = drawChain("arm", [{ length: 1 }]);
   const base = baseOf("initial", "arm", spanOf(atMoment("start"), atMoment("last")),

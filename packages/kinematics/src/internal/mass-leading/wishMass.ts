@@ -34,7 +34,6 @@ import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { approachOf } from "../target-solving/approachOf";
 import type { IMassGroup } from "./IMassGroup";
-import type { IMassState } from "./IMassState";
 import { massAlong } from "./massAlong";
 import { massAt } from "./massAt";
 import { massOver } from "./massOver";
@@ -196,16 +195,17 @@ export function wishMass(
         }
       }
     }
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(
+    const mass = massAt(
       passes,
       staging,
       pose,
       bodiesAt(second),
+      "centre",
     );
     if (!mass.success) return mass;
     let centre: IAutoMovieVector3 = mass.value.centre;
     if (pose !== knot.pose && fixed.length < 3) {
-      const prior = massAt(passes, staging, knot.pose, bodiesAt(second));
+      const prior = massAt(passes, staging, knot.pose, bodiesAt(second), "centre");
       if (!prior.success) return prior;
       const change = AutoMovieGeometryVector3.subtract(
         centre,
@@ -529,11 +529,12 @@ export function wishMass(
       side,
     });
     if (!pose.success) return pose;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(
+    const mass = massAt(
       passes,
       staging,
       pose.value,
       bodiesAt(second),
+      "centre",
     );
     if (!mass.success) return mass;
     const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(

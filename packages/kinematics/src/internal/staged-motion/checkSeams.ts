@@ -157,16 +157,24 @@ export function checkSeams(
     const impulse = influences.get(addressKey(event.statement));
     return impulse === undefined || (impulse && event.kind === "begin");
   };
-  const byBody: Map<number, IAutoMovieStagedEvent[]> = new Map();
+  const byBody = new Map<number, Map<number, IAutoMovieStagedEvent[]>>();
+  const impacts = new Map<number, IAutoMovieStagedEvent[]>();
   const bySecond: Map<number, IAutoMovieStagedEvent[]> = new Map();
   for (const event of events) {
     const at = bySecond.get(event.second) ?? [];
     at.push(event);
     bySecond.set(event.second, at);
     for (const body of new Set(event.bodies)) {
-      const own = byBody.get(body) ?? [];
-      own.push(event);
-      byBody.set(body, own);
+      let own = byBody.get(body);
+      if (!own) byBody.set(body, own = new Map());
+      const here = own.get(event.second);
+      if (here) here.push(event);
+      else own.set(event.second, [event]);
+      if (event.kind === "impact") {
+        const hits = impacts.get(body);
+        if (hits) hits.push(event);
+        else impacts.set(body, [event]);
+      }
     }
   }
   const jolted: Map<number, ReadonlySet<number>> = new Map();
@@ -189,16 +197,14 @@ export function checkSeams(
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
   ) {
-    const own: readonly IAutoMovieStagedEvent[] = byBody.get(number) ?? [];
+    const own = byBody.get(number);
     /** @param near Greatest difference of two rates that are one, in their unit. */
     const judge = (
       { second, what, value, rate, valueSpan, rateSpan, sides }: ISeam,
       near: number,
       channel: IChannel,
     ): void => {
-      const here: readonly IAutoMovieStagedEvent[] = (bySecond.get(second) ?? []).filter(
-        (event) => event.bodies.includes(number),
-      );
+      const here: readonly IAutoMovieStagedEvent[] = own?.get(second) ?? [];
       const cut = cuts?.get(second)?.get(number)?.get(channel.kind === "coordinate"
         ? channel.index : `${channel.field} ${channel.link}`);
       const stays: boolean = value <= valueSpan || cut?.value ||
@@ -217,9 +223,7 @@ export function checkSeams(
         fix: stays ? "State what stops, strikes or lets go of the body there, or join both movements smoothly." : "Begin the later movement where the earlier one ends.",
       });
     };
-    const impactEvents: readonly IAutoMovieStagedEvent[] = own.filter(
-      (event) => event.kind === "impact",
-    );
+    const impactEvents: readonly IAutoMovieStagedEvent[] = impacts.get(number) ?? [];
     const bodyFixed: boolean = bodies[number]?.fixed === true;
     // In a curve that comes again each pass has knots of its own, where a player changes the piece.
     const walk = (

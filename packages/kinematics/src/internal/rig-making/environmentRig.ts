@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryPlanarAreaOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometrySurfaceGroundOperations,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionWorld,
+  IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieModelSubstance,
   IAutoMovieRigAxis,
   IAutoMovieRigJoint,
@@ -110,20 +112,31 @@ export function environmentRig(
 
   const orderedRides = orderRidingLinks(ridingPlaces, still);
   const linkIds = new Set<string>([GROUND, ...orderedRides.map(({ linkId }) => linkId)]);
-  const findRiding = (path: readonly string[]): IRidingLink | undefined => {
-    let best: IRidingLink | undefined;
-    for (let i = 0; i < orderedRides.length; ++i) {
-      const candidate = orderedRides[i]!;
-      if (candidate.path.length > path.length) continue;
-      let match = true;
-      for (let s = 0; s < candidate.path.length; ++s) {
-        if (candidate.path[s] !== path[s]) {
-          match = false;
-          break;
-        }
+  interface RideNode {
+    ride?: IRidingLink;
+    children: Map<string, RideNode>;
+  }
+  const rides: RideNode = { children: new Map() };
+  for (const ride of orderedRides) {
+    let node = rides;
+    for (const part of ride.path) {
+      let next = node.children.get(part);
+      if (!next) {
+        next = { children: new Map() };
+        node.children.set(part, next);
       }
-      if (match && (best === undefined || candidate.path.length > best.path.length))
-        best = candidate;
+      node = next;
+    }
+    node.ride ??= ride;
+  }
+  const findRiding = (path: readonly string[]): IRidingLink | undefined => {
+    let node = rides;
+    let best = node.ride;
+    for (const part of path) {
+      const next = node.children.get(part);
+      if (!next) break;
+      node = next;
+      if (node.ride) best = node.ride;
     }
     return best;
   };
@@ -133,22 +146,32 @@ export function environmentRig(
   const sites: IAutoMovieRigSite[] = [];
   for (const shape of world.anchored) {
     const owner = owners.get(shape.entryId) ?? null;
-    const ownerPath: readonly string[] =
-      owner?.path ??
-      (shape.geometry.kind === "ground"
-        ? shape.geometry.spaceId.split("/")
-        : shape.id.split("/"));
-    const riding = findRiding(ownerPath);
+    // Placement paths already address the ride tree. Geometry's unowned
+    // ground uses escaped segments under an optional environment prefix.
+    let riding: IRidingLink | undefined;
+    if (owner) riding = findRiding(owner.path);
+    else if (shape.geometry.kind === "ground") {
+      const path = shape.geometry.spaceId.split("/").map((part) =>
+        part.replaceAll("%2F", "/").replaceAll("%25", "%"),
+      );
+      riding = path[0] === id && path.length > 1
+        ? findRiding(path.slice(1)) ?? findRiding(path)
+        : findRiding(path);
+    } else riding = findRiding(shape.id.split("/"));
     if (shape.geometry.kind === "ground") {
       const named: Pick<IAutoMovieRigSite, "material"> = {
         material: shape.material?.id ?? UNKNOWN,
       };
+      const { geometry } = shape;
+      const holes = geometry.holes;
+      // A patch names a hole-free contact. On a moving link we also need
+      // the outer plane for collision, even if no such patch can be named.
       const flat = AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch(
-        shape.geometry,
+        riding && holes.length ? { ...geometry, holes: [] } : geometry,
       );
       if (riding && flat !== null) {
         const localFrame = riding.toLocal(flat.frame);
-        const mesh = triangulateFlatPatch(flat.surface.outline);
+        const mesh = triangulateFlatPatch(flat, geometry);
         if (mesh !== null) {
           riding.solids.push({
             id: shape.id,
@@ -162,6 +185,18 @@ export function environmentRig(
           riding.obstacles.push(owner);
         }
         const siteName = linkIds.has(shape.id) ? `${shape.id}#contact` : shape.id;
+        if (holes.length) {
+          // Preserve the original site frame for existing goals. Publishing
+          // the projected outer ring as a patch would falsely allow planting
+          // a foot in the opening, even with the correct collision mesh.
+          sites.push({
+            id: siteName,
+            on: { type: "link", id: riding.linkId, frame: riding.toLocal(shape.frame) },
+            surface: { type: "point" },
+            ...named,
+          });
+          continue;
+        }
         sites.push(
           {
             id: siteName,
@@ -179,7 +214,7 @@ export function environmentRig(
         continue;
       }
       if (riding) {
-        // Non-flat or holed ground on a moving riding link cannot use static `terrain`
+        // Non-flat ground on a moving riding link cannot use static `terrain`
         // (forbidden on moving links) and must not silently demote to static ground.
         // Keep its site on the riding link without inventing arbitrary slab geometry.
         sites.push({
@@ -342,82 +377,43 @@ function orderRidingLinks(
   return ordered;
 }
 
-/**
- * Triangulate a simple 2D polygon in the XZ plane into an open zero-thickness surface mesh
- * with upward (`+Y`) winding, handling both convex and concave outlines without artificial thickness.
- */
+/** Geometry winds its triangles counterclockwise in XY. Reflect Z to face +Y in XZ. */
 function triangulateFlatPatch(
-  outline: readonly { readonly x: number; readonly z: number }[],
+  flat: AutoMovieGeometrySurfaceGroundOperations.IFlatGroundPatch,
+  geometry: IAutoMovieEnvironmentGroundGeometry,
 ): { readonly positions: Float64Array; readonly indices: Uint32Array } | null {
-  const n: number = outline.length;
-  if (n < 3) return null;
-  let signedArea2: number = 0;
-  for (let i = 0; i < n; ++i) {
-    const a = outline[i]!;
-    const b = outline[(i + 1) % n]!;
-    signedArea2 += a.x * b.z - b.x * a.z;
-  }
-  if (signedArea2 === 0) return null;
-  // In Y-up right-handed coordinates, (x, 0, z) with normal +Y requires clockwise in (x, z),
-  // i.e., cross2D = (bx - ax)*(cz - az) - (bz - az)*(cx - ax) < 0 so (b-a) x (c-a) has +Y > 0.
-  const order: number[] =
-    signedArea2 < 0
-      ? Array.from({ length: n }, (_, i) => i)
-      : Array.from({ length: n }, (_, i) => n - 1 - i);
-  const positions: number[] = [];
-  for (let i = 0; i < n; ++i) {
-    const p = outline[i]!;
-    positions.push(p.x, 0, p.z);
-  }
-  const crossY = (ia: number, ib: number, ic: number): number => {
-    const a = outline[ia]!;
-    const b = outline[ib]!;
-    const c = outline[ic]!;
-    return (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
-  };
-  const contains = (ia: number, ib: number, ic: number, ip: number): boolean => {
-    return (
-      crossY(ia, ib, ip) >= 0 &&
-      crossY(ib, ic, ip) >= 0 &&
-      crossY(ic, ia, ip) >= 0
-    );
-  };
-  const indices: number[] = [];
-  const ring: number[] = [...order];
-  let guard: number = ring.length * ring.length + 4;
-  while (ring.length > 3 && guard-- > 0) {
-    let clipped = false;
-    for (let i = 0; i < ring.length; ++i) {
-      const prev = ring[(i + ring.length - 1) % ring.length]!;
-      const curr = ring[i]!;
-      const next = ring[(i + 1) % ring.length]!;
-      if (!(crossY(prev, curr, next) > 0)) continue;
-      let hasInside = false;
-      for (let j = 0; j < ring.length; ++j) {
-        const candidate = ring[j]!;
-        if (candidate === prev || candidate === curr || candidate === next) continue;
-        if (contains(prev, curr, next, candidate)) {
-          hasInside = true;
-          break;
-        }
-      }
-      if (hasInside) continue;
-      indices.push(prev, curr, next);
-      ring.splice(i, 1);
-      clipped = true;
-      break;
+  const outline = flat.surface.outline;
+  const holes: { x: number; y: number }[][] = [];
+  if (geometry.holes.length) {
+    // Every ring has its own centre. Express their vertices in the outer
+    // frame before triangulation, including the height change on a slope.
+    const own = AutoMovieGeometryRigidTransform.prepareRelative(flat.frame);
+    for (const boundary of geometry.holes) {
+      const hole = AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch({
+        ...geometry,
+        boundary,
+        holes: [],
+      });
+      if (hole === null) return null;
+      const point = AutoMovieGeometryRigidTransform.preparePoint(own(hole.frame));
+      holes.push(hole.surface.outline.map(({ x, z }) => {
+        const at = point({ x, y: 0, z });
+        return { x: at.x, y: -at.z };
+      }));
     }
-    if (!clipped) break;
   }
-  if (ring.length === 3 && crossY(ring[0]!, ring[1]!, ring[2]!) > 0) {
-    indices.push(ring[0]!, ring[1]!, ring[2]!);
-  }
-  return indices.length >= 3
-    ? {
-        positions: Float64Array.from(positions),
-        indices: Uint32Array.from(indices),
-      }
-    : null;
+  const region = AutoMovieGeometryPlanarAreaOperations.triangulateRegion(
+    outline.map(({ x, z }) => ({ x, y: -z })),
+    holes,
+    geometry.key,
+  );
+  if (!region.success) return null;
+  const positions = new Float64Array(3 * region.value.points.length);
+  region.value.points.forEach(({ x, y }, i) => {
+    positions[3 * i] = x;
+    positions[3 * i + 2] = -y;
+  });
+  return { positions, indices: Uint32Array.from(region.value.triangles) };
 }
 
 /** The six rigid-body axes of a moving riding-place link. */

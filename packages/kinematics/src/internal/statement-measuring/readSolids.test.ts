@@ -143,6 +143,71 @@ function makeSolidLinksRig(id: string, xs: readonly number[]): IAutoMovieRig {
   };
 }
 
+test("Locate both missing social landing poses before evaluating clearance", () => {
+  const rig = makeSolidLinksRig("landing", Array(10).fill(0));
+  const { staging, schedule } = timeStaging({
+    ...TRIAL_SETTING, id: "landing", end: atMoment("end"),
+    bodies: [placeBody("left", rig), placeBody("right", rig)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) });
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const first = new Proxy(prepared.value.first, {
+      get(target, key) {
+        if (key === "0" || key === "1") ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const solids: AutoMovieKinematicsStatementMeasuring.ISolids = {
+      bodies: prepared.value.bodies, first, slack: 0,
+      pairs: Array.from({ length: count }, (_, i) => ({
+        pair: { type: "apart", a: i % 2 ? 19 : 9, b: i % 2 ? 9 : 19, gap: 0.12 },
+        statement: null, rank: 0,
+      })),
+    };
+    const ground = prepareGround({
+      staging, second: 0, side: "right", seconds: schedule.seconds,
+      kept: [], ways: [], moved: [], solids, bases: null,
+    }, []);
+    const scene = sweepScene(ground, { bodies: [0, 1].map((body) => ({
+      body, root: { ...TRIAL_ORIGIN, position: { x: 0.32 * body, y: 0, z: 0 } },
+      values: new Float64Array(9), velocity: null, rates: null,
+    })) }, []);
+    const numbers = solids.pairs.map((_, i) => i);
+    for (const absent of [0, 1]) {
+      const partial = sweepScene(ground, { bodies: scene.pose.bodies.filter(({ body }) => body !== absent) }, []);
+      const findings: StagedFinding[] = [];
+      reads = 0;
+      assert.deepEqual(readSolids(partial, solids, numbers, null, findings), []);
+      assert.deepEqual(findings.map(({ kind, value, segments }) => [kind, value, segments]),
+        numbers.map((number) => ["missing", 10 * absent + 9, ["solids", "pairs", number]]));
+      assert.ok(reads <= 16, String(reads));
+    }
+    for (const absent of [0, 1, -1]) {
+      const placing = { ...scene.placing, links: scene.placing.links.map((link, i) =>
+        i !== absent ? link : { ...link!, frames: link!.frames.subarray(0, 7 * 9) }) };
+      const findings: StagedFinding[] = [];
+      reads = 0;
+      const gaps = readSolids({ ...scene, placing }, solids, numbers, null, findings);
+      if (absent >= 0) {
+        assert.deepEqual(gaps, []);
+        assert.equal(findings.length, count);
+        for (const finding of findings) {
+          assert.equal(finding.kind, "missing");
+          assert.deepEqual(finding.segments, ["solids", "bodies", "links", 10 * absent + 9]);
+        }
+      } else {
+        assert.deepEqual(findings, []);
+        assert.deepEqual(gaps.map(({ pair }) => pair), numbers);
+        for (const gap of gaps) assert.ok(Math.abs(gap.distance - 0.12) < 1e-10);
+      }
+      assert.ok(reads <= 16, String(reads));
+    }
+  }
+});
+
 describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void => {
   test("different gaps on the same directed links take a linear number of gap reads", () => {
     const ball = {

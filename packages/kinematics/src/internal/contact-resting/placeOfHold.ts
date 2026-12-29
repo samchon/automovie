@@ -20,7 +20,6 @@ import { placeLink } from "../frame-moving/placeLink";
 import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
-import type { IMassState } from "../mass-leading/IMassState";
 import { massAt } from "../mass-leading/massAt";
 import { placesOfHold } from "./placesOfHold";
 
@@ -119,11 +118,12 @@ export function placeOfHold(
   if (!ownPose.success) return ownPose;
   const ownBody: IAutoMovieResolvedPose.IBody | undefined = ownPose.value.bodies[0];
   if (ownBody === undefined) return { success: true, value: null };
-  const ownMass: IAutoMovieStagingResult<IMassState> = massAt(
+  const ownMass = massAt(
     passes,
     staging,
     ownPose.value,
     [body],
+    "centre",
   );
   if (!ownMass.success) return ownMass;
   const within: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink({

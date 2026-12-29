@@ -121,8 +121,8 @@ export function timeFlights(
         readPose({ passes, staging, pieces, bodies, second, side }),
       );
       if (pose === null || pose.bodies.length < bodies.length) return null;
-      const mass: IMassState | null = take(
-        massAt(passes, staging, pose, bodies),
+      const mass = take(
+        massAt(passes, staging, pose, bodies, "centre"),
       );
       return mass === null
         ? null
@@ -396,7 +396,7 @@ interface IArrived {
 interface IReached {
   readonly pose: IAutoMovieResolvedPose;
   readonly root: IAutoMovieResolvedPose.IBody["root"];
-  readonly mass: IMassState;
+  readonly mass: Pick<IMassState, "mass" | "centre">;
 }
 
 /** The frame of a statement that is none of a body, or `null` when it has none. */

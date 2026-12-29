@@ -3,8 +3,9 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { AutoMovieKinematicsControlLimits } from "../../services/AutoMovieKinematicsControlLimits";
 import { exclusiveControls } from "./exclusiveControls";
 
 /** Build a piecewise-constant scalar curve from `(time, value)` holds. */
@@ -23,6 +24,76 @@ function stepCurve(
 }
 
 describe("B10 exclusive control limits", (): void => {
+  test("counts slot visits across disjoint pulses", () => {
+    const visits = [16, 32].map((n) => {
+      const members = Array.from({ length: n }, (_, index): IAutoMovieEnvironmentControlLimit.IMember => ({
+        thing: ["gate", String(index)], control: "open", active: [1, 1],
+      }));
+      let reads = 0;
+      let slots = 0;
+      const masks = new Proxy(Uint8Array, {
+        construct(target, args) {
+          const bytes = Reflect.construct(target, args) as Uint8Array;
+          if (bytes.length !== n) return bytes;
+          return new Proxy(bytes, {
+            get(array, key) {
+              if (typeof key === "string" && /^\d+$/.test(key)) ++slots;
+              return Reflect.get(array, key, array);
+            },
+          });
+        },
+      });
+      class CountedSet<T> extends Set<T> {
+        public override has(key: T): boolean {
+          if (typeof key === "number") ++slots;
+          return super.has(key);
+        }
+        public override add(key: T): this {
+          if (typeof key === "number") ++slots;
+          return super.add(key);
+        }
+        public override delete(key: T): boolean {
+          if (typeof key === "number") ++slots;
+          return super.delete(key);
+        }
+      }
+      vi.stubGlobal("Uint8Array", masks);
+      vi.stubGlobal("Set", CountedSet);
+      try {
+        const result = AutoMovieKinematicsControlLimits.check({
+          interval: { start: 0, end: 2 * n + 1 },
+          limits: [{ id: "gates", maxActive: 1, members }],
+          read(member) {
+            ++reads;
+            const start = 2 * Number(member.thing[1]) + 1;
+            return stepCurve([[0, start, 0], [start, start + 1, 1], [start + 1, 2 * n + 1, 0]]);
+          },
+        });
+        assert.deepEqual(result, { breaches: [], unresolved: [] });
+        assert.equal(reads, n);
+        return slots;
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+    assert.ok(visits[0]! <= 8 * 16 && visits[1]! <= 8 * 32, JSON.stringify(visits));
+  });
+
+  test("a closed pulse, a new pulse and one isolated point report in declaration order", () => {
+    const members = ["new", "point", "old"].map((id): IAutoMovieEnvironmentControlLimit.IMember => ({
+      thing: ["gate", id], control: "open", active: [1, 2],
+    }));
+    const result = AutoMovieKinematicsControlLimits.check({
+      limits: [{ id: "gates", maxActive: 1, members }], interval: { start: 0, end: 2 },
+      read: (member) => ({
+        kind: "scalar", width: 1, times: Float64Array.of(0, 2),
+        coefficients: Float64Array.from(member === members[0] ? [0, 1, 0, 0]
+          : member === members[1] ? [0, 2, -1, 0] : [2, -1, 0, 0]),
+      }),
+    });
+    assert.deepEqual(result.breaches.map(({ interval, activeMembers }) => [interval, activeMembers]),
+      [[{ start: 1, end: 1 }, members]]);
+  });
   const airlockLimit: IAutoMovieEnvironmentControlLimit = {
     id: "airlock",
     maxActive: 1,

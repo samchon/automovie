@@ -7,8 +7,10 @@ import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinema
 import { EXCAVATOR_RIG } from "../test/EXCAVATOR_RIG";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { acceptStaged } from "../test/acceptStaged";
+import { playStated } from "../test/playStated";
 import { relateBodies } from "../test/relateBodies";
 import { standBodies } from "../test/standBodies";
+import { checkSeams } from "./checkSeams";
 import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
 
 function join(
@@ -49,6 +51,38 @@ function join(
   }, 0));
   return { errors: answer.success ? [] : answer.errors, jump: 2 * length("attitude"), speed: length("turn") };
 }
+
+test.each([8, 16])("impact seams read only their own participants among %i simultaneous events", (size) => {
+  const attitude: IAutoMovieStagedCurve = {
+    kind: "attitude", width: 4, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.from([
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0.5, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    ]),
+  };
+  const { staging, motion } = playStated({
+    end: 1, statements: [],
+    bodies: Array.from({ length: size }, (_, i) => ({ id: "slab" + i, rig: GROUND_RIG, attitude })),
+  });
+  let reads = 0;
+  const events = motion.bodies.map((_, body): IAutoMovieStagedEvent => {
+    const participants = Int32Array.of(body);
+    return {
+      second: 0.5, statement: { path: ["strike" + body], passes: [] }, kind: "impact",
+      get bodies() { ++reads; return participants; },
+      relation: -1, normal: null, point: null, impulse: null, speed: 1,
+    };
+  });
+  for (const count of [size, size - 1, size]) {
+    reads = 0;
+    const failures: string[] = [];
+    checkSeams(staging, motion, events.slice(0, count), () => assert.fail("no holder cuts"),
+      ({ reason }) => failures.push(reason));
+    assert.equal(failures.length, size - count);
+    if (count < size) assert.match(failures[0]!, new RegExp("rate of the attitude.*slab" + count));
+    assert.ok(reads <= 2 * count, String(reads));
+  }
+});
 
 describe("Continuity of played attitudes", (): void => {
   test("a final cut survives pooling of equal stationary pieces and shuffled state reads", () => {

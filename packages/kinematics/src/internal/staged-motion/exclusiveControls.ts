@@ -105,10 +105,11 @@ export function exclusiveControls(
       }
     }
 
-    const openState = new Uint8Array(resolved.length);
-    const pointMask = new Uint8Array(resolved.length);
-    const closingMask = new Uint8Array(resolved.length);
-    let openCount = 0;
+    const active = new Set<number>();
+    // The set follows event order. Sort only members needed by a witness.
+    const witness = (): IAutoMovieEnvironmentControlLimit.IMember[] =>
+      [...active].sort((a, b) => a - b).map((slot) => resolved[slot]!.member);
+    const transient: number[] = [];
     let connected = false;
 
     const emit = (
@@ -144,46 +145,24 @@ export function exclusiveControls(
       const evs = opensAt[g]!;
       const pts = pointsAt[g]!;
 
-      for (const ev of evs) if (ev.delta === -1) closingMask[ev.slot] = 1;
-      for (const slot of pts) pointMask[slot] = 1;
-
-      // Exact instant `time`: a member is active iff it stays open across `time`
-      // (open before and not closing here) OR `time` is in its explicit points.
-      const pointMembers: IAutoMovieEnvironmentControlLimit.IMember[] = [];
-      for (let slot = 0; slot < resolved.length; ++slot) {
-        if ((openState[slot] === 1 && closingMask[slot] === 0) || pointMask[slot] === 1)
-          pointMembers.push(resolved[slot]!.member);
+      // Remove the open intervals ending here. Only explicit points and
+      // intervals spanning the instant count before the new intervals start.
+      for (const { slot, delta } of evs) if (delta < 0) active.delete(slot);
+      for (const slot of pts) {
+        if (active.has(slot)) continue;
+        active.add(slot);
+        transient.push(slot);
       }
-      if (pointMembers.length > limit.maxActive) emit(time, time, pointMembers);
+      if (active.size > limit.maxActive) emit(time, time, witness());
       else connected = false;
 
-      // Clear per-grid scratch masks and apply open-interval transitions.
-      for (const ev of evs) if (ev.delta === -1) closingMask[ev.slot] = 0;
-      for (const slot of pts) pointMask[slot] = 0;
-
-      for (const ev of evs) {
-        if (ev.delta === -1 && openState[ev.slot] === 1) {
-          openState[ev.slot] = 0;
-          --openCount;
-        }
-      }
-      for (const ev of evs) {
-        if (ev.delta === 1 && openState[ev.slot] === 0) {
-          openState[ev.slot] = 1;
-          ++openCount;
-        }
-      }
+      for (const slot of transient) active.delete(slot);
+      transient.length = 0;
+      for (const { slot, delta } of evs) if (delta > 0) active.add(slot);
 
       if (g + 1 < grid.length) {
-        const nextTime = grid[g + 1]!;
-        if (openCount > limit.maxActive) {
-          const openMembers: IAutoMovieEnvironmentControlLimit.IMember[] = [];
-          for (let slot = 0; slot < resolved.length; ++slot)
-            if (openState[slot] === 1) openMembers.push(resolved[slot]!.member);
-          emit(time, nextTime, openMembers);
-        } else {
-          connected = false;
-        }
+        if (active.size > limit.maxActive) emit(time, grid[g + 1]!, witness());
+        else connected = false;
       }
     }
   }
