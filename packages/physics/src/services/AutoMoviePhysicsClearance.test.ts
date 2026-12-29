@@ -126,4 +126,92 @@ describe("prepared clearance", (): void => {
       }
     }
   });
+
+  test("prepared valid reader performs zero link/solid re-validation across repeated poses at N and 2N while preserving error controls", (): void => {
+    for (const count of [8, 16]) {
+      const preparedBodies = AutoMoviePhysicsClearancePreparing.prepare({
+        links: Array.from({ length: count + 1 }, (_, i) => ({
+          parent: -1,
+          line: null,
+          solids: [sphere(0.1, 0)],
+        })),
+      });
+      assert.ok(preparedBodies.success);
+      let linkReads: number = 0;
+      const trackedBodies: AutoMoviePhysicsClearancePreparing.IPrepared = {
+        ...preparedBodies.value,
+        get links() {
+          ++linkReads;
+          return preparedBodies.value.links;
+        },
+      };
+      const pairs = Array.from({ length: count }, (_, i) => ({
+        type: "apart" as const,
+        a: 0,
+        b: i + 1,
+        gap: 0.05,
+      }));
+      const read = AutoMoviePhysicsClearance.prepare({ bodies: trackedBodies, pairs });
+      const setupLinkReads: number = linkReads;
+      assert.ok(setupLinkReads > 0);
+
+      for (const step of [0, 1, 2, 3]) {
+        const places = new Float64Array(7 * (count + 1));
+        places[6] = 1;
+        for (let i: number = 1; i <= count; ++i) {
+          const at: number = 7 * i;
+          places[at] = 0.25 + 0.1 * i + 0.05 * step;
+          places[at + 6] = 1;
+        }
+        const warmFull = read(places);
+        const coldFull = AutoMoviePhysicsClearanceReading.read({
+          bodies: preparedBodies.value,
+          pairs,
+          places,
+        });
+        assert.deepEqual(warmFull, coldFull);
+        assert.ok(warmFull.success);
+
+        const warmNear = read(places, 0.2);
+        const coldNear = AutoMoviePhysicsClearanceReading.read({
+          bodies: preparedBodies.value,
+          pairs,
+          places,
+          near: 0.2,
+        });
+        assert.deepEqual(warmNear, coldNear);
+        assert.ok(warmNear.success);
+      }
+      // Pre-validated prepared fast path reads bodies.links zero additional times across all 8 pose calls.
+      assert.equal(linkReads, setupLinkReads);
+
+      // Negative controls: near < 0, short places, and out-of-range selection keep exact findings.
+      const shortPlaces = new Float64Array(7);
+      shortPlaces[6] = 1;
+      const shortRes = read(shortPlaces);
+      assert.equal(shortRes.success, false);
+      assert.deepEqual(shortRes, AutoMoviePhysicsClearanceReading.read({
+        bodies: preparedBodies.value,
+        pairs,
+        places: shortPlaces,
+      }));
+
+      const fullPlaces = new Float64Array(7 * (count + 1));
+      for (let i: number = 0; i <= count; ++i) fullPlaces[7 * i + 6] = 1;
+      const negNear = read(fullPlaces, -0.1);
+      assert.equal(negNear.success, false);
+      assert.deepEqual(negNear, AutoMoviePhysicsClearanceReading.read({
+        bodies: preparedBodies.value,
+        pairs,
+        places: fullPlaces,
+        near: -0.1,
+      }));
+
+      const badSel = read(fullPlaces, undefined, [0, count + 5]);
+      assert.equal(badSel.success, false);
+      assert.equal(badSel.value.length, 2);
+      assert.notEqual(badSel.value[0], null);
+      assert.equal(badSel.value[1], null);
+    }
+  });
 });

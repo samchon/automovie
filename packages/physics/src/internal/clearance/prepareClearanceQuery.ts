@@ -18,9 +18,26 @@ export function prepareClearanceQuery(
       ? clearanceFault(type, links[a]!.solids, links[b]!.solids)
       : null,
   );
+  let allValid: boolean = true;
+  for (let i: number = 0; i < pairs.length; ++i) {
+    const { a, b } = pairs[i]!;
+    const first = links[a];
+    const second = links[b];
+    if (
+      first === undefined ||
+      second === undefined ||
+      first.solids.length === 0 ||
+      second.solids.length === 0 ||
+      faults[i] !== null
+    ) {
+      allValid = false;
+      break;
+    }
+  }
+  const requiredPlaces: number = 7 * links.length;
   const reader: IClearanceReader = prepareClearanceReader(bodies, selected);
   return (places, near, selection) => readClearances(
     { bodies, pairs, places, ...(near === undefined ? {} : { near }) },
-    { reader, faults, selection },
+    { reader, faults, allValid, requiredPlaces, selection },
   );
 }

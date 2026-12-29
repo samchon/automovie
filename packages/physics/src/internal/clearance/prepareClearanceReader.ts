@@ -90,22 +90,31 @@ export function prepareClearanceReader(
     ball.normal.x = 0;
     ball.normal.y = 1;
     ball.normal.z = 0;
+    const solidsA = solidsByLink[a]!;
+    const solidsB = solidsByLink[b]!;
     const far: boolean =
       near !== undefined &&
       readBallDistance(type, bodies.balls, a, b, places, 7 * a, 7 * b, work, ball) >= within;
     const { best } = work;
     let hit: boolean = false;
-    if (!far)
+    if (!far) {
+      const skipBall: boolean =
+        near !== undefined &&
+        type === "apart" &&
+        solidsA.length === 1 &&
+        solidsB.length === 1;
       hit = readLinkDistance(
         type,
-        solidsByLink[a]!,
+        solidsA,
         7 * a,
-        solidsByLink[b]!,
+        solidsB,
         7 * b,
         places,
         within,
         work,
+        skipBall,
       );
+    }
     if (far || !hit)
       return {
         distance: far ? ball.near : within,

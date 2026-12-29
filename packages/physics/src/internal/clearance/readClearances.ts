@@ -22,14 +22,58 @@ export function readClearances({
   readonly (AutoMoviePhysicsClearanceReading.IReading | null)[]
 > {
   const selection = prepared?.selection;
-  const pairs = selection === undefined
-    ? declared
-    : selection.map((i) => declared[i]!);
   const producer: string = "AutoMoviePhysicsClearanceReading.read";
-  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const limit: number | undefined = near !== undefined && near >= 0
     ? near
     : undefined;
+  // Fast path for pre-validated prepared queries: skip per-pose link/solid/fault scans,
+  // Set/errors allocation, and per-pair callback closures.
+  if (
+    prepared !== undefined &&
+    prepared.allValid &&
+    selection === undefined &&
+    near === limit &&
+    places.length >= prepared.requiredPlaces
+  ) {
+    const count: number = declared.length;
+    const value: AutoMoviePhysicsClearanceReading.IReading[] = new Array(count);
+    let warnings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] | undefined;
+    let currentPair: number = 0;
+    const onExhausted = (uncertainty: number): void => {
+      warnings ??= [];
+      warnings.push({
+        ...clearanceFinding(producer, {
+          kind: "undecided",
+          segments: ["pairs", currentPair],
+          value: uncertainty,
+          expected: "Surface clearance refinement converged within the touch band",
+          reason: `Pair ${currentPair} exhausted its surface-distance refinement budget with an uncertainty gap of ${uncertainty.toPrecision(4)} m.`,
+          fix: "Subdivide the intersecting mesh faces or query with an explicit tolerance.",
+        }),
+        severity: "warning",
+      });
+    };
+    for (let number: number = 0; number < count; ++number) {
+      currentPair = number;
+      const { type, a, b, gap } = declared[number]!;
+      value[number] = prepared.reader.readPair(
+        type,
+        a,
+        b,
+        gap,
+        places,
+        limit,
+        onExhausted,
+      );
+    }
+    return warnings === undefined
+      ? { success: true, value }
+      : { success: true, value, warnings };
+  }
+  const pairs = selection === undefined
+    ? declared
+    : selection.map((i) => declared[i]!);
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (near !== limit)
     errors.push(clearanceFinding(producer, {
       kind: "range",
@@ -160,4 +204,6 @@ interface IPreparedPairs {
   readonly reader: IClearanceReader;
   readonly selection: readonly number[] | undefined;
   readonly faults: readonly (string | null)[];
+  readonly allValid: boolean;
+  readonly requiredPlaces: number;
 }

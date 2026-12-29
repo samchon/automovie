@@ -59,8 +59,7 @@ export function prepareWaySearch(
   if (seconds.length < 2)
     refuse("range", ["seconds"], seconds.length, "Two seconds at which the declared way has a pose", `The declared way has a pose at ${seconds.length} of the ${props.seconds.length} seconds, which leaves no time to leave it.`, "Give a time in which all bodies stand somewhere.");
 
-  const parents: readonly number[] = bodies.links.map(({ parent }) => parent);
-  const { partOf, workspace }: IClearanceGrounds = prepareClearanceGrounds()(
+  const { parents, partOf, workspace }: IClearanceGrounds = prepareClearanceGrounds()(
     bodies,
   );
   const pairs: readonly IWayPair[] = stages.flatMap((
@@ -93,6 +92,17 @@ export function prepareWaySearch(
         partOf(asked.a, slack),
         partOf(asked.b, slack),
       ];
+      const ab: Float64Array = a.ball;
+      const bb: Float64Array = b.ball;
+      const balls: Float64Array = new Float64Array(8);
+      balls[0] = ab[0]!;
+      balls[1] = ab[1]!;
+      balls[2] = ab[2]!;
+      balls[3] = ab[3]!;
+      balls[4] = bb[0]!;
+      balls[5] = bb[1]!;
+      balls[6] = bb[2]!;
+      balls[7] = bb[3]!;
       return [
         {
           after: stage === 0 ? -Infinity : stages[stage - 1]!.until,
@@ -103,7 +113,7 @@ export function prepareWaySearch(
             a,
             b,
             gap: asked.gap,
-            balls: Float64Array.of(...a.ball, ...b.ball),
+            balls,
             common: walkToCommonLink(parents, asked.a, asked.b),
             read: null,
           },
