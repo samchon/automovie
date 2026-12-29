@@ -460,24 +460,26 @@ export function contourLoftComposition(
         split = Math.abs(actual - level) > PLANE * size * unit
           && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * size * unit;
       }
-      for (let axis = 0; axis < 3 && !split; ++axis)
-        for (let k = 0; k < 4 && !split; ++k) {
-          const d1: number = k & 1 ? size : 0;
-          const d2: number = k & 2 ? size : 0;
-          const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
-          const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
-          const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
-          const mark: number[] | null = crossing(
-            cellNear,
-            ex,
-            ey,
-            ez,
-            axis,
-            size,
-            oct,
-          );
-          split = mark !== null && tooLarge(middle, [x, y, z], size, mark);
-        }
+      if (near.type !== "part" || size * unit > parting * finest) {
+        for (let axis = 0; axis < 3 && !split; ++axis)
+          for (let k = 0; k < 4 && !split; ++k) {
+            const d1: number = k & 1 ? size : 0;
+            const d2: number = k & 2 ? size : 0;
+            const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
+            const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
+            const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
+            const mark: number[] | null = crossing(
+              cellNear,
+              ex,
+              ey,
+              ez,
+              axis,
+              size,
+              oct,
+            );
+            split = mark !== null && tooLarge(middle, [x, y, z], size, mark);
+          }
+      }
     }
     if (!split) {
       leavesByOct[oct]!.set(gridKey(x, y, z), {

@@ -5,7 +5,10 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { loftBoxDistance } from "./loftBoxDistance";
+import { loftBoxInReach } from "./loftBoxInReach";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { needsLoftLength } from "./needsLoftLength";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { turnLoftFrame } from "./turnLoftFrame";
@@ -41,7 +44,28 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
   const result: ILoftBeside[] = new Array<ILoftBeside>(count).fill(open);
   const seen: Uint8Array = new Uint8Array(count);
   const hints: Int32Array = new Int32Array(joins.length).fill(-1);
+  // Exact 1-Lipschitz Euclidean mesh distance witnesses per join (`lastBound` is signed raw mesh distance or proven lower bound).
+  const lastX: Float64Array = new Float64Array(joins.length);
+  const lastY: Float64Array = new Float64Array(joins.length);
+  const lastZ: Float64Array = new Float64Array(joins.length);
+  const lastBound: Float64Array = new Float64Array(joins.length).fill(NaN);
   const hit: Float64Array = new Float64Array(3);
+  const windOut: Float64Array = new Float64Array(1);
+  const searchCursor: {
+    solid: ILoftComposition.IPart["solid"];
+    root: number | null;
+    middle: ILoftComposition.IPart["middle"];
+    leaves: Int32Array | undefined;
+    reach: number | undefined;
+    hint: number | undefined;
+  } = {
+    solid,
+    root: 0,
+    middle: undefined,
+    leaves: undefined,
+    reach: undefined,
+    hint: undefined,
+  };
   const isWithin = (
     cuts: readonly ILoftComposition[],
     x: number,
@@ -84,39 +108,99 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
         ? Math.max(skin, width)
         : skin;
       if (limit === -Infinity) continue;
-      const [a, b, c] = enterLoftFrame(other.frame, x, y, z);
-      const hint: number = hints[order]!;
-      // A point inside is deeper than the known depth where no skin lies within that depth.
-      const around: number = exact || skin === -Infinity
-        ? limit
-        : Math.max(cell, width, -skin);
-      // A deeper incumbent can require more than the band retained by visit.
-      // Only the original tree certifies a miss beyond that band.
-      const search: ILoftComposition.IPart =
-        around > Math.max(cell, width) ? all[order]!.part : other;
-      const nearest: number = nearestLoftTriangle(
-        hint < 0 ? search : { ...search, hint },
-        a,
-        b,
-        c,
-        around,
-        hit,
-      );
-      if (nearest >= 0) hints[order] = nearest;
-      const reading: Pick<ILoftSolidReading, "distance" | "normal"> | null = nearest >= 0 || exact
-        ? finishLoftSolidReading(
-            search,
+      let reading: Pick<ILoftSolidReading, "distance" | "normal"> | null;
+      if (!exact && other.root === null) {
+        reading = { distance: -Infinity, normal: [0, 0, 0] };
+      } else {
+        const [a, b, c] = enterLoftFrame(other.frame, x, y, z);
+        const hint: number = hints[order]!;
+        // A point inside is deeper than the known depth where no skin lies within that depth.
+        const around: number = exact || skin === -Infinity
+          ? limit
+          : Math.max(cell, width, -skin);
+        const req: number = (around > 0 ? around : 0) + other.solid.rise;
+        const lb: number = lastBound[order]!;
+        let certified: boolean = false;
+        reading = null;
+        if (!exact && lb === lb) {
+          const delta: number = hypotBinary64(
+            a - lastX[order]!,
+            b - lastY[order]!,
+            c - lastZ[order]!,
+          );
+          if (lb < 0 && lb + delta < -req * (1 + 1e-12)) {
+            reading = { distance: -Infinity, normal: [0, 0, 0] };
+            certified = true;
+          } else if (lb > 0 && lb - delta > req * (1 + 1e-12)) {
+            reading = null;
+            certified = true;
+          }
+        }
+        if (!certified) {
+          // A deeper incumbent can require more than the band retained by visit.
+          // Only the original tree certifies a miss beyond that band.
+          const search: ILoftComposition.IPart =
+            around > Math.max(cell, width) ? all[order]!.part : other;
+          searchCursor.solid = search.solid;
+          searchCursor.root = search.root;
+          searchCursor.middle = search.middle;
+          searchCursor.leaves = search.leaves;
+          searchCursor.reach = search.reach;
+          searchCursor.hint = hint < 0 ? search.hint : hint;
+          const nearest: number = nearestLoftTriangle(
+            searchCursor,
             a,
             b,
             c,
-            nearest,
-            hit[0]!,
-            hit[1]!,
-            hit[2]!,
-          )
-        : nearest === -1 && windLoftSolid(search, a, b, c) > 0
-          ? { distance: -Infinity, normal: [0, 0, 0] }
-          : null;
+            around,
+            hit,
+          );
+          if (nearest >= 0) {
+            hints[order] = nearest;
+            reading = finishLoftSolidReading(
+              search,
+              a,
+              b,
+              c,
+              nearest,
+              hit[0]!,
+              hit[1]!,
+              hit[2]!,
+              undefined,
+              windOut,
+            );
+            const away: number = Math.sqrt(hit[0]!);
+            lastX[order] = a;
+            lastY[order] = b;
+            lastZ[order] = c;
+            lastBound[order] = windOut[0]! > 0 ? -away : away;
+          } else if (exact) {
+            reading = finishLoftSolidReading(
+              search,
+              a,
+              b,
+              c,
+              nearest,
+              hit[0]!,
+              hit[1]!,
+              hit[2]!,
+            );
+          } else if (nearest === -2) {
+            reading = null;
+            lastX[order] = a;
+            lastY[order] = b;
+            lastZ[order] = c;
+            lastBound[order] = req;
+          } else {
+            const inside: boolean = windLoftSolid(search, a, b, c) > 0;
+            reading = inside ? { distance: -Infinity, normal: [0, 0, 0] } : null;
+            lastX[order] = a;
+            lastY[order] = b;
+            lastZ[order] = c;
+            lastBound[order] = inside ? -req : req;
+          }
+        }
+      }
       if (!reading || !(reading.distance <
         limit) || isWithin(cuts, x, y, z))
         continue;
@@ -165,8 +249,56 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
     const near: INear[] = [];
     for (const one of around) {
       const { part, width, cell, cuts } = one;
+      if (part.root === null) {
+        near.push(cuts.length === 0 ? one : { ...one, cuts: reaching(cuts) });
+        continue;
+      }
       if (part.leaves && part.leaves.length <= FEW) {
-        near.push(one);
+        // Still prune child boxes that fall completely outside all <= FEW leaves without allocating a new leaf list.
+        const [px, py, pz] = enterLoftFrame(part.frame, x, y, z);
+        const reach: number = spread + Math.max(cell, width) + part.solid.rise;
+        const reach2: number = reach * reach;
+        const otherBounds: Float64Array = part.solid.bounds;
+        let anyInReach: boolean = needsLoftLength(otherBounds, px, py, pz, reach, reach2);
+        if (!anyInReach) {
+          for (let i: number = 0; i < part.leaves.length; ++i) {
+            const leaf: number = part.leaves[i]!;
+            if (
+              loftBoxInReach(
+                otherBounds,
+                leaf,
+                px,
+                py,
+                pz,
+                reach,
+                reach2,
+                loftBoxDistance(otherBounds, leaf, px, py, pz),
+              )
+            ) {
+              anyInReach = true;
+              break;
+            }
+          }
+        }
+        if (anyInReach) {
+          near.push(cuts.length === 0 ? one : { ...one, cuts: reaching(cuts) });
+        } else {
+          const turns: number = windLoftSolid(part, px, py, pz);
+          if (turns > 0) {
+            near.push({
+              ...one,
+              part: {
+                ...part,
+                root: null,
+                leaves: undefined,
+                reach: undefined,
+                hint: undefined,
+                middle: { x: px, y: py, z: pz, turns },
+              },
+              cuts: reaching(cuts),
+            });
+          }
+        }
         continue;
       }
       const kept: ILoftComposition | null = pruneLoftComposition(
