@@ -175,7 +175,9 @@ export function installStaging(
   const REPORT_PLAN = createUsePlan({
     entries: [
       { query: "stagingCompilation.played", uses: 1 },
+      { query: "stagingCompilation.playedContent", uses: 2 },
       { query: "stagingCompilation.checkedReport", uses: 1 },
+      { query: "stagingCompilation.checkedReportContent", uses: 1 },
       { query: "stagingCompilation.compilation", uses: 1 },
     ],
   });
@@ -383,6 +385,8 @@ function readEnvironmentDecl(
   const space = node.field("space")?.value;
   const controlLimits = node.field("controlLimits")?.value;
   const sights = node.field("sights")?.value;
+  const openings = node.field("openings")?.value;
+  const links = node.field("links")?.value;
   const data: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
     type: "environment",
     id: node.id,
@@ -396,6 +400,8 @@ function readEnvironmentDecl(
     ...(space ? { space } : {}),
     ...(controlLimits ? { controlLimits } : {}),
     ...(sights ? { sights } : {}),
+    ...(openings ? { openings } : {}),
+    ...(links ? { links } : {}),
   };
   return detachEnvironmentData(data);
 }

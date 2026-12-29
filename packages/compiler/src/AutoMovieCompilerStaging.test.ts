@@ -15,10 +15,14 @@ import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
+import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
+import { AutoMovieCompilerStagingCompilation } from "./services/AutoMovieCompilerStagingCompilation";
+import { createDatabase } from "./internal/records/createDatabase";
 import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
+import { read } from "./internal/test/read";
 import { createRowRig } from "./internal/test/trial/createRowRig";
 import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
 import { evaluateEnvironmentAxisChanges } from "./internal/staging-compilation/evaluateEnvironmentAxisChanges";
@@ -2055,104 +2059,152 @@ describe("What a staging wants to have reported", (): void => {
   });
 
   test("reuses played motion and checked report across exact revert while invalidating on rig or report edits", () => {
-    const events: { readonly type: string; readonly name: string }[] = [];
-    const compiler = new AutoMovieCompiler({
-      observe: ({ type, name }) => {
-        if (type === "execute" || type === "service") events.push({ type, name });
-      },
+    const baseWalkRaw = stageLimbWalk("flat", "plain");
+    assert.ok(baseWalkRaw.bodies[1] && baseWalkRaw.bodies[1].rig.type === "rig");
+    const makeWalkRig = (hipsHalfY: number): IAutoMovieRig => ({
+      ...baseWalkRaw.bodies[1]!.rig as IAutoMovieRig,
+      links: (baseWalkRaw.bodies[1]!.rig as IAutoMovieRig).links.map((link) =>
+        link.id === "hips"
+          ? {
+              ...link,
+              solids: [
+                {
+                  id: "torso-box",
+                  kind: "box" as const,
+                  material: "sole",
+                  halfExtents: { x: 0.12, y: hipsHalfY, z: 0.12 },
+                  transform: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+                },
+              ],
+            }
+          : link,
+      ),
     });
-    const countEvent = (type: string, name: string): number =>
-      events.filter((e) => e.type === type && e.name === name).length;
-    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
-    const makeRig = (acceleration: number): IAutoMovieRig =>
-      createRowRig("revert-arm", ["bend"], { acceleration });
-    const makeStaging = (
-      id: string,
-      targetDeg: number,
+    const walkRig: IAutoMovieRig = makeWalkRig(0.12);
+    const walkRigEdited: IAutoMovieRig = makeWalkRig(0.15);
+    const baseWalk: IAutoMovieStaging = {
+      ...baseWalkRaw,
+      clearance: { margin: 0.01 },
+      bodies: [
+        baseWalkRaw.bodies[0]!,
+        { ...baseWalkRaw.bodies[1]!, rig: walkRig },
+      ],
+      statements: baseWalkRaw.statements.map((stmt) =>
+        stmt.type === "instant" && stmt.id === "last"
+          ? { ...stmt, at: { type: "second" as const, second: 1.5 } }
+          : stmt,
+      ),
+    };
+    const withReferencedWalkRig = (
+      source: IAutoMovieStaging,
       report?: IAutoMovieStaging["report"],
     ): IAutoMovieStaging => ({
-      type: "staging",
-      id,
-      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-      gravity: { x: 0, y: -9.81, z: 0 },
-      clearance: null,
-      end: { type: "instant", id: "end" },
+      ...source,
       ...(report !== undefined ? { report } : {}),
       bodies: [
+        source.bodies[0]!,
         {
-          id: "arm",
-          rig: { type: "reference", target: "rig", id: "revert-arm" },
-          fixed: true,
-          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
-        },
-      ],
-      statements: [
-        { type: "instant", id: "start", at: { type: "second", second: 0 } },
-        { type: "instant", id: "end", at: { type: "second", second: 1 } },
-        {
-          type: "base",
-          id: "swing",
-          body: "arm",
-          during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "end" } },
-          pace: { type: "keyed" },
-          keys: [
-            { at: { type: "instant", id: "start" }, values: [{ of: "bend", axis: "turn", value: 0, rate: 0 }] },
-            { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: targetDeg, rate: 0 }] },
-          ],
+          ...source.bodies[1]!,
+          rig: { type: "reference", target: "rig", id: walkRig.id },
         },
       ],
     });
+    const mutateLastSwing = (source: IAutoMovieStaging, nextValue: number): IAutoMovieStaging => {
+      const parts = JSON.stringify(source).split('"value":0.14');
+      assert.equal(parts.length, 4);
+      return JSON.parse(
+        parts.slice(0, 3).join('"value":0.14') + `"value":${nextValue}` + parts[3],
+      ) as IAutoMovieStaging;
+    };
+    const walkA = withReferencedWalkRig(baseWalk);
+    const walkB = withReferencedWalkRig(mutateLastSwing(baseWalk, 0.16));
 
+    const makeObserver = () => {
+      const events: { readonly type: string; readonly name: string }[] = [];
+      return {
+        events,
+        observe: ({ type, name }: { readonly type: string; readonly name: string }) => {
+          if (type === "execute" || type === "service") events.push({ type, name });
+        },
+        count: (type: string, name: string): number =>
+          events.filter((e) => e.type === type && e.name === name).length,
+      };
+    };
+
+    // 1. Public `installStaging` path with real clearances, pose solves, base checks & reports:
+    //    cold -> edit -> exact revert -> rig invalidation -> report-only edit -> failing revert.
+    const shared = AutoMovieCompiler.createSharedStore();
+    const obs1 = makeObserver();
+    const session1 = createSession({ shared, observe: obs1.observe }, productionServices);
+    const view1 = session1.open("");
+    const pin1 = session1.pin("");
     try {
-      const rig1 = makeRig(32);
-      const stagingA = makeStaging("revert-walk", 4);
-      const stagingB = makeStaging("revert-walk", -4);
-      assert.ok(compiler.replace([rig1, stagingA]).success);
-
-      // 1. Cold compile executes base check and report passes (positive control).
-      events.length = 0;
-      const cold = compiler.staging.compile({ staging: "revert-walk" });
+      assert.ok(session1.database.submit("", [walkRig, walkA]).success);
+      obs1.events.length = 0;
+      const cold = view1.staging.compile({ staging: walkA.id });
       assert.ok(cold.success, JSON.stringify(cold.success ? null : cold.errors));
-      assert.ok(countEvent("service", "stagingCompilation.check") > 0, "Cold compile must run base checks");
-      assert.ok(countEvent("execute", "stagingCompilation.report") > 0, "Cold compile must run report");
+      // Positive controls: ALL four work categories MUST fire on cold compile of the walking workload.
+      assert.ok(obs1.count("service", "stagingCompilation.check") > 0, "Cold compile must run base checks");
+      assert.ok(obs1.count("service", "stagingCompilation.clearances") > 0, "Cold compile must run clearances");
+      assert.ok(obs1.count("execute", "stagingCompilation.pose") > 0, "Cold compile must execute pose solves");
+      assert.ok(obs1.count("execute", "stagingCompilation.report") > 0, "Cold compile must execute staging report");
 
-      // 2. Edit staging A -> B recomputes.
-      assert.ok(compiler.update(stagingB).success);
-      events.length = 0;
-      const edited = compiler.staging.compile({ staging: "revert-walk" });
+      // Edit A -> B recomputes checks, clearances, poses and report.
+      assert.ok(session1.database.submit("", { update: [walkB] }).success);
+      obs1.events.length = 0;
+      const edited = view1.staging.compile({ staging: walkA.id });
       assert.ok(edited.success, JSON.stringify(edited.success ? null : edited.errors));
       assert.notDeepEqual(edited.value.motion, cold.value.motion);
-      assert.ok(countEvent("service", "stagingCompilation.check") > 0, "Edit must run base checks");
+      assert.ok(obs1.count("service", "stagingCompilation.check") > 0, "Edit must run base checks");
+      assert.ok(obs1.count("service", "stagingCompilation.clearances") > 0, "Edit must run clearances");
+      assert.ok(obs1.count("execute", "stagingCompilation.pose") > 0, "Edit must execute pose solves");
+      assert.ok(obs1.count("execute", "stagingCompilation.report") > 0, "Edit must execute report");
 
-      // 3. Exact revert B -> A reuses played motion and checked report with ZERO check/clearance/pose/report work!
-      assert.ok(compiler.update(stagingA).success);
-      events.length = 0;
-      const reverted = compiler.staging.compile({ staging: "revert-walk" });
+      // Exact revert B -> A reuses playedContent + checkedReportContent with ZERO work in all 4 categories!
+      assert.ok(session1.database.submit("", { update: [walkA] }).success);
+      obs1.events.length = 0;
+      const reverted = view1.staging.compile({ staging: walkA.id });
       assert.deepEqual(reverted, cold);
-      assert.equal(countEvent("service", "stagingCompilation.check"), 0, "Exact revert must run 0 base checks");
-      assert.equal(countEvent("service", "stagingCompilation.clearances"), 0, "Exact revert must run 0 clearance measures");
-      assert.equal(countEvent("execute", "stagingCompilation.pose"), 0, "Exact revert must execute 0 pose solves");
-      assert.equal(countEvent("execute", "stagingCompilation.report"), 0, "Exact revert must execute 0 staging reports");
+      assert.equal(obs1.count("service", "stagingCompilation.check"), 0, "Exact revert must run 0 base checks");
+      assert.equal(obs1.count("service", "stagingCompilation.clearances"), 0, "Exact revert must run 0 clearances");
+      assert.equal(obs1.count("execute", "stagingCompilation.pose"), 0, "Exact revert must execute 0 pose solves");
+      assert.equal(obs1.count("execute", "stagingCompilation.report"), 0, "Exact revert must execute 0 reports");
 
-      // 4. Negative control: editing the referenced rig after revert MUST invalidate played & report.
-      assert.ok(compiler.update(makeRig(64)).success);
-      events.length = 0;
-      const rigEdited = compiler.staging.compile({ staging: "revert-walk" });
+      // Negative control: editing the referenced rig after revert MUST invalidate played & report.
+      assert.ok(session1.database.submit("", { update: [walkRigEdited] }).success);
+      obs1.events.length = 0;
+      const rigEdited = view1.staging.compile({ staging: walkA.id });
       assert.ok(rigEdited.success, JSON.stringify(rigEdited.success ? null : rigEdited.errors));
-      assert.ok(countEvent("service", "stagingCompilation.check") > 0, "Rig edit after revert must invalidate and run base checks");
+      assert.ok(obs1.count("service", "stagingCompilation.check") > 0, "Rig edit after revert must run base checks");
+      assert.ok(obs1.count("service", "stagingCompilation.clearances") > 0, "Rig edit after revert must run clearances");
 
-      // 5. Negative control: report-only edit invalidates checkedReport while keeping played checks/clearances at 0.
-      assert.ok(compiler.update(makeStaging("revert-walk", 4, ["corrections"])).success);
-      events.length = 0;
-      const reportEdited = compiler.staging.compile({ staging: "revert-walk" });
+      // Negative control: report-only edit invalidates checkedReport while keeping played checks/clearances/poses at 0.
+      assert.ok(session1.database.submit("", { update: [withReferencedWalkRig(baseWalk, ["corrections"])] }).success);
+      obs1.events.length = 0;
+      const reportEdited = view1.staging.compile({ staging: walkA.id });
       assert.ok(reportEdited.success, JSON.stringify(reportEdited.success ? null : reportEdited.errors));
-      assert.equal(countEvent("service", "stagingCompilation.check"), 0, "Report-only edit must not rerun base checks");
-      assert.equal(countEvent("service", "stagingCompilation.clearances"), 0, "Report-only edit must not rerun clearances");
-      assert.ok(countEvent("execute", "stagingCompilation.report") > 0, "Report-only edit must execute staging report");
+      assert.equal(obs1.count("service", "stagingCompilation.check"), 0, "Report-only edit must not rerun checks");
+      assert.equal(obs1.count("service", "stagingCompilation.clearances"), 0, "Report-only edit must not rerun clearances");
+      assert.equal(obs1.count("execute", "stagingCompilation.pose"), 0, "Report-only edit must not rerun poses");
+      assert.ok(obs1.count("execute", "stagingCompilation.report") > 0, "Report-only edit must execute report");
 
-      // 6. Failed finding-bearing staging exact revert preserves exact ordered errors with ZERO check/report work!
-      const failingA: IAutoMovieStaging = {
-        ...makeStaging("revert-failing", 20),
+      // Failed finding-bearing staging exact revert preserves exact ordered errors with 0 check/report work.
+      const armRig = createRowRig("revert-arm", ["bend"], { acceleration: 32 });
+      const makeFailing = (targetDeg: number): IAutoMovieStaging => ({
+        type: "staging",
+        id: "revert-failing",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "end" },
+        bodies: [
+          {
+            id: "arm",
+            rig: { type: "reference", target: "rig", id: armRig.id },
+            fixed: true,
+            start: { in: { type: "world" }, place: origin },
+          },
+        ],
         statements: [
           { type: "instant", id: "start", at: { type: "second", second: 0 } },
           { type: "instant", id: "end", at: { type: "second", second: 1 } },
@@ -2163,42 +2215,143 @@ describe("What a staging wants to have reported", (): void => {
             pace: { type: "eased" },
             keys: [
               { at: { type: "instant", id: "start" }, values: [{ of: "bend", axis: "turn", value: 0, rate: 0 }] },
-              { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: 20, rate: 0 }] },
+              { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: targetDeg, rate: 0 }] },
             ],
           },
         ],
-      };
-      const failingB: IAutoMovieStaging = {
-        ...failingA,
-        statements: [
-          failingA.statements[0]!,
-          failingA.statements[1]!,
-          {
-            type: "keys",
-            id: "fastTurn",
-            body: "arm",
-            pace: { type: "eased" },
-            keys: [
-              { at: { type: "instant", id: "start" }, values: [{ of: "bend", axis: "turn", value: 0, rate: 0 }] },
-              { at: { type: "instant", id: "end" }, values: [{ of: "bend", axis: "turn", value: 30, rate: 0 }] },
-            ],
-          },
-        ],
-      };
-      assert.ok(compiler.add(failingA).success);
-      const failCold = compiler.staging.compile({ staging: "revert-failing" });
+      });
+      assert.ok(session1.database.submit("", { add: [armRig, makeFailing(20)] }).success);
+      const failCold = view1.staging.compile({ staging: "revert-failing" });
       assert.equal(failCold.success, false, "Prescribed eased turn exceeding acceleration limit must fail");
-      assert.ok(compiler.update(failingB).success);
-      const failEdited = compiler.staging.compile({ staging: "revert-failing" });
+      assert.ok(session1.database.submit("", { update: [makeFailing(30)] }).success);
+      const failEdited = view1.staging.compile({ staging: "revert-failing" });
       assert.equal(failEdited.success, false);
-      assert.ok(compiler.update(failingA).success);
-      events.length = 0;
-      const failReverted = compiler.staging.compile({ staging: "revert-failing" });
+      assert.ok(session1.database.submit("", { update: [makeFailing(20)] }).success);
+      obs1.events.length = 0;
+      const failReverted = view1.staging.compile({ staging: "revert-failing" });
       assert.deepEqual(failReverted, failCold);
-      assert.equal(countEvent("service", "stagingCompilation.check"), 0, "Failing exact revert must run 0 base checks");
-      assert.equal(countEvent("execute", "stagingCompilation.report"), 0, "Failing exact revert must run 0 reports");
+      assert.equal(obs1.count("service", "stagingCompilation.check"), 0, "Failing exact revert must run 0 checks");
+      assert.equal(obs1.count("execute", "stagingCompilation.report"), 0, "Failing exact revert must run 0 reports");
+
+      // Hold surviving handles across `close()` and verify complete store disposal (`retained === 0`).
+      const survivingLoadReader = view1.staging.prepareLoads({ staging: walkA.id });
+      assert.ok(survivingLoadReader.success);
+      const preparedMotion = AutoMovieKinematicsMotionPlaying.prepare({ motion: cold.value.motion });
+      assert.ok(preparedMotion.success);
+      const sampleBeforeClose = preparedMotion.value.read({ second: 1.0, side: "right", rates: true });
+      const loadsBeforeClose = survivingLoadReader.value.read({ second: 1.0, side: "right" });
+      assert.ok(session1.database.memory().retained > 0);
+      session1.database.close();
+      assert.equal(session1.database.memory().retained, 0);
+      assert.equal(session1.database.store.records.size, 0);
+      assert.equal(session1.database.store.beside.size, 0);
+      assert.equal(session1.database.store.charges.size, 0);
+      assert.deepEqual(preparedMotion.value.read({ second: 1.0, side: "right", rates: true }), sampleBeforeClose);
+      assert.deepEqual(survivingLoadReader.value.read({ second: 1.0, side: "right" }), loadsBeforeClose);
+      assert.equal(view1.staging.compile({ staging: walkA.id }).success, false);
+      assert.equal(pin1.staging.compile({ staging: walkA.id }).success, false);
     } finally {
-      compiler.close();
+      session1.database.close();
+    }
+
+    // 2. Zero cross-session sharing despite equal keys and a shared `IAutoMovieCompilerSharedStore`.
+    const obs2 = makeObserver();
+    const session2 = createSession({ shared, observe: obs2.observe }, productionServices);
+    try {
+      assert.ok(session2.database.submit("", [walkRig, walkA]).success);
+      obs2.events.length = 0;
+      const cross = session2.open("").staging.compile({ staging: walkA.id });
+      assert.ok(cross.success, JSON.stringify(cross.success ? null : cross.errors));
+      assert.ok(obs2.count("execute", "stagingCompilation.played") > 0, "Independent session must not share played");
+      assert.ok(obs2.count("execute", "stagingCompilation.playedContent") > 0, "Independent session must not share playedContent");
+      assert.ok(obs2.count("service", "stagingCompilation.check") > 0, "Independent session must run checks");
+      assert.ok(obs2.count("service", "stagingCompilation.clearances") > 0, "Independent session must run clearances");
+    } finally {
+      session2.database.close();
+    }
+
+    // 3. Zero-capacity cache budget prevents unbounded payload retention while keeping exact answers.
+    const zeroSession = createSession({ capacity: 0 }, productionServices);
+    try {
+      assert.ok(zeroSession.database.submit("", [walkRig, walkA]).success);
+      const zeroView = zeroSession.open("");
+      const zeroA = zeroView.staging.compile({ staging: walkA.id });
+      assert.ok(zeroA.success);
+      assert.equal(zeroSession.database.memory().retained, 0);
+      assert.equal(zeroSession.database.store.beside.size, 0);
+      assert.ok(zeroSession.database.submit("", { update: [walkB] }).success);
+      assert.ok(zeroView.staging.compile({ staging: walkA.id }).success);
+      assert.equal(zeroSession.database.memory().retained, 0);
+      assert.equal(zeroSession.database.store.beside.size, 0);
+    } finally {
+      zeroSession.database.close();
+    }
+
+    // 4. `openStagingCompilation` path: exact revert reuse with positive controls, zero cross-session
+    //    sharing, and explicit `close()` disposal with surviving handles.
+    const inlineA = baseWalk;
+    const inlineB = mutateLastSwing(baseWalk, 0.16);
+    const openObs1 = makeObserver();
+    const db1 = createDatabase({ observe: openObs1.observe });
+    const ops1 = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db1 }),
+      rig: () => assert.fail("Inline walk rig should not invoke external rig lookup"),
+    });
+    try {
+      openObs1.events.length = 0;
+      const openCold = read(db1, (context) => ops1.compile(context, { staging: inlineA }));
+      assert.ok(openCold.success && openCold.value);
+      assert.ok(openObs1.count("service", "stagingCompilation.check") > 0);
+      assert.ok(openObs1.count("service", "stagingCompilation.clearances") > 0);
+      assert.ok(openObs1.count("execute", "stagingCompilation.pose") > 0);
+      assert.ok(openObs1.count("execute", "stagingCompilation.report") > 0);
+
+      openObs1.events.length = 0;
+      const openEdit = read(db1, (context) => ops1.compile(context, { staging: inlineB }));
+      assert.ok(openEdit.success && openEdit.value);
+      assert.notDeepEqual(openEdit.value.motion, openCold.value.motion);
+      assert.ok(openObs1.count("service", "stagingCompilation.check") > 0);
+
+      openObs1.events.length = 0;
+      const openRevert = read(db1, (context) => ops1.compile(context, { staging: inlineA }));
+      assert.deepEqual(openRevert, openCold);
+      assert.equal(openObs1.count("service", "stagingCompilation.check"), 0);
+      assert.equal(openObs1.count("service", "stagingCompilation.clearances"), 0);
+      assert.equal(openObs1.count("execute", "stagingCompilation.pose"), 0);
+      assert.equal(openObs1.count("execute", "stagingCompilation.report"), 0);
+
+      const openLoads = read(db1, (context) => ops1.prepareLoads(context, { staging: inlineA }));
+      assert.ok(openLoads.success && openLoads.value);
+      const openReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: openCold.value.motion });
+      assert.ok(openReader.success);
+      const openBeforeClose = openReader.value.read({ second: 1.0, side: "right", rates: true });
+      db1.close();
+      assert.equal(db1.memory().retained, 0);
+      assert.equal(db1.store.records.size, 0);
+      assert.equal(db1.store.beside.size, 0);
+      assert.equal(db1.store.charges.size, 0);
+      assert.deepEqual(openReader.value.read({ second: 1.0, side: "right", rates: true }), openBeforeClose);
+    } finally {
+      db1.close();
+    }
+
+    const openObs2 = makeObserver();
+    const db2 = createDatabase({ observe: openObs2.observe });
+    const ops2 = AutoMovieCompilerStagingCompilation.open({
+      records: AutoMovieCompilerRecording.create({ registry: db2 }),
+      rig: () => assert.fail("Inline walk rig should not invoke external rig lookup"),
+    });
+    try {
+      openObs2.events.length = 0;
+      const openCross = read(db2, (context) => ops2.compile(context, { staging: inlineA }));
+      assert.ok(openCross.success && openCross.value);
+      assert.ok(openObs2.count("execute", "stagingCompilation.played") > 0);
+      assert.ok(openObs2.count("service", "stagingCompilation.check") > 0);
+      assert.ok(openObs2.count("service", "stagingCompilation.clearances") > 0);
+      assert.ok(openObs2.count("execute", "stagingCompilation.pose") > 0);
+      assert.ok(openObs2.count("execute", "stagingCompilation.report") > 0);
+    } finally {
+      db2.close();
     }
   });
 });
