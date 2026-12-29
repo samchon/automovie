@@ -828,6 +828,8 @@ export namespace AutoMovieGeometryEnvironment {
   /** Declared inter-space link between two occurrence portals or moving part ports (#8813). */
   export interface IJoinedLinkDeclaration {
     readonly id: string;
+    /** Nominal uninterrupted crossing time for the entire link, in seconds. */
+    readonly duration?: number;
     readonly support?: IAutoMovieRouteManner.Support;
     readonly fromOccurrence: string;
     readonly fromPortal: string;
