@@ -34,7 +34,7 @@ export function boundApartLinks(
       number,
       {
         readonly sizes: readonly ISolidSize[];
-        readonly ground: IAutoMovieRigSolidGround | null;
+        readonly grounds: readonly IAutoMovieRigSolidGround[];
       }
     >
   >,
@@ -186,12 +186,28 @@ export function boundApartLinks(
     return Math.sqrt(gx * gx + gy * gy + gz * gz);
   };
 
+  const hasTerrainLink = (body: number, link: number): boolean => {
+    const staged: IAutoMovieStagedBody | undefined = motion.bodies[body];
+    if (!staged) return false;
+    const linkId: string | undefined = staged.rig.links[link]?.id;
+    if (linkId === undefined) return false;
+    const rawLink = staged.rig.rig.links.find(({ id }) => id === linkId);
+    return rawLink?.solids.some(({ kind }) => kind === "terrain") ?? false;
+  };
+
   return (a: number, linkA: number, b: number, linkB: number): number => {
     const worldGap: number = boxGap(
       boxes.get(a)?.get(linkA),
       boxes.get(b)?.get(linkB),
     );
-    if (a !== b || linkA === linkB || isPartedLink(a, linkA) || isPartedLink(a, linkB))
+    if (
+      a !== b ||
+      linkA === linkB ||
+      isPartedLink(a, linkA) ||
+      isPartedLink(a, linkB) ||
+      hasTerrainLink(a, linkA) ||
+      hasTerrainLink(a, linkB)
+    )
       return worldGap;
     // Same-body links share T_root(t) (a rigid isometry). Canceling T_root(t) gives a
     // tighter valid lower bound whenever root/carrier translation inflated world AABBs.

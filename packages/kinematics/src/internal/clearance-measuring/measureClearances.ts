@@ -62,7 +62,7 @@ export function measureClearances(
       number,
       {
         readonly sizes: readonly ISolidSize[];
-        readonly ground: IAutoMovieRigSolidGround | null;
+        readonly grounds: readonly IAutoMovieRigSolidGround[];
       }
     >
   >();

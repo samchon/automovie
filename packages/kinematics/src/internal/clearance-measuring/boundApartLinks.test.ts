@@ -19,7 +19,9 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import { boundApartLinks } from "./boundApartLinks";
+import { measureClearances } from "./measureClearances";
 import { openContext } from "./openContext";
+import { prepareSolids } from "./prepareSolids";
 
 test("boundApartLinks matches boundLinks distance bit-for-bit on moving bodies", (): void => {
   const rigA: IAutoMovieRig = createBlockRig({ id: "a", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: 1, sites: [] });
@@ -307,4 +309,146 @@ test("boundApartLinks cancels common rigid root translation for same-body link p
   const fast = boundApartLinks(motion, new Map([[0, new Set([0, 1])]]), { start: 0, end: 2 });
   const gap = fast(0, 0, 0, 1);
   assert.ok(gap > 0.59 && gap <= 0.6001, `expected ~0.6 m local separation, got ${gap}`);
+});
+
+test("measureClearances solidCache preserves every terrain solid on a link across repeated intervals (finding 5)", (): void => {
+  // Link 0 carries TWO terrain solids: terrainA near x in [0, 2] at y = 0, and terrainB far at x in [50, 52].
+  // A moving sphere crosses terrainA during the second interval [1, 2]; if solidCache only kept
+  // the last terrain (terrainB), interval [1, 2] would falsely prune the pair before Physics!
+  const worldRig: IAutoMovieRig = {
+    type: "rig",
+    id: "two-terrains",
+    materials: [{ id: "m" }],
+    sites: [],
+    links: [
+      {
+        id: "ground",
+        mass: null,
+        solids: [
+          {
+            kind: "terrain",
+            id: "near-ground",
+            material: "m",
+            ground: {
+              kind: "ground",
+              spaceId: "yard",
+              surfaceId: "near",
+              key: "near",
+              rule: { kind: "constant", value: 0 },
+              holes: [],
+              boundary: [{ x: 0, z: -2 }, { x: 4, z: -2 }, { x: 4, z: 2 }, { x: 0, z: 2 }],
+            },
+          },
+          {
+            kind: "terrain",
+            id: "far-ground",
+            material: "m",
+            ground: {
+              kind: "ground",
+              spaceId: "yard",
+              surfaceId: "far",
+              key: "far",
+              rule: { kind: "constant", value: 0 },
+              holes: [],
+              boundary: [{ x: 50, z: -2 }, { x: 54, z: -2 }, { x: 54, z: 2 }, { x: 50, z: 2 }],
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const ballRig: IAutoMovieRig = {
+    type: "rig",
+    id: "ball",
+    materials: [{ id: "m" }],
+    sites: [],
+    links: [
+      {
+        id: "root",
+        mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+        solids: [{ kind: "sphere", id: "s", material: "m", radius: 0.2, transform: TRIAL_ORIGIN }],
+      },
+    ],
+  };
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING,
+    id: "multi-terrain-cache",
+    end: atMoment("end"),
+    clearance: { margin: 0.05 },
+    bodies: [
+      placeBody("world", worldRig, { place: TRIAL_ORIGIN }, true),
+      placeBody("ball", ballRig, { place: { ...TRIAL_ORIGIN, position: { x: 2, y: 2, z: 0 } } }),
+    ],
+    statements: [momentAt("begin", 0), momentAt("mid", 1), momentAt("end", 2)],
+  };
+  const timed = timeStaging(staging);
+  const pieces = [
+    {
+      body: 0,
+      interval: { start: 0, end: 2 },
+      holder: -1,
+      place: { kind: "place" as const, width: 3 as const, times: Float64Array.of(0, 2), coefficients: new Float64Array(12) },
+      attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      coordinates: [],
+      still: new Float64Array(0),
+    },
+    {
+      body: 1,
+      interval: { start: 0, end: 2 },
+      holder: -1,
+      // Stays high at y = 2 on [0, 1], then drops through y = 0 (penetrates near-ground) on [1, 2]!
+      place: {
+        kind: "place" as const,
+        width: 3 as const,
+        times: Float64Array.of(0, 1, 2),
+        coefficients: Float64Array.of(
+          2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0,
+          2, 0, 0, 0, 2, -2.5, 0, 0, 0, 0, 0, 0,
+        ),
+      },
+      attitude: { kind: "attitude" as const, width: 4 as const, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      coordinates: [],
+      still: new Float64Array(0),
+    },
+  ];
+  const prepared = prepareSolids(timed.staging.bodies.map(({ rig }) => rig)).value;
+  // Run across TWO intervals [0, 1] and [1, 2] in one measureClearances call (reusing solidCache on [1, 2])
+  // and compare against a fresh call covering only [1, 2].
+  const reused = measureClearances({
+    staging: timed.staging,
+    schedule: timed.schedule,
+    pieces,
+    prepared,
+    moving: [
+      { body: 1, interval: { start: 0, end: 1 } },
+      { body: 1, interval: { start: 1, end: 2 } },
+    ],
+    later: [],
+    last: null,
+  });
+  const fresh = measureClearances({
+    staging: timed.staging,
+    schedule: timed.schedule,
+    pieces,
+    prepared,
+    moving: [{ body: 1, interval: { start: 1, end: 2 } }],
+    later: [],
+    last: null,
+  });
+  assert.ok(reused.success && fresh.success);
+  const reusedSecond = reused.value.filter(({ clearance }) => clearance.interval.end > 1);
+  const freshSecond = fresh.value;
+  // Both MUST detect the penetration on near-ground (answer === "below" / least < 0) and match identically!
+  assert.ok(
+    freshSecond.some(({ clearance }) => clearance.answer === "below" || (clearance.least !== null && clearance.least < 0)),
+    `fresh must catch near-ground breach, got ${JSON.stringify(freshSecond)}`,
+  );
+  assert.ok(
+    reusedSecond.some(({ clearance }) => clearance.answer === "below" || (clearance.least !== null && clearance.least < 0)),
+    `reused solidCache must NOT drop near-ground, got ${JSON.stringify(reusedSecond)}`,
+  );
+  assert.deepEqual(
+    reusedSecond.map(({ clearance }) => [clearance.answer, clearance.least]),
+    freshSecond.map(({ clearance }) => [clearance.answer, clearance.least]),
+  );
 });

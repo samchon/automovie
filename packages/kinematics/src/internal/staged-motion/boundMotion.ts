@@ -38,14 +38,14 @@ const PRODUCER: string = "AutoMovieKinematicsMotionBounding.bound";
 
 const DEGREE: number = 180 / Math.PI;
 
-/** Cached per-link measured solid sizes and optional terrain ground within one caller's lifetime. */
+/** Cached per-link measured solid sizes and all terrain grounds within one caller's lifetime. */
 type IMeasuredLinkCache = Map<
   IAutoMovieResolvedRig,
   Map<
     number,
     {
       readonly sizes: readonly ISolidSize[];
-      readonly ground: IAutoMovieRigSolidGround | null;
+      readonly grounds: readonly IAutoMovieRigSolidGround[];
     }
   >
 >;
@@ -256,7 +256,8 @@ function measureLinks(
     const cached = rigCache?.get(linkIndex);
     if (cached !== undefined) {
       sizes[linkIndex] = cached.sizes;
-      if (cached.ground !== null) grounds.push([linkIndex, cached.ground]);
+      for (let g: number = 0; g < cached.grounds.length; ++g)
+        grounds.push([linkIndex, cached.grounds[g]!]);
       continue;
     }
     if (byId === undefined)
@@ -270,11 +271,11 @@ function measureLinks(
         if (sum > extraTravel) extraTravel = sum;
       }
     }
-    let ground: IAutoMovieRigSolidGround | null = null;
+    const linkGrounds: IAutoMovieRigSolidGround[] = [];
     const measuredList: ISolidSize[] = [ORIGIN];
     for (const solid of link.solids) {
       if (solid.kind === "terrain") {
-        ground = solid;
+        linkGrounds.push(solid);
         grounds.push([linkIndex, solid]);
         continue;
       }
@@ -296,7 +297,7 @@ function measureLinks(
         rigCache = new Map();
         cache.set(rig, rigCache);
       }
-      rigCache.set(linkIndex, { sizes: measuredList, ground });
+      rigCache.set(linkIndex, { sizes: measuredList, grounds: linkGrounds });
     }
   }
   return { sizes, grounds };
