@@ -37,4 +37,36 @@ export interface IAutoMovieEnvironmentWall extends IAutoMovieEnvironmentWallRefe
    * @exclusiveMaximum 90
    */
   lean?: number;
+
+  /**
+   * Cutout pieces released from this wall face as independent rest placements
+   * that a staged body can replace at a declared instant (#8818).
+   */
+  readonly releases?: readonly IAutoMovieEnvironmentWall.IRelease[];
+}
+
+export namespace IAutoMovieEnvironmentWall {
+  /** One releasable solid piece cut from a wall, floor, or roof face (#8818). */
+  export interface IRelease {
+    /** Literal piece id unique within the wall. */
+    readonly id: string;
+    /**
+     * Closed 2D polygon on the wall face in metres (`x` along wall, `y` up).
+     *
+     * @minItems 3
+     */
+    readonly outline: readonly IAutoMovieVector2[];
+    /**
+     * Piece thickness override in metres; defaults to the wall thickness.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness?: number;
+    /**
+     * Material density in kilograms per cubic metre for piece mass computation.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly densityKgPerM3?: number;
+  }
 }

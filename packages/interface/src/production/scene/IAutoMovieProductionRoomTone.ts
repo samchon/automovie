@@ -1,3 +1,5 @@
+import type { IAutoMovieSoundSource } from "../delivery/IAutoMovieSoundSource";
+
 /**
  * One room-tone bed: a continuous, seeded noise floor under a dialogue scene
  * that has no recording to supply one.
@@ -56,4 +58,10 @@ export interface IAutoMovieProductionRoomTone {
 
   /** Seed of the bed's noise stream; the same seed gives the same samples. */
   seed: number;
+
+  /**
+   * Optional body, site, or region source binding this room tone to a spatial
+   * region or place (#8847).
+   */
+  readonly source?: IAutoMovieSoundSource;
 }

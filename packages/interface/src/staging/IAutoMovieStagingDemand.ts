@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerSide } from "../compiler/AutoMovieCompilerSide";
 import type { IAutoMovieTolerance } from "./term/IAutoMovieTolerance";
 
 /**
@@ -16,6 +17,15 @@ export interface IAutoMovieStagingDemand {
    * @minimum 0
    */
   readonly horizon?: number;
+
+  /**
+   * Optional sided point request distinguishing a single instant and limit side
+   * from a motion prefix `horizon` (#8545). When present, the compiler preserves
+   * the requested `side` at `second` (including the right limit of an interior
+   * discontinuity) without writing unneeded prefix pieces after required
+   * admission.
+   */
+  readonly point?: IAutoMovieStagingDemand.IPoint;
 
   /**
    * Coarsest consumer tolerance that may govern curve fitting and checking, such
@@ -39,6 +49,23 @@ export interface IAutoMovieStagingDemand {
   readonly report?: boolean;
 }
 export namespace IAutoMovieStagingDemand {
+  /** One sided point evaluation demand at a single staging second (#8545). */
+  export interface IPoint {
+    /**
+     * Target staging second.
+     *
+     * @minimum 0
+     */
+    readonly second: number;
+
+    /**
+     * Limit side at `second` (`"left"` before or `"right"` after a jump).
+     * Omitted selects the default right limit on interior instants and left
+     * limit at the terminal end.
+     */
+    readonly side?: AutoMovieCompilerSide;
+  }
+
   /** One body output read by a consumer. */
   export interface IOutput {
     /** Declared id of the body in the staging. */

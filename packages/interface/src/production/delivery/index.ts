@@ -39,3 +39,4 @@ export type * from "./IAutoMovieSoundPlace";
 export type * from "./IAutoMovieSoundPropagationProfile";
 export type * from "./IAutoMovieSoundRoom";
 export type * from "./IAutoMovieSoundRoomFace";
+export type * from "./IAutoMovieSoundSource";

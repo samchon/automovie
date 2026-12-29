@@ -78,6 +78,12 @@ export interface IAutoMoviePartSpace {
   /** Explicit traversal links joining anchors or ports across this space and its children. */
   readonly links?: readonly IAutoMovieEnvironmentSpaceLink[];
 
+  /**
+   * Named stations publishing `approach`, `use`, and `leave` sites and a clear
+   * area derived from each station's anchor and focus (#8809).
+   */
+  readonly stations?: readonly IAutoMoviePartSpace.IStation[];
+
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;
 }
@@ -103,6 +109,44 @@ export namespace IAutoMoviePartSpace {
       readonly at: number;
       readonly place: string;
     }[];
+  }
+
+  /** Named station publishing derived `approach`, `use`, and `leave` sites and clear area (#8809). */
+  export interface IStation {
+    /** Literal station id unique among stations in this space. */
+    readonly id: string;
+
+    /** Anchor path in this space that locates the station. */
+    readonly anchor: readonly [string, ...string[]];
+
+    /**
+     * Focus anchor path or local 3D point that sets station facing. Absent
+     * retains the anchor's own orientation.
+     */
+    readonly focus?: readonly [string, ...string[]] | IAutoMovieVector3;
+
+    /** Offset of the `approach` site in the station's local frame, metres. */
+    readonly approach?: IAutoMovieVector3;
+
+    /** Offset of the `use` site in the station's local frame, metres. */
+    readonly use?: IAutoMovieVector3;
+
+    /** Offset of the `leave` site in the station's local frame, metres. */
+    readonly leave?: IAutoMovieVector3;
+
+    /** Required solid-free clear box in the station's local frame, metres. */
+    readonly clearArea?: IAutoMoviePartSpace.IClearArea;
+  }
+
+  /** Local axis-aligned clear box checked against solids without moving any part (#8809). */
+  export interface IClearArea {
+    /** @exclusiveMinimum 0 */
+    readonly width: number;
+    /** @exclusiveMinimum 0 */
+    readonly depth: number;
+    /** @exclusiveMinimum 0 */
+    readonly height: number;
+    readonly offset?: IAutoMovieVector3;
   }
 
   /** Public port exported by a space, publishing one own anchor with its connection role. */

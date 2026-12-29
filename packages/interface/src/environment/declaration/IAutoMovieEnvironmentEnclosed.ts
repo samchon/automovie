@@ -1,6 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMedium } from "../../scene/IAutoMovieMedium";
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
 import type { IAutoMovieEnvironmentHostOpening } from "./IAutoMovieEnvironmentHostOpening";
 import type { IAutoMovieEnvironmentOutline } from "./IAutoMovieEnvironmentOutline";
@@ -33,6 +34,12 @@ export interface IAutoMovieEnvironmentEnclosed {
 
   /** Optional local-to-world frame override; defaults to the entry frame. */
   readonly frame?: IAutoMovieRigidTransform;
+
+  /**
+   * Optional region-bounded air medium and falling precipitation rules ending
+   * at walls and kept out of covered interiors (#8831).
+   */
+  readonly air?: IAutoMovieEnvironmentEnclosed.IAir;
 }
 
 export namespace IAutoMovieEnvironmentEnclosed {
@@ -80,5 +87,24 @@ export namespace IAutoMovieEnvironmentEnclosed {
     readonly outline: IAutoMovieEnvironmentOutline;
     readonly height?: number;
     readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** Region-owned air medium and precipitation bounded by region walls (#8831). */
+  export interface IAir {
+    /** Region medium; `null` explicitly clears an inherited enclosing medium. */
+    readonly medium?: IAutoMovieMedium | null;
+    /** Maximum distance in metres that this region's medium spills past an open portal. @minimum 0 */
+    readonly portalReach?: number;
+    /** True when overhead cover prevents precipitation from entering this region. */
+    readonly covered?: boolean;
+    /** Optional falling precipitation density, particle size, and fall speed. */
+    readonly precipitation?: {
+      /** @minimum 0 */
+      readonly density: number;
+      /** @exclusiveMinimum 0 */
+      readonly sizeMeters: number;
+      /** @exclusiveMinimum 0 */
+      readonly speedMetersPerSecond: number;
+    };
   }
 }

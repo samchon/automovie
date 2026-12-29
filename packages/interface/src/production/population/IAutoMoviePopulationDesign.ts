@@ -91,6 +91,12 @@ export interface IAutoMoviePopulationDesign {
 
   /** Members that a node of the scene shows in place of the crowd. */
   heroes?: IAutoMoviePopulationDesign.IHero[];
+
+  /**
+   * Optional binding to an environment's declared seats, lanes, and ground
+   * surfaces so crowd placements follow place edits automatically (#8817).
+   */
+  readonly place?: IAutoMoviePopulationDesign.IPlaceBinding;
 }
 
 /** Named shapes of `IAutoMoviePopulationDesign`. */
@@ -102,5 +108,17 @@ export namespace IAutoMoviePopulationDesign {
 
     /** Id of the node, unique among the heroes. */
     actor: string;
+  }
+
+  /** Binding from a population to seats, lanes, and ground of a declared place (#8817). */
+  export interface IPlaceBinding {
+    /** Environment declaration id supplying the target seats, lanes, and ground. */
+    readonly environment: string;
+    /** Named seat or station anchor paths to occupy in order. */
+    readonly sites?: readonly (readonly [string, ...string[]])[];
+    /** Named route or lane paths along which members stand or move. */
+    readonly lanes?: readonly (readonly [string, ...string[]])[];
+    /** Whether member elevations sample the place's compiled ground and floors. */
+    readonly ground?: boolean;
   }
 }

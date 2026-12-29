@@ -1,4 +1,5 @@
 import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
+import type { IAutoMovieSoundSource } from "./IAutoMovieSoundSource";
 
 /** One cue of the film, placed on its clock for the mix. */
 export interface IAutoMovieProductionSoundCue {
@@ -45,10 +46,17 @@ export interface IAutoMovieProductionSoundCue {
   bus: "dialogue" | "music" | "effects" | "ambience";
 
   /**
-   * Where the sound lies in the picture. Omitted: every full-range loudspeaker
-   * plays it alike, as for a voice or music without a place.
+   * Where the sound lies in the picture. Omitted: derived from `source` when
+   * supplied, or every full-range loudspeaker plays it alike. Explicit `place`
+   * keys override `source`.
    */
   place?: IAutoMovieSoundPlace;
+
+  /**
+   * Optional body, site, or region source from which Film derives this cue's
+   * place, distance, and room when `place` is omitted (#8847).
+   */
+  readonly source?: IAutoMovieSoundSource;
 
   /**
    * Id of the room in `rooms` whose reverberation the sound takes. Its level

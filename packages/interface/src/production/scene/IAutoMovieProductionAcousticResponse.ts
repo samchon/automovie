@@ -30,6 +30,13 @@ export namespace IAutoMovieProductionAcousticResponse {
     /** Different-room linear transmission gain, otherwise null. */
     transmissionGain: number | null;
     /**
+     * Optional per-band linear transmission gains by rising centre frequency
+     * (#8846). When absent, `transmissionGain` applies uniformly to every band.
+     *
+     * @minItems 1
+     */
+    transmissionBands?: readonly ITransmissionBand[];
+    /**
      * Size of the listener's room, which sets the time between two reflections.
      * Omitted: the size at which surfaces that absorb a fifth of the sound give
      * `reverberationTimeSeconds`.
@@ -83,6 +90,23 @@ export namespace IAutoMovieProductionAcousticResponse {
      * @exclusiveMinimum 0
      */
     reverberationTimeSeconds: number;
+  }
+
+  /** Linear amplitude transmission gain in one frequency band (#8846). */
+  export interface ITransmissionBand {
+    /**
+     * Centre frequency in hertz, strictly rising across bands.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly hz: number;
+    /**
+     * Linear amplitude transmission gain in `[0, 1]`.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly gain: number;
   }
 
   /** No response was consumed. */

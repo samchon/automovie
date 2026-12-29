@@ -4,6 +4,7 @@ import type { IAutoMovieDeclaration } from "../compiler/IAutoMovieDeclaration";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieStagingBodyStart } from "./IAutoMovieStagingBodyStart";
 import type { IAutoMovieStagingLayer } from "./IAutoMovieStagingLayer";
+import type { IAutoMovieInstantReference } from "./term/IAutoMovieInstantReference";
 import type { IAutoMovieStagingInterval } from "./term/IAutoMovieStagingInterval";
 
 /** One body of a staging. */
@@ -78,5 +79,12 @@ export namespace IAutoMovieStagingBody {
      * Empty outside repeats.
      */
     readonly iterations: readonly number[];
+
+    /**
+     * Optional instant at which this body replaces the static environment
+     * placement or released wall piece (#8818). Absent replaces from the start
+     * of the staging.
+     */
+    readonly from?: IAutoMovieInstantReference;
   }
 }

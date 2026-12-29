@@ -1,4 +1,5 @@
 import type { IAutoMovieSoundPlace } from "../delivery/IAutoMovieSoundPlace";
+import type { IAutoMovieSoundSource } from "../delivery/IAutoMovieSoundSource";
 
 /**
  * One dialogue line on the sound plan's film clock.
@@ -48,10 +49,17 @@ export interface IAutoMovieProductionDialogueLine {
   fadeOutSeconds?: number;
 
   /**
-   * Where the sound lies in the picture. Omitted: every full-range loudspeaker
-   * plays it alike, as for a voice or music without a place.
+   * Where the sound lies in the picture. Omitted: derived from `source` when
+   * supplied, or every full-range loudspeaker plays it alike. Never combined
+   * with `source` as an additive offset: explicit `place` keys override.
    */
   place?: IAutoMovieSoundPlace;
+
+  /**
+   * Optional body, site, or region source from which Film derives this line's
+   * place, distance, and room when `place` is omitted (#8847).
+   */
+  readonly source?: IAutoMovieSoundSource;
 
   /**
    * Id of the room in `rooms` whose reverberation the sound takes. Its level
