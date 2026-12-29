@@ -223,6 +223,17 @@ export function registerPasses(
   // nor a context from an earlier execution may enter that reading.
   type Question = Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">;
   type Answer = ReturnType<typeof AutoMovieKinematicsPoseSolve.solve>;
+  // Kinematics numbers the bodies, statements and moments of a solve together.
+  // Keep that exact scope once, so each pose owns only its varying inputs and
+  // a reference to the detached scope. The store charges and releases both.
+  const poseScope = records.record<
+    IAutoMovieResolvedStaging, IAutoMovieResolvedStaging, AutoMovieStagingFindingKind, never
+  >({
+    name: "stagingCompilation.poseScope",
+    settled: true,
+    identity: (scope) => scope.staging.id,
+    compute: (_context, scope) => ({ success: true, value: scope }),
+  });
   const cold = (
     current: IAutoMovieCompilerQueryContext,
     input: Question,
@@ -282,6 +293,11 @@ export function registerPasses(
             active = false;
           }
         };
+        // Compare the detached snapshot, even for the same source object. A
+        // caller can change a typed array between two questions in one play.
+        input.staging = previous && equalValues(previous.owned, input.staging)
+          ? previous.owned
+          : poseScope(context, input.staging).value;
         return solvePose(context, { unit, props: input });
       } finally {
         solving = outer;
