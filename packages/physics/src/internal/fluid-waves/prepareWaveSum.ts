@@ -215,6 +215,8 @@ export function prepareWaveSum(
     x: number,
     z: number,
     timePhases: Float64Array,
+    withVelocity: boolean,
+    withHeight: boolean,
   ): AutoMoviePhysicsFluidWaves.ISample {
     let height: number = level;
     let nx: number = 0;
@@ -229,12 +231,14 @@ export function prepareWaveSum(
       writeSineCosine(angle, trig, 0);
       const sine: number = trig[0]!;
       const cosine: number = trig[1]!;
-      height += ampArr[i]! * cosine;
+      if (withHeight) height += ampArr[i]! * cosine;
       nx += slopeXArr[i]! * sine;
       nz += slopeZArr[i]! * sine;
-      vx += travelXArr[i]! * cosine;
-      vy += riseRateArr[i]! * sine;
-      vz += travelZArr[i]! * cosine;
+      if (withVelocity) {
+        vx += travelXArr[i]! * cosine;
+        vy += riseRateArr[i]! * sine;
+        vz += travelZArr[i]! * cosine;
+      }
     }
     const scale: number = Math.max(1, Math.abs(nx), Math.abs(nz));
     nx /= scale;
@@ -246,7 +250,7 @@ export function prepareWaveSum(
       return {
         height,
         normal: { x: nx / norm, y: up, z: nz / norm },
-        velocity: { x: vx, y: vy, z: vz },
+        velocity: withVelocity ? { x: vx, y: vy, z: vz } : ZERO_VELOCITY,
       };
     throw new RangeError("The upward fluid surface normal is unrepresentable.");
   }
@@ -255,39 +259,39 @@ export function prepareWaveSum(
     x: number,
     z: number,
     timePhases: Float64Array,
+    withVelocity: boolean = true,
+    withHeight: boolean = true,
   ): AutoMoviePhysicsFluidWaves.ISample {
-    if (displacedCount === 0) return sampleFlat(x, z, timePhases);
+    if (displacedCount === 0)
+      return sampleFlat(x, z, timePhases, withVelocity, withHeight);
     const phases: Float64Array = phasesOver(x, z, timePhases);
     const offset: IFluidWavesPlanPoint = invert(phases);
     let height: number = level;
     let hx: number = 0;
     let hz: number = 0;
-    let xx: number;
-    let xz: number;
-    let zz: number;
+    // Flat waves (shiftX === 0 && shiftZ === 0) have zero horizontal Jacobian terms
+    // (xxArr = xzArr = zzArr = 0), so invXX/invXZ/invZZ from the last accepted horizontal
+    // evaluation inside invert are bit-identical for both all-displaced and mixed seas.
+    const xx: number = invXX;
+    const xz: number = invXZ;
+    const zz: number = invZZ;
     let vx: number = 0;
     let vy: number = 0;
     let vz: number = 0;
     if (displacedCount === count) {
-      // Every wave was evaluated by the last accepted `horizontal` step inside `invert`,
-      // so `invXX`, `invXZ`, `invZZ` are bit-identical and need not be recomputed.
-      xx = invXX;
-      xz = invXZ;
-      zz = invZZ;
       for (let i: number = 0; i < count; ++i) {
         const sine: number = sineAt[i]!;
         const cosine: number = cosineAt[i]!;
-        height += ampArr[i]! * cosine;
+        if (withHeight) height += ampArr[i]! * cosine;
         hx -= slopeXArr[i]! * sine;
         hz -= slopeZArr[i]! * sine;
-        vx += travelXArr[i]! * cosine;
-        vy += riseRateArr[i]! * sine;
-        vz += travelZArr[i]! * cosine;
+        if (withVelocity) {
+          vx += travelXArr[i]! * cosine;
+          vy += riseRateArr[i]! * sine;
+          vz += travelZArr[i]! * cosine;
+        }
       }
     } else {
-      xx = 1;
-      xz = 0;
-      zz = 1;
       for (let i: number = 0; i < count; ++i) {
         let sine: number;
         let cosine: number;
@@ -302,15 +306,14 @@ export function prepareWaveSum(
           sine = sineAt[i]!;
           cosine = cosineAt[i]!;
         }
-        height += ampArr[i]! * cosine;
+        if (withHeight) height += ampArr[i]! * cosine;
         hx -= slopeXArr[i]! * sine;
         hz -= slopeZArr[i]! * sine;
-        xx -= xxArr[i]! * cosine;
-        xz -= xzArr[i]! * cosine;
-        zz -= zzArr[i]! * cosine;
-        vx += travelXArr[i]! * cosine;
-        vy += riseRateArr[i]! * sine;
-        vz += travelZArr[i]! * cosine;
+        if (withVelocity) {
+          vx += travelXArr[i]! * cosine;
+          vy += riseRateArr[i]! * sine;
+          vz += travelZArr[i]! * cosine;
+        }
       }
     }
     // Scale the cross product before multiplying by the horizontal
@@ -327,7 +330,7 @@ export function prepareWaveSum(
       return {
         height,
         normal: { x: nx / norm, y: up, z: nz / norm },
-        velocity: { x: vx, y: vy, z: vz },
+        velocity: withVelocity ? { x: vx, y: vy, z: vz } : ZERO_VELOCITY,
       };
     throw new RangeError("The upward fluid surface normal is unrepresentable.");
   }
@@ -478,15 +481,18 @@ export function prepareWaveSum(
           }
           return height;
         },
-        normal: (x, z) => sample(x, z, phases).normal,
+        normal: (x, z) => sample(x, z, phases, false, false).normal,
         sample: (x, z) => {
-          const { height, normal } = sample(x, z, phases);
+          const { height, normal } = sample(x, z, phases, false, true);
           return { height, normal };
         },
       };
     },
   };
 }
+
+/** Shared placeholder velocity never returned to ground() callers. */
+const ZERO_VELOCITY: AutoMoviePhysicsFluidWaves.ISample["velocity"] = Object.freeze({ x: 0, y: 0, z: 0 });
 
 /** Maximum Newton iterations for horizontal Gerstner rest-coordinate inversion. */
 const MAX_NEWTON: number = 64;

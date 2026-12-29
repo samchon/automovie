@@ -349,3 +349,29 @@ test("prepareWaveSum reads wave objects only at setup, never during at/ground/pa
   // Zero wave-object reads during all 60 runtime queries (all inner loops read prepacked Float64Arrays).
   assert.equal(propReads, afterSetup);
 });
+
+test("#8336: mixed displaced and flat waves reuse horizontal Jacobian and ground skips velocity calculations", () => {
+  const mixed = [
+    trochoid,
+    flat,
+    wave({ amplitude: 0.15, kx: 0.5, kz: 1.2, frequency: 2.2, slopeX: 0.075, slopeZ: 0.18, riseRate: 0.33, travelX: 0.04, travelZ: 0.09 }),
+  ];
+  const surface = prepareWaveSum(0.2, 1.4, 0.5, 1.3, mixed);
+  const ground = surface.ground(0.75);
+  assert.ok(ground.sample !== undefined && ground.normal !== undefined);
+  for (const [x, z] of [[0, 0], [0.4, -0.3], [1.7, 2.1], [-2.5, 0.9]] as const) {
+    const full = surface.at(x, z, 0.75);
+    const gSample = ground.sample(x, z);
+    const gNormal = ground.normal(x, z);
+    const gHeight = ground.height(x, z);
+    assert.ok(gSample.normal !== null && gNormal !== null);
+    assert.ok(Object.is(gSample.height, full.height));
+    assert.ok(Object.is(gHeight, full.height));
+    assert.ok(Object.is(gSample.normal.x, full.normal.x));
+    assert.ok(Object.is(gSample.normal.y, full.normal.y));
+    assert.ok(Object.is(gSample.normal.z, full.normal.z));
+    assert.ok(Object.is(gNormal.x, full.normal.x));
+    assert.ok(Object.is(gNormal.y, full.normal.y));
+    assert.ok(Object.is(gNormal.z, full.normal.z));
+  }
+});
