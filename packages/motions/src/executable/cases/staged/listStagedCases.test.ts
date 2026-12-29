@@ -91,6 +91,33 @@ describe("Uses of the acts", (): void => {
   const { compiler } = useStageCompiler();
   const inspected: AutoMovieCompiler = inspectStages(compiler);
 
+  test("Qualify relative surface positions against a rescaled wipe", async () => {
+    const wipes = await cases("wipe");
+    const ends: number[][] = [];
+    for (const [size, width] of [["narrow", 0.2], ["wide", 0.4], ["narrow", 0.2]] as const) {
+      const input = wipes.find(({ name }) => name === "surface-wipe-" + size)!.stage(UNLIKE_PEOPLE[0]);
+      const rig = input.bodies.find(({ id }) => id === "table")!.rig;
+      assert.ok(rig.type === "rig");
+      const patch = rig.sites!.find(({ id }) => id === "top")!.surface;
+      assert.ok(patch.type === "patch");
+      const xs = patch.outline.map(({ x }) => x);
+      const edges = [Math.min(...xs), Math.max(...xs)];
+      assert.equal(edges[1]! - edges[0]!, width);
+      const played = playActs(input);
+      const top = played.frame("table", "top", 0).position;
+      const actual = [1, 2].map((second, i) => {
+        const tip = played.frame("arm", "tip", second).position;
+        assertNear(tip.x - top.x, edges[i]!, "edge", 0.001);
+        assertNear(tip.y, top.y, "height", 0.001);
+        assertNear(tip.z, top.z, "depth", 0.001);
+        return tip.x - top.x;
+      });
+      ends.push(actual);
+    }
+    assert.deepEqual(ends[2], ends[0]);
+    for (const side of [0, 1]) assert.ok(Math.abs(ends[1]![side]! - ends[0]![side]!) > 0.001);
+  });
+
   test("Preserve material surface edits across motion continuations", () => {
     const ids = ["snow", "dent", "foam", "soil"];
     const stamp = placeBox({ id: "stamp", mass: null, at: { x: -1, y: 0.06, z: 0 },
