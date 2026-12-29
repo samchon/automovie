@@ -34,8 +34,7 @@ export function buildAttachmentRelations(
     string,
     { readonly support: string; readonly base: string }
   > = new Map();
-  const bodyById = new Map<string, IAutoMovieStagingBody>();
-  if (bodies) for (const b of bodies) bodyById.set(b.id, b);
+  let bodyById: Map<string, IAutoMovieStagingBody> | undefined;
 
   for (let i: number = 0; i < attachments.length; ++i) {
     const attachment: IAutoMoviePartAttachment = attachments[i]!;
@@ -58,9 +57,18 @@ export function buildAttachmentRelations(
     }
 
     const supportCompiled = compiledByBody.get(attachment.support.body);
-    const supportBody = bodyById.get(attachment.support.body);
     const mountSite: string | undefined = attachment.support.site;
-    if (supportCompiled === undefined && (mountSite === undefined || supportBody === undefined)) {
+    // Part ports and sites are already indexed. Only a site on a separate
+    // rig needs the staged declaration, shared across all its mounts.
+    let supportBody: IAutoMovieStagingBody | undefined;
+    if (supportCompiled === undefined && mountSite !== undefined && bodies) {
+      if (!bodyById) {
+        bodyById = new Map();
+        for (const body of bodies) bodyById.set(body.id, body);
+      }
+      supportBody = bodyById.get(attachment.support.body);
+    }
+    if (supportCompiled === undefined && supportBody === undefined) {
       errors.push(
         finding(
           "reference",
