@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagingContinuation,
 } from "@automovie/interface";
 
+import { evaluateEnvironmentAxisChanges } from "../staging-compilation/evaluateEnvironmentAxisChanges";
 import { readJoin } from "./readJoin";
 
 /**
@@ -44,6 +45,15 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
       context,
       continues,
     ).value;
+    const { start, end } = continues.motion.interval;
+    const effectiveSecond: number =
+      continues.second >= start ? Math.min(continues.second, end) : start;
+    const carriedEnv = continues.motion.environmentStates
+      ? evaluateEnvironmentAxisChanges.sampleState(
+          continues.motion.environmentStates,
+          effectiveSecond,
+        )?.choices
+      : undefined;
     return {
       state: {
         bodies: bodies.map((body, index) => ({
@@ -51,6 +61,7 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
           rig: continues.motion.bodies[index]!.rig,
         })),
         relations,
+        ...(carriedEnv ? { environmentStates: carriedEnv } : {}),
       },
       findings,
     };

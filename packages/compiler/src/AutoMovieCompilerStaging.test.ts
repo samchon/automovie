@@ -1,5 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
   IAutoMovieRig,
   IAutoMovieStagedLoad,
@@ -17,6 +18,7 @@ import { createSession } from "./internal/session/createSession";
 import { productionServices } from "./internal/session/productionServices";
 import { createStorage } from "./internal/test/createStorage";
 import { stageLimbWalk } from "./internal/test/trial/stageLimbWalk";
+import { evaluateEnvironmentAxisChanges } from "./internal/staging-compilation/evaluateEnvironmentAxisChanges";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: still };
@@ -1086,6 +1088,310 @@ describe("What a staging wants to have reported", (): void => {
       assert.deepEqual(kept, [
         ["rebuilt", ["corrections", "comfort"]], ["restored", ["corrections", "comfort"]], ["rebuilt", []],
       ]);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("sets an environment axis at a staged instant", (): void => {
+    const executed: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    const finish = { color: "#8899aa" };
+    const marketDecl = (
+      choices: Readonly<Record<string, string>> = { stall: "open", weather: "dry" },
+    ): IAutoMovieEnvironmentDeclaration => ({
+      type: "environment",
+      id: "market",
+      axes: {
+        stall: ["open", "wrecked"],
+        weather: ["dry", "rain"],
+      },
+      choices,
+      entries: [
+        {
+          type: "place",
+          id: "lamp",
+          place: { offset: { x: 5, y: 0, z: 0 } },
+          content: {
+            type: "mass",
+            height: 3,
+            finish,
+            outline: { type: "rectangle", x: -0.2, z: -0.2, width: 0.4, depth: 0.4 },
+          },
+        },
+        {
+          type: "place",
+          id: "stall_open",
+          when: { axis: "stall", option: "open" },
+          place: { offset: { x: 0, y: 0, z: 0 } },
+          content: {
+            type: "mass",
+            height: 2,
+            finish,
+            outline: { type: "rectangle", x: -1, z: -1, width: 2, depth: 2 },
+          },
+        },
+        {
+          type: "place",
+          id: "bench",
+          when: { axis: "stall", option: "open" },
+          place: { offset: { x: -3, y: 0, z: 0 } },
+          content: {
+            type: "mass",
+            height: 0.5,
+            finish,
+            outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+          },
+        },
+        {
+          type: "place",
+          id: "stall_rubble",
+          when: { axis: "stall", option: "wrecked" },
+          place: { offset: { x: 0, y: 0, z: 0 } },
+          content: {
+            type: "mass",
+            height: 0.4,
+            finish: { color: "#664433" },
+            outline: { type: "rectangle", x: -1, z: -1, width: 2, depth: 2 },
+          },
+        },
+        {
+          type: "place",
+          id: "puddle",
+          when: { axis: "weather", option: "rain" },
+          place: { offset: { x: 2, y: 0, z: 2 } },
+          content: {
+            type: "mass",
+            height: 0.05,
+            finish: { color: "#224466" },
+            outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+          },
+        },
+      ],
+    });
+    const stallDecl: IAutoMovieEnvironmentDeclaration = {
+      type: "environment",
+      id: "stall-unit",
+      axes: { stall: ["open", "wrecked"] },
+      choices: { stall: "open" },
+      entries: [
+        {
+          type: "place",
+          id: "canopy",
+          when: { axis: "stall", option: "open" },
+          place: { offset: { x: 0, y: 0, z: 0 } },
+          content: {
+            type: "mass",
+            height: 2,
+            finish,
+            outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+          },
+        },
+        {
+          type: "place",
+          id: "frame",
+          place: { offset: { x: 2, y: 0, z: 0 } },
+          content: {
+            type: "mass",
+            height: 1,
+            finish,
+            outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+          },
+        },
+      ],
+    };
+
+    const makeMarketStaging = (
+      id: string,
+      crashSecond: number,
+      extraStatements: IAutoMovieStaging["statements"] = [],
+      extraBodies: IAutoMovieStaging["bodies"] = [],
+    ): IAutoMovieStaging => ({
+      type: "staging",
+      id,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "stop" },
+      bodies: [
+        {
+          id: "market",
+          rig: { type: "reference", target: "environment", id: "market" },
+          fixed: true,
+          start: { in: { type: "world" }, place: origin },
+        },
+        ...extraBodies,
+      ],
+      statements: [
+        { type: "instant", id: "crash", at: { type: "second", second: crashSecond } },
+        { type: "instant", id: "restore", at: { type: "second", second: crashSecond + 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: crashSecond + 2 } },
+        ...extraStatements,
+      ],
+    });
+
+    try {
+      const mkt = marketDecl();
+      assert.ok(compiler.replace([mkt, stallDecl, ball]).success);
+
+      // 1. Zero-work control: staging with no `set` statements produces no `environmentStates`.
+      const noSet = makeMarketStaging("no-set", 1.0);
+      assert.ok(compiler.add(noSet).success);
+      const noSetRes = compiler.staging.compile({ staging: "no-set" });
+      assert.ok(noSetRes.success, JSON.stringify(noSetRes.success ? null : noSetRes.errors));
+      assert.equal(noSetRes.value.motion.environmentStates, undefined);
+
+      // 2. Single change at `crash` (1.0 s), then moved by +0.4 s -> transition shifts by +0.4 s.
+      //    Two axes changing at ONE instant (`crash`) compile 1 new layout; returning to earlier state
+      //    at `restore` compiles 0 extra layouts and yields a place equal to the initial state;
+      //    sampling left/right of `crash` compiles 0 layouts.
+      executed.splice(0);
+      const twoAtOnce = makeMarketStaging("two-at-once", 1.0, [
+        { type: "set", id: "wreck", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+        { type: "set", id: "storm", occurrence: ["market"], axis: "weather", to: "rain", at: { type: "instant", id: "crash" } },
+        { type: "set", id: "rebuild", occurrence: ["market"], axis: "stall", to: "open", at: { type: "instant", id: "restore" } },
+        { type: "set", id: "clear", occurrence: ["market"], axis: "weather", to: "dry", at: { type: "instant", id: "restore" } },
+      ]);
+      assert.ok(compiler.add(twoAtOnce).success);
+      const res1 = compiler.staging.compile({ staging: "two-at-once" });
+      assert.ok(res1.success, JSON.stringify(res1.success ? null : res1.errors));
+      const states1 = res1.value.motion.environmentStates;
+      assert.ok(states1 !== undefined && states1.length === 3, JSON.stringify(states1));
+      assert.equal(states1[0]!.from, 0);
+      assert.equal(states1[1]!.from, 1.0);
+      assert.equal(states1[2]!.from, 2.0);
+      // Left-limit before 1.0 s sees open/dry; right-limit from 1.0 s sees wrecked/rain; exact instant (omitted side) sees wrecked/rain; return at 2.0 s equals start.
+      const beforeCrash = evaluateEnvironmentAxisChanges.sampleState(states1, 1.0, "left");
+      const atCrashExact = evaluateEnvironmentAxisChanges.sampleState(states1, 1.0);
+      const atCrash = evaluateEnvironmentAxisChanges.sampleState(states1, 1.0, "right");
+      const atRestore = evaluateEnvironmentAxisChanges.sampleState(states1, 2.0, "right");
+      assert.deepEqual(beforeCrash?.choices['["market"]'], { stall: "open", weather: "dry" });
+      assert.deepEqual(atCrashExact?.choices['["market"]'], { stall: "wrecked", weather: "rain" });
+      assert.deepEqual(atCrash?.choices['["market"]'], { stall: "wrecked", weather: "rain" });
+      assert.deepEqual(atRestore?.choices['["market"]'], beforeCrash?.choices['["market"]']);
+      // Work bound: 4 changes across 2 distinct combinations prepared at most 2 layouts (0 on return, 0 on sampling).
+      const layoutRuns = executed.filter((n) => n === "environment.layout").length;
+      assert.ok(layoutRuns <= 2, `Expected <= 2 distinct environment.layout runs for 2 combos, got ${layoutRuns}`);
+
+      // Untouched lamp keeps exact id and frame across both layouts; return layout equals initial layout.
+      const openCompiled = compiler.environment.compile({ ...mkt, choices: beforeCrash!.choices['["market"]']! });
+      const wreckedCompiled = compiler.environment.compile({ ...mkt, choices: atCrash!.choices['["market"]']! });
+      const restoredCompiled = compiler.environment.compile({ ...mkt, choices: atRestore!.choices['["market"]']! });
+      assert.ok(openCompiled.success && wreckedCompiled.success && restoredCompiled.success);
+      assert.deepEqual(restoredCompiled.value, openCompiled.value);
+      const openLamp = openCompiled.value.placements.find((p) => p.path[0] === "lamp")!;
+      const wreckedLamp = wreckedCompiled.value.placements.find((p) => p.path[0] === "lamp")!;
+      assert.ok(openLamp && wreckedLamp);
+      assert.deepEqual(wreckedLamp.frame, openLamp.frame);
+      assert.equal(wreckedLamp.id, openLamp.id);
+
+      // Move crash by +0.4 s (1.0 -> 1.4 s): transition shifts by exactly 0.4 s.
+      const shifted = makeMarketStaging("two-at-once", 1.4, [
+        { type: "set", id: "wreck", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+      ]);
+      assert.ok(compiler.update(shifted).success);
+      const shiftedRes = compiler.staging.compile({ staging: "two-at-once" });
+      assert.ok(shiftedRes.success, JSON.stringify(shiftedRes.success ? null : shiftedRes.errors));
+      assert.ok(Math.abs(shiftedRes.value.motion.environmentStates![1]!.from - 1.4) < 1e-6);
+
+      // 3. Two occurrences of one stall (`stallA`, `stallB`): changing `stallA` leaves `stallB` untouched.
+      const twoStalls: IAutoMovieStaging = {
+        type: "staging",
+        id: "two-stalls",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: { type: "instant", id: "stop" },
+        bodies: [
+          { id: "stallA", rig: { type: "reference", target: "environment", id: "stall-unit" }, fixed: true, start: { in: { type: "world" }, place: origin } },
+          { id: "stallB", rig: { type: "reference", target: "environment", id: "stall-unit" }, fixed: true, start: { in: { type: "world" }, place: { position: { x: 10, y: 0, z: 0 }, rotation: still } } },
+        ],
+        statements: [
+          { type: "instant", id: "hit", at: { type: "second", second: 0.5 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 1.0 } },
+          { type: "set", id: "wreckA", occurrence: ["stallA"], axis: "stall", to: "wrecked", at: { type: "instant", id: "hit" } },
+        ],
+      };
+      assert.ok(compiler.add(twoStalls).success);
+      const twoStallsRes = compiler.staging.compile({ staging: "two-stalls" });
+      assert.ok(twoStallsRes.success, JSON.stringify(twoStallsRes.success ? null : twoStallsRes.errors));
+      const afterHit = evaluateEnvironmentAxisChanges.sampleState(twoStallsRes.value.motion.environmentStates!, 0.5, "right");
+      assert.deepEqual(afterHit?.choices['["stallA"]'], { stall: "wrecked" });
+      assert.equal(afterHit?.choices['["stallB"]'], undefined);
+
+      // 4. Same-instant conflict on one axis reports both change ids and keeps the first declared.
+      const conflicted = makeMarketStaging("conflicted", 1.0, [
+        { type: "set", id: "firstSet", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+        { type: "set", id: "secondSet", occurrence: ["market"], axis: "stall", to: "open", at: { type: "instant", id: "crash" } },
+      ]);
+      assert.ok(compiler.add(conflicted).success);
+      const conflictRes = compiler.staging.compile({ staging: "conflicted" });
+      assert.equal(conflictRes.success, false);
+      assert.ok(
+        conflictRes.errors.some(
+          (e) => e.kind === "conflict" && e.reason.includes("firstSet") && e.reason.includes("secondSet"),
+        ),
+        JSON.stringify(conflictRes.errors),
+      );
+      const afterConflict = evaluateEnvironmentAxisChanges.sampleState(conflictRes.value!.motion.environmentStates!, 1.0, "right");
+      assert.equal(afterConflict?.choices['["market"]']?.stall, "wrecked", "First declared change must hold");
+
+      // 5. Person on a removed bench -> one finding naming the bench and the instant.
+      //    Piece beginning 0.3 m beside ended bench -> one finding with 0.3 m.
+      const supportAndNear = makeMarketStaging(
+        "support-and-near",
+        1.0,
+        [
+          { type: "set", id: "wreckBench", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+        ],
+        [
+          {
+            id: "sitter",
+            rig: { type: "reference", target: "rig", id: "ball" },
+            start: { in: { type: "world" }, place: { position: { x: -3, y: 0.5, z: 0 }, rotation: still } },
+          },
+          {
+            id: "pieceNear",
+            rig: { type: "reference", target: "rig", id: "ball" },
+            exists: { type: "interval", from: { type: "instant", id: "crash" }, to: { type: "instant", id: "stop" } },
+            start: { in: { type: "world" }, place: { position: { x: -2.2, y: 0.25, z: 0 }, rotation: still } },
+          },
+        ],
+      );
+      assert.ok(compiler.add(supportAndNear).success);
+      const supportRes = compiler.staging.compile({ staging: "support-and-near" });
+      assert.equal(supportRes.success, false);
+      assert.ok(
+        supportRes.errors.some((e) => e.reason.includes("bench") && e.reason.includes("1")),
+        `Expected support-loss finding naming bench and instant, got ${JSON.stringify(supportRes.errors)}`,
+      );
+      assert.ok(
+        supportRes.errors.some((e) => e.reason.includes("0.3") && e.reason.includes("bench")),
+        `Expected 0.3 m ended-matter finding, got ${JSON.stringify(supportRes.errors)}`,
+      );
+
+      // 6. Continuation carries ending states into the next scene unless it states others.
+      const scene1 = makeMarketStaging("scene1", 0.5, [
+        { type: "set", id: "wreckScene1", occurrence: ["market"], axis: "stall", to: "wrecked", at: { type: "instant", id: "crash" } },
+      ]);
+      const scene2 = makeMarketStaging("scene2", 0.5);
+      assert.ok(compiler.add(scene1).success && compiler.add(scene2).success);
+      const s1 = compiler.staging.compile({ staging: "scene1" });
+      assert.ok(s1.success, JSON.stringify(s1.success ? null : s1.errors));
+      const s2 = compiler.staging.compile({
+        staging: "scene2",
+        continues: { motion: s1.value.motion, second: s1.value.motion.interval.end },
+      });
+      assert.ok(s2.success, JSON.stringify(s2.success ? null : s2.errors));
+      assert.equal(
+        s2.value.motion.environmentStates?.[0]?.choices['["market"]']?.stall,
+        "wrecked",
+        "Continuing scene must inherit ending axis state",
+      );
     } finally {
       compiler.close();
     }

@@ -1,11 +1,15 @@
 import type {
   AutoMovieStagingFindingKind,
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerStaging,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
+  IAutoMovieStaging,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
 } from "@automovie/interface";
@@ -32,12 +36,14 @@ import { createPartModelDrawnReader } from "../session/part-model/createPartMode
 import { resolveStagedControls } from "../session/part-model/resolveStagedControls";
 import { resolveStagedReport } from "../session/part-model/resolveStagedReport";
 import { projectStagingReport } from "../staging-compilation/projectStagingReport";
+import { evaluateEnvironmentAxisChanges } from "../staging-compilation/evaluateEnvironmentAxisChanges";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
 import { withReport } from "../staging-compilation/withReport";
 import type { SkinModel } from "../staging-skins/SkinModel";
 import { recordSkins } from "../staging-skins/recordSkins";
+import { readStaging } from "./readStaging";
 
 /**
  * Register the compilation of stagings and bind it to the requests of a session. The
@@ -177,26 +183,96 @@ export function installStaging(
         told: findings,
       };
     };
+    /** Evaluate D2 staged environment axis changes when declared or continued; zero work otherwise. */
+    const applyEnvironmentAxes = (
+      bound: IAutoMovieCompilerRequest,
+      context: IAutoMovieCompilerQueryContext,
+      selection: IAutoMovieCompilerSelection<"staging">,
+      stagingInput: IAutoMovieCompilerStaging.IRequest["staging"],
+      motionValue: IAutoMovieStagedMotion,
+      continuesState: IAutoMovieStagedState | null | undefined,
+    ): {
+      readonly motion: IAutoMovieStagedMotion;
+      readonly findings: ReturnType<typeof evaluateEnvironmentAxisChanges>["findings"];
+    } => {
+      let stagingDecl: IAutoMovieStaging | undefined;
+      if (typeof stagingInput === "object" && "type" in stagingInput) {
+        stagingDecl = stagingInput;
+      } else {
+        const member = context.member("staging", selection.id, selection.scope);
+        if (member) stagingDecl = readStaging(member, false);
+      }
+      if (!stagingDecl) return { motion: motionValue, findings: [] };
+      const hasSets: boolean = stagingDecl.statements.some((s) => s.type === "set");
+      const hasInherited: boolean =
+        continuesState?.environmentStates !== undefined &&
+        Object.keys(continuesState.environmentStates).length > 0;
+      if (!hasSets && !hasInherited) return { motion: motionValue, findings: [] };
+      const outcome = evaluateEnvironmentAxisChanges({
+        staging: stagingDecl,
+        motion: motionValue,
+        continues: continuesState,
+        readEnvironment: (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
+        compileEnvironment: (decl) => bound.environment.compile(decl).value,
+      });
+      const updatedMotion: IAutoMovieStagedMotion =
+        outcome.states !== undefined
+          ? { ...motionValue, environmentStates: outcome.states }
+          : motionValue;
+      return { motion: updatedMotion, findings: outcome.findings };
+    };
     return {
       compile(props) {
-        const answer = lay(props).run({ selection: select(props.staging) }, (
+        const bound = lay(props);
+        const selection = select(props.staging);
+        const answer = bound.run({ selection }, (
           context,
         ) => {
           const { input, told } = open(context, props);
-          return tellBeside(
+          const base = tellBeside(
             askLocated(context, input.demand?.report === false ? input : withReport(input)),
             told,
           );
+          if (!base.value) return base;
+          const axes = applyEnvironmentAxes(
+            bound,
+            context,
+            selection,
+            props.staging,
+            base.value.motion,
+            input.continues,
+          );
+          const value: IAutoMovieStagingCompilation =
+            axes.motion === base.value.motion
+              ? base.value
+              : { ...base.value, motion: axes.motion };
+          return axes.findings.length > 0
+            ? tellBeside({ ...base, value }, [...axes.findings])
+            : { ...base, value };
         });
         if (!answer.value || !props.continues) return answer;
         return { ...answer, value: continuedCompilation(answer.value, props.continues) };
       },
       motion(props) {
-        const answer = lay(props).run({ selection: select(props.staging) }, (
+        const bound = lay(props);
+        const selection = select(props.staging);
+        const answer = bound.run({ selection }, (
           context,
         ) => {
           const { input, told } = open(context, props);
-          return tellBeside(askMotion(context, withReport(input)), told);
+          const base = tellBeside(askMotion(context, withReport(input)), told);
+          if (!base.value) return base;
+          const axes = applyEnvironmentAxes(
+            bound,
+            context,
+            selection,
+            props.staging,
+            base.value,
+            input.continues,
+          );
+          return axes.findings.length > 0
+            ? tellBeside({ ...base, value: axes.motion }, [...axes.findings])
+            : { ...base, value: axes.motion };
         });
         if (!answer.value || !props.continues) return answer;
         return { ...answer, value: continuedMotion(answer.value, props.continues) };
@@ -302,6 +378,41 @@ function nameModel(
     return { target: model.type, id: model.id } as SkinModel;
   const { target, id, scope } = model;
   return { target, id, ...(scope && { scope }) } as SkinModel;
+}
+
+function readEnvironmentDecl(
+  context: IAutoMovieCompilerQueryContext,
+  id: string,
+  scope?: readonly IAutoMovieCompilerOwner[],
+): IAutoMovieEnvironmentDeclaration | undefined {
+  const node = context.member("environment", id, scope);
+  if (!node) return undefined;
+  const entries = node.field("entries")?.value;
+  if (!entries) return undefined;
+  const axes = node.field("axes")?.value;
+  const choices = node.field("choices")?.value;
+  const couplings = node.field("couplings")?.value;
+  const lightSets = node.field("lightSets")?.value;
+  const seed = node.field("seed")?.value;
+  const frame = node.field("frame")?.value;
+  const space = node.field("space")?.value;
+  const controlLimits = node.field("controlLimits")?.value;
+  const sights = node.field("sights")?.value;
+  const decl: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
+    type: "environment",
+    id: node.id,
+    entries,
+    ...(axes ? { axes } : {}),
+    ...(choices ? { choices } : {}),
+    ...(couplings ? { couplings } : {}),
+    ...(lightSets ? { lightSets } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+    ...(frame ? { frame } : {}),
+    ...(space ? { space } : {}),
+    ...(controlLimits ? { controlLimits } : {}),
+    ...(sights ? { sights } : {}),
+  };
+  return decl as unknown as IAutoMovieEnvironmentDeclaration;
 }
 
 function select(

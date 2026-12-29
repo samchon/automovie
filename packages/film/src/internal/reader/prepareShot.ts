@@ -1,15 +1,19 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionWorld,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieModelPlace,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
+  IAutoMovieStagedMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -347,6 +351,110 @@ export function prepareShot(
   );
   const carryLights: ReturnType<typeof prepareCarriedLights> =
     prepareCarriedLights(draws, stage?.placements ?? []);
+
+  // Precompile distinct timed environment layouts once when D2 `environmentStates` are active
+  // (0 work when absent; 0 layouts compiled during frame sampling).
+  interface IStateVisual {
+    readonly stage: IAutoMovieCompiledEnvironment;
+    readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
+    readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
+  }
+  const envTimeline: readonly IAutoMovieStagedMotion.IEnvironmentState[] | undefined =
+    played.motion.environmentStates;
+  const timedVisuals = new Map<string, IStateVisual>();
+  let timedOccurrenceKey: string | null = null;
+  if (envTimeline && envTimeline.length > 0 && environment !== null && stage !== null) {
+    const baseDecl: IAutoMovieEnvironmentDeclaration | null =
+      typeof request.run === "function"
+        ? request.run({}, (ctx) => {
+            const node = ctx.member("environment", environment.id, environment.scope);
+            const entries = node?.field("entries")?.value;
+            if (!node || !entries) return { success: true as const, value: null };
+            const axes = node.field("axes")?.value;
+            const choices = node.field("choices")?.value;
+            const couplings = node.field("couplings")?.value;
+            const lightSets = node.field("lightSets")?.value;
+            const seed = node.field("seed")?.value;
+            const frame = node.field("frame")?.value;
+            const space = node.field("space")?.value;
+            const controlLimits = node.field("controlLimits")?.value;
+            const sights = node.field("sights")?.value;
+            return {
+              success: true as const,
+              value: {
+                type: "environment" as const,
+                id: node.id,
+                entries,
+                ...(axes ? { axes } : {}),
+                ...(choices ? { choices } : {}),
+                ...(couplings ? { couplings } : {}),
+                ...(lightSets ? { lightSets } : {}),
+                ...(seed !== undefined ? { seed } : {}),
+                ...(frame ? { frame } : {}),
+                ...(space ? { space } : {}),
+                ...(controlLimits ? { controlLimits } : {}),
+                ...(sights ? { sights } : {}),
+              } as unknown as IAutoMovieEnvironmentDeclaration,
+            };
+          }).value
+        : null;
+    if (baseDecl !== null) {
+      const candidateKey = JSON.stringify([environment.id]);
+      for (const snap of envTimeline) {
+        if (timedOccurrenceKey === null) {
+          if (Object.hasOwn(snap.choices, candidateKey)) {
+            timedOccurrenceKey = candidateKey;
+          } else {
+            const firstKey = Object.keys(snap.choices)[0];
+            if (firstKey) timedOccurrenceKey = firstKey;
+          }
+        }
+        if (timedOccurrenceKey === null) continue;
+        const choices = snap.choices[timedOccurrenceKey];
+        if (!choices) continue;
+        const comboKey = JSON.stringify(choices);
+        if (timedVisuals.has(comboKey)) continue;
+        const compiled = request.environment.compile({ ...baseDecl, choices }).value;
+        if (!compiled) continue;
+        const stateDraws = display ? (stages.display(compiled).value ?? []) : [];
+        const stateInstances =
+          display && typeof request.environment.instances === "function"
+            ? (stages.instances(compiled).value ?? [])
+            : [];
+        timedVisuals.set(comboKey, {
+          stage: compiled,
+          draws: stateDraws,
+          instances: stateInstances,
+        });
+      }
+    }
+  }
+  const visualAt = (
+    shotSecond: number,
+    side?: AutoMovieCompilerSide,
+  ): {
+    readonly stage: IAutoMovieFilmView["environment"];
+    readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
+    readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
+  } => {
+    if (!envTimeline || timedOccurrenceKey === null || timedVisuals.size === 0) {
+      return { stage, draws, instances };
+    }
+    let chosen = envTimeline[0]!;
+    for (let i: number = 1; i < envTimeline.length; ++i) {
+      const entry = envTimeline[i]!;
+      if (side === "left") {
+        if (entry.from < shotSecond) chosen = entry;
+        else break;
+      } else {
+        if (entry.from <= shotSecond) chosen = entry;
+        else break;
+      }
+    }
+    const choices = chosen.choices[timedOccurrenceKey];
+    const hit = choices ? timedVisuals.get(JSON.stringify(choices)) : undefined;
+    return hit ?? { stage, draws, instances };
+  };
   function anchor(
     path: IAutoMovieEnvironmentAnchor["path"],
     field: "placement" | "clearance",
@@ -529,11 +637,15 @@ export function prepareShot(
     const fire: ReturnType<typeof burn> = hasFlames
       ? burn(second - start, side, moved)
       : { flames: [], lighting };
+    const activeVisual = visualAt(second - start, side);
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
-      environment: stage, draws, ...(instances.length === 0 ? {} : { instances }), camera: pose, projection: at.projection,
+      environment: activeVisual.stage,
+      draws: activeVisual.draws,
+      ...(activeVisual.instances.length === 0 ? {} : { instances: activeVisual.instances }),
+      camera: pose, projection: at.projection,
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,
