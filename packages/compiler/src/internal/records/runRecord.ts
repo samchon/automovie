@@ -95,6 +95,7 @@ export function runRecord(
   const context: IAutoMovieCompilerQueryContext | undefined = request.context;
   record.busy = true;
   request.running.set(running, record.query.name);
+  ++store.recordDepth;
   try {
     const owned = asked?.own();
     const key: IRecord["key"] = owned?.key ?? record.key;
@@ -141,6 +142,7 @@ export function runRecord(
     discardIfEmpty();
     throw error;
   } finally {
+    --store.recordDepth;
     request.frame = frame;
     request.context = context;
     request.running.delete(running);

@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerDependency } from "@automovie/interface";
+
 import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IArchive } from "./IArchive";
 import type { IIndexedPart } from "./IIndexedPart";
@@ -5,6 +7,7 @@ import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { ISharedStore } from "./ISharedStore";
+import type { ITrace } from "./ITrace";
 import type { IBrands } from "./inputs/IBrands";
 
 /** Everything that a session keeps between its requests. */
@@ -24,6 +27,15 @@ export interface IStore {
 
   /** Session-scoped provider and generator installation token for shared-store partitioning. */
   readonly installation: string;
+
+  /** Deterministic cross-process provider identity (`complete: false` if any unversioned custom provider exists). */
+  readonly providerIdentity: IAutoMovieCompilerDependency;
+
+  /** Synchronous stack of active `request.trace` collectors (empty when not tracing). */
+  readonly traces: ITrace[];
+
+  /** Current nesting depth inside `runRecord` query executions. */
+  recordDepth: number;
 
   readonly queries: Map<string, IQuery>;
 

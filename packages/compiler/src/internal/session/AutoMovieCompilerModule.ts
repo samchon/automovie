@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerStorage,
   IAutoMovieDeclaration,
@@ -109,6 +110,27 @@ export abstract class AutoMovieCompilerModule {
       viewKind: "entry",
       viewState,
     });
+  }
+
+  /**
+   * Observe every declaration read and compiled query dependency touched while
+   * running `operation` against this session view, without re-evaluating cached
+   * queries or re-serializing declarations.
+   *
+   * Returns `complete: false, digest: null` when this view is closed or when
+   * any unversioned custom provider or stale source is observed.
+   */
+  public trace<Value>(operation: () => Value): {
+    readonly value: Value;
+    readonly dependency: IAutoMovieCompilerDependency;
+  } {
+    if (this.viewState.closed) {
+      return {
+        value: operation(),
+        dependency: { complete: false, digest: null },
+      };
+    }
+    return this.binding.trace!(() => operation());
   }
 
   /** Retain this source across edits. Release after multi-request work. */

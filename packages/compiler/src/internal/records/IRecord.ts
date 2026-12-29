@@ -49,6 +49,14 @@ export interface IRecord {
   /** Monotonic counter incremented whenever `edges` is replaced, independent of answer equality. */
   trace: number;
 
+  /** Memoized cross-process dependency summary for `(store.stamps, trace)`, cleared on close. */
+  depCache?: {
+    readonly stamp: number;
+    readonly trace: number;
+    readonly complete: boolean;
+    readonly digest: string | null;
+  };
+
   /** Stamp of the forest in which it was last found right. */
   verified: number;
 

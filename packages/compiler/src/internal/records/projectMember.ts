@@ -88,6 +88,12 @@ export function projectMember(
       frame.inputs.set(inputKey, "presence");
       frame.edges.push(edge);
     }
+    const activeTrace = request.store.traces[request.store.traces.length - 1];
+    if (activeTrace !== undefined && activeTrace.depth === request.store.recordDepth) {
+      activeTrace.inputs.add(
+        `p|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${key === undefined ? "0" : "1"}`,
+      );
+    }
     if (key === undefined) return undefined;
     const item: unknown = (value as Record<PropertyKey, unknown>)[key];
     const projection: object = {
@@ -101,6 +107,16 @@ export function projectMember(
             frame.edges[frame.edges.length - 1] = read;
           else frame.edges.push(read);
           edge = undefined;
+        }
+        const readTrace = request.store.traces[request.store.traces.length - 1];
+        if (readTrace !== undefined && readTrace.depth === request.store.recordDepth) {
+          const seenDigest: string =
+            next.length === 1 && field !== undefined
+              ? field.digest
+              : Plain.digestPlainContent(item);
+          readTrace.inputs.add(
+            `v|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}|${seenDigest}`,
+          );
         }
         return item === null || typeof item !== "object" || node.immutable?.has(item)
           ? item
@@ -131,6 +147,12 @@ export function projectMember(
           frame.inputs.set(inputKey, "value");
           frame.edges.push(edgeOf([], "value", seen, undefined));
         }
+      }
+      const digestTrace = request.store.traces[request.store.traces.length - 1];
+      if (digestTrace !== undefined && digestTrace.depth === request.store.recordDepth) {
+        digestTrace.inputs.add(
+          `d|${collection.length}:${collection}|${node.id.length}:${node.id}|${seen}`,
+        );
       }
       return seen;
     },

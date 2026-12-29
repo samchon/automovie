@@ -51,6 +51,12 @@ export function createSharedStore(
     return token;
   }
 
+  function encodeKind(item: unknown): string {
+    if ((item !== null && typeof item === "object") || typeof item === "function")
+      return `r:${tokenOf(item)}`;
+    return `p:${String(item)}`;
+  }
+
   function encodeGenerator(item: unknown): string {
     if (item !== null && typeof item === "object") {
       const explicit: unknown = (item as { readonly version?: unknown }).version;
@@ -153,7 +159,7 @@ export function createSharedStore(
       );
       parts.push(
         `k:${kindKeys
-          .map((name) => `${name.length}:${name}=${encodeGenerator(environmentKinds!.get(name))}`)
+          .map((name) => `${name.length}:${name}=${encodeKind(environmentKinds!.get(name))}`)
           .join(",")}`,
       );
     }

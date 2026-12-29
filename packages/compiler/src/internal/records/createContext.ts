@@ -54,6 +54,12 @@ export function createContext(
         });
       }
     }
+    const activeTrace = store.traces[store.traces.length - 1];
+    if (activeTrace !== undefined && activeTrace.depth === store.recordDepth) {
+      activeTrace.inputs.add(
+        `m|${collection.length}:${collection}|${id.length}:${id}|${node === undefined ? "0" : "1"}`,
+      );
+    }
     if (frame.admissions !== undefined && node !== undefined && frame.forest.admissions.has(root))
       frame.admissions.roots.add(root);
     return node && projectMember(request, frame, check, { collection, root, node }) as
@@ -67,9 +73,14 @@ export function createContext(
     const group: ICollection | undefined = frame.forest.collections.get(
       collection,
     );
+    const activeTrace = store.traces[store.traces.length - 1];
+    const shouldTrace: boolean =
+      activeTrace !== undefined && activeTrace.depth === store.recordDepth;
+    let idsDigest: string | undefined;
     if (frame.edges) {
       const key: string = `${frame.inputScope}|i|${collection.length}:${collection}`;
       if (!frame.inputs.has(key)) {
+        idsDigest = digestIds(group);
         frame.inputs.set(key, "index");
         frame.edges.push({
           type: "input",
@@ -77,12 +88,17 @@ export function createContext(
           id: undefined,
           path: [],
           mode: "index",
-          digest: digestIds(group),
+          digest: idsDigest,
           root: scope?.[0] && rootKey(kinds, scope[0]),
           inner: frame.inner,
           field: undefined,
         });
       }
+    }
+    if (shouldTrace) {
+      activeTrace!.inputs.add(
+        `i|${collection.length}:${collection}|${idsDigest ?? digestIds(group)}`,
+      );
     }
     if (frame.admissions !== undefined && group !== undefined) {
       if (scope?.[0] !== undefined) {

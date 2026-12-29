@@ -22,6 +22,7 @@ export type IBinding = IAutoMovieCompilerRequest["run"] & {
   /** Bind a trustworthy planner-proven intermediate use plan to outermost requests of this view. */
   withPlan(plan: IRequestPlan | undefined): IBinding;
   observe: IAutoMovieCompilerRequest["observe"];
+  trace: NonNullable<IAutoMovieCompilerRequest["trace"]>;
 
   /** State what a computation reaches as its request. */
   setOwner(owner: IAutoMovieCompilerRequest): void;

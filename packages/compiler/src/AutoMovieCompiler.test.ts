@@ -1008,8 +1008,11 @@ test("registers non-built-in environment content kinds via AutoMovieCompiler.IPr
   };
 
   const shared = sdk.AutoMovieCompiler.createSharedStore();
-  const kindV1 = makeArchwayKind(0);
-  const kindV2 = makeArchwayKind(2);
+  // Attach an incidental extra `version` field to both distinct handlers: `IEnvironmentKind`
+  // has no version contract, so shared-store partitioning must key by handler identity rather
+  // than colliding on undeclared metadata.
+  const kindV1 = Object.assign(makeArchwayKind(0), { version: "same-incidental-v1" });
+  const kindV2 = Object.assign(makeArchwayKind(2), { version: "same-incidental-v1" });
   const mutableKinds = new Map<string, KindEntry>([["archway", kindV1]]);
 
   const executed1: string[] = [];
@@ -1111,5 +1114,171 @@ test("registers non-built-in environment content kinds via AutoMovieCompiler.IPr
   } finally {
     compiler3.close();
     shared.close();
+  }
+});
+
+test("trace captures cross-process deterministic tracked dependencies across edits without re-evaluating unaffected queries (#8001)", async () => {
+  const sdk = await import("./index");
+  const makeEnv = (id: string, color: string, height: number): IAutoMovieEnvironmentDeclaration => ({
+    type: "environment",
+    id,
+    entries: [
+      {
+        type: "place",
+        id: "block",
+        place: { offset: { x: 0, y: 0, z: 0 } },
+        content: {
+          type: "mass",
+          height,
+          finish: { color, roughness: 0.5 },
+          outline: { type: "rectangle", x: -1, z: -1, width: 2, depth: 2 },
+        },
+      },
+    ],
+  });
+
+  const envA = makeEnv("env-a", "#335577", 1.2);
+  const envB = makeEnv("env-b", "#775533", 2.0);
+  const envBEdited = makeEnv("env-b", "#992211", 2.4);
+
+  const executed: string[] = [];
+  const compiler = new sdk.AutoMovieCompiler({
+    observe: ({ type, name }) => {
+      if (type === "execute") executed.push(name);
+    },
+  });
+  let coldDigestA: string;
+  let coldDigestB: string;
+  try {
+    assert.ok(compiler.replace([envA, envB]).success);
+
+    const tracedA1 = compiler.trace(() => compiler.environment.compile("env-a"));
+    assert.ok(tracedA1.value.success);
+    assert.equal(tracedA1.dependency.complete, true);
+    assert.ok(
+      typeof tracedA1.dependency.digest === "string" &&
+        /^sha256:[0-9a-f]{64}$/u.test(tracedA1.dependency.digest),
+      JSON.stringify(tracedA1.dependency),
+    );
+    coldDigestA = tracedA1.dependency.digest;
+
+    const tracedB1 = compiler.trace(() => compiler.environment.compile("env-b"));
+    assert.ok(tracedB1.value.success);
+    assert.equal(tracedB1.dependency.complete, true);
+    assert.ok(tracedB1.dependency.digest !== null);
+    assert.notEqual(tracedB1.dependency.digest, coldDigestA);
+    coldDigestB = tracedB1.dependency.digest;
+
+    // Nested trace propagates inner reads into outer trace.
+    const nested = compiler.trace(() => {
+      const innerA = compiler.trace(() => compiler.environment.compile("env-a"));
+      const innerB = compiler.trace(() => compiler.environment.compile("env-b"));
+      return { innerA, innerB };
+    });
+    assert.equal(nested.dependency.complete, true);
+    assert.equal(nested.value.innerA.dependency.digest, coldDigestA);
+    assert.equal(nested.value.innerB.dependency.digest, coldDigestB);
+    assert.notEqual(nested.dependency.digest, coldDigestA);
+    assert.notEqual(nested.dependency.digest, coldDigestB);
+
+    // Edit ONLY env-b: env-a's tracked dependency stays identical with ZERO layout re-executions,
+    // while env-b's tracked dependency changes and re-executes once.
+    executed.splice(0);
+    assert.ok(compiler.update(envBEdited).success);
+
+    const tracedA2 = compiler.trace(() => compiler.environment.compile("env-a"));
+    assert.ok(tracedA2.value.success);
+    assert.equal(tracedA2.dependency.complete, true);
+    assert.equal(tracedA2.dependency.digest, coldDigestA);
+    assert.equal(executed.filter((n) => n === "environment.layout").length, 0);
+
+    const tracedB2 = compiler.trace(() => compiler.environment.compile("env-b"));
+    assert.ok(tracedB2.value.success);
+    assert.equal(tracedB2.dependency.complete, true);
+    assert.notEqual(tracedB2.dependency.digest, coldDigestB);
+    assert.equal(executed.filter((n) => n === "environment.layout").length, 1);
+
+    // Editing a shared/affected declaration (env-a itself) changes env-a's dependency.
+    assert.ok(compiler.update(makeEnv("env-a", "#335577", 1.8)).success);
+    const tracedA3 = compiler.trace(() => compiler.environment.compile("env-a"));
+    assert.ok(tracedA3.value.success);
+    assert.equal(tracedA3.dependency.complete, true);
+    assert.notEqual(tracedA3.dependency.digest, coldDigestA);
+  } finally {
+    compiler.close();
+  }
+
+  // Closed session fails closed (`complete: false, digest: null`).
+  const closedTrace = compiler.trace(() => compiler.environment.compile("env-a"));
+  assert.equal(closedTrace.value.success, false);
+  assert.equal(closedTrace.dependency.complete, false);
+  assert.equal(closedTrace.dependency.digest, null);
+
+  // Fresh independent session (simulating a new CLI process) reproduces the EXACT same digest for env-a!
+  const fresh = new sdk.AutoMovieCompiler();
+  try {
+    assert.ok(fresh.replace([envA, envBEdited]).success);
+    const tracedFreshA = fresh.trace(() => fresh.environment.compile("env-a"));
+    assert.ok(tracedFreshA.value.success);
+    assert.equal(tracedFreshA.dependency.complete, true);
+    assert.equal(tracedFreshA.dependency.digest, coldDigestA);
+  } finally {
+    fresh.close();
+  }
+
+  // Changed bundle compilerDigest invalidates tracked dependency identity.
+  const bundled1 = new sdk.AutoMovieCompiler({
+    identity: () => ({
+      compilerDigest: "bundle-v1",
+      productionDigest: "source",
+      runtime: "node",
+      platform: "win32",
+      architecture: "x64",
+    }),
+  });
+  const bundled2 = new sdk.AutoMovieCompiler({
+    identity: () => ({
+      compilerDigest: "bundle-v2",
+      productionDigest: "source",
+      runtime: "node",
+      platform: "win32",
+      architecture: "x64",
+    }),
+  });
+  try {
+    assert.ok(bundled1.replace([envA]).success);
+    assert.ok(bundled2.replace([envA]).success);
+    const d1 = bundled1.trace(() => bundled1.environment.compile("env-a")).dependency;
+    const d2 = bundled2.trace(() => bundled2.environment.compile("env-a")).dependency;
+    assert.equal(d1.complete, true);
+    assert.equal(d2.complete, true);
+    assert.notEqual(d1.digest, d2.digest);
+    assert.notEqual(d1.digest, coldDigestA);
+  } finally {
+    bundled1.close();
+    bundled2.close();
+  }
+
+  // Unversioned custom environmentKinds fail closed (`complete: false, digest: null`).
+  type KindEntry = NonNullable<sdk.AutoMovieCompiler.IProps["environmentKinds"]> extends ReadonlyMap<
+    string,
+    infer Value
+  >
+    ? Value
+    : never;
+  const customKind: KindEntry = {
+    lay: () => () => {},
+  };
+  const withCustomKind = new sdk.AutoMovieCompiler({
+    environmentKinds: new Map<string, KindEntry>([["custom-unversioned", customKind]]),
+  });
+  try {
+    assert.ok(withCustomKind.replace([envA]).success);
+    const customTrace = withCustomKind.trace(() => withCustomKind.environment.compile("env-a"));
+    assert.ok(customTrace.value.success);
+    assert.equal(customTrace.dependency.complete, false);
+    assert.equal(customTrace.dependency.digest, null);
+  } finally {
+    withCustomKind.close();
   }
 });

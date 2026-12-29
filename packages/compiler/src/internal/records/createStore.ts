@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
+import type { IAutoMovieCompilerDependency } from "@automovie/interface";
+
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { ISharedStore } from "./ISharedStore";
 import type { IStore } from "./IStore";
@@ -31,6 +37,11 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     props.environmentKinds !== undefined && props.environmentKinds.size > 0
       ? new Map(props.environmentKinds)
       : undefined;
+  const providerIdentity: IAutoMovieCompilerDependency = resolveProviderIdentity(
+    props.generators,
+    props.modelFactories,
+    environmentKinds,
+  );
   let installation: string | undefined;
   return {
     capacity,
@@ -38,6 +49,9 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     ...(shared && { shared }),
     ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
     ...(props.brands && { brands: props.brands }),
+    providerIdentity,
+    traces: [],
+    recordDepth: 0,
     get installation(): string {
       if (installation === undefined)
         installation = shared
@@ -68,4 +82,32 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     editions: { before: 0, present: 0 },
     isEdited: false,
   };
+}
+
+/**
+ * Compute deterministic cross-process identity for installed session providers.
+ *
+ * Unversioned generators, `modelFactories` (runtime functions), and
+ * `environmentKinds` (`IEnvironmentKind` has no version contract) fail closed
+ * (`complete: false, digest: null`).
+ */
+function resolveProviderIdentity(
+  generators: AutoMovieCompiler.IProps["generators"],
+  modelFactories: AutoMovieCompiler.IProps["modelFactories"],
+  environmentKinds: ReadonlyMap<string, unknown> | undefined,
+): IAutoMovieCompilerDependency {
+  if (modelFactories !== undefined) return { complete: false, digest: null };
+  if (environmentKinds !== undefined && environmentKinds.size > 0)
+    return { complete: false, digest: null };
+  if (generators === undefined || generators.length === 0)
+    return { complete: true, digest: "" };
+  const versions: string[] = [];
+  for (let i: number = 0; i < generators.length; ++i) {
+    const item = generators[i] as { readonly version?: unknown } | undefined;
+    if (typeof item?.version !== "string" || item.version.length === 0)
+      return { complete: false, digest: null };
+    versions.push(item.version);
+  }
+  versions.sort(AutoMovieGeometryText.compareCodeUnits);
+  return { complete: true, digest: Plain.digestPlainContent(versions) };
 }

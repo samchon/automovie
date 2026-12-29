@@ -52,6 +52,10 @@ export function register<Key, Value, Kind extends string, Fallback>(
     const asked: IAsked = readInput(store, query, key);
     const { record, answer, borrowed } = find(request, frame, query, asked);
     noteAsked(request, record);
+    const activeTrace = store.traces[store.traces.length - 1];
+    if (activeTrace !== undefined && activeTrace.depth === store.recordDepth) {
+      activeTrace.records.add(record);
+    }
     if (frame.admissions !== undefined && record.edges.length > 0)
       frame.admissions.records.add(record);
     if (frame.edges)

@@ -1,5 +1,10 @@
+import {
+  AutoMovieGeometryPlainContentOperations as Plain,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerDependency,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -23,9 +28,11 @@ import type { IRequest } from "./IRequest";
 import type { IRequestPlan } from "./IRequestPlan";
 import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
+import type { ITrace } from "./ITrace";
 import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { dropOverlays } from "./dropOverlays";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
@@ -217,10 +224,14 @@ export function createDatabase(
       const base: IForest | undefined = typeof source === "string"
         ? current
         : pins.get(source);
-      if (!base || !current) return {
-        success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
-          "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
-      };
+      if (!base || !current) {
+        for (let i: number = 0; i < store.traces.length; ++i)
+          store.traces[i]!.complete = false;
+        return {
+          success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
+            "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
+        };
+      }
       const errors: IAdmission["errors"] = admission.errors.length
         ? structuredClone(admission.errors)
         : [];
@@ -230,8 +241,11 @@ export function createDatabase(
       const outer: IRequest | undefined = active;
       const local = site.local &&
         take(source, bound, site.local, { errors, told }, site.segments, outer?.frame?.forest);
-      if (errors.length)
+      if (errors.length) {
+        for (let i: number = 0; i < store.traces.length; ++i)
+          store.traces[i]!.complete = false;
         return { success: false, value: null, errors: [...errors, ...told] };
+      }
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {
         entry,
@@ -321,6 +335,61 @@ export function createDatabase(
           { type: "service", name, entry, revision: forest?.revision ?? 0 },
           operation,
         );
+      },
+      trace<Value>(
+        operation: (request: IAutoMovieCompilerRequest) => Value,
+      ): {
+        readonly value: Value;
+        readonly dependency: IAutoMovieCompilerDependency;
+      } {
+        const live: IForest | undefined = typeof source === "string"
+          ? snapshot(entry)
+          : (snapshot(entry) !== undefined ? pins.get(source) : undefined);
+        const collector: ITrace = {
+          depth: store.recordDepth,
+          inputs: new Set(),
+          records: new Set(),
+          complete:
+            live !== undefined &&
+            admission.errors.length === 0 &&
+            store.providerIdentity.complete,
+        };
+        store.traces.push(collector);
+        let value: Value;
+        try {
+          value = operation(owner!);
+        } finally {
+          store.traces.pop();
+        }
+        const parent: ITrace | undefined = store.traces[store.traces.length - 1];
+        if (parent !== undefined) {
+          if (!collector.complete) parent.complete = false;
+          for (const token of collector.inputs) parent.inputs.add(token);
+          for (const rec of collector.records) parent.records.add(rec);
+        }
+        if (!collector.complete) {
+          return { value, dependency: { complete: false, digest: null } };
+        }
+        const recordDigests: string[] = [];
+        for (const rec of collector.records) {
+          const dep: IAutoMovieCompilerDependency = dependencyOfRecord(store, rec);
+          if (!dep.complete || dep.digest === null) {
+            if (parent !== undefined) parent.complete = false;
+            return { value, dependency: { complete: false, digest: null } };
+          }
+          recordDigests.push(dep.digest);
+        }
+        const inputTokens: string[] = [...collector.inputs];
+        inputTokens.sort(AutoMovieGeometryText.compareCodeUnits);
+        recordDigests.sort(AutoMovieGeometryText.compareCodeUnits);
+        const codeVersion: string = store.codeVersion?.(entry) ?? "";
+        const digest: string = Plain.digestPlainContent([
+          codeVersion,
+          store.providerIdentity.digest ?? "",
+          inputTokens,
+          recordDigests,
+        ]);
+        return { value, dependency: { complete: true, digest } };
       },
     });
   }

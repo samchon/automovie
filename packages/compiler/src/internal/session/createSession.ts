@@ -108,6 +108,7 @@ export function createSession(
         with: (local: IAutoMovieDeclaration): IAutoMovieCompilerRequest =>
           bind(run.extend(local)),
         observe: run.observe,
+        trace: run.trace,
         run,
       },
       names,
@@ -133,7 +134,9 @@ export function createSession(
   ): IBinding {
     let currentOwner: IAutoMovieCompilerRequest | undefined = initialOwner;
     const wrapped = ((site, operation) => {
-      if (isClosed?.())
+      if (isClosed?.()) {
+        for (let i: number = 0; i < database.store.traces.length; ++i)
+          database.store.traces[i]!.complete = false;
         return {
           success: false,
           value: null,
@@ -149,6 +152,7 @@ export function createSession(
             ),
           ],
         };
+      }
       return run(site, operation);
     }) as IBinding;
     return Object.assign(wrapped, {
@@ -167,6 +171,19 @@ export function createSession(
         run.setOwner(owner);
       },
       observe: run.observe,
+      trace: <Value>(
+        operation: (request: IAutoMovieCompilerRequest) => Value,
+      ) => {
+        if (isClosed?.()) {
+          for (let i: number = 0; i < database.store.traces.length; ++i)
+            database.store.traces[i]!.complete = false;
+          return {
+            value: operation(currentOwner!),
+            dependency: { complete: false, digest: null },
+          };
+        }
+        return run.trace(operation);
+      },
     });
   }
   return {
