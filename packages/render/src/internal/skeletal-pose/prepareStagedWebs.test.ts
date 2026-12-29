@@ -612,6 +612,8 @@ describe("Render #8841 posed part web drawing consumers", (): void => {
           assert.ok(generation !== null);
           try {
             assert.equal(readCollisionIntangible(exportMesh), true);
+            if (exported.request.type !== "scene")
+              assert.fail(`Expected scene export request, received ${exported.request.type}`);
             assert.equal(exported.request.scene, "wing-export");
           } finally {
             generation.release?.();
