@@ -48,7 +48,20 @@ export function layMassCourse(
   const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base
     ? []
     : readMassLeads(one, world.frame)));
-  const alone: IMassTrack | null = isAlone()
+  // The joints' rise adds cubic boundaries between the reach keys.
+  // Use them to measure lift in both the pressure preview and its final
+  // course, without making every joint key a new pressure target.
+  const riseKnots = stretches.map(({ begin, end, source: { rise } }) =>
+    rise ? listCurveKnots(rise, begin, end).filter((second) => begin < second && second < end) : [],
+  );
+  const independent = isAlone();
+  const flies = !base && stretches.some(({ law }) => law === "free");
+  const carried = !independent && !flies
+    ? []
+    : riseKnots.flatMap((knots, index) =>
+        stretches[index]!.law === "borne" && !leads[index]!.some(({ upright }) => upright) ? knots : [],
+      );
+  const alone: IMassTrack | null = independent
     ? layTrack({ seconds: [], read: () => STILL }, [])
     : null;
   const preview = !base && rises()
@@ -106,18 +119,19 @@ export function layMassCourse(
     ...eased.seconds, ...heldBy("seconds"),
     ...(base ? listCurveKnots(base, from, to) : []),
     ...stretches.flatMap((
-      { begin, end, source: { contacts, applied, inner, rise, leads: led } },
+      { begin, end, source: { contacts, applied, inner, leads: led } },
+      index,
     ) =>
       [
         inner,
-        rise,
         ...(led ?? []).map(({ way }) => way),
         ...contacts.flatMap(({ moves, patches }: IMovingContact) =>
           (patches?.motions ?? [moves]).flatMap((motion) => [motion?.place, motion?.attitude])),
         ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
       ]
         .flatMap((curve) => (curve ? listCurveKnots(curve, begin, end) : []))
-        .filter((second) => begin < second && second < end),
+        .filter((second) => begin < second && second < end)
+        .concat(riseKnots[index]!),
     ),
   ];
   return {
@@ -174,7 +188,13 @@ export function layMassCourse(
   }
 
   function follow(rise: IMassTrack | null): readonly (IMassLean | null)[] {
-    return leanMass(course, world, burdens, rise).map(
+    // When no reach depends on the level way, this height is final.
+    // Its carried cubics can change the normal force even if both ends
+    // have the same height and speed. They add no wishes or load nodes.
+    const lift = alone && rise && carried.length
+      ? { ...rise, seconds: [...rise.seconds, ...carried] }
+      : rise;
+    return leanMass(course, world, burdens, lift).map(
       (lean, index) => {
         const own: readonly IMassLed[] = leads[index]!;
         return lean && own.length > 0
@@ -215,9 +235,12 @@ export function layMassCourse(
   function ease(
     track: IMassTrack,
     leaned: readonly boolean[],
-    verticalSeconds?: readonly number[],
+    verticalSeconds: readonly number[] = track.seconds,
   ): IMassTrack {
-    return easeLoads(course, world, leads, track, leaned, verticalSeconds);
+    return easeLoads(
+      course, world, leads, track, leaned,
+      flies && carried.length ? [...verticalSeconds, ...carried] : verticalSeconds,
+    );
   }
 
   /** Lay the level way over its leans, or the height over a level way. */
