@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
+  IAutoMovieStagedCurve,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -178,6 +179,25 @@ export function rideFrame(
       end,
     ),
   );
+  // Check interior knots of each carrier curve for pose or velocity discontinuities.
+  // A rigid body carried by friction cannot follow an instantaneous jump across a knot.
+  for (let rigid: number = 0; rigid < laid.length; ++rigid) {
+    const way: IFlightWay = ways[rigid]!;
+    if (way.knots.length === 0) continue;
+    const { move } = movers[laid[rigid]!.mover]!;
+    const reach: number = rigids[rigid]!.reach;
+    if (
+      hasKnotJump(move.place, start, end, SETTLED * distance, (SETTLED * distance) / Math.max(end - start, 1e-12)) ||
+      hasKnotJump(
+        move.attitude,
+        start,
+        end,
+        SETTLED * angle,
+        (SETTLED * distance) / Math.max((end - start) * Math.max(reach, 1e-12), 1e-12),
+      )
+    )
+      return null;
+  }
   const marks: readonly number[] = [
     ...new Set(ways.flatMap((way, rigid) =>
       cutWay(rigids[rigid].shape, way, WAY_SHARE * distance, WAY_SHARE * angle),
@@ -291,16 +311,69 @@ function keepPose(
   const way: IFlightWay = rideSolid(move, own, start, end);
   const turns: boolean = !standsWithin(move.attitude, start, end);
   const goes: boolean = turns || !standsWithin(move.place, start, end);
+  // Request-local sample cache shared across cutWay and bearRide on certified C1-continuous spans.
+  const cached: Map<number, Float64Array> = new Map();
   return {
     ...way,
     // Without a turn the pieces of the mover are cubics of the body as well.
     step: turns ? way.step : Infinity,
-    read: (second, out): void => {
-      way.read(second, out);
+    read: (second, out, side): void => {
+      if (side === undefined) {
+        const hit: Float64Array | undefined = cached.get(second);
+        if (hit) {
+          out.set(hit);
+          return;
+        }
+      }
+      way.read(second, out, side);
       if (!turns) out.set(own.subarray(3, 7), 3);
       if (!goes) out.set(own.subarray(0, 3), 0);
+      if (side === undefined) cached.set(second, out.slice());
     },
   };
+}
+
+/** Whether any interior knot of a staged curve inside `(start, end)` has a value or rate jump. */
+function hasKnotJump(
+  { width, times, coefficients }: IAutoMovieStagedCurve,
+  start: number,
+  end: number,
+  valueTol: number,
+  rateTol: number,
+): boolean {
+  const pieces: number = times.length - 1;
+  for (let k: number = 1; k < pieces; ++k) {
+    const t: number = times[k]!;
+    if (t <= start || t >= end) continue;
+    const dt: number = t - times[k - 1]!;
+    let sign: number = 1;
+    if (width === 4) {
+      let dot: number = 0;
+      for (let c: number = 0; c < 4; ++c) {
+        const offL: number = 4 * ((k - 1) * 4 + c);
+        const vL: number =
+          coefficients[offL]! +
+          dt * (coefficients[offL + 1]! + dt * (coefficients[offL + 2]! + dt * coefficients[offL + 3]!));
+        dot += vL * coefficients[4 * (k * 4 + c)]!;
+      }
+      if (dot < 0) sign = -1;
+    }
+    for (let c: number = 0; c < width; ++c) {
+      const offL: number = 4 * ((k - 1) * width + c);
+      const a: number = coefficients[offL]!;
+      const b: number = coefficients[offL + 1]!;
+      const c2: number = coefficients[offL + 2]!;
+      const d: number = coefficients[offL + 3]!;
+      const vL: number = a + dt * (b + dt * (c2 + dt * d));
+      const rL: number = b + dt * (2 * c2 + dt * 3 * d);
+      const offR: number = 4 * (k * width + c);
+      const vR: number = sign * coefficients[offR]!;
+      const rR: number = sign * coefficients[offR + 1]!;
+      if (Math.abs(vR - vL) > valueTol || Math.abs(rR - rL) > rateTol)
+        return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -324,17 +397,18 @@ function bearRide(
     way.read(second, out);
     return out;
   }
-  /** What the touches have to give at the begin, at the end and in the mean of a piece, from the momentum at three seconds. */
-  function ask(
+  /** What the touches have to give at the begin, at the end and in the mean of a piece, from three sampled states. */
+  function askWithMid(
     start: number,
     end: number,
     first: Float64Array,
+    middleState: Float64Array,
     last: Float64Array,
   ): readonly IWrench[] {
     const seconds: number = end - start;
     const middle: number = (start + end) / 2;
     const rows: readonly (readonly number[])[] = [
-      [start, first] as const, [middle, read(middle)] as const, [end, last] as const,
+      [start, first] as const, [middle, middleState] as const, [end, last] as const,
     ].map(([second, state]) => [
       ...state.subarray(7, 10).map((value) => mass * value),
       ...readMomentum(rigids[rigid], state, second).values,
@@ -367,8 +441,17 @@ function bearRide(
   );
   const stop: number = way.knots[0] ?? way.end;
   const stopState: Float64Array = read(stop);
+  const stopMid: number = (way.start + stop) / 2;
+  const stopMidState: Float64Array = read(stopMid);
+  const stopWrenches: readonly IWrench[] = askWithMid(
+    way.start,
+    stop,
+    begun,
+    stopMidState,
+    stopState,
+  );
   const upright: IAutoMovieQuaternion = Math3.rotationBetween(
-    ask(way.start, stop, begun, stopState)[0].force,
+    stopWrenches[0]!.force,
     UP,
   );
   const contacts = list.map((contact) => ({
@@ -397,11 +480,21 @@ function bearRide(
       ? prevState
       : start === stop
         ? stopState
-        : read(start);
-    const state: Float64Array = end === stop ? stopState : read(end);
+        : start === stopMid
+          ? stopMidState
+          : read(start);
+    const state: Float64Array = end === stop
+      ? stopState
+      : end === stopMid
+        ? stopMidState
+        : read(end);
     prevSecond = end;
     prevState = state;
-    const [first, last, mean] = ask(start, end, startState, state).map(
+    const wrenches: readonly IWrench[] =
+      start === way.start && end === stop
+        ? stopWrenches
+        : askWithMid(start, end, startState, read((start + end) / 2), state);
+    const [first, last, mean] = wrenches.map(
       ({ force, moment }, at): ILine => {
         const turn: IAutoMovieQuaternion = Quaternion.multiply(
           upright,

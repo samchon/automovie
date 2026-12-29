@@ -191,9 +191,10 @@ function layRun(
         );
         if (error !== null) return push(own, pieces, error);
       }
-    const error: number | null = own.length === size
-      ? measureMiss(own, 1, most)
-      : null;
+    const error: number | null =
+      own.length === size && !(from === 0 && size === tracks.length)
+        ? measureMiss(own, 1, most)
+        : null;
     if (error !== null) return push(own, 1, error);
     lay(from, size / 2);
     lay(from + size / 2, size / 2);

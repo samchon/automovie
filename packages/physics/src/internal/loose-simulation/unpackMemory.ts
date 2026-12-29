@@ -53,11 +53,55 @@ export function unpackMemory(
     ...matters.map(({ part, count }) => ({ part, places: 3 * count, speeds: 3 * count })),
     ...groups.map(({ part, count }) => ({ part, places: 7 * count, speeds: 6 * count })),
   ];
+  const knownParts: Map<number, Map<number | null, Set<number | null>>> = new Map();
+  const markKnown = ({ body, loose, link }: AutoMoviePhysicsLooseSimulation.IPart): void => {
+    let byLoose = knownParts.get(body);
+    if (!byLoose) {
+      byLoose = new Map();
+      knownParts.set(body, byLoose);
+    }
+    let byLink = byLoose.get(loose);
+    if (!byLink) {
+      byLink = new Set();
+      byLoose.set(loose, byLink);
+    }
+    byLink.add(link);
+  };
+  const isKnown = ({ body, loose, link }: AutoMoviePhysicsLooseSimulation.IPart): boolean =>
+    knownParts.get(body)?.get(loose)?.has(link) ?? false;
+  for (let i: number = 0; i < asked.length; ++i) markKnown(asked[i]!.part);
+  for (let i: number = 0; i < one.carried.length; ++i) markKnown(one.carried[i]!.part);
+
+  // Single linear pass over supplied states: deterministic first-wins for duplicates,
+  // and collect unknown parts in declaration order without copying asked/carried arrays.
+  const byPart: Map<number, Map<number | null, Map<number | null, AutoMoviePhysicsLooseSimulation.IState>>> = new Map();
+  const unknownParts: AutoMoviePhysicsLooseSimulation.IPart[] = [];
+  for (let i: number = 0; i < states.length; ++i) {
+    const state: AutoMoviePhysicsLooseSimulation.IState = states[i]!;
+    const part: AutoMoviePhysicsLooseSimulation.IPart = state.part;
+    if (!isKnown(part)) {
+      unknownParts.push(part);
+      continue;
+    }
+    let byLoose = byPart.get(part.body);
+    if (!byLoose) {
+      byLoose = new Map();
+      byPart.set(part.body, byLoose);
+    }
+    let byLink = byLoose.get(part.loose);
+    if (!byLink) {
+      byLink = new Map();
+      byLoose.set(part.loose, byLink);
+    }
+    if (!byLink.has(part.link)) byLink.set(part.link, state);
+  }
+  const findState = ({ body, loose, link }: AutoMoviePhysicsLooseSimulation.IPart): AutoMoviePhysicsLooseSimulation.IState | undefined =>
+    byPart.get(body)?.get(loose)?.get(link);
+
+  let hasOpened: boolean = false;
   const given: readonly (AutoMoviePhysicsLooseSimulation.IState | null)[] = asked.map(
     ({ part, places, speeds }, number) => {
-      const own = states.find(
-        (state) => state.part.body === part.body && state.part.loose === part.loose && state.part.link === part.link,
-      );
+      const own = findState(part);
       const name: readonly number[] = part.loose === null
         ? [part.body]
         : [part.body, part.loose];
@@ -83,6 +127,7 @@ export function unpackMemory(
         );
         return null;
       }
+      if (own.opened !== undefined && own.opened.length > 0) hasOpened = true;
       if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
         report.tell(
           "range",
@@ -98,11 +143,8 @@ export function unpackMemory(
       return own;
     },
   );
-  for (const { part } of states) {
-    if (
-      [...asked, ...one.carried].some(({ part: own }) => own.body === part.body && own.loose === part.loose && own.link === part.link)
-    )
-      continue;
+  for (let i: number = 0; i < unknownParts.length; ++i) {
+    const part = unknownParts[i]!;
     report.tell(
       "reference",
       part.loose === null ? [part.body] : [part.body, part.loose],
@@ -121,12 +163,27 @@ export function unpackMemory(
     for (let k: number = 0; k < count; ++k) {
       const root: Float64Array = new Float64Array(STATE);
       root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
-      const size: number = Math.sqrt(
-        root[3] * root[3] + root[4] * root[4] + root[5] * root[5] + root[6] * root[6],
+      const qx: number = root[3]!;
+      const qy: number = root[4]!;
+      const qz: number = root[5]!;
+      const qw: number = root[6]!;
+      const maxQ: number = Math.max(
+        Math.abs(qx),
+        Math.abs(qy),
+        Math.abs(qz),
+        Math.abs(qw),
       );
-      if (size > 0)
-        for (let axis: number = 3; axis < 7; ++axis) root[axis] /= size;
-      else {
+      if (maxQ > 0 && maxQ < Infinity) {
+        const sx: number = qx / maxQ;
+        const sy: number = qy / maxQ;
+        const sz: number = qz / maxQ;
+        const sw: number = qw / maxQ;
+        const size: number = Math.sqrt(sx * sx + sy * sy + sz * sz + sw * sw);
+        root[3] = sx / size;
+        root[4] = sy / size;
+        root[5] = sz / size;
+        root[6] = sw / size;
+      } else {
         report.tell(
           "range",
           [part.body, k],
@@ -134,6 +191,9 @@ export function unpackMemory(
           `The state of ${namePart(part)} has an attitude whose four numbers are 0. It begins upright.`,
           "Give a unit quaternion behind each place.",
         );
+        root[3] = 0;
+        root[4] = 0;
+        root[5] = 0;
         root[6] = 1;
       }
       root.set(
@@ -191,11 +251,21 @@ export function unpackMemory(
   }
   /** Leave open the loops that opened before. */
   function open(state: ILooseState): ILooseState {
+    if (!hasOpened) return state;
+    const openedByBody: Map<number, Set<number>> = new Map();
+    for (let i: number = 0; i < given.length; ++i) {
+      const own = given[i];
+      if (!own || own.opened === undefined || own.opened.length === 0) continue;
+      let set = openedByBody.get(own.part.body);
+      if (!set) {
+        set = new Set();
+        openedByBody.set(own.part.body, set);
+      }
+      for (let j: number = 0; j < own.opened.length; ++j)
+        set.add(own.opened[j]!);
+    }
     for (const [hold, { loop }] of holds.entries())
-      if (
-        loop &&
-        given.some((own) => own?.opened?.includes(loop.coupling) && own.part.body === bodiesOf[loop.index].body)
-      )
+      if (loop && openedByBody.get(bodiesOf[loop.index]!.body)?.has(loop.coupling))
         state.parted[hold] = 1;
     return state;
   }
