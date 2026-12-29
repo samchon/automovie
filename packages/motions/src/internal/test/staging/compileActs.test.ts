@@ -9,6 +9,7 @@ import { GROUND } from "./GROUND";
 import { STAGE_START } from "./STAGE_START";
 import { drawActs } from "./drawActs";
 import { placeWalker } from "./placeWalker";
+import { stageWork } from "./stageWork";
 import { walkerHips } from "./walkerHips";
 import { worldAt } from "./worldAt";
 
@@ -18,7 +19,8 @@ test("a supported lean reuses an unchanged play and keeps the same report throug
   let peak = 0;
   let nestedPoses = 0;
   const pose = "stagingCompilation.pose";
-  const compiler = new AutoMovieCompiler({
+  const previous = stageWork.current();
+  const open = () => new AutoMovieCompiler(stageWork.options({
     observe(event, onComplete) {
       events.push(event);
       if (event.type !== "execute" && event.type !== "service") return;
@@ -27,8 +29,15 @@ test("a supported lean reuses an unchanged play and keeps the same report throug
       peak = Math.max(peak, active.length);
       onComplete?.(() => { assert.equal(active.pop(), event); });
     },
-  });
-  const run = (z: number) => {
+  }));
+  stageWork.bind(stageWork(() => {}, () => 0));
+  const compiler = open();
+  const run = (z: number, session: AutoMovieCompiler = compiler) => {
+    let preparations = 0;
+    const work = stageWork(({ phase }) => {
+      if (phase === "prepare reader") ++preparations;
+    }, () => 0);
+    stageWork.bind(work);
     const id = "platform";
     const height = 0.52;
     const end = { type: "instant", id: "leans/end" } as const;
@@ -42,20 +51,38 @@ test("a supported lean reuses an unchanged play and keeps the same report throug
         })),
       },
     });
-    const { played, errors } = drawActs({
-      compiler, seconds: 1.5, bodies: [GROUND, placeWalker({ id, legs: 4, height, speed: 0 })], statements: [lean],
+    const { played, errors, warnings } = drawActs({
+      compiler: session, seconds: 1.5, bodies: [GROUND, placeWalker({ id, legs: 4, height, speed: 0 })], statements: [lean],
     });
     assert.deepEqual(errors, []);
     assert.deepEqual(active, []);
     const motionEvents = events.splice(0);
     const counted = motionEvents.filter(({ name }) => name === pose);
+    const samples = () => work.totals().sample ?? 0;
+    assert.equal(played.second(end.id), 1.5);
+    assert.deepEqual([preparations, samples()], [0, 0]);
     const frame = played.frame(id, null, 1.2);
+    assert.deepEqual([preparations, samples()], [1, 1]);
+    assert.deepEqual(played.frame(id, null, 1.2), frame);
+    assert.equal(samples(), 1);
+    const arrival = (side: "left" | "right") => {
+      const root = played.frame(id, null, 1, side);
+      const knee = played.value(id, "knee0", 1, "bend", side);
+      return { root, knee };
+    };
+    const left = arrival("left");
+    assert.equal(samples(), 2);
+    const right = arrival("right");
+    assert.equal(samples(), 3);
+    assert.deepEqual(played.frame(id, null, 1.2), frame);
+    assert.deepEqual([preparations, samples()], [1, 4]);
+    previous?.mark("supported lean", { z, preparations, peak, counts: work.totals() });
     assert.deepEqual(events, []);
     const balance = played.report.statements.find(({ statement }) => statement.path.join("/") === "leans/balance");
     assert.ok(balance?.answers.some(({ interval, outcome }) => interval.start <= 1.2 && interval.end >= 1.2 && outcome.type === "met"));
     assert.ok(frame.position.z / z > 0);
     return {
-      output: { motion: played.motion, report: played.report, frame, errors },
+      output: { motion: played.motion, report: played.report, frame, left, right, errors, warnings },
       calls: {
         requests: counted.length,
         executed: counted.filter(({ type }) => type === "execute").length,
@@ -74,10 +101,20 @@ test("a supported lean reuses an unchanged play and keeps the same report throug
     assert.deepEqual(same.output, first.output);
     assert.notEqual(changed.output.motion.digest, first.output.motion.digest);
     assert.deepEqual(back.output, first.output);
+    for (const [z, expected] of [[-0.12, changed], [0.12, back]] as const) {
+      const fresh = open();
+      try {
+        assert.deepEqual(run(z, fresh).output, expected.output);
+      } finally {
+        fresh.close();
+      }
+    }
     const counts = [first.calls, same.calls, changed.calls, back.calls];
     assert.ok(peak > 0 && nestedPoses === 0 && first.calls.executed > 0 &&
-      same.calls.executed === 0 && changed.calls.executed > 0, JSON.stringify({ counts, peak, nestedPoses }));
+      same.calls.executed === 0 && changed.calls.executed > 0 && back.calls.executed === 0,
+    JSON.stringify({ counts, peak, nestedPoses }));
   } finally {
+    stageWork.bind(previous);
     compiler.close();
   }
 });
