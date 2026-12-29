@@ -167,6 +167,7 @@ export function createContext(
       enumerable: true,
       configurable: true,
       get(): IAutoMovieCompilerRequest {
+        check();
         if (frame.edges !== null) frame.requestUse.used = true;
         return owner;
       },

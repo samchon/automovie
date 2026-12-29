@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { createSession } from "../session/createSession";
+import { productionServices } from "../session/productionServices";
 import { box } from "../test/box";
 import type { IFrame } from "./IFrame";
 import type { IPlace } from "./IPlace";
@@ -12,6 +14,36 @@ import { createStore } from "./createStore";
 import type { IForest } from "./inputs/IForest";
 import { emptyForest } from "./inputs/emptyForest";
 import { stage } from "./inputs/stage";
+
+test("sibling family access expires with its query even if the entry stays open", (): void => {
+  const session = createSession({}, productionServices);
+  try {
+    const entry = session.open("drawing");
+    assert.ok(session.database.submit("drawing", [box()]).success);
+    const expired: (() => unknown)[] = [];
+    const marker = new Error("stop");
+    const inspect = session.database.register<boolean, number, never>({
+      name: "inspect-extent",
+      execute(context, { input }) {
+        const read = () => context.request!.model.product("box", { type: "restExtent" });
+        const measured = read();
+        assert.ok(measured.success);
+        expired.push(read);
+        if (input) throw marker;
+        return { success: true, value: measured.value.max.x - measured.value.min.x };
+      },
+    });
+    const run = (input: boolean) => entry.run({}, (context) => inspect(context, { input }));
+    assert.equal(run(false).value, 1);
+    assert.throws(() => run(true), (error) => error === marker);
+    assert.ok(session.database.submit("drawing", { update: [box(3)] }).success);
+    assert.equal(run(false).value, 3);
+    assert.equal(expired.length, 3);
+    for (const read of expired) assert.throws(read, /Expired compiler context/);
+  } finally {
+    session.database.close();
+  }
+});
 
 test("only a computation that is kept writes down what it reads", (): void => {
   const staged: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box()], 2);
