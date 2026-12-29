@@ -37,6 +37,46 @@ function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePar
 }
 
 describe("bindPartSpace AC26", () => {
+  test("binds an outline replacement only at its literal station key", () => {
+    using compiler = new AutoMovieCompiler();
+    const model = (id: string): IAutoMoviePartUse => ({
+      part: { type: "reference", target: "part-model", id },
+    });
+    const trial = (keys: readonly [string, ...string[]], size: number | undefined) => {
+      const hall: IAutoMovieEnvironmentDeclaration = {
+        type: "environment", id: "hall", entries: [{
+          type: "place", id: "room", content: {
+            type: "furnishing", room: { type: "size", width: 12, depth: 12 },
+            pieces: [
+              { id: "table", model: cubeModel("table", 2).root, relation: { type: "at", at: { x: 0, z: 0 } } },
+              { id: "seat", model: model("small"), relation: {
+                type: "outline", of: "table", keys, gap: 1, facing: "toward",
+                byKey: { unused: model("missing"), ...(size !== undefined && { "A/B": model("large") }) },
+              } },
+            ],
+          },
+        }],
+      };
+      const models = size === undefined ? [] : [cubeModel("large", size)];
+      assert.ok(compiler.replace([cubeModel("small", 0.2), ...models, hall]).success);
+      const result = compiler.environment.compile("hall");
+      assert.ok(result.success, JSON.stringify(result.success || result.errors));
+      const seats = result.value.placements.filter(({ path }) => path[1] === "seat");
+      assert.deepEqual(seats.map(({ path }) => path), keys.map((key) => ["room", "seat", key]));
+      for (const { path, frame } of seats) {
+        const height = path[2] === "A/B" && size !== undefined ? size : 0.2;
+        assert.ok(Math.abs(frame.position.y - height / 2) < 1e-9);
+      }
+      return seats.map(({ frame }) => [frame.position.x, frame.position.z]);
+    };
+    const keys = ["A", "A/B", "location"] as const;
+    const original = trial(keys, undefined);
+    assert.deepEqual(trial(keys, 0.4), original);
+    assert.deepEqual(trial(keys, 0.6), original);
+    trial(["A/B", "location", "A"], 0.4);
+    assert.deepEqual(trial(keys, undefined), original);
+  });
+
   test("binds keyed furniture models by group and piece without treating keys as metadata", () => {
     using compiler = new AutoMovieCompiler();
     const model = (id: string): IAutoMoviePartUse => ({
