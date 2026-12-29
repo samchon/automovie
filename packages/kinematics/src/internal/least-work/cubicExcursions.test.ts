@@ -51,6 +51,31 @@ describe("keepsCubicLevel closed Bernstein hull and endpoint fast paths", (): vo
   });
 });
 
+test.each([4, 8])("a zero reference needs no root search for %i flat pieces on either side", (size) => {
+  for (const order of [0, 1] as const) {
+    let reads = 0;
+    const found = Array.from({ length: 2 * size + 1 }, (_, i) => {
+      const value = i < size || i === 2 * size ? 0 : 2;
+      const slope = i === 2 * size ? 2 : 0;
+      const diff = Float64Array.of(value, slope, 0, 0);
+      const curve = countTypedReads(order ? Float64Array.of(7, value, slope / 2, 0) : diff.slice());
+      const bound = countTypedReads(new Float64Array(4));
+      const rows = cubicExcursions(diff, i, 1, -1, 1, undefined, {
+        curve: curve.array, bound: bound.array, order,
+      });
+      if (i < 2 * size) reads += curve.reads() + bound.reads();
+      return rows.map(({ interval, worst, value }) => [interval.start, interval.end, worst, value]);
+    });
+    assert.deepEqual(found, [
+      ...Array.from({ length: size }, () => []),
+      ...Array.from({ length: size }, (_, i) => [[size + i, size + i + 1, size + i, 2]]),
+      [[2 * size + 0.5, 2 * size + 1, 2 * size + 1, 2]],
+    ]);
+    // One inspection of each operand proves a constant difference here.
+    assert.ok(reads <= 8 * 2 * size, String(reads));
+  }
+});
+
 describe("cubicExcursions Bernstein hull and linear-bound turn guards", (): void => {
   test("skips exact isolation on strictly safe cubics and skips turn isolation on constant original.bound", (): void => {
     // Strictly inside [-1, 1]: p(u) = 0.2*u + 0.1*u^2 - 0.05*u^3 on [0, 1].

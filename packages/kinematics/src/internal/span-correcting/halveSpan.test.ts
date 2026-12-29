@@ -547,6 +547,19 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(halveSpan(work, [interior, boundary], IDS).work.between, [0.5]);
   });
 
+  test("retain necessary jerk splits when no other bend dominates", () => {
+    const plain = spanOf([0, 1]);
+    const miss = { ...missOf(0, 1, 0.1), worst: 0.48 };
+    for (const seconds of [[0.375], [0.25, 0.75], [0.75, 0.25]]) {
+      const bends = seconds.map((second) => ({ second, rate: 0, acceleration: 0, jerk: 50000 }));
+      const work = { ...plain, span: { ...plain.span, bends } };
+      const answer = halveSpan(work, [miss], IDS, { distance: 0.001, angle: 1 });
+      assert.deepEqual(answer.work.between, [...seconds].sort((a, b) => a - b));
+      assert.deepEqual(answer.work.halved, []);
+      assert.deepEqual(answer.ended, []);
+    }
+  });
+
   test("dominant bends silence adjacent eased-step jerk bends and read the bend list once", (): void => {
     const plain: ISpanWork = spanOf([0, 1.8]);
     // Four strong rate/acceleration bends paired with four nearby C2 eased-step jerk jumps

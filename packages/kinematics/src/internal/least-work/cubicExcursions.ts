@@ -28,6 +28,21 @@ export function cubicExcursions(
   const c2: number = coefficients[2]!;
   const c3: number = coefficients[3]!;
   const { overflowsBinary64 } = AutoMovieGeometryMath;
+  // A rounded difference can be flat while the exact operands still cross.
+  // Check the original value or first derivative against a literal zero curve.
+  if (original?.bound && c1 === 0 && c2 === 0 && c3 === 0 &&
+      seconds > 0 && start < end && least <= most && !overflowsBinary64(c0)) {
+    const { curve, bound, order = 0 } = original;
+    if (order <= 1 && curve[order] === c0 && (order === 1 || curve[1] === 0) &&
+        curve[2] === 0 && curve[3] === 0 &&
+        bound[0] === 0 && bound[1] === 0 && bound[2] === 0 && bound[3] === 0) {
+      if (least <= c0 && c0 <= most) return [];
+      const above = c0 > most;
+      // Preserve signed-zero witnesses and overflow findings on the exact path.
+      if (c0 !== 0 && !overflowsBinary64(c0 - (above ? most : least)))
+        return [{ interval: { start, end }, from: 0, to: seconds, above, value: c0, worst: start }];
+    }
+  }
   let hullSafe: boolean = false;
   let hullMin: number = 0;
   let hullMax: number = 0;
