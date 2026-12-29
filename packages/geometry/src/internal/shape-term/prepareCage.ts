@@ -2,6 +2,7 @@ import type { IAutoMovieMesh, IAutoMoviePartCage } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 type Point = readonly [number, number, number];
 type Path = readonly (string | number)[];
@@ -272,8 +273,8 @@ export function prepareCage(): (
   const ids = new Map<string, number>();
   const leaves = new Map<string, Leaf[]>();
   return (cage, issues, path, rebuilt) => {
-    const names = Object.keys(cage.vertices).sort();
-    const keys = Object.keys(cage.faces).sort();
+    const names = Object.keys(cage.vertices).sort(compareCodeUnits);
+    const keys = Object.keys(cage.faces).sort(compareCodeUnits);
     const indices = new Map(names.map((name, i) => [name, i]));
     const points = new Map<number, Point>();
     const faces: Polygon[] = [];
@@ -312,7 +313,7 @@ export function prepareCage(): (
     if (issues.errors.length !== start) return null;
     let level = ring(points, faces, new Set(sharp.keys()));
     if (!validate(level, names, sharp, issues, path)) return null;
-    const topology = JSON.stringify([names, faces, [...sharp.keys()].sort(), cage.deviation]);
+    const topology = JSON.stringify([names, faces, [...sharp.keys()].sort(compareCodeUnits), cage.deviation]);
     if (previous !== topology) {
       ids.clear();
       leaves.clear();
@@ -322,7 +323,7 @@ export function prepareCage(): (
     const active = new Set<Polygon>();
     for (const [i, p] of points) {
       const old = coordinates[i];
-      if (old && p.every((x, k) => x === old[k])) continue;
+      if (old && p.every((x, k) => Object.is(x, old[k]))) continue;
       for (const side of level.fans.get(i)!.faces)
         for (const j of side.v)
           for (const face of level.fans.get(j)!.faces) active.add(face);
@@ -364,10 +365,6 @@ export function prepareCage(): (
     }
     return emit(keys.flatMap((key) => leaves.get(key)!), ids, issues, path);
   };
-}
-
-export function refineCage(cage: IAutoMoviePartCage, issues: ModelIssues, path: Path): IAutoMovieMesh | null {
-  return prepareCage()(cage, issues, path);
 }
 
 /** Join the limit samples across smooth edges. Each sharp fan gets its own drawing normal. */

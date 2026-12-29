@@ -6,7 +6,8 @@ import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { ModelIssues } from "../model-runtime/ModelIssues";
-import { prepareCage, refineCage } from "./refineCage";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { prepareCage } from "./prepareCage";
 
 type Point = readonly [number, number, number];
 
@@ -37,7 +38,7 @@ function surface(cells: Point[], crease = false): IAutoMoviePartCage {
         if (crease)
           for (const [j, a] of loop.entries()) {
             const b = loop[(j + 1) % 4]!;
-            sharp[[a, b].sort().join(":")] = [a, b];
+            sharp[[a, b].sort(compareCodeUnits).join(":")] = [a, b];
           }
       }
   return { vertices, faces, sharp, deviation: 0.001, color: "#123456", roughness: 0.4 };
@@ -45,7 +46,7 @@ function surface(cells: Point[], crease = false): IAutoMoviePartCage {
 
 function draw(cage: IAutoMoviePartCage): IAutoMovieMesh {
   const issues = new ModelIssues();
-  const result = refineCage(cage, issues, ["cages", "skin"]);
+  const result = prepareCage()(cage, issues, ["cages", "skin"]);
   assert.ok(result, JSON.stringify(issues.errors));
   return result;
 }
@@ -168,7 +169,7 @@ test("keeps an open n-gon chart per corner and reports reversed, triple and cros
     [faces, /crosses/],
   ] as const) {
     const issues = new ModelIssues();
-    assert.equal(refineCage({ ...base, faces: input }, issues, ["cages", "skin"]), null);
+    assert.equal(prepareCage()({ ...base, faces: input }, issues, ["cages", "skin"]), null);
     assert.match(issues.errors[0]!.reason, expected);
     assert.deepEqual(issues.errors[0]!.segments.slice(0, 3), ["cages", "skin", "faces"]);
   }

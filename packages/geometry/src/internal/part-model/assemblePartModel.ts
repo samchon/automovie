@@ -116,7 +116,7 @@ import { checkAssemblySlot } from "./checkAssemblySlot";
 import { checkPartFit } from "./checkPartFit";
 import { compilePartLine } from "./compilePartLine";
 import { compilePartWeb } from "./compilePartWeb";
-import { refineCage } from "../shape-term/refineCage";
+import { prepareCage } from "../shape-term/prepareCage";
 import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
@@ -188,6 +188,7 @@ export function assemblePartModel(
     const identify = prepareFormIdentity();
     const formsCache = new Map<number, readonly IModelForm[]>();
     const formedCache = new Map<number, readonly IModelForm[]>();
+    let refineCage: ReturnType<typeof prepareCage> | undefined;
     const stockVolumes = new Map<number, number>();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
@@ -4677,7 +4678,7 @@ export function assemblePartModel(
             "A cage needs its own nonempty name in the assembly.", name);
           continue;
         }
-        const mesh = refineCage(cage, issues, path);
+        const mesh = (refineCage ??= prepareCage())(cage, issues, path);
         if (!mesh) continue;
         // As for webs, only appearance fields are read from the material carrier.
         const look = partLook({
