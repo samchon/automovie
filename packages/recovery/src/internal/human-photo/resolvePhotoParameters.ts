@@ -62,7 +62,27 @@ export function resolvePhotoParameters<Estimate>(
   );
   if (assumed === null) return told;
   const scaled: Preview = resolve(assumed.parameters);
-  if (scaled.value === null) return told;
+  const toldErrors: readonly IAutoMovieAdmissionError<"human">[] = told.success
+    ? []
+    : told.errors;
+  const scaledErrors: readonly IAutoMovieAdmissionError<"human">[] =
+    scaled.success ? [] : scaled.errors;
+  const errors: IAutoMovieAdmissionError<"human">[] = mergeFindings(
+    toldErrors,
+    scaledErrors,
+  );
+  const warnings: IAutoMovieAdmissionError<"human">[] = mergeFindings(
+    told.warnings ?? [],
+    scaled.warnings ?? [],
+  );
+  const beside = warnings.length > 0 ? { warnings } : {};
+  if (scaled.value === null)
+    return {
+      success: false,
+      value: told.value,
+      errors,
+      ...beside,
+    };
   // The author record and the survey evidence keep what the photos told alone.
   const value: Photo.IPreview<Estimate> = {
     ...told.value,
@@ -70,5 +90,82 @@ export function resolvePhotoParameters<Estimate>(
     measures: scaled.value.measures,
     assumed: { stature: told.value.measures.stature, fields: assumed.fields },
   };
-  return scaled.success ? { ...scaled, value } : { ...scaled, value };
+  return errors.length > 0
+    ? { success: false, value, errors, ...beside }
+    : { success: true, value, ...beside };
+}
+
+function isBodyFinding(finding: IAutoMovieAdmissionError<"human">): boolean {
+  return (
+    finding.path === "$.body" || finding.path.startsWith("$.body.")
+  );
+}
+
+function isPriorFinding(finding: IAutoMovieAdmissionError<"human">): boolean {
+  return (
+    finding.path === "$.prior" || finding.path.startsWith("$.prior.")
+  );
+}
+
+function sameFinding(
+  a: IAutoMovieAdmissionError<"human">,
+  b: IAutoMovieAdmissionError<"human">,
+): boolean {
+  return (
+    a.domain === b.domain &&
+    a.kind === b.kind &&
+    a.severity === b.severity &&
+    a.path === b.path &&
+    a.expected === b.expected &&
+    a.reason === b.reason &&
+    a.fix === b.fix &&
+    Object.is(a.value, b.value)
+  );
+}
+
+/**
+ * Merge findings from the unscaled (`told`) and assumed-height (`scaled`)
+ * passes without duplicating shared findings while preserving Human's
+ * declaration order (`body`, `prior`, remaining groups).
+ */
+function mergeFindings(
+  told: readonly IAutoMovieAdmissionError<"human">[],
+  scaled: readonly IAutoMovieAdmissionError<"human">[],
+): IAutoMovieAdmissionError<"human">[] {
+  const merged: IAutoMovieAdmissionError<"human">[] = [...scaled];
+  const toldOnly: IAutoMovieAdmissionError<"human">[] = told.filter(
+    (entry: IAutoMovieAdmissionError<"human">): boolean =>
+      !merged.some((other: IAutoMovieAdmissionError<"human">): boolean =>
+        sameFinding(entry, other),
+      ),
+  );
+  if (toldOnly.length === 0) return merged;
+  const toldBody: IAutoMovieAdmissionError<"human">[] = [];
+  const toldPrior: IAutoMovieAdmissionError<"human">[] = [];
+  const toldOther: IAutoMovieAdmissionError<"human">[] = [];
+  for (const entry of toldOnly) {
+    if (isBodyFinding(entry)) toldBody.push(entry);
+    else if (isPriorFinding(entry)) toldPrior.push(entry);
+    else toldOther.push(entry);
+  }
+  if (toldBody.length > 0) {
+    const afterBody: number = merged.findIndex(
+      (entry: IAutoMovieAdmissionError<"human">): boolean =>
+        !isBodyFinding(entry),
+    );
+    merged.splice(afterBody < 0 ? merged.length : afterBody, 0, ...toldBody);
+  }
+  if (toldPrior.length > 0) {
+    const beforePrior: number = merged.findIndex(
+      (entry: IAutoMovieAdmissionError<"human">): boolean =>
+        !isBodyFinding(entry),
+    );
+    merged.splice(
+      beforePrior < 0 ? merged.length : beforePrior,
+      0,
+      ...toldPrior,
+    );
+  }
+  if (toldOther.length > 0) merged.push(...toldOther);
+  return merged;
 }
