@@ -45,6 +45,7 @@ import { tellWorn } from "../staging-compilation/tellWorn";
 import { withReport } from "../staging-compilation/withReport";
 import type { SkinModel } from "../staging-skins/SkinModel";
 import { recordSkins } from "../staging-skins/recordSkins";
+import { hasOnlyMotion } from "./hasOnlyMotion";
 
 /**
  * Register the compilation of stagings and bind it to the requests of a session. The
@@ -181,30 +182,18 @@ export function installStaging(
       });
     },
   );
-  // Track stagings whose standalone `motion` already ran without a compilation wrapper.
-  // When `staging.report` follows `staging.motion`, reuse the warm `played` record and
-  // shared `checkedReport` directly without creating/freezing `stagingCompilation.compilation`.
-  // When `staging.report` runs cold or after `staging.compile`, share `stagingCompilation.compilation`.
-  const motionReady: Set<string> = new Set();
-  const compiledReady: Set<string> = new Set();
-  const recorded = recordCompilation(records, {
-    compile: (context, input) => {
-      compiledReady.add(scopedDeclarationKey(input.id, input.scope));
-      return compile(context, input);
-    },
-  });
+  const motionName = "stagingCompilation.motionResult";
+  const recorded = recordCompilation(records, { compile });
   const askLocated = recordLocated(records, {
     name: "stagingCompilation.located", database, ask: recorded, locate: locateCompilation,
   });
   const askLocatedReport = recordLocated(records, {
     name: "stagingCompilation.reportResult",
     database,
-    ask: (context, input) => {
-      const key = scopedDeclarationKey(input.id, input.scope);
-      return motionReady.has(key) && !compiledReady.has(key)
+    ask: (context, input) =>
+      hasOnlyMotion(database.store, database.seen(context).view, motionName, input)
         ? report(context, input)
-        : projectStagingReport(recorded, context, input);
-    },
+        : projectStagingReport(recorded, context, input),
     locate: locateReport,
   });
   const askMotion = records.record<
@@ -213,16 +202,11 @@ export function installStaging(
     AutoMovieStagingFindingKind,
     IAutoMovieStagedMotion | null
   >({
-    name: "stagingCompilation.motionResult",
+    name: motionName,
     frozen: true,
     settled: true,
     identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
-    compute: (context, input) => {
-      const answer = motion(context, input);
-      if (answer.value !== null)
-        motionReady.add(scopedDeclarationKey(input.id, input.scope));
-      return answer;
-    },
+    compute: motion,
   });
   const solve = recordSkins(
     records,

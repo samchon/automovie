@@ -190,6 +190,76 @@ describe("Compilation of a staging", (): void => {
     }
   });
 
+  test.each([false, true])("an earlier selective motion cannot hide the restored full report (undo %s)", async (undo): Promise<void> => {
+    const storage = createStorage();
+    const identity = () => ({
+      productionDigest: "barrier", compilerDigest: "reports", runtime: "node", platform: "win32", architecture: "x64",
+    });
+    const staging = createBarrierStaging({ angle: 45, end: 4 });
+    const request = { staging: staging.id };
+    using writer = new AutoMovieCompiler({ identity });
+    assert.ok(writer.replace([staging]).success);
+    const kept = await writer.staging.keep(request, storage);
+    assert.ok(kept.success);
+    const events: string[] = [];
+    using reader = new AutoMovieCompiler({
+      identity,
+      observe({ type, name }) {
+        if (type === "execute" || type === "reuse") events.push(type + " " + name);
+      },
+    });
+    assert.ok(reader.replace([staging]).success);
+    assert.ok(reader.staging.motion({ ...request, demand: { outputs: [] } }).success);
+    const restored = await reader.staging.keep(request, storage);
+    assert.ok(restored.success && restored.value.type === "restored");
+    if (undo) {
+      assert.ok(reader.staging.motion(request).success);
+      assert.ok(reader.staging.compile({ ...request, demand: { report: false } }).success);
+    }
+    events.length = 0;
+    const report = reader.staging.report(request);
+    assert.ok(report.success);
+    assert.deepEqual(report.value, kept.value.compilation.report);
+    assert.deepEqual(report.warnings, kept.warnings);
+    assert.deepEqual(events.filter((event) => event.startsWith("execute ")), [
+      "execute stagingCompilation.reportResult",
+    ]);
+    assert.ok(events.includes("reuse stagingCompilation.compilation"));
+  });
+
+  test("a motion followed by its report ignores other entries and untested compilations", (): void => {
+    const staging = createBarrierStaging({ angle: 45, end: 4 });
+    const request = { staging: staging.id };
+    const extra: number[] = [];
+    for (const prior of ["other entry", "untested", "previous motion"]) {
+      let wrappers = 0;
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" && name === "stagingCompilation.compilation") ++wrappers;
+        },
+      });
+      using other = compiler.open("other");
+      assert.ok(compiler.replace([staging]).success && other.replace([staging]).success);
+      const first = prior === "other entry"
+        ? other.staging.compile(request)
+        : compiler.staging.compile({ ...request, demand: { report: false } });
+      assert.ok(first.success);
+      const motion = compiler.staging.motion(request);
+      assert.ok(motion.success);
+      if (prior === "previous motion")
+        assert.ok(compiler.staging.motion({ ...request, demand: { outputs: [] } }).success);
+      wrappers = 0;
+      const report = compiler.staging.report(request);
+      assert.ok(report.success);
+      extra.push(wrappers);
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([staging]).success);
+      assert.deepEqual(report, fresh.staging.report(request));
+      assert.deepEqual(motion, fresh.staging.motion(request));
+    }
+    assert.deepEqual(extra, [0, 0, 0]);
+  });
+
   test("compile and report prepare a single laid draft in either order", (): void => {
     const ball: IAutoMovieRig = {
       type: "rig",
