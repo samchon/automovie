@@ -195,6 +195,18 @@ test("refuses a template that reaches a private builder", () => {
   assert.deepEqual(build(direct), ["Forbidden dependency: " + route + " -> internal/part-templates/cart.ts#declareCartPart"]);
 });
 
+test("refuses a place template that reaches a private builder through a helper", () => {
+  const errors = inspect("environments", {
+    "templates/Room.ts": 'import { furnish } from "../internal/templates/furnish"; export function room() { return furnish(); }',
+    "internal/templates/furnish.ts": 'import { fill } from "./fill"; export function furnish() { return fill(); }',
+    "internal/templates/fill.ts": 'import { seat } from "../rooms/seat"; export function fill() { return seat(); }',
+    "internal/rooms/seat.ts": "export function seat() { return 1; }",
+  });
+  assert.deepEqual(errors, [
+    "Forbidden dependency: templates/Room.ts#room -> internal/templates/furnish.ts#furnish -> internal/templates/fill.ts#fill -> internal/rooms/seat.ts#seat",
+  ]);
+});
+
 test("reports every helper between a template and a private builder", () => {
   assert.deepEqual(build('import { helper } from "./helper"; export function build(x: number) { return helper(x); }', {
     "internal/templates/helper.ts": 'import { declareCartPart } from "../part-templates/cart"; export function helper(x: number) { return declareCartPart(x); }',
