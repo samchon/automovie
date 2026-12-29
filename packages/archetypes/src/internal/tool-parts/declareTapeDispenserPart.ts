@@ -13,7 +13,6 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { geared } from "../rig-ties/geared";
 import { turnedPiece } from "../object-parts/turnedPiece";
 
 type Measure = IObjectPart.Measure;
@@ -49,6 +48,9 @@ export function declareTapeDispenserPart(
   const teeth = builtCount(stated, 1);
   const roll: number = 0.5 * rollDiameter;
   const core: number = 0.5 * coreDiameter;
+  const boreShare = core / roll;
+  const coreArea = boreShare * boreShare;
+  const travel = 1 - boreShare;
   const roller: number = 0.5 * rollerDiameter;
   const axle: Measure = scaled<string>(0.5, params.axleDiameter ?? PINS.axle * coreDiameter);
   const pin: Measure = scaled<string>(0.5, params.pinDiameter ?? PINS.roller * rollerDiameter);
@@ -131,13 +133,20 @@ export function declareTapeDispenserPart(
       }),
       axle: across(axle, hub),
       pin: across(pin, wheel),
-      roll: rodPiece(roll, rollWidth, {
-        ...plastic,
-        bore: core,
+      roll: {
+        ...rodPiece(roll, rollWidth, { ...plastic, bore: core }),
         on: "tapeRoll",
         at: hub,
         turn: ACROSS,
-      }),
+        // Only the outside moves. At full discharge both walls meet on the hub.
+        form: {
+          control: "winding",
+          rows: [
+            { at: 0 },
+            { at: travel, shape: rodPiece(core, rollWidth, { ...plastic, bore: core }).shape },
+          ],
+        },
+      },
       hub: rodPiece(core, rollWidth, {
         ...plastic,
         kgPerM3: HUB,
@@ -181,7 +190,7 @@ export function declareTapeDispenserPart(
         at: [0, sum<string>(top, scaled<string>(0.5, cutterThickness)), back] as const,
         turn: OBJECT_TURNS.Y_TO_POS_Z,
       } }),
-      run: runOf(size, roll, core, low, hub[1]),
+      run: runOf(size, roll, core, travel, low, hub[1]),
       wrap: turnedPiece(
         [
           { y: scaled<string>(-1, edge), radius: sum<string>(roller, tapeThickness), bore: roller },
@@ -222,10 +231,16 @@ export function declareTapeDispenserPart(
       channels: [
         { id: "unwound", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
         // How much of its radius the roll has lost, which the tape's area decides.
-        { id: "thinned", unit: "share", range: { least: 0, most: 1 - core / roll }, rest: 0 },
+        { id: "thinned", unit: "share", range: { least: 0, most: travel }, rest: 0 },
       ],
       couplings: [
-        geared("leaving", "thinned"),
+        ...["leaving", "winding"].map((of) => ({
+          type: "table" as const,
+          id: `${of}Gear`,
+          leader: { of: "thinned" },
+          follower: { of },
+          rows: [{ leader: 0, follower: 0 }, { leader: travel, follower: travel }],
+        })),
         {
           type: "sum",
           id: "tapeGear",
@@ -247,20 +262,19 @@ export function declareTapeDispenserPart(
             right: {
               type: "sqrt",
               of: {
-                type: "-",
-                left: 1,
-                right: { type: "*", left: "leader", right: 1 - (core * core) / (roll * roll) },
+                type: "+",
+                left: coreArea,
+                right: {
+                  type: "*",
+                  left: { type: "-", left: 1, right: "leader" },
+                  right: 1 - coreArea,
+                },
               },
             },
           },
         },
       ],
     },
-    outputs: (["x", "z"] as const).map((axis) => ({
-      channel: "thinned",
-      factor: -1,
-      to: { type: "scale", part: "roll", axis },
-    })),
   });
 }
 
@@ -304,6 +318,7 @@ function runOf(
   { rollWidth, tapeThickness }: Readonly<Record<"rollWidth" | "tapeThickness", Measure>>,
   roll: number,
   core: number,
+  travel: number,
   low: Measure,
   high: Measure,
 ): IObjectPart.IPiece {
@@ -324,7 +339,7 @@ function runOf(
     shape: strip(roll),
     form: {
       control: "leaving",
-      rows: [{ at: 0 }, { at: 1 - core / roll, shape: strip(core) }],
+      rows: [{ at: 0 }, { at: travel, shape: strip(core) }],
     },
   };
 }
