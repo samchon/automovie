@@ -249,6 +249,31 @@ describe("Exercises by their names", (): void => {
     }
   });
 
+  test.each([8, 16])("public moments of %i compact curls cannot swallow unused timing overrides", (count) => {
+    const seconds = { effort2: 1.5, still: 2, end: 3, lowr: 0.75 };
+    const set = AutoMovieMotionExercise.exercise({ ...START, kind: "curl", count, seconds });
+    const cycle = findStatement(set, "way/reps/way/pass", "cycle");
+    assert.deepEqual(cycle.until, { type: "passes", count });
+    const time = secondsOf(set);
+    assertNear(time("effort2") - time("rest1"), 1, "unmodified compact effort", 1e-9);
+    const result = compileActs({ bodies: [placeAthlete("a", "f-average", "grip")], statements: [set] });
+    assert.ok(!result.success);
+    for (const name of Object.keys(seconds)) {
+      const target = "seconds/" + name;
+      assert.ok(result.errors.some(({ reason, path }) => (reason + path).includes(target)), JSON.stringify(result.errors));
+    }
+    for (const explicit of [
+      { count, expanded: true }, { order: ["left", "right"] as const }, { count: 1 },
+    ]) {
+      const first = explicit.count === 1;
+      const name = first ? "effort1" : "effort2";
+      const act = AutoMovieMotionExercise.exercise({ ...START, kind: "curl", ...explicit, seconds: { [name]: 1.5 } });
+      assert.equal(act.statements.some(({ type }) => type === "condition"), false);
+      const read = secondsOf(act);
+      assertNear(read(name) - read(first ? "ready" : "rest1"), 1.5, name, 1e-9);
+    }
+  });
+
   test("only the named turn changes its time and a foreign beat creates no extra positions", (): void => {
     const props = { ...START, kind: "curl", count: 4 } as const;
     const common = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort5: 7, missing2: 3, effort01: 4 } });

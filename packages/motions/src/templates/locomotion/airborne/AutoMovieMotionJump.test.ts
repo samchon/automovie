@@ -9,6 +9,7 @@ import { sum } from "../../../internal/statement/sum";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
@@ -161,6 +162,30 @@ describe("What a body on two legs does of it", (): void => {
   };
   // Root to sole in the rest pose, including the offset of the hip and the middle of the sole.
   const LEG: number = Math.sqrt(0.09 * 0.09 + 0.9 * 0.9 + 0.03 * 0.03);
+
+  test("a varied flight keeps both halves equal and both landing places fixed", () => {
+    const { actOf, aside, secondOf, span } = checkVaried;
+    checkVaried({
+      seconds: 2.3, body: (who) => aside(who, placeStrider(who)),
+      numbers: { flight: { ...span(BOTH.flight, "takeoff", "land"), per: "body" } },
+      act: (who, { flight }) => [AutoMovieMotionJump.jump({ ...BOTH, id: actOf(who), body: who, flight })],
+      holds: (played, who) => {
+        const time = (name: string) => secondOf(played, who, name);
+        const start = played.pose(who, 0);
+        const height = (beat: string) => played.frame(who, null, time(beat)).position.y;
+        assertNear(time("air"), (time("takeoff") + time("land")) / 2, "mid-flight");
+        assert.ok(height("low") < start(null).position.y - 0.1);
+        assert.ok(height("air") > start(null).position.y + 0.05);
+        for (const beat of ["land", "absorbed", "stood"]) {
+          const pose = played.pose(who, time(beat));
+          for (const sole of SOLES) {
+            const rest = start(sole).position;
+            assertNear(distanceOf(pose(sole).position, { ...rest, z: rest.z + BOTH.ahead * LEG }), 0, who + " " + sole + " at " + beat);
+          }
+        }
+      },
+    });
+  });
 
   /** Compare the played clock and support changes with the original cut, including both speeds. */
   function jumpDetails(played: ReturnType<typeof playActs>): string {

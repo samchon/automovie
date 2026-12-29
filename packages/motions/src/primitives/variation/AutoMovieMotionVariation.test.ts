@@ -82,6 +82,7 @@ describe("Deviations of a body and of an occasion", (): void => {
   test.each([8, 16])("Prove each motion feature with a matching omitted act and attributed failure, %i keys", (count) => {
     const built: string[] = [];
     const observed: number[] = [];
+    const unlisted: number[] = [];
     let keys = 0;
     checkVaried({
       seconds: count + 1,
@@ -93,9 +94,18 @@ describe("Deviations of a body and of an occasion", (): void => {
           ++keys;
           return { when: index === 0 ? beat : 0.5, values: [{ of: "turn", value: index % 2 === 0 ? 10 : -10 }] };
         };
-        return [AutoMovieMotionPosture.play({
+        const turn = AutoMovieMotionPosture.play({
           id: checkVaried.actOf(who), from: STAGE_START, body: who, pace: { type: "keyed" },
           keys: [key(0), ...Array.from({ length: count - 1 }, (_, i) => key(i + 1))],
+        });
+        if (who === "beside") return [turn];
+        // Reuse the same number on another joint of the named body outside the manner.
+        return [turn, AutoMovieMotionPosture.play({
+          id: "unlisted lift", from: STAGE_START, body: who, pace: { type: "keyed" },
+          keys: [
+            { when: beat, values: [{ of: "lift", value: 45 }] },
+            { when: 0.5, values: [{ of: "lift", value: 40 }] },
+          ],
         })];
       },
       holds: (played, who) => {
@@ -103,7 +113,12 @@ describe("Deviations of a body and of an occasion", (): void => {
           const atKey = checkVaried.secondOf(played, who, "key" + i);
           assertNear(played.value(who, "turn", atKey), i % 2 === 0 ? 10 : -10, who + " turn " + i, 0.5);
         }
-        if (who === "beside") {
+        if (who === "named") {
+          const lift = played.second("unlisted lift/key0");
+          unlisted.push(lift);
+          assertNear(played.value(who, "lift", lift), 45, "unlisted lift", 0.5);
+          assertNear(played.value(who, "lift", played.second("unlisted lift/end")), 40, "unlisted return", 0.5);
+        } else {
           observed.push(checkVaried.secondOf(played, who, "key0"));
           if (observed.length > 3)
             assertNear(played.second("beside cue"), observed.length === 4 ? (count + 1) / 2 : 0, "scoped cue", 0.001);
@@ -111,6 +126,8 @@ describe("Deviations of a body and of an occasion", (): void => {
       },
     });
     assert.equal(observed.length, 5);
+    assert.equal(unlisted.length, 5);
+    for (const beat of unlisted) assertNear(beat, 0.5, "unlisted beat of the named body", 0.001);
     for (const beat of observed) assertNear(beat, 0.5, "unlisted beat", 0.001);
     assert.deepEqual(built, ["named", "beside", "named", "beside"]);
     assert.equal(keys, 4 * count);

@@ -14,6 +14,33 @@ useStageCompiler();
 const { actOf, aside, secondOf, span } = checkVaried;
 
 describe("Dancing under a manner", (): void => {
+  test("a varied close after two steps leaves both landings on their written beats", () => {
+    checkVaried({
+      seconds: 2.5, body: (who) => aside(who, placeStrider(who)),
+      numbers: { closes: span(0.5, "two", "stood") },
+      act: (who, { closes }) => [AutoMovieMotionDance.steps({
+        id: actOf(who), from: STAGE_START, body: who, by: "scene", lift: 0.06, air: 0.4, closes,
+        steps: [
+          { name: "one", at: 0.8, side: "left", foot: { z: 0.1 } },
+          { name: "two", at: 1.6, side: "right", foot: { z: 0.1 } },
+        ],
+      })],
+      holds: (played, who) => {
+        const start = played.pose(who, 0);
+        const stood = secondOf(played, who, "stood");
+        assertNear(secondOf(played, who, "end"), stood, "closes at rest");
+        for (const [beat, foot, at] of [["one", "leftSole", 0.8], ["two", "rightSole", 1.6]] as const) {
+          const rest = start(foot).position;
+          assertNear(secondOf(played, who, beat), at, beat);
+          assertNear(secondOf(played, who, "off " + beat), at - 0.4, "off " + beat);
+          assert.ok(played.frame(who, foot, secondOf(played, who, "mid " + beat)).position.y > rest.y + 0.03);
+          for (const second of [at, stood])
+            assertNear(distanceOf(played.frame(who, foot, second).position, { ...rest, z: rest.z + 0.1 }), 0, who + " " + foot);
+        }
+      },
+    });
+  });
+
   test("a manner draws the opening, beat and closing times of a sway while the hips sway to each side", (): void => {
     checkVaried({
       seconds: 2.5,

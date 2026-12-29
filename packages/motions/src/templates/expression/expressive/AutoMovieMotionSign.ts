@@ -772,6 +772,17 @@ function bent(
         })));
       }
       from = at(`${name}/end`);
+      // A coordinate that changes in another sign still has its near value
+      // (or rest when omitted) throughout this sign's repeated visits.
+      const local = new Set(varies);
+      const steady = changing.filter((channel) => !local.has(channel));
+      if (steady.length) {
+        const values = valuesOf(body, pick(start, steady));
+        way.push({
+          type: "keys", id: `${name}Hold`, body: id, pace: { type: "keyed" },
+          keys: [{ at: shows(index), values }, { at: from, values }],
+        });
+      }
       keys = [{ when: 0, values: arrival.values }];
     }
     if ((fades || varies.length > 0) && (!repeated || ends === "far")) {

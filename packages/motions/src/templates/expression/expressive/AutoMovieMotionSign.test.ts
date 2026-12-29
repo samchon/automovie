@@ -168,6 +168,38 @@ describe("Signs by their names", (): void => {
     }
   });
 
+  test.each([8, 16])("another sign can move the neck without freeing it during %i head cycles", (passes) => {
+    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1 } as const;
+    const head = { sign: { near: { bends: { "neck.flexion": 3 } }, far: { bends: { "head.flexion": 7 } }, times }, times };
+    const neck = { sign: { near: {}, far: { bends: { "neck.flexion": 5 } }, times }, times };
+    for (const side of ["left", "right"] as const) {
+      const say = (signs: AutoMovieMotionSign.IPhrase["signs"]) =>
+        AutoMovieMotionSign.phrase({ ...START, id: "nod", side, signs });
+      const before = say([head, head]);
+      for (const signs of [[head, neck], [neck, head]] as const) {
+        const phrase = say(signs);
+        const second = secondsOf(phrase);
+        for (const [index, sign] of signs.entries()) {
+          const name = "bends" + index;
+          const hold = findStatement(phrase, "way/" + name + "Hold", "keys");
+          assert.equal(hold.body, "a");
+          assert.deepEqual(hold.keys.map((key) => key.at), [at("@Sign/shown" + index), at("@Sign/" + name + "/end")]);
+          for (const key of hold.keys) {
+            assert.equal(key.values.length, 1);
+            const value = key.values[0]!;
+            assert.equal(value.of, sign === head ? "neck" : "head");
+            assert.equal(value.axis, "flexion");
+            assert.equal(numberOf(value.value), sign === head ? 3 : 0);
+          }
+          const end = second("way/" + name + "/end");
+          assert.equal(end - second("shown" + index), passes * times.cycle);
+          assert.equal(second("leaves" + index) - end, times.cycle / 2 + times.lasts);
+        }
+      }
+      assert.deepEqual(say([head, head]), before);
+    }
+  });
+
   test.each([8, 16])("Require a palm direction on the matching point variant, %i calls", (count) => {
     const missing = {
       ...START, id: "points", with: "palm", toward: { type: "body", body: "target" },

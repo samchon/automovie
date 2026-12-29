@@ -114,7 +114,7 @@ export namespace AutoMovieMotionDance {
     readonly air: number;
 
     /** Seconds from the last footfall to a quiet stand, the moment `stood`. `null`, the body stays as the last step leaves it. */
-    readonly closes: number | null;
+    readonly closes: IAutoMovieStagingNumber | null;
 
     /** Degrees to the left the hips face at `stood` when `closes` is not `null`. 0 when absent. */
     readonly endFacing?: number;

@@ -398,9 +398,12 @@ export namespace AutoMovieMotionWalk {
     const before = (
       side: AutoMovieBodySide,
       index: number,
-    ): IAutoMovieFrameReference => feet.after[index]![side].step?.to ??
-      rests?.[side] ??
-      facing(held(soleOf(side), stood));
+    ): IAutoMovieFrameReference => {
+      const mark = feet.after[index]![side].step?.to ?? rests?.[side];
+      if (mark !== undefined) return mark;
+      const frame = facing(held(soleOf(side), stood));
+      return ground === undefined ? frame : { type: "carried", frame, from: held(ground, stood), to: ground };
+    };
     const mixed = (
       a: IAutoMovieFrameReference,
       b: IAutoMovieFrameReference,

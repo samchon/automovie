@@ -165,11 +165,11 @@ export namespace AutoMovieMotionExercise {
             { name },
           ) => after(name, at(`way/closes/${name}`), 0)),
           after("end", at(`way/${leaves !== undefined ? "closes" : cycle === null ? "goes" : "reps"}/end`), 0),
-          // Keep a reference to every requested position. Missing ones are
-          // reported by the staging reader without adding a pose or a beat.
+          // An unused override cannot bind to a public moment with the same
+          // name, such as the second visit of a compact cycle.
           ...(unused?.size ? Array.from(unused, (name, index) => ({
             type: "condition" as const, id: `timing${index}`, required: true,
-            when: { type: "moment" as const, at: at(name) },
+            when: { type: "moment" as const, at: at(`seconds/${name}`) },
             that: { type: "after" as const, moment: at("begin") },
           })) : []),
         ],

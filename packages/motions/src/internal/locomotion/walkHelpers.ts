@@ -74,19 +74,19 @@ export namespace walkHelpers {
       },
       attitude: held(onPart(person), stoodAt),
     };
-    const anyChest: boolean = (trunk?.chest ??
-      0) !== 0 ||
-      steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
     const treadsOf = (
-      value: AutoMovieMotionWalk.IWalk["on"] | undefined,
-    ): readonly AutoMovieMotionWalk.ITread[] | undefined => (typeof value === "string"
+      value: AutoMovieMotionWalk.IWalk["on"],
+    ): readonly [AutoMovieMotionWalk.ITread, ...AutoMovieMotionWalk.ITread[]] => (typeof value === "string"
       ? [{ part: value }]
       : value);
-    const stated: readonly AutoMovieMotionWalk.ITread[] = treadsOf(on)!;
+    const stated = treadsOf(on);
+    const choices = steps.map(({ on: tread, trunk: turn = trunk }) => ({
+      bearing: tread === undefined ? stated : treadsOf(tread),
+      turn,
+    }));
     /** What of a foot is led through the air: the one part that bears, or the whole sole. */
-    const led: AutoMovieMotionWalk.ISolePart = stated?.length === 1
-      ? stated[0]!.part
-      : "Sole";
+    const ledBy = (bearing: ReturnType<typeof treadsOf>): AutoMovieMotionWalk.ISolePart =>
+      bearing.length === 1 ? bearing[0].part : "Sole";
     /** The moments at which the first step begins and the person stands again. */
     const [begun, landed] = [
       still === 0 ? "begin" : "still",
@@ -155,8 +155,8 @@ export namespace walkHelpers {
     /** The chest, whose place only a lean states and whose turn only one against the legs. */
     const chest = (
       place: ISpot,
-      left: sized.IShare = 0,
-      turns: boolean = anyChest,
+      left: sized.IShare,
+      turns: boolean,
     ): readonly IAutoMovieMotionPlacing[] => (leans === 0 && !turns
       ? []
       : [
@@ -169,7 +169,7 @@ export namespace walkHelpers {
           },
         ]);
     /** Where the person stands the chest is over the hips again, if it has turned. */
-    const straight = (place: ISpot): readonly IAutoMovieMotionPlacing[] => (!anyChest
+    const straight = (place: ISpot, turn: AutoMovieMotionWalk.ITrunk | null): readonly IAutoMovieMotionPlacing[] => ((turn?.chest ?? 0) === 0
       ? []
       : chest(place, 0, true));
     /** Half way between both feet. */
@@ -193,6 +193,7 @@ export namespace walkHelpers {
     }));
     const raised = (
       side: AutoMovieBodySide,
+      led: AutoMovieMotionWalk.ISolePart,
       leaves: Required<AutoMovieMotionWalk.IPlace>,
       to: Required<AutoMovieMotionWalk.IPlace>,
       up: number,
@@ -235,7 +236,7 @@ export namespace walkHelpers {
       };
     };
     const beats = steps.flatMap((
-      { seconds: own = seconds, waits = 0, lifts: up = lifts, trunk: ownTrunk },
+      { seconds: own = seconds, waits = 0, lifts: up = lifts },
       before,
     ): readonly IBeat[] => {
       const landing = footfallsOf.stepAt(feet, before)!;
@@ -247,15 +248,19 @@ export namespace walkHelpers {
       const swings: IAutoMovieNumberSum<IAutoMovieStagingNumber> = { ...sum(1, { value: shared, factor: -1 }), factor: [own, 0.5] };
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [sum({ value: lowers, factor: 0.5 }), sum(lowers, bobs)];
       const staysOver = massOver({ [`${otherOf(side)}Sole`]: 1 }, carries);
-      const stepTrunk: AutoMovieMotionWalk.ITrunk | null = ownTrunk !== undefined ? ownTrunk : trunk;
+      const { bearing, turn: stepTrunk } = choices[before]!;
+      const led = ledBy(bearing);
+      const previous = choices[before - 1]?.turn ?? null;
+      // A turn needs its own approach and a return on the following step.
+      const turns = (stepTrunk?.chest ?? 0) !== 0 || (previous?.chest ?? 0) !== 0;
       const { pelvis, chest: shoulders } = (last && settles === undefined) || stepTrunk === null ? { pelvis: 0, chest: 0 } : stepTrunk;
       const sign: number = outOf(side);
       const endArms: readonly IAutoMovieMotionBend[] = last ? hanging : [];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
-        beat(`off${index}`, sum(index === 1 ? loads : { value: own, factor: shared }, waits), index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits !== 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...straight(left)], ...(hanging.length === 0 ? {} : { bends: hanging }) } : {}),
-        beat(`mid${index}`, swings, { sets: `off${index}`, root: root(passing, higher, 1), named: [raised(side, leaves, to, up), ...chest(passing)] }),
-        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, pelvis === 0 ? 0 : sum({ value: pelvis, factor: [sign, -1] })), named: [...chest(comes, shoulders === 0 ? 0 : sum({ value: shoulders, factor: sign }), anyChest), ...hands(side, last)], ...(endArms.length === 0 ? {} : { bends: endArms }) }),
+        beat(`off${index}`, sum(index === 1 ? loads : { value: own, factor: shared }, waits), index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits !== 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...straight(left, previous)], ...(hanging.length === 0 ? {} : { bends: hanging }) } : {}),
+        beat(`mid${index}`, swings, { sets: `off${index}`, root: root(passing, higher, 1), named: [raised(side, led, leaves, to, up), ...chest(passing, 0, turns)] }),
+        beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, pelvis === 0 ? 0 : sum({ value: pelvis, factor: [sign, -1] })), named: [...chest(comes, shoulders === 0 ? 0 : sum({ value: shoulders, factor: sign }), turns), ...hands(side, last)], ...(endArms.length === 0 ? {} : { bends: endArms }) }),
       ];
     });
     /** What bears of a foot between its landing and its leaving. */
@@ -320,13 +325,13 @@ export namespace walkHelpers {
         }
       };
       // Before the first step both feet stand as it asks for.
-      return (treadsOf((step ?? steps[0])?.on) ?? stated).flatMap(bearing);
+      return (choices[step === null ? 0 : after - 1]?.bearing ?? stated).flatMap(bearing);
     };
     return {
       beats: [
         ...(still === 0 ? [] : [beat("still", still)]),
         ...beats,
-        ...(settles === undefined ? [] : [beat("settled", settles, { root: root(middle(steps.length), 0, 0), named: straight(middle(steps.length)) })]),
+        ...(settles === undefined ? [] : [beat("settled", settles, { root: root(middle(steps.length), 0, 0), named: straight(middle(steps.length), choices.at(-1)?.turn ?? null) })]),
       ],
       contacts: (to) => feet.stands.flatMap((foot) => stands(foot, foot.leaves !== null
         ? `off${foot.leaves}`

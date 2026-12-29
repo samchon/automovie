@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingNumber, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LEVEL } from "../../internal/statement/LEVEL";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { at } from "../../internal/statement/at";
 import { onPart } from "../../internal/statement/onPart";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -16,6 +18,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
+import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
 
@@ -93,6 +96,47 @@ describe("AutoMovieMotionPassage under a manner", (): void => {
         const period = played.second(`${who} taps/end`) / 2;
         for (const pass of [0, 1])
           assertNear(distanceOf(played.frame(who, "tip", (pass + 0.7) * period).position, { x: xOf(who) + 0.15 * pass, y: 0.6, z: 0.65 }), 0, `tip of ${who} in pass ${pass}`);
+      },
+    });
+  });
+
+  test("each repeated balance follows the middle half of its own varied period", () => {
+    const { actOf, secondOf, span } = checkVaried;
+    checkVaried({
+      seconds: 2.5,
+      body: (id) => placeBox({ id, mass: 1, half: { x: 0.05, y: 0.05, z: 0.05 }, at: { x: xOf(id), y: 0.05, z: 0 } }),
+      numbers: { period: { ...span(1, "begin", "end", 2), per: "body" } },
+      act: (who, { period }) => {
+        const sole = { a: worldAt({ x: xOf(who), y: 0, z: 0 }), b: onPart(who, "bottom") };
+        return [
+          AutoMovieMotionPassage.repeat({
+            id: actOf(who), from: STAGE_START, period: { least: period, most: period }, count: 2,
+            parts: [{
+              id: "sole", phase: 0, joints: [], positions: [],
+              contacts: [{ ...sole, from: 0, to: 1, sets: null }],
+              balanced: [{ bodies: [who], from: 1, to: 3, of: 4 }],
+            }],
+          }),
+          AutoMovieMotionContact.bear({
+            id: who + " rests", from: at(actOf(who) + "/end"), ends: [sole], lasts: null, balanced: [who], pose: UNSTATED,
+          }),
+        ];
+      },
+      holds: (played, who) => {
+        const period = secondOf(played, who, "end") / 2;
+        const answers = played.report.statements.filter(({ statement: { path } }) =>
+          path[0] === actOf(who) && path.at(-1) === "soleBalance0").flatMap(({ answers }) => answers);
+        for (const pass of [0, 1]) {
+          let through = (pass + 0.25) * period;
+          for (const { interval, outcome } of answers) {
+            if (interval.start < pass * period || interval.start >= (pass + 1) * period) continue;
+            assert.equal(outcome.type, "met");
+            assertNear(interval.start, through, who + " contiguous balance");
+            through = interval.end;
+          }
+          assertNear(through, (pass + 0.75) * period, who + " balance ends");
+          assertNear(played.frame(who, "bottom", (pass + 0.5) * period).position.y, 0, who + " planted");
+        }
       },
     });
   });

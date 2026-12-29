@@ -1,10 +1,13 @@
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -20,6 +23,50 @@ const { actOf, secondOf, span } = checkVaried;
 const GROUND = placeBox({ id: "ground", half: { x: 8, y: 0.5, z: 6 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 const walker = (who: checkVaried.Who) =>
   placeWalker({ id: who, legs: 2, height: 0.52, speed: 0, x: who === "named" ? 0 : 4, sole: { x: 0.03, z: 0.06 } });
+
+test.each(["walk", "onMarks"] as const)("Walk.%s varies the first transfer while the feet reach and keep their own places", (kind) => {
+  const ground = onPart("ground", "top");
+  checkVaried({
+    seconds: 2, props: [GROUND], body: walker,
+    numbers: { loads: span(0.4, "begin", "off1") },
+    act: (who, { loads }) => {
+      const course = {
+        id: actOf(who), from: STAGE_START, loads, seconds: 0.6, shared: 0.25,
+        body: { id: who, names: { leftSole: "foot0", rightSole: "foot1" } },
+      };
+      const x = who === "named" ? 0 : 4;
+      return [kind === "walk"
+        ? AutoMovieMotionWalk.walk({
+            ...course, by: "scene", arms: null, on: "Sole", lifts: 0.07,
+            steps: [{ side: "left", z: 0.12 }, { side: "right", z: 0.12 }],
+          })
+        : AutoMovieMotionWalk.onMarks({
+            ...course, ground,
+            marks: [
+              { side: "left", to: shifted(ground, { x: x + 0.1, z: 0.12 }), lift: 0.04 },
+              { side: "right", to: shifted(ground, { x: x - 0.1, z: 0.12 }), lift: 0.04 },
+            ],
+          })];
+    },
+    holds: (played, who) => {
+      const time = (name: string) => secondOf(played, who, name);
+      const beats = ["off1", "mid1", "land1", "off2", "mid2", "land2"];
+      assertJoined(played, who, [null, "foot0", "foot1"], beats.map((name) => actOf(who) + "/" + name));
+      assertNear(time("land1") - time("off1"), 0.45, "first swing");
+      assertNear(time("off2") - time("land1"), 0.15, "shared support");
+      assertNear(time("land2") - time("off2"), 0.45, "second swing");
+      for (const [foot, step] of [["foot0", 1], ["foot1", 2]] as const) {
+        const start = played.frame(who, foot, 0).position;
+        const goal = { ...start, z: start.z + 0.12 };
+        const place = (second: number) => played.frame(who, foot, second).position;
+        assertNear(distanceOf(place(time("off" + step)), start), 0, who + " " + foot + " before departure");
+        assert.ok(place(time("mid" + step)).y > start.y + 0.02, who + " " + foot + " clears the floor");
+        for (const t of [time("land" + step), time("end"), played.motion.interval.end])
+          assertNear(distanceOf(place(t), goal), 0, who + " " + foot + " stays planted at " + t);
+      }
+    },
+  });
+});
 
 const holdAfterEnd = (who: checkVaried.Who) => {
   const end = { type: "instant" as const, id: `${actOf(who)}/end` };
