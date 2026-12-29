@@ -293,7 +293,7 @@ export namespace AutoMovieKinematicsPathLaying {
    *
    * Implemented in `src/internal/path-laying/admitLinkWindow.ts`. General interval-algebra pass over continuous reach, control, blocked, and undecided spans with zero timestamp sampling and no subject-specific logic; fails closed to `REFUSED` on non-finite domains, negative crossing durations, or corrupt blocked intervals.
    *
-   * Gap: no public unit test in `src/services/AutoMovieKinematicsPathLaying.test.ts` exercises `AutoMovieKinematicsPathLaying.admitLink` directly, and HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red). Owner: Kinematics (`path-laying`).
+   * Gap: `admitLink` is exercised in `src/internal/path-laying/admitLinkWindow.test.ts` (lines 115-235) rather than `AutoMovieKinematicsPathLaying.test.ts`, lacks work-count guards, re-sorts already-merged spans, and HEAD has no full green Engine CI run (`52459461403` at `98ac3431c2c5d71b387e19444ea44a2d1f9e0115` is red). Owner: Kinematics (`path-laying`).
    *
    * - satisfied: false
    *
@@ -306,7 +306,7 @@ export namespace AutoMovieKinematicsPathLaying {
    * - Declared motion, closed forms, solving unknowns, simulation | used | Exact closed-form endpoint sweep over continuous intervals with zero timestamp sampling, iterative solving, or simulation.
    * - Pruning, active traversal, flat expressions, stable order | used | Clipped sorted disjoint interval arrays in ascending chronological order with exact earliest start selection.
    * - Packing, symmetry, repetition, shared topology, selective detail, inner calculation simplifications, approximation methods | inapplicable | Exact interval union/subtraction algebra with no numerical approximation or iterative solver.
-   * - Final error check | unresolved | Exact inclusive duration boundary `end - start >= crossingSeconds` and three-valued fail-closed semantics are implemented, but no public `AutoMovieKinematicsPathLaying.test.ts` case verifies `admitLink` boundary outcomes (`<`, `===`, `>` `crossingSeconds`, corrupt bounds, undecided bracket selection). Owner: Kinematics (`path-laying`).
+   * - Final error check | used | Exact inclusive duration boundary `end - start >= crossingSeconds`, `[1.9, 2.1]` undecided bracket selection, and NaN fail-closed behavior are verified in `src/internal/path-laying/admitLinkWindow.test.ts` (lines 115-235).
    * - Reuse (no global caches) | used | Stateless pure function reusing only frozen constant `REFUSED`; no global cache or `WeakMap`.
    * - Work counts and controls (cold/reads/edits/fallback/release, calls, allocations, copies, peak/retained bytes, N vs 2N, memory layout, instancing, GPU) | unresolved | No work-count guard tests N vs 2N interval sweep scaling or zero-sampling proof vs a timestamp-sampled control; instancing and GPU are inapplicable. Owner: Kinematics (`path-laying`).
    *
@@ -314,7 +314,7 @@ export namespace AutoMovieKinematicsPathLaying {
    *
    * ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
    *
-   * Stateless pre-playback interval admissibility pass returning immutable continuous spans without global caches so playback performs zero crossing searches. Unsatisfied because redundant re-sorts occur in `certainSpans`/`possibleAvailable`, public unit and work-count tests for `admitLink` are absent, and HEAD has no full green Engine CI run. Owner: Kinematics (`path-laying`).
+   * Stateless pre-playback interval admissibility pass returning immutable continuous spans without global caches so playback performs zero crossing searches. Unsatisfied because redundant re-sorts occur in `certainSpans`/`possibleAvailable`, work-count controls are absent, and HEAD has no full green Engine CI run. Owner: Kinematics (`path-laying`).
    *
    * - satisfied: false
    */
