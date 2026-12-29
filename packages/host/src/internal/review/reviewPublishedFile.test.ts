@@ -147,6 +147,40 @@ describe("reviewPublishedFile", () => {
     }
   }
 
+  test.each([false, true])("checks the reviewed bytes after picking without rereading a settled film (replaced: %s)", async (replace) => {
+    await withFilm(async ({ root, publish, review }) => {
+      await publish("original");
+      const file = path.join(root, "film.mp4");
+      const receipt = path.join(root, "before", "review.json");
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now + 10_000);
+      const reads = vi.spyOn(nodeFs, "createReadStream");
+      syncBuiltinESMExports();
+      try {
+        const pending = review([...before, ["pick", "0.25:0.5"], ["module", "src/subjects.ts"]], async () => {
+          if (replace) {
+            const next = file + ".next";
+            await fs.writeFile(next, "replaced");
+            await fs.rename(next, file);
+          }
+          return { reason: "the module does not build" };
+        });
+        if (replace) {
+          await assert.rejects(pending, { message: "The reviewed file changed during capture" });
+          await assert.rejects(fs.stat(receipt), { code: "ENOENT" });
+        } else {
+          const mark = await pending;
+          assert.deepEqual(JSON.parse(await fs.readFile(receipt, "utf8")), mark);
+        }
+        assert.equal(reads.mock.calls.filter(([target]) => target === file).length, replace ? 2 : 1);
+      } finally {
+        reads.mockRestore();
+        clock.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
   test("records the decoded frame and second cut occurrence of a point apart from the requested time", async () => {
     await withFilm(async ({ root, publish, review }) => {
       await publish("original");
