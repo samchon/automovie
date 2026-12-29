@@ -3,10 +3,11 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftClearRun } from "./ILoftClearRun";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftSolid } from "./ILoftSolid";
 import { enterLoftFrame } from "./enterLoftFrame";
-import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { loftBoxDistance } from "./loftBoxDistance";
+import { measureLoftRoom } from "./measureLoftRoom";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 
 /** Reserved clear rings on each side of a skipped core for complete sacrificial DC stars. */
@@ -33,26 +34,42 @@ export function findClearLoftRuns(
   symmetric: boolean,
   unit: number,
   chartsOf?: (owner: number) => Float64Array,
+  precomputedSolids?: readonly ILoftSolid[],
+  precomputedBoxes?: Float64Array,
 ): ILoftClearRun[] {
   const runs: ILoftClearRun[] = [];
+  const partCount: number = placed.length;
+  if (partCount === 0) return runs;
+
+  const solids: readonly ILoftSolid[] =
+    precomputedSolids ?? placed.map((p) => p.solid);
+  const partBoxes: Float64Array =
+    precomputedBoxes ?? computePartWorldBoxes(placed, solids);
+  const partIndex: Map<ILoftComposition.IPart, number> = new Map();
+  for (let i: number = 0; i < partCount; ++i) partIndex.set(placed[i]!, i);
+  const partPositive: Uint8Array = new Uint8Array(partCount);
+  const boundedRoot: IBoundedNode | null = buildBoundedNode(
+    rooted,
+    partIndex,
+    partBoxes,
+    partPositive,
+    true,
+  );
+  if (boundedRoot === null) return runs;
+
   const stack: Int32Array = new Int32Array(256);
 
-  for (let owner: number = 0; owner < placed.length; ++owner) {
+  for (let owner: number = 0; owner < partCount; ++owner) {
+    if (partPositive[owner] === 0) continue;
     const part: ILoftComposition.IPart = placed[owner]!;
-    const { solid, frame, holds, folds } = part;
+    if (part.root === null) continue;
+    const solid: ILoftSolid = solids[owner]!;
+    const { frame, holds, folds } = part;
     const { positions, normals, triangles, nodes, bounds, detail, rise, period } = solid;
     const mirrorMargin: number = 4 * detail + 2 * unit + rise;
     if (symmetric) {
-      let worldMaxX: number = -Infinity;
-      for (let k: number = 0; k < 8; ++k) {
-        const [wx] = leaveLoftFrame(
-          frame,
-          bounds[k & 1 ? 3 : 0]!,
-          bounds[k & 2 ? 4 : 1]!,
-          bounds[k & 4 ? 5 : 2]!,
-        );
-        if (wx > worldMaxX) worldMaxX = wx;
-      }
+      // `partBoxes` already stores world AABB padded by `rise`; subtract `rise` for exact max X.
+      const worldMaxX: number = partBoxes[6 * owner + 3]! - rise;
       if (worldMaxX <= mirrorMargin) continue;
     }
     const charts: Float64Array = chartsOf ? chartsOf(owner) : solid.charts;
@@ -250,20 +267,16 @@ export function findClearLoftRuns(
       const spread: number =
         0.5 * hypotBinary64(maxX - minX, maxY - minY, maxZ - minZ) + rise;
 
-      const kept: ILoftComposition | null = pruneLoftComposition(
-        rooted,
-        cx,
-        cy,
-        cz,
-        spread,
-        queryLimit,
-      );
       if (
-        kept === null ||
-        kept.type !== "part" ||
-        kept.root === null ||
-        kept.solid !== solid ||
-        !isSameLoftFrame(kept.frame, frame)
+        hasOtherPartInReach(
+          boundedRoot,
+          owner,
+          cx,
+          cy,
+          cz,
+          spread,
+          queryLimit,
+        )
       ) {
         continue;
       }
@@ -519,6 +532,228 @@ function triFacing(
     cy * (normals[oa + 1]! + normals[ob + 1]! + normals[oc + 1]!) +
     cz * (normals[oa + 2]! + normals[ob + 2]! + normals[oc + 2]!)
   );
+}
+
+interface IBoundedNode {
+  readonly minX: number;
+  readonly minY: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly maxZ: number;
+  readonly owner: number;
+  readonly part: ILoftComposition.IPart | null;
+  readonly radius: number;
+  readonly room: number;
+  readonly maxRadiusSum: number;
+  readonly maxRoom: number;
+  readonly left: IBoundedNode | null;
+  readonly right: IBoundedNode | null;
+}
+
+function computePartWorldBoxes(
+  placed: readonly ILoftComposition.IPart[],
+  solids: readonly ILoftSolid[],
+): Float64Array {
+  const boxes: Float64Array = new Float64Array(6 * placed.length);
+  for (let i: number = 0; i < placed.length; ++i) {
+    const part: ILoftComposition.IPart = placed[i]!;
+    const { bounds: b, rise } = solids[i]!;
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    for (let k: number = 0; k < 8; ++k) {
+      const [wx, wy, wz] = leaveLoftFrame(
+        part.frame,
+        b[k & 1 ? 3 : 0]!,
+        b[k & 2 ? 4 : 1]!,
+        b[k & 4 ? 5 : 2]!,
+      );
+      if (wx - rise < minX) minX = wx - rise;
+      if (wy - rise < minY) minY = wy - rise;
+      if (wz - rise < minZ) minZ = wz - rise;
+      if (wx + rise > maxX) maxX = wx + rise;
+      if (wy + rise > maxY) maxY = wy + rise;
+      if (wz + rise > maxZ) maxZ = wz + rise;
+    }
+    const o: number = 6 * i;
+    boxes[o] = minX;
+    boxes[o + 1] = minY;
+    boxes[o + 2] = minZ;
+    boxes[o + 3] = maxX;
+    boxes[o + 4] = maxY;
+    boxes[o + 5] = maxZ;
+  }
+  return boxes;
+}
+
+function buildBoundedNode(
+  node: ILoftComposition,
+  partIndex: ReadonlyMap<ILoftComposition.IPart, number>,
+  partBoxes: Float64Array,
+  partPositive: Uint8Array,
+  positive: boolean,
+): IBoundedNode | null {
+  if (node.type === "part") {
+    const owner: number | undefined = partIndex.get(node);
+    if (owner === undefined) return null;
+    if (positive) partPositive[owner] = 1;
+    const o: number = 6 * owner;
+    return {
+      minX: partBoxes[o]!,
+      minY: partBoxes[o + 1]!,
+      minZ: partBoxes[o + 2]!,
+      maxX: partBoxes[o + 3]!,
+      maxY: partBoxes[o + 4]!,
+      maxZ: partBoxes[o + 5]!,
+      owner,
+      part: node,
+      radius: 0,
+      room: 0,
+      maxRadiusSum: 0,
+      maxRoom: 0,
+      left: null,
+      right: null,
+    };
+  }
+  const built: IBoundedNode[] = [];
+  for (let i: number = 0; i < node.children.length; ++i) {
+    const childPositive: boolean =
+      positive && (node.type === "union" || i === 0);
+    const child: IBoundedNode | null = buildBoundedNode(
+      node.children[i]!,
+      partIndex,
+      partBoxes,
+      partPositive,
+      childPositive,
+    );
+    if (child !== null) built.push(child);
+  }
+  if (built.length === 0) return null;
+  const childTree: IBoundedNode = buildBoundedTree(built, 0, built.length);
+  const room: number = measureLoftRoom(node);
+  const radius: number = node.radius;
+  return {
+    minX: childTree.minX,
+    minY: childTree.minY,
+    minZ: childTree.minZ,
+    maxX: childTree.maxX,
+    maxY: childTree.maxY,
+    maxZ: childTree.maxZ,
+    owner: -1,
+    part: null,
+    radius,
+    room,
+    maxRadiusSum: radius + childTree.maxRadiusSum,
+    maxRoom: Math.max(room + childTree.maxRadiusSum, childTree.maxRoom),
+    left: childTree,
+    right: null,
+  };
+}
+
+function buildBoundedTree(
+  items: IBoundedNode[],
+  start: number,
+  end: number,
+): IBoundedNode {
+  if (end - start === 1) return items[start]!;
+  let cMinX: number = Infinity;
+  let cMinY: number = Infinity;
+  let cMinZ: number = Infinity;
+  let cMaxX: number = -Infinity;
+  let cMaxY: number = -Infinity;
+  let cMaxZ: number = -Infinity;
+  for (let i: number = start; i < end; ++i) {
+    const item: IBoundedNode = items[i]!;
+    const cx: number = 0.5 * (item.minX + item.maxX);
+    const cy: number = 0.5 * (item.minY + item.maxY);
+    const cz: number = 0.5 * (item.minZ + item.maxZ);
+    if (cx < cMinX) cMinX = cx;
+    if (cy < cMinY) cMinY = cy;
+    if (cz < cMinZ) cMinZ = cz;
+    if (cx > cMaxX) cMaxX = cx;
+    if (cy > cMaxY) cMaxY = cy;
+    if (cz > cMaxZ) cMaxZ = cz;
+  }
+  const ex: number = cMaxX - cMinX;
+  const ey: number = cMaxY - cMinY;
+  const ez: number = cMaxZ - cMinZ;
+  const axis: 0 | 1 | 2 = ex >= ey && ex >= ez ? 0 : ey >= ez ? 1 : 2;
+  const slice: IBoundedNode[] = items.slice(start, end);
+  slice.sort((a, b) =>
+    axis === 0
+      ? a.minX + a.maxX - (b.minX + b.maxX)
+      : axis === 1
+        ? a.minY + a.maxY - (b.minY + b.maxY)
+        : a.minZ + a.maxZ - (b.minZ + b.maxZ),
+  );
+  for (let i: number = 0; i < slice.length; ++i) items[start + i] = slice[i]!;
+  const mid: number = (start + end) >> 1;
+  const left: IBoundedNode = buildBoundedTree(items, start, mid);
+  const right: IBoundedNode = buildBoundedTree(items, mid, end);
+  return {
+    minX: Math.min(left.minX, right.minX),
+    minY: Math.min(left.minY, right.minY),
+    minZ: Math.min(left.minZ, right.minZ),
+    maxX: Math.max(left.maxX, right.maxX),
+    maxY: Math.max(left.maxY, right.maxY),
+    maxZ: Math.max(left.maxZ, right.maxZ),
+    owner: -1,
+    part: null,
+    radius: 0,
+    room: 0,
+    maxRadiusSum: Math.max(left.maxRadiusSum, right.maxRadiusSum),
+    maxRoom: Math.max(left.maxRoom, right.maxRoom),
+    left,
+    right,
+  };
+}
+
+function hasOtherPartInReach(
+  node: IBoundedNode,
+  owner: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  spread: number,
+  limit: number,
+): boolean {
+  const pad: number =
+    spread + Math.max(limit + node.maxRadiusSum, node.maxRoom);
+  if (
+    cx + pad < node.minX ||
+    cx - pad > node.maxX ||
+    cy + pad < node.minY ||
+    cy - pad > node.maxY ||
+    cz + pad < node.minZ ||
+    cz - pad > node.maxZ
+  ) {
+    return false;
+  }
+  if (node.owner >= 0) {
+    if (node.owner === owner) return false;
+    return pruneLoftComposition(node.part!, cx, cy, cz, spread, limit) !== null;
+  }
+  const childLimit: number =
+    node.radius > 0 || node.room > 0
+      ? Math.max(limit + node.radius, node.room)
+      : limit;
+  if (
+    node.left !== null &&
+    hasOtherPartInReach(node.left, owner, cx, cy, cz, spread, childLimit)
+  ) {
+    return true;
+  }
+  if (
+    node.right !== null &&
+    hasOtherPartInReach(node.right, owner, cx, cy, cz, spread, childLimit)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function isReflectedAxes(

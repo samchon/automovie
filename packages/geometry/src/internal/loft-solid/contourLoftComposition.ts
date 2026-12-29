@@ -117,6 +117,8 @@ function contourLoftTree(
 ): ILoftMesh {
   const names: string[] = [];
   const placed: ILoftComposition.IPart[] = [];
+  const placedSolids: ILoftSolid[] = [];
+  const placedBoxList: number[] = [];
   const box: number[] = [
     Infinity,
     Infinity,
@@ -141,24 +143,46 @@ function contourLoftTree(
       coarsest = cells.reduce((most, cell) => Math.max(most, cell), 0);
       return { type: node.type, radius: node.radius, room: node.room ?? widestLoftRoom(cells), children };
     }
-    const part: ILoftComposition.IPart = node.middle ? node : { ...node, middle: placeBeyondLoft(node.solid) };
+    const solid: ILoftSolid = node.solid;
+    const part: ILoftComposition.IPart = node.middle ? node : { ...node, middle: placeBeyondLoft(solid) };
     names.push(node.name);
     placed.push(part);
-    coarsest = node.solid.detail;
+    placedSolids.push(solid);
+    coarsest = solid.detail;
     unit = Math.min(unit, coarsest);
     // The skin rises above the triangles that the bounds hold. Beyond the grid its crossings
     // would find no cells and be lost.
-    const { bounds: b, rise } = node.solid;
-    for (let k = 0; k < 8; ++k)
-      leaveLoftFrame(node.frame, b[k & 1 ? 3 : 0]!, b[k & 2 ? 4 : 1]!, b[k & 4 ? 5 : 2]!).forEach((
-        v,
-        a,
-      ) => {
-        box[a] = Math.min(box[a]!, v - rise);
-        box[a + 3] = Math.max(box[a + 3]!, v + rise);
-      });
+    const { bounds: b, rise } = solid;
+    let pMinX: number = Infinity;
+    let pMinY: number = Infinity;
+    let pMinZ: number = Infinity;
+    let pMaxX: number = -Infinity;
+    let pMaxY: number = -Infinity;
+    let pMaxZ: number = -Infinity;
+    for (let k = 0; k < 8; ++k) {
+      const [wx, wy, wz] = leaveLoftFrame(
+        node.frame,
+        b[k & 1 ? 3 : 0]!,
+        b[k & 2 ? 4 : 1]!,
+        b[k & 4 ? 5 : 2]!,
+      );
+      if (wx - rise < pMinX) pMinX = wx - rise;
+      if (wy - rise < pMinY) pMinY = wy - rise;
+      if (wz - rise < pMinZ) pMinZ = wz - rise;
+      if (wx + rise > pMaxX) pMaxX = wx + rise;
+      if (wy + rise > pMaxY) pMaxY = wy + rise;
+      if (wz + rise > pMaxZ) pMaxZ = wz + rise;
+    }
+    placedBoxList.push(pMinX, pMinY, pMinZ, pMaxX, pMaxY, pMaxZ);
+    if (pMinX < box[0]!) box[0] = pMinX;
+    if (pMinY < box[1]!) box[1] = pMinY;
+    if (pMinZ < box[2]!) box[2] = pMinZ;
+    if (pMaxX > box[3]!) box[3] = pMaxX;
+    if (pMaxY > box[4]!) box[4] = pMaxY;
+    if (pMaxZ > box[5]!) box[5] = pMaxZ;
     return part;
   })(tree);
+  const placedBoxes: Float64Array = Float64Array.from(placedBoxList);
 
   // Cells are cubes at whole multiples of the finest size.
   // Retain explicit level sizes to avoid 32-bit bit-shift overflow and repeated octave scans.
@@ -241,7 +265,7 @@ function contourLoftTree(
     reach: number | undefined;
     hint: number | undefined;
   } = {
-    solid: placed[0]!.solid,
+    solid: placedSolids[0]!,
     root: null,
     middle: undefined,
     middleClear: undefined,
@@ -461,7 +485,7 @@ function contourLoftTree(
   const chartsOf = (owner: number): Float64Array => {
     let table: Float64Array | undefined = placedCharts[owner];
     if (table === undefined) {
-      table = placed[owner]!.solid.charts;
+      table = placedSolids[owner]!.charts;
       placedCharts[owner] = table;
     }
     return table;
@@ -472,8 +496,26 @@ function contourLoftTree(
   // octree cells can be skipped and replaced with direct grid cores + m+n collars.
   const clearRuns: readonly ILoftClearRun[] =
     allowClearRuns && placed.length > 1
-      ? findClearLoftRuns(rooted, placed, symmetric, unit, chartsOf)
+      ? findClearLoftRuns(
+          rooted,
+          placed,
+          symmetric,
+          unit,
+          chartsOf,
+          placedSolids,
+          placedBoxes,
+        )
       : [];
+  const clearRunsBySolid: Map<ILoftSolid, number[]> = new Map();
+  for (let rIdx: number = 0; rIdx < clearRuns.length; ++rIdx) {
+    const runSolid: ILoftSolid = placedSolids[clearRuns[rIdx]!.owner]!;
+    let list: number[] | undefined = clearRunsBySolid.get(runSolid);
+    if (list === undefined) {
+      list = [];
+      clearRunsBySolid.set(runSolid, list);
+    }
+    list.push(rIdx);
+  }
   const skippedByRun: Uint8Array = new Uint8Array(clearRuns.length);
   const divide = (
     around: ILoftComposition,
@@ -495,19 +537,24 @@ function contourLoftTree(
     if (
       clearRuns.length > 0 &&
       around.type === "part" &&
-      around.root !== null &&
-      size * unit <= 2 * around.solid.detail
+      around.root !== null
     ) {
-      const side: number = size * unit;
-      for (let rIdx: number = 0; rIdx < clearRuns.length; ++rIdx) {
-        const run: ILoftClearRun = clearRuns[rIdx]!;
-        if (
-          run.part.solid === around.solid &&
-          isSameLoftFrame(run.part.frame, around.frame) &&
-          run.canSkipCell(cx, cy, cz, side, unit)
-        ) {
-          skippedByRun[rIdx] = 1;
-          return;
+      const aroundSolid: ILoftSolid = around.solid;
+      if (size * unit <= 2 * aroundSolid.detail) {
+        const candidates: number[] | undefined = clearRunsBySolid.get(aroundSolid);
+        if (candidates !== undefined) {
+          const side: number = size * unit;
+          for (let cIdx: number = 0; cIdx < candidates.length; ++cIdx) {
+            const rIdx: number = candidates[cIdx]!;
+            const run: ILoftClearRun = clearRuns[rIdx]!;
+            if (
+              isSameLoftFrame(run.part.frame, around.frame) &&
+              run.canSkipCell(cx, cy, cz, side, unit)
+            ) {
+              skippedByRun[rIdx] = 1;
+              return;
+            }
+          }
         }
       }
     }
@@ -1375,7 +1422,7 @@ function contourLoftTree(
   ): void => {
     const chart: number[] = [0, 0];
     const places: Float64Array = chartsOf(owner);
-    const { period } = placed[owner]!.solid;
+    const { period } = placedSolids[owner]!;
     for (let i = 0; i < 3; ++i) {
       // Places count from the triangle's first corner, across the closing
       // sketch of a ring as well.
@@ -1408,7 +1455,7 @@ function contourLoftTree(
     const bySolid: Map<ILoftSolid, number[]> = new Map();
     const placedSolids: ILoftSolid[] = new Array<ILoftSolid>(placed.length);
     for (let i: number = 0; i < placed.length; ++i) {
-      const solid: ILoftSolid = placed[i]!.solid;
+      const solid: ILoftSolid = placedSolids[i]!;
       placedSolids[i] = solid;
       const bucket: number[] | undefined = bySolid.get(solid);
       if (bucket) bucket.push(i);
