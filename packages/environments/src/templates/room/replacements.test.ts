@@ -1,6 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieEnvironmentFurnishing, IAutoMoviePartSpace } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentFurnishing,
+  IAutoMoviePartSpace,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -42,6 +46,106 @@ test("kitchen run takes its pitch from the supplied cabinet", () => {
   assert.equal(overflow.success, false);
   assert.ok(overflow.errors.some(({ reason }) => reason.includes("unit-hob") && reason.includes("1.2 m")));
   assert.equal(overflow.value!.placements.length, 3);
+});
+
+test("shelf panels leave 20 mm of play when only the box changes", () => {
+  using compiler = new AutoMovieCompiler();
+  const left = plainBox([0.04, 0.8, 0.5]);
+  const right = plainBox([0.06, 0.8, 0.5]);
+  const stool = plainBox([0.3, 0.5, 0.3]);
+  const shelf = (box: IAutoMoviePartUse) => AutoMovieEnvironmentRoom.furnishedRoom({
+    room: { type: "size", width: 1, depth: 3 },
+    pieces: [
+      { id: "left", model: left, relation: { type: "wall", wall: "-z", along: { align: "start" } } },
+      { id: "box", model: box, relation: { type: "next", piece: "left", gap: 0.01 } },
+      { id: "right", model: right, relation: { type: "next", piece: "box", gap: 0.01 } },
+      { id: "stool", model: stool, relation: center },
+    ],
+  });
+  const original = shelf({ part: plainBox([0.4, 0.3, 0.4]) });
+  const drawn = (seed: number): IAutoMoviePartUse => ({
+    seed,
+    draw: {
+      family: "crate", units: { width: "m" },
+      bands: {
+        width: {
+          minimum: 0.45, maximum: 0.55, unit: "m",
+          source: { type: "estimate", reason: "Range of storage crate widths" },
+        },
+      },
+    },
+    part: {
+      type: "leaf", ports: {},
+      element: {
+        shape: { type: "box", width: { dimension: "width" }, height: 0.35, depth: 0.45 },
+        color: "#ab8c54", roughness: 0.5, weight: { type: "measured", kg: 2 },
+      },
+    },
+  });
+  const check = (
+    content: IAutoMovieEnvironmentFurnishing, expected?: number, overflow = false, session = compiler,
+  ) => {
+    const result = stand(session, content);
+    assert.deepEqual(result.warnings ?? [], []);
+    assert.equal(result.success, !overflow, JSON.stringify(!result.success && result.errors));
+    if (!result.success) {
+      assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [
+        ["placement", "$.entries.room.content.pieces.right"],
+      ]);
+      const fault = result.errors[0]!;
+      assert.match(fault.reason, /Wall "-z".*first nonfitting piece "right"/);
+      assert.ok(typeof fault.value === "number" && nclose(fault.value, 0.03, 0.0005));
+    }
+    assert.ok(result.value);
+    const row = result.value.placements;
+    assert.deepEqual(row.map(({ path }) => path), ["left", "box", "right", "stool"].map((id) => ["room", id]));
+    const box = row[1]!;
+    assert.ok(box.model && box.bounds);
+    const extent = session.model.product(box.model, { type: "restExtent" });
+    assert.ok(extent.success, JSON.stringify(!extent.success && extent.errors));
+    assert.deepEqual(extent.warnings ?? [], []);
+    const width = extent.value.max.x - extent.value.min.x;
+    if (expected === undefined) assert.ok(width >= 0.45 && width <= 0.55);
+    else assert.ok(nclose(width, expected, 0.0005));
+    const start = row[0]!.bounds!.max.x;
+    const end = row[2]!.bounds!.min.x;
+    assert.ok(nclose(start, -0.46, 0.0005));
+    assert.ok(nclose(box.bounds.min.x - start, 0.01, 0.0005));
+    assert.ok(nclose(end - box.bounds.max.x, 0.01, 0.0005));
+    assert.ok(nclose(end - start, width + 0.02, 0.0005));
+    for (const panel of row.slice(0, 3)) {
+      assert.ok(nclose(panel.bounds!.min.y, 0, 0.0005));
+      assert.ok(nclose(panel.bounds!.min.z, -1.5, 0.0005));
+    }
+    return { width, environment: result.value, row: row.map(({ frame, bounds }) => ({ frame, bounds })) };
+  };
+  const before = check(original, 0.4);
+  const replacement = plainBox([0.6, 0.4, 0.45], { mount: "base", top: "lid", foot: "bottom" });
+  const replaced = check(shelf({ part: replacement }), 0.6);
+  const first = check(shelf(drawn(17)));
+  const second = check(shelf(drawn(42)));
+  assert.notEqual(first.width, second.width);
+  // The two panels and both gaps take 120 mm of the one-metre wall.
+  const exact = check(shelf({ part: plainBox([0.88, 0.3, 0.4]) }), 0.88);
+  const tooWide = shelf({ part: plainBox([0.91, 0.3, 0.4]) });
+  const overflow = check(tooWide, 0.91, true);
+  assert.ok(nclose(exact.row[2]!.bounds!.max.x, 0.5, 0.0005));
+  assert.ok(nclose(overflow.row[2]!.bounds!.max.x, 0.53, 0.0005));
+  for (const { row, width } of [replaced, first, second, exact, overflow]) {
+    for (const index of [0, 3]) {
+      assert.deepEqual(row[index]!.frame, before.row[index]!.frame);
+      assert.deepEqual(row[index]!.bounds, before.row[index]!.bounds);
+    }
+    const delta = width - before.width;
+    assert.ok(nclose(row[1]!.frame.position.x - before.row[1]!.frame.position.x, delta / 2, 0.0005));
+    assert.ok(nclose(row[2]!.frame.position.x - before.row[2]!.frame.position.x, delta, 0.0005));
+  }
+  assert.deepEqual(check(original, 0.4).row, before.row);
+  const kept = compiler.environment.anchor({ environment: overflow.environment, path: ["room", "right"] });
+  assert.ok(kept.success, JSON.stringify(!kept.success && kept.errors));
+  assert.deepEqual(kept.value.frame, overflow.row[2]!.frame);
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(check(tooWide, 0.91, true, fresh).row, overflow.row);
 });
 
 for (const [place, item, turn] of [["gym", "bench", false], ["office", "desk", true]] as const)
