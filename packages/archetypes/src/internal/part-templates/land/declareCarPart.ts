@@ -146,11 +146,13 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
       ...car.uses,
       drawn: {
         ...drawn,
+        bindings: Object.fromEntries(
+          Object.entries(drawn.bindings ?? {}).filter(
+            ([name]) => !given.has(name) || stated.has(name),
+          ),
+        ),
         draw: {
           ...draw,
-          fixed: Object.fromEntries(
-            Object.entries(draw.fixed ?? {}).filter(([name]) => !given.has(name) || stated.has(name)),
-          ),
           choices: {
             ...draw.choices,
             tyre: {
