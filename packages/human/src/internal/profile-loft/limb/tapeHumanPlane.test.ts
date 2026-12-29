@@ -68,3 +68,39 @@ test.each([1, -1])("a cut stays within twelve rows in direction %s and reports t
     }
   }
 });
+
+
+test("a crossing reads only its own bracket and nearest parabola", () => {
+  const plane: Parameters<typeof tapeHumanPlane>[1] = { point: [0, 0, 0], normal: [0, 1, 0] };
+  const offsets = new Map([
+    [0, 6], [10, -6], [20, 0.25], [30, -0.75], [40, 1.5], [50, -11.75],
+  ]);
+  const seen = new Set<string>();
+  const at = (place: number, turn: number): AutoMovieVector3Tuple => {
+    const key = [place, turn].join();
+    assert.ok(!seen.has(key), key);
+    seen.add(key);
+    const angle = turn * Math.PI / 180;
+    return [50 * AutoMovieGeometryMath.cos(angle), place - (offsets.get(turn) ?? 0), 50 * AutoMovieGeometryMath.sin(angle)];
+  };
+  const tape = tapeHumanPlane({ at }, plane, 0, 1);
+  assert.ok(tape !== null && Math.abs(tape - 100 * Math.PI) < 0.05);
+  // The ray at 20 degrees needs the opposite row, the one at 30
+  // the next row, and the tie at 40 keeps the nearer row to the origin.
+  assert.equal(seen.size, 36 + 6 + 6 + 2 + 2 + 2 + 12);
+  assert.ok(seen.has("-1,20") && seen.has("-2,30") && !seen.has("3,40"));
+  seen.clear();
+  const cut = tapeHumanPlane.over({ at }, -12, 12, 1);
+  assert.equal(cut(plane), tape);
+  const reads = seen.size;
+  assert.equal(cut(plane), tape);
+  assert.equal(seen.size, reads);
+
+  // The earliest missing ray can belong to the second walk.
+  seen.clear();
+  offsets.set(10, 13);
+  offsets.set(220, -13);
+  const gaps: number[] = [];
+  assert.equal(tapeHumanPlane({ at }, plane, 0, 1, (turn) => gaps.push(turn)), null);
+  assert.deepEqual(gaps, [10]);
+});

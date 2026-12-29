@@ -38,16 +38,12 @@ export namespace tapeHumanPlane {
     missing?: (turn: number) => void) => number | null {
     const count = Math.max(2, Math.ceil((high - low) / step));
     const middle = Math.floor(count / 2);
-    const rows = new Map<number, readonly AutoMovieVector3Tuple[]>();
+    const rows: (AutoMovieVector3Tuple[] | undefined)[] = [];
     const sample = (i: number, turn: number): AutoMovieVector3Tuple => {
-      let row = rows.get(i);
-      if (!row) {
-        const k = i + middle;
-        const place = k === count ? high : low + k * (high - low) / count;
-        row = Array.from({ length: TURNS }, (_, j) => at(place, 360 * j / TURNS));
-        rows.set(i, row);
-      }
-      return row[turn]!;
+      const k = i + middle;
+      const row = rows[k] ??= new Array<AutoMovieVector3Tuple>(TURNS);
+      const place = k === count ? high : low + k * (high - low) / count;
+      return row[turn] ??= at(place, 360 * turn / TURNS);
     };
     return (plane, missing) => cut(sample, -middle, count - middle, plane, missing);
   }
@@ -65,57 +61,82 @@ function cut(
     V.cross(along, Math.abs(along[0]) < 0.5 ? [1, 0, 0] : [0, 1, 0]),
   )!;
   const other: AutoMovieVector3Tuple = V.cross(along, across);
-  // Each section reads all its directions at once, because the lines of a tube are read once for a place.
-  const rows: Map<number, readonly IPoint[]> = new Map();
   const read = (i: number, turn: number): IPoint => {
-    let row: readonly IPoint[] | undefined = rows.get(i);
-    if (!row) {
-      row = Array.from({ length: TURNS }, (_, one): IPoint => {
-        const off: AutoMovieVector3Tuple = V.sub(sample(i, one), origin);
-        return { ahead: V.dot(off, along), x: V.dot(off, across), y: V.dot(off, other) };
-      });
-      rows.set(i, row);
-    }
-    return row[turn]!;
+    const p = sample(i, turn);
+    const dx = p[0] - origin[0];
+    const dy = p[1] - origin[1];
+    const dz = p[2] - origin[2];
+    return {
+      ahead: dx * along[0] + dy * along[1] + dz * along[2],
+      x: dx * across[0] + dy * across[1] + dz * across[2],
+      y: dx * other[0] + dy * other[1] + dz * other[2],
+    };
   };
-  let points: [number, number][] = [];
-  for (let turn: number = 0; turn < TURNS; ++turn) {
-    let i: number = 0;
-    let current: IPoint = read(i, turn);
-    const back: boolean = current.ahead > 0;
-    while (
-      (back ? i > low : i < high) &&
-      current.ahead !== 0 &&
-      (current.ahead >
-      0) === back
-    ) {
-      i += back ? -1 : 1;
-      current = read(i, turn);
-    }
-    if (current.ahead === 0) {
-      points.push([current.x, current.y]);
-      continue;
-    }
-    if ((current.ahead > 0) === back) {
-      missing?.(360 * turn / TURNS);
-      return null;
-    }
-    const before: number = back ? i + 1 : i - 1;
-    // At the last row the third sample has to be on the inner side.
-    const middle: number = i > low && i < high && Math.abs(current.ahead) < Math.abs(read(before, turn).ahead)
-      ? i
-      : before;
-    points.push(
-      cross(
-        read(middle - 1, turn),
-        read(middle, turn),
-        read(middle + 1, turn),
-        middle === i ? before - i : i - before,
-      ),
-    );
+  // Walk out from the middle section in both directions. Finish each
+  // bearing at its first crossing, keeping the two successive points
+  // that can still belong to its three-point parabola.
+  let points = new Array<[number, number]>(TURNS);
+  const down: IRay[] = [];
+  const up: IRay[] = [];
+  for (let turn = 0; turn < TURNS; ++turn) {
+    const point = read(0, turn);
+    if (point.ahead === 0) points[turn] = [point.x, point.y];
+    else (point.ahead > 0 ? down : up).push({ turn, point, crossed: false });
   }
-  for (let i: number = 0; i < HALVES; ++i)
-    points = points.flatMap((point, k) => [point, halve(points, k)]);
+  let gap = TURNS;
+  const walk = (rays: IRay[], step: number, end: number): void => {
+    const adjacent: IRay[] = [];
+    for (let i = step; rays.length && (step < 0 ? i >= end : i <= end); i += step) {
+      let active = 0;
+      for (const ray of rays) {
+        const { turn, point, prior } = ray;
+        const next = read(i, turn);
+        if (ray.crossed) {
+          points[turn] = step > 0 ? cross(prior!, point, next, -1) : cross(next, point, prior!, 1);
+          continue;
+        }
+        if (next.ahead === 0) {
+          points[turn] = [next.x, next.y];
+          continue;
+        }
+        if ((next.ahead > 0) !== (step < 0)) {
+          if (i === end || Math.abs(next.ahead) >= Math.abs(point.ahead)) {
+            if (!prior) {
+              // Batch the opposite samples so the section is built once.
+              ray.prior = next;
+              adjacent.push(ray);
+            } else points[turn] = step > 0 ? cross(prior, point, next, 1) : cross(next, point, prior, -1);
+            continue;
+          }
+          ray.crossed = true;
+        }
+        ray.prior = point;
+        ray.point = next;
+        rays[active++] = ray;
+      }
+      rays.length = active;
+    }
+    if (rays.length) gap = Math.min(gap, rays[0]!.turn);
+    for (const { turn, point, prior } of adjacent) {
+      const opposite = read(-step, turn);
+      points[turn] = step > 0 ? cross(opposite, point, prior!, 1) : cross(prior!, point, opposite, -1);
+    }
+  };
+  walk(down, -1, low);
+  walk(up, 1, high);
+  // Preserve the first absent bearing in tape order across both walks.
+  if (gap < TURNS) {
+    missing?.(360 * gap / TURNS);
+    return null;
+  }
+  for (let i = 0; i < HALVES; ++i) {
+    const finer = new Array<[number, number]>(2 * points.length);
+    for (let k = 0; k < points.length; ++k) {
+      finer[2 * k] = points[k]!;
+      finer[2 * k + 1] = halve(points, k);
+    }
+    points = finer;
+  }
   return tapeHumanPoints(points);
 }
 /** Directions round the limb. */
@@ -128,15 +149,15 @@ const REACH: number = 12;
 
 /** Middle between a point of a closed row and the next one, on the cubic through both and their neighbours. */
 function halve(row: readonly [number, number][], k: number): [number, number] {
-  const [a, b, c, d]: readonly [number, number][] = [-1, 0, 1, 2].map(
-    (off) => row[(k + off + row.length) % row.length]!,
-  );
-  const between = (axis: 0 | 1): number => (9 * (b![axis] +
-    c![axis]) -
-    a![axis] -
-    d![axis]) /
-    16;
-  return [between(0), between(1)];
+  const n = row.length;
+  const a = row[(k + n - 1) % n]!;
+  const b = row[k]!;
+  const c = row[(k + 1) % n]!;
+  const d = row[(k + 2) % n]!;
+  return [
+    (9 * (b[0] + c[0]) - a[0] - d[0]) / 16,
+    (9 * (b[1] + c[1]) - a[1] - d[1]) / 16,
+  ];
 }
 
 /**
@@ -168,6 +189,14 @@ function cross(
     way * (first +
     way * second);
   return [at(line(({ x }) => x)), at(line(({ y }) => y))];
+}
+
+/** A crossing may need one last sample past the nearer endpoint. */
+interface IRay {
+  readonly turn: number;
+  point: IPoint;
+  prior?: IPoint;
+  crossed: boolean;
 }
 
 /** Skin from the point of the plane: along its normal, and two ways across it. */
