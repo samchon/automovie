@@ -9,7 +9,15 @@ import { locateSource } from "./locateSource.ts";
 import type { recordCastProfile } from "./recordCastProfile.ts";
 
 // A separate inspector client can interrupt a synchronous JavaScript solve.
-process.once("message", async ({ url, folder, maps, roots }: recordCastProfile.ISettings & { url: string }) => {
+process.once("message", (settings: recordCastProfile.ISettings & { url: string }) => {
+  capture(settings).catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+    if (process.connected) process.disconnect();
+  });
+});
+
+async function capture({ url, folder, maps, roots }: recordCastProfile.ISettings & { url: string }): Promise<void> {
   const locate = locateSource(new Map(maps));
   const slices = castProfileSlices(roots);
   const socket = new WebSocket(url);
@@ -31,8 +39,8 @@ process.once("message", async ({ url, folder, maps, roots }: recordCastProfile.I
     });
   }
   try {
-    await new Promise<void>((resolve, reject) => {
-      socket.onopen = () => resolve();
+    await new Promise((resolve, reject) => {
+      socket.onopen = resolve;
       socket.onerror = () => reject(new Error("Cannot attach cast profiler"));
     });
     await post("Profiler.enable");
@@ -67,4 +75,4 @@ process.once("message", async ({ url, folder, maps, roots }: recordCastProfile.I
     socket.close();
     if (process.connected) process.disconnect();
   }
-});
+}

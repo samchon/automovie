@@ -37,7 +37,9 @@ export async function recordCastProfile(
   }
 }
 
+/** Inputs shared by the cast runner and the inspector client. */
 export declare namespace recordCastProfile {
+  /** Destination, source maps and workload roots for one cast size. */
   export interface ISettings {
     readonly folder: string;
     readonly maps: [string, { map: string }][];
