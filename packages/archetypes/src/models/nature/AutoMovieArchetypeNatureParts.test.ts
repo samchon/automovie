@@ -431,9 +431,10 @@ test("colors every piece of a natural thing or a tent", () => {
     },
     (fixture) => {
       const paint = (id: string) => tallyPartColors(fixture, id);
-      // A trunk and two branches in bark, and one crown.
-      assert.deepEqual(paint("oak"), { "#6b4a2b": 3, "#4f6b3a": 1 });
-      assert.deepEqual(paint("fir"), { [own]: 2, "#35503a": 1 });
+      // Trunk, leader, four roots, twelve limbs and the posed branches in bark.
+      // The twelve leaf clusters and the invisible crown collider share the leaf colour.
+      assert.deepEqual(paint("oak"), { "#6b4a2b": 20, "#4f6b3a": 13 });
+      assert.deepEqual(paint("fir"), { [own]: 19, "#35503a": 13 });
       assert.deepEqual(paint("ring"), { [own]: 1 });
       assert.deepEqual(paint("rock"), { "#7d7a74": 1 });
       assert.deepEqual(paint("moss"), { [own]: 1 });

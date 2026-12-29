@@ -3,7 +3,10 @@ import { describe, test } from "vitest";
 
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { AutoMovieArchetypeHalter } from "../animals/equid/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeShrub } from "./AutoMovieArchetypeShrub";
 import { AutoMovieArchetypeFlower } from "./AutoMovieArchetypeFlower";
 
 describe("AutoMovieArchetypeFlower", (): void => {
@@ -33,5 +36,23 @@ describe("AutoMovieArchetypeFlower", (): void => {
       state: { stem: 90, stemBend: 30 },
       label: "Flower(+90, bow)",
     });
+  });
+});
+
+test("Retain plant and tack attachment through lean and reflection", () => {
+  readObjects({ halter: AutoMovieArchetypeHalter.part({ radius: 0.12, strapThickness: 0.006 }) }, ({ site }) => {
+    const closed = site("halter", "grip").at;
+    const open = site("halter", "grip", { open: 90 }).at;
+    assert.ok(Math.abs(closed[2] + 0.126) < 1e-9);
+    assert.ok(Math.abs(open[0] + 0.129) < 1e-9);
+    assert.ok(Math.abs(open[2] + 0.249) < 1e-9);
+  });
+  readPart(AutoMovieArchetypeShrub.part({ form: { stems: 3 } }), (shrub) => {
+    const other = shrub.port("stem1Heart").at;
+    const forward = shrub.port("stem0Heart", { stem0: 90 }).at;
+    const back = shrub.port("stem0Heart", { stem0: -90 }).at;
+    assert.ok(forward[2] > back[2]);
+    assert.ok(Math.abs(forward[1] + back[1]) < 1e-9);
+    assert.deepEqual(shrub.port("stem1Heart", { stem0: 90 }).at, other);
   });
 });

@@ -64,6 +64,52 @@ export function declareTreePart(
   const crown = scaled(0.5, difference(height, base));
   const wood: string = input.material ?? "wood";
   const colors = { ...TREE_FORMS[kind].colors, ...input.colors };
+  const divergence: number = input.divergence ?? 137.5;
+  const form = TREE_FORMS[kind];
+  const spread = input.form?.root?.spread ?? form.root?.spread ?? 1;
+  const reach = scaled(input.form?.wood?.width ?? form.wood.width ?? 1, crown);
+  const leaf = { ...form.leaf, ...input.form?.leaf };
+  const canopy: Record<string, IStandingBodies.Solid> = {};
+  const drawn = { type: "drawing" } as const;
+  const bark = { material: wood, color: colors.bark, weight: drawn };
+  // Four flared roots and three tiers of tapering limbs share the bole's axis.
+  for (let k = 0; k < 4; ++k) {
+    const bearing = 45 + 90 * k;
+    canopy[`root${k}`] = {
+      ...bark,
+      shape: roundRod(scaled(spread, radius), scaled(0.28, radius), scaled(0.06, radius)),
+      at: bearingPoint(bearing, scaled(0.6, radius), scaled(0.28, radius)),
+      turn: leaningFrame(bearing, 90),
+    };
+  }
+  canopy.leader = { ...bark, shape: roundRod(scaled(2, crown), radius, scaled(0.08, radius)), at: [0, base, 0] };
+  for (let k = 0; k < 12; ++k) {
+    const bearing = k * divergence;
+    const level = sum(base, scaled(0.2 + 0.1 * k, crown));
+    const span = scaled((kind === "douglasFir" ? 1 - k / 18 : 0.7) * 0.75, reach);
+    const angle = 90 - leaf.pitch;
+    canopy[`limb${k}`] = {
+      ...bark,
+      at: [0, level, 0],
+      shape: roundRod(span, scaled(0.22, radius), scaled(0.04, radius)),
+      turn: leaningFrame(bearing, angle),
+    };
+    canopy[`leaves${k}`] = {
+      material: "plant", color: colors.leaf, weight: drawn,
+      at: bearingPoint(bearing, scaled(Math.cos(leaf.pitch * Math.PI / 180), span),
+        sum(level, scaled(Math.sin(leaf.pitch * Math.PI / 180), span))),
+      shape: {
+        type: "ellipsoid",
+        radii: {
+          x: sum(scaled(0.22, crown), scaled(0.5, leaf.width)),
+          y: sum(scaled(0.24, crown), scaled(0.5, leaf.length)),
+          z: scaled(0.2, crown),
+        },
+        latitudes: 6, longitudes: 12,
+      },
+      turn: leaningFrame(bearing, angle),
+    };
+  }
 
   const { b0, b1, stemWood, stemBark } = TREE_JENKINS[kind];
   // The equations read the number of centimetres, not a length.
@@ -93,7 +139,6 @@ export function declareTreePart(
   const branchGap = input.branchGap ?? 0.6;
   const branchLength = input.branchLength ?? 2.4;
   const branchDiameter = input.branchDiameter ?? 0.14;
-  const divergence: number = input.divergence ?? 137.5;
   const seatOut = input.seatOut ?? 0.5;
   const bend = input.branchBend ?? 18;
   const branchRadius = scaled(0.5, branchDiameter);
@@ -109,7 +154,9 @@ export function declareTreePart(
           weight: { type: "measured", kg: trunkMass },
           drawing: input.drawing ?? TRUNK_DRESS,
         },
+        ...canopy,
         crown: {
+          opacity: 0,
           shape: { type: "sphere", radius: crown },
           at: [0, sum(base, crown), 0],
           material: "plant",

@@ -66,7 +66,9 @@ export function declareSideSaddleFittings(
             },
             leapingHead: {
               at: place(from.x + run.x / 2, from.y + run.y / 2, from.z + run.z / 2),
-              turn: aheadFrame(low, high, "down"),
+              turn: from.z < to.z
+                ? aheadFrame(low, high, "down")
+                : aheadFrame(high, low, "down"),
               surface: {
                 type: "span",
                 length: M.root(

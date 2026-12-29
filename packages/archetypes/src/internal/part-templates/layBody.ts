@@ -48,6 +48,7 @@ export function layBody(
           ...(solid.material !== undefined ? { material: solid.material } : {}),
           ...(solid.color !== undefined ? { color: solid.color } : {}),
           roughness: solid.roughness ?? STOCK_ROUGHNESS,
+          ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
           ...(solid.hollow !== undefined ? { hollow: solid.hollow } : {}),
           weight:
             "share" in solid

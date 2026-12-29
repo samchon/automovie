@@ -102,6 +102,9 @@ export namespace IStandingBodies {
     /** From 0 for a mirror to 1 for matt cloth; 0.8 when absent. */
     readonly roughness?: number;
 
+    /** Set to zero for a collision solid under a separate drawn surface. */
+    readonly opacity?: number;
+
     /** The wall that alone is there, metres, or `true` for a skin too thin to count. */
     readonly hollow?: true | Measure;
 

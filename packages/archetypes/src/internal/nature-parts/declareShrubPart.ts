@@ -32,8 +32,7 @@ const RINGS: readonly (readonly [height: number, radius: number])[] = [
 /**
  * Stems round the root, each on its own ground hinge with its sector of the crown.
  *
- * The sectors are rigid and meet only at rest. The one skin over them that bends with the
- * stems stays with the whole shrub model.
+ * One web follows the stems across the boundaries of their physical sectors.
  */
 export function declareShrubPart(
   input: AutoMovieArchetypeShrub.IPartParams = {},
@@ -101,6 +100,7 @@ export function declareShrubPart(
           at: [0, middle, 0],
           material: "plant",
           color: colors.crown,
+          opacity: 0,
           share: 2,
         },
       },
@@ -119,7 +119,20 @@ export function declareShrubPart(
       range: [-90, 90],
     };
   }
+  // Each stem carries the meridians of its sector. Neighbouring sectors share a strip.
+  const meridians = 4;
+  const lines = Array.from({ length: meridians * stems }, (_, index) => {
+    const angle = (index + 0.5) * 360 / (meridians * stems);
+    const on = `stem${Math.floor(index / meridians)}`;
+    return RINGS.map(([y, radial]) => ({
+      on,
+      at: bearingPoint(angle, scaled(radial, across), sum(middle, scaled(y, half))),
+    }));
+  });
   return declareStandingBodies({
+    ...(stems === 0 ? {} : { webs: {
+      crown: { lines, closed: true, smooth: true, material: "plant", color: colors.crown },
+    } }),
     counts: {
       stems: { count: stated, least: 1, reason: "A stem carries the crown." },
     },

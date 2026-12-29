@@ -309,6 +309,13 @@ export namespace AutoMovieArchetypeTree {
      */
     readonly branches?: number;
 
+    /** Width of the spreading roots and proportions of the drawn crown. */
+    readonly form?: {
+      readonly root?: { readonly spread?: number };
+      readonly wood?: Pick<IWood, "width">;
+      readonly leaf?: Partial<Pick<ILeaf, "length" | "width" | "pitch">>;
+    };
+
     /** Estimated 2.2 when absent. */
     readonly branchHeight?: PartMeasure;
 
@@ -343,7 +350,7 @@ export namespace AutoMovieArchetypeTree {
   /**
    * Declare a tree as one part that stands on its `base`.
    *
-   * A size without a figure is the middle of its band. The trunk, the ball of the crown, their
+   * A size without a figure is the middle of its band. The trunk, the crown collider, their
    * masses and the sites are as in {@link create}, which also draws the limbs and the leaves.
    * The lower branches weigh what their green wood does, over `massKg`. Each gives on its hinge
    * `branch<k>Bend`, positive down, and the first of them points toward `+Z`. The port
