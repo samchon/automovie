@@ -120,9 +120,13 @@ export function tessellate(
     if (at < 0) break; // The source control hull itself has no transverse extent.
     const leaf: (typeof leaves)[number] = leaves[at];
     const mid: number = (leaf.start + leaf.end) / 2;
-    if (leaf.depth >= 30 || mid <= leaf.start || mid >= leaf.end)
+    if (leaf.depth >= 30)
       throw new Error(
         "Closed boundary representation reached numeric subdivision limit",
+      );
+    if (mid <= leaf.start || mid >= leaf.end)
+      throw new Error(
+        "Closed boundary representation subdivision phase is unresolved",
       );
     if (leaves.length >= maxLeaves)
       throw new Error(

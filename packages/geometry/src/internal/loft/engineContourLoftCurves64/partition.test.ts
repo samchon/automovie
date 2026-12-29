@@ -132,4 +132,43 @@ describe("partition", () => {
     assert.throws(() => partition(leaf, 1e-3, 8), /leaf subdivision budget/);
     assert.ok(partition(leaf, 1e-3).length > 8);
   });
+
+  test("distinguishes exact leaf budget L vs L-1, numeric depth limit, unresolved phase midpoint, and reversing rim (#8181)", () => {
+    // Reversing 1D rim whose inner controls fold outside its chord [0, 3].
+    const reversingRim: AutoMovieCubicBezierControls3 = [
+      [0, 0, 0],
+      [5, 0, 0],
+      [-2, 0, 0],
+      [3, 0, 0],
+    ];
+    const rimLeaf: IAutoMovieContourLoftCurves64.ILeaf = {
+      original: reversingRim,
+      path: 0,
+      start: 0,
+      end: 1,
+      depth: 0,
+    };
+    const exactPieces: IAutoMovieContourLoftCurves64.ILeaf[] = partition(rimLeaf, 0.25);
+    const L: number = exactPieces.length;
+    assert.ok(L >= 4);
+    assert.equal(partition(rimLeaf, 0.25, L).length, L);
+    assert.throws(() => partition(rimLeaf, 0.25, L - 1), /leaf subdivision budget/);
+
+    // Numeric depth limit at depth 30 (budget is ample, depth trips first).
+    assert.throws(
+      () => partition({ net: arch.map((p) => [...p]), start: 0, end: 1, depth: 30 }, 0.1, 64),
+      /numeric subdivision limit/,
+    );
+
+    // Unrepresentable phase midpoint (depth is 0, budget is ample, binary64 midpoint collapses).
+    assert.throws(
+      () =>
+        partition(
+          { net: arch.map((p) => [...p]), start: 1, end: 1 + Number.EPSILON, depth: 0 },
+          0.1,
+          64,
+        ),
+      /phase is unresolved/,
+    );
+  });
 });

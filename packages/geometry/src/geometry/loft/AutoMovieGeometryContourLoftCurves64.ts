@@ -72,8 +72,9 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
   export function partition(
     leaf: IAutoMovieContourLoftCurves64.ILeaf,
     toleranceMm: number,
+    maxLeaves?: number,
   ): IAutoMovieContourLoftCurves64.ILeaf[] {
-    return implementation.partition(leaf, toleranceMm);
+    return implementation.partition(leaf, toleranceMm, maxLeaves);
   }
 
   /**
@@ -91,8 +92,9 @@ export namespace AutoMovieGeometryContourLoftCurves64 {
   export function tessellate(
     primitive: IAutoMovieCubicBezierCurve64,
     toleranceMm: number,
+    maxLeaves?: number,
   ): IAutoMovieContourLoftCurves64.IKnot[] {
-    return implementation.tessellate(primitive, toleranceMm);
+    return implementation.tessellate(primitive, toleranceMm, maxLeaves);
   }
 
   /** Start away from duplicated branch slits, whose nearest seam has two sheets. */

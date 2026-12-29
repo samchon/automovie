@@ -114,4 +114,48 @@ describe("AutoMovieGeometryContourLoftCurves64", (): void => {
       AutoMovieGeometryContourLoftCurves64.tessellate(makeSquareContour(1, true), 0),
     );
   });
+
+  test("forwards exact leaf subdivision budget L vs L-1 and separates geometric zero-area hull from budget exhaustion (#8181)", (): void => {
+    const reversingRim: IAutoMovieCubicBezierCurve64 = {
+      type: "cubicBezier",
+      name: "reversing-rim",
+      closed: true,
+      unit: "mm",
+      phaseUnit: "turn",
+      phaseIntervals: [0.5, 0.5],
+      spans: [
+        [[0, 0, 0], [4, 1, 0], [-1, 1, 0], [3, 0, 0]],
+        [[3, 0, 0], [-1, -1, 0], [4, -1, 0], [0, 0, 0]],
+      ],
+    };
+    const exactKnots = AutoMovieGeometryContourLoftCurves64.tessellate(reversingRim, 0.25);
+    const L: number = exactKnots.length;
+    assert.ok(L >= 8);
+    assert.equal(AutoMovieGeometryContourLoftCurves64.tessellate(reversingRim, 0.25, L).length, L);
+    assert.throws(
+      () => AutoMovieGeometryContourLoftCurves64.tessellate(reversingRim, 0.25, L - 1),
+      /leaf subdivision budget/,
+    );
+    const span0Pieces = AutoMovieGeometryContourLoftCurves64.partition(
+      { original: reversingRim.spans[0]!, path: 0, start: 0, end: 0.5, depth: 0 },
+      0.25,
+    );
+    assert.equal(
+      AutoMovieGeometryContourLoftCurves64.partition(
+        { original: reversingRim.spans[0]!, path: 0, start: 0, end: 0.5, depth: 0 },
+        0.25,
+        span0Pieces.length,
+      ).length,
+      span0Pieces.length,
+    );
+    assert.throws(
+      () =>
+        AutoMovieGeometryContourLoftCurves64.partition(
+          { original: reversingRim.spans[0]!, path: 0, start: 0, end: 0.5, depth: 0 },
+          0.25,
+          span0Pieces.length - 1,
+        ),
+      /leaf subdivision budget/,
+    );
+  });
 });
