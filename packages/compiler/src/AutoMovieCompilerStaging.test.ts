@@ -70,7 +70,9 @@ test("a motion edit changes the report identity and undo restores the original c
   const edited = trace(live);
   assert.ok(live.replace([ball, original]).success);
   const undo = trace(live);
-  assert.deepEqual(edited.value, expected.value);
+  assert.ok(initial.dependency.complete && expected.dependency.complete);
+  assert.notEqual(initial.dependency.digest, expected.dependency.digest);
+  assert.deepEqual(edited, expected);
   assert.deepEqual(undo, initial);
 });
 
