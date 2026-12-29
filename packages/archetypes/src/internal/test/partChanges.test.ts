@@ -274,6 +274,7 @@ test("follows a filling of another size and takes an omitted part away with all 
   withCompiler((compiler) => {
     const hold = A.assemble({
       base: "stand",
+      flight: { use: "stand" },
       uses: { stand: A.use(arm({ length: 0.5 })), held: A.use(arm()) },
       joins: { mount: A.fixed(A.ref("stand", "handle"), A.ref("held", "base")) },
       ports: { base: A.ref("stand", "base"), grip: A.ref("held", "handle") },
@@ -286,6 +287,8 @@ test("follows a filling of another size and takes an omitted part away with all 
     near(other.ports?.grip?.xyz, [1.1, 0.6, 0], "shorter filling");
     assert.deepEqual(Object.keys(other.ports!), Object.keys(own.ports!));
     const bare = readPartProducts(compiler, omitUse(hold, "held"));
+    for (const product of [own, other, bare])
+      assert.equal(product.outcome?.passLoss, 0.25, "the stand still determines the flight");
     assert.deepEqual([bare.sites, bare.controls, bare.weight?.mass], [[], {}, 3]);
     assert.deepEqual(Object.keys(bare.ports!), ["base"]);
     assert.equal(bare.relations?.length, 1);
