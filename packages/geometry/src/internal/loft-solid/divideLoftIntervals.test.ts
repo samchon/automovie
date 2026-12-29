@@ -95,7 +95,11 @@ test("indexes unturned loft rows linearly and reuses identical one-sided weights
     const trackedEnds = rawCubic.ends.map((w, e) =>
       w === rawCubic.starts[e] ? trackedStarts[e]! : countWeights(w),
     );
-    const trackedCubic: ICubicKnots = { ...rawCubic, starts: trackedStarts, ends: trackedEnds };
+    const trackedCubic: ICubicKnots = {
+      starts: trackedStarts,
+      ends: trackedEnds,
+      weigh: rawCubic.weigh,
+    };
 
     let sequenceRowReads: number = 0;
     const sequence = rows.map((_, row) => ({

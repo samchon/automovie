@@ -42,8 +42,30 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
     });
     return sum;
   };
-  const roundBends: (AutoMovieVector3Tuple[] | null)[] = rows.map((row, r) =>
-    round[r]?.cubic.starts.map((weights) => bendOf(weights, (j) => row[j]!)) ?? null);
+  const packedToTuples = (packed: Float64Array, length: number): AutoMovieVector3Tuple[] => {
+    const out: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(length);
+    for (let k: number = 0; k < length; ++k) {
+      const o: number = 3 * k;
+      out[k] = [packed[o]!, packed[o + 1]!, packed[o + 2]!];
+    }
+    return out;
+  };
+  const rowScratch: Float64Array = new Float64Array(3 * m);
+  const roundBends: (AutoMovieVector3Tuple[] | null)[] = rows.map((row, r) => {
+    const cubic: ICubicKnots | undefined = round[r]?.cubic;
+    if (!cubic) return null;
+    if (cubic.solve !== undefined) {
+      for (let j: number = 0; j < m; ++j) {
+        const pt: AutoMovieVector3Tuple = row[j]!;
+        const o: number = 3 * j;
+        rowScratch[o] = pt[0];
+        rowScratch[o + 1] = pt[1];
+        rowScratch[o + 2] = pt[2];
+      }
+      return packedToTuples(cubic.solve(rowScratch, 3).starts, m);
+    }
+    return cubic.starts.map((weights) => bendOf(weights, (j) => row[j]!));
+  });
   // Index the first unturned sequence ordinal for each row once in O(size) unless the producer proved a constant offset.
   let unturnedRowOrdinal: Int32Array | null = null;
   if (rowOffset === undefined) {
@@ -76,8 +98,25 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
   // By the point of the sketches, then by the place of the sequence. Both are one but at a turn.
   const starts: AutoMovieVector3Tuple[][] = new Array<AutoMovieVector3Tuple[]>(m);
   const ends: AutoMovieVector3Tuple[][] = new Array<AutoMovieVector3Tuple[]>(m);
+  const seqScratch: Float64Array = new Float64Array(3 * size);
   for (let j: number = 0; j < m; ++j) {
     const curve: ICubicKnots = along(j);
+    if (curve.solve !== undefined) {
+      for (let e: number = 0; e < size; ++e) {
+        const pt: AutoMovieVector3Tuple = point(e, j);
+        const o: number = 3 * e;
+        seqScratch[o] = pt[0];
+        seqScratch[o + 1] = pt[1];
+        seqScratch[o + 2] = pt[2];
+      }
+      const solved = curve.solve(seqScratch, 3);
+      const colStart: AutoMovieVector3Tuple[] = packedToTuples(solved.starts, size);
+      starts[j] = colStart;
+      ends[j] = solved.ends === solved.starts
+        ? colStart
+        : packedToTuples(solved.ends, size);
+      continue;
+    }
     const colStart: AutoMovieVector3Tuple[] = curve.starts.map((weights) =>
       bendOf(weights, (e) => point(e, j)),
     );

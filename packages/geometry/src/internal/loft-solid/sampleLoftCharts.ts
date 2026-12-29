@@ -47,31 +47,55 @@ export function sampleLoftCharts(
     }
   }
   if (!us.length) return positions;
-  const along = lines.map(({ cubic }) => cubic.weigh(us, false).value);
+  const seqLen: number = sequence.length;
+  const uCount: number = us.length;
   const outlines: Float64Array[] = sequence.map(
     (_, e) => outline(e, vs, false).places,
   );
+  // Solve each requested unique column once with its <= 2 owning line groups in O(seqLen + uCount).
+  const colPos: Float64Array = new Float64Array(3 * seqLen);
+  const solvedCols: Float64Array[] = new Array<Float64Array>(vs.length);
+  const evalA: Float64Array = new Float64Array(3 * uCount);
+  const evalB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
+  for (let col: number = 0; col < vs.length; ++col) {
+    const colBase: number = 3 * col;
+    for (let e: number = 0; e < seqLen; ++e) {
+      const ep: Float64Array = outlines[e]!;
+      const dst: number = 3 * e;
+      colPos[dst] = ep[colBase]!;
+      colPos[dst + 1] = ep[colBase + 1]!;
+      colPos[dst + 2] = ep[colBase + 2]!;
+    }
+    const [j, share]: [number, number] = vs[col]!;
+    const g0: number = owned[j]!;
+    const g1: number = owned[(j + 1) % m]!;
+    const c0 = lines[g0]!.cubic;
+    const s0 = c0.solve!(colPos, 3);
+    const out: Float64Array = new Float64Array(3 * uCount);
+    if (g0 === g1) {
+      c0.evaluate!(colPos, s0.starts, s0.ends, 3, us, out);
+    } else {
+      c0.evaluate!(colPos, s0.starts, s0.ends, 3, us, evalA);
+      const c1 = lines[g1]!.cubic;
+      const s1 = c1.solve!(colPos, 3);
+      c1.evaluate!(colPos, s1.starts, s1.ends, 3, us, evalB!);
+      const passed: number = share * share * (3 - 2 * share);
+      for (let i: number = 0; i < out.length; ++i) {
+        out[i] = evalA[i]! + passed * (evalB![i]! - evalA[i]!);
+      }
+    }
+    solvedCols[col] = out;
+  }
   for (let k = 0; k < charts.length; k += 2) {
     const row: number | undefined = stations.get(charts[k]!);
     if (row === undefined) continue;
     const column: number = turns.get(charts[k + 1]!)!;
-    const [j, share] = vs[column]!;
-    const left: Float64Array = along[owned[j]!]![row]!;
-    const right: Float64Array = along[owned[(j + 1) % m]!]![row]!;
-    const passed: number = share * share * (3 - 2 * share);
-    for (let a = 0; a < 3; ++a) {
-      let one: number = 0;
-      let other: number = 0;
-      for (let e = 0; e < outlines.length; ++e) {
-        const p: number = outlines[e]![3 * column + a]!;
-        one += left[e]! * p;
-        if (right !== left) other += right[e]! * p;
-      }
-      positions[3 * (k /
-        2) +
-        a] =
-        right === left ? one : one + passed * (other - one);
-    }
+    const colOut: Float64Array = solvedCols[column]!;
+    const src: number = 3 * row;
+    const dst: number = 3 * (k / 2);
+    positions[dst] = colOut[src]!;
+    positions[dst + 1] = colOut[src + 1]!;
+    positions[dst + 2] = colOut[src + 2]!;
   }
   return positions;
 }

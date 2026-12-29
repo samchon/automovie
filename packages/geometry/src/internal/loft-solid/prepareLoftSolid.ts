@@ -1,5 +1,4 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { arrangeLoftGrid } from "./arrangeLoftGrid";
@@ -52,14 +51,13 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     ? spread(spill, spill + n + 1, parts.stations, bent).slice(1)
     : spread(0, n, parts.stations, bent);
   const vs: [number, number][] = spread(0, m, parts.phases, corners);
-  const along: readonly ICubicKnotWeights[] = lines.map(({ cubic }) =>
-    cubic.weigh(us),
-  );
 
   const wide: number = vs.length;
+  const uCount: number = us.length;
+  const seqLen: number = sequence.length;
   const outlines = sequence.map((_, e) => outline(e, vs, true));
   const first: number = tips ? 1 : 0;
-  const count: number = us.length * wide + 2 * first;
+  const count: number = uCount * wide + 2 * first;
   const positions: Float64Array = new Float64Array(3 * count);
   const normals: Float64Array = new Float64Array(3 * count);
   const charts: Float64Array = new Float64Array(2 * count);
@@ -69,65 +67,96 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     charts.set([-1, 0], 0);
     charts.set([n, 0], 2 * (count - 1));
   }
-  for (let r = 0; r < us.length; ++r) {
-    const station: number = sequence[us[r]![0]]!.row + us[r]![1];
-    // Along the ring, then around it, summed over the sketches, on the curves of each point.
-    const rings = along.map(({ value, slope }) => {
-      const ring: Float64Array = new Float64Array(3 * wide);
-      const pu: Float64Array = new Float64Array(3 * wide);
-      const pv: Float64Array = new Float64Array(3 * wide);
-      outlines.forEach(({ places, slopes }, e) => {
-        const w: number = value[r]![e]!;
-        const d: number = slope[r]![e]!;
-        if (w === 0 && d === 0) return;
-        for (let i = 0; i < ring.length; ++i) {
-          ring[i]! += w * places[i]!;
-          pu[i]! += d * places[i]!;
-          pv[i]! += w * slopes[i]!;
-        }
-      });
-      return { ring, pu, pv };
-    });
-    const { ring, pu, pv } = rings[0]!;
-    if (rings.length > 1) for (let c = 0; c < wide; ++c) {
-      const [j, share]: [number, number] = vs[c]!;
-      const [one, other] = [rings[owned[j]!]!, rings[owned[(j + 1) % m]!]!];
-      // Between two points the skin passes from the curves of one to those of the other, level at both.
-      const passed: number = share * share * (3 - 2 * share);
-      const rate: number = one === other
-        ? 0
-        : 6 * share * (1 - share) / (phases[j + 1]! - phases[j]!);
-      for (let i = 3 * c; i < 3 * c + 3; ++i) {
-        const lead: number = other.ring[i]! - one.ring[i]!;
-        const [at, u, v] = [
-          one.ring[i]! + passed * lead,
-          one.pu[i]! + passed * (other.pu[i]! - one.pu[i]!),
-          one.pv[i]! + passed * (other.pv[i]! - one.pv[i]!) + rate * lead,
-        ];
-        ring[i] = at;
-        pu[i] = u;
-        pv[i] = v;
-      }
+  const stationValues: Float64Array = new Float64Array(uCount);
+  for (let r: number = 0; r < uCount; ++r) {
+    stationValues[r] = sequence[us[r]![0]]!.row + us[r]![1];
+  }
+  // Evaluate each column directly with its <= 2 owning line groups in O(seqLen + uCount)
+  // instead of summing all L line groups across every knot per station.
+  const colPos: Float64Array = new Float64Array(3 * seqLen);
+  const colSlo: Float64Array = new Float64Array(3 * seqLen);
+  const posA: Float64Array = new Float64Array(3 * uCount);
+  const puA: Float64Array = new Float64Array(3 * uCount);
+  const pvA: Float64Array = new Float64Array(3 * uCount);
+  const posB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
+  const puB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
+  const pvB: Float64Array | null = lines.length > 1 ? new Float64Array(3 * uCount) : null;
+  const phaseTotal: number = phases[m]!;
+
+  for (let c: number = 0; c < wide; ++c) {
+    const colBase: number = 3 * c;
+    for (let e: number = 0; e < seqLen; ++e) {
+      const { places: ep, slopes: es } = outlines[e]!;
+      const dst: number = 3 * e;
+      colPos[dst] = ep[colBase]!;
+      colPos[dst + 1] = ep[colBase + 1]!;
+      colPos[dst + 2] = ep[colBase + 2]!;
+      colSlo[dst] = es[colBase]!;
+      colSlo[dst + 1] = es[colBase + 1]!;
+      colSlo[dst + 2] = es[colBase + 2]!;
     }
-    positions.set(ring, 3 * (first + r * wide));
-    for (let c = 0; c < wide; ++c) {
-      const id: number = first + r * wide + c;
-      const [j, share]: [number, number] = vs[c]!;
-      charts[2 * id] = station;
-      charts[2 * id +
-        1] =
-        (phases[j]! +
-        share * (phases[j +
-        1]! -
-        phases[j]!)) / phases[m]!;
-      const o: number = 3 * c;
-      const nx: number = pv[o + 1]! * pu[o + 2]! - pv[o + 2]! * pu[o + 1]!;
-      const ny: number = pv[o + 2]! * pu[o]! - pv[o]! * pu[o + 2]!;
-      const nz: number = pv[o]! * pu[o + 1]! - pv[o + 1]! * pu[o]!;
-      const size: number = hypotBinary64(nx, ny, nz) || 1;
-      normals[3 * id] = nx / size;
-      normals[3 * id + 1] = ny / size;
-      normals[3 * id + 2] = nz / size;
+    const [j, share]: [number, number] = vs[c]!;
+    const turnVal: number = (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phaseTotal;
+    const g0: number = owned[j]!;
+    const g1: number = owned[(j + 1) % m]!;
+    const c0 = lines[g0]!.cubic;
+    const solvedPos0 = c0.solve!(colPos, 3);
+    c0.evaluate!(colPos, solvedPos0.starts, solvedPos0.ends, 3, us, posA, puA);
+    const solvedSlo0 = c0.solve!(colSlo, 3);
+    c0.evaluate!(colSlo, solvedSlo0.starts, solvedSlo0.ends, 3, us, pvA);
+
+    if (g0 === g1) {
+      for (let r: number = 0; r < uCount; ++r) {
+        const id: number = first + r * wide + c;
+        const o: number = 3 * r;
+        const dst: number = 3 * id;
+        positions[dst] = posA[o]!;
+        positions[dst + 1] = posA[o + 1]!;
+        positions[dst + 2] = posA[o + 2]!;
+        charts[2 * id] = stationValues[r]!;
+        charts[2 * id + 1] = turnVal;
+        const nx: number = pvA[o + 1]! * puA[o + 2]! - pvA[o + 2]! * puA[o + 1]!;
+        const ny: number = pvA[o + 2]! * puA[o]! - pvA[o]! * puA[o + 2]!;
+        const nz: number = pvA[o]! * puA[o + 1]! - pvA[o + 1]! * puA[o]!;
+        const size: number = hypotBinary64(nx, ny, nz) || 1;
+        normals[dst] = nx / size;
+        normals[dst + 1] = ny / size;
+        normals[dst + 2] = nz / size;
+      }
+    } else {
+      const c1 = lines[g1]!.cubic;
+      const solvedPos1 = c1.solve!(colPos, 3);
+      c1.evaluate!(colPos, solvedPos1.starts, solvedPos1.ends, 3, us, posB!, puB!);
+      const solvedSlo1 = c1.solve!(colSlo, 3);
+      c1.evaluate!(colSlo, solvedSlo1.starts, solvedSlo1.ends, 3, us, pvB!);
+      const passed: number = share * share * (3 - 2 * share);
+      const rate: number = (6 * share * (1 - share)) / (phases[j + 1]! - phases[j]!);
+      for (let r: number = 0; r < uCount; ++r) {
+        const id: number = first + r * wide + c;
+        const o: number = 3 * r;
+        const dst: number = 3 * id;
+        const l0: number = posB![o]! - posA[o]!;
+        const l1: number = posB![o + 1]! - posA[o + 1]!;
+        const l2: number = posB![o + 2]! - posA[o + 2]!;
+        positions[dst] = posA[o]! + passed * l0;
+        positions[dst + 1] = posA[o + 1]! + passed * l1;
+        positions[dst + 2] = posA[o + 2]! + passed * l2;
+        const ux: number = puA[o]! + passed * (puB![o]! - puA[o]!);
+        const uy: number = puA[o + 1]! + passed * (puB![o + 1]! - puA[o + 1]!);
+        const uz: number = puA[o + 2]! + passed * (puB![o + 2]! - puA[o + 2]!);
+        const vx: number = pvA[o]! + passed * (pvB![o]! - pvA[o]!) + rate * l0;
+        const vy: number = pvA[o + 1]! + passed * (pvB![o + 1]! - pvA[o + 1]!) + rate * l1;
+        const vz: number = pvA[o + 2]! + passed * (pvB![o + 2]! - pvA[o + 2]!) + rate * l2;
+        charts[2 * id] = stationValues[r]!;
+        charts[2 * id + 1] = turnVal;
+        const nx: number = vy * uz - vz * uy;
+        const ny: number = vz * ux - vx * uz;
+        const nz: number = vx * uy - vy * ux;
+        const size: number = hypotBinary64(nx, ny, nz) || 1;
+        normals[dst] = nx / size;
+        normals[dst + 1] = ny / size;
+        normals[dst + 2] = nz / size;
+      }
     }
   }
 
