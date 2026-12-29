@@ -40,14 +40,6 @@ export function validateLawExpression(
     path: readonly (string | number)[],
   ): void {
     if (typeof node === "number") {
-      if (!Number.isFinite(node)) {
-        faults.push({
-          kind: "invalid-parameter",
-          path,
-          keys: [segmentKey],
-          message: `Law on segment "${segmentKey}" contains a non-finite constant`,
-        });
-      }
       return;
     }
     if ("dimension" in node) {

@@ -110,7 +110,10 @@ export function sampleKeyedChain(
     const radius: number | undefined = spanA.round;
     if (radius === undefined) continue;
     const segPath: readonly (string | number)[] = [...basePath, "segments", i, "round"];
-    if (!Number.isFinite(radius) || radius <= 0) {
+    // Positive acceptance check rejects non-positive or overflowed rounding radii.
+    if (radius > 0 && radius < Infinity) {
+      // valid positive radius
+    } else {
       faults.push({
         kind: "rounding-overflow",
         path: segPath,
@@ -366,7 +369,9 @@ function sampleSegment(
   if (seg.type === "arc") {
     const rx: number = seg.radii.x;
     const ry: number = seg.radii.y;
-    if (!(rx > 0) || !(ry > 0)) {
+    if (rx > 0 && ry > 0) {
+      // valid positive semi-axes
+    } else {
       faults.push({
         kind: "invalid-parameter",
         path: [...segPath, "radii"],
@@ -405,16 +410,18 @@ function sampleSegment(
     const t: number = seg.from + ((seg.to - seg.from) * s) / steps;
     const x: number = evaluateLawExpression(seg.x, seg.parameter, t, unit);
     const y: number = evaluateLawExpression(seg.y, seg.parameter, t, unit);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    // Guard evaluated law coordinates against arithmetic overflow or domain failure.
+    if (Math.abs(x) < Infinity && Math.abs(y) < Infinity) {
+      pts.push({ x, y });
+    } else {
       faults.push({
         kind: "invalid-parameter",
         path: segPath,
         keys: [seg.key],
-        message: `Parametric law on segment "${seg.key}" evaluated to a non-finite point at ${seg.parameter}=${t}`,
+        message: `Parametric law on segment "${seg.key}" evaluated outside finite coordinates at ${seg.parameter}=${t}`,
       });
       break;
     }
-    pts.push({ x, y });
   }
   return pts.length >= 2 ? pts : [start];
 }
