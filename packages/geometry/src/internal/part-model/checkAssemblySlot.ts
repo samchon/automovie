@@ -119,7 +119,7 @@ export function checkAssemblySlot<
           );
           continue;
         }
-        const actualSurface = compiledSurfaceKind(site.surface?.type);
+        const actualSurface = compiledSurfaceKind(site.surface);
         if (req.surface !== undefined && actualSurface !== req.surface) {
           issues.tell(
             "model.assembly",
@@ -239,11 +239,22 @@ function aliasMap<T>(
 }
 
 function compiledSurfaceKind(
-  authored: string | undefined,
+  surface: IAutoMoviePartSurface["surface"] | undefined,
 ): "point" | "line" | "patch" | undefined {
-  if (authored === undefined) return undefined;
-  if (authored === "point" || authored === "line" || authored === "patch") return authored;
-  return "patch";
+  if (surface === undefined) return undefined;
+  switch (surface.type) {
+    case "point":
+      return "point";
+    case "line":
+    case "span":
+      return "line";
+    case "round":
+      return surface.thickness !== undefined ? "line" : "patch";
+    case "patch":
+    case "rectangle":
+    case "facing":
+      return "patch";
+  }
 }
 
 function portAcceptsMatches(

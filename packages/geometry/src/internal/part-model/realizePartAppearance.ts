@@ -46,7 +46,7 @@ export function realizePartAppearance(
     const parts: IAutoMovieModelPart[] = compiled.scene.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...part }),
     );
-    if (parts.length === 0 && !compiled.absentCourse)
+    if (parts.length === 0 && !compiled.absentCourse && !options?.allowEmpty)
       issues.tell(
         "model.drawing",
         "missing",
