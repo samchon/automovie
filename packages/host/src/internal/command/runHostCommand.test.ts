@@ -8,6 +8,7 @@ import type { IHostCommandContext } from "./IHostCommandContext";
 import { formatHostCommandHelp } from "./formatHostCommandHelp";
 import { formatHostHelp } from "./formatHostHelp";
 import { runHostCommand } from "./runHostCommand";
+import { selectHostCommand } from "./selectHostCommand";
 
 test("runs the named command once with its tokens in order, even after a refusal", async (): Promise<void> => {
   const calls: IHostCommandContext[] = [];
@@ -183,15 +184,23 @@ test("writes help from the records and answers a lone help flag without running 
   assert.doesNotMatch(one, /Summary of send/u);
   for (const flag of ["-h", "--help"])
     for (const tokens of [[flag], ["draw", flag]])
-      assert.equal(
-        await runHostCommand(
-          commands,
-          ["node", "automovie", ...tokens],
-          "film",
-          "bin",
-        ),
-        0,
-      );
+      assert.equal(selectHostCommand(commands, ["node", "automovie", ...tokens]),
+        tokens.length === 1 ? list : one);
+  assert.equal(await runHostCommand(commands, ["node", "automovie", "draw", "-h"], "film", "bin"), 0);
+  assert.deepEqual(calls, []);
+});
+
+test("Separate command decisions from expensive process fixtures", () => {
+  const calls: IHostCommandContext[] = [];
+  const commands = ["inspect", "build", "render", "test"].map((name) => recorder(name, calls, 0));
+  for (const command of commands) {
+    const argv = ["node", "automovie", command.name];
+    for (const args of [[], ["--out", "--help"], ["-h", "two words"]])
+      assert.deepEqual(selectHostCommand(commands, [...argv, ...args]), { command, args });
+    assert.match(String(selectHostCommand(commands, [...argv, "--help"])), /Usage:/u);
+  }
+  assert.throws(() => selectHostCommand(commands, ["node", "automovie", "unknown"]),
+    { message: 'Unknown command "unknown". See automovie --help.' });
   assert.deepEqual(calls, []);
 });
 

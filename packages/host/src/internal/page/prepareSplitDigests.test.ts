@@ -41,11 +41,20 @@ describe("prepareSplitDigests", (): void => {
       const entries = Array.from({ length: n }, (_, i) => "entry" + i);
       const texts = Object.fromEntries(entries.map((entry) => [entry, "<a> " + entry]));
       const files = { ...texts, a: "<b>", b: "<a>" };
+      assert.deepEqual(digest(files, []), { reads: 0, digests: [] });
+      assert.equal(digest(files, [entries[0]!]).reads, 3);
       const first = digest(files, entries);
       assert.equal(first.reads, n + 2);
-      assert.deepEqual(first.digests, entries.map((entry) => digest(files, [entry]).digests[0]));
+      const separate = entries.map((entry) => digest(files, [entry]));
+      assert.ok(separate.reduce((sum, entry) => sum + entry.reads, 0) > n + 2);
+      assert.deepEqual(first.digests, separate.map((entry) => entry.digests[0]));
+      assert.deepEqual(digest(files, [...entries, ...entries]), {
+        reads: n + 2, digests: [...first.digests, ...first.digests],
+      });
       const changed = digest({ ...files, b: "<a> edit" }, entries);
       for (const [index, value] of first.digests.entries()) assert.notEqual(value, changed.digests[index]);
+      assert.deepEqual(digest({ ...files, b: "<missing>" }, entries).digests, entries.map(() => null));
+      assert.deepEqual(digest(files, entries), first);
     }
   });
 

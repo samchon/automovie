@@ -1,6 +1,5 @@
 import type { IHostCommand } from "./IHostCommand";
-import { formatHostCommandHelp } from "./formatHostCommandHelp";
-import { formatHostHelp } from "./formatHostHelp";
+import { selectHostCommand } from "./selectHostCommand";
 import { withProcessAbort } from "./withProcessAbort";
 
 /**
@@ -21,28 +20,13 @@ export async function runHostCommand(
   root: string,
   executable: string,
 ): Promise<number> {
-  const [name, ...args]: readonly string[] = argv.slice(2);
-  if (args.length === 0 && asksHelp(name)) {
-    process.stdout.write(formatHostHelp(commands));
+  const selected = selectHostCommand(commands, argv);
+  if (typeof selected === "string") {
+    process.stdout.write(selected);
     return 0;
   }
-  const command: IHostCommand | undefined = commands.find(
-    (entry: IHostCommand): boolean => entry.name === name,
-  );
-  if (command === undefined)
-    throw new Error(
-      `Unknown command ${JSON.stringify(name ?? "")}. See automovie --help.`,
-    );
-  if (args.length === 1 && asksHelp(args[0])) {
-    process.stdout.write(formatHostCommandHelp(command));
-    return 0;
-  }
+  const { command, args } = selected;
   return withProcessAbort((signal: AbortSignal): Promise<number> =>
     command.run({ root, args, executable, signal }),
   );
-}
-
-/** Whether a token is a help flag. */
-function asksHelp(token: string | undefined): boolean {
-  return token === "-h" || token === "--help";
 }
