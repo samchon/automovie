@@ -13,8 +13,9 @@ import type {
 import { readPose } from "../frame-moving/readPose";
 import type { IStop } from "../joint-keeping/IStop";
 import type { ITimed } from "../leg-solving/ITimed";
-import { inertiaOf } from "../mass-leading/inertiaOf";
-import { massAt } from "../mass-leading/massAt";
+import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
+import { joinMasses } from "../mass-leading/joinMasses";
+import { sweepMasses } from "../mass-leading/sweepMasses";
 import { impactGroup } from "./impactGroup";
 import { impactsAt } from "./impactsAt";
 import type { prepareIncoming } from "./prepareIncoming";
@@ -62,22 +63,23 @@ export function struckTurnings(
       side: "left",
     });
     if (!pose.success || pose.value.bodies.length === 0) continue;
-    const mass: ReturnType<typeof massAt> = massAt(
+    // Sweep the left pose once to supply both the joined centre (preserving zero-mass semantics)
+    // and the rigid inertia tensor without duplicating tree sweeps (#8143).
+    const swept: ReturnType<typeof sweepMasses> = sweepMasses(
       passes,
       staging,
-      pose.value,
-      [body],
+      pose.value.bodies,
     );
-    const inertia: ReturnType<typeof inertiaOf> = inertiaOf(
-      passes,
-      staging,
-      pose.value,
+    if (!swept.success) continue;
+    const mass = joinMasses(swept.value, pose.value.bodies);
+    const inertia: Float64Array = inertiaOfMasses(
+      swept.value,
+      pose.value.bodies,
       body,
     );
-    if (!mass.success || !inertia.success) continue;
     const moment: IAutoMovieVector3 = pushesOfStop(gain).reduce(
       (sum, { impulse, at }) =>
-        addScaled(sum, cross(subtract(at, mass.value.centre), impulse), 1),
+        addScaled(sum, cross(subtract(at, mass.centre), impulse), 1),
       { x: 0, y: 0, z: 0 },
     );
     const { rotation } = pose.value.bodies[0]!.root;
@@ -85,15 +87,15 @@ export function struckTurnings(
       AutoMovieGeometryQuaternion.inverse(rotation),
       moment,
     );
-    const [xx, yy, zz, yz, zx, xy] = inertia.value as unknown as readonly [number, number, number, number, number, number];
+    const [xx, yy, zz, yz, zx, xy] = inertia as unknown as readonly [number, number, number, number, number, number];
     const [x, y, z]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
       { x: xx, y: xy, z: zx },
       { x: xy, y: yy, z: yz },
       { x: zx, y: yz, z: zz },
     ];
     const whole: number = dot(x, cross(y, z));
-    // A body without an extent has no turning that a push could change.
-    const invertible = whole > 0;
+    // A body without an extent or with nonfinite/singular inertia has no turning that a push could change.
+    const invertible: boolean = Number.isFinite(whole) && whole > 0;
     if (!invertible) continue;
     const change: IAutoMovieVector3 = scale(
       {
@@ -103,6 +105,12 @@ export function struckTurnings(
       },
       AutoMovieGeometryMath.degrees(1) / whole,
     );
+    if (
+      !Number.isFinite(change.x) ||
+      !Number.isFinite(change.y) ||
+      !Number.isFinite(change.z)
+    )
+      continue;
     found.set(second, {
       change: AutoMovieGeometryQuaternion.rotateVector(rotation, change),
       angular: null,

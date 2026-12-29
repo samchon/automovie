@@ -14,6 +14,7 @@ import type {
 
 import type { ITimed } from "../leg-solving/ITimed";
 import { inertiaOf } from "../mass-leading/inertiaOf";
+import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
 import type { massDuring } from "../mass-leading/massDuring";
 import type { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
@@ -48,12 +49,36 @@ export function prepareTurnBearing(
         edge,
         side,
       );
-      const inertia: ReturnType<typeof inertiaOf> | null = there.success
-        ? inertiaOf(passes, staging, there.value.pose, body)
-        : null;
-      spin = there.success && inertia?.success
-        ? { rotation: there.value.pose.bodies.find((one) => one.body === body)!.root.rotation, inertia: inertia.value }
-        : null;
+      if (there.success) {
+        const poseBodies = there.value.pose.bodies;
+        const own = poseBodies.find((one) => one.body === body);
+        if (own !== undefined) {
+          const aligned: boolean =
+            poseBodies.length === bodies.length &&
+            there.value.masses.length === bodies.length &&
+            poseBodies.every((one, index) => one.body === bodies[index]);
+          if (aligned) {
+            spin = {
+              rotation: own.root.rotation,
+              inertia: inertiaOfMasses(there.value.masses, poseBodies, body),
+            };
+          } else {
+            const inertia: ReturnType<typeof inertiaOf> = inertiaOf(
+              passes,
+              staging,
+              there.value.pose,
+              body,
+            );
+            spin = inertia.success
+              ? { rotation: own.root.rotation, inertia: inertia.value }
+              : null;
+          }
+        } else {
+          spin = null;
+        }
+      } else {
+        spin = null;
+      }
       known.set(key, spin);
     }
     return spin;

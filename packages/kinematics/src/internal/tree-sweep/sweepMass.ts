@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { ISweptLinks } from "./ISweptLinks";
+import { FINITE_MASS_BUFFERS } from "./finiteMassBuffers";
 
 const RADIAN: number = Math.PI / 180;
 
@@ -61,7 +62,9 @@ export function sweepMass(
       masses.map(() => POINT),
       rates,
     );
-    return { ...even, mass: 0, turning: new Float64Array(even.turning.length) };
+    const zeroTurning: Float64Array = new Float64Array(even.turning.length);
+    FINITE_MASS_BUFFERS.add(zeroTurning);
+    return { ...even, mass: 0, turning: zeroTurning };
   }
   const width: number = 6 + rig.coordinates.length;
   const w2: number = 2 * width;
@@ -194,6 +197,8 @@ export function sweepMass(
   const cz: number = hung[3]! / total;
   const derivative: Float64Array = new Float64Array(3 * width);
   const turning: Float64Array = new Float64Array(3 * width);
+  let derivFinite: boolean = Number.isFinite(total);
+  let turningFinite: boolean = true;
   const write = (freedom: number, link: number, slides: boolean): void => {
     const at: number = 10 * link;
     const unit: number = slides ? 1 : RADIAN;
@@ -217,15 +222,25 @@ export function sweepMass(
     const px: number = m * u + b * rz - c * ry;
     const py: number = m * v + c * rx - a * rz;
     const pz: number = m * w + a * ry - b * rx;
-    derivative[freedom] = (unit * px) / total;
-    derivative[width + freedom] = (unit * py) / total;
-    derivative[w2 + freedom] = (unit * pz) / total;
-    turning[freedom] =
+    const dx: number = (unit * px) / total;
+    const dy: number = (unit * py) / total;
+    const dz: number = (unit * pz) / total;
+    derivative[freedom] = dx;
+    derivative[width + freedom] = dy;
+    derivative[w2 + freedom] = dz;
+    if (derivFinite && !(Number.isFinite(dx) && Number.isFinite(dy) && Number.isFinite(dz)))
+      derivFinite = false;
+    const tx: number =
       unit * (xx * a + xy * b + zx * c + ry * w - rz * v - cy * pz + cz * py);
-    turning[width + freedom] =
+    const ty: number =
       unit * (xy * a + yy * b + yz * c + rz * u - rx * w - cz * px + cx * pz);
-    turning[w2 + freedom] =
+    const tz: number =
       unit * (zx * a + yz * b + zz * c + rx * v - ry * u - cx * py + cy * px);
+    turning[freedom] = tx;
+    turning[width + freedom] = ty;
+    turning[w2 + freedom] = tz;
+    if (turningFinite && !(Number.isFinite(tx) && Number.isFinite(ty) && Number.isFinite(tz)))
+      turningFinite = false;
   };
   for (let freedom: number = 0; freedom < 6; ++freedom)
     write(freedom, 0, freedom < 3);
@@ -237,6 +252,8 @@ export function sweepMass(
     for (let index: number = first; index < end; ++index)
       write(6 + index, link, rigCoords[index]!.motion === "slide");
   }
+  if (derivFinite) FINITE_MASS_BUFFERS.add(derivative);
+  if (turningFinite) FINITE_MASS_BUFFERS.add(turning);
   let velocity: AutoMovieKinematicsTreeSweep.IMass["velocity"] = null;
   if (rates !== null) {
     let vx: number = 0;

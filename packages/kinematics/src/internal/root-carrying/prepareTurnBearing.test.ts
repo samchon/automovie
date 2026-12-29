@@ -79,5 +79,31 @@ test.each([
     assert.ok(turns(0.4, 2 * most, phaseOf(FRICTION, pieces[0]!)));
     const unknown = prepareTurnBearing(timed, 0, massDuring([{ ...record, load: null }], 0), prepareMassReaders(timed, pieces));
     assert.ok(unknown(phaseOf(FRICTION), 0.4, { edge: LEAVE, sign: -1 }, { x: 0, y: 2 * most, z: 0 }));
+
+    // #8143: aligned massOf reuses swept masses via inertiaOfMasses (B sweeps instead of 2B),
+    // zero extra sweeps on identical side hit, and separate sweep on opposite side.
+    let sweeps = 0;
+    const countedTimed = {
+      ...timed,
+      passes: {
+        ...timed.passes,
+        sweepTree: (asked: Parameters<typeof timed.passes.sweepTree>[0]) => {
+          ++sweeps;
+          return timed.passes.sweepTree(asked);
+        },
+      },
+    };
+    const countedBears = prepareTurnBearing(
+      countedTimed,
+      0,
+      massDuring([record], 0),
+      prepareMassReaders(countedTimed, pieces),
+    );
+    assert.equal(countedBears(phaseOf(FRICTION), 0.4, { edge: LEAVE, sign: -1 }, { x: 0, y: 0.5 * most, z: 0 }), true);
+    assert.equal(sweeps, 1, "first bearing query must perform B=1 sweep instead of 2B=2");
+    assert.equal(countedBears(phaseOf(FRICTION), 0.2, { edge: LEAVE, sign: -1 }, { x: 0, y: 0.5 * most, z: 0 }), false);
+    assert.equal(sweeps, 1, "identical side hit must perform zero additional sweeps");
+    assert.equal(countedBears(phaseOf(FRICTION), 0.4, { edge: LEAVE, sign: 1 }, { x: 0, y: 0.5 * most, z: 0 }), true);
+    assert.equal(sweeps, 2, "opposite side across release reads separately with 1 sweep");
   });
 });

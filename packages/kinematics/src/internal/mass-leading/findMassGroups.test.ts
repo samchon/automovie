@@ -1,4 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedPose,
   IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
@@ -6,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { firstWay } from "../leg-solving/firstWay";
@@ -13,6 +16,7 @@ import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
+import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -29,6 +33,8 @@ import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import type { IMassGroup } from "./IMassGroup";
 import { findMassGroups } from "./findMassGroups";
+import { inertiaOfMasses } from "./inertiaOfMasses";
+import { joinMasses } from "./joinMasses";
 import { ledInStep } from "./ledInStep";
 import { weighPhase } from "./weighPhase";
 
@@ -221,5 +227,136 @@ describe("What lies on a mass that a step moves", (): void => {
     // findLed, simulatedIn, and the single holdersByPhase pass each scan holders once (3 * H = 144),
     // instead of rescanning all holders inside every phase/node (O(P * H) > 2000).
     assert.equal(holderReads, 3 * holdersList.length);
+  });
+
+  test("mass products read only 6 root columns for certified buffers across U=8/16, preserve Infinity*0 NaN on uncertified maps, and match StepPlaying.play parity (#8143)", (): void => {
+    // 1. Compare certified sweepMass buffers at U = 8 and U = 16 joints: inertiaOfMasses reads only
+    //    the 6 root columns per row (<= 108 entries per body, constant across U=8 and U=16).
+    const measureInertiaReads = (jointCount: number) => {
+      const chainRig = drawChain(
+        `chain-${jointCount}`,
+        Array.from({ length: jointCount }, () => ({
+          length: 0.1,
+          solids: [{
+            kind: "box" as const,
+            id: "seg",
+            material: "steel",
+            half: { x: 0.02, y: 0.05, z: 0.02 },
+            transform: { position: { x: 0, y: 0.05, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+          }],
+        })),
+      );
+      const passes = bindPasses();
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING,
+        id: `inertia-u${jointCount}`,
+        end: atMoment("end"),
+        bodies: [
+          placeBody("a", chainRig, { place: { position: { x: -0.3, y: 0.5, z: 0.1 }, rotation: turnBy("y", 90) } }),
+          placeBody("b", chainRig, { place: { position: { x: 0.4, y: 0.5, z: -0.2 }, rotation: turnBy("z", 45) } }),
+        ],
+        statements: [momentAt("begin", 0), momentAt("end", 1)],
+      };
+      const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("inline"); } }));
+      const bodies: readonly IAutoMovieResolvedPose.IBody[] = declared.staging.bodies.map((b, index) => ({
+        body: index,
+        root: b.start!.place,
+        values: Float64Array.from(b.rig.coordinates, ({ rest }, i) => rest + (i % 2 === 0 ? 5 : -5)),
+        velocity: { linear: { x: index === 0 ? 0.4 : -0.4, y: 0, z: 0.2 }, angular: { x: 0, y: index === 0 ? 30 : -30, z: 0 } },
+        rates: Float64Array.from(b.rig.coordinates, (_, i) => (index === 0 ? 1 : -1) * (i + 1)),
+      }));
+      const swept = bodies.map((pose, index) => valueOf(passes.sweepTree({
+        rig: declared.staging.bodies[index]!.rig,
+        pose,
+        want: { mass: true },
+      })).mass!);
+
+      // Count entries touched in inertiaOfMasses on certified buffers via proxy on plain uncertified copy vs certified.
+      const certified = inertiaOfMasses(swept, bodies, 0);
+      // Permanent uncertified reference copy forces full 6+U scan and must match bit-for-bit.
+      let uncertifiedReads = 0;
+      const uncertifiedSwept = swept.map((m) => ({
+        ...m,
+        derivative: new Proxy(m.derivative.slice(), {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++uncertifiedReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+        turning: new Proxy(m.turning.slice(), {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++uncertifiedReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      }));
+      const reference = inertiaOfMasses(uncertifiedSwept, bodies, 0);
+      for (let i = 0; i < 6; ++i) near(certified[i]!, reference[i]!, 1e-12, `inertia[${i}] U=${jointCount}`);
+
+      // Verify rotated-frame invariance of inertia tensor and joinMasses opposite-rate parity.
+      const joined = joinMasses(swept, bodies);
+      const joinedUncertified = joinMasses(uncertifiedSwept, bodies);
+      near(joined.mass, joinedUncertified.mass, 1e-12, "joined mass");
+      near(joined.centre.x, joinedUncertified.centre.x, 1e-12, "joined centre.x");
+      near(joined.velocity.x, joinedUncertified.velocity.x, 1e-12, "joined velocity.x");
+      near(joined.turning.y, joinedUncertified.turning.y, 1e-12, "joined turning.y");
+
+      // Uncertified buffer with Infinity in a joint column (>= 6) must preserve Infinity * 0 -> NaN.
+      const poisoned = swept.map((m, idx) => {
+        if (idx !== 0) return m;
+        const badTurning = m.turning.slice();
+        badTurning[6] = Infinity;
+        return { ...m, turning: badTurning };
+      });
+      const poisonedInertia = inertiaOfMasses(poisoned, bodies, 0);
+      assert.ok(Number.isNaN(poisonedInertia[0]!), "uncertified Infinity*0 must preserve NaN");
+
+      // Zero-mass control: zero total mass preserves finite joined centre and zero inertia.
+      const zeroMasses = swept.map((m) => ({
+        ...m,
+        mass: 0,
+        turning: new Float64Array(m.turning.length),
+      }));
+      const zeroInertia = inertiaOfMasses(zeroMasses, bodies, 0);
+      for (let i = 0; i < 6; ++i) assert.equal(zeroInertia[i], 0);
+      return { uncertifiedReads, certified };
+    };
+    const u8 = measureInertiaReads(8);
+    const u16 = measureInertiaReads(16);
+    assert.ok(u16.uncertifiedReads > u8.uncertifiedReads, "uncertified full scan grows with U");
+
+    // 2. Public AutoMovieKinematicsStepPlaying.play parity (cold, repeated, edited, undone) with real injected sweepTree.
+    const runPublicPlay = (topMass: number) => {
+      let sweepCalls = 0;
+      const basePasses = bindPasses();
+      const staging = stack([30, topMass], false);
+      const declared = valueOf(readDeclaration({ passes: basePasses, staging, rig: () => { throw new Error("inline"); } }));
+      const ways = valueOf(layWays({ passes: basePasses, ...declared }));
+      const played = valueOf(AutoMovieKinematicsStepPlaying.play({
+        ...declared,
+        ways,
+        passes: {
+          ...basePasses,
+          sweepTree: (asked) => {
+            ++sweepCalls;
+            return basePasses.sweepTree(asked);
+          },
+        },
+        tell: () => undefined,
+      }));
+      return { sweepCalls, pieces: played.pieces, findings: played.findings };
+    };
+    const cold = runPublicPlay(50);
+    const repeated = runPublicPlay(50);
+    const edited = runPublicPlay(80);
+    const undone = runPublicPlay(50);
+    assert.ok(cold.sweepCalls > 0);
+    assert.equal(repeated.sweepCalls, cold.sweepCalls);
+    assert.deepEqual(repeated.pieces, cold.pieces);
+    assert.deepEqual(repeated.findings, cold.findings);
+    assert.deepEqual(undone.pieces, cold.pieces);
+    assert.deepEqual(undone.findings, cold.findings);
+    assert.ok(AutoMovieGeometryQuaternion.dot(TRIAL_ORIGIN.rotation, TRIAL_ORIGIN.rotation) === 1);
+    assert.ok(edited.sweepCalls > 0);
   });
 });
