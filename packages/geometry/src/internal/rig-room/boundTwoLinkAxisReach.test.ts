@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryRigRoomOperations as RigRoom } from "../../index";
+
+describe("AutoMovieGeometryRigRoomOperations.boundTwoLinkAxisReach", (): void => {
+  test("splits unequal-link axis reach around inner reach hole and picks nearest legal branch", (): void => {
+    // Link lengths b = 0.5, c = 0.3 -> outer U = 0.8, inner L = 0.2.
+    // Target directly on the free Y axis at displacement (0, 0, 0): legal shifts are [-0.8, -0.2] U [0.2, 0.8].
+    const pos = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -2, most: 2 },
+      [{ displacement: { x: 0, y: 0, z: 0 }, firstLength: 0.5, secondLength: 0.3 }],
+      0.05,
+    );
+    assert.equal(pos.status, "feasible");
+    assert.equal(pos.intervals.length, 2);
+    assert.ok(Math.abs(pos.intervals[0]!.least + 0.8) < 1e-11);
+    assert.ok(Math.abs(pos.intervals[0]!.most + 0.2) < 1e-11);
+    assert.ok(Math.abs(pos.intervals[1]!.least - 0.2) < 1e-11);
+    assert.ok(Math.abs(pos.intervals[1]!.most - 0.8) < 1e-11);
+    assert.ok(pos.nearest !== null && Math.abs(pos.nearest - 0.2) < 1e-11);
+
+    // Negative preferred shift selects the lower branch -0.2.
+    const neg = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -2, most: 2 },
+      [{ displacement: { x: 0, y: 0, z: 0 }, firstLength: 0.5, secondLength: 0.3 }],
+      -0.05,
+    );
+    assert.equal(neg.status, "feasible");
+    assert.ok(neg.nearest !== null && Math.abs(neg.nearest + 0.2) < 1e-11);
+
+    // Every interval endpoint satisfies exact reach L <= ||v - s*n|| <= U, while hole midpoint 0 violates it.
+    for (const iv of pos.intervals) {
+      for (const s of [iv.least, iv.most]) {
+        const d: number = Math.abs(s);
+        assert.ok(d >= 0.2 - 1e-11 && d <= 0.8 + 1e-11);
+      }
+    }
+    assert.ok(0 < 0.2);
+  });
+
+  test("intersects simultaneous double-support pins and detects unreachable outer radius or degenerate axis", (): void => {
+    // Two pins: left foot at (0.3, -0.6, 0), right foot at (-0.3, -0.9, 0), links 0.45 + 0.45 = 0.9.
+    // r = 0.3 -> outerRad = sqrt(0.81 - 0.09) = sqrt(0.72) ~= 0.848528.
+    // Left feasible: [-0.6 - 0.848528, -0.6 + 0.848528] = [-1.4485, +0.2485].
+    // Right feasible: [-0.9 - 0.848528, -0.9 + 0.848528] = [-1.7485, -0.0515].
+    // Intersection: [-1.4485, -0.0515], nearest to preferred 0 is -0.051472.
+    const both = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -1.0, most: 1.0 },
+      [
+        { displacement: { x: 0.3, y: -0.6, z: 0 }, firstLength: 0.45, secondLength: 0.45 },
+        { displacement: { x: -0.3, y: -0.9, z: 0 }, firstLength: 0.45, secondLength: 0.45 },
+      ],
+      0,
+    );
+    assert.equal(both.status, "feasible");
+    assert.equal(both.intervals.length, 1);
+    const expectedMost: number = -0.9 + Math.sqrt(0.72);
+    assert.ok(Math.abs(both.intervals[0]!.least + 1.0) < 1e-11);
+    assert.ok(Math.abs(both.intervals[0]!.most - expectedMost) < 1e-11);
+    assert.ok(both.nearest !== null && Math.abs(both.nearest - expectedMost) < 1e-11);
+
+    // Unreachable perpendicular offset r = 0.95 > b + c = 0.9 -> unreachable.
+    const tooFar = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 1, z: 0 },
+      { least: -10, most: 10 },
+      [{ displacement: { x: 0.95, y: 0, z: 0 }, firstLength: 0.45, secondLength: 0.45 }],
+    );
+    assert.equal(tooFar.status, "unreachable");
+    assert.equal(tooFar.nearest, null);
+
+    // Degenerate zero axis -> degenerate_axis.
+    const deg = RigRoom.boundTwoLinkAxisReach(
+      { x: 0, y: 0, z: 0 },
+      { least: -1, most: 1 },
+      [],
+    );
+    assert.equal(deg.status, "degenerate_axis");
+  });
+});

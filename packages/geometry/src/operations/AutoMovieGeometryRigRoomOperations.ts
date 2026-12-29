@@ -8,6 +8,7 @@
  * @module
  */
 export type { IBorderRoom } from "../internal/rig-room/IBorderRoom";
+export type { IBoundAxisReach } from "../internal/rig-room/IBoundAxisReach";
 export type { INextTieChange } from "../internal/rig-room/INextTieChange";
 export type { IRigFollow } from "../internal/rig-room/IRigFollow";
 export type { IRigFollowBounds } from "../internal/rig-room/IRigFollowBounds";
@@ -20,6 +21,7 @@ export type { ITwistRoom } from "../internal/rig-room/ITwistRoom";
 export type { RigCoupling } from "../internal/rig-room/RigCoupling";
 export { borderAround } from "../internal/rig-room/borderAround";
 export { boundSum } from "../internal/rig-room/boundSum";
+export { boundTwoLinkAxisReach } from "../internal/rig-room/boundTwoLinkAxisReach";
 export { boundsOf } from "../internal/rig-room/boundsOf";
 export { carryTies } from "../internal/rig-room/carryTies";
 export { coordinatesOf } from "../internal/rig-room/coordinatesOf";
