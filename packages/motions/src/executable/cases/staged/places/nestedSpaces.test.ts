@@ -1485,6 +1485,7 @@ test("runs a lift with a supplied platform", () => {
     const at = "$.entries.hoist.content.";
     for (const [wrong, path, asked, published] of [
       [{ entrances: { yard: { ...yard!, joints: ["door"] } } }, "cars.cab.model.slot.demand.controls.door", "door", ["gate"]],
+      [{ runs: "floor", entrances: { yard: { ...yard!, site: "street" } } }, "cars.cab.model.slot.demand.sites.street", "street", ["floor"]],
       [{ runs: "origin" }, "cars.cab.model.slot.demand.sites.origin", "origin", ["floor"]],
       [{ call: { ...hoist.call!, site: "bell" } }, "stops.lower.fittings.call.model.slot.demand.sites.bell", "bell", ["press"]],
     ] as const) {
@@ -1497,11 +1498,12 @@ test("runs a lift with a supplied platform", () => {
         JSON.stringify(told.errors),
       );
     }
+    // A stop names an entrance. Only that entrance names the platform site.
     const lost = compile({ ...hoist, stops: { lower: 0, upper: { type: "height", height: 3, entrance: "street" } } });
     assert.ok(!lost.success && lost.value !== null);
     assert.deepEqual(
-      lost.errors.find(({ path }) => path === at + "stops.upper.site")?.feasible,
-      { kind: "alternatives", values: ["floor"] },
+      lost.errors.map(({ kind, path, value, feasible }) => [kind, path, value, feasible]),
+      [["placement", at + "stops.upper.entrance", "street", { kind: "alternatives", values: ["yard"] }]],
       JSON.stringify(lost.errors),
     );
   } finally {
@@ -2496,7 +2498,7 @@ test("an invalid station count leaves the independent lamp standing", () => {
     else {
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map(({ kind, path, value }) => [kind, path, value]), [
-        ["dependency", "$.space.children[0].repeat.count", count],
+        ["range", "$.space.children[0].repeat.count", count],
       ]);
     }
     assert.ok(result.value);
