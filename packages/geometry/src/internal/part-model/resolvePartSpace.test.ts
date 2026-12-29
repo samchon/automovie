@@ -2057,6 +2057,41 @@ describe("resolvePartSpace", () => {
     assert.ok(withBad.value.occurrences.every((o) => o.path[0] === "good"));
     assert.ok(withBad.value.occurrences.length > 0);
 
+    // Pre-binding an invalid child (as Compiler `bindPartSpace` does before `resolvePartSpace`)
+    // emits each error once without duplicating findings or leaking the invalid child.
+    const nestedBadSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "preBoundBad",
+      places: [],
+      children: [
+        { name: "badRoot", frame: parentFrame, scale: -1, space: baseHouse },
+        {
+          name: "scaledParent",
+          frame: parentFrame,
+          scale: 2,
+          space: {
+            type: "space",
+            id: "inner",
+            places: [],
+            children: [
+              { name: "badNested", frame: parentFrame, scale: 0, space: baseHouse },
+              { name: "okNested", frame: parentFrame, scale: 0.5, space: baseHouse },
+            ],
+          },
+        },
+      ],
+    };
+    const preBoundBad = bindPartSpaceQuantities(nestedBadSpace);
+    assert.equal(preBoundBad.errors.length, 2);
+    const resolvedPreBoundBad = resolvePartSpace({ space: preBoundBad.space });
+    assert.ok(resolvedPreBoundBad.success);
+    assert.ok(
+      resolvedPreBoundBad.value.occurrences.every(
+        (o) => o.path[0] === "scaledParent" && o.path[1] === "okNested",
+      ),
+    );
+    assert.ok(resolvedPreBoundBad.value.occurrences.length > 0);
+
     // Repeated child space with `span` preserves member count across scales without binary64 drift.
     const repeatSpan = (factor: number): IAutoMoviePartSpace => ({
       type: "space",
