@@ -17,7 +17,7 @@ import { shareLoftHolds } from "./shareLoftHolds";
  * @param same Whether a crossing meets where it did before. Where all do, no line between them is looked at.
  * @returns Null where a line does not come out, for then the rim does not go round.
  */
-export function measureLoftRim({ lines, closed, leave, far, same }: {
+export function measureLoftRim({ lines, closed, leave, far, same, between }: {
   readonly lines: readonly (Omit<ILoftRimLine, "met"> & { readonly cell: number; readonly met: ILoftRimMeeting | null })[];
   readonly closed: boolean;
   readonly leave: (
@@ -28,6 +28,10 @@ export function measureLoftRim({ lines, closed, leave, far, same }: {
     beside?: readonly [ILoftPlace, ILoftPlace],
   ) => ILoftRimMeeting | null;
   readonly far: number;
+  /** Follow an intersection in space when it cannot be sampled in order of bearing. */
+  readonly between?: ((
+    from: ILoftRimMeeting, to: ILoftRimMeeting, holds: readonly [number, number] | undefined, share: number,
+  ) => ILoftRimMeeting | null) | undefined;
   readonly same?: ((met: ILoftRimMeeting, i: number) => boolean) | undefined;
 }): {
   readonly still: boolean;
@@ -82,12 +86,13 @@ export function measureLoftRim({ lines, closed, leave, far, same }: {
     const from: ILoftRimLine = looked.at(-1)!;
     const way: number = apart(from.met, to.met);
     if (way > far && !still) {
-      if (depth >= DEPTH) return false;
+      // A curved path can take two subdivisions to halve the distance between its ends.
+      if (depth >= (between ? 2 * DEPTH : DEPTH)) return false;
       const turn: number = (from.turn + to.turn) / 2;
       const holds = shareLoftHolds(from, to, 0.5);
-      const met: ILoftRimMeeting | null = leave(
-        to.along, turn, to.met.places[1].cell, holds, [from.met.places[0], to.met.places[0]],
-      );
+      const met: ILoftRimMeeting | null = between
+        ? between(from.met, to.met, holds, 0.5)
+        : leave(to.along, turn, to.met.places[1].cell, holds, [from.met.places[0], to.met.places[0]]);
       if (!met) return false;
       return visit({ along: to.along, turn, met, holds }, depth + 1)
         && visit(to, depth + 1);

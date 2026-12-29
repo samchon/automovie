@@ -6,6 +6,8 @@ import type { ILoftRimOffset } from "./ILoftRimOffset";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
 import { cellOnStand } from "./cellOnStand";
+import { followLoftRim } from "./followLoftRim";
+import { landFromLoftEdges } from "./landFromLoftEdges";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStandsFromParts } from "./listLoftStandsFromParts";
 import { meetLoftStands } from "./meetLoftStands";
@@ -408,6 +410,8 @@ export function carryLoftSkinNet(
     const found = stretchLoftRim({
       rim,
       far: unit,
+      between: (from, to, holds, share) =>
+        followLoftRim([stands[part]!, stands[other]!], side === 1 && treeIndex.side(other, part) === 1, unit, from, to, holds, share),
       same: (met, i) =>
         [part, other].every((one, j) => {
           const { station, turn } = crossings[rim.order[i]!]!.on.find((place) => place.part === one)!;
@@ -597,7 +601,7 @@ export function carryLoftSkinNet(
   const land = (
     id: number,
     from: Readonly<Vector>,
-    first: boolean = false,
+    start?: "initial" | "edge",
   ): { readonly point: Vector; readonly normal: Vector; readonly landed: boolean; readonly accept: () => void } => {
     // A vertex past the plane would turn the faces across it over. A hundredth of a cell is not seen.
     const hold = ([x, y, z]: Readonly<Vector>): Vector => [
@@ -608,7 +612,8 @@ export function carryLoftSkinNet(
     let point: Vector = hold(from);
     let normal: Vector = [0, 0, 0];
     let owner = feet[id]!;
-    // Each landing starts from the net's places on the other parts, and from the foot on the own one.
+    // Start on the last accepted cells. The original cells can lead back to
+    // another sheet after the first projection crosses a narrow junction.
     let around = arounds[id];
     if (!around) {
       trace?.beside?.(id);
@@ -643,8 +648,8 @@ export function carryLoftSkinNet(
         ...point,
       );
       const dist: number = Math.abs(reading.distance);
-      if (first) trace?.projection?.(id, point, reading.distance);
-      if (first && dist >= LANDED * unit) {
+      if (start === "initial") trace?.projection?.(id, point, reading.distance);
+      if (start && dist >= LANDED * unit) {
         if (bracket) {
           if ((reading.distance < 0) === (bracket.a < 0)) {
             bracket.one = point;
@@ -690,9 +695,14 @@ export function carryLoftSkinNet(
       charts[2 * id] = owner.station;
       charts[2 * id + 1] = owner.turn;
       misses[id] = left;
+      if (left < LANDED * unit) {
+        feet[id] = owner;
+        if (beside.length > 1) arounds[id] = beside.slice(1).map(({ place }) => place);
+      }
     };
     return { point: last, normal, landed: left < LANDED * unit, accept };
   };
+  const missed: number[] = [];
   for (let id: number = 0; id < count; ++id) {
     const foot = feet[id]!;
     const k: number = 4 * starts[id]!;
@@ -710,7 +720,8 @@ export function carryLoftSkinNet(
       at[1] + height * out[1],
       at[2] + height * out[2],
     ];
-    const { point, normal, accept } = land(id, from, true);
+    const { point, normal, accept, landed } = land(id, from, "initial");
+    if (!landed) missed.push(id);
     accept();
     trace?.land?.(
       id,
@@ -727,6 +738,14 @@ export function carryLoftSkinNet(
     normals.set(normal, 3 * id);
   }
   reflect();
+  for (const id of missed) {
+    const at = landFromLoftEdges(id, graph, indices, positions, (i, from) => land(i, from, "edge"));
+    if (!at) continue;
+    positions.set(at.point, 3 * id);
+    normals.set(at.normal, 3 * id);
+    at.accept();
+  }
+  if (missed.length) reflect();
   // Beside a sharp rim, and at a tip of another form, vertices of one face come to lie in a line, and
   // between two rims that pass each other whole rows fold.
   const pressed: readonly number[] = openLoftFaces({

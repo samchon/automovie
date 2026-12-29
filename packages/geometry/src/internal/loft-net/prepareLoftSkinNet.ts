@@ -10,7 +10,9 @@ import { THIN_FACE } from "./THIN_FACE";
 import { cellOnStand } from "./cellOnStand";
 import { chainLoftRims } from "./chainLoftRims";
 import { compileLoftWalks } from "./compileLoftWalks";
+import { completeLoftRims } from "./completeLoftRims";
 import { faceLoftRim } from "./faceLoftRim";
+import { followLoftRim } from "./followLoftRim";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStandsFromParts } from "./listLoftStandsFromParts";
 import { loftHoldAt } from "./loftHoldAt";
@@ -299,7 +301,7 @@ export function prepareLoftSkinNet(
         const crossing = crossings[i]!;
         return crossing.on[crossing.comes!.which]!;
       };
-      const order = closed && !stands[line(chain[0]!).part]!.part.solid.period
+      let order = closed && !stands[line(chain[0]!).part]!.part.solid.period
         ? orderLoftRim(chain, (i) => line(i).turn, stood, LANDED * unit, (i) => {
             const { part, station } = line(i);
             return -slides[part]!.range(station)[0];
@@ -308,8 +310,9 @@ export function prepareLoftSkinNet(
       const { on, comes } = crossings[order.find((i) => crossings[i]!.comes)!]!;
       const { which, ahead, side } = comes!;
       const [part, other]: [number, number] = [on[which]!.part, on[1 - which]!.part];
-      const measured = measureLoftRim({
+      const measure = (between?: Parameters<typeof measureLoftRim>[0]["between"]) => measureLoftRim({
         closed,
+        between,
         far: unit,
         lines: order.map((i) => {
           const crossing = crossings[i]!;
@@ -328,6 +331,15 @@ export function prepareLoftSkinNet(
           cell, holds, coming: { ahead, side }, near: LANDED * unit,
         }),
       });
+      let measured = measure();
+      if (!measured && closed) {
+        // A folded rim has several exits at a bearing. Keep mesh edge order and
+        // trace the intersection between the actual meetings of adjacent edges.
+        order = chain;
+        measured = measure((from, to, holds, share) =>
+          followLoftRim([stands[part]!, stands[other]!], side === 1 && treeIndex.side(other, part) === 1, unit, from, to, holds, share),
+        );
+      }
       if (!measured) return [];
       const { looked, reached, marks } = measured;
       const samples: readonly ILoftSkinNet.IRimSample[] = looked.map(({ met: { places } }, i) => {
@@ -368,7 +380,7 @@ export function prepareLoftSkinNet(
     heights,
     starts,
     crossings,
-    rims,
+    rims: completeLoftRims(rims, crossings),
     near: neighbors,
     places: Float64Array.from(places),
     thin: {

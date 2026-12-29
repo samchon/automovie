@@ -10,6 +10,7 @@ import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftStand } from "./ILoftStand";
 import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
+import { followLoftRim } from "./followLoftRim";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { liftLoftCrossing } from "./liftLoftCrossing";
 import { listLoftStands } from "./listLoftStands";
@@ -49,6 +50,22 @@ const meet = (balls: readonly ReturnType<typeof ball>[], from: AutoMovieVector3T
 
 const isNear = (one: readonly number[], other: readonly number[]): void =>
   one.forEach((v, a) => assert.ok(Math.abs(v - other[a]!) < NEAR, `${one.join(", ")} instead of ${other.join(", ")}`));
+
+test("a closed rim follows the intersection when its diameter cannot locate the middle of the arc", () => {
+  const left = ball(-5, 0), right = ball(5, 0);
+  const end = (y: number) => {
+    const met = meet([left, right], [0, y, 0]);
+    assert.ok(met);
+    return { at: met.at, places: [met.places[0]!, met.places[1]!] as const };
+  };
+  const from = end(9), to = end(-9);
+  const middle = followLoftRim([left.stand, right.stand], false, BALL.detail, from, to, undefined, 0.5);
+  assert.ok(middle);
+  const [x, y, z] = middle.at;
+  isNear([x, hypot(y, z)], [0, Math.sqrt(75)]);
+  assert.ok(Math.abs(y) < BALL.detail);
+  for (const place of middle.places) assert.ok(Math.abs(place.distance) <= 0.01 * BALL.detail);
+});
 
 test("three balls meet at the place that is as far from all their middles", () => {
   // From x = 0 and 25 + y² + z² = (y - 8)² + z² = 100.

@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { chainLoftRims } from "./chainLoftRims";
+import { completeLoftRims } from "./completeLoftRims";
 
 /** Vertices round a tube of four rows. */
 const ROUND: number = 8;
@@ -62,6 +63,22 @@ test("a rim ends where a third part begins, with the crossing of the three", ():
   }
   // Both rims hold every crossing with the first part once.
   assert.equal(rims.reduce((sum, { order }) => sum + order.length - 2, 0), 2 * ROUND);
+});
+
+test("the two sides of a partly measured join slide together without releasing other rims", () => {
+  const owners = Int32Array.from({ length: 4 * ROUND }, (_, i) => i < 2 * ROUND ? 0 : i % ROUND < 3 ? 1 : 2);
+  const crossings = cross(owners);
+  const rims = chainLoftRims(INDICES, owners, crossings);
+  assert.equal(completeLoftRims(rims, crossings), rims);
+  const [one, other] = rims;
+  const edge = crossings[one!.order[1]!]!;
+  // An unmeasured continuation of the first pair, even in reverse order.
+  const more = { ...edge, on: [...edge.on].reverse() };
+  const partial = [...crossings, more];
+  assert.deepEqual(completeLoftRims(rims, partial), [other]);
+  const loop = { ...one!, closed: true };
+  assert.deepEqual(completeLoftRims([loop, other!], partial), [loop, other]);
+  assert.equal(completeLoftRims(rims, [...crossings, { ...more, comes: null }]), rims);
 });
 
 test("skips same-owner interior triangles with one owner read per corner", (): void => {

@@ -38,6 +38,33 @@ const gapsOf = (found: ReturnType<typeof stretch>): readonly number[] => found.s
   return Math.sqrt((a - x) * (a - x) + (b - y) * (b - y) + (c - z) * (c - z));
 });
 
+test("a closed rim with missing bearings needs a continuous path on the intersection", () => {
+  const quarters = [0, 0.25, 0.5, 0.75];
+  const at = (turn: number) => {
+    const place = placeOf(turn, 0);
+    return { at: place.at, places: [place, place] as const };
+  };
+  const input = {
+    rim: { closed: true, ways: [...quarters, 1] },
+    lines: quarters.map((turn) => ({ along: 0, turn, cell: 0, met: at(turn) })),
+    leave: () => null,
+    far: FAR,
+  };
+  assert.equal(stretchLoftRim(input), null);
+  assert.equal(stretchLoftRim({ ...input, between: (from) => from }), null);
+  const found = stretchLoftRim({
+    ...input,
+    between: (from, to, _, share) => {
+      const turn = from.places[0].turn;
+      const span = to.places[0].turn - turn;
+      return at(turn + share * (span - Math.round(span)));
+    },
+  });
+  assert.ok(found);
+  assert.equal(found.places.length, 4);
+  assert.ok(Math.abs(found.stretch - 2 * Math.PI) < 0.02);
+});
+
 test("a rim that only moves along the part keeps every crossing on its line", (): void => {
   for (const [i, { places: [{ turn, station }] }] of stretch(() => 3).entries()) {
     assert.ok(Math.abs(turn - i / COUNT) < 1e-9);
