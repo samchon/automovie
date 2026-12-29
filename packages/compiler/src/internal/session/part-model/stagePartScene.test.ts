@@ -2218,4 +2218,192 @@ describe("stagePartScene request validation without discarded pose-reader builds
     assert.equal(closedRead.success, false);
     assert.equal(closedRead.errors[0]?.kind, "stale");
   });
+
+  test("composes mixed static-parent and rotated nonzero-port dynamic-child riding ancestry without double-applying the parent (#8811)", () => {
+    const portAt = (x: number, y: number, z: number) => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      accepts: "both" as const,
+    });
+    const boxLeaf = (
+      width: number,
+      height: number,
+      depth: number,
+      ports: Readonly<Record<string, ReturnType<typeof portAt>>>,
+    ) => ({
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width, height, depth },
+        weight: { type: "measured" as const, kg: 2 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports,
+    });
+    const rotY90: readonly [number, number, number, number] = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
+    const pier: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "pier",
+      root: { part: boxLeaf(1, 0.5, 1, { dock: portAt(0, 0, 0) }) },
+    };
+    const turret: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "turret",
+      root: {
+        part: {
+          type: "assembly",
+          base: "base",
+          uses: {
+            base: { part: boxLeaf(0.4, 0.4, 0.4, { pivot: portAt(0, 0.4, 0) }) },
+            boom: { part: boxLeaf(1.0, 0.2, 0.2, { hub: portAt(0, 0, 0), tip: portAt(1.0, 0.2, 0) }) },
+          },
+          joins: {
+            yaw: {
+              type: "hinge",
+              from: { use: "base", name: "pivot" },
+              to: { use: "boom", name: "hub" },
+              range: [-180, 180],
+            },
+          },
+          ports: { tip: { use: "boom", name: "tip" } },
+          controls: { yaw: { joint: "yaw" } },
+        },
+      },
+    };
+
+    // Static parent riding place `pierDeck` sits at world x=10 rotated +90 deg about Y.
+    // Inside `pierDeck`, dynamic carrier `turret` sits at local (0, 0, -10) -> world (20, 0, 0)
+    // and carries child riding place `pierDeck/basket` on its nonzero rotating port `tip`.
+    const yard: IAutoMoviePartScene["space"] = {
+      type: "space",
+      id: "yard",
+      places: [
+        {
+          name: "pier",
+          use: { part: { type: "reference", target: "part-model", id: "pier" } },
+          frame: { xyz: [10, 0, 0], xyzw: rotY90 },
+        },
+      ],
+      children: [
+        {
+          name: "pierDeck",
+          frame: { xyz: [10, 0, 0], xyzw: rotY90 },
+          ride: { part: ["pier"] },
+          space: {
+            type: "space",
+            id: "pier-deck",
+            places: [
+              {
+                name: "turret",
+                use: { part: { type: "reference", target: "part-model", id: "turret" } },
+                frame: { xyz: [0, 0, 10], xyzw: [0, 0, 0, 1] },
+              },
+            ],
+            children: [
+              {
+                name: "basket",
+                // Local in `pierDeck`: turret at (0,0,10) + tip at (1, 0.6, 0) -> (1, 0.6, 10)
+                // World under rotY90 at (10, 0, 0): (10 + 10, 0.6, -1) = (20, 0.6, -1)
+                frame: { xyz: [1, 0.6, 10], xyzw: [0, 0, 0, 1] },
+                ride: { part: ["turret"], port: "tip" },
+                space: { type: "space", id: "basket-space", places: [] },
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.replace([pier, turret]).success);
+
+    const staged = compiler.parts.scene({
+      space: yard,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: [
+        {
+          id: "turretBody",
+          rig: { type: "reference", target: "part-model", id: "turret" },
+          fixed: true,
+          replaces: { path: ["pierDeck", "turret"], iterations: [] },
+        },
+      ],
+      body: "turretBody",
+      seconds: 2,
+      bindings: [],
+      attachments: [],
+      statements: [
+        {
+          type: "group",
+          id: "spin-turret",
+          statements: [
+            { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+            { type: "instant", id: "t2", at: { type: "second", second: 2 } },
+            {
+              type: "keys",
+              id: "yawKeys",
+              body: "turretBody",
+              pace: { type: "keyed" },
+              keys: [
+                { at: { type: "instant", id: "t0" }, values: [{ of: "yaw", value: 0, rate: 0 }] },
+                { at: { type: "instant", id: "t2" }, values: [{ of: "yaw", value: 90, rate: 0 }] },
+              ],
+            },
+          ],
+        },
+      ],
+      request: { ports: ["tip"], controls: ["yaw"] },
+    });
+    assert.ok(staged.success, JSON.stringify(staged.success ? null : staged.errors));
+    const play = staged.value;
+    const dist = (a: readonly [number, number, number], b: readonly [number, number, number]): number =>
+      Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    try {
+      // Static parent remains at (10, 0, 0) rotated +90 deg about Y.
+      const pier0 = play.world("pierDeck", 0);
+      assert.ok(pier0.success);
+      assert.ok(dist(pier0.value.frame.xyz, [10, 0, 0]) < 1e-4, JSON.stringify(pier0.value.frame.xyz));
+      // Dynamic child tracks turretBody's exact world port `tip` at t=0, t=1, t=2 — NEVER double-applying x=10!
+      const turretWorld = play.world("turretBody", 0);
+      assert.ok(turretWorld.success);
+      assert.ok(
+        dist(turretWorld.value.frame.xyz, [20, 0, 0]) < 1e-4,
+        JSON.stringify(turretWorld.value.frame.xyz),
+      );
+      const [twx, twy, twz] = turretWorld.value.frame.xyz;
+      const [tqx, tqy, tqz, tqw] = turretWorld.value.frame.xyzw;
+      const rotateByTurret = (p: readonly [number, number, number]): readonly [number, number, number] => {
+        const ix = tqw * p[0] + tqy * p[2] - tqz * p[1];
+        const iy = tqw * p[1] + tqz * p[0] - tqx * p[2];
+        const iz = tqw * p[2] + tqx * p[1] - tqy * p[0];
+        const iw = -tqx * p[0] - tqy * p[1] - tqz * p[2];
+        return [
+          twx + (ix * tqw + iw * -tqx + iy * -tqz - iz * -tqy),
+          twy + (iy * tqw + iw * -tqy + iz * -tqx - ix * -tqz),
+          twz + (iz * tqw + iw * -tqz + ix * -tqy - iy * -tqx),
+        ];
+      };
+      for (const sec of [0, 1, 2] as const) {
+        const tipSample = play.sample(sec);
+        const basketAt = play.world("pierDeck/basket", sec);
+        assert.ok(tipSample.success && basketAt.success);
+        const expectedTipWorld = rotateByTurret(tipSample.value.ports["tip"]!.xyz);
+        assert.ok(
+          dist(basketAt.value.frame.xyz, expectedTipWorld) < 1e-3,
+          `t=${sec}: basket=${JSON.stringify(basketAt.value.frame.xyz)} tipWorld=${JSON.stringify(expectedTipWorld)}`,
+        );
+        assert.equal(basketAt.value.support, "turretBody");
+      }
+      // Verify at t=0 basket sits near world (20, 0.6, -1), NOT (30, ...), and actually rotates by t=2.
+      const basket0 = play.world("pierDeck/basket", 0);
+      const basket2 = play.world("pierDeck/basket", 2);
+      assert.ok(basket0.success && basket2.success);
+      assert.ok(
+        dist(basket0.value.frame.xyz, [20, 0.6, -1]) < 1e-3,
+        JSON.stringify(basket0.value.frame.xyz),
+      );
+      assert.ok(dist(basket2.value.frame.xyz, basket0.value.frame.xyz) > 0.5);
+    } finally {
+      play.close();
+    }
+  });
 });

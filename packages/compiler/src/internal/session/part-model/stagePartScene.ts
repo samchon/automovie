@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
   type IAutoMovieGeometryPartSpaceCompiled,
@@ -544,7 +544,7 @@ function prepareRidingPlaces(
   const motionBodyById = new Map<string, IAutoMovieStagedMotion["bodies"][number]>();
   for (const b of motion.bodies) motionBodyById.set(b.id, b);
 
-  const restWorldByPlaceId = new Map<string, IAutoMovieTransform>();
+  const restWorldByPlaceId = new Map<string, IAutoMovieRigidTransform>();
   const out: ICreatePartPlayProps.IRidingPlace[] = [];
   for (const ride of rides) {
     const id = ride.path.join("/");
@@ -554,28 +554,24 @@ function prepareRidingPlaces(
       ride.port !== null && carrierOcc && Object.hasOwn(carrierOcc.compiled.ports, ride.port)
         ? carrierOcc.compiled.ports[ride.port]!
         : undefined;
-    const carrierRestWorld: IAutoMovieTransform = carrierOcc
+    const carrierRestTransform: IAutoMovieTransform = carrierOcc
       ? carrierPortSpec !== undefined
         ? AutoMovieGeometryTransform.compose(carrierOcc.worldFrame, carrierPortSpec.restFrame)
         : carrierOcc.worldFrame
       : { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
-    const restOffsetTransform: IAutoMovieTransform = {
-      translation: ride.restOffset.position,
-      rotation: ride.restOffset.rotation,
-      scale: { x: 1, y: 1, z: 1 },
+    const carrierRestWorld: IAutoMovieRigidTransform = {
+      position: carrierRestTransform.translation,
+      rotation: carrierRestTransform.rotation,
     };
-    const placeRestWorld = AutoMovieGeometryTransform.compose(carrierRestWorld, restOffsetTransform);
+    const placeRestWorld: IAutoMovieRigidTransform =
+      AutoMovieGeometryRigidTransform.prepareCompose(carrierRestWorld)(ride.restOffset);
     restWorldByPlaceId.set(id, placeRestWorld);
 
     const parentRestWorld = parent !== null ? restWorldByPlaceId.get(parent) : undefined;
-    const staticTransform =
+    const staticCarrierFrame: IAutoMovieRigidTransform =
       parentRestWorld !== undefined
-        ? AutoMovieGeometryTransform.compose(invertRigidTransform(parentRestWorld), carrierRestWorld)
+        ? AutoMovieGeometryRigidTransform.prepareRelative(parentRestWorld)(carrierRestWorld)
         : carrierRestWorld;
-    const staticCarrierFrame: IAutoMovieRigidTransform = {
-      position: staticTransform.translation,
-      rotation: staticTransform.rotation,
-    };
 
     const carrierBody = standsFor.get(JSON.stringify(ride.part)) ?? null;
     let carrierLinkIndex = -1;
@@ -613,15 +609,4 @@ function prepareRidingPlaces(
     });
   }
   return out;
-}
-
-function invertRigidTransform(frame: IAutoMovieTransform): IAutoMovieTransform {
-  const r = frame.rotation;
-  const invRot = { x: -r.x, y: -r.y, z: -r.z, w: r.w };
-  const t = AutoMovieGeometryQuaternion.rotateVector(invRot, frame.translation);
-  return {
-    translation: { x: -t.x, y: -t.y, z: -t.z },
-    rotation: invRot,
-    scale: { x: 1, y: 1, z: 1 },
-  };
 }

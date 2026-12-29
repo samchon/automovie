@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryEnvironment,
-  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
 } from "@automovie/geometry";
@@ -51,8 +51,14 @@ export function createPartPlay(
   const controls = [...new Set(props.request.controls)];
   const ports = [...new Set(props.request.ports)];
 
-  // Preindex riding place ancestor chains ONCE at play preparation so `world()` never
-  // rebuilds layouts or scans unrelated riding places per sampled instant (#8811).
+  // Preindex riding place metadata and ancestor chains ONCE at play preparation so
+  // `world()` never rebuilds layouts, maps, or scans unrelated riding places per instant (#8811).
+  const ridingMetaById: ReadonlyMap<string, ICreatePartPlayProps.IRidingPlace> = (() => {
+    const byId = new Map<string, ICreatePartPlayProps.IRidingPlace>();
+    const places = props.ridingPlaces;
+    if (places) for (const p of places) byId.set(p.id, p);
+    return byId;
+  })();
   const ridingChainsById: ReadonlyMap<
     string,
     readonly ICreatePartPlayProps.IRidingPlace[]
@@ -60,14 +66,12 @@ export function createPartPlay(
     const out = new Map<string, readonly ICreatePartPlayProps.IRidingPlace[]>();
     const places = props.ridingPlaces;
     if (!places || places.length === 0) return out;
-    const byId = new Map<string, ICreatePartPlayProps.IRidingPlace>();
-    for (const p of places) byId.set(p.id, p);
     for (const p of places) {
       const chain: ICreatePartPlayProps.IRidingPlace[] = [];
       let cur: ICreatePartPlayProps.IRidingPlace | undefined = p;
       while (cur !== undefined) {
         chain.push(cur);
-        cur = cur.parent !== null ? byId.get(cur.parent) : undefined;
+        cur = cur.parent !== null ? ridingMetaById.get(cur.parent) : undefined;
       }
       chain.reverse();
       out.set(p.id, chain);
@@ -233,15 +237,28 @@ export function createPartPlay(
       const pose = active.pose ??= bindPose(active);
       const outPorts: Record<string, IAutoMoviePartFrame> = {};
       if (pose.frames.length) {
-        const invRoot = invertRigid(frameAt(state.frames, 0));
-        const placed = new Map<number, IAutoMovieTransform>();
+        const relativeToRoot = AutoMovieGeometryRigidTransform.prepareRelative(
+          toRigid(frameAt(state.frames, 0)),
+        );
+        const placed = new Map<number, IAutoMovieRigidTransform>();
         for (const { name, link, frame } of pose.frames) {
           let transform = placed.get(link);
           if (!transform) {
-            transform = AutoMovieGeometryTransform.compose(invRoot, frameAt(state.frames, link));
+            transform = relativeToRoot(toRigid(frameAt(state.frames, link)));
             placed.set(link, transform);
           }
-          outPorts[name] = toPartFrame(AutoMovieGeometryTransform.compose(transform, frame));
+          const composed = AutoMovieGeometryRigidTransform.prepareCompose(transform)(
+            toRigid(frame),
+          );
+          outPorts[name] = {
+            xyz: [composed.position.x, composed.position.y, composed.position.z],
+            xyzw: [
+              composed.rotation.x,
+              composed.rotation.y,
+              composed.rotation.z,
+              composed.rotation.w,
+            ],
+          };
         }
       }
       const outValues: Record<string, number> = {};
@@ -324,14 +341,26 @@ export function createPartPlay(
         let carrierLinear: readonly [number, number, number] = [0, 0, 0];
         let carrierAngular: readonly [number, number, number] = [0, 0, 0];
         const composedById = new Map<string, IAutoMovieRigidTransform>();
-        const metaById = new Map<string, ICreatePartPlayProps.IRidingPlace>();
-        for (const item of ridingChain) metaById.set(item.id, item);
 
         const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
           ridingChain,
           (node): IAutoMovieRigidTransform => {
-            const meta = metaById.get(node.id)!;
+            const meta = ridingMetaById.get(node.id)!;
+            const parentWorld =
+              node.parent !== null ? composedById.get(node.parent) : undefined;
             if (meta.carrierBody === null) {
+              const staticWorld =
+                parentWorld !== undefined
+                  ? AutoMovieGeometryRigidTransform.prepareCompose(parentWorld)(
+                      meta.staticCarrierFrame,
+                    )
+                  : meta.staticCarrierFrame;
+              composedById.set(
+                node.id,
+                AutoMovieGeometryRigidTransform.prepareCompose(staticWorld)(
+                  node.restOffset,
+                ),
+              );
               return meta.staticCarrierFrame;
             }
             const cIdx = bodyIndexById.get(meta.carrierBody);
@@ -354,10 +383,7 @@ export function createPartPlay(
               meta.carrierPortLocal !== null
                 ? AutoMovieGeometryTransform.compose(linkWorld, meta.carrierPortLocal)
                 : linkWorld;
-            const carrierWorld: IAutoMovieRigidTransform = {
-              position: carrierWorldTransform.translation,
-              rotation: carrierWorldTransform.rotation,
-            };
+            const carrierWorld: IAutoMovieRigidTransform = toRigid(carrierWorldTransform);
             support = meta.carrierBody;
             carrierOrigin = linkWorld.translation;
             const cv = cSample.velocities;
@@ -373,38 +399,17 @@ export function createPartPlay(
               carrierLinear = [0, 0, 0];
               carrierAngular = [0, 0, 0];
             }
-            if (node.parent === null) {
-              composedById.set(
-                node.id,
-                toRigid(
-                  AutoMovieGeometryTransform.compose(
-                    carrierWorldTransform,
-                    fromRigid(node.restOffset),
-                  ),
-                ),
-              );
-              return carrierWorld;
-            }
-            const parentWorld = composedById.get(node.parent);
-            const carrierInParent =
-              parentWorld !== undefined
-                ? toRigid(
-                    AutoMovieGeometryTransform.compose(
-                      invertRigid(fromRigid(parentWorld)),
-                      carrierWorldTransform,
-                    ),
-                  )
-                : carrierWorld;
             composedById.set(
               node.id,
-              toRigid(
-                AutoMovieGeometryTransform.compose(
-                  carrierWorldTransform,
-                  fromRigid(node.restOffset),
-                ),
+              AutoMovieGeometryRigidTransform.prepareCompose(carrierWorld)(
+                node.restOffset,
               ),
             );
-            return carrierInParent;
+            return parentWorld !== undefined
+              ? AutoMovieGeometryRigidTransform.prepareRelative(parentWorld)(
+                  carrierWorld,
+                )
+              : carrierWorld;
           },
         );
         if (missingCarrier !== undefined) {
@@ -583,37 +588,6 @@ function frameAt(frames: Float64Array, index: number): IAutoMovieTransform {
       z: frames[offset + 5]!,
       w: frames[offset + 6]!,
     },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function invertRigid(frame: IAutoMovieTransform): IAutoMovieTransform {
-  const r = frame.rotation;
-  const invRot = { x: -r.x, y: -r.y, z: -r.z, w: r.w };
-  const t = AutoMovieGeometryQuaternion.rotateVector(invRot, frame.translation);
-  return {
-    translation: { x: -t.x, y: -t.y, z: -t.z },
-    rotation: invRot,
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function toPartFrame(frame: IAutoMovieTransform): IAutoMoviePartFrame {
-  return {
-    xyz: [frame.translation.x, frame.translation.y, frame.translation.z],
-    xyzw: [
-      frame.rotation.x,
-      frame.rotation.y,
-      frame.rotation.z,
-      frame.rotation.w,
-    ],
-  };
-}
-
-function fromRigid(frame: IAutoMovieRigidTransform): IAutoMovieTransform {
-  return {
-    translation: frame.position,
-    rotation: frame.rotation,
     scale: { x: 1, y: 1, z: 1 },
   };
 }
