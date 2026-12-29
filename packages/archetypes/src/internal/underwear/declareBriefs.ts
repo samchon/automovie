@@ -36,6 +36,15 @@ export function declareBriefs(
   return {
     figures: [
       ...briefsFigures(measures, cut, block),
+      // The support follows the wearer's rise. Height ease shortens the
+      // cloth, not the distance from the anatomical waist to the opening.
+      {
+        id: "rimDepth",
+        value: { type: "sum", values: [
+          { type: "product", values: [waistToHips, cut.rise] },
+          { type: "product", values: [waistToSeat, 1 - cut.rise] },
+        ] },
+      },
       // The cloth left at the side above the leg opening, and the least of it.
       {
         id: "sideCloth",
@@ -72,7 +81,7 @@ export function declareBriefs(
         }));
       }),
     ],
-    holds: [{ opening: "waist" }],
+    holds: [{ opening: "waist", level: { at: 0, plus: { rimDepth: -1 } } }],
     limits: [
       ...garmentLimits("block.briefs", block, ["least"], { minimum: 0, reason: "cloth is left above the leg opening" }),
       ...garmentLimits("block.briefs.back", back, ["plain"], {
@@ -145,7 +154,8 @@ function piece(
       ...(around !== undefined && { around }),
       translation: {
         x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
-        y: 0,
+        // Keep the laid split and free leg edge at their original waist-relative heights.
+        y: { at: 0, plus: { rimDepth: 1 } },
         z: GARMENT_STAND.bottoms[face],
       },
       turn: { y: isFront ? 0 : 180 },
