@@ -17,6 +17,7 @@ import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCom
 import { read } from "../test/read";
 import { solveSteps } from "../test/solveSteps";
 import type { IDatabase } from "./IDatabase";
+import type { IFrame } from "./IFrame";
 import { createDatabase } from "./createDatabase";
 
 const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -117,7 +118,7 @@ interface IWork {
   readonly reused: (name: string) => number;
 }
 
-function open(inspected?: Set<object>): {
+function open(inspected?: Set<object>, completed?: (frame: IFrame) => void): {
   readonly db: IDatabase;
   readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagedMotion;
   readonly take: () => IWork;
@@ -138,7 +139,9 @@ function open(inspected?: Set<object>): {
           ...definition,
           compute(context, input, before) {
             computed.push({ name: definition.name, unit: definition.identity?.(input) ?? "" });
-            return definition.compute(context, input, before);
+            const answer = definition.compute(context, input, before);
+            completed?.(db.seen(context) as IFrame);
+            return answer;
           },
         };
         const ask = records.record(measured);
@@ -259,6 +262,42 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
       fresh!.close();
     }
   });
+});
+
+test.each([1, 2])("cold passes for %i distinct rigs allocate only the read tables they use", (count) => {
+  const empty = [0, 0, 0];
+  const work: number[][] = [];
+  let frames = 0;
+  const session = open(undefined, (frame) => {
+    ++frames;
+    const tables = [frame.reads.called, frame.reads.inputs, frame.reads.lent];
+    tables.forEach((table, index) => {
+      if (table?.size === 0) ++empty[index]!;
+    });
+  });
+  try {
+    for (const angle of [30, 35, 30]) {
+      const both = createFew(angle);
+      const stage = count === 2 ? both : {
+        ...both,
+        bodies: both.bodies.slice(0, 1),
+        statements: both.statements.filter(({ id }) => id.startsWith("lever")),
+      };
+      const fresh = open();
+      try {
+        assert.deepEqual(session.compile(stage), fresh.compile(structuredClone(stage)));
+      } finally {
+        fresh.close();
+      }
+      work.push([frames, ...empty]);
+      frames = 0;
+      empty.fill(0);
+    }
+    assert.ok(work[0]![0]! >= count && work[1]![0]! > 0);
+    assert.deepEqual(work, work.map(([runs]) => [runs, 0, 0, 0]));
+  } finally {
+    session.close();
+  }
 });
 
 test.each([1, 2])("admitting %i distinct rigs keeps each new answer without scanning the input again", (count) => {

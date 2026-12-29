@@ -69,7 +69,10 @@ export function register<Key, Value, Kind extends string, Fallback>(
           request.inFlightEdges ??= new Set();
           request.inFlightEdges.add(record);
         }
-      } else frame.lent.add(record);
+      } else {
+        frame.reads.lent ??= new Set();
+        frame.reads.lent.add(record);
+      }
     if (request.plan !== undefined)
       return releasePlanned(request, frame, record, answer) as
         IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
@@ -255,10 +258,11 @@ function reuse(
 
 /** Write an answer down as read, unless the same reading stands there. */
 function note(frame: IFrame, record: IRecord, borrowed?: true): void {
-  let edges: IRecordEdge[] | undefined = frame.called.get(record);
+  frame.reads.called ??= new Map();
+  let edges: IRecordEdge[] | undefined = frame.reads.called.get(record);
   if (!edges) {
     edges = [];
-    frame.called.set(record, edges);
+    frame.reads.called.set(record, edges);
   }
   if (
     edges.some((edge) => edge.version === record.version && edge.serial === record.serial &&

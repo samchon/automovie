@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { Frame } from "./Frame";
 import type { IEdge } from "./IEdge";
 import type { IForest } from "./inputs/IForest";
 import { createStore } from "./createStore";
@@ -16,17 +17,13 @@ test("a part that was read is encoded only when it is asked what it was, and the
   const forest: IForest = emptyForest(DECLARATION_KINDS, 1);
   const edges: IEdge[] = [];
   const part = { id: "shape", shape };
+  const place = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
   const member = projectMember(
     {
       store: createStore({}), number: 1, base: forest, bases: new Set([forest]), running: new Map(),
       aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
     },
-    {
-      entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined,
-      start: { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined },
-      inner: [], inputScope: `${String(forest.stamp).length}:${forest.stamp}`, requestUse: { used: false },
-      edges, called: new Map(), inputs: new Map(), lent: new Set(),
-    },
+    new Frame(place, place, [], `${String(forest.stamp).length}:${forest.stamp}`, edges, { used: false }),
     () => {},
     { collection: "5:model", root: "", node: {
       id: "box", data: { id: "box", parts: [part] }, fields: new Map([["parts", { digest: "parts" }]]), immutable: new Set([shape]),

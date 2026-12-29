@@ -6,6 +6,7 @@ import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import { createSession } from "../session/createSession";
 import { productionServices } from "../session/productionServices";
 import { box } from "../test/box";
+import { Frame } from "./Frame";
 import type { IFrame } from "./IFrame";
 import type { IPlace } from "./IPlace";
 import type { IRequest } from "./IRequest";
@@ -55,23 +56,15 @@ test("only a computation that is kept writes down what it reads", (): void => {
   };
   const place: IPlace = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
   function project(edges: IFrame["edges"]): void {
-    const context: IAutoMovieCompilerQueryContext =
-      createContext(request, {
-        ...place,
-        start: place,
-        inner: [],
-        inputScope: `${String(forest.stamp).length}:${forest.stamp}`,
-        requestUse: { used: false },
-        edges,
-        called: new Map(),
-        inputs: new Map(),
-        lent: new Set(),
-      });
+    const frame = new Frame(place, place, [], `${String(forest.stamp).length}:${forest.stamp}`, edges, { used: false });
+    const context: IAutoMovieCompilerQueryContext = createContext(request, frame);
+    assert.equal(frame.reads.inputs, undefined);
     request.context = context;
     assert.deepEqual(context.index("model").map((item) => item.id), ["box"]);
     const parts = context.member("model", "box")!.child("parts")!;
     assert.deepEqual(parts.named("shape")!.value, box().parts[0]);
     assert.equal(parts.named("missing"), undefined);
+    assert.equal(frame.reads.inputs !== undefined, edges !== null);
   }
   project(null);
   const edges: NonNullable<IFrame["edges"]> = [];

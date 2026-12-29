@@ -6,7 +6,7 @@ import type { IRoot } from "./inputs/IRoot";
 
 /**
  * Where reads are written down while a computation runs. A nested request of the
- * same computation has a frame of its own that shares `edges`, `called` and `lent`.
+ * same computation has a frame of its own that shares the edges and their read tables.
  */
 export interface IFrame extends IPlace {
   /** What the running computation saw when it began. */
@@ -18,20 +18,23 @@ export interface IFrame extends IPlace {
   /** Length-prefixed forest stamp and ordered overlay provenance key for `inputs` deduplication. */
   readonly inputScope: string;
 
-  /** Shared flag set when execution reads `context.request` to dispatch into session providers. */
-  readonly requestUse: { used: boolean };
+  /** Allocate a table only on the first read of its kind, even if that read is nested. */
+  readonly reads: {
+    /** Whether the computation used the request to dispatch into session providers. */
+    used: boolean;
+    /** Prior reads of records with dependencies, grouped by record. */
+    called?: Map<IRecord, IRecordEdge[]>;
+    /** Inputs read across the computation's forest stamps and overlays. */
+    inputs?: IFrame["inputs"];
+    /** Invariant answers held by the computation. */
+    lent?: Set<IRecord>;
+  };
 
   /** Null in the operation of a request, which is kept nowhere. */
   readonly edges: IEdge[] | null;
 
-  /** The edges to records again, so that a repeated call adds none. */
-  readonly called: Map<IRecord, IRecordEdge[]>;
-
   /** Deduplication table of already-recorded input reads per forest stamp in this frame. */
   readonly inputs: Map<string, "presence" | "value" | "index">;
-
-  /** The answers that read nothing and were asked for. They are no reading, and belong to the running computation. */
-  readonly lent: Set<IRecord>;
 
   /** Present on outermost frames when `forest.admissions.size > 0` to collect admission errors of read roots. */
   readonly admissions?: {
