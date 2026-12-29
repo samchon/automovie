@@ -346,10 +346,10 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
   });
 
   test("public AutoMovieFilmPresentation.prepareCrossingRoute reaches joinEnvironmentLinks over half-open intervals (#8813)", (): void => {
-    const graphA = {
+    const graphA: IAutoMovieEnvironmentRouteGraph = {
       portals: [
-        { id: "in", spaceId: "a", frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
-        { id: "edge", spaceId: "a", frame: { position: { x: 2, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
+        { id: "in", spaceId: "a", kind: "opening", frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
+        { id: "edge", spaceId: "a", kind: "landing", frame: { position: { x: 2, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
       ],
       links: [
         {
@@ -357,14 +357,15 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           from: "in",
           to: "edge",
           length: 2,
-          sections: [{ spaceId: "a", support: "floor", width: 1.2, height: 2.1, points: [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }] }],
+          fixtureId: null,
+          sections: [{ kind: "level", spaceId: "a", surfaceId: null, support: "floor", width: 1.2, height: 2.1, availableStart: null, points: [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }] }],
         },
       ],
-    } as unknown as IAutoMovieEnvironmentRouteGraph;
-    const graphB = {
+    };
+    const graphB: IAutoMovieEnvironmentRouteGraph = {
       portals: [
-        { id: "door", spaceId: "b", frame: { position: { x: 2.1, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
-        { id: "end", spaceId: "b", frame: { position: { x: 5, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
+        { id: "door", spaceId: "b", kind: "opening", frame: { position: { x: 2.1, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
+        { id: "end", spaceId: "b", kind: "landing", frame: { position: { x: 5, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
       ],
       links: [
         {
@@ -372,10 +373,11 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           from: "door",
           to: "end",
           length: 2.9,
-          sections: [{ spaceId: "b", support: "floor", width: 1.2, height: 2.1, points: [{ x: 2.1, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }] }],
+          fixtureId: null,
+          sections: [{ kind: "level", spaceId: "b", surfaceId: null, support: "floor", width: 1.2, height: 2.1, availableStart: null, points: [{ x: 2.1, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }] }],
         },
       ],
-    } as unknown as IAutoMovieEnvironmentRouteGraph;
+    };
     const planner = AutoMovieFilmPresentation.prepareCrossingRoute({
       spaces: [
         { occurrenceId: "hall", graph: graphA },

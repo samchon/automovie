@@ -21,6 +21,7 @@ function makeGraph(
       {
         id: portalA,
         spaceId,
+        kind: "landing",
         frame: { position: pA, rotation: IDENTITY_ROT },
         width: 1.4,
         height: 2.2,
@@ -28,6 +29,7 @@ function makeGraph(
       {
         id: portalB,
         spaceId,
+        kind: "opening",
         frame: { position: pB, rotation: IDENTITY_ROT },
         width: 1.4,
         height: 2.2,
@@ -39,18 +41,22 @@ function makeGraph(
         from: portalA,
         to: portalB,
         length: Math.abs(posB[0] - posA[0]) + 1,
+        fixtureId: null,
         sections: [
           {
+            kind: "level",
             spaceId,
+            surfaceId: null,
             support: "floor",
             width: 1.4,
             height: 2.2,
+            availableStart: null,
             points: [pA, pB],
           },
         ],
       },
     ],
-  } as unknown as IAutoMovieEnvironmentRouteGraph;
+  };
 }
 
 const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 } as const;

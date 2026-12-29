@@ -1415,6 +1415,7 @@ test("prepareRidingPlaces composes once per link on nested 5 deg off-axis turns,
             {
               id: "gangway",
               spaceId: "ship/deck",
+              kind: "opening",
               frame: {
                 position: { x: 20, y: 2, z: 0 },
                 rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -1433,6 +1434,7 @@ test("prepareRidingPlaces composes once per link on nested 5 deg off-axis turns,
             {
               id: "dock",
               spaceId: "pier",
+              kind: "landing",
               frame: {
                 position: { x: 20.4, y: 2, z: 0 },
                 rotation: { x: 0, y: 0, z: 0, w: 1 },
