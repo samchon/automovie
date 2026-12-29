@@ -27,6 +27,7 @@ function main(): void {
       path.join(workspace, "packages"),
       path.join(temporary, "tarballs"),
     );
+    checkIsolatedDeclarations(temporary, archives);
     const overrides: string = workspaceOverrides(archives);
     checkStandaloneLauncher(path.join(temporary, "launcher"), archives);
     const production: string = path.join(temporary, "production");
@@ -50,6 +51,80 @@ export function outfit(input: AutoMovieArchetypeShirt.IDraft) {
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
+}
+
+/** Exercise each public root before installing a scaffold that supplies both. */
+function checkIsolatedDeclarations(
+  temporary: string,
+  archives: ReadonlyMap<string, string>,
+): void {
+  const examples: Record<string, string> = {
+    archetypes: `
+import { AutoMovieArchetypeCart } from "@automovie/archetypes";
+
+const cart = AutoMovieArchetypeCart.part({ kind: "cart" });
+if (cart.type !== "assembly" || !cart.uses[cart.base])
+  throw new Error("The cart has no base part");
+`,
+    environments: `
+import { AutoMovieEnvironmentOpening } from "@automovie/environments";
+
+const door = AutoMovieEnvironmentOpening.betweenRooms({
+  id: "entry", kind: "passage", from: "hall", to: "studio", width: 1, height: 2,
+});
+if (door.wall.from !== "hall" || door.wall.to !== "studio" ||
+    door.fill.type !== "void" || door.fill.width !== 1 || door.fill.height !== 2)
+  throw new Error("The passage does not join the requested rooms");
+`,
+  };
+  const shared: string = "@automovie/interface";
+  const contract: string | undefined = archives.get(shared);
+  assert.ok(contract, "Missing packed Interface");
+  const compiler: string = path.resolve("node_modules/typescript/bin/tsc");
+  const failures: Error[] = [];
+  for (const [folder, example] of Object.entries(examples)) {
+    const name: string = "@automovie/" + folder;
+    const directory: string = path.join(temporary, folder);
+    try {
+      const archive: string | undefined = archives.get(name);
+      assert.ok(archive, "Missing archive " + name);
+      fs.mkdirSync(directory);
+      const manifest: string = path.join(directory, "package.json");
+      fs.writeFileSync(manifest, JSON.stringify({ private: true, dependencies: { [name]: archive } }));
+      fs.writeFileSync(path.join(directory, "pnpm-workspace.yaml"),
+        "autoInstallPeers: false\nhoist: false\nnodeLinker: isolated\n" +
+        workspaceOverrides(new Map([[shared, contract]])));
+      pnpm(directory, ["install", "--offline", "--ignore-scripts", "--no-frozen-lockfile"]);
+
+      const entry: string = createRequire(manifest).resolve(name);
+      const owner: NodeJS.Require = createRequire(entry);
+      assert.deepEqual(Object.keys(owner(name + "/package.json").dependencies ?? {}), [shared]);
+      for (const file of [entry, owner.resolve(shared)])
+        assert.ok(fs.realpathSync(file).startsWith(directory + path.sep), "External resolution: " + file);
+      for (const other of [...archives.keys(), "@automovie/config"])
+        if (other !== name && other !== shared)
+          assert.throws(() => owner.resolve(other), { code: "MODULE_NOT_FOUND" }, other);
+
+      // Use the checkout's compiler only as a tool. Resolve and check all
+      // declaration imports from the isolated installation, including type-only ones.
+      fs.writeFileSync(path.join(directory, "example.mts"), example);
+      for (const args of [
+        [compiler, "--strict", "--skipLibCheck", "false", "--noEmitOnError",
+          "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler", "example.mts"],
+        ["example.mjs"],
+      ]) {
+        const result: ReturnType<typeof spawnSync> = spawnSync(process.execPath, ["--no-global-search-paths", ...args], {
+          cwd: directory, stdio: "inherit",
+        });
+        if (result.error) throw result.error;
+        assert.equal(result.status, 0, args[0]);
+      }
+      console.log("Compiled and ran isolated consumer of " + name);
+    } catch (cause) {
+      failures.push(new Error("Isolated consumer failed for " + name, { cause }));
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, "Packed declaration checks failed");
 }
 
 /** Resolve public entries from the production and dependencies from their installed owner. */
