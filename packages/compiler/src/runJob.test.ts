@@ -45,6 +45,68 @@ test.each(["ABCD", "BADC", "AC"])("shared fresh bytes keep each decision in orde
   assert.deepEqual([...storage.objects.values()].map(({ bytes }) => [...bytes]), order === "AC" ? [] : [[12]]);
 });
 
+test.each(["reading", "verifying"])("detaches a verifier while %s and leaves stored bytes to its peer", async (phase: string): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const storage = createStorage();
+  const address: string = AutoMovieCompiler.jobAddress("sample", "source", "build");
+  storage.objects.set(address, { generation: "old", bytes: Uint8Array.of(4), size: 1 });
+  const abort = new AbortController();
+  let start!: () => void;
+  let release!: () => void;
+  const started = new Promise<void>((resolve) => { start = resolve; });
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let checks: number = 0;
+  let runs: number = 0;
+  const accepted: number[] = [];
+  const job: IAutoMovieCompilerJobRequest = {
+    name: "sample", identity: "source", sdkIdentity: "build", maximumBytes: 1,
+    storage: {
+      ...storage,
+      async read(key) {
+        if (phase === "reading") {
+          start();
+          await gate;
+        }
+        return storage.read(key);
+      },
+    },
+    async run() {
+      ++runs;
+      return { stage: "unexpected", message: "Rebuilt a stored result." };
+    },
+    async verify() {
+      ++checks;
+      if (phase === "verifying") {
+        start();
+        await gate;
+      }
+      return "Refused by the detached caller.";
+    },
+  };
+  const first = compiler.runJob({ ...job, signal: abort.signal });
+  const second = compiler.runJob({
+    ...job,
+    async verify(bytes) {
+      accepted.push(...bytes);
+      return null;
+    },
+  });
+  await started;
+  abort.abort();
+  if (phase === "reading") release();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const beforeRelease = accepted.slice();
+  release();
+  const [detached, peer] = await Promise.all([first, second]);
+  assert.ok(!detached.success && detached.errors[0]?.kind === "stale");
+  assert.deepEqual({ checks, runs, calls: storage.calls, accepted, beforeRelease }, {
+    checks: phase === "reading" ? 0 : 1, runs: 0, calls: ["read"], accepted: [4], beforeRelease: [4],
+  });
+  assert.ok(peer.success);
+  assert.deepEqual(peer.value.bytes, Uint8Array.of(4));
+  assert.equal(peer.warnings?.length ?? 0, 0);
+});
+
 test("a peer can accept a refused rebuild against the observed generation", async (): Promise<void> => {
   using compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const storage: ReturnType<typeof createStorage> = createStorage();
@@ -751,4 +813,81 @@ test("createJobQueue detaches session abort listeners across mixed verifiers and
   } finally {
     db.close();
   }
+});
+
+test.each([8, 16])("admit %i waiters in order without moving or searching their peers", async (count) => {
+  using compiler = new AutoMovieCompiler({ jobs: { concurrency: 1, maximumBytes: 1 } });
+  const storage = createStorage();
+  const entered = createBarrier();
+  const release = createBarrier();
+  const started: number[] = [];
+  const ask = (i: number, signal?: AbortSignal) => compiler.runJob({
+    name: "admit", identity: String(i), sdkIdentity: "sdk", maximumBytes: 1, storage, signal,
+    async run() {
+      started.push(i);
+      if (!i) {
+        entered.release();
+        await release.wait;
+      }
+      return { identity: String(i), bytes: Uint8Array.of(i) };
+    },
+    verify: () => null,
+  });
+  const first = ask(0);
+  const controls = Array.from({ length: count }, () => new AbortController());
+  const queued = controls.map((controller, i) => ask(i + 1, controller.signal));
+  await entered.wait;
+  const shift = Array.prototype.shift;
+  const indexOf = Array.prototype.indexOf;
+  const waiter = (item: unknown): boolean => typeof item === "object" && item !== null &&
+    "reserveBytes" in item && "resolve" in item && "detach" in item;
+  let moved = 0;
+  let searched = 0;
+  try {
+    Array.prototype.shift = function(this: unknown[]) {
+      if (waiter(this[0])) moved += this.length - 1;
+      return shift.call(this);
+    };
+    Array.prototype.indexOf = function(this: unknown[], item: unknown, from?: number) {
+      const index = indexOf.call(this, item, from);
+      if (waiter(item)) searched += index + 1;
+      return index;
+    };
+    for (let i = count - 1; i >= 0; i -= 2) controls[i]!.abort();
+    assert.deepEqual(started, [0]);
+    release.release();
+    assert.ok((await first).success);
+    const answers = await Promise.all(queued);
+    assert.deepEqual(answers.map(({ success }) => success), controls.map((_, i) => i % 2 === 0));
+    assert.deepEqual(started, [0, ...controls.flatMap((_, i) => i % 2 === 0 ? [i + 1] : [])]);
+  } finally {
+    Array.prototype.shift = shift;
+    Array.prototype.indexOf = indexOf;
+  }
+  assert.deepEqual({ moved, searched }, { moved: 0, searched: 0 });
+});
+
+test("closing while verifying detaches callers and prevents late publication", async () => {
+  using compiler = new AutoMovieCompiler({ jobs: { concurrency: 1, maximumBytes: 1 } });
+  const storage = createStorage();
+  const entered = createBarrier();
+  const release = createBarrier();
+  const job: IAutoMovieCompilerJobRequest = {
+    name: "close", identity: "a", sdkIdentity: "sdk", maximumBytes: 1, storage,
+    async run() { return { identity: "a", bytes: Uint8Array.of(1) }; },
+    async verify() {
+      entered.release();
+      await release.wait;
+      return null;
+    },
+  };
+  const rows = Promise.all([compiler.runJob(job), compiler.runJob({ ...job, replace: true })]);
+  await entered.wait;
+  compiler.close();
+  const settled = await Promise.race([rows, new Promise<null>((resolve) => setImmediate(resolve, null))]);
+  release.release();
+  const final = await rows;
+  assert.deepEqual(storage.calls, ["read"]);
+  assert.deepEqual(final.map((row) => row.success ? "published" : row.errors[0]?.kind), ["stale", "stale"]);
+  assert.deepEqual(settled, final);
 });

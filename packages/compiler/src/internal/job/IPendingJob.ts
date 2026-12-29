@@ -13,7 +13,10 @@ export interface IPendingJob {
     readonly controller: AbortController;
     readonly verdicts: Map<
       IAutoMovieCompilerJobRequest["verify"],
-      ReturnType<AutoMovieCompiler["runJob"]>
+      {
+        readonly work: ReturnType<AutoMovieCompiler["runJob"]>;
+        readonly demand: IPendingJob.IDemand;
+      }
     >;
     detachSessionAbort?: () => void;
     activeCallers: number;
@@ -23,4 +26,12 @@ export interface IPendingJob {
   };
   /** The next verifier may accept bytes the last one refused. */
   readonly offered: IJobOffer | undefined;
+}
+
+export declare namespace IPendingJob {
+  /** Only callers sharing this verifier need its answer. */
+  export interface IDemand {
+    callers: number;
+    disconnect?: () => void;
+  }
 }
