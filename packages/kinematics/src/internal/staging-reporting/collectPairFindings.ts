@@ -552,12 +552,20 @@ export function collectPairFindings(
     }
   }
 
-  return {
+  const result: ICollectedPairs = {
     findings,
     passages: findPassages(context, meetings, clearanceFindings),
     lawProbes,
-    readMoves: () => table.moves,
+    get moves(): readonly boolean[] {
+      return table.moves;
+    },
   };
+  Object.defineProperty(result, "moves", {
+    get: (): readonly boolean[] => table.moves,
+    enumerable: false,
+    configurable: true,
+  });
+  return result;
 }
 
 function matchParts(
@@ -690,5 +698,5 @@ interface ICollectedPairs {
   readonly findings: readonly IPairFinding[];
   readonly passages: readonly IPairFinding[];
   readonly lawProbes: number;
-  readonly readMoves: () => readonly boolean[];
+  readonly moves: readonly boolean[];
 }
