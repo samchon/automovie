@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { compareReadingOrder } from "./selection/compareReadingOrder";
 import { ProductionWorkflowFixture } from "./test/evidence/ProductionWorkflowFixture";
 import { assertFilmCatalogLayout } from "./assertFilmCatalogLayout";
 
 describe("assertFilmCatalogLayout", (): void => {
+  test("Reject empty film catalogs and preserve exact chapter and review order", () => {
+    const ordered = ["09007199254740992-a", "9007199254740992-b", "09007199254740993-c"];
+    for (const input of [ordered.slice(), ordered.slice().reverse()])
+      assert.deepEqual(input.sort(compareReadingOrder()), ordered);
+    ProductionWorkflowFixture.withRoot((root) => {
+      const write = ProductionWorkflowFixture.write;
+      const caseFile = "src/composition/scenes/catalog/river.ts";
+      write(root, "src/composition/films/catalog.ts", "export function river() {}");
+      write(root, "docs/acceptance/catalog.md", "# River");
+      write(root, caseFile, "export namespace River {}");
+      assert.throws(() => assertFilmCatalogLayout(root, true), /Missing:/u);
+      write(root, caseFile, "export namespace River { export function flow() {} }");
+      assert.equal(assertFilmCatalogLayout(root, true), true);
+    });
+  });
+
   test("returns false when optional and no catalog film or case source exists", (): void => {
     ProductionWorkflowFixture.withRoot((root: string): void => {
       assert.equal(assertFilmCatalogLayout(root, false), false);
