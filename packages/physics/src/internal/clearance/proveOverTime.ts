@@ -190,13 +190,22 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     {
       from: start,
       to: end,
-      pairs: pairs.map((_, index) => {
+      pairs: pairs.map((pair, index) => {
         const enough: number = travels.of(index);
         const first: IClearanceEnd = read(index, start, enough);
+        const invariantClear: boolean =
+          enough === 0 &&
+          pair.type !== "measured" &&
+          first.breach === null &&
+          first.near >= -slack &&
+          (shapes === undefined || !shapes.isDynamic(pair, start, end));
         return {
           index,
           first,
-          last: end === start ? first : read(index, end, enough),
+          last:
+            end === start || invariantClear
+              ? first
+              : read(index, end, enough),
         };
       }),
     },
