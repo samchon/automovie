@@ -428,3 +428,69 @@ test("unread body root or carried holder returns open instead of silent placehol
   assert.ok(!("type" in prepareFramePlayer(createContext({ ...source, motion: coordUnread }, null), crateFrame)
     .place(crateFrame, 0.25, "right")));
 });
+
+test("delayClock prepares its time index once before the first delayed read and skips prep when undemanded", (): void => {
+  const played = playStated({
+    end: 1,
+    instants: { turns: 0.1 },
+    statements: [],
+    bodies: [{
+      id: "cart",
+      rig: BLOCK,
+      place: {
+        kind: "place",
+        width: 3,
+        times: Float64Array.of(0, 0.1, 1),
+        coefficients: Float64Array.of(
+          0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          0.1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ),
+      },
+    }],
+  });
+  let instantReads = 0;
+  let eventReads = 0;
+  const motion: IAutoMovieStagedMotion = {
+    ...played.motion,
+    get instants() {
+      ++instantReads;
+      return played.motion.instants;
+    },
+    get events() {
+      ++eventReads;
+      return played.motion.events;
+    },
+  };
+  const plainFrames: readonly IAutoMovieResolvedFrame[] = [linkFrame(0, 0)];
+  const plainPlayer = prepareFramePlayer(createContext({ ...played, motion }, null), plainFrames);
+  assert.equal(instantReads, 0);
+  assert.equal(eventReads, 0);
+  for (let i = 0; i < 8; ++i) {
+    const placed = plainPlayer.place(plainFrames, i / 8, "right");
+    assert.ok(!("type" in placed));
+  }
+  assert.equal(instantReads, 0);
+  assert.equal(eventReads, 0);
+
+  const delayedFrames: readonly IAutoMovieResolvedFrame[] = [{
+    type: "derived",
+    rule: { type: "delayed", frame: { type: "body", body: "cart" }, seconds: 0.2 },
+    of: [linkFrame(0, 0)],
+    bodies: Int32Array.of(0),
+    statements: new Int32Array(0),
+    moment: -1,
+  }];
+  const delayedPlayer = prepareFramePlayer(createContext({ ...played, motion }, null), delayedFrames);
+  // Prepared once during prepareFramePlayer before the first read.
+  assert.equal(instantReads, 1);
+  assert.equal(eventReads, 1);
+  for (let i = 0; i < 16; ++i) {
+    const side = i % 2 === 0 ? "right" : "left";
+    const placed = delayedPlayer.place(delayedFrames, 0.3, side);
+    assert.ok(!("type" in placed));
+    assert.equal(placed[0]!.velocity!.linear.x, side === "right" ? -1 : 1);
+  }
+  // Zero rebuilds across all 16 reads.
+  assert.equal(instantReads, 1);
+  assert.equal(eventReads, 1);
+});

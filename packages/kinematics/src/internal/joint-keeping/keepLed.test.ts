@@ -243,3 +243,88 @@ test("keepLed reuses unchanged table followers across movement revisions and inv
   assert.notEqual(updated!.coordinates[1], first!.coordinates[1]);
   assert.deepEqual(updated!.coordinates[1], cold!.coordinates[1]);
 });
+
+test("keepLed matches prior intervals in linear O(N) cursor steps across N and 2N intervals", () => {
+  const rig = drawChain("arm", [1, 2, 3].map((i) => ({
+    length: 1,
+    freedom: { range: i === 1 ? { least: 0, most: 90 } : null },
+  })), {
+    couplings: [{
+      type: "table",
+      id: "follow-1-2",
+      leader: { of: "joint-1" },
+      follower: { of: "joint-2" },
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 30, follower: 15 },
+        { leader: 90, follower: 60 },
+      ],
+    }],
+  });
+  const timed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "linear-led",
+    end: atMoment("last"),
+    bodies: [placeBody("arm", rig, {}, true)],
+    statements: [momentAt("start", 0), momentAt("last", 64)],
+  });
+  const measure = (count: number): number => {
+    const pieces: IAutoMovieResolvedPieces[] = Array.from({ length: count }, (_, i) => ({
+      body: 0,
+      interval: { start: i, end: i + 1 },
+      holder: -1,
+      place: null,
+      attitude: null,
+      coordinates: [
+        {
+          kind: "scalar",
+          width: 1,
+          times: Float64Array.of(i, i + 1),
+          coefficients: Float64Array.of(0, 90, 0, 0),
+        },
+        null,
+        null,
+      ],
+      still: Float64Array.of(0, 0, 0),
+    }));
+    const recorded = new Map<number, readonly import("../leg-solving/IMadeMovement").IMadeMovement.ILedJoints[]>();
+    const first = keepLed(timed, pieces, () => assert.fail("no stops"), undefined, (b, r) => recorded.set(b, r));
+    const list = recorded.get(0)!;
+    let elementReads = 0;
+    const counted = new Proxy(list, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++elementReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const revised: readonly IAutoMovieResolvedPieces[] = pieces.map((piece, i): IAutoMovieResolvedPieces =>
+      i === count - 1
+        ? {
+            ...piece,
+            coordinates: [
+              {
+                kind: "scalar",
+                width: 1,
+                times: Float64Array.of(i, i + 1),
+                coefficients: Float64Array.of(0, 45, 0, 0),
+              },
+              null,
+              null,
+            ],
+          }
+        : piece,
+    );
+    const second = keepLed(timed, revised, () => assert.fail("no stops"), new Map([[0, counted]]));
+    const cold = keepLed(timed, revised, () => assert.fail("no stops"));
+    for (let i = 0; i < count - 1; ++i)
+      assert.equal(second[i]!.coordinates[1], first[i]!.coordinates[1]);
+    assert.notEqual(second[count - 1]!.coordinates[1], first[count - 1]!.coordinates[1]);
+    assert.deepEqual(second[count - 1]!.coordinates[1], cold[count - 1]!.coordinates[1]);
+    return elementReads;
+  };
+  const readsN = measure(32);
+  const reads2N = measure(64);
+  // Ordered cursor visits each prior entry exactly once per matched interval (exact 2x scaling, not O(N^2)).
+  assert.equal(readsN, 32, `expected 1 element read per interval, got ${readsN}`);
+  assert.equal(reads2N, readsN * 2, `expected exact linear 2x scaling: ${readsN} -> ${reads2N}`);
+});

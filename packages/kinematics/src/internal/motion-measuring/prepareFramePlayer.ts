@@ -37,11 +37,15 @@ export function prepareFramePlayer(
   context: IMeasureContext,
   frames: readonly IAutoMovieResolvedFrame[],
 ): IFramePlayer {
-  const clock = delayClock(context.motion);
   const parts: readonly IAutoMovieResolvedFrame[] = frames.flatMap(frameParts);
   const rules: readonly IAutoMovieResolvedFrameDerived[] = parts.filter(
     (part) => part.type === "derived",
   );
+  let clock: ReturnType<typeof delayClock> | null = rules.some(
+    ({ rule }) => rule.type === "delayed",
+  )
+    ? delayClock(context.motion)
+    : null;
   const weighs: boolean = rules.some(({ rule }) => rule.type === "mass");
   const named: ReadonlySet<number> = new Set(
     parts.flatMap((part) => (part.type === "derived" ? [...part.bodies] : [part.body])).filter(
@@ -154,13 +158,14 @@ export function prepareFramePlayer(
       const part: IAutoMovieResolvedFrameDerived = delayed[i]!;
       if (activeDelayed.has(part))
         return { type: "open", missing: "an acyclic delayed frame", halve: false };
+      const activeClock = (clock ??= delayClock(context.motion));
       const then = delayedSecond(
         part,
         second,
         side,
         context.motion.interval.start,
         firstOf,
-        clock,
+        activeClock,
       );
       activeDelayed.add(part);
       let placed: ReturnType<IFramePlayer["place"]>;

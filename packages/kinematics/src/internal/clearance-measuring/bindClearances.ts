@@ -27,9 +27,9 @@ export function bindClearances(
   let order: number = 0;
   const clearances: Map<string, AutoMovieKinematicsClearanceMeasuring.ILast> = new Map();
   const seenMap: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast> | undefined =
-    seen instanceof Map ? seen : undefined;
+    seen !== undefined && !("measured" in seen) ? seen : undefined;
   const singleSeen: AutoMovieKinematicsClearanceMeasuring.ILast | undefined =
-    seen !== undefined && !(seen instanceof Map) && !seen.findings && seen.measured.searches?.size
+    seen !== undefined && "measured" in seen && !seen.findings && seen.measured.searches?.size
       ? seen
       : undefined;
   const lastSeen: AutoMovieKinematicsClearanceMeasuring.ILast | undefined = (() => {

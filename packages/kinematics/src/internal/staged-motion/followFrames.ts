@@ -50,7 +50,7 @@ export function followFrames(
   told: StagedFinding[],
 ): FramePlacer {
   const firstOf = firstExistence(motion);
-  const clock = delayClock(motion);
+  let clock: ReturnType<typeof delayClock> | null = null;
   const plans = new Map<string, IPlayback>();
   return follow(frames, paths, false);
 
@@ -101,8 +101,10 @@ export function followFrames(
       if (own.length === 0) lost.add(index);
       for (const frame of own) {
         if (frame.type !== "derived") continue;
-        if (frame.rule.type === "delayed" && !late.has(frame))
+        if (frame.rule.type === "delayed" && !late.has(frame)) {
+          clock ??= delayClock(motion);
           late.set(frame, follow(frame.of, [paths[index]!], false));
+        }
         if (frame.rule.type !== "held" || held.has(frame)) continue;
         const entry = { frame, index };
         held.set(frame, entry);
@@ -185,6 +187,7 @@ export function followFrames(
           )
         : null;
       const at = played ?? momentWithin(motion.interval, second, side);
+      const activeClock = clock;
       const before = [...late].flatMap(
         ([frame, place]): readonly AutoMovieKinematicsFrameReading.IKept[] => {
           const then = delayedSecond(
@@ -193,7 +196,7 @@ export function followFrames(
             at.side,
             motion.interval.start,
             firstOf,
-            clock,
+            activeClock ?? undefined,
           );
           const there = place(then.second, then.side)[0]!;
           return there === null

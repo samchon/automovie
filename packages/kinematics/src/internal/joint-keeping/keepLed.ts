@@ -47,35 +47,123 @@ export function keepLed(
   const named: Set<number>[] = [];
   const drivers: Set<number>[] = [];
   let indexed = false;
+  interface IBodyPlan {
+    readonly laws: ReadonlyMap<number, ILedCoordinate>;
+    readonly opened: readonly number[];
+    readonly sums: boolean;
+    readonly driven: ReadonlySet<number> | undefined;
+    readonly active: boolean;
+  }
+  const bodyPlans: Map<number, IBodyPlan> = new Map();
+  const priorCursors: Map<number, number> = new Map();
+  const findPrior = (
+    body: number,
+    start: number,
+    end: number,
+  ): IMadeMovement.ILedJoints | undefined => {
+    const list = previous?.get(body);
+    if (list === undefined || list.length === 0) return undefined;
+    const binarySearch = (highBound: number): IMadeMovement.ILedJoints | undefined => {
+      let low = 0;
+      let high = highBound;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        const probe = list[mid]!;
+        if (
+          probe.interval.start < start ||
+          (Object.is(probe.interval.start, start) && probe.interval.end < end)
+        )
+          low = mid + 1;
+        else high = mid;
+      }
+      const hit = low < highBound ? list[low] : undefined;
+      return hit !== undefined &&
+        Object.is(hit.interval.start, start) &&
+        Object.is(hit.interval.end, end)
+        ? hit
+        : undefined;
+    };
+    let cursor = priorCursors.get(body) ?? 0;
+    if (cursor >= list.length) {
+      const tail = list[list.length - 1]!;
+      return start > tail.interval.start ||
+        (Object.is(start, tail.interval.start) && end > tail.interval.end)
+        ? undefined
+        : binarySearch(list.length);
+    }
+    let entry = list[cursor]!;
+    if (
+      start < entry.interval.start ||
+      (Object.is(start, entry.interval.start) && end < entry.interval.end)
+    )
+      return binarySearch(cursor);
+    for (;;) {
+      if (
+        Object.is(entry.interval.start, start) &&
+        Object.is(entry.interval.end, end)
+      ) {
+        priorCursors.set(body, cursor + 1);
+        return entry;
+      }
+      if (
+        entry.interval.start > start ||
+        (Object.is(entry.interval.start, start) && entry.interval.end > end)
+      ) {
+        priorCursors.set(body, cursor);
+        return undefined;
+      }
+      ++cursor;
+      if (cursor >= list.length) {
+        priorCursors.set(body, cursor);
+        return undefined;
+      }
+      entry = list[cursor]!;
+    }
+  };
   const recorded: Map<number, IMadeMovement.ILedJoints[]> | undefined =
     tellLed === undefined ? undefined : new Map();
   const result = pieces.map((one): IAutoMovieResolvedPieces => {
     const { body, interval } = one;
     const { rig } = staging.bodies[body]!;
-    const laws: Map<number, ILedCoordinate> = new Map();
-    for (const law of listLedCoordinates(rig))
-      if (!laws.has(law.follower)) laws.set(law.follower, law);
-    const opened: readonly number[] = [...rig.coordinates.keys()].filter((
-      coordinate,
-    ) => rig.coordinates[coordinate]!.by !== null);
-    const sums = rig.couplings.some((law) => law.type === "sum" && law.least === law.most);
-    if (laws.size === 0 && opened.length === 0 && !sums) return one;
-    if (!indexed) {
-      indexed = true;
-      for (const { statement, coordinates } of staging.statements) {
-        if (statement.type === "relation") continue;
-        for (const use of coordinates)
-          for (const coordinate of use.coordinates) {
-            (named[use.body] ??= new Set()).add(coordinate);
-            if (statement.type === "keys" ||
-                (statement.type === "path" && statement.course.type === "rate" && use === coordinates[0]))
-              (drivers[use.body] ??= new Set()).add(coordinate);
+    let plan = bodyPlans.get(body);
+    if (plan === undefined) {
+      const laws: Map<number, ILedCoordinate> = new Map();
+      for (const law of listLedCoordinates(rig))
+        if (!laws.has(law.follower)) laws.set(law.follower, law);
+      const opened: readonly number[] = [...rig.coordinates.keys()].filter((
+        coordinate,
+      ) => rig.coordinates[coordinate]!.by !== null);
+      const sums = rig.couplings.some((law) => law.type === "sum" && law.least === law.most);
+      if (laws.size === 0 && opened.length === 0 && !sums) {
+        plan = { laws, opened, sums, driven: undefined, active: false };
+      } else {
+        if (!indexed) {
+          indexed = true;
+          for (const { statement, coordinates } of staging.statements) {
+            if (statement.type === "relation") continue;
+            for (const use of coordinates)
+              for (const coordinate of use.coordinates) {
+                (named[use.body] ??= new Set()).add(coordinate);
+                if (statement.type === "keys" ||
+                    (statement.type === "path" && statement.course.type === "rate" && use === coordinates[0]))
+                  (drivers[use.body] ??= new Set()).add(coordinate);
+              }
           }
+        }
+        for (const coordinate of named[body] ?? []) laws.delete(coordinate);
+        const driven = drivers[body];
+        plan = {
+          laws,
+          opened,
+          sums,
+          driven,
+          active: !(laws.size === 0 && opened.length === 0 && (!sums || !driven)),
+        };
       }
+      bodyPlans.set(body, plan);
     }
-    for (const coordinate of named[body] ?? []) laws.delete(coordinate);
-    const driven = drivers[body];
-    if (laws.size === 0 && opened.length === 0 && (!sums || !driven)) return one;
+    if (!plan.active) return one;
+    const { laws, opened, sums, driven } = plan;
 
     const joints = { coordinates: [...one.coordinates], still: one.still.slice() };
     if (sums && driven) keepSums(staging, one, joints, driven, named[body]!, laws);
@@ -84,13 +172,11 @@ export function keepLed(
       coordinates: [...joints.coordinates],
       still: joints.still.slice(),
     };
-    const prior: IMadeMovement.ILedJoints | undefined = previous
-      ?.get(body)
-      ?.find(
-        (entry) =>
-          Object.is(entry.interval.start, interval.start) &&
-          Object.is(entry.interval.end, interval.end),
-      );
+    const prior: IMadeMovement.ILedJoints | undefined = findPrior(
+      body,
+      interval.start,
+      interval.end,
+    );
     const sameAfter = (coord: number): boolean =>
       prior !== undefined &&
       joints.coordinates[coord] === prior.after.coordinates[coord] &&
