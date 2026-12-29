@@ -1,12 +1,15 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
   IAutoMovieRigSolidGround,
   IAutoMovieStagedBound,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
@@ -97,15 +100,21 @@ export function boundMotion(
       const chain: readonly IBoundChain[] = chainBodies(motion, span, recent);
       const cuts: readonly number[] = cutChain(chain, span.interval);
       const sectionCount: number = cuts.length - 1;
+      let prevEndSweep: AutoMovieKinematicsTreeSweep.ISweep | undefined;
       for (let index: number = 0; index < sectionCount; ++index) {
         const begin: number = cuts[index]!;
         const nextEnd: number = cuts[index + 1]!;
-        const { failed, rates }: IEnclosedSection = encloseSection(
+        const beginsOverride: AutoMovieKinematicsTreeSweep.ISweep | undefined =
+          index > 0 && prevEndSweep !== undefined && isContinuousAt(chain, begin)
+            ? prevEndSweep
+            : undefined;
+        const { failed, rates, endSweep }: IEnclosedSection = encloseSection(
           chain, loose, sizes, { start: begin, end: nextEnd },
           // Between two sections a knot is read from inside on both of its sides.
           [index === 0 ? span.sides[0] : "right", index === sectionCount - 1 ? span.sides[1] : "left"], boxes, free,
-          undefined, boxesOnly,
+          undefined, boxesOnly, beginsOverride,
         );
+        prevEndSweep = failed ? undefined : endSweep;
         if (
           !boxesOnly && !failed && last?.end === begin && interval.start < interval.end
         ) {
@@ -246,4 +255,75 @@ function cutChain(
   }
   out.push(end);
   return out;
+}
+
+const LEFT_VAL: Float64Array = new Float64Array(4);
+const RIGHT_VAL: Float64Array = new Float64Array(4);
+const LEFT_RATE: Float64Array = new Float64Array(4);
+const RIGHT_RATE: Float64Array = new Float64Array(4);
+
+/** Whether `second` appears in `times` (strictly or at an endpoint). */
+function hasKnot(times: Float64Array, second: number): boolean {
+  let low: number = 0;
+  let high: number = times.length - 1;
+  while (low <= high) {
+    const mid: number = (low + high) >>> 1;
+    const value: number = times[mid]!;
+    if (value === second) return true;
+    if (value < second) low = mid + 1;
+    else high = mid - 1;
+  }
+  return false;
+}
+
+/** Whether a curve has bit-for-bit identical values and rates on both sides of `second`. */
+function isCurveContinuousAt(
+  curve: IAutoMovieStagedCurve | null | undefined,
+  second: number,
+): boolean {
+  if (!curve) return true;
+  if (curve.repeats !== undefined) return false;
+  if (!hasKnot(curve.times, second)) return true;
+  const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  readStagedCurve(curve, second, "left", LEFT_VAL, LEFT_RATE, 0);
+  readStagedCurve(curve, second, "right", RIGHT_VAL, RIGHT_RATE, 0);
+  for (let i: number = 0; i < curve.width; ++i) {
+    if (
+      !Object.is(LEFT_VAL[i], RIGHT_VAL[i]) ||
+      !Object.is(LEFT_RATE[i], RIGHT_RATE[i])
+    )
+      return false;
+  }
+  return true;
+}
+
+/**
+ * Whether every curve read by `placeLast` in `chain` has identical values and rates
+ * on `"left"` and `"right"` at `second`, so the previous section's end sweep equals
+ * the next section's begin sweep bit-for-bit.
+ */
+function isContinuousAt(chain: readonly IBoundChain[], second: number): boolean {
+  for (let c: number = 0; c < chain.length; ++c) {
+    const { curves } = chain[c]!;
+    if (
+      !isCurveContinuousAt(curves.place, second) ||
+      !isCurveContinuousAt(curves.attitude, second)
+    )
+      return false;
+    const coords = curves.coordinates;
+    for (let i: number = 0; i < coords.length; ++i)
+      if (!isCurveContinuousAt(coords[i], second)) return false;
+    const parted = curves.parted;
+    if (parted !== undefined) {
+      for (let i: number = 0; i < parted.length; ++i) {
+        const one = parted[i]!;
+        if (
+          !isCurveContinuousAt(one.place, second) ||
+          !isCurveContinuousAt(one.attitude, second)
+        )
+          return false;
+      }
+    }
+  }
+  return true;
 }

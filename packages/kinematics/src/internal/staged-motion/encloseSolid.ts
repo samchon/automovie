@@ -43,7 +43,7 @@ export function encloseSolid(
   boxesOnly: boolean = false,
 ): void {
   const { seconds, places, rates: speeds, spins, changes } = maps;
-  const { points, radius, disc, lever, arm } = size;
+  const { points, radius, disc, lever, arm, bounds } = size;
   const first: number = rates ? rates.place[1]! + lever * rates.turn[1]! : 0;
   const second: number = rates ? rates.place[2]! + lever * rates.turn[2]! : 0;
   const fourth: number = rates ? rates.place[4]! + lever * rates.turn[4]! : 0;
@@ -73,6 +73,59 @@ export function encloseSolid(
 
   for (let axis: number = 0; axis < 3; ++axis) {
     const rowOff: number = 4 * axis;
+    const boxLeast: number = box.least[axis]!;
+    const boxMost: number = box.most[axis]!;
+    if (
+      boxesOnly &&
+      bounds !== undefined &&
+      boxLeast < Infinity &&
+      boxMost > -Infinity
+    ) {
+      const cx: number = bounds[0]!;
+      const cy: number = bounds[1]!;
+      const cz: number = bounds[2]!;
+      const ex: number = bounds[3]!;
+      const ey: number = bounds[4]!;
+      const ez: number = bounds[5]!;
+      let estPosAll: number = -Infinity;
+      let estPosEnds: number = -Infinity;
+      let estNegAll: number = -Infinity;
+      let estNegEnds: number = -Infinity;
+      for (let k: number = 0; k < nPlaces; ++k) {
+        const map: Float64Array = places[k]!;
+        const x: number = map[rowOff]!;
+        const y: number = map[rowOff + 1]!;
+        const z: number = map[rowOff + 2]!;
+        const shift: number = map[rowOff + 3]!;
+        const cDot: number = x * cx + y * cy + z * cz;
+        const rDot: number = Math.abs(x) * ex + Math.abs(y) * ey + Math.abs(z) * ez;
+        const pad: number = 8 * Number.EPSILON * (Math.abs(cDot) + rDot);
+        let extra: number = radius;
+        if (disc !== null) {
+          const normSq: number = x * x + y * y + z * z;
+          const along: number = x * discAx + y * discAy + z * discAz;
+          const perpSq: number = normSq - along * along;
+          if (perpSq > 0) extra += discR * Math.sqrt(perpSq);
+        }
+        const pos: number = shift + cDot + rDot + pad + extra;
+        const neg: number = -shift - cDot + rDot + pad + extra;
+        if (pos > estPosAll) estPosAll = pos;
+        if (neg > estNegAll) estNegAll = neg;
+        if (k === 0 || k === lastPlace) {
+          if (pos > estPosEnds) estPosEnds = pos;
+          if (neg > estNegEnds) estNegEnds = neg;
+        }
+      }
+      const estNegMost: number = rates !== null
+        ? Math.min(estNegAll + cubicTerm, estNegEnds + quadTerm, estNegEnds + linearTerm)
+        : estNegEnds;
+      const estNegWide: number = estNegMost + BOUND_ROUNDING * (Math.abs(estNegMost) + roundBias);
+      const estPosMost: number = rates !== null
+        ? Math.min(estPosAll + cubicTerm, estPosEnds + quadTerm, estPosEnds + linearTerm)
+        : estPosEnds;
+      const estPosWide: number = estPosMost + BOUND_ROUNDING * (Math.abs(estPosMost) + roundBias);
+      if (-estNegWide >= boxLeast && estPosWide <= boxMost) continue;
+    }
     let posAll: number = -Infinity;
     let posEnds: number = -Infinity;
     let negAll: number = -Infinity;

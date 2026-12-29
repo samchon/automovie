@@ -29,6 +29,7 @@ import { carrySpin } from "./carrySpin";
 export function boundLinks(
   chain: readonly IBoundChain[],
   interval: IAutoMovieMotionInterval,
+  boxesOnly: boolean = false,
 ): readonly ILinkRates[] | null {
   const read = (curve: IAutoMovieStagedCurve): ICurveStretch => whole(
     curveStretch(curve, interval),
@@ -41,6 +42,7 @@ export function boundLinks(
   };
   let holder: ILinkRates = world;
   let rows: ILinkRates[] = [];
+  let spinRates: Float64Array | undefined;
   for (const [index, { rig, links, curves }] of chain.entries()) {
     rows = [];
     for (const link of links) {
@@ -51,14 +53,34 @@ export function boundLinks(
         const turn: Float64Array = attitudeVariation(read(attitude));
         if (turn[1] === Infinity) return null;
         rows[link] = {
-          place: shiftRates(carrier, curveVariation(read(place))).place, turn: multiplyVariation(carrier.turn, turn),
-          spin: carrier.spin + carrier.turn[1]! * turn[1]! + turn[2]! - (turn[1]! * turn[1]!) / 2,
+          place: shiftRates(carrier, curveVariation(read(place))).place,
+          turn: multiplyVariation(carrier.turn, turn),
+          spin: boxesOnly
+            ? 0
+            : carrier.spin + carrier.turn[1]! * turn[1]! + turn[2]! - (turn[1]! * turn[1]!) / 2,
         };
         continue;
       }
       const parent: ILinkRates = rows[rig.links[link]!.parent]!;
-      rows[link] =
-        { ...whole(linkRates(parent, rig, link, curves, interval), interval), spin: carrySpin(parent, rig, link, curves, interval) };
+      const count: number = rig.links[link]!.count;
+      let knownRates: Float64Array | undefined;
+      if (!boxesOnly && count > 0) {
+        if (spinRates === undefined || spinRates.length < 2 * count)
+          spinRates = new Float64Array(2 * count);
+        knownRates = spinRates;
+      }
+      const rates = whole(
+        linkRates(parent, rig, link, curves, interval, knownRates),
+        interval,
+      );
+      rows[link] = {
+        ...rates,
+        spin: boxesOnly
+          ? 0
+          : count === 0
+            ? parent.spin
+            : carrySpin(parent, rig, link, curves, interval, knownRates),
+      };
     }
     const next: IBoundChain | undefined = chain[index + 1];
     if (next) holder = rows[next.curves.link]!;

@@ -39,11 +39,12 @@ export function encloseSection(
   free: MotionBox,
   halvings: number = HALVINGS,
   boxesOnly: boolean = false,
+  beginsOverride?: AutoMovieKinematicsTreeSweep.ISweep,
 ): IEnclosedSection {
   const { start, end } = interval;
   const seconds: number = end - start;
   const rows: readonly ILinkRates[] | null = seconds > 0
-    ? boundLinks(chain, interval)
+    ? boundLinks(chain, interval, boxesOnly)
     : null;
   if (seconds > 0 && !rows) {
     const middle: number = start + seconds / 2;
@@ -59,6 +60,7 @@ export function encloseSection(
       free,
       halvings - 1,
       boxesOnly,
+      beginsOverride,
     );
     if (early.failed) return early;
     const late: IEnclosedSection = encloseSection(
@@ -71,6 +73,7 @@ export function encloseSection(
       free,
       halvings - 1,
       boxesOnly,
+      early.endSweep,
     );
     return late.failed
       ? late
@@ -79,18 +82,15 @@ export function encloseSection(
           rates: boxesOnly
             ? []
             : early.rates.map(([begin], link) => [begin, late.rates[link]![1]]),
+          ...(late.endSweep !== undefined && { endSweep: late.endSweep }),
         };
   }
-  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
-    chain,
-    start,
-    sides[0],
-  );
-  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
-    chain,
-    end,
-    sides[1],
-  );
+  const begins: AutoMovieKinematicsTreeSweep.ISweep =
+    beginsOverride ?? placeLast(chain, start, sides[0]);
+  const ends: AutoMovieKinematicsTreeSweep.ISweep =
+    seconds === 0 && sides[0] === sides[1]
+      ? begins
+      : placeLast(chain, end, sides[1]);
   const nLinks: number = sizes.length;
   const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
   for (let link: number = 0; link < nLinks; ++link) {
@@ -143,13 +143,13 @@ export function encloseSection(
           },
     );
   }
-  if (boxesOnly) return { failed: null, rates: [] };
+  if (boxesOnly) return { failed: null, rates: [], endSweep: ends };
   const outRates: (readonly [Float64Array, Float64Array])[] = new Array(nLinks);
   for (let link: number = 0; link < nLinks; ++link) {
     const r = maps[link]!.rates;
     outRates[link] = [r[0]!, r[r.length - 1]!];
   }
-  return { failed: null, rates: outRates };
+  return { failed: null, rates: outRates, endSweep: ends };
 }
 
 /**

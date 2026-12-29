@@ -98,5 +98,40 @@ function widen(points: Float64Array, radius: number): ISolidSize {
   for (let at: number = 0; at < points.length; at += 3)
     longest =
       Math.max(longest, AutoMovieGeometryMath.hypot(points[at]!, points[at + 1]!, points[at + 2]!));
-  return { points, radius, disc: null, lever: longest + radius, arm: longest };
+  let bounds: Float64Array | undefined;
+  if (points.length > 12) {
+    let minX: number = points[0]!;
+    let maxX: number = minX;
+    let minY: number = points[1]!;
+    let maxY: number = minY;
+    let minZ: number = points[2]!;
+    let maxZ: number = minZ;
+    for (let at: number = 3; at < points.length; at += 3) {
+      const px: number = points[at]!;
+      const py: number = points[at + 1]!;
+      const pz: number = points[at + 2]!;
+      if (px < minX) minX = px;
+      else if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      else if (py > maxY) maxY = py;
+      if (pz < minZ) minZ = pz;
+      else if (pz > maxZ) maxZ = pz;
+    }
+    bounds = Float64Array.of(
+      0.5 * (minX + maxX),
+      0.5 * (minY + maxY),
+      0.5 * (minZ + maxZ),
+      0.5 * (maxX - minX) + 4 * Number.EPSILON * (Math.abs(minX) + Math.abs(maxX)),
+      0.5 * (maxY - minY) + 4 * Number.EPSILON * (Math.abs(minY) + Math.abs(maxY)),
+      0.5 * (maxZ - minZ) + 4 * Number.EPSILON * (Math.abs(minZ) + Math.abs(maxZ)),
+    );
+  }
+  return {
+    points,
+    radius,
+    disc: null,
+    lever: longest + radius,
+    arm: longest,
+    ...(bounds !== undefined && { bounds }),
+  };
 }

@@ -22,6 +22,12 @@ export interface ISolidSize {
    * link turns, so only the way of its centre can leave a cubic.
    */
   readonly arm: number;
+
+  /**
+   * Optional outward-rounded local AABB `[cx, cy, cz, ex, ey, ez]` enclosing `points` for
+   * O(1) conservative skip checks when a solid has many hull vertices.
+   */
+  readonly bounds?: Float64Array;
 }
 export namespace ISolidSize {
   /** A flat disc. */
