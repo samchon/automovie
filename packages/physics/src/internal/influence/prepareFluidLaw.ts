@@ -99,13 +99,19 @@ export function prepareFluidLaw(
     return rest;
   }
 
+  const streamSurface: Float64Array | null =
+    own.wave !== null ? new Float64Array(FRAME) : null;
   /** The speed of the fluid at a place, over that of the frame or the wave that takes it along. */
   function stream(
     second: number,
     place: readonly number[],
   ): [number, number, number] {
-    const taken: Float64Array = carrier.slice();
-    own.wave?.(second, place, taken);
+    let taken: Float64Array = carrier;
+    if (own.wave !== null && streamSurface !== null) {
+      streamSurface.set(carrier);
+      own.wave(second, place, streamSurface);
+      taken = streamSurface;
+    }
     const speed: [number, number, number] = readSpeed(taken, place);
     if (length === 0) return speed;
     const [dx, dy, dz]: readonly number[] = [0, 1, 2].map(

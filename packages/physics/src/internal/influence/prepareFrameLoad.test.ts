@@ -270,4 +270,60 @@ describe("A frame of a law that a rule places from others", (): void => {
     read(frame, [new Float64Array(2 * FRAME), links]);
     assert.deepEqual(told, [[0, "attitudes-apart"]]);
   });
+
+  test("prepares nested made frames in linear member visits without throwaway frame readers (IF1)", (): void => {
+    const still: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    for (const depth of [8, 16]) {
+      let memberReads: number = 0;
+      const countedMember = (
+        target: IFrame,
+        weight: number,
+      ): AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember => ({
+        weight,
+        get frame(): IFrame {
+          ++memberReads;
+          return target;
+        },
+      });
+      let chain: IFrame = on(4, 0);
+      for (let level: number = 0; level < depth; ++level) {
+        chain = {
+          type: "made",
+          at: still,
+          members: [countedMember(chain, 1), countedMember(on(7, 0), 1)],
+        };
+      }
+      const OriginalFloat64 = globalThis.Float64Array;
+      let floatAllocations: number = 0;
+      globalThis.Float64Array = new Proxy(OriginalFloat64, {
+        construct(target, args, newTarget) {
+          ++floatAllocations;
+          return Reflect.construct(target, args, newTarget) as Float64Array;
+        },
+      });
+      let load: IFrameLoad;
+      try {
+        load = prepareFrameLoad(chain, bodies, 0);
+      } finally {
+        globalThis.Float64Array = OriginalFloat64;
+      }
+      assert.deepEqual(load.links, [0]);
+      // Linear O(depth): each of the 2 * depth members is read strictly once (old O(depth^2)
+      // read depth * (depth + 1) times and allocated throwaway Float64Array(18) readers).
+      assert.equal(memberReads, 2 * depth, `depth=${depth}: got ${memberReads} member reads`);
+      assert.equal(floatAllocations, 0, `depth=${depth}: expected 0 Float64Array allocations`);
+
+      // Verify actual distributed wrench on body 0 equals exact 1 / 2^depth share of unit force.
+      const reader = prepareFrameReader(chain, bodies);
+      assert.equal(typeof reader, "function");
+      const outFrame: Float64Array = new Float64Array(FRAME);
+      const shares = (reader as Exclude<typeof reader, number>)(0, now, outFrame);
+      const wrench: Float64Array = new Float64Array(6 * 2);
+      load.add(shares, now, outFrame, [1, 0, 0], [0, 0, 0], wrench);
+      near(wrench[0], 1 / 2 ** depth, 1e-12, `depth=${depth} force share`);
+    }
+  });
 });

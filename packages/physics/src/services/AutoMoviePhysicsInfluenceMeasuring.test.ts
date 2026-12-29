@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsFluidWaves } from "../fluid/AutoMoviePhysicsFluidWaves";
+import { readFlowPoints } from "../internal/influence/readFlowPoints";
 import { AutoMoviePhysicsInfluenceMeasuring } from "./AutoMoviePhysicsInfluenceMeasuring";
 import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 
@@ -633,5 +634,93 @@ describe("Forces along a known movement", (): void => {
     const calm = askSea(0.01);
     assert.equal(calm.success, true);
     assert.equal(calm.warnings?.length ?? 0, 0);
+  });
+
+  test("skips carrier copies on wave-free flow points and skips link placement when no influence acts (IF2, IF5)", (): void => {
+    // IF2: wave-free readFlowPoints shares the read-only carrier plane across all 8 corners
+    // (0 carrier copies) while matching a waved reader with zero perturbation bit-for-bit.
+    const frames: Float64Array = Float64Array.of(
+      0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+    );
+    const carrier: Float64Array = Float64Array.of(
+      0, 0.05, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+    );
+    const solid = {
+      link: 0,
+      centre: zero,
+      axes: [
+        { x: 1, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 0, z: 1 },
+      ] as const,
+      half: [0.1, 0.1, 0.1] as const,
+      shown: [0.04, 0.04, 0.04] as const,
+      volume: 0.008,
+    };
+    const noopRead = (): null => null;
+    const plainPoints = readFlowPoints(solid, frames, 0, carrier, { read: noopRead, wave: null }, 0);
+    const wavedPoints = readFlowPoints(solid, frames, 0, carrier, { read: noopRead, wave: () => undefined }, 0);
+    assert.equal(plainPoints.length, 8);
+    for (let i: number = 0; i < 8; ++i) {
+      assert.equal(plainPoints[i]!.surface, carrier);
+      assert.notEqual(wavedPoints[i]!.surface, carrier);
+      assert.equal(plainPoints[i]!.height, wavedPoints[i]!.height);
+      assert.equal(plainPoints[i]!.share, wavedPoints[i]!.share);
+      assert.equal(plainPoints[i]!.span, wavedPoints[i]!.span);
+    }
+
+    // IF5: createReader.read skips root/link placement on inactive seconds at N = 8 and N = 16 links.
+    const pose: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const out: Float64Array = new Float64Array(6);
+    for (const linkCount of [8, 16]) {
+      let moveReads: number = 0;
+      const basePlace = curve("place", [0, 0, 0]);
+      const links: AutoMoviePhysicsInfluencePreparing.ILink[] = Array.from(
+        { length: linkCount },
+        (_, idx) => ({
+          mass: 1,
+          centre: zero,
+          solids: [],
+          flow: null,
+          moves: idx === 0
+            ? null
+            : {
+                place: Object.defineProperty({ ...basePlace }, "coefficients", {
+                  get: () => {
+                    ++moveReads;
+                    return basePlace.coefficients;
+                  },
+                }),
+                attitude,
+              },
+        }),
+      );
+      const prep = AutoMoviePhysicsInfluencePreparing.prepare({
+        body: { body: 0, links },
+        laws: [
+          {
+            statement: 11,
+            during: { start: 1, end: 2 },
+            size: null,
+            type: "field",
+            on: [0],
+            in: world,
+            acceleration: { x: 2, y: 0, z: 0 },
+          },
+        ],
+        gravity: { x: 0, y: -9.81, z: 0 },
+        interval,
+        tolerance: 0.001,
+      });
+      assert.ok(prep.success);
+      moveReads = 0;
+      out.fill(99);
+      prep.value.read(0.5, pose, out);
+      assert.deepEqual([...out], [0, 0, 0, 0, 0, 0]);
+      assert.equal(moveReads, 0, `linkCount=${linkCount}: inactive read must place 0 links, got ${moveReads}`);
+      prep.value.read(1.5, pose, out);
+      assert.ok(Math.abs(out[0]! - 2 * linkCount) < 1e-12);
+      assert.ok(moveReads >= linkCount - 1, `linkCount=${linkCount}: active read must place moving links`);
+    }
   });
 });

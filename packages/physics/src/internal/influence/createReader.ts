@@ -75,15 +75,6 @@ export function createReader(
     writeRootFrame(state, root, 0);
     readBodyFrames(body, second, root, frames[0]);
   };
-  const each = (
-    second: number,
-    state: Float64Array,
-    visit: (law: IInfluenceLaw) => void,
-  ): void => {
-    place(second, state);
-    for (const influence of influences)
-      if (acts(influence, second)) visit(influence.law);
-  };
   const limit = (
     influence: IPreparedInfluence,
     type: AutoMoviePhysicsInfluencePreparing.ILimit["type"],
@@ -166,8 +157,20 @@ export function createReader(
       ),
     read: (second, state, out): void => {
       out.fill(0, 0, 6);
+      let first: number = -1;
+      for (let i: number = 0; i < influences.length; ++i) {
+        if (acts(influences[i]!, second)) {
+          first = i;
+          break;
+        }
+      }
+      if (first < 0) return;
+      place(second, state);
       readWrench.fill(0);
-      each(second, state, (law) => law.act(second, frames, readWrench));
+      for (let i: number = first; i < influences.length; ++i) {
+        const influence: IPreparedInfluence = influences[i]!;
+        if (acts(influence, second)) influence.law.act(second, frames, readWrench);
+      }
       gather(readWrench, out);
     },
   };
