@@ -188,8 +188,8 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     /** Replaceable car part or `part-model` reference; defaults to `AutoMovieArchetypeCoasterCar.part()`. */
     readonly part?: IRidePartSlot;
 
-    /** Rest pose frame of this car in the ride space's local frame. */
-    readonly frame: IAutoMoviePartFrame;
+    /** Site that runs on the way. A supplied car without a site runs on its origin. */
+    readonly running?: string;
 
     /**
      * Rest distance along the ride's spatial path in metres.

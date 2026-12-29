@@ -1145,7 +1145,7 @@ test("reuses an opening in independent rooms", () => {
     const upperLamp = westBuilding.places.find(
       ({ name }) => name === "upperLamp",
     );
-    assert.ok(groundLamp !== undefined && upperLamp !== undefined);
+    assert.ok(groundLamp?.frame !== undefined && upperLamp?.frame !== undefined);
     assert.notEqual(groundLamp.frame.xyz[1], upperLamp.frame.xyz[1]);
   } finally {
     compiler.close();
@@ -1573,7 +1573,7 @@ function stationRide(length: number, gauge: number, rest: number, count = 2) {
       { id: "end", frame: frame(2, 0, 12), at: 12 },
     ],
     cars: Array.from({ length: count }, (_, i) => ({
-      id: `car-${i}`, frame: frame(0, 0, 4 + 8 * i), rest: i === 0 ? rest : 4 + 8 * i,
+      id: `car-${i}`, rest: i === 0 ? rest : 4 + 8 * i,
       location: { file: "ride.ts", line: 10 + i, column: 1 },
     })),
   });
@@ -1618,8 +1618,8 @@ test("keeps a nested ride route and its stops when each track parameter changes 
   assert.deepEqual(extended.ways?.[0]?.sections, way?.sections);
   assert.equal(wider.ways![0]!.sections![0]!.outlines[0]![1]!.x, -0.6875);
   assert.deepEqual(wider.ways![0]!.way, way?.way);
-  assert.deepEqual(moved.places[0]!.along, { way: "track", rest: 5 });
-  assert.deepEqual(moved.places[0]!.frame, ride.places[0]!.frame);
+  assert.deepEqual(moved.places[0]!.along, { way: "track", rest: 5, site: "running" });
+  assert.equal("frame" in moved.places[0]!, false);
   const deck = ride.places[2]!.use.part;
   assert.ok(deck.type === "leaf");
   assert.equal(deck.element.color, "#bb8899");
@@ -1694,12 +1694,42 @@ test("keeps a nested ride route and its stops when only the lead car moves", () 
   assert.deepEqual(staged.ways?.[0]?.track, parked.ways?.[0]?.track);
 });
 
-test("keeps a nested ride route and its stops and names an inconsistent car rest", () => {
-  const source = stationRide(16, 1.25, 5);
+test("stands the running sites of a mine cart and a monorail cabin at the same stop", () => {
+  const cars = [3, 5].map((length) => {
+    const part = A.leaf({
+      element: {
+        shape: { type: "box", width: 1, height: 1, depth: length },
+        material: "steel", weight: { type: "measured", kg: 320 },
+      },
+      ports: {},
+      sites: {
+        runner: { frame: frame(0, -0.5, 1 - length / 2), surface: { type: "point" } },
+      },
+    });
+    return { id: length === 3 ? "mineCart" : "monorail", part, rest: 12, running: "runner" };
+  });
+  for (const car of cars) {
+    const space = AutoMovieArchetypeEnvironmentRide.trackedRideSpace({
+      id: "line",
+      path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 20 }] },
+      rail: { gauge: 1.25, width: 0.125, height: 0.25, segments: 4 },
+      platform: { width: 2, length: 3, thickness: 0.25 },
+      cars: [car],
+    });
+    const resolved = requireArchetypeFixture(AutoMovieGeometryModel.resolvePartSpace({ space }));
+    const centre = resolved.occurrences[0]!.worldFrame.translation;
+    assert.ok(Math.abs(centre.y - 0.5) < 1e-9);
+    const half = car.id === "mineCart" ? 1.5 : 2.5;
+    assert.ok(Math.abs(centre.z + half - (car.id === "mineCart" ? 14 : 16)) < 1e-9);
+  }
+});
+
+test("keeps a nested ride route and its stops and names a rest beyond the track", () => {
+  const source = stationRide(16, 1.25, 17);
   const result = AutoMovieGeometryModel.resolvePartSpace({ space: source });
   assert.equal(result.success, false);
-  const conflict = result.errors.find((error) => error.kind === "conflict");
-  assert.deepEqual(conflict?.segments, ["places", 0, "along", "rest"]);
+  const outside = result.errors.find((error) => error.kind === "range");
+  assert.deepEqual(outside?.segments, ["places", 0, "along", "rest"]);
   const compiler = new AutoMovieCompiler();
   try {
     const compiled = compiler.environment.compile({
@@ -1707,7 +1737,7 @@ test("keeps a nested ride route and its stops and names an inconsistent car rest
     });
     assert.equal(compiled.success, false);
     const reported = compiled.errors.flatMap((error) => [error, ...(error.causes ?? [])])
-      .find((error) => error.kind === "conflict" && error.segments.at(-1) === "rest");
+      .find((error) => error.kind === "range" && error.segments.at(-1) === "rest");
     assert.deepEqual(reported?.sources, [{ file: "ride.ts", line: 10, column: 1 }]);
   } finally {
     compiler.close();
@@ -1836,8 +1866,8 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
         rail: { gauge: 1.2, width: 0.1, height: 0.12 },
         platform: { length: 3, width: 1.5, thickness: 0.18 },
         cars: [
-          { id: "lead", part: carRef, frame: frame(0, 0, 4), rest: 4 },
-          { id: "tail", part: carRef, frame: frame(0, 0, 2), rest: 2 },
+          { id: "lead", part: carRef, running: "running", rest: 4 },
+          { id: "tail", part: carRef, rest: 2 },
         ],
         stations: [{ id: "platform", frame: frame(1.4, 0, 5) }],
       });
@@ -3060,7 +3090,6 @@ test("verifies staged ride car replacement removes its static obstacle during sc
               {
                 id: "lead",
                 part: carRef,
-                frame: { xyz: [4, 0, 2], xyzw: facing },
                 rest: 4,
               },
             ],

@@ -992,7 +992,6 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
           cars: [
             {
               id: "carrier",
-              frame: { xyz: [0, 0, 4], xyzw: [0, 0, 0, 1] },
               rest: 4,
             },
           ],

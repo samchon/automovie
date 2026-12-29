@@ -37,8 +37,13 @@ export function declareTrackedRideSpace(
       use: car.part === undefined
         ? (defaultCar ??= A.use(declareCoasterCarPart()))
         : asPartUse(car.part),
-      frame: car.frame,
-      along: { way: track.id, rest: car.rest },
+      along: {
+        way: track.id,
+        rest: car.rest,
+        ...(car.running !== undefined
+          ? { site: car.running }
+          : car.part === undefined ? { site: "running" } : {}),
+      },
       ...(car.location === undefined ? {} : { location: car.location }),
     });
   const stops: { id: string; at: number; place: string }[] = [];
