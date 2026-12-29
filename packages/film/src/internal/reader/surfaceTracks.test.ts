@@ -14,9 +14,12 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import { mirrorPicturePoint } from "../camera/mirrorPicturePoint";
 import { postMotion } from "../test/staged/postMotion";
 import { practicalMaterials } from "./practicalMaterials";
+import { prepareRidingPlaces } from "./prepareRidingPlaces";
 import { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { surfaceGraphics } from "./surfaceGraphics";
 
@@ -569,4 +572,223 @@ test("public film playback resolves shot/footage screen clocks, refuses cycles o
   assert.equal(cycleView.value.surfaceGraphics[1]!.surface, "face");
   assert.equal(cycleView.value.surfaceGraphics[1]!.screenLayers![0]!.dark, true);
   assert.equal(cycleView.value.surfaceGraphics[1]!.screenLayers![0]!.sourceSecond, null);
+});
+
+test("Film screen clock handles valid hold/loop/dark, missing duration, invalid spans and 2*MAX_VALUE finite overflow plus mirror derived overflow", (): void => {
+  const clock = new AutoMovieFilmFrameClock().screenLayer;
+  // Valid hold, loop, dark and exact end boundaries.
+  assert.deepEqual(clock({ screenSecond: 2.0, trimStart: 1.5, trimEnd: 4.5, rate: 0.5, afterEnd: "hold" }), {
+    active: true, dark: false, sourceSecond: 2.5,
+  });
+  assert.deepEqual(clock({ screenSecond: 10.0, trimStart: 1.5, trimEnd: 4.5, rate: 0.5, afterEnd: "hold" }), {
+    active: true, dark: false, sourceSecond: 4.5,
+  });
+  assert.deepEqual(clock({ screenSecond: 2.0, trimStart: 1.0, trimEnd: 3.0, rate: 1.0, afterEnd: "loop" }), {
+    active: true, dark: false, sourceSecond: 1.0,
+  });
+  assert.deepEqual(clock({ screenSecond: 2.0, trimStart: 0, trimEnd: 2.0, rate: 1.0, afterEnd: "dark" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+  // Missing duration (no trimEnd, no sourceDuration) stays active at finite time.
+  assert.deepEqual(clock({ screenSecond: 3.0, trimStart: 1.0, rate: 2.0, afterEnd: "loop" }), {
+    active: true, dark: false, sourceSecond: 7.0,
+  });
+  // Invalid spans (trimEnd <= trimStart, rate <= 0, trimStart < 0).
+  assert.deepEqual(clock({ screenSecond: 1.0, trimStart: 2.0, trimEnd: 2.0, rate: 1.0, afterEnd: "hold" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+  assert.deepEqual(clock({ screenSecond: 1.0, trimStart: 0, rate: 0, afterEnd: "hold" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+  assert.deepEqual(clock({ screenSecond: 1.0, trimStart: -1, rate: 1, afterEnd: "hold" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+  // Finite overflow regression (2 * Number.MAX_VALUE): NEVER active NaN or Infinity!
+  assert.deepEqual(clock({ screenSecond: Number.MAX_VALUE, trimStart: 0, trimEnd: 1, rate: 2, afterEnd: "loop" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+  assert.deepEqual(clock({ screenSecond: Number.MAX_VALUE, trimStart: 0, rate: 2, afterEnd: "loop" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+  assert.deepEqual(clock({ screenSecond: Number.MAX_VALUE, trimStart: 0, rate: 2, afterEnd: "hold" }), {
+    active: false, dark: true, sourceSecond: null,
+  });
+
+  // Owner resolveShotScreenLayers preserves ordered findings alongside dark/null on overflow and invalid spans.
+  const shots = new Map<string, resolveShotScreenLayers.IShotDeclaration>([
+    ["target", { duration: 1, layers: [] }],
+    ["host", {
+      duration: 10,
+      layers: [
+        { kind: "shot", x: 0, y: 0, width: 0.5, height: 1, shot: "target", trimStart: 0, trimEnd: 1, rate: 2, afterEnd: "loop", pixels: 32 },
+        { kind: "footage", x: 0.5, y: 0, width: 0.5, height: 1, source: { type: "decoded", asset: "clip.ppm" }, fps: 24, trimStart: 0, rate: 2, afterEnd: "loop" },
+      ],
+    }],
+  ]);
+  const overflowed = resolveShotScreenLayers({ shots, shotId: "host", screenSecond: Number.MAX_VALUE });
+  assert.equal(overflowed.success, false);
+  assert.equal(overflowed.findings.length, 2);
+  assert.equal(overflowed.findings[0]!.path, "shots.host.layers[0]");
+  assert.equal(overflowed.findings[1]!.path, "shots.host.layers[1]");
+  assert.equal(overflowed.layers[0]!.dark, true);
+  assert.equal(overflowed.layers[0]!.sourceSecond, null);
+  assert.equal(overflowed.layers[1]!.dark, true);
+  assert.equal(overflowed.layers[1]!.sourceSecond, null);
+
+  // Derived overflow in mirrorPicturePoint: huge finite 1e200 vectors & overflow distances reject cleanly without NaN.
+  const overflowMirror = mirrorPicturePoint(
+    {
+      camera: { position: { x: 0, y: 0, z: Number.MAX_VALUE }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      projection: { left: -0.5, right: 0.5, bottom: -0.5, top: 0.5, near: 0.1, far: 100 },
+    },
+    {
+      center: { x: 0, y: 0, z: -Number.MAX_VALUE },
+      normal: { x: 0, y: 0, z: 1e200 },
+      right: { x: 1e200, y: 0, z: 0 },
+      up: { x: 0, y: 1e200, z: 0 },
+      width: 2,
+      height: 2,
+    },
+    { x: 0, y: 0, z: 1 },
+  );
+  assert.equal(overflowMirror.visible, false);
+  assert.equal(overflowMirror.reason, "camera-behind-mirror");
+});
+
+test("prepareRidingPlaces consumes Geometry resolvePartSpace port-folded restOffset with zero shift at rest and rigid motion across N/2N instants (#8811)", (): void => {
+  const decl = {
+    type: "environment" as const,
+    id: "shaft",
+    entries: [],
+    space: {
+      type: "space" as const,
+      id: "root",
+      places: [
+        {
+          name: "car",
+          frame: { xyz: [2, 1, 3] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+          use: {
+            part: {
+              type: "leaf" as const,
+              element: {
+                shape: { type: "box" as const, width: 2, height: 2, depth: 2 },
+                weight: { type: "measured" as const, kg: 200 },
+                color: "#808080",
+                roughness: 0.5,
+              },
+              ports: {
+                mount: {
+                  frame: {
+                    xyz: [1.5, 0.5, -0.25] as [number, number, number],
+                    xyzw: [0, 0, 0, 1] as [number, number, number, number],
+                  },
+                  accepts: "both" as const,
+                },
+              },
+            },
+          },
+        },
+      ],
+      children: [
+        {
+          name: "cabin",
+          space: {
+            type: "space" as const,
+            id: "cabin-space",
+            places: [],
+          },
+          frame: {
+            xyz: [3.5, 1.5, 2.75] as [number, number, number],
+            xyzw: [0, 0, 0, 1] as [number, number, number, number],
+          },
+          ride: { part: ["car"] as [string, ...string[]], port: "mount" },
+        },
+      ],
+    },
+  };
+  const restStage = {
+    id: "shaft",
+    key: "k-shaft",
+    placements: [
+      {
+        id: "cabin/lamp",
+        entryId: "cabin",
+        path: ["cabin", "lamp"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: { position: { x: 4.5, y: 2.5, z: 2.75 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        model: null,
+        bounds: null,
+        anchored: false,
+        anchoredParts: [],
+      },
+      {
+        id: "outside/bench",
+        entryId: "outside",
+        path: ["outside", "bench"] as readonly [string, ...string[]],
+        iterations: [],
+        frame: { position: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        model: null,
+        bounds: null,
+        anchored: true,
+        anchoredParts: [],
+      },
+    ],
+    spaces: [
+      {
+        id: "cabin",
+        path: ["cabin"] as readonly [string, ...string[]],
+        surfaces: [],
+        frame: { position: { x: 3.5, y: 1.5, z: 2.75 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    ],
+  };
+
+  const prepared = prepareRidingPlaces(decl, restStage);
+  assert.ok(prepared !== null);
+  assert.deepEqual(prepared.findings, []);
+  assert.equal(prepared.ridingCount, 1);
+  assert.equal(prepared.ownsAnchor(["cabin", "cam"]), true);
+  assert.equal(prepared.ownsAnchor(["outside", "cam"]), false);
+
+  // 1. Stationary nonzero translated port at rest: ZERO shift, reuses exact restStage object!
+  const atRest = prepared.poseAt(
+    [
+      {
+        placement: { path: ["car"], iterations: [] },
+        root: { position: { x: 2, y: 1, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: (site) =>
+          site.id === "mount"
+            ? { position: { x: 3.5, y: 1.5, z: 2.75 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : null,
+      },
+    ],
+    restStage,
+  );
+  assert.equal(atRest.stage, restStage);
+  assert.equal(atRest.deltas, null);
+
+  // 2. Carrier moves up +5 m along Y: riding placement and riding camera anchor move +5 m rigidly,
+  //    while outside/bench stays completely fixed!
+  const moved = prepared.poseAt(
+    [
+      {
+        placement: { path: ["car"], iterations: [] },
+        root: { position: { x: 2, y: 6, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        carried: (site) =>
+          site.id === "mount"
+            ? { position: { x: 3.5, y: 6.5, z: 2.75 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : null,
+      },
+    ],
+    restStage,
+  );
+  assert.ok(moved.stage !== null && moved.deltas !== null);
+  assert.deepEqual(moved.stage.placements[0]!.frame.position, { x: 4.5, y: 7.5, z: 2.75 });
+  assert.deepEqual(moved.stage.placements[1]!.frame.position, { x: 10, y: 0, z: 0 });
+  const posedCamAnchor = prepared.transformAnchor(
+    ["cabin", "cam"],
+    { position: { x: 3.5, y: 2.0, z: 2.75 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    moved.deltas,
+  );
+  assert.deepEqual(posedCamAnchor.position, { x: 3.5, y: 7.0, z: 2.75 });
 });

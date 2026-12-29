@@ -70,6 +70,7 @@ import { practicalMaterials } from "./practicalMaterials";
 import { prepareAdjustments } from "./prepareAdjustments";
 import { prepareCameraPush } from "./prepareCameraPush";
 import { prepareOptics } from "./prepareOptics";
+import { prepareRidingPlaces } from "./prepareRidingPlaces";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -453,40 +454,59 @@ export function prepareShot(
     return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
   }
   const timedSpanVisuals: { readonly from: number; readonly visual: IStateVisual | null }[] = [];
-  if (envTimeline && envTimeline.length > 0 && environment !== null && stage !== null) {
-    const baseDecl: IAutoMovieEnvironmentDeclaration | null =
-      typeof request.run === "function"
-        ? request.run<IAutoMovieEnvironmentDeclaration | null, never>({}, (ctx) => {
-            const node = ctx.member("environment", environment.id, environment.scope);
-            const entries = node?.field("entries")?.value;
-            if (!node || !entries) return { success: true as const, value: null };
-            const axes = node.field("axes")?.value;
-            const choices = node.field("choices")?.value;
-            const couplings = node.field("couplings")?.value;
-            const lightSets = node.field("lightSets")?.value;
-            const seed = node.field("seed")?.value;
-            const frame = node.field("frame")?.value;
-            const space = node.field("space")?.value;
-            const controlLimits = node.field("controlLimits")?.value;
-            const sights = node.field("sights")?.value;
-            const data: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
-              type: "environment",
-              id: node.id,
-              entries,
-              ...(axes ? { axes } : {}),
-              ...(choices ? { choices } : {}),
-              ...(couplings ? { couplings } : {}),
-              ...(lightSets ? { lightSets } : {}),
-              ...(seed !== undefined ? { seed } : {}),
-              ...(frame ? { frame } : {}),
-              ...(space ? { space } : {}),
-              ...(controlLimits ? { controlLimits } : {}),
-              ...(sights ? { sights } : {}),
-            };
-            return { success: true as const, value: detachEnvironmentData(data) };
-          }).value
-        : null;
-    if (baseDecl !== null) {
+  const needsBaseDecl: boolean =
+    environment !== null &&
+    stage !== null &&
+    ((envTimeline !== undefined && envTimeline.length > 0) ||
+      typeof request.run === "function");
+  const baseDecl: IAutoMovieEnvironmentDeclaration | null =
+    needsBaseDecl && typeof request.run === "function"
+      ? request.run<IAutoMovieEnvironmentDeclaration | null, never>({}, (ctx) => {
+          const node = ctx.member("environment", environment!.id, environment!.scope);
+          const entries = node?.field("entries")?.value;
+          if (!node || !entries) return { success: true as const, value: null };
+          const axes = node.field("axes")?.value;
+          const choices = node.field("choices")?.value;
+          const couplings = node.field("couplings")?.value;
+          const lightSets = node.field("lightSets")?.value;
+          const seed = node.field("seed")?.value;
+          const frame = node.field("frame")?.value;
+          const space = node.field("space")?.value;
+          const links = node.field("links")?.value;
+          const controlLimits = node.field("controlLimits")?.value;
+          const sights = node.field("sights")?.value;
+          const data: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration> = {
+            type: "environment",
+            id: node.id,
+            entries,
+            ...(axes ? { axes } : {}),
+            ...(choices ? { choices } : {}),
+            ...(couplings ? { couplings } : {}),
+            ...(lightSets ? { lightSets } : {}),
+            ...(seed !== undefined ? { seed } : {}),
+            ...(frame ? { frame } : {}),
+            ...(space ? { space } : {}),
+            ...(links ? { links } : {}),
+            ...(controlLimits ? { controlLimits } : {}),
+            ...(sights ? { sights } : {}),
+          };
+          return { success: true as const, value: detachEnvironmentData(data) };
+        }).value
+      : null;
+  const replacedPaths: (readonly string[])[] = [];
+  for (const placedBody of played.placed.values()) {
+    replacedPaths.push(placedBody.path);
+  }
+  const ridingPlaces: prepareRidingPlaces.IPrepared | null =
+    baseDecl !== null && stage !== null
+      ? prepareRidingPlaces(baseDecl, stage, replacedPaths)
+      : null;
+  if (ridingPlaces !== null) {
+    for (const reason of ridingPlaces.findings) {
+      tell("scene", reason);
+    }
+  }
+  if (envTimeline && envTimeline.length > 0 && baseDecl !== null && stage !== null) {
       for (const snap of envTimeline) {
         const matched = matchingEntriesOf(snap.choices);
         if (matched.length === 0) {
@@ -531,7 +551,6 @@ export function prepareShot(
         }
         timedSpanVisuals.push({ from: snap.from, visual: visual ?? null });
       }
-    }
   }
   const visualAt = (
     shotSecond: number,
@@ -570,6 +589,8 @@ export function prepareShot(
       : null;
   }
   const parents: Map<object, IAutoMovieRigidTransform> = new Map();
+  const parentPaths: Map<object, IAutoMovieEnvironmentAnchor["path"]> = new Map();
+  let hasRidingCameraParent: boolean = false;
   for (const station of placementStations(placement)) {
     const parentPath: IAutoMovieEnvironmentAnchor["path"] | undefined = cameraParent(
       station,
@@ -577,18 +598,50 @@ export function prepareShot(
     const parent: IAutoMovieRigidTransform | null = parentPath
       ? anchor(parentPath, "placement")
       : null;
-    if (parent) parents.set(station, parent);
-    else if (parentPath)
+    if (parent && parentPath) {
+      parents.set(station, parent);
+      parentPaths.set(station, parentPath);
+      if (ridingPlaces?.ownsAnchor(parentPath) === true) {
+        hasRidingCameraParent = true;
+      }
+    } else if (parentPath)
       tell("placement", "The parent anchor is unavailable. The camera is placed in the axes of the world.");
   }
   const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor"
     ? anchor(clearance.safe.anchor, "clearance")
     : null;
 
-  function desired(sample: ICameraSample): IAutoMovieResolvedCamera | null {
+  function activeParentsFor(
+    deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null,
+  ): Map<object, IAutoMovieRigidTransform> {
+    if (
+      deltas === null ||
+      deltas.size === 0 ||
+      !hasRidingCameraParent ||
+      ridingPlaces === null
+    ) {
+      return parents;
+    }
+    const posedParents: Map<object, IAutoMovieRigidTransform> = new Map();
+    for (const [station, restFrame] of parents) {
+      const path = parentPaths.get(station);
+      posedParents.set(
+        station,
+        path === undefined
+          ? restFrame
+          : ridingPlaces.transformAnchor(path, restFrame, deltas),
+      );
+    }
+    return posedParents;
+  }
+
+  function desired(
+    sample: ICameraSample,
+    deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null,
+  ): IAutoMovieResolvedCamera | null {
     return through(sample.filmSecond, sample.side)?.evaluate(
       sample,
-      parents,
+      activeParentsFor(deltas),
       (key) => take("placement", "This camera placement is unavailable.", queries.placement(request, key)),
     ) ?? null;
   }
@@ -598,7 +651,8 @@ export function prepareShot(
   const initial: IAutoMovieResolvedCamera | null = desired(
     opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
   );
-  const rests: boolean = held !== null || placement.type === "fixed";
+  const rests: boolean =
+    (held !== null || placement.type === "fixed") && !hasRidingCameraParent;
   const unresolved = placement.type === "group"
     ? "The group cannot be framed at this orientation. Check its extent and the near and far clipping planes."
     : "The camera placement is unresolved at this time.";
@@ -676,10 +730,14 @@ export function prepareShot(
     { evaluate }: ILens,
     second: number,
     side?: AutoMovieCompilerSide,
+    deltas: ReadonlyMap<string, IAutoMovieRigidTransform> | null = null,
   ): IAutoMovieResolvedCamera | null {
-    let pose: IAutoMovieResolvedCamera | null = fixed ??
-      (!side && second === openingSecond ? initial : null);
-    if (!pose) pose = evaluate(sample, parents, placeCamera);
+    const ridingActive: boolean =
+      deltas !== null && deltas.size > 0 && hasRidingCameraParent;
+    let pose: IAutoMovieResolvedCamera | null = ridingActive
+      ? null
+      : (fixed ?? (!side && second === openingSecond ? initial : null));
+    if (!pose) pose = evaluate(sample, activeParentsFor(deltas), placeCamera);
     if (!pose) return null;
     const position: IAutoMovieVector3 | null | undefined = pushAt(second, side)?.position;
     return { ...pose, position: position ?? pose.position };
@@ -724,22 +782,29 @@ export function prepareShot(
       return nothing("source", "The requested pose or limit is unavailable.");
     const at: ILens | null = through(second, side);
     if (!at) return nothing("lens", BLIND);
+    const activeVisual = visualAt(second - start, side);
+    const hasRidingPlaces: boolean =
+      ridingPlaces !== null && ridingPlaces.ridingCount > 0;
+    const moved: readonly ISceneReader.IMoved[] =
+      hasFlames || hasPracticalLights || hasRidingPlaces ? sample.moved : [];
+    const posed = hasRidingPlaces
+      ? ridingPlaces!.poseAt(moved, activeVisual.stage)
+      : { stage: activeVisual.stage, deltas: null };
     const pose: IAutoMovieResolvedCamera | null = place(
       sample.camera,
       at,
       second,
       side,
+      posed.deltas,
     );
     if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
-    const moved: readonly ISceneReader.IMoved[] =
-      hasFlames || hasPracticalLights ? sample.moved : [];
     const fire: ReturnType<typeof burn> = hasFlames
       ? burn(second - start, side, moved)
       : { flames: [], lighting };
-    const activeVisual = visualAt(second - start, side);
+    const posedStage: IAutoMovieFilmView["environment"] = posed.stage;
     const screenErrors: IFilmFinding[] = [];
     const activeGraphics: IAutoMovieFilmView.IGraphic[] = pictures(
       second - start,
@@ -750,7 +815,7 @@ export function prepareShot(
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: activeGraphics, fonts: shot.fonts ?? [],
-      environment: activeVisual.stage,
+      environment: posedStage,
       draws: activeVisual.draws,
       ...(activeVisual.instances.length === 0 ? {} : { instances: activeVisual.instances }),
       camera: pose, projection: at.projection,

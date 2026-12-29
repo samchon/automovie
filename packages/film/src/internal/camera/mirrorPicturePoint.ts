@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
   IAutoMovieVector2,
@@ -38,25 +41,43 @@ export function mirrorPicturePoint(
         | "outside-mirror-bounds"
         | "outside-picture";
     } {
-  if (mirror.width <= 0 || mirror.height <= 0) {
+  if (
+    mirror.width <= 0 ||
+    mirror.width === Infinity ||
+    mirror.height <= 0 ||
+    mirror.height === Infinity ||
+    Math.abs(mirror.center.x) === Infinity ||
+    Math.abs(mirror.center.y) === Infinity ||
+    Math.abs(mirror.center.z) === Infinity ||
+    Math.abs(point.x) === Infinity ||
+    Math.abs(point.y) === Infinity ||
+    Math.abs(point.z) === Infinity
+  ) {
     return { visible: false, reason: "behind-mirror" };
   }
-  const nLen: number = Math.sqrt(
-    mirror.normal.x * mirror.normal.x +
-      mirror.normal.y * mirror.normal.y +
-      mirror.normal.z * mirror.normal.z,
+  const nLen: number = AutoMovieGeometryMath.hypot(
+    mirror.normal.x,
+    mirror.normal.y,
+    mirror.normal.z,
   );
-  const rLen: number = Math.sqrt(
-    mirror.right.x * mirror.right.x +
-      mirror.right.y * mirror.right.y +
-      mirror.right.z * mirror.right.z,
+  const rLen: number = AutoMovieGeometryMath.hypot(
+    mirror.right.x,
+    mirror.right.y,
+    mirror.right.z,
   );
-  const uLen: number = Math.sqrt(
-    mirror.up.x * mirror.up.x +
-      mirror.up.y * mirror.up.y +
-      mirror.up.z * mirror.up.z,
+  const uLen: number = AutoMovieGeometryMath.hypot(
+    mirror.up.x,
+    mirror.up.y,
+    mirror.up.z,
   );
-  if (nLen <= 0 || rLen <= 0 || uLen <= 0) {
+  if (
+    nLen <= 0 ||
+    nLen === Infinity ||
+    rLen <= 0 ||
+    rLen === Infinity ||
+    uLen <= 0 ||
+    uLen === Infinity
+  ) {
     return { visible: false, reason: "behind-mirror" };
   }
   const n: IAutoMovieVector3 = {
@@ -82,7 +103,7 @@ export function mirrorPicturePoint(
     AutoMovieGeometryVector3.subtract(view.camera.position, mirror.center),
     n,
   );
-  if (camDist <= 0) {
+  if (camDist <= 0 || camDist === Infinity) {
     return { visible: false, reason: "camera-behind-mirror" };
   }
 
@@ -90,7 +111,7 @@ export function mirrorPicturePoint(
     AutoMovieGeometryVector3.subtract(point, mirror.center),
     n,
   );
-  if (pointDist <= 0) {
+  if (pointDist <= 0 || pointDist === Infinity) {
     return { visible: false, reason: "behind-mirror" };
   }
 

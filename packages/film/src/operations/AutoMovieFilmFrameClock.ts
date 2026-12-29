@@ -1,6 +1,7 @@
 import type { IAutoMovieFilmFrameClock } from "@automovie/interface";
 
 import { readClock } from "../internal/production-clock/readClock";
+import { resolveScreenLayerClock } from "../internal/reader/resolveScreenLayerClock";
 
 /** Resolve rational frame boundaries independently of the current edit. */
 export class AutoMovieFilmFrameClock implements IAutoMovieFilmFrameClock {
@@ -14,4 +15,6 @@ export class AutoMovieFilmFrameClock implements IAutoMovieFilmFrameClock {
   public readonly gridTick: IAutoMovieFilmFrameClock["gridTick"] = this.operations.gridTick;
   public readonly frameCount: IAutoMovieFilmFrameClock["frameCount"] = this.operations.frameCount;
   public readonly step: IAutoMovieFilmFrameClock["step"] = this.operations.step;
+  /** Map a showing shot's screen second onto a referenced shot or footage source clock (#8801). */
+  public readonly screenLayer: typeof resolveScreenLayerClock = resolveScreenLayerClock;
 }

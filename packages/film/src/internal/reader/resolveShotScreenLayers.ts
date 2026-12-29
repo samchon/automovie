@@ -99,6 +99,39 @@ export function resolveShotScreenLayers(props: {
         layer.trimEnd !== undefined && targetShot.duration !== undefined
           ? Math.min(layer.trimEnd, targetShot.duration)
           : (layer.trimEnd ?? targetShot.duration);
+      const start: number = layer.trimStart ?? 0;
+      const rate: number = layer.rate ?? 1;
+      const rawOverflow: boolean =
+        props.screenSecond === Infinity ||
+        props.screenSecond === -Infinity ||
+        start + props.screenSecond * rate === Infinity ||
+        start + props.screenSecond * rate === -Infinity;
+      if (
+        start < 0 ||
+        start === Infinity ||
+        rate <= 0 ||
+        rate === Infinity ||
+        (effectiveEnd !== undefined &&
+          (effectiveEnd === Infinity || effectiveEnd <= start)) ||
+        rawOverflow
+      ) {
+        findings.push({
+          path,
+          reason: rawOverflow
+            ? `Shot screen clock overflows finite seconds at screen second ${props.screenSecond}.`
+            : `Shot screen layer has an invalid trim span or playback rate.`,
+        });
+        resolved.push({
+          index: i,
+          kind: "shot",
+          renderBackgroundOnly: false,
+          dark: true,
+          shot: layer.shot,
+          sourceSecond: null,
+          frameIndex: null,
+        });
+        continue;
+      }
       const clocked = resolveScreenLayerClock({
         screenSecond: props.screenSecond,
         ...(layer.trimStart === undefined ? {} : { trimStart: layer.trimStart }),
@@ -120,7 +153,7 @@ export function resolveShotScreenLayers(props: {
     }
 
     // layer.kind === "footage"
-    if (layer.fps <= 0) {
+    if (layer.fps <= 0 || layer.fps === Infinity) {
       findings.push({
         path: `${path}.fps`,
         reason: "Footage layer fps must be positive.",
@@ -133,6 +166,38 @@ export function resolveShotScreenLayers(props: {
         : props.footageFrames?.get(layer.source.asset);
     const sourceDuration: number | undefined =
       availableFrames !== undefined ? availableFrames / layer.fps : undefined;
+    const fStart: number = layer.trimStart ?? 0;
+    const fRate: number = layer.rate ?? 1;
+    const fEnd: number | undefined = layer.trimEnd ?? sourceDuration;
+    const fOverflow: boolean =
+      props.screenSecond === Infinity ||
+      props.screenSecond === -Infinity ||
+      fStart + props.screenSecond * fRate === Infinity ||
+      fStart + props.screenSecond * fRate === -Infinity;
+    if (
+      fStart < 0 ||
+      fStart === Infinity ||
+      fRate <= 0 ||
+      fRate === Infinity ||
+      (fEnd !== undefined && (fEnd === Infinity || fEnd <= fStart)) ||
+      fOverflow
+    ) {
+      findings.push({
+        path,
+        reason: fOverflow
+          ? `Footage screen clock overflows finite seconds at screen second ${props.screenSecond}.`
+          : `Footage screen layer has an invalid trim span or playback rate.`,
+      });
+      resolved.push({
+        index: i,
+        kind: "footage",
+        renderBackgroundOnly: false,
+        dark: true,
+        sourceSecond: null,
+        frameIndex: null,
+      });
+      continue;
+    }
     const clocked = resolveScreenLayerClock({
       screenSecond: props.screenSecond,
       ...(layer.trimStart === undefined ? {} : { trimStart: layer.trimStart }),
