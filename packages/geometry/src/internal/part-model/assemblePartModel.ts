@@ -491,67 +491,109 @@ export function assemblePartModel(
     // Resolve internal hold sites created by fixed joins fastening cords or sheets.
     const holdRemap: Map<string, string> = new Map();
     const takenSiteIds: Set<string> = new Set(Object.keys(sites));
-    const sitesByLink: Map<
-      string,
-      { readonly name: string; readonly site: IAutoMovieGeometryPartCompiled.ISite }[]
-    > = new Map();
-    for (const [siteName, existing] of Object.entries(sites)) {
-      let bucket = sitesByLink.get(existing.link);
-      if (!bucket) {
-        bucket = [];
-        sitesByLink.set(existing.link, bucket);
-      }
-      bucket.push({ name: siteName, site: existing });
-    }
-    for (const [holdId, hold] of rootTree.yieldHolds) {
-      const linkFrame: IAutoMovieTransform = linkFramesMap.get(hold.link) ?? identity();
-      const restFrame: IAutoMovieTransform = compose(linkFrame, hold.frame);
-      // Reuse an existing public site on the same link at the same point when present.
-      let matchedSite: string | undefined;
-      for (const { name: siteName, site: existing } of sitesByLink.get(hold.link) ?? []) {
-        if (
-          distance(existing.restFrame.translation, restFrame.translation) <= 1e-6
-        ) {
-          matchedSite = siteName;
-          break;
-        }
-      }
-      if (matchedSite !== undefined) {
-        holdRemap.set(holdId, matchedSite);
-        continue;
-      }
-      const finalId: string = allocateId(takenSiteIds, holdId);
-      holdRemap.set(holdId, finalId);
-      const createdSite: IAutoMovieGeometryPartCompiled.ISite = {
-        link: hold.link,
-        frame: hold.frame,
-        restFrame,
-        surface: { type: "point" },
-        occurrence: hold.occurrence,
+    if (rootTree.yieldHolds.size > 0) {
+      const holdCell: number = 1e-6;
+      const cellKey = (ix: number, iy: number, iz: number): string => `${ix},${iy},${iz}`;
+      const cellOf = (p: IAutoMovieVector3): readonly [number, number, number] => [
+        Math.floor(p.x / holdCell),
+        Math.floor(p.y / holdCell),
+        Math.floor(p.z / holdCell),
+      ];
+      type IIndexedSite = {
+        readonly name: string;
+        readonly site: IAutoMovieGeometryPartCompiled.ISite;
+        readonly facing: IAutoMovieVector3;
       };
-      sites[finalId] = createdSite;
-      let bucket = sitesByLink.get(hold.link);
-      if (!bucket) {
-        bucket = [];
-        sitesByLink.set(hold.link, bucket);
+      const gridByLink: Map<string, Map<string, IIndexedSite[]>> = new Map();
+      const indexSite = (
+        name: string,
+        site: IAutoMovieGeometryPartCompiled.ISite,
+        facingDir: IAutoMovieVector3,
+      ): void => {
+        let grid = gridByLink.get(site.link);
+        if (!grid) {
+          grid = new Map();
+          gridByLink.set(site.link, grid);
+        }
+        const [ix, iy, iz] = cellOf(site.restFrame.translation);
+        const key: string = cellKey(ix, iy, iz);
+        let bucket = grid.get(key);
+        if (!bucket) {
+          bucket = [];
+          grid.set(key, bucket);
+        }
+        bucket.push({ name, site, facing: facingDir });
+      };
+      for (const [siteName, existing] of Object.entries(sites)) {
+        indexSite(
+          siteName,
+          existing,
+          rotateVector(existing.restFrame.rotation, { x: 0, y: 1, z: 0 }),
+        );
       }
-      bucket.push({ name: finalId, site: createdSite });
-      affordances.push({
-        id: finalId,
-        frame: restFrame,
-        extent: null,
-        surface: { type: "point" },
-        ...(hold.link !== rootTree.rootLink ? { rides: hold.link } : {}),
-      });
-      const carrierPart: string | undefined =
-        hold.carrierPart ?? partsByLink.get(hold.link)?.[0];
-      if (carrierPart !== undefined) {
-        contacts.push({
-          id: finalId,
-          part: carrierPart,
-          point: restFrame.translation,
-          normal: rotateVector(restFrame.rotation, { x: 0, y: 1, z: 0 }),
+      for (const [holdId, hold] of rootTree.yieldHolds) {
+        const linkFrame: IAutoMovieTransform = linkFramesMap.get(hold.link) ?? identity();
+        const restFrame: IAutoMovieTransform = compose(linkFrame, hold.frame);
+        const holdFacing: IAutoMovieVector3 = rotateVector(restFrame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
         });
+        // Reuse an existing site on the same link within 1e-6 m only when facing aligns.
+        let matchedSite: string | undefined;
+        const grid = gridByLink.get(hold.link);
+        if (grid) {
+          const [ix, iy, iz] = cellOf(restFrame.translation);
+          for (let dx: number = -1; dx <= 1 && matchedSite === undefined; ++dx) {
+            for (let dy: number = -1; dy <= 1 && matchedSite === undefined; ++dy) {
+              for (let dz: number = -1; dz <= 1 && matchedSite === undefined; ++dz) {
+                const bucket = grid.get(cellKey(ix + dx, iy + dy, iz + dz));
+                if (!bucket) continue;
+                for (const entry of bucket) {
+                  if (
+                    distance(entry.site.restFrame.translation, restFrame.translation) <= 1e-6 &&
+                    dot(entry.facing, holdFacing) >= 1 - 1e-6
+                  ) {
+                    matchedSite = entry.name;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (matchedSite !== undefined) {
+          holdRemap.set(holdId, matchedSite);
+          continue;
+        }
+        const finalId: string = allocateId(takenSiteIds, holdId);
+        holdRemap.set(holdId, finalId);
+        const createdSite: IAutoMovieGeometryPartCompiled.ISite = {
+          link: hold.link,
+          frame: hold.frame,
+          restFrame,
+          surface: { type: "point" },
+          occurrence: hold.occurrence,
+        };
+        sites[finalId] = createdSite;
+        indexSite(finalId, createdSite, holdFacing);
+        affordances.push({
+          id: finalId,
+          frame: restFrame,
+          extent: null,
+          surface: { type: "point" },
+          ...(hold.link !== rootTree.rootLink ? { rides: hold.link } : {}),
+        });
+        const carrierPart: string | undefined =
+          hold.carrierPart ?? partsByLink.get(hold.link)?.[0];
+        if (carrierPart !== undefined) {
+          contacts.push({
+            id: finalId,
+            part: carrierPart,
+            point: restFrame.translation,
+            normal: holdFacing,
+          });
+        }
       }
     }
 
@@ -3201,8 +3243,7 @@ export function assemblePartModel(
       }
 
       // Place repeated copies with explicit copy.frame (and no structural join), or reject unconnected members.
-      const preCopyLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
-        computeLocalLinkFrames(tree);
+      let preCopyLinkFrames: ReadonlyMap<string, IAutoMovieTransform> | undefined;
       const resolveAssemblyAim = (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
         if (typeof aim.to === "string" || !("use" in aim.to)) {
           throw new RangeError(
@@ -3229,10 +3270,12 @@ export function assemblePartModel(
           targetPort.link === targetChild.subtree.rootLink
             ? compose(targetPlaced.rootToMount, targetPort.frame)
             : targetPort.frame;
+        preCopyLinkFrames ??= computeLocalLinkFrames(tree);
         const linkRest: IAutoMovieTransform =
           preCopyLinkFrames.get(targetLink) ?? identity();
         return compose(linkRest, portInLink).translation;
       };
+      let placedUnjoinedCopy: boolean = false;
       for (const child of allChildren) {
         if (placed.has(child)) continue;
         if (child.rawCopyFrame !== undefined && !joinedChildren.has(child)) {
@@ -3255,6 +3298,7 @@ export function assemblePartModel(
           };
           placed.set(child, copyPlacement);
           registerChildLinks(child, copyPlacement, tree, usedNames);
+          placedUnjoinedCopy = true;
         } else {
           issues.tell(
             "model.assembly",
@@ -3277,7 +3321,9 @@ export function assemblePartModel(
       /** The parts of the model that each use is drawn as, all its copies together and each as `use[key]`. */
       const childParts: Map<string, string[]> = new Map();
       const localLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
-        computeLocalLinkFrames(tree);
+        !placedUnjoinedCopy && preCopyLinkFrames !== undefined
+          ? preCopyLinkFrames
+          : computeLocalLinkFrames(tree);
 
       // Sort placed children deterministically by label so merged tables are independent of authoring order.
       const orderedPlaced: readonly IPlacedChild[] = [...placed.values()].sort(
@@ -4476,18 +4522,25 @@ export function assemblePartModel(
       }
 
       // Collect local outputs mapped to internal channel, light and dedicated look material ids.
-      const partIndexById: Map<string, number> = new Map(
-        tree.parts.map((part, idx): [string, number] => [part.id, idx]),
-      );
-      const materialById: Map<string, IAutoMovieMaterial> = new Map();
-      for (const mat of tree.materials) {
-        if (!materialById.has(mat.id)) materialById.set(mat.id, mat);
-      }
+      // Index parts and materials lazily so assemblies without look outputs incur zero scan work.
+      let partIndexById: Map<string, number> | undefined;
+      let materialById: Map<string, IAutoMovieMaterial> | undefined;
       const dedicatedLookMaterials: Map<string, string> = new Map();
       const emissionRests: Map<string, number> = new Map();
       const ensureDedicatedLookMaterial = (partId: string): string => {
         const existing: string | undefined = dedicatedLookMaterials.get(partId);
         if (existing !== undefined) return existing;
+        if (partIndexById === undefined) {
+          partIndexById = new Map(
+            tree.parts.map((part, idx): [string, number] => [part.id, idx]),
+          );
+        }
+        if (materialById === undefined) {
+          materialById = new Map();
+          for (const mat of tree.materials) {
+            if (!materialById.has(mat.id)) materialById.set(mat.id, mat);
+          }
+        }
         const partIdx: number = partIndexById.get(partId)!;
         const partEntry: ISubtreePart = tree.parts[partIdx]!;
         const dedicatedId: string = allocateId(usedNames, `${partId}#look`);
@@ -5023,47 +5076,54 @@ export function assemblePartModel(
         });
       }
 
-      // Read the joints of this assembly for guide and band validation.
+      // Read the joints of this assembly only when guides or locally declared bands need them.
+      const rawGuides = assembly.guides ?? [];
+      const rawBandEntries = Object.entries(assembly.bands ?? {});
+      const needsLocalJointIndex: boolean =
+        rawGuides.length > 0 ||
+        rawBandEntries.some(([, rawBand]) => !isPartRef(rawBand));
       const localLinkParents: Map<string, string | null> = new Map();
       const localJoints: Map<string, IAutoMovieModelProducts.IJoint> = new Map();
       const localHomes: Map<string, number> = new Map();
-      for (const [linkId, node] of tree.links) {
-        localLinkParents.set(linkId, node.parent);
-        if (node.joint) {
-          localHomes.set(linkId, node.joint.home);
-          if (node.joint.kind === "ball" && node.joint.motion) {
-            const { kind, axes } = suppliedJoint(node.joint.motion, () => {});
-            localJoints.set(linkId, {
-              id: linkId,
-              kind,
-              parent: node.parent === tree.rootLink ? null : node.parent,
-              rest: node.restInParent,
-              parts: [],
-              axes,
-              motion: node.joint.motion,
-            });
-          } else {
-            localJoints.set(linkId, {
-              id: linkId,
-              kind: node.joint.kind === "slide" ? "slider" : "hinge",
-              parent: node.parent === tree.rootLink ? null : node.parent,
-              rest: node.restInParent,
-              parts: [],
-              axes: [
-                {
-                  channel: "travel",
-                  direction: { x: 0, y: 1, z: 0 },
-                  unit: node.joint.unit,
-                  range: node.joint.range,
-                },
-              ],
-            });
+      if (needsLocalJointIndex) {
+        for (const [linkId, node] of tree.links) {
+          localLinkParents.set(linkId, node.parent);
+          if (node.joint) {
+            localHomes.set(linkId, node.joint.home);
+            if (node.joint.kind === "ball" && node.joint.motion) {
+              const { kind, axes } = suppliedJoint(node.joint.motion, () => {});
+              localJoints.set(linkId, {
+                id: linkId,
+                kind,
+                parent: node.parent === tree.rootLink ? null : node.parent,
+                rest: node.restInParent,
+                parts: [],
+                axes,
+                motion: node.joint.motion,
+              });
+            } else {
+              localJoints.set(linkId, {
+                id: linkId,
+                kind: node.joint.kind === "slide" ? "slider" : "hinge",
+                parent: node.parent === tree.rootLink ? null : node.parent,
+                rest: node.restInParent,
+                parts: [],
+                axes: [
+                  {
+                    channel: "travel",
+                    direction: { x: 0, y: 1, z: 0 },
+                    unit: node.joint.unit,
+                    range: node.joint.range,
+                  },
+                ],
+              });
+            }
           }
         }
       }
 
       // Validate guides over active joint strokes.
-      for (const [guideIndex, guide] of (assembly.guides ?? []).entries()) {
+      for (const [guideIndex, guide] of rawGuides.entries()) {
         const guidePath: readonly (string | number)[] = [
           ...sourcePath,
           "guides",

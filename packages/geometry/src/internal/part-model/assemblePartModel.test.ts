@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartFrameOnly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
+  IAutoMovieRigCoupling,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -25,7 +26,9 @@ import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 import { modelTree } from "../rig-reading/modelTree";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { ModelIssues } from "../model-runtime/ModelIssues";
 import { measureFormRowTravel } from "./measureFormRowTravel";
+import { resolvePartCouplings } from "./resolvePartCouplings";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -4392,5 +4395,190 @@ test("keeps a painted face when a segment is inserted", () => {
       }
     }
     assert.ok(linearSteps > n);
+  }
+});
+
+test("Avoid unused assembly indexes repeated leader paths and pairwise hold searches", (): void => {
+  // 1. Deep assembly chain without outputs, guides, bands or aimed copies (D=8 and 2D=16)
+  // builds cleanly with exact part count and cold/repeat parity.
+  const makeNestedChain = (depth: number): IAutoMoviePartAssembly => {
+    let cur: IAutoMoviePartLeaf | IAutoMoviePartAssembly = block({
+      base: port(0, 0, 0),
+      top: port(0, 0.2, 0),
+    });
+    for (let d: number = 0; d < depth; ++d) {
+      cur = {
+        type: "assembly",
+        base: "inner",
+        uses: {
+          inner: { part: cur },
+          cap: { part: block({ base: port(0, 0, 0), top: port(0, 0.2, 0) }) },
+        },
+        joins: {
+          mount: {
+            type: "fixed",
+            from: { use: "inner", name: "top" },
+            to: { use: "cap", name: "base" },
+          },
+        },
+        ports: {
+          base: { use: "inner", name: "base" },
+          top: { use: "cap", name: "top" },
+        },
+      };
+    }
+    return cur as IAutoMoviePartAssembly;
+  };
+  for (const depth of [8, 16] as const) {
+    const root = makeNestedChain(depth);
+    const cold = AutoMovieGeometryModel.assemblePart({ id: `chain-${depth}`, root: { part: root } });
+    const repeat = AutoMovieGeometryModel.assemblePart({ id: `chain-${depth}`, root: { part: root } });
+    assert.ok(cold.success && repeat.success);
+    assert.equal(cold.value.scene.parts.length, depth + 1);
+    assert.equal(repeat.value.scene.parts.length, depth + 1);
+  }
+
+  // 2. resolvePartCouplings handles 8 and 16 bounds on one chain of 8 and 16 laws,
+  // plus a deep chain (12,000 links) without stack overflow while preserving cycle detection.
+  const runChainCouplings = (chainLen: number, boundCount: number): { readonly laws: number; readonly warnings: number } => {
+    const jointDrives: Map<string, "independent" | "follower" | "passive"> = new Map();
+    const explicitDrives: Map<string, "independent" | "follower" | "passive"> = new Map();
+    const jointPaths: Map<string, readonly (string | number)[]> = new Map();
+    const couplings: {
+      readonly row: IAutoMovieRigCoupling;
+      readonly path: readonly (string | number)[];
+    }[] = [];
+    jointDrives.set("j0", "independent");
+    for (let i: number = 1; i <= chainLen; ++i) {
+      const id: string = `j${i}`;
+      jointDrives.set(id, "follower");
+      couplings.push({
+        row: {
+          type: "sum",
+          id: `exact-${i}`,
+          terms: [
+            { coordinate: { of: id }, factor: 1 },
+            { coordinate: { of: `j${i - 1}` }, factor: -1 },
+          ],
+          range: { least: 0, most: 0 },
+        },
+        path: ["rig", "couplings", i - 1],
+      });
+    }
+    for (let b: number = 0; b < boundCount; ++b) {
+      // Acyclic bound (tail bounded by head) and cyclic bound (head bounded by tail).
+      couplings.push({
+        row: {
+          type: "sum",
+          id: `ok-bound-${b}`,
+          terms: [
+            { coordinate: { of: `j${chainLen}` }, factor: 1 },
+            { coordinate: { of: `j${b % chainLen}` }, factor: -1 },
+          ],
+          range: { least: -1, most: 1 },
+        },
+        path: ["rig", "couplings", chainLen + 2 * b],
+      });
+      couplings.push({
+        row: {
+          type: "sum",
+          id: `cyc-bound-${b}`,
+          terms: [
+            { coordinate: { of: `j${b % chainLen}` }, factor: 1 },
+            { coordinate: { of: `j${chainLen}` }, factor: -1 },
+          ],
+          range: { least: -1, most: 1 },
+        },
+        path: ["rig", "couplings", chainLen + 2 * b + 1],
+      });
+    }
+    const issues = new ModelIssues();
+    const resolved = resolvePartCouplings(
+      couplings,
+      jointDrives,
+      explicitDrives,
+      jointPaths,
+      new Map(),
+      () => null,
+      issues,
+    );
+    assert.equal(issues.errors.length, 0);
+    // Every cyclic bound warns and stays in rig; every acyclic bound is admitted into laws.
+    assert.equal(issues.warnings.length, boundCount);
+    assert.equal(resolved.laws.length, chainLen + boundCount);
+    return { laws: resolved.laws.length, warnings: issues.warnings.length };
+  };
+  runChainCouplings(8, 8);
+  runChainCouplings(16, 16);
+  // Deep chain (12,000 links) must not overflow the JS call stack.
+  const deep = runChainCouplings(12_000, 4);
+  assert.equal(deep.laws, 12_004);
+  assert.equal(deep.warnings, 4);
+
+  // 3. Holds and sites at the same point that face apart (opposite orientation) must stay separate,
+  // while matching position + orientation still reuses the existing site cleanly (for 8 and 16 sites).
+  for (const siteCount of [8, 16] as const) {
+    const sites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
+    for (let i: number = 0; i < siteCount; ++i) {
+      // Place site 0 at [0, 0.1, 0] facing -Y (rotated 180 deg about X: xyzw = [1, 0, 0, 0]).
+      sites[`s${i}`] = {
+        frame: {
+          xyz: [i === 0 ? 0 : (i + 1) * 0.05, 0.1, 0],
+          xyzw: i === 0 ? [1, 0, 0, 0] : [0, 0, 0, 1],
+        },
+        surface: { type: "point" },
+      };
+    }
+    const host: IAutoMoviePartLeaf = {
+      ...block({
+        anchorA: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        anchorB: { frame: { xyz: [0.05 * (siteCount + 2), 0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      }),
+      sites,
+    };
+    const cord: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: {
+          type: "strut",
+          from: { part: null },
+          to: { part: null, offset: { y: 0.2 } },
+          radius: 0.005,
+        },
+        weight: { type: "measured", kg: 0.05 },
+        color: "#606060",
+        roughness: 0.6,
+      },
+      yields: {
+        type: "cord",
+        matter: { stretch: 5000, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "test" },
+      },
+      ports: {
+        endA: port(0, 0, 0),
+        endB: port(0, 0.2, 0),
+      },
+    };
+    const assembled = AutoMovieGeometryModel.assemblePart({
+      id: `holds-${siteCount}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "host",
+          uses: { host: { part: host }, cord: { part: cord } },
+          joins: {
+            a: { type: "fixed", from: { use: "host", name: "anchorA" }, to: { use: "cord", name: "endA" } },
+            b: { type: "fixed", from: { use: "host", name: "anchorB" }, to: { use: "cord", name: "endB" } },
+          },
+          sites: Object.fromEntries(
+            Object.keys(sites).map((k) => [k, { use: "host", name: k }]),
+          ),
+        },
+      },
+    });
+    assert.ok(assembled.success, JSON.stringify(assembled.success ? null : assembled.errors));
+    // anchorA is at [0, 0.1, 0] facing +Y, while s0 is at [0, 0.1, 0] facing -Y.
+    // Because they face apart, anchorA must get its own hold site instead of reusing s0.
+    const siteKeys: string[] = Object.keys(assembled.value.sites);
+    assert.equal(siteKeys.length, siteCount + 2, `expected ${siteCount + 2} distinct sites, got ${siteKeys.length}`);
   }
 });

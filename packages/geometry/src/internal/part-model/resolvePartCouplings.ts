@@ -116,15 +116,76 @@ export function resolvePartCouplings(
   }
 
   for (const id of listCyclic()) laws.delete(id);
+
+  // Precompute leader reachability once in O(V + E) so bound checks avoid O(B * E) re-walks
+  // and stay stack-safe on arbitrarily long chains.
+  const hasFollower: Set<string> = new Set();
+  const childrenByLeader: Map<string, string[]> = new Map();
+  let isForest: boolean = true;
+  for (const [id, list] of laws) {
+    let uniqueLeader: string | undefined;
+    for (const law of list) {
+      for (const leader of lawLeaders(law)) {
+        hasFollower.add(leader);
+        if (uniqueLeader === undefined) {
+          uniqueLeader = leader;
+        } else if (uniqueLeader !== leader) {
+          isForest = false;
+        }
+        let kids: string[] | undefined = childrenByLeader.get(leader);
+        if (!kids) {
+          kids = [];
+          childrenByLeader.set(leader, kids);
+        }
+        if (kids[kids.length - 1] !== id) kids.push(id);
+      }
+    }
+  }
+  const tin: Map<string, number> = new Map();
+  const tout: Map<string, number> = new Map();
+  if (isForest && bounds.length > 0) {
+    let clock: number = 0;
+    const roots: string[] = [];
+    for (const leader of childrenByLeader.keys()) {
+      if (!laws.has(leader)) roots.push(leader);
+    }
+    const eulerStack: { readonly id: string; next: number }[] = [];
+    for (const root of roots) {
+      if (tin.has(root)) continue;
+      tin.set(root, ++clock);
+      eulerStack.push({ id: root, next: 0 });
+      while (eulerStack.length > 0) {
+        const frame = eulerStack[eulerStack.length - 1]!;
+        const kids: readonly string[] = childrenByLeader.get(frame.id) ?? [];
+        if (frame.next < kids.length) {
+          const child: string = kids[frame.next++]!;
+          if (!tin.has(child)) {
+            tin.set(child, ++clock);
+            eulerStack.push({ id: child, next: 0 });
+          }
+        } else {
+          tout.set(frame.id, clock);
+          eulerStack.pop();
+        }
+      }
+    }
+  }
+  let graphChangedByBound: boolean = false;
+  const boundTargets: Set<string> = new Set();
+
   // Two bounds may name each other, as those of two leaves that overlap do. A pose reads the first.
   for (const { law, row, path } of bounds) {
-    const seen: Set<string> = new Set();
-    if (lawLeaders(law).some((leader) => follows(leader, law.id, seen)))
+    const leaders: readonly string[] = lawLeaders(law);
+    if (leaders.some((leader) => follows(leader, law.id)))
       keepInRig(row, path);
     else {
       const list: Law[] | undefined = laws.get(law.id);
       if (list) list.push(law);
       else laws.set(law.id, [law]);
+      // If law.id already has followers, existing graph nodes can now reach its new leaders.
+      if (hasFollower.has(law.id)) graphChangedByBound = true;
+      for (const leader of leaders) hasFollower.add(leader);
+      boundTargets.add(law.id);
     }
   }
 
@@ -189,17 +250,30 @@ export function resolvePartCouplings(
   }
 
   /** Whether the value of a coordinate reads that of another one, or is the same one. */
-  function follows(
-    id: string,
-    leader: string,
-    seen: Set<string> = new Set(),
-  ): boolean {
+  function follows(id: string, leader: string): boolean {
     if (id === leader) return true;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return (laws.get(id) ?? []).some((law) =>
-      lawLeaders(law).some((one) => follows(one, leader, seen)),
-    );
+    if (!hasFollower.has(leader)) return false;
+    if (isForest && !graphChangedByBound && !boundTargets.has(id)) {
+      const targetIn: number | undefined = tin.get(leader);
+      const nodeIn: number | undefined = tin.get(id);
+      if (targetIn === undefined || nodeIn === undefined) return false;
+      return targetIn <= nodeIn && tout.get(id)! <= tout.get(leader)!;
+    }
+    const seen: Set<string> = new Set([id]);
+    const stack: string[] = [id];
+    while (stack.length > 0) {
+      const cur: string = stack.pop()!;
+      for (const law of laws.get(cur) ?? []) {
+        for (const next of lawLeaders(law)) {
+          if (next === leader) return true;
+          if (!seen.has(next)) {
+            seen.add(next);
+            stack.push(next);
+          }
+        }
+      }
+    }
+    return false;
   }
 
   /** Tell each cycle of the coordinates that others set, and list its members. */
@@ -207,39 +281,72 @@ export function resolvePartCouplings(
     const state: Map<string, "visiting" | "done"> = new Map();
     const stack: string[] = [];
     const cyclic: Set<string> = new Set();
-    const visit = (id: string): void => {
-      const current = state.get(id);
-      if (current === "done") return;
-      if (current === "visiting") {
-        const ring: string[] = [...stack.slice(stack.indexOf(id)), id];
-        for (const member of ring) cyclic.add(member);
-        issues.tell(
-          "model.assembly",
-          "cycle",
-          lawPaths.get(id) ?? ["rig", "couplings"],
-          `Follower cycle through ${ring.join(" -> ")}.`,
-          id,
-        );
-        return;
+    const frames: { readonly id: string; readonly leaders: readonly string[]; next: number }[] = [];
+    for (const startId of laws.keys()) {
+      if (state.has(startId)) continue;
+      state.set(startId, "visiting");
+      stack.push(startId);
+      frames.push({ id: startId, leaders: collectLawLeaders(laws.get(startId)), next: 0 });
+      while (frames.length > 0) {
+        const top = frames[frames.length - 1]!;
+        if (top.next < top.leaders.length) {
+          const nextId: string = top.leaders[top.next++]!;
+          const nextState = state.get(nextId);
+          if (nextState === "done") continue;
+          if (nextState === "visiting") {
+            const ring: string[] = [...stack.slice(stack.indexOf(nextId)), nextId];
+            for (const member of ring) cyclic.add(member);
+            issues.tell(
+              "model.assembly",
+              "cycle",
+              lawPaths.get(nextId) ?? ["rig", "couplings"],
+              `Follower cycle through ${ring.join(" -> ")}.`,
+              nextId,
+            );
+            continue;
+          }
+          state.set(nextId, "visiting");
+          stack.push(nextId);
+          frames.push({ id: nextId, leaders: collectLawLeaders(laws.get(nextId)), next: 0 });
+        } else {
+          frames.pop();
+          stack.pop();
+          state.set(top.id, "done");
+        }
       }
-      state.set(id, "visiting");
-      stack.push(id);
-      for (const law of laws.get(id) ?? [])
-        for (const leader of lawLeaders(law)) visit(leader);
-      stack.pop();
-      state.set(id, "done");
-    };
-    for (const id of laws.keys()) visit(id);
+    }
     return cyclic;
   }
 
-  function order(id: string): void {
-    if (done.has(id)) return;
-    done.add(id);
-    const own: readonly Law[] = laws.get(id) ?? [];
-    for (const law of own) for (const leader of lawLeaders(law)) order(leader);
-    ordered.push(...own);
+  function order(startId: string): void {
+    if (done.has(startId)) return;
+    const frames: { readonly id: string; readonly leaders: readonly string[]; next: number }[] = [
+      { id: startId, leaders: collectLawLeaders(laws.get(startId)), next: 0 },
+    ];
+    done.add(startId);
+    while (frames.length > 0) {
+      const top = frames[frames.length - 1]!;
+      if (top.next < top.leaders.length) {
+        const leader: string = top.leaders[top.next++]!;
+        if (!done.has(leader)) {
+          done.add(leader);
+          frames.push({ id: leader, leaders: collectLawLeaders(laws.get(leader)), next: 0 });
+        }
+      } else {
+        frames.pop();
+        const own: readonly Law[] | undefined = laws.get(top.id);
+        if (own) ordered.push(...own);
+      }
+    }
   }
+}
+
+function collectLawLeaders(list: readonly Law[] | undefined): readonly string[] {
+  if (!list || list.length === 0) return [];
+  if (list.length === 1) return lawLeaders(list[0]!);
+  const out: string[] = [];
+  for (const law of list) out.push(...lawLeaders(law));
+  return out;
 }
 
 /** Whether a law sets its coordinate, and leaves it no room. */
