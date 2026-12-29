@@ -116,6 +116,10 @@ export function installEnvironment(
     readonly linkRouteGraphOf: () => ReturnType<typeof prepareLinkRouteGraph>;
   }
   interface IRetained extends IPlace {
+    /** Always re-sample the original occurrence, including on a reverse seek. */
+    readonly original?: IRetained;
+    readonly input: IEnvironmentInput;
+    readonly dependencies: Result<null>;
     /**
      * The compiler's own publication, which can be asked for more, in place of the copy
      * that the kept layout holds.
@@ -446,6 +450,8 @@ export function installEnvironment(
   function open(request: IAutoMovieCompilerRequest) {
     const environment: IAutoMovieCompilerEnvironment = {
       compile,
+      pose,
+      sights: (key) => read(key, (state) => state.sights ?? []),
       firstBlock: (input) => request.run({}, (context) => passage(context, { input })),
       firstTouch: (input) => request.run({}, (context) => touch(context, { input })),
       anchor: ({ environment, path }) => read(environment, (_, view) => {
@@ -644,6 +650,63 @@ export function installEnvironment(
       key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
     ): Result<IAutoMovieCompiledEnvironment> {
       const kept: Result<IRetained> = retain(key);
+      return snapshotOf(kept);
+    }
+
+    function pose(
+      { environment, states = [], at = 0 }: IAutoMovieCompilerEnvironment.IPose,
+    ): Result<IAutoMovieCompiledEnvironment> {
+      const current = resolve(environment);
+      if (current.value === null) return unanswered(current);
+      const original = current.value.original ?? current.value;
+      const selected = environmentAttempt("environment.pose", (tell) => {
+        if (!Number.isFinite(at)) throw new EnvironmentFault(["at"], "Expected a finite scene second.");
+        const { layout, mechanism } = original.state;
+        const held = environmentStates([...layout.placements, ...mechanism.ways], states, at,
+          (i, reason) => tell(new EnvironmentFault(["states", i, "path"], reason)));
+        return held.size ? original.moves(Array.from(held, ([{ path }, state]) => ({ path, state })), tell) : [];
+      });
+      const errors: Told[] = selected.success ? [] : [...selected.errors];
+      const warnings: Told[] = [];
+      const postures = new Map<string, IEnvironmentInput.IPosture>();
+      if (selected.value?.length) {
+        const byPath = new Map(original.state.layout.placements.map((p) => [JSON.stringify(p.path), p]));
+        for (const { path, state, frame } of selected.value) {
+          const placement = byPath.get(JSON.stringify(path));
+          if (!placement?.model) continue;
+          const reader = request.model.prepare(original.modelOf(placement.model), { tables: ["pose"], sites: [] });
+          hear(reader);
+          if (!reader.value) continue;
+          const sample = reader.value.read({ type: "pose", state });
+          hear(sample);
+          if (sample.value) postures.set(placement.id, { sample: sample.value, frame });
+        }
+      }
+      const heard: Result<null> = errors.length
+        ? { success: false, value: null, errors, warnings }
+        : { success: true, value: null, warnings };
+      if (!postures.size)
+        return snapshotOf(beside<IRetained, Told>(heard, { ...current, value: original }));
+      const input = { ...original.input, postures };
+      const result = request.run({}, (context) => place(context, {
+        input: { input, key: context.digest(environmentKey(input)) },
+      }));
+      if (result.value === null)
+        return beside<IAutoMovieCompiledEnvironment, Told>(heard, unanswered(result));
+      const value: IRetained = { ...original, ...result.value, original };
+      const updated = beside<IRetained, Told>(heard, { ...result, value });
+      return snapshotOf(typeof environment === "object" && "key" in environment
+        ? updated : beside<IRetained, Told>(original.dependencies, updated));
+
+      function hear(result: IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown>): void {
+        const dependency = (cause: IAutoMovieCompilerFinding): Told =>
+          ({ ...cause, kind: "dependency", causes: [cause] });
+        if (!result.success) errors.push(...result.errors.map(dependency));
+        if (result.warnings) warnings.push(...result.warnings.map(dependency));
+      }
+    }
+
+    function snapshotOf(kept: Result<IRetained>): Result<IAutoMovieCompiledEnvironment> {
       if (kept.value === null) return unanswered(kept);
       const { state: { layout }, modelOf } = kept.value;
       const snapshot: IAutoMovieCompiledEnvironment = {
@@ -717,6 +780,8 @@ export function installEnvironment(
       let models: IPathTree<string, IAutoMovieModelPublication> | undefined;
       const value: IRetained = {
         ...result.value,
+        input,
+        dependencies: { ...data, value: null },
         modelOf: (kept) => {
           if (!models) {
             models = { next: new Map() };

@@ -13,6 +13,7 @@ export function environmentKey(
     source,
     scope,
     models,
+    postures,
     unavailable,
     parts,
     layouts,
@@ -25,6 +26,7 @@ export function environmentKey(
   }: IEnvironmentInput,
 ): object {
   return { source, scope, unavailable, models: nameTree(models),
+    ...(postures && { postures: Array.from(postures, ([id, { sample, frame }]) => [id, sample.state, frame]) }),
     ...(ways && { ways: ways.map(({ path, track, sections }) => ({
       path, track, sections: sections.map((section) => section.source),
     })) }),

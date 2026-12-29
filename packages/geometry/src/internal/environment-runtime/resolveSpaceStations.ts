@@ -14,11 +14,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { ISpaceStationResult } from "./ISpaceStationResult";
 import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
-
-/** Preserve the segment boundaries in names used by the station index. */
-export function stationPathKey(path: readonly string[]): string {
-  return path.map((name) => name.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
-}
+import { stationPathKey } from "./stationPathKey";
 
 const EPS: number = 1e-12;
 

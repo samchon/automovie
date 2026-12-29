@@ -994,6 +994,8 @@ export namespace environmentElementResults {
 }
 
 function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
+  // Posed sites may drive another entry's plane or opening in any child.
+  if (input.postures?.size) return true;
   if (input.layouts?.length) {
     // Lower intersecting entry namespaces together so that only the first owner
     // publishes a frame, a drawable and a collision shape for the shared path.
@@ -1086,6 +1088,8 @@ function serializeInputContent(input: IEnvironmentInput): unknown {
 
 function serializeFullInput(input: IEnvironmentInput): unknown {
   return {
+    ...(input.postures && { postures: Array.from(input.postures, ([id, { sample, frame }]) =>
+      [id, sample.state, frame]) }),
     frame: input.source.frame ?? null,
     content: serializeInputContent(input),
   };

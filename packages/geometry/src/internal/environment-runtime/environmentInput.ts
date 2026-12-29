@@ -580,6 +580,7 @@ function collectSpaceSights(
   for (let i: number = 0; i < (space.sights?.length ?? 0); ++i) {
     const sight: IAutoMovieEnvironmentSight = space.sights![i]!;
     out.push({
+      occurrence: prefix,
       demand:
         prefix.length === 0
           ? sight

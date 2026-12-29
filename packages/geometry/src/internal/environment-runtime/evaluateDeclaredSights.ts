@@ -1,5 +1,6 @@
 import type {
   AutoMovieEnvironmentFindingKind,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerRegistry,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
@@ -24,8 +25,9 @@ export function evaluateDeclaredSights(
   input: IEnvironmentInput,
   state: IEnvironmentState,
   errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[],
-): readonly environmentSight.IAnswer[] {
+): readonly IAutoMovieCompilerEnvironment.ISight[] {
   interface IQueuedSight {
+    readonly path: IAutoMovieCompilerEnvironment.ISight["path"];
     readonly demand: IAutoMovieEnvironmentSight;
     readonly segments: readonly (string | number)[];
     readonly activeState: Readonly<Record<string, string>>;
@@ -61,6 +63,7 @@ export function evaluateDeclaredSights(
         const sight = ownSights[i]!;
         if (sight.states?.length && !matchesAnyState(sight.states, activeState)) continue;
         queued.push({
+          path: scopeTuple(prefix, [sight.id]),
           demand: scopeDemand(prefix, sight),
           segments: [...sourcePrefix, "sights", i],
           activeState,
@@ -73,6 +76,7 @@ export function evaluateDeclaredSights(
         const choices = item.activeState ?? activeState;
         if (item.demand.states?.length && !matchesAnyState(item.demand.states, choices)) continue;
         queued.push({
+          path: scopeTuple([...prefix, ...item.occurrence ?? []], [item.demand.id]),
           demand: scopeDemand(prefix, item.demand),
           segments: [...sourcePrefix, ...item.segments],
           activeState: choices,
@@ -249,8 +253,8 @@ export function evaluateDeclaredSights(
     }
   }
 
-  const evaluated: environmentSight.IAnswer[] = [];
-  for (const { demand, segments, activeState } of queued) {
+  const evaluated: IAutoMovieCompilerEnvironment.ISight[] = [];
+  for (const { demand, segments, activeState, path } of queued) {
     const fromEnd = resolveEndpoint(demand.from);
     const toEnd = resolveEndpoint(demand.to);
     const fromLayer = layerOwnerForSpace(fromEnd.region?.spaceId);
@@ -343,7 +347,7 @@ export function evaluateDeclaredSights(
       ...answer, verdict, bounds, proven: bounds.min === bounds.max,
       share: blocked ? 0 : answer.share, primaryBlocker: surfaceBlocker ?? answer.primaryBlocker,
     };
-    evaluated.push(finalAnswer);
+    evaluated.push({ ...finalAnswer, path });
     if (verdict === "met") continue;
 
     const blockerText: string = finalAnswer.primaryBlocker

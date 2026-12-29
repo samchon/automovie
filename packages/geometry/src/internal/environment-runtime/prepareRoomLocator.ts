@@ -70,14 +70,18 @@ export function prepareRoomLocator(
     const openSides: readonly IRoomOpenSide[] = region.openSides ?? [];
     const hasOpenSides: boolean = openSides.length > 0;
     let loaded: typeof region.faces | undefined;
+    const faces = (): typeof region.faces => {
+      loaded ??= region.faces;
+      return loaded;
+    };
     const record: IEnvironmentRegionRecord = {
       spaceId: region.spaceId,
       path: region.path,
       inside: region.inside ?? null,
       declarationIndex: index,
-      bounds: region.bounds ?? facesBounds(region.faces),
+      bounds: region.bounds ?? facesBounds(faces()),
       frame: region.frame ?? environmentFrame(),
-      get faces() { return loaded ??= region.faces; },
+      get faces() { return faces(); },
       openSides,
       enclosed: false,
       volumeCubicMeters: 0,

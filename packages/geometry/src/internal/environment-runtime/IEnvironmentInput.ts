@@ -6,6 +6,7 @@ import type {
   IAutoMovieEnvironmentSight,
   IAutoMovieEnvironmentSpaceLink,
   IAutoMovieModel,
+  IAutoMovieModelPoseSample,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
@@ -20,6 +21,8 @@ import type { IEnvironmentKind } from "./IEnvironmentKind";
 export interface IEnvironmentInput {
   /** Complete layout digest when no external publication is needed. */
   readonly key?: string;
+  /** Posed publications by qualified placement, never by shared model. */
+  readonly postures?: ReadonlyMap<string, IEnvironmentInput.IPosture>;
   readonly source: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>;
   readonly scope: readonly IAutoMovieCompilerOwner[];
   /** Each placed model under its `placedModelPath`. */
@@ -43,7 +46,12 @@ export interface IEnvironmentInput {
 }
 
 export namespace IEnvironmentInput {
+  export interface IPosture {
+    readonly sample: IAutoMovieModelPoseSample;
+    readonly frame?: IAutoMovieRigidTransform;
+  }
   export interface ISpaceSight {
+    readonly occurrence?: readonly string[];
     readonly activeState?: Readonly<Record<string, string>>;
     readonly demand: IAutoMovieEnvironmentSight;
     readonly segments: readonly (string | number)[];

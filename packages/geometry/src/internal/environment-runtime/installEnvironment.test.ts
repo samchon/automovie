@@ -16,7 +16,7 @@ import type {
   IAutoMovieSurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
@@ -51,6 +51,7 @@ import { isUprightFrame } from "./isUprightFrame";
 import { layerQuery } from "./layerQuery";
 import { placedModelPath } from "./placedModelPath";
 import { planLinkRoute } from "./planLinkRoute";
+import { regionAtPoint } from "./regionAtPoint";
 import { routeLink } from "./routeLink";
 
 const finish = { color: "#bbbbbb" };
@@ -849,8 +850,8 @@ test("string questions share source assembly until an entry or its findings chan
   assert.equal(counts.sources, 3);
 });
 
-test("moved door routes resolve nonempty state once per distinct state with zero setup on unmoved routes (#8249/#8110)", (): void => {
-  function buildDoorRecord(partCount: number): IModelRecord {
+describe("retained jointed doors", () => {
+  function buildDoorRecord(partCount: number, panel: boolean): IModelRecord {
     const parts = Array.from({ length: partCount }, (_, i) => ({
       id: `leaf_${i}`,
       shape: { type: "box" as const, width: 0.1, height: 0.2, depth: 0.05 },
@@ -872,6 +873,7 @@ test("moved door routes resolve nonempty state once per distinct state with zero
         {
           id: "hinge",
           kind: "hinge",
+          ...(panel && { axis: { x: 0, y: -1, z: 0 } }),
           at: { part: null },
           carries: parts.map(({ id }) => id),
           travel: 90,
@@ -903,8 +905,8 @@ test("moved door routes resolve nonempty state once per distinct state with zero
     return record;
   }
 
-  function createDoorHarness(partCount: number, withGround: boolean, warn = false) {
-    const base = buildDoorRecord(partCount);
+  function createDoorHarness(partCount: number, withGround: boolean, warn = false, panel = false) {
+    const base = buildDoorRecord(partCount, panel);
     let rangeReads: number = 0;
     let unitReads: number = 0;
     let prepareCalls: number = 0;
@@ -940,7 +942,20 @@ test("moved door routes resolve nonempty state once per distinct state with zero
       model: base.model,
     };
     let extraNote: number = 0;
-    const buildEntries = (): readonly IAutoMovieEnvironmentEntry[] => [
+    const point = (z: number) => ({ position: { x: 1, y: 1, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+    const layouts = new Map<string, IEnvironmentState>();
+    const buildEntries = (): readonly IAutoMovieEnvironmentEntry[] => panel ? [
+      { type: "place", id: "door", content: { type: "object",
+        model: { type: "reference", target: "model", id: base.model.id },
+        anchors: { eye: point(-1), near: point(0.5), far: point(3) } } },
+      { type: "place", id: "twin", place: { offset: { x: 10, y: 0, z: 0 } },
+        content: { type: "object", model: { type: "reference", target: "model", id: base.model.id } } },
+      { type: "place", id: "room", content: { type: "enclosed",
+        air: { medium: { scattering: 0.1, absorption: 0, anisotropy: 0 } },
+        extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 }, height: 3 },
+        sides: [{ id: "leaf", edgeIndex: 0, part: ["door", "hinge"], normal: { x: 0, y: 0, z: 1 },
+          outline: [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 3, z: 0 }, { x: 0, y: 3, z: 0 }] }] } },
+    ] : [
       {
         type: "place",
         id: "floor",
@@ -1033,7 +1048,10 @@ test("moved door routes resolve nonempty state once per distinct state with zero
         target === "model" && id === base.model.id && scope.length === 0
           ? { id, field: () => undefined }
           : target === "environment" && id === "yard"
-            ? { id: "yard", field: (name: string) => (name === "entries" ? { value: buildEntries() } : undefined) }
+            ? { id: "yard", field: (name: string) => name === "entries" ? { value: buildEntries() }
+              : panel && name === "sights" ? { value: ["near", "far"].map((id) => ({
+                id, from: ["door", "eye"], to: ["door", id], bound: "at-least", share: 0,
+              })) } : undefined }
             : undefined,
     };
     type Def = {
@@ -1051,6 +1069,10 @@ test("moved door routes resolve nonempty state once per distinct state with zero
               : undefined;
         if (key !== undefined && kept.has(key)) return kept.get(key);
         const answer = def.execute(ctx, asked);
+        if (panel && def.name === "environment.layout" && answer.value) {
+          const state = answer.value as IEnvironmentState;
+          layouts.set(state.layout.key, state);
+        }
         if (key !== undefined) kept.set(key, answer);
         return answer;
       },
@@ -1062,6 +1084,7 @@ test("moved door routes resolve nonempty state once per distinct state with zero
     const environment = installEnvironment(registry)(req);
     return {
       environment,
+      layouts,
       base,
       reset() {
         rangeReads = 0;
@@ -1078,6 +1101,71 @@ test("moved door routes resolve nonempty state once per distinct state with zero
     };
   }
 
+  test("poses a retained named hinge through reverse seeks without moving its sibling", () => {
+    const { environment, layouts } = createDoorHarness(1, false, false, true);
+    const rest = environment.compile("yard");
+    assert.ok(rest.success, JSON.stringify(rest.success ? [] : rest.errors));
+    const states = [0, 30, 60, 90, 0].map((angle, i) => ({
+      path: ["door"] as const, state: { hinge: [angle] }, from: [0, 1, 1, 2, 3][i]!,
+    }));
+    const keys = new Map<number, string>();
+    const sibling = environment.anchor({ environment: rest.value, path: ["twin", "threshold"] });
+    assert.ok(sibling.success);
+    let previous = rest.value;
+    for (const at of [0, 1, 2, 3, 2, 1, 0]) {
+      const selected = environment.pose({ environment: previous, states, at });
+      assert.ok(selected.success, JSON.stringify(selected.success ? [] : selected.errors));
+      const posed = selected.value;
+      const angle = [0, 60, 90, 0][at]!;
+      const other = createDoorHarness(1, false, false, true).environment;
+      const fresh = other.pose({
+        environment: "yard", states: [{ path: ["door"], state: { hinge: [angle] } }],
+      });
+      assert.ok(fresh.success);
+      assert.deepEqual(posed, fresh.value);
+      assert.deepEqual(environment.display(posed), other.display(fresh.value));
+      assert.deepEqual(environment.collisionWorld(posed), other.collisionWorld(fresh.value));
+      assert.deepEqual(environment.sights(posed), other.sights(fresh.value));
+      const probe = { spaceId: "yard/room", agent: { height: 1.7, radius: 0.2 } };
+      const walk = environment.walkable({ ...probe, environment: posed });
+      assert.ok(walk.success);
+      assert.deepEqual(walk, other.walkable({ ...probe, environment: fresh.value }));
+      assert.equal(walk.value.regions.some((r) => r.openings.length > 0), angle !== 0);
+      const regions = layouts.get(posed.key)!.regions!;
+      const air = AutoMovieGeometryEnvironment.prepareEnvironmentAir({ regions });
+      for (const z of [-1, 1]) {
+        const point = { x: 2, y: 1, z };
+        const expected = z < 0 ? null : "yard/room";
+        assert.equal(air.mediumAt(point).spaceId, expected);
+        assert.equal(regionAtPoint(regions, point)?.spaceId ?? null, expected);
+      }
+      const graph = environment.routeGraph(posed);
+      const faces = environment.roomFaces({ environment: posed, spaceId: "yard/room" });
+      const sights = environment.sights(posed);
+      assert.ok(graph.success && faces.success && sights.success);
+      const width = [0, 2, 4, 0][at]!;
+      assert.ok(Math.abs((graph.value.portals[0]?.width ?? 0) - width) < 1e-9);
+      assert.ok(Math.abs(faces.value.find((f) => f.id === "room/walls/0")!.normal.z - (4 - width) / 4) < 1e-9);
+      assert.deepEqual(sights.value.map((s) => s.share), [Number(angle !== 0), Number(angle === 90)]);
+      assert.deepEqual(environment.anchor({ environment: posed, path: ["twin", "threshold"] }), sibling);
+      assert.deepEqual(environment.routeGraph(rest.value).value?.portals, []);
+      if (keys.has(angle)) assert.equal(posed.key, keys.get(angle));
+      keys.set(angle, posed.key);
+      previous = posed;
+    }
+    assert.equal(new Set(keys.values()).size, 3);
+    const bad = environment.pose({ environment: rest.value, states: [
+      { path: ["unknown"], state: {} }, { path: ["door"], state: { hinge: [60] } },
+    ] });
+    assert.ok(!bad.success);
+    assert.deepEqual(bad.errors[0]!.segments, ["states", 0, "path"]);
+    assert.equal(bad.value?.key, keys.get(60));
+    const back = environment.pose({ environment: bad.value!, states: [states[3]!], at: 0 });
+    assert.ok(back.success);
+    assert.equal(back.value.key, rest.value.key);
+  });
+
+  test("moved door routes resolve nonempty state once per distinct state with zero setup on unmoved routes (#8249/#8110)", (): void => {
   for (const partCount of [8, 16]) {
     for (const withGround of [false, true]) {
       const h = createDoorHarness(partCount, withGround);
@@ -1201,6 +1289,7 @@ test("moved door routes resolve nonempty state once per distinct state with zero
       assert.equal(h.counts().rangeReads, 6);
     }
   }
+  });
 });
 
 test("environmentInput preserves valid placements when inline admission attaches errors to selection runs", () => {
@@ -1738,7 +1827,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
       : []),
   ];
 
-  const makeBoxModel = (id: string, opacity: number, capsule: boolean) => {
+  const makeBoxModel = (id: string, opacity: number, capsule: boolean, hull = false) => {
     const model: IAutoMovieModel = {
       id,
       name: id,
@@ -1788,7 +1877,12 @@ test("evaluates declared sights through installEnvironment with state filtering 
         substances: {},
       },
     };
-    const solid = capsule
+    const solid = hull ? {
+      id: "body", material: "mat", kind: "hull" as const, transform: {
+        position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      points: [{ x: -1, y: 0, z: -1 }, { x: 1, y: 0, z: -1 }, { x: 0, y: 2, z: -1 }, { x: 0, y: 1, z: 1 }],
+    } : capsule
       ? {
           id: "body",
           material: "mat",
@@ -1958,6 +2052,8 @@ test("evaluates declared sights through installEnvironment with state filtering 
   const cleanRes = noSights.env.compile("hall");
   assert.ok(cleanRes.success);
   assert.equal(noSights.captured.state?.sights, undefined);
+  assert.deepEqual(noSights.env.sights(cleanRes.value).value, []);
+  assert.deepEqual(noSights.env.sights("hall").value, []);
   assert.equal(noSights.captured.sightGeometryReads, 0, "No-sights compile must read zero sight collision geometries");
 
   // Positive control on the same model proves actual sight traversal reads collision geometries and evaluates `probeSight`.
@@ -1986,6 +2082,47 @@ test("evaluates declared sights through installEnvironment with state filtering 
   const skippedNoChoices = stateOnly.env.compile("hall");
   assert.ok(skippedNoChoices.success, JSON.stringify(skippedNoChoices.success ? null : skippedNoChoices.errors));
   assert.equal(stateOnly.captured.state?.sights, undefined);
+  assert.deepEqual(stateOnly.env.sights(skippedNoChoices.value).value, []);
+
+  const point = (z: number) => ({ position: { x: -13, y: 1, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  const marks: IAutoMovieEnvironmentEntry = {
+    type: "place", id: "marks", place: { offset: { x: 25, y: 0, z: 0 } },
+    content: { type: "object", model: { type: "reference", target: "model", id: "marks" },
+      anchors: { eye: point(-4), target: point(4) } },
+  };
+  const demand = { id: "look/across", from: ["marks", "eye"], to: ["marks", "target"],
+    bound: "at-least", share: 0 } as const;
+  const models = new Map([["marks", makeBoxModel("marks", 1, false)], ["hull", makeBoxModel("hull", 1, false, true)]]);
+  const uncertain = makeHarness({ withScreen: false, sights: [demand], models, extraEntries: [marks,
+    { type: "place", id: "unknown", place: { offset: { x: 12, y: 0, z: 0 } },
+      content: { type: "object", model: { type: "reference", target: "model", id: "hull" } } },
+  ] }).env.sights("hall");
+  assert.ok(uncertain.success);
+  assert.deepEqual(uncertain.value[0]!.path, ["look/across"]);
+  assert.equal(uncertain.value[0]!.verdict, "met");
+  assert.equal(uncertain.value[0]!.proven, false);
+  assert.deepEqual(uncertain.value[0]!.bounds, { min: 0, max: 1 });
+  const ridge = (height: number): IAutoMovieEnvironmentEntry => ({
+    type: "place", id: "ridge", place: { offset: { x: 10, y: 0, z: -5 } },
+    content: { type: "terrain", width: 4, depth: 10, finish: mat, tolerance: 0.02,
+      relief: { type: "shaped", grid: { minX: 0, maxX: 4, minZ: 0, maxZ: 10,
+        cols: 2, rows: 3, heights: [0, 0, height, height, 0, 0] } } },
+  });
+  const ridgeEntries = [marks, ridge(3)];
+  const hill = makeHarness({ withScreen: false, models, sights: [demand], extraEntries: ridgeEntries });
+  const high = hill.env.compile("hall");
+  assert.ok(high.success, JSON.stringify(high.success ? [] : high.errors));
+  const original = hill.env.sights(high.value);
+  assert.ok(original.success);
+  assert.equal(original.value[0]!.primaryBlocker, "ridge");
+  for (const height of [0.5, 3]) {
+    ridgeEntries[1] = ridge(height);
+    hill.update({});
+    const answers = hill.env.sights("hall");
+    assert.ok(answers.success);
+    assert.equal(answers.value[0]!.share, height < 1 ? 1 : 0);
+    assert.deepEqual(hill.env.sights(high.value), original);
+  }
 
   // 3. Ordered sights with active state filtering, met-answer visibility retention and location preservation.
   const sightLoc = { file: "hall.ts", line: 42, column: 3 } as const;
@@ -2000,6 +2137,15 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.ok(dayBlocked.value !== null && dayBlocked.value.placements.length === 3);
   assert.equal(dayBlocked.errors.length, 1);
   const broken = dayBlocked.errors[0]!;
+  const named = blocked.env.sights("hall");
+  const retained = blocked.env.sights(dayBlocked.value);
+  assert.ok(!named.success && retained.success);
+  assert.deepEqual(named.errors, dayBlocked.errors);
+  assert.deepEqual(named.value, retained.value);
+  assert.deepEqual(retained.value[0]!.path, ["viewStage"]);
+  assert.deepEqual(retained.value[0]!.bounds, { min: 0, max: 0 });
+  assert.equal(retained.value[0]!.proven, true);
+  assert.match(retained.value[0]!.primaryBlocker!, /screen/);
   assert.deepEqual(broken.segments, ["sights", 0]);
   assert.match(broken.reason, /viewStage/);
   assert.match(broken.reason, /broken/);
@@ -2014,6 +2160,8 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.equal(blocked.captured.state?.sights?.[0]?.id, "viewStage");
   assert.equal(blocked.captured.state?.sights?.[0]?.verdict, "met");
   assert.equal(blocked.captured.state?.sights?.[0]?.share, 1);
+  assert.equal(blocked.env.sights(dayClear.value).value?.[0]?.share, 1);
+  assert.deepEqual(blocked.env.sights(dayBlocked.value), retained);
   assert.deepEqual(blocked.captured.state?.sights?.[0]?.bounds, { min: 1, max: 1 });
   assert.equal(blocked.captured.state?.sights?.[0]?.primaryBlocker, null);
 
@@ -2165,6 +2313,8 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.equal(buildingHarness.captured.state?.sights?.[0]?.verdict, "broken");
   assert.equal(buildingHarness.captured.state?.sights?.[1]?.verdict, "met");
   assert.equal(buildingHarness.captured.state?.sights?.[2]?.verdict, "met");
+  assert.deepEqual(buildingHarness.env.sights(buildingRes.value!).value?.map(({ id, verdict }) => [id, verdict]),
+    [["shutBlocked", "broken"], ["glassClear", "met"], ["openClear", "met"]]);
 
   // 9. Part-space declared sights (`space.sights`), child-space layout sights AND child layout-only
   //    `layout.space.sights` with local choices all evaluate through the same production query.
@@ -2286,6 +2436,9 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.equal(deepOnlyRes.success, false);
   assert.ok(deepOnlyRes.value !== null);
   assert.equal(deepOnlyRes.errors.length, 3, JSON.stringify(deepOnlyRes.errors));
+  assert.deepEqual(deepOnlyHarness.env.sights(deepOnlyRes.value).value?.map(({ path }) => path), [
+    ["annex", "alcove", "alcoveSpaceSight"], ["annex", "annexSpaceOnly"], ["annex", "alcove", "alcoveView"],
+  ]);
   assert.deepEqual(deepOnlyRes.errors[0]!.segments, ["space", "children", 0, "space", "children", 0, "space", "sights", 0]);
   assert.match(deepOnlyRes.errors[0]!.reason, /alcoveSpaceSight/);
   assert.match(deepOnlyRes.errors[0]!.reason, /curtain/);

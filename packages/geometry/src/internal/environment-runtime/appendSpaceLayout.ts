@@ -6,7 +6,7 @@ import type {
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { stationPathKey } from "./resolveSpaceStations";
+import { stationPathKey } from "./stationPathKey";
 
 /**
  * Include a layout that has already been resolved in the world frame and

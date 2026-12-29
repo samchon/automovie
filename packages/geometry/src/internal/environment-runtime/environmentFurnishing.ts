@@ -35,7 +35,7 @@ import { environmentOutline } from "./environmentOutline";
 import { environmentSpan } from "./environmentSpan";
 import { furnitureOrigin } from "./furnitureOrigin";
 import { furnitureRelations } from "./furnitureRelations";
-import { stationPathKey } from "./resolveSpaceStations";
+import { stationPathKey } from "./stationPathKey";
 import { outlineStations } from "./outlineStations";
 import { planOverlap } from "./planOverlap";
 import { planPieces } from "./planPieces";

@@ -84,6 +84,36 @@ export interface IAutoMovieCompilerEnvironment {
     request: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
   ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieCompiledEnvironment | null>;
 
+  /**
+   * Retain a snapshot at one instant without changing the source environment.
+   *
+   * Pass the value to readers such as {@link sights} or {@link routeGraph}.
+   * Keep usable parts of the layout beside findings for unresolved placements.
+   * A missing environment or unusable snapshot gives null.
+   */
+  pose(
+    request: IAutoMovieCompilerEnvironment.IPose,
+  ): IAutoMovieResult<
+    IAutoMovieCompiledEnvironment,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    IAutoMovieCompiledEnvironment | null
+  >;
+
+  /**
+   * Read active sight demands in declaration and occurrence order.
+   *
+   * No active demands gives an empty list. A lookup by name repeats layout
+   * and sight findings beside the answers. A retained snapshot reports only
+   * findings from this read. A missing or unusable environment gives null.
+   */
+  sights(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<
+    readonly IAutoMovieCompilerEnvironment.ISight[],
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    readonly IAutoMovieCompilerEnvironment.ISight[] | null
+  >;
+
   /** Named rest frame resolved in world coordinates. */
   anchor(
     request: IAutoMovieCompilerEnvironment.INamed,
@@ -378,6 +408,81 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
   /** A retained compilation is never looked up again by its authored id. */
   export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieCompilerSelection<"environment">;
+
+  /** Select the placement states that hold at one scene instant. */
+  export interface IPose {
+    /**
+     * A retained snapshot selects its original layout revision across edits.
+     * Each pose starts from that layout, even when the snapshot already carries a pose.
+     */
+    readonly environment: IKey;
+
+    /** Finite scene seconds, inclusive of changes at this instant. Defaults to zero. */
+    readonly at?: number;
+
+    /** Placement changes under the timing rules of {@link IState}. Omit or pass [] for the rest layout. */
+    readonly states?: readonly IState[];
+  }
+
+  /** Visibility of one target from its declared observer in the selected environment. */
+  export interface ISight {
+    /** Local demand identifier, unique among siblings. */
+    readonly id: string;
+
+    /** Literal occurrence segments followed by the demand id. A slash within a key stays literal. */
+    readonly path: readonly [string, ...string[]];
+
+    /** Whether the bounds establish the demand, rule it out or leave both possibilities open. */
+    readonly verdict: "met" | "broken" | "undecided";
+
+    /**
+     * Estimated visible fraction. With no rays, use the bounds to distinguish
+     * proven occlusion from an unmeasured target.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly share: number;
+
+    /** Inclusive limits on visibility through openings and past the checked obstacles. */
+    readonly bounds: ISightBounds;
+
+    /** True when the bounds determine the exact share. A wider interval can still decide the verdict. */
+    readonly proven: boolean;
+
+    /** Reported blocker identifier, or null when no blocker was identified. */
+    readonly primaryBlocker: string | null;
+
+    /**
+     * Number of visibility rays cast for this demand.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly raysCast: number;
+
+    /** True when evaluation was skipped. Absent or false for an evaluated demand. */
+    readonly skipped?: boolean;
+  }
+
+  /** Bounds on the visible fraction, with min no greater than max. */
+  export interface ISightBounds {
+    /**
+     * Fraction known to be visible.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly min: number;
+
+    /**
+     * Fraction that may be visible.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly max: number;
+  }
 
   /** A requested anchor, mechanism or ride in the environment. */
   export interface INamed {

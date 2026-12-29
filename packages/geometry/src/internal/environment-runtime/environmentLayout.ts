@@ -28,6 +28,8 @@ import { pathValue } from "../path-tree/pathValue";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
+import { prepareAxisAngle } from "../rotation/quaternion";
+import { scale } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -39,6 +41,7 @@ import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLights } from "./environmentLights";
+import { environmentPose } from "./environmentPose";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { applyTerrainBorders } from "./applyTerrainBorders";
@@ -55,7 +58,8 @@ import { prepareWaterQuery } from "./prepareWaterQuery";
 import { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 import { resolveModelControl } from "./resolveModelControl";
-import { resolveSpaceStations, stationPathKey } from "./resolveSpaceStations";
+import { resolveSpaceStations } from "./resolveSpaceStations";
+import { stationPathKey } from "./stationPathKey";
 import { routeSites } from "./routeSites";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
@@ -76,6 +80,7 @@ export function environmentLayout(
     source,
     scope,
     models,
+    postures,
     unavailable,
     layouts,
     parts,
@@ -149,6 +154,7 @@ export function environmentLayout(
   ]);
   const layerFrame: Frame | undefined = isUprightFrame(root) ? undefined : root;
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
+  const posed = postures && new Map<string, IEnvironmentInput.IModel>();
   const fixedIds = new Map<IEnvironmentInput.IModel, ReadonlySet<string>>();
   const boxes: IModelBoxes = prepareModelBoxes();
   const shapeOf = prepareGroundShapes(digest);
@@ -219,7 +225,7 @@ export function environmentLayout(
         return false;
       });
       const child = environmentLayout({
-        ...input, source: { ...input.source, entries: accepted, frame: frame ? world(frame) : root },
+        ...input, postures, source: { ...input.source, entries: accepted, frame: frame ? world(frame) : root },
       }, digest, (fault) => report(new EnvironmentFault(
         ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
         fault.measured, fault.origin, fault.told,
@@ -236,13 +242,14 @@ export function environmentLayout(
       }
       for (const placement of child.layout.placements) located.add(placement.id);
     }
-    for (const { path, frame, model, opening, iterations } of parts ?? []) {
+    for (const { path, frame, model: base, opening, iterations } of parts ?? []) {
       if (located.has(qualify(path)) || (!opening && (pathValue(frames, path) ||
         (path.length === 1 && entries.has(path[0]))))) {
         duplicate(path);
         continue;
       }
-      const placed = world(frame);
+      const placed = postures?.get(qualify(path))?.frame ?? world(frame);
+      const model = currentModel(path, base);
       // An opening's own anchor is the wall mount, not the model origin.
       if (!opening) expose(path, placed);
       const compose = prepareCompose(placed);
@@ -575,7 +582,19 @@ export function environmentLayout(
       throw new EnvironmentFault([], `Missing placed model ${label}`,
         undefined, undefined, undefined, undefined, unavailable?.includes(id));
     }
-    return model;
+    return currentModel([id], model);
+  }
+
+  function currentModel(path: Path, model: IEnvironmentInput.IModel): IEnvironmentInput.IModel {
+    if (!postures || !posed) return model;
+    const id = qualify(path);
+    const posture = postures.get(id);
+    if (!posture) return model;
+    const known = posed.get(id);
+    if (known) return known;
+    const value = environmentPose(model, posture.sample);
+    posed.set(id, value);
+    return value;
   }
 
   function anchor(path: Path): Frame {
@@ -704,10 +723,17 @@ export function environmentLayout(
         position: joint.rest.translation,
         rotation: joint.rest.rotation,
       };
-      joints.set(
-        joint.id,
-        joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own,
-      );
+      let frame = joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own;
+      const values = model.state?.[joint.id];
+      if (values) for (const [i, axis] of joint.axes.entries()) {
+        const home = axis.home ?? 0;
+        const delta = (values[i] ?? home) - home;
+        if (!delta) continue;
+        frame = prepareCompose(frame)(axis.unit === "deg"
+          ? { position: { x: 0, y: 0, z: 0 }, rotation: prepareAxisAngle(axis.direction)(delta) }
+          : environmentFrame(scale(axis.direction, delta)));
+      }
+      joints.set(joint.id, frame);
     }
     for (const site of model.scene.affordances ?? [])
       joints.set(site.id, { position: site.frame.translation, rotation: site.frame.rotation });
@@ -720,8 +746,8 @@ export function environmentLayout(
     frame: Frame,
     model: IEnvironmentInput.IModel,
   ): void {
-    const world = prepareCompose(frame);
-    for (const [name, value] of modelSites(model))
+    const world = prepareCompose(postures?.get(qualify(path))?.frame ?? frame);
+    for (const [name, value] of modelSites(currentModel(path, model)))
       publish([...path, name], world(value));
   }
 
@@ -767,6 +793,8 @@ export function environmentLayout(
     iterations: readonly number[] = [], moving: boolean = false, part: boolean = false,
   ): void {
     const id: string = qualify(path);
+    model = currentModel(path, model);
+    frame = postures?.get(id)?.frame ?? frame;
     things.set(id, { path, model });
     if (model.joints.length) actuators.set(id, { model, frame });
     const anchored: boolean = !prop && !moving;

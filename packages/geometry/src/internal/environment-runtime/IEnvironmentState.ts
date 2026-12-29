@@ -35,7 +35,6 @@ import type { IOpeningLeaf } from "./IOpeningLeaf";
 import type { IReleasedWallPiece } from "./IReleasedWallPiece";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
-import type { environmentSight } from "./environmentSight";
 import type { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 
 export interface IEnvironmentState {
@@ -79,7 +78,7 @@ export interface IEnvironmentState {
   readonly sweeps: IEnvironmentState.ISweeps;
   readonly mechanism: IEnvironmentState.IMechanism;
   /** Evaluated sight answers when declared sights exist; omitted when none are declared. */
-  readonly sights?: readonly environmentSight.IAnswer[];
+  readonly sights?: readonly IAutoMovieCompilerEnvironment.ISight[];
   /** Compiled shared water bodies for ground, route wading, buoyancy, and underwater camera media (#8829). */
   readonly waters?: ICompiledWaterBody[];
   /** Releasable wall/floor/roof pieces emitted as independent rest placements (#8818). */
