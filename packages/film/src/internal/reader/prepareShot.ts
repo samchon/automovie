@@ -1003,8 +1003,6 @@ function collectShotScreenContext(
         if (
           source?.start.type === "second" &&
           source.end.type === "second" &&
-          Number.isFinite(source.start.seconds) &&
-          Number.isFinite(source.end.seconds) &&
           source.end.seconds > source.start.seconds
         ) {
           targetDuration = source.end.seconds - source.start.seconds;

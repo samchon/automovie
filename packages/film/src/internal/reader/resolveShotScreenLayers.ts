@@ -120,7 +120,7 @@ export function resolveShotScreenLayers(props: {
     }
 
     // layer.kind === "footage"
-    if (!Number.isFinite(layer.fps) || layer.fps <= 0) {
+    if (layer.fps <= 0) {
       findings.push({
         path: `${path}.fps`,
         reason: "Footage layer fps must be positive.",

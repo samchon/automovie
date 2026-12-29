@@ -1,12 +1,19 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryEnvironment,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieEnvironmentRoomFace,
   IAutoMovieProductionAcousticResponse,
+  IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
   IAutoMovieSoundRoom,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import type { IFacePlane } from "../early-reflections/IFacePlane";
+import { facePlane } from "../early-reflections/facePlane";
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
 import { prepareRoomEchoes } from "../early-reflections/prepareRoomEchoes";
 import type { ILateTail } from "../interior-acoustics/ILateTail";
@@ -14,6 +21,7 @@ import { meanFreeSeconds } from "../interior-acoustics/meanFreeSeconds";
 import { prepareLateTail } from "../interior-acoustics/prepareLateTail";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundRooms } from "./ISoundRooms";
+import { roomOfEvent } from "./roomOfEvent";
 import { roomSendGain } from "./roomSendGain";
 import { soundRoomFindings } from "./soundRoomFindings";
 
@@ -81,7 +89,107 @@ export function prepareSoundRooms(
       },
     });
   }
+  const declaredRooms: readonly IAutoMovieSoundRoom[] = plan.rooms ?? [];
+  let locatorPrepared: boolean = false;
+  let spatialLocator: AutoMovieGeometryEnvironment.IRoomLocator | null = null;
+  const enclosedRoomIds: Set<string> = new Set();
+  function ensureSpatialLocator(): void {
+    if (locatorPrepared) return;
+    locatorPrepared = true;
+    const locatorRegions: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] =
+      [];
+    for (const [id, held] of rooms.entries()) {
+      const candidate: IAutoMovieSoundRoom | null = held.room;
+      if (
+        candidate === null ||
+        candidate.faces === undefined ||
+        candidate.faces.length === 0
+      ) {
+        continue;
+      }
+      const geoFaces: IAutoMovieEnvironmentRoomFace[] = [];
+      let allValid: boolean = true;
+      for (let i: number = 0; i < candidate.faces.length; ++i) {
+        const face = candidate.faces[i]!;
+        const plane: IFacePlane | null =
+          held.planes[i] ?? facePlane(face.outline);
+        if (plane === null) {
+          allValid = false;
+          break;
+        }
+        geoFaces.push({
+          id: face.id,
+          kind: "wall",
+          outline: face.outline,
+          holes: [],
+          openings: [],
+          normal: plane.normal,
+          material: null,
+          behind: null,
+        });
+      }
+      if (!allValid || geoFaces.length === 0) continue;
+      locatorRegions.push({
+        spaceId: id,
+        path: [id],
+        inside: null,
+        bounds: boundsOfSoundFaces(geoFaces),
+        faces: geoFaces,
+      });
+    }
+    if (locatorRegions.length === 0) return;
+    spatialLocator =
+      AutoMovieGeometryEnvironment.prepareRoomLocator(locatorRegions);
+    for (const region of locatorRegions) {
+      if (spatialLocator.measure(region.spaceId)?.enclosed === true) {
+        enclosedRoomIds.add(region.spaceId);
+      }
+    }
+  }
   return {
+    locate: (event: IAutoMovieProductionSoundEvent): string | null => {
+      if (event.sound?.room !== undefined) return event.sound.room;
+      ensureSpatialLocator();
+      if (spatialLocator === null || enclosedRoomIds.size === 0) {
+        return roomOfEvent(event, declaredRooms);
+      }
+      const eligible: IAutoMovieSoundRoom[] = declaredRooms.filter(
+        ({ startFrame = 0, endFrame = Infinity, shots }): boolean =>
+          event.frame >= startFrame &&
+          event.frame < endFrame &&
+          (shots === undefined || shots.includes(event.shot)),
+      );
+      if (eligible.length === 0) return null;
+      const eligibleEnclosed: Set<string> = new Set();
+      let firstNonEnclosed: string | null = null;
+      for (const candidate of eligible) {
+        if (enclosedRoomIds.has(candidate.id)) {
+          eligibleEnclosed.add(candidate.id);
+        } else if (firstNonEnclosed === null) {
+          firstNonEnclosed = candidate.id;
+        }
+      }
+      if (eligibleEnclosed.size === 0) return firstNonEnclosed;
+      const emitterHit = spatialLocator.at(event.emitter);
+      const listenerHit = spatialLocator.at(event.listener);
+      if (
+        emitterHit !== null &&
+        emitterHit.enclosed &&
+        listenerHit !== null &&
+        listenerHit.enclosed &&
+        emitterHit.spaceId === listenerHit.spaceId &&
+        eligibleEnclosed.has(emitterHit.spaceId)
+      ) {
+        return emitterHit.spaceId;
+      }
+      if (
+        (emitterHit !== null && eligibleEnclosed.has(emitterHit.spaceId)) ||
+        (listenerHit !== null && eligibleEnclosed.has(listenerHit.spaceId))
+      ) {
+        return null;
+      }
+      return firstNonEnclosed;
+    },
     echoes: (id, source, listener): IRoomEchoes | null => {
       const held = id === null ? undefined : rooms.get(id);
       const room: IAutoMovieSoundRoom | null = held?.room ?? null;
@@ -168,4 +276,32 @@ interface IBus {
   readonly bands: readonly IAutoMovieProductionAcousticResponse.IBand[] | undefined;
   readonly size: IAutoMovieProductionAcousticResponse.IRoom | undefined;
   readonly sends: ((bus: Float32Array<ArrayBufferLike>) => void)[];
+}
+
+function boundsOfSoundFaces(
+  faces: readonly IAutoMovieEnvironmentRoomFace[],
+): IAutoMovieWorldBounds {
+  let minX: number = Infinity;
+  let minY: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxY: number = -Infinity;
+  let maxZ: number = -Infinity;
+  for (const face of faces) {
+    for (const p of face.outline) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.z < minZ) minZ = p.z;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+  }
+  if (minX === Infinity) {
+    return { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
+  }
+  return {
+    min: { x: minX, y: minY, z: minZ },
+    max: { x: maxX, y: maxY, z: maxZ },
+  };
 }

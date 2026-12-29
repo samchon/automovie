@@ -30,6 +30,12 @@ export interface IStages {
   instances(
     environment: IAutoMovieCompiledEnvironment,
   ): ReturnType<IAutoMovieCompilerEnvironment["instances"]>;
+
+  /** Closing room faces of one space in a compiled environment, memoized per space. */
+  roomFaces?(
+    environment: IAutoMovieCompiledEnvironment,
+    spaceId: string,
+  ): ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined;
 }
 
 export namespace IStages {

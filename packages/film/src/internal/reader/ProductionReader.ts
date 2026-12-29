@@ -34,6 +34,7 @@ import { pictureIdentity } from "../edit-clock/pictureIdentity";
 import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { spanAt } from "../edit-clock/spanAt";
 import { spanSegments } from "../edit-clock/spanSegments";
+import type { IStages } from "../staged/IStages";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
 import { productionSound } from "./productionSound";
@@ -115,6 +116,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
     public readonly cuts: readonly IAutoMovieFilmCutMeasure[] = [],
     public readonly preparationFindings: IFindings = { errors: [], warnings: [] },
+    public readonly stages?: IStages,
   ) {
     this.sequenceId = bound.edit.display.id;
     for (

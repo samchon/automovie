@@ -3,9 +3,12 @@ import {
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
+  IAutoMovieEnvironmentRoomFace,
   IAutoMovieMixFilmSound,
+  IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionSoundEvent,
   IAutoMovieRigSolid,
   IAutoMovieSoundPropagationProfile,
@@ -26,6 +29,7 @@ import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceS
 import { clonePropagationProfile } from "../sound-planning/clonePropagationProfile";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
+import { preparePlaceAcoustics } from "../sound-rooms/preparePlaceAcoustics";
 import { addressText } from "../staged/addressText";
 import { prepareSolidSearch } from "../staged/prepareSolidSearch";
 import { slides } from "../staged/slides";
@@ -121,6 +125,64 @@ export function productionSound(
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   const search: ReturnType<typeof prepareSolidSearch> = prepareSolidSearch();
   const edgeCache: Map<IAutoMovieRigSolid, ContactEdges | null> = new Map();
+  const placeAcousticsCache: Map<
+    IAutoMovieCompiledEnvironment,
+    preparePlaceAcoustics.IHandle | null
+  > = new Map();
+  const referenceMeters: number =
+    profile?.distanceGain?.kind === "inverse-distance-v1"
+      ? profile.distanceGain.referenceMeters
+      : 1;
+  function placeAcousticsFor(
+    play: IShotReader,
+  ): preparePlaceAcoustics.IHandle | null {
+    const stage: IAutoMovieCompiledEnvironment | null = play.stage;
+    if (
+      stage === null ||
+      stage === undefined ||
+      production.stages?.roomFaces === undefined
+    ) {
+      return null;
+    }
+    if (placeAcousticsCache.has(stage)) {
+      return placeAcousticsCache.get(stage) ?? null;
+    }
+    const readFaces = production.stages.roomFaces;
+    const handle: preparePlaceAcoustics.IHandle | null = preparePlaceAcoustics(
+      stage,
+      (spaceId: string): readonly IAutoMovieEnvironmentRoomFace[] | null => {
+        const res = readFaces(stage, spaceId);
+        return res !== undefined && res.success ? res.value : null;
+      },
+    );
+    placeAcousticsCache.set(stage, handle);
+    return handle;
+  }
+  function derivePlaceResponse(
+    play: IShotReader,
+    sample: Pick<
+      IAutoMovieProductionSoundEvent,
+      "emitter" | "listener" | "distanceMeters" | "sound" | "acousticResponse"
+    >,
+  ): { readonly acousticResponse?: IAutoMovieProductionAcousticResponse } {
+    if (
+      sample.acousticResponse !== undefined ||
+      sample.sound?.room !== undefined
+    ) {
+      return {};
+    }
+    const handle: preparePlaceAcoustics.IHandle | null =
+      placeAcousticsFor(play);
+    if (handle === null) return {};
+    return {
+      acousticResponse: handle.resolve(
+        sample.emitter,
+        sample.listener,
+        sample.distanceMeters,
+        sample.sound?.referenceMeters ?? referenceMeters,
+      ),
+    };
+  }
   for (const event of production.events) {
     if (event.frame === null || failures.length || !sounds(event)) continue;
     const { shotId: shot, id } = event;
@@ -191,8 +253,11 @@ export function productionSound(
       soundId = JSON.stringify([origin, entry, shot, id, ordinal]);
       seedKey = JSON.stringify([production.sequenceId, soundId, frame]);
     }
+    const play: IShotReader = production.plays.get(event.entryId)!;
+    const placeResponse = derivePlaceResponse(play, sample);
     events.push({
       ...sample,
+      ...placeResponse,
       id: soundId,
       event: id,
       shot,
@@ -239,8 +304,10 @@ export function productionSound(
       const { rmsDistanceMeters: _, ...sample } = result.value;
       const { id: shot } = play.binding.shot;
       const soundId: string = `${entry}:${shot}:${id}`;
+      const placeResponse = derivePlaceResponse(play, sample);
       events.push({
         ...sample,
+        ...placeResponse,
         id: soundId,
         event: id,
         shot,

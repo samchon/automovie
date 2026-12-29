@@ -22,7 +22,6 @@ import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreD
 import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorption";
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
 import { prepareSoundRooms } from "../sound-rooms/prepareSoundRooms";
-import { roomOfEvent } from "../sound-rooms/roomOfEvent";
 import type { IFourier } from "../sound-spectrum/IFourier";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
@@ -279,7 +278,7 @@ export function mixProductionSound(
           stage, signalOf(event));
       continue;
     }
-    const home: string | null = roomOfEvent(event, plan.rooms ?? []);
+    const home: string | null = rooms.locate(event);
     const echoes: IRoomEchoes | null = rooms.echoes(
       home,
       event.emitter,

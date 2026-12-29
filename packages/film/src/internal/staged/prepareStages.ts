@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerRequest,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
@@ -28,6 +29,10 @@ export function prepareStages(
     new Map();
   const instanceSets: Map<IAutoMovieCompiledEnvironment, ReturnType<IStages["instances"]>> =
     new Map();
+  const facesByEnvironment: Map<
+    IAutoMovieCompiledEnvironment,
+    Map<string, ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
+  > = new Map();
   return {
     motion: (compiled): IStages.IMotion => {
       let known: IStages.IMotion | undefined = motions.get(compiled);
@@ -70,6 +75,18 @@ export function prepareStages(
         instanceSets.set(environment, known);
       }
       return known;
+    },
+    roomFaces: (environment, spaceId) => {
+      if (typeof request.environment.roomFaces !== "function") return undefined;
+      let bySpace = facesByEnvironment.get(environment);
+      if (bySpace === undefined) {
+        bySpace = new Map();
+        facesByEnvironment.set(environment, bySpace);
+      }
+      if (bySpace.has(spaceId)) return bySpace.get(spaceId);
+      const read = request.environment.roomFaces({ environment, spaceId });
+      bySpace.set(spaceId, read);
+      return read;
     },
   };
 }

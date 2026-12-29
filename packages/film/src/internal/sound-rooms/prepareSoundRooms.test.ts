@@ -1,13 +1,22 @@
 import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieSoundRoom,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentRoomFace,
+  IAutoMovieProductionSoundCue,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieSoundRoom,
+  IAutoMovieSoundRoomFace,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
+import { preparePlaceAcoustics } from "./preparePlaceAcoustics";
 import { prepareSoundRooms } from "./prepareSoundRooms";
 import { roomOfEvent } from "./roomOfEvent";
 
@@ -168,6 +177,261 @@ describe("rooms of a film", (): void => {
       assert.equal(outlineReads, faceCount);
       assert.equal(zero.echoes("dry-ring", { x: 0, y: 1.5, z: 0 }, { x: 1, y: 1.5, z: 0 }), null);
       assert.equal(outlineReads, faceCount);
+    }
+  });
+
+  test("chooses enclosed rooms from Geometry room geometry and derives place Eyring decay across N and 2N events (#8835)", (): void => {
+    function pt(x: number, y: number, z: number): IAutoMovieVector3 {
+      return { x, y, z };
+    }
+    function boxFaces(
+      prefix: string,
+      x0: number,
+      x1: number,
+      y0: number,
+      y1: number,
+      z0: number,
+      z1: number,
+      openTo: string | null = null,
+    ): IAutoMovieEnvironmentRoomFace[] {
+      return [
+        {
+          id: `${prefix}-west`,
+          kind: "wall",
+          outline: [pt(x0, y0, z0), pt(x0, y1, z0), pt(x0, y1, z1), pt(x0, y0, z1)],
+          holes: [],
+          openings: [],
+          normal: pt(1, 0, 0),
+          material: null,
+          behind: null,
+        },
+        {
+          id: `${prefix}-east`,
+          kind: "wall",
+          outline: [pt(x1, y0, z1), pt(x1, y1, z1), pt(x1, y1, z0), pt(x1, y0, z0)],
+          holes: [],
+          openings: openTo === null ? [] : [{
+            id: `${prefix}-door`,
+            outline: [pt(x1, y0, z0 + 1), pt(x1, y0 + 2, z0 + 1), pt(x1, y0 + 2, z0 + 2), pt(x1, y0, z0 + 2)],
+            to: openTo,
+            placement: null,
+            fill: [],
+          }],
+          normal: pt(-1, 0, 0),
+          material: null,
+          behind: null,
+        },
+        {
+          id: `${prefix}-north`,
+          kind: "wall",
+          outline: [pt(x1, y0, z0), pt(x1, y1, z0), pt(x0, y1, z0), pt(x0, y0, z0)],
+          holes: [],
+          openings: [],
+          normal: pt(0, 0, 1),
+          material: null,
+          behind: null,
+        },
+        {
+          id: `${prefix}-south`,
+          kind: "wall",
+          outline: [pt(x0, y0, z1), pt(x0, y1, z1), pt(x1, y1, z1), pt(x1, y0, z1)],
+          holes: [],
+          openings: [],
+          normal: pt(0, 0, -1),
+          material: null,
+          behind: null,
+        },
+        {
+          id: `${prefix}-floor`,
+          kind: "floor",
+          outline: [pt(x0, y0, z0), pt(x0, y0, z1), pt(x1, y0, z1), pt(x1, y0, z0)],
+          holes: [],
+          openings: [],
+          normal: pt(0, 1, 0),
+          material: null,
+          behind: null,
+        },
+        {
+          id: `${prefix}-ceiling`,
+          kind: "ceiling",
+          outline: [pt(x0, y1, z0), pt(x1, y1, z0), pt(x1, y1, z1), pt(x0, y1, z1)],
+          holes: [],
+          openings: [],
+          normal: pt(0, -1, 0),
+          material: null,
+          behind: null,
+        },
+      ];
+    }
+
+    const smallEnvFaces: IAutoMovieEnvironmentRoomFace[] = boxFaces("small", 0, 5, 0, 5, 0, 5);
+    const hallEnvFaces: IAutoMovieEnvironmentRoomFace[] = boxFaces("hall", 20, 32, 0, 6, 0, 10, "small");
+    const toSoundFaces = (faces: readonly IAutoMovieEnvironmentRoomFace[]): IAutoMovieSoundRoomFace[] =>
+      faces.map((f): IAutoMovieSoundRoomFace => ({
+        id: f.id,
+        outline: f.outline,
+        absorption: { bands: [{ hz: 1000, absorption: 0.2 }] },
+      }));
+
+    // 1. Public AutoMovieFilmSound.renderProductionSound routes events by emitter & listener
+    //    position to the exact enclosing room, keeps cross-room & outdoor events dry, and
+    //    applies distinct decay tails for small vs large rooms in the same shot!
+    const smallSoundRoom: IAutoMovieSoundRoom = {
+      id: "small-cube",
+      size: { volumeCubicMeters: 125, surfaceSquareMeters: 150 },
+      reverberationTimeSeconds: 0.25,
+      faces: toSoundFaces(smallEnvFaces),
+      reflections: 0,
+    };
+    const hallSoundRoom: IAutoMovieSoundRoom = {
+      id: "large-hall",
+      size: { volumeCubicMeters: 720, surfaceSquareMeters: 504 },
+      reverberationTimeSeconds: 1.2,
+      faces: toSoundFaces(hallEnvFaces),
+      reflections: 0,
+    };
+    const clickWav: Float32Array = new Float32Array(8);
+    clickWav[0] = 1;
+    function makeEventAt(
+      id: string,
+      emitter: IAutoMovieVector3,
+      listener: IAutoMovieVector3,
+    ): IAutoMovieProductionSoundEvent {
+      return {
+        id,
+        shot: "shot",
+        event: id,
+        kind: "contact",
+        frame: 0,
+        timeSeconds: 0,
+        emitter,
+        listener,
+        distanceMeters: 2,
+        memberCount: 1,
+        spreadRadiusMeters: 0,
+        densityGain: 1,
+        pan: 0,
+        direction: pt(0, 0, -1),
+        attenuation: 0.5,
+        seed: 7,
+        sound: { source: { type: "recording", asset: "click.wav" } },
+      };
+    }
+    const mixWithRooms = (ev: IAutoMovieProductionSoundEvent): Float32Array<ArrayBufferLike> => {
+      const rendered = AutoMovieFilmSound.renderProductionSound({
+        plan: {
+          ...empty,
+          totalFrames: 48,
+          rooms: [smallSoundRoom, hallSoundRoom],
+          events: [ev],
+        },
+        assets: new Map([["click.wav", clickWav]]),
+      });
+      assert.ok(rendered.success);
+      return rendered.value.pcm;
+    };
+
+    const inSmall = mixWithRooms(makeEventAt("s", pt(1.5, 1.5, 2.5), pt(3.5, 1.5, 2.5)));
+    const inHall = mixWithRooms(makeEventAt("h", pt(22, 1.5, 5), pt(24, 1.5, 5)));
+    const crossRoom = mixWithRooms(makeEventAt("x", pt(2, 1.5, 2.5), pt(24, 1.5, 5)));
+    const outdoor = mixWithRooms(makeEventAt("o", pt(50, 1.5, 50), pt(52, 1.5, 50)));
+
+    // Early tail (0.05 s .. 0.20 s): both enclosed rooms reverberate, cross-room & outdoor stay dry!
+    // Late tail (0.50 s .. 1.00 s): large hall (T60 = 1.2 s) rings far longer than small cube (T60 = 0.25 s)!
+    const energyBetween = (
+      buf: Float32Array<ArrayBufferLike>,
+      startSec: number,
+      endSec: number,
+    ): number =>
+      buf
+        .subarray(Math.round(startSec * RATE) * 2, Math.round(endSec * RATE) * 2)
+        .reduce((sum, v): number => sum + v * v, 0);
+    assert.ok(energyBetween(inSmall, 0.05, 0.2) > 0);
+    assert.ok(energyBetween(inHall, 0.05, 0.2) > 0);
+    assert.ok(energyBetween(inHall, 0.5, 1.0) > energyBetween(inSmall, 0.5, 1.0) * 5);
+    assert.equal(energyBetween(crossRoom, 0.05, 1.0), 0);
+    assert.equal(energyBetween(outdoor, 0.05, 1.0), 0);
+
+    // 2. Compiled-environment place acoustics (preparePlaceAcoustics -> Geometry.prepareRoomLocator):
+    //    prepares each room ONCE across N = 8 and 2N = 16 events, computes exact Gauss volume/surface
+    //    (125 m³ / 150 m² for 5 m cube) and Eyring T60, distinguishes same-room vs different-room vs
+    //    outdoor, and flows directly into public AutoMovieFilmSound.renderProductionSound!
+    const compiledEnv: IAutoMovieCompiledEnvironment = {
+      id: "building",
+      key: "env-8835-key",
+      placements: [],
+      spaces: [
+        { id: "small", path: ["building", "small"], surfaces: [] },
+        { id: "hall", path: ["building", "hall"], surfaces: [] },
+      ],
+    };
+    const facesBySpace: ReadonlyMap<string, readonly IAutoMovieEnvironmentRoomFace[]> = new Map([
+      ["small", smallEnvFaces],
+      ["hall", hallEnvFaces],
+    ]);
+
+    for (const eventCount of [8, 16]) {
+      let preparedRegions: number = 0;
+      let faceReads: number = 0;
+      const acoustics = preparePlaceAcoustics(
+        compiledEnv,
+        (spaceId: string): readonly IAutoMovieEnvironmentRoomFace[] | null => {
+          ++faceReads;
+          return facesBySpace.get(spaceId) ?? null;
+        },
+        (): void => {
+          ++preparedRegions;
+        },
+      );
+      assert.ok(acoustics !== null);
+      assert.equal(acoustics.roomCount, 2);
+      assert.equal(faceReads, 2);
+      assert.equal(preparedRegions, 2);
+
+      for (let i: number = 0; i < eventCount; ++i) {
+        const resSmall = acoustics.resolve(pt(2, 2, 2), pt(3, 2, 2), 1);
+        const resHall = acoustics.resolve(pt(24, 2, 4), pt(26, 2, 4), 2);
+        const resDiff = acoustics.resolve(pt(2, 2, 2), pt(26, 2, 4), 24);
+        const resOut = acoustics.resolve(pt(60, 2, 60), pt(62, 2, 60), 2);
+        assert.ok(resSmall.success && resSmall.value.path === "same-room");
+        assert.ok(resHall.success && resHall.value.path === "same-room");
+        assert.ok(resDiff.success && resDiff.value.path === "different-room");
+        assert.ok(resOut.success && resOut.value.path === "outdoor");
+        assert.ok(nclose(resSmall.value.room!.volumeCubicMeters, 125, 1e-6));
+        assert.ok(nclose(resSmall.value.room!.surfaceSquareMeters, 150, 1e-6));
+        assert.ok(nclose(resHall.value.room!.volumeCubicMeters, 720, 1e-6));
+        assert.ok(nclose(resHall.value.room!.surfaceSquareMeters, 504, 1e-6));
+        assert.ok(
+          resHall.value.reverberationTimeSeconds! >
+            resSmall.value.reverberationTimeSeconds!,
+        );
+      }
+      // Exact work-count proof: 0 additional room preparations or face reads across N and 2N events!
+      assert.equal(faceReads, 2);
+      assert.equal(preparedRegions, 2);
+
+      // End-to-end mix proof through public AutoMovieFilmSound.renderProductionSound!
+      const smallResp = acoustics.resolve(pt(2, 2, 2), pt(3, 2, 2), 1);
+      const hallResp = acoustics.resolve(pt(24, 2, 4), pt(26, 2, 4), 2);
+      const outResp = acoustics.resolve(pt(60, 2, 60), pt(62, 2, 60), 2);
+      const renderWithResp = (resp: ReturnType<typeof acoustics.resolve>): Float32Array<ArrayBufferLike> => {
+        const res = AutoMovieFilmSound.renderProductionSound({
+          plan: {
+            ...empty,
+            totalFrames: 48,
+            events: [{ ...makeEventAt("e", pt(2, 2, 2), pt(3, 2, 2)), acousticResponse: resp }],
+          },
+          assets: new Map([["click.wav", clickWav]]),
+        });
+        assert.ok(res.success);
+        return res.value.pcm;
+      };
+      const pcmSmall = renderWithResp(smallResp);
+      const pcmHall = renderWithResp(hallResp);
+      const pcmOut = renderWithResp(outResp);
+      assert.ok(energyBetween(pcmSmall, 0.05, 0.2) > 0);
+      assert.ok(energyBetween(pcmHall, 0.4, 1.0) > energyBetween(pcmSmall, 0.4, 1.0));
+      assert.equal(energyBetween(pcmOut, 0.05, 1.0), 0);
     }
   });
 });

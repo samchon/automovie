@@ -38,18 +38,7 @@ export function mirrorPicturePoint(
         | "outside-mirror-bounds"
         | "outside-picture";
     } {
-  if (
-    !Number.isFinite(mirror.width) ||
-    !Number.isFinite(mirror.height) ||
-    mirror.width <= 0 ||
-    mirror.height <= 0 ||
-    !Number.isFinite(mirror.center.x) ||
-    !Number.isFinite(mirror.center.y) ||
-    !Number.isFinite(mirror.center.z) ||
-    !Number.isFinite(point.x) ||
-    !Number.isFinite(point.y) ||
-    !Number.isFinite(point.z)
-  ) {
+  if (mirror.width <= 0 || mirror.height <= 0) {
     return { visible: false, reason: "behind-mirror" };
   }
   const nLen: number = Math.sqrt(
@@ -67,14 +56,7 @@ export function mirrorPicturePoint(
       mirror.up.y * mirror.up.y +
       mirror.up.z * mirror.up.z,
   );
-  if (
-    !Number.isFinite(nLen) ||
-    nLen <= 0 ||
-    !Number.isFinite(rLen) ||
-    rLen <= 0 ||
-    !Number.isFinite(uLen) ||
-    uLen <= 0
-  ) {
+  if (nLen <= 0 || rLen <= 0 || uLen <= 0) {
     return { visible: false, reason: "behind-mirror" };
   }
   const n: IAutoMovieVector3 = {
@@ -100,7 +82,7 @@ export function mirrorPicturePoint(
     AutoMovieGeometryVector3.subtract(view.camera.position, mirror.center),
     n,
   );
-  if (!Number.isFinite(camDist) || camDist <= 0) {
+  if (camDist <= 0) {
     return { visible: false, reason: "camera-behind-mirror" };
   }
 
@@ -108,7 +90,7 @@ export function mirrorPicturePoint(
     AutoMovieGeometryVector3.subtract(point, mirror.center),
     n,
   );
-  if (!Number.isFinite(pointDist) || pointDist <= 0) {
+  if (pointDist <= 0) {
     return { visible: false, reason: "behind-mirror" };
   }
 

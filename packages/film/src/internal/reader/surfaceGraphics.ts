@@ -91,17 +91,9 @@ export function surfaceGraphics(
     layer: Pick<IAutoMovieSurfaceGraphicLayerShot, "trimStart" | "trimEnd" | "rate" | "afterEnd">,
   ): boolean {
     const start: number = layer.trimStart ?? 0;
-    if (!Number.isFinite(start) || start < 0) return true;
-    if (
-      layer.trimEnd !== undefined &&
-      (!Number.isFinite(layer.trimEnd) || layer.trimEnd <= start)
-    )
-      return true;
-    if (
-      layer.rate !== undefined &&
-      (!Number.isFinite(layer.rate) || layer.rate <= 0)
-    )
-      return true;
+    if (start < 0) return true;
+    if (layer.trimEnd !== undefined && layer.trimEnd <= start) return true;
+    if (layer.rate !== undefined && layer.rate <= 0) return true;
     return (
       layer.afterEnd !== "hold" &&
       layer.afterEnd !== "loop" &&
@@ -144,8 +136,7 @@ export function surfaceGraphics(
         return "Invalid shot screen layer.";
       if (
         layer.kind === "footage" &&
-        (!Number.isFinite(layer.fps) ||
-          layer.fps <= 0 ||
+        (layer.fps <= 0 ||
           invalidPlaybackTiming(layer) ||
           (layer.source.type === "sequence"
             ? layer.source.frames.length === 0 ||

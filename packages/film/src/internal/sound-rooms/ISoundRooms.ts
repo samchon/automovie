@@ -1,5 +1,6 @@
 import type {
   IAutoMovieProductionAcousticResponse,
+  IAutoMovieProductionSoundEvent,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -7,6 +8,13 @@ import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
 
 /** The rooms of one mix and what sounds in each. */
 export interface ISoundRooms {
+  /**
+   * Id of the room an event sounds in: explicit `event.sound.room` override,
+   * else spatial containment via prepared Geometry room bounds/faces when
+   * eligible rooms are enclosed, else the first matching room by frame/shot.
+   */
+  locate(event: IAutoMovieProductionSoundEvent): string | null;
+
   /**
    * The first echoes of a sound in a room, or null where the room is unknown or
    * faulty, declares no face, or no echo reaches the listener.
