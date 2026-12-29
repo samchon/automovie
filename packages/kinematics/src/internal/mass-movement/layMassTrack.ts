@@ -259,10 +259,7 @@ export function layMassTrack(
     }
   }
   const looked = candidates ?? (level && !base && stretches.some(({ source }) => source.reaches?.length)
-    ? [...level.seconds, ...leans.flatMap((lean) => lean?.seconds ?? [])].sort((
-      a,
-      b,
-    ) => a - b)
+    ? reachSamples(level)
     : []);
   const unreached: readonly number[] = listUnreached();
   return unreached.length > 0
@@ -291,6 +288,25 @@ export function layMassTrack(
     return piece.read(Math.min(Math.max(second, piece.from), piece.to), side, bearer);
   }
 
+  /** A moving support can bend the reach between two level keys. Probe its
+   * own knots too. The joint rise already carries the mass at shared knots.
+   * Count each second once, even for several pins on the same support. */
+  function reachSamples(track: IMassTrack): readonly number[] {
+    const samples = new Set(track.seconds);
+    for (const lean of leans)
+      if (lean) for (const second of lean.seconds) samples.add(second);
+    for (const [index, { begin, end, law, source: { reaches, rise } }] of stretches.entries()) {
+      if (law !== "borne" || !reaches?.length) continue;
+      const carried = rise && !leads[index]?.some(({ upright }) => upright)
+        ? new Set(listCurveKnots(rise, begin, end))
+        : null;
+      for (const { middle } of reaches)
+        for (const second of listCurveKnots(middle, begin, end))
+          if (!carried?.has(second)) samples.add(second);
+    }
+    return [...samples].sort((a, b) => a - b);
+  }
+
   /**
    * The seconds at which the chains reach the height least, one between two keys, where they do not reach it.
    *
@@ -310,9 +326,9 @@ export function layMassTrack(
       let [worst, most]: [number | null, number] = [null, world.tolerance];
       for (; next < looked.length && looked[next]! < until; ++next) {
         const second: number = looked[next]!;
-        const over: number = stretches[stretch]!.source.reaches?.length
-          ? read(second, "left").place.y - (heightsAt(stretch, second, "left", level.read(second, "left").place)?.[1] ?? Infinity)
-          : -Infinity;
+        const place = level.read(second, "left").place;
+        const over: number = read(second, "left").place.y -
+          (heightsAt(stretch, second, "left", place)?.[1] ?? Infinity);
         if (over > most) [worst, most] = [second, over];
       }
       return worst === null ? [] : [worst];
