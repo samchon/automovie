@@ -1,3 +1,4 @@
+import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieEnvironmentRouteGraph,
@@ -5,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPresentation";
 import { prepareCrossingRoute } from "./prepareCrossingRoute";
 
 function makeGraph(
@@ -163,5 +165,204 @@ describe("prepareCrossingRoute (#8813)", (): void => {
       ),
       `expected reach/gap refusal on departing train, got ${JSON.stringify(departingTrain.refusals)}`,
     );
+  });
+
+  test("rejects nonfinite steps, intervals, and breakpoints with zero callbacks and evaluates finite interior samples (#8813)", (): void => {
+    const spaces = [
+      {
+        occurrenceId: "station",
+        graph: makeGraph("station", "concourse", "platform-edge", [0, 0, 0], [4, 0, 0]),
+      },
+      {
+        occurrenceId: "train",
+        graph: makeGraph("train", "car-door", "seat-bay", [4.2, 0, 0], [8, 0, 0]),
+      },
+    ];
+    const links = [
+      {
+        id: "boarding-gap",
+        fromOccurrence: "station",
+        fromPortal: "platform-edge",
+        toOccurrence: "train",
+        toPortal: "car-door",
+        reach: 0.5,
+      },
+    ];
+    const planner = AutoMovieFilmPresentation.prepareCrossingRoute({
+      spaces,
+      links,
+    });
+
+    let frameCallbacks: number = 0;
+    let controlCallbacks: number = 0;
+    const countedState = {
+      portFrame: (occ: string, portal: string): IAutoMovieRigidTransform => {
+        ++frameCallbacks;
+        if (occ === "station" && portal === "platform-edge")
+          return { position: { x: 4, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+        return { position: { x: 4.2, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+      },
+      controlValue: (): number => {
+        ++controlCallbacks;
+        return 1;
+      },
+    };
+
+    // NaN step, nonpositive/infinite steps, nonfinite/overflowed intervals, and NaN breakpoints all fail with 0 callbacks.
+    const invalidCases = [
+      { interval: { start: 0, end: 1 }, stepSeconds: Number.NaN },
+      { interval: { start: 0, end: 1 }, stepSeconds: 0 },
+      { interval: { start: 0, end: 1 }, stepSeconds: -0.25 },
+      { interval: { start: 0, end: 1 }, stepSeconds: Infinity },
+      { interval: { start: Number.NaN, end: 1 }, stepSeconds: 0.5 },
+      { interval: { start: 0, end: Number.NaN }, stepSeconds: 0.5 },
+      { interval: { start: -Infinity, end: 1 }, stepSeconds: 0.5 },
+      { interval: { start: -1e308, end: 1e308 }, stepSeconds: 1 },
+      { interval: { start: 0, end: 1 }, stepSeconds: 1e-320 },
+      { interval: { start: 0, end: 1 }, stepSeconds: 0.5, breakpoints: [Number.NaN] },
+    ];
+    for (const invalid of invalidCases) {
+      const res = planner.cross({
+        from: "station/concourse",
+        to: "train/seat-bay",
+        ...invalid,
+        state: countedState,
+      });
+      assert.equal(res.admitted, false);
+      assert.equal(res.route, null);
+      assert.equal(res.instantsEvaluated, 0);
+      assert.equal(res.edgesRead, 0);
+      assert.equal(res.refusals.length, 1);
+    }
+    assert.equal(frameCallbacks, 0);
+    assert.equal(controlCallbacks, 0);
+
+    // Valid finite step 0.5 on [0, 1) evaluates interior midpoint 0.5 (not skipped!) and catches a midpoint excursion.
+    const sampledTimes: number[] = [];
+    const midpointBreach = planner.cross({
+      from: "station/concourse",
+      to: "train/seat-bay",
+      interval: { start: 0, end: 1 },
+      stepSeconds: 0.5,
+      state: {
+        portFrame: (occ, portal, second): IAutoMovieRigidTransform => {
+          if (occ === "station" && portal === "platform-edge") {
+            sampledTimes.push(second);
+            return { position: { x: 4, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+          }
+          const gap: number = second === 0.5 ? 2.0 : 0.2;
+          return { position: { x: 4 + gap, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+        },
+      },
+    });
+    assert.deepEqual(sampledTimes, [0, 0.5, 1]);
+    assert.equal(midpointBreach.instantsEvaluated, 3);
+    assert.equal(midpointBreach.admitted, false);
+    assert.equal(midpointBreach.refusals[0]?.atSecond, 0.5);
+    assert.equal(midpointBreach.refusals[0]?.kind, "reach");
+  });
+
+  test("keeps real portFrame callback counts constant across N and 2N disconnected valid links versus raw joinEnvironmentLinks control (#8813)", (): void => {
+    function buildFixture(disconnectedCount: number) {
+      const spaces = [
+        {
+          occurrenceId: "station",
+          graph: makeGraph("station", "concourse", "platform-edge", [0, 0, 0], [4, 0, 0]),
+        },
+        {
+          occurrenceId: "train",
+          graph: makeGraph("train", "car-door", "seat-bay", [4.2, 0, 0], [8, 0, 0]),
+        },
+      ];
+      const links = [
+        {
+          id: "boarding-gap",
+          fromOccurrence: "station",
+          fromPortal: "platform-edge",
+          toOccurrence: "train",
+          toPortal: "car-door",
+          reach: 0.5,
+        },
+      ];
+      for (let i: number = 0; i < disconnectedCount; ++i) {
+        const occA = `island-a-${i}`;
+        const occB = `island-b-${i}`;
+        spaces.push(
+          {
+            occurrenceId: occA,
+            graph: makeGraph(occA, "entry", "bridge-a", [100 + i * 10, 0, 0], [102 + i * 10, 0, 0]),
+          },
+          {
+            occurrenceId: occB,
+            graph: makeGraph(occB, "bridge-b", "exit", [102.2 + i * 10, 0, 0], [104 + i * 10, 0, 0]),
+          },
+        );
+        links.push({
+          id: `island-link-${i}`,
+          fromOccurrence: occA,
+          fromPortal: "bridge-a",
+          toOccurrence: occB,
+          toPortal: "bridge-b",
+          reach: 0.5,
+        });
+      }
+      return { spaces, links };
+    }
+
+    function measure(disconnectedCount: number) {
+      const { spaces, links } = buildFixture(disconnectedCount);
+      const planner = AutoMovieFilmPresentation.prepareCrossingRoute({
+        spaces,
+        links,
+      });
+      let filmCallbacks: number = 0;
+      const res = planner.cross({
+        from: "station/concourse",
+        to: "train/seat-bay",
+        interval: { start: 0, end: 1 },
+        stepSeconds: 0.5,
+        state: {
+          portFrame: (occ, portal): IAutoMovieRigidTransform => {
+            ++filmCallbacks;
+            if (occ === "station" && portal === "platform-edge")
+              return { position: { x: 4, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+            if (occ === "train" && portal === "car-door")
+              return { position: { x: 4.2, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+            return { position: { x: 100, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+          },
+        },
+      });
+      assert.equal(res.admitted, true);
+      assert.equal(res.instantsEvaluated, 3);
+
+      // Unoptimized control: calling raw joinEnvironmentLinks across all 3 instants visits all disconnected links (6 + 6N).
+      let rawCallbacks: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const joined = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+          spaces,
+          links,
+          state: {
+            portFrame: (occ, portal): IAutoMovieRigidTransform => {
+              ++rawCallbacks;
+              if (occ === "station" && portal === "platform-edge")
+                return { position: { x: 4, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+              if (occ === "train" && portal === "car-door")
+                return { position: { x: 4.2, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+              return { position: { x: 100, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+            },
+          },
+        });
+        assert.equal(joined.route("station/concourse", "train/seat-bay").reachable, true);
+      }
+      return { filmCallbacks, rawCallbacks, edgesRead: res.edgesRead };
+    }
+
+    const atN = measure(8);
+    const at2N = measure(16);
+    assert.equal(atN.filmCallbacks, 6);
+    assert.equal(at2N.filmCallbacks, 6);
+    assert.equal(atN.edgesRead, at2N.edgesRead);
+    assert.equal(atN.rawCallbacks, 6 + 6 * 8);
+    assert.equal(at2N.rawCallbacks, 6 + 6 * 16);
   });
 });
