@@ -7,6 +7,7 @@ description: Tests the laws and the skin of the figure, measures its cost and de
 
 ## Automated tests
 
+- Test public operations across builds, sexes, ages and proportions. Vary shape and size for operations independent of the person. Test unpublished capture and preparation tools through their module exports.
 - Use synthetic or analytic inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md#what-to-test). Require bilateral symmetry only under symmetric inputs.
 - Change each authored measure and check its effect on the intended part, also on one side alone. On a shared mesh, require regions independent of the edit to stay unchanged, both on the opposite side and away from the edit.
 - Verify bounded, single-pass preparation with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Verify that polygon-only requests skip skin preparation.

@@ -17,8 +17,9 @@ description: Preserves the intended action, optics, sound, take admission and de
 
 ## Verify
 
+- Test public data and callable fields through their consumers across unrelated rigs, shapes, scales and axes. Compare reverted edits with fresh results and findings. Require no rebuild for unchanged inputs.
 - Exercise fractional frame rates such as `24000/1001`, non-integer durations, exact endpoints and cuts between output frames.
 - Include an occluder outside the selected cast, a loose part before the lens and a camera move that clips only between two keys.
 - Compare an isolated shot with the same interval in context, including the sound tails that reach into it, and verify parity with `@automovie/render` tone and look math where shared.
 - Require upstream findings to survive take admission and delivery.
-- [Count](../../../../../.agents/skills/optimization/measurement.md) shot evaluations, alternatives, visibility checks, kernel preparations and take replays before and after a local edit.
+- [Count](../../../../../.agents/skills/optimization/measurement.md) shot evaluations, alternatives, interval evaluations, visibility checks, kernel preparations and take replays before and after a local edit.

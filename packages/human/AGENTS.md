@@ -10,4 +10,3 @@ For every change that can affect the picture, [inspect](.agents/skills/inspectio
 | [Construction](.agents/skills/construction/SKILL.md) | Define measurements, joins or queries, build either figure or grow hair |
 | [Inspection](.agents/skills/inspection/SKILL.md) | Judge first impressions or trace a defect |
 | [Verification](.agents/skills/verification/SKILL.md) | Test, measure cost or accept a change |
-| [Contracts](.agents/skills/contracts/SKILL.md) | Write or change a public function, its dependencies or its evidence statement |

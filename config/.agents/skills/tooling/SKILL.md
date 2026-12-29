@@ -34,6 +34,4 @@ After changing the runner, run one suite before and after editing a workspace so
 
 ## Evidence policy
 
-Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/compiler/.agents/skills/contracts/SKILL.md#statements) say, and never weaken it to pass.
-
-Base each statement on the function's implementation. Write it in the declaration's JSDoc unless the package config selects separate evidence files. Copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
+Only Compiler, Geometry, Kinematics, Physics, Archetypes, Environments and Motions require [statements](../../../../packages/compiler/.agents/skills/contracts/SKILL.md#statements). Change their clauses only on the user's order. Move or delete each statement with its declaration.

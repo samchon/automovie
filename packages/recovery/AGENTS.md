@@ -11,4 +11,3 @@ Keep photos, marks and inference [on the user's device](.agents/skills/integrati
 | [Estimation](.agents/skills/estimation/SKILL.md) | Fit cameras, lenses or shapes, or grow a map |
 | [Reconstruction](.agents/skills/reconstruction/SKILL.md) | Recover sections, curves or metaballs, or replay coefficients |
 | [Qualification](.agents/skills/qualification/SKILL.md) | Validate a fit, hold out evidence, train a correction or reproduce the face model |
-| [Contracts](.agents/skills/contracts/SKILL.md) | Write or change a public function or constant, its dependencies or its evidence statement |

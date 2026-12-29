@@ -9,7 +9,9 @@ The CLI launches commands. Host manages browsers, encoders, files and artifact t
 
 ## Define a command
 
-- Declare each [general command](../contracts/clauses.md#general-commands-and-explicit-state) once in the [command table](../../../src/internal/command/HOST_COMMANDS.ts). When one production fails, repair the general command or its dependency.
+- Use only supplied roots, requests, environments and installations. Never let module state change a later call. Report missing inputs at their source and preserve all available results and findings.
+- Give each timeout, byte limit and tolerance its source, unit and behavior at the limit.
+- Declare each general command once in the [command table](../../../src/internal/command/HOST_COMMANDS.ts). When one production fails, repair the general command or its dependency.
 - Accept the launcher's original argument vector and preserve [production configuration](../../../../cli/.agents/skills/scaffold/SKILL.md#what-a-production-owns).
 - Declare each tool or sibling package a command uses as an optional peer. Require it only when the command runs.
 - Import the compiler SDK only from `@automovie/compiler`. Use it for film calculations without importing `@automovie/film` directly.
@@ -27,6 +29,6 @@ The CLI launches commands. Host manages browsers, encoders, files and artifact t
 
 After changing the executable entry or its `./executable` export, also run the launcher's [host loading test](../../../../cli/src/internal/command/loadProductionHost.test.ts).
 
-Cover [each exit path](../contracts/clauses.md#public-verification-on-unrelated-inputs), also cancellation after a partial write, concurrent publications and a failed output consumer.
+Through the public API, vary productions, files and sizes. Cover each exit path, including refusal, failed cleanup, cancellation after a partial write, concurrent publications and a failed output consumer.
 
 CI runs on Linux. After changing renames, links, path comparison or process termination, run the affected unit tests on Windows too or report Windows as unverified. Use junctions for directory links there. Emit signal events directly because `process.kill` ends a Windows process without running its handlers.

@@ -5,9 +5,9 @@ description: Designs the Evidence claims, stage activation and reading of existi
 
 # Claims
 
-Trace every subject, event, scene and gate across settings, treatments, scripts, screenplay and code. Include development and engineering checklists. Correct [rules that reject valid citations or accept false ones](../contracts/clauses.md#no-rules-for-one-production) for every production.
+Trace every subject, event, scene and gate across settings, treatments, scripts, screenplay and code. Include development and engineering checklists. Correct rules that reject valid citations or accept false ones for every production.
 
-Keep [checker imports type-only](../contracts/clauses.md#types-only-from-the-checker) outside tests. Keep [`AutoMovieEvidenceConfig.create` and its options backward compatible](../contracts/clauses.md#compatible-surface-and-one-matcher). Check the single matcher after each checker upgrade by running the [file selection comparison](../../../src/internal/selection/createFileSelection.test.ts) against `EvidenceFileGlob`.
+Import only types from `@wrtnlabs/evidence` outside tests. Preserve valid `AutoMovieEvidenceConfig.create` options and name the new path when rejecting retired locations. Check the single matcher after each checker upgrade by running the [file selection comparison](../../../src/internal/selection/createFileSelection.test.ts) against `EvidenceFileGlob`.
 
 A claim links hosts to the references they must answer. Pass layers as data. Never name a layer in a claim builder. If [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts) cannot express a layer's needs, add a property any layer can use.
 
@@ -45,4 +45,4 @@ Read every supported production layout. This package cannot migrate files.
 - Let filesystem errors and malformed entries propagate.
 - Read the highest-numbered legacy round only if no current file exists. Never use it to fill a missing current counterpart.
 
-Test the assembled claims exactly through the [public entry](../contracts/clauses.md#public-proof-on-unrelated-layouts), with a layer and a folder no code names, each stage exception and every layout error.
+Test the assembled claims exactly through `AutoMovieEvidenceConfig.create`, with a layer and a folder no code names, each stage exception and every layout error.

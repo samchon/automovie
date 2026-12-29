@@ -10,5 +10,4 @@
 | Task | Skill |
 | --- | --- |
 | Check ownership, exclusions, peer rules or verification boundaries | [Mission](.agents/skills/mission/SKILL.md) |
-| Write or change a public function or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Change transport, inspector playhead, canvas mount clock, audio playback, cleanup or clock counts | [Playback](.agents/skills/playback/SKILL.md) |

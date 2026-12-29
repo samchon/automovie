@@ -24,13 +24,14 @@ description: Defines film ownership, exclusions, target boundaries, import layer
 
 ## Boundaries and targets
 
-- Frame, light, cut and sound every subject under [no subject knowledge](../contracts/clauses.md#ownership-and-demand) from declarations and compiled motion. Never add a camera rule, light, cue or option for one action or scene, such as an offset for one fight or a footstep found by a joint's name.
+- Frame, light, cut and sound every subject from declarations and compiled motion. Never add a camera rule, light, cue or option for one action or scene, such as an offset for one fight or a footstep found by a joint's name.
 - When a shot is wrong, correct the general rule of visibility, framing, attention or timing, or name the missing declaration in a finding.
 - Distinguish target parity from verified capability: film tone-curve and film-look math must match `@automovie/render` shaders, and parity stays unverified until tested against the shader path.
 - In shipped source, import implementation code only from the public roots of `@automovie/kinematics`, `@automovie/physics` and `@automovie/geometry`, and never import or dynamically load `node:` or `three`. Add no pass-through facade over `@automovie/geometry`. `@automovie/compiler` injects its contracts.
 
 ## Algorithmic strategy
 
-- Derive [demand](../../../../../.agents/skills/optimization/work.md#demand) from the declared path, framing, light and cues. Evaluate only shots, alternatives and intervals affecting the picture, sound or checks.
+- Derive [demand](../../../../../.agents/skills/optimization/work.md#demand) from the declared path, framing, light and cues. Evaluate only shots, layers, alternatives, events and intervals affecting the picture, sound or checks.
 - Use the simplest light falloff and room response that reproduce the requested effects.
-- After an edit, recompute only affected shots, intervals and sound tails. [Verify](../composition/SKILL.md#verify) take reuse and kernel preparation.
+- Reuse Kinematics readers, staging projections and room responses across shots and chunks. Keep preparation within its plan or mix. Read indexed events directly without reconstructing frames or serializing scenes.
+- After an edit, recompute only affected shots, alternatives, intervals and sound tails. [Verify](../composition/SKILL.md#verify) take reuse and kernel preparation.
