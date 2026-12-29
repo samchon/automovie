@@ -20,6 +20,7 @@ export interface ILoftPairContext {
   readonly peerLeaves: readonly ILoftPairContext.IPeerLeaf[];
   readonly joinedDominators: readonly ILoftPairContext.IPeerPart[];
   readonly maxUnionPull: number;
+  readonly holdMinimaOf: (part: ILoftComposition.IPart) => Float64Array | null;
 }
 
 export namespace ILoftPairContext {

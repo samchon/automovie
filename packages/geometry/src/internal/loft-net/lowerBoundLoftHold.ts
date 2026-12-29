@@ -1,16 +1,14 @@
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
-import type { ILoftSolid } from "../loft-solid/ILoftSolid";
-
-const nodeMinCache: WeakMap<Float64Array, Float64Array | null> = new WeakMap();
+import { prepareLoftHoldMinima } from "./prepareLoftHoldMinima";
 
 /**
  * Certified lower bound on `part.holds` over every point `q` on `part.solid`'s
  * triangle surface within `queryRadius` of local point `(lx, ly, lz)`.
  *
- * Returns `1` immediately when `holds` is absent or identically `>= 1`.
- * Otherwise caches a bottom-up BVH per-node minimum once per `holds` array and
- * traverses only subtrees whose AABB lies within `queryRadius` and whose
- * minimum hold lies below the current best (stopping early below `stopBelow`).
+ * Returns `1` immediately when `holds` is absent or `preparedNodeMin === null`
+ * (every vertex holds `>= 1`). When `stopBelow > 0` and any triangle inside
+ * `queryRadius` falls below `stopBelow`, returns `0` immediately so the
+ * returned value never exceeds the true minimum hold in the ball.
  */
 export function lowerBoundLoftHold(
   part: Pick<ILoftComposition.IPart, "solid" | "root">,
@@ -20,9 +18,13 @@ export function lowerBoundLoftHold(
   lz: number,
   queryRadius: number,
   stopBelow: number = 0,
+  preparedNodeMin?: Float64Array | null,
 ): number {
   if (holds === undefined || part.root === null) return 1;
-  const nodeMin: Float64Array | null = getNodeMinHolds(part.solid, holds);
+  const nodeMin: Float64Array | null =
+    preparedNodeMin === undefined
+      ? prepareLoftHoldMinima(part.solid, holds)
+      : preparedNodeMin;
   if (nodeMin === null) return 1;
   if (queryRadius === Infinity) return nodeMin[part.root]!;
   if (queryRadius >= 0) {
@@ -57,7 +59,7 @@ export function lowerBoundLoftHold(
       if (triMin >= best) continue;
       if (triangleDistSq(positions, v0, v1, v2, lx, ly, lz) <= r2) {
         best = triMin;
-        if (best < stopBelow) return best;
+        if (best < stopBelow) return 0;
       }
     }
   }
@@ -66,56 +68,6 @@ export function lowerBoundLoftHold(
 
 function clampHold(value: number): number {
   return value >= 0 ? (value >= 1 ? 1 : value) : 0;
-}
-
-function getNodeMinHolds(
-  solid: ILoftSolid,
-  holds: Float64Array,
-): Float64Array | null {
-  const cached: Float64Array | null | undefined = nodeMinCache.get(holds);
-  if (cached !== undefined) return cached;
-
-  let allUnit: boolean = true;
-  for (let i: number = 0; i < holds.length; ++i) {
-    if (holds[i]! >= 1) continue;
-    allUnit = false;
-    break;
-  }
-  if (allUnit) {
-    nodeMinCache.set(holds, null);
-    return null;
-  }
-
-  const { nodes, triangles } = solid;
-  const nodeCount: number = nodes.length / 2;
-  const nodeMin: Float64Array = new Float64Array(nodeCount);
-  const fill = (node: number): number => {
-    const first: number = nodes[2 * node]!;
-    const second: number = nodes[2 * node + 1]!;
-    if (second >= 0) {
-      const a: number = fill(first);
-      const b: number = fill(second);
-      const m: number = a <= b ? a : b;
-      nodeMin[node] = m;
-      return m;
-    }
-    let m: number = 1;
-    const end: number = first - second;
-    for (let t: number = first; t < end; ++t) {
-      const t3: number = 3 * t;
-      const h0: number = clampHold(holds[triangles[t3]!]!);
-      const h1: number = clampHold(holds[triangles[t3 + 1]!]!);
-      const h2: number = clampHold(holds[triangles[t3 + 2]!]!);
-      if (h0 < m) m = h0;
-      if (h1 < m) m = h1;
-      if (h2 < m) m = h2;
-    }
-    nodeMin[node] = m;
-    return m;
-  };
-  if (nodeCount > 0) fill(0);
-  nodeMinCache.set(holds, nodeMin);
-  return nodeMin;
 }
 
 function boxDistSq(

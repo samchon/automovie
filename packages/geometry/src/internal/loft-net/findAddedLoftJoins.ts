@@ -13,6 +13,7 @@ import type { ILoftPairContext } from "./ILoftPairContext";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { certifyLoftFaceSeparation } from "./certifyLoftFaceSeparation";
 import { loftNeighbourReach } from "./loftNeighbourReach";
+import { prepareLoftHoldMinima } from "./prepareLoftHoldMinima";
 import { prepareLoftPairContext } from "./prepareLoftPairContext";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { reachLoftFace } from "./reachLoftFace";
@@ -37,6 +38,18 @@ export function findAddedLoftJoins(
   if (net.parts.length < 2) return result;
   const treeIndex = prepareLoftTreeIndex(tree);
   const stands: readonly ILoftComposition.IPart[] = treeIndex.parts;
+  const standIndices = new Map<ILoftComposition.IPart, number>();
+  for (let i: number = 0; i < stands.length; ++i) standIndices.set(stands[i]!, i);
+  const holdMinima: (Float64Array | null | undefined)[] = new Array<undefined>(stands.length);
+  const holdMinimaOf = (part: ILoftComposition.IPart): Float64Array | null => {
+    const idx: number | undefined = standIndices.get(part);
+    if (idx === undefined) return prepareLoftHoldMinima(part.solid, part.holds);
+    const saved: Float64Array | null | undefined = holdMinima[idx];
+    if (saved !== undefined) return saved;
+    const computed: Float64Array | null = prepareLoftHoldMinima(part.solid, part.holds);
+    holdMinima[idx] = computed;
+    return computed;
+  };
   // Repeated leaves still participate in the ordered field. Only discount
   // a self-pair if it represented one surface in both compositions.
   const current: Int32Array = Int32Array.from(
@@ -146,7 +159,7 @@ export function findAddedLoftJoins(
           const local2 = enterLoftFrame(part.frame, world2[0], world2[1], world2[2]);
           const hitFace = reachLoftFace(part, [local0, local1, local2], allowance + rise);
           if (!hitFace) continue;
-          pairContext ??= prepareLoftPairContext(tree, treeIndex, one, other, joined);
+          pairContext ??= prepareLoftPairContext(tree, treeIndex, one, other, joined, holdMinimaOf);
           const allowNoBridge = !unchanged && !crossed && pairContext.pureUnionPath
             && faceOwnersKnow(owners, near, starts, count, one, other, v0, v1, v2);
           const allowDominators = !unchanged && !crossed && pairContext.lcaType === "union";

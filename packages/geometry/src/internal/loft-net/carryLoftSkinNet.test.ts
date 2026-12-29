@@ -20,6 +20,8 @@ import { findAddedLoftJoins } from "./findAddedLoftJoins";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { liftLoftCrossing } from "./liftLoftCrossing";
 import { listLoftStands } from "./listLoftStands";
+import { lowerBoundLoftHold } from "./lowerBoundLoftHold";
+import { prepareLoftHoldMinima } from "./prepareLoftHoldMinima";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftSkinNet } from "./prepareLoftSkinNet";
@@ -1256,4 +1258,46 @@ test("findAddedLoftJoins certifies shared-skin holds via local BVH bounds, uses 
       ([a, b]) => (a === "ring" && b === "pinky") || (a === "pinky" && b === "ring"),
     ),
   );
+
+  // 5. Foot-like ancestor peer strictly above `lca` (`union(R_foot, foot, union(R_toes, ...))`)
+  // and nested `digit` target (`union(R_lca, union(R_thumb, palm, union(R_nail, thumb, thumbNail)), index)`):
+  const footLike = (footR: number = 18): ILoftComposition => union(
+    6.5,
+    part("foot", fineBall(footR, [0, -16, 0], 1.0)),
+    union(
+      4.2,
+      part("bigtoe", fineBall(2.2, [-4.5, 4.0, 0], 1.0)),
+      part("indextoe", fineBall(2.2, [4.5, 4.0, 0], 1.0)),
+    ),
+  );
+  const footBefore = shareLoftSkin(footLike(18));
+  const footNet = prepareLoftSkinNet(contourLoftComposition(footBefore), footBefore);
+  const footChanged = shareLoftSkin(footLike(18.02));
+  assert.deepEqual(
+    findAddedLoftJoins(footNet, footChanged, carryLoftSkinNet(footNet, footChanged).positions).added,
+    [],
+  );
+
+  // 6. Stateless `lowerBoundLoftHold` retains no cross-call state across in-place
+  // hold mutation or distinct solid topology, and `stopBelow > 0` returns 0 <= true min.
+  const solidA = fineBall(3, [0, 0, 0], 1.0);
+  const solidB = fineBall(4, [0, 0, 0], 1.0);
+  const mutableHolds = new Float64Array(solidA.positions.length / 3).fill(1);
+  const partA = part("a", solidA);
+  assert.equal(lowerBoundLoftHold(partA, mutableHolds, 0, 0, 0, 10, 0), 1);
+  mutableHolds[0] = 0.6;
+  mutableHolds[1] = 0.2;
+  // Without module cache, in-place mutation is observed immediately:
+  assert.equal(lowerBoundLoftHold(partA, mutableHolds, 0, 0, 0, 10, 0), 0.2);
+  // Threshold early-exit (`stopBelow = 0.8`) returns 0 <= trueMin (never 0.6 > 0.2):
+  const stopped = lowerBoundLoftHold(partA, mutableHolds, 0, 0, 0, 10, 0.8);
+  assert.equal(stopped, 0);
+  // Prepared immutable minima per solid match exact queries independently:
+  const minimaA = prepareLoftHoldMinima(solidA, mutableHolds);
+  assert.equal(lowerBoundLoftHold(partA, mutableHolds, 0, 0, 0, 10, 0, minimaA), 0.2);
+  const partB = part("b", solidB);
+  const holdsB = new Float64Array(solidB.positions.length / 3).fill(1);
+  holdsB[0] = 0.4;
+  const minimaB = prepareLoftHoldMinima(solidB, holdsB);
+  assert.equal(lowerBoundLoftHold(partB, holdsB, 0, 0, 0, 10, 0, minimaB), 0.4);
 });

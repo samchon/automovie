@@ -4,6 +4,7 @@ import { leaveLoftFrame } from "../loft-solid/leaveLoftFrame";
 import type { ILoftPairContext } from "./ILoftPairContext";
 import type { ILoftTreeIndex } from "./ILoftTreeIndex";
 import { lowerBoundLoftUnionTree } from "./lowerBoundLoftUnionTree";
+import { prepareLoftHoldMinima } from "./prepareLoftHoldMinima";
 
 /**
  * Prepare pair-specific composition ancestry once a candidate pair has a face
@@ -15,6 +16,7 @@ export function prepareLoftPairContext(
   one: number,
   other: number,
   joined: ReadonlySet<number>,
+  holdMinimaOf?: (part: ILoftComposition.IPart) => Float64Array | null,
 ): ILoftPairContext {
   const partOne: ILoftComposition.IPart = treeIndex.parts[one]!;
   const partOther: ILoftComposition.IPart = treeIndex.parts[other]!;
@@ -210,6 +212,19 @@ export function prepareLoftPairContext(
       )
     : Infinity;
 
+  const localHoldMinima = (): ((part: ILoftComposition.IPart) => Float64Array | null) => {
+    const entries: (Float64Array | null | undefined)[] = new Array<undefined>(partCount);
+    return (part: ILoftComposition.IPart): Float64Array | null => {
+      const idx: number | undefined = partIndices.get(part);
+      if (idx === undefined) return prepareLoftHoldMinima(part.solid, part.holds);
+      const saved: Float64Array | null | undefined = entries[idx];
+      if (saved !== undefined) return saved;
+      const computed: Float64Array | null = prepareLoftHoldMinima(part.solid, part.holds);
+      entries[idx] = computed;
+      return computed;
+    };
+  };
+
   return {
     lcaType: lca.type,
     pureUnionPath,
@@ -229,6 +244,7 @@ export function prepareLoftPairContext(
     peerLeaves,
     joinedDominators,
     maxUnionPull,
+    holdMinimaOf: holdMinimaOf ?? localHoldMinima(),
   };
 }
 
