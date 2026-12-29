@@ -490,4 +490,87 @@ describe("The distance of solids at one pose", (): void => {
     assert.equal(prunedFar.exact, false);
     assert.ok(prunedFar.distance <= exactFar.distance + 1e-12 && prunedFar.distance >= 0.5);
   });
+
+  test("prunes far pairs under near cutoff and skips unused validCache Maps at N=8 and 2N=16", (): void => {
+    const OrigMap = globalThis.Map;
+    for (const count of [8, 16]) {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [
+          { parent: -1, line: null, solids: [box(0.1, 0.1, 0.1)] },
+          ...Array.from({ length: count }, () => ({
+            parent: -1,
+            line: null,
+            solids: [box(0.1, 0.1, 0.1)],
+          })),
+        ],
+      });
+      assert.ok(prepared.success);
+      let vertexReads: number = 0;
+      const trackedCores = prepared.value.cores.map((linkCores, linkIdx) =>
+        linkIdx === 0
+          ? linkCores
+          : linkCores.map((core) =>
+              core === null
+                ? null
+                : {
+                    ...core,
+                    get vertices() {
+                      ++vertexReads;
+                      return core.vertices;
+                    },
+                  },
+            ),
+      );
+      const trackedBodies: AutoMoviePhysicsClearancePreparing.IPrepared = {
+        ...prepared.value,
+        cores: trackedCores,
+      };
+      const places = new Float64Array(7 * (count + 1));
+      places[6] = 1;
+      for (let i: number = 1; i <= count; ++i) {
+        const base: number = 7 * i;
+        places[base] = 5 + i;
+        places[base + 6] = 1;
+      }
+      const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = Array.from(
+        { length: count },
+        (_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0 }),
+      );
+
+      let mapAllocs: number = 0;
+      (globalThis as { Map: typeof Map }).Map = new Proxy(OrigMap, {
+        construct(target, argArray, newTarget) {
+          ++mapAllocs;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      let pruned: ReturnType<typeof AutoMoviePhysicsClearanceReading.read>;
+      try {
+        pruned = AutoMoviePhysicsClearanceReading.read({
+          bodies: trackedBodies,
+          pairs,
+          places,
+          near: 0.25,
+        });
+      } finally {
+        (globalThis as { Map: typeof Map }).Map = OrigMap;
+      }
+      assert.equal(pruned.success, true);
+      assert.equal(mapAllocs, 0, `N=${count}: one-shot read must not allocate unused validCache Map`);
+      const prunedReads: number = vertexReads;
+      assert.equal(prunedReads, 0, `N=${count}: near cutoff must prune all distant boxes with 0 vertex reads`);
+
+      // Control without near cutoff reads every pair in full.
+      const full = AutoMoviePhysicsClearanceReading.read({
+        bodies: trackedBodies,
+        pairs,
+        places,
+      });
+      assert.equal(full.success, true);
+      assert.ok(
+        vertexReads > prunedReads,
+        `N=${count}: unpruned control (${vertexReads}) must exceed pruned vertex reads (${prunedReads})`,
+      );
+    }
+  });
 });

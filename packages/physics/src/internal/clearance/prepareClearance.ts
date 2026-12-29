@@ -7,5 +7,5 @@ import { prepareClearanceSelections } from "./prepareClearanceSelections";
 export function prepareClearance(
   props: AutoMoviePhysicsClearancePreparing.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared> {
-  return prepareClearanceSelections()(props);
+  return prepareClearanceSelections(false)(props);
 }

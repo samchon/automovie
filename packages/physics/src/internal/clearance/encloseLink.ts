@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   type AutoMovieGeometrySeparationOperations,
 } from "@automovie/geometry";
+import type { IAutoMovieRigSolid } from "@automovie/interface";
 
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { centreDifference } from "./centreDifference";
@@ -23,13 +24,18 @@ export function encloseLink(
   cores: readonly (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[],
   trees: readonly (Float64Array | null)[],
   out: Float64Array,
+  solids?: readonly IAutoMovieRigSolid[],
 ): void {
   const parts: (
     | { readonly kind: "core"; readonly core: AutoMovieGeometrySeparationOperations.ISeparationCore }
     | { readonly kind: "points"; readonly points: Float64Array }
   )[] = [];
-  for (const [number, core] of cores.entries()) {
-    const tree: Float64Array | null = trees[number]!;
+  for (let number: number = 0; number < cores.length; ++number) {
+    const core = cores[number]!;
+    const tree: Float64Array | null =
+      solids !== undefined && solids[number]!.kind === "terrain"
+        ? null
+        : trees[number]!;
     if (core !== null) parts.push({ kind: "core", core });
     else if (tree !== null)
       parts.push({

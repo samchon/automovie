@@ -1,25 +1,35 @@
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 
-/** Put prepared links behind each other. Only their carriers get other numbers. */
+/** Put prepared links behind each other in a single pre-sized pass. Only their carriers get other numbers. */
 export function joinClearances(
   parts: readonly AutoMoviePhysicsClearancePreparing.IPrepared[],
 ): AutoMoviePhysicsClearancePreparing.IPrepared {
   if (parts.length === 1) return parts[0]!;
-  const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
-  const balls: Float64Array = new Float64Array(
-    4 * parts.reduce((sum, part) => sum + part.links.length, 0),
-  );
-  for (const part of parts) {
-    const begin: number = links.length;
-    balls.set(part.balls, 4 * begin);
-    for (const link of part.links)
-      links.push(link.parent < 0 ? link : { ...link, parent: begin + link.parent });
+  let totalLinks: number = 0;
+  for (let p: number = 0; p < parts.length; ++p)
+    totalLinks += parts[p]!.links.length;
+  const links: AutoMoviePhysicsClearancePreparing.ILink[] = new Array(totalLinks);
+  const faults: (string | null)[] = new Array(totalLinks);
+  const trees: (readonly (Float64Array | null)[])[] = new Array(totalLinks);
+  const cores: (readonly (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[])[] =
+    new Array(totalLinks);
+  const balls: Float64Array = new Float64Array(4 * totalLinks);
+  let offset: number = 0;
+  for (let p: number = 0; p < parts.length; ++p) {
+    const part = parts[p]!;
+    const count: number = part.links.length;
+    balls.set(part.balls, 4 * offset);
+    for (let i: number = 0; i < count; ++i) {
+      const link = part.links[i]!;
+      const dst: number = offset + i;
+      links[dst] = link.parent < 0 ? link : { ...link, parent: offset + link.parent };
+      faults[dst] = part.faults[i]!;
+      trees[dst] = part.trees[i]!;
+      cores[dst] = part.cores[i]!;
+    }
+    offset += count;
   }
-  return {
-    links,
-    faults: parts.flatMap(({ faults }) => faults),
-    balls,
-    trees: parts.flatMap(({ trees }) => trees),
-    cores: parts.flatMap(({ cores }) => cores),
-  };
+  return { links, faults, balls, trees, cores };
 }

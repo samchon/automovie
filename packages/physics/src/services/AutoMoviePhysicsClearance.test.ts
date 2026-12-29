@@ -212,6 +212,38 @@ describe("prepared clearance", (): void => {
       assert.equal(badSel.value.length, 2);
       assert.notEqual(badSel.value[0], null);
       assert.equal(badSel.value[1], null);
+
+      // Valid in-range selection stays on the pre-validated fast path: 0 bodies.links re-reads
+      // and 0 Set allocations, matching filtered full results.
+      const beforeSelLinks: number = linkReads;
+      const subset: readonly number[] = [count - 1, 0, count >> 1, 0];
+      const OrigSet = globalThis.Set;
+      let selSets: number = 0;
+      (globalThis as { Set: typeof Set }).Set = new Proxy(OrigSet, {
+        construct(target, argArray, newTarget) {
+          ++selSets;
+          return Reflect.construct(target, argArray, newTarget);
+        },
+      });
+      let selRes: ReturnType<typeof read>;
+      try {
+        selRes = read(fullPlaces, 0.25, subset);
+      } finally {
+        (globalThis as { Set: typeof Set }).Set = OrigSet;
+      }
+      assert.equal(selRes.success, true);
+      assert.equal(selSets, 0, `N=${count}: valid selection must not allocate a Set`);
+      assert.equal(linkReads, beforeSelLinks, `N=${count}: valid selection must not re-read bodies.links`);
+      const fullRef = read(fullPlaces, 0.25);
+      assert.equal(fullRef.success, true);
+      for (let i: number = 0; i < subset.length; ++i)
+        assert.deepEqual(selRes.value[i], fullRef.value[subset[i]!]);
+
+      // Negative and non-integer selection indices still fail cleanly on the slow path.
+      const negSel = read(fullPlaces, undefined, [-1, 0.5]);
+      assert.equal(negSel.success, false);
+      assert.equal(negSel.value[0], null);
+      assert.equal(negSel.value[1], null);
     }
   });
 });

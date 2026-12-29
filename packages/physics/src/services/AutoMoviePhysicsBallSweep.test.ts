@@ -678,3 +678,154 @@ test("compacts permanently cleared obstacles out of expiry scans at N and 2N whi
   assert.equal(tieHit.type, "hit");
   assert.equal(tieHit.obstacle, "firstTie");
 });
+
+test("readLooseCells shares sheet/volume buffers, handles closed cords and returns null for joints", () => {
+  assert.equal(
+    AutoMoviePhysicsBallSweep.readLooseCells({
+      type: "joints",
+      id: "j0",
+      body: 0,
+      joints: [],
+    } as never),
+    null,
+  );
+  const triangles = Uint32Array.of(0, 1, 2, 0, 2, 3);
+  const sheet = AutoMoviePhysicsBallSweep.readLooseCells({
+    type: "sheet",
+    id: "s0",
+    body: 0,
+    rest: Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0),
+    triangles,
+    thickness: 0.02,
+  } as never);
+  assert.ok(sheet !== null);
+  assert.equal(sheet.corners, 3);
+  assert.equal(sheet.radius, 0.01);
+  assert.equal(sheet.cells, triangles);
+
+  const tetrahedra = Uint32Array.of(0, 1, 2, 3);
+  const volume = AutoMoviePhysicsBallSweep.readLooseCells({
+    type: "volume",
+    id: "v0",
+    body: 0,
+    rest: Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+    tetrahedra,
+  } as never);
+  assert.ok(volume !== null);
+  assert.equal(volume.corners, 4);
+  assert.equal(volume.radius, 0);
+  assert.equal(volume.cells, tetrahedra);
+
+  const closedCord = AutoMoviePhysicsBallSweep.readLooseCells({
+    type: "cord",
+    id: "c0",
+    body: 0,
+    rest: Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0),
+    closed: true,
+    radius: 0.03,
+  } as never);
+  assert.ok(closedCord !== null);
+  assert.equal(closedCord.corners, 2);
+  assert.equal(closedCord.radius, 0.03);
+  assert.deepEqual(Array.from(closedCord.cells), [0, 1, 1, 2, 2, 0]);
+});
+
+test("prepareBallSweep reuses scratch buffers and keeps distances on the selection fast path at N=8 and 2N=16", () => {
+  const probeRadius: number = 0.1;
+  const slack: number = 0.01;
+  const probe: AutoMoviePhysicsBallSweep.IProbe = { link: 0, pairOffset: 0, radius: probeRadius };
+  const OrigFloat64 = globalThis.Float64Array;
+  const OrigInt32 = globalThis.Int32Array;
+  const OrigSet = globalThis.Set;
+  for (const count of [8, 16]) {
+    const prep = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] },
+        ...Array.from({ length: count }, (_, i) => ({
+          parent: -1,
+          line: null,
+          solids: [boxSolid(`obs${i}`, 0.2)],
+        })),
+      ],
+    });
+    assert.ok(prep.success);
+    let linkReads: number = 0;
+    const trackedBodies: AutoMoviePhysicsClearancePreparing.IPrepared = {
+      ...prep.value,
+      get links() {
+        ++linkReads;
+        return prep.value.links;
+      },
+    };
+    const distances = AutoMoviePhysicsClearance.prepare({
+      bodies: trackedBodies,
+      pairs: Array.from({ length: count }, (_, i) => ({
+        type: "apart" as const,
+        a: 0,
+        b: i + 1,
+        gap: 0,
+      })),
+    });
+    const places = new Float64Array(7 * (count + 1));
+    places[6] = 1;
+    // Obstacle 0 grazes the path; obstacles 1..count-1 sit far away.
+    places[7] = 1.0;
+    places[8] = 0.2 + probeRadius + 0.015;
+    places[13] = 1;
+    for (let i: number = 1; i < count; ++i) {
+      const base: number = 7 * (i + 1);
+      places[base] = 0.3 * i;
+      places[base + 1] = 6;
+      places[base + 6] = 1;
+    }
+    const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = Array.from(
+      { length: count },
+      (_, i) => ({ id: `obs${i}`, body: i, active: true }),
+    );
+    const sweep = AutoMoviePhysicsBallSweep.prepare({
+      slack,
+      distances,
+      places,
+      solids,
+      loose: [],
+    });
+    const afterSetupLinks: number = linkReads;
+    let f64Allocs: number = 0;
+    let i32Allocs: number = 0;
+    let setAllocs: number = 0;
+    (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
+      construct(target, argArray, newTarget) {
+        ++f64Allocs;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    (globalThis as { Int32Array: typeof Int32Array }).Int32Array = new Proxy(OrigInt32, {
+      construct(target, argArray, newTarget) {
+        ++i32Allocs;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    (globalThis as { Set: typeof Set }).Set = new Proxy(OrigSet, {
+      construct(target, argArray, newTarget) {
+        ++setAllocs;
+        return Reflect.construct(target, argArray, newTarget);
+      },
+    });
+    try {
+      for (let rep: number = 0; rep < 3; ++rep) {
+        assert.deepEqual(
+          sweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 2, y: 0, z: 0 }, probe }),
+          { type: "clear" },
+        );
+      }
+    } finally {
+      (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
+      (globalThis as { Int32Array: typeof Int32Array }).Int32Array = OrigInt32;
+      (globalThis as { Set: typeof Set }).Set = OrigSet;
+    }
+    assert.equal(linkReads, afterSetupLinks, `N=${count}: sweep must stay on selection fast path`);
+    assert.equal(f64Allocs, 0, `N=${count}: sweep must reuse Float64Array scratch`);
+    assert.equal(i32Allocs, 0, `N=${count}: sweep must reuse Int32Array scratch`);
+    assert.equal(setAllocs, 0, `N=${count}: sweep must allocate 0 Sets via selection fast path`);
+  }
+});

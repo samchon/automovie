@@ -20,41 +20,34 @@ import { surfaceFault } from "./surfaceFault";
  * Share valid solids and their local bounds within one immutable collection.
  *
  * Of a broken solid all that can be read is taken, and the link says what is wrong with it.
+ * When `retain` is `false` (one-shot `prepare()`), cross-call retention maps and ball copies
+ * are skipped while still deduplicating repeated solid references within that request.
  */
-export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
-  const known = new Map<IAutoMovieRigSolid, IShape>();
-  const singleLists = new Map<IAutoMovieRigSolid, IPreparedList>();
-  const singleAliases = new Map<readonly IAutoMovieRigSolid[], IPreparedList>();
-  const multiLists = new Map<readonly IAutoMovieRigSolid[], IPreparedList>();
-  const rememberSingleAlias = (
-    list: readonly IAutoMovieRigSolid[],
-    saved: IPreparedList,
-  ): void => {
-    if (singleAliases.size >= MAX_SINGLE_ALIASES && !singleAliases.has(list)) {
-      const oldest: readonly IAutoMovieRigSolid[] | undefined = singleAliases.keys().next().value;
-      if (oldest !== undefined) singleAliases.delete(oldest);
+export function prepareClearanceSelections(
+  retain: boolean = true,
+): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
+  const retainedKnown = retain ? new Map<IAutoMovieRigSolid, IShape>() : null;
+  const singleLists = retain ? new Map<IAutoMovieRigSolid, IPreparedList>() : null;
+  const singleAliases = retain ? new Map<readonly IAutoMovieRigSolid[], IPreparedList>() : null;
+  const multiLists = retain ? new Map<readonly IAutoMovieRigSolid[], IPreparedList>() : null;
+  const rememberBounded = <K, V>(map: Map<K, V>, max: number, key: K, value: V): void => {
+    if (map.size >= max && !map.has(key)) {
+      const oldest: K | undefined = map.keys().next().value;
+      if (oldest !== undefined) map.delete(oldest);
     }
-    singleAliases.set(list, saved);
-  };
-  const rememberMultiList = (
-    list: readonly IAutoMovieRigSolid[],
-    saved: IPreparedList,
-  ): void => {
-    if (multiLists.size >= MAX_MULTI_LISTS && !multiLists.has(list)) {
-      const oldest: readonly IAutoMovieRigSolid[] | undefined = multiLists.keys().next().value;
-      if (oldest !== undefined) multiLists.delete(oldest);
-    }
-    multiLists.set(list, saved);
+    map.set(key, value);
   };
   return ({ links: stated }, temporary) => {
     const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
+    let known: Map<IAutoMovieRigSolid, IShape> | null = retainedKnown;
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-    const faults: (string | null)[] = stated.map(() => null);
-    const trees: (Float64Array | null)[][] = [];
-    const cores: (Separation.ISeparationCore | null)[][] = [];
+    const faults: (string | null)[] = new Array(stated.length).fill(null);
+    const trees: (Float64Array | null)[][] = new Array(stated.length);
+    const cores: (Separation.ISeparationCore | null)[][] = new Array(stated.length);
     const balls = new Float64Array(4 * stated.length);
-    const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
-    for (const [link, own] of stated.entries()) {
+    const links: AutoMoviePhysicsClearancePreparing.ILink[] = new Array(stated.length);
+    for (let link: number = 0; link < stated.length; ++link) {
+      const own = stated[link]!;
       const { parent } = own;
       const isCarried: boolean = parent < link && parent >= -1;
       if (!isCarried)
@@ -67,28 +60,33 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
           fix: "List each carrier before what it carries.",
         });
       // A carrier changes which turns matter, but never the local shape.
-      const transient = temporary?.size && own.solids.some((solid) => temporary.has(solid));
+      const transient =
+        temporary !== undefined &&
+        temporary.size > 0 &&
+        own.solids.some((solid) => temporary.has(solid));
       // Check empty and list identity before reading own.solids[0] so repeated singleton arrays are read once,
-      // empty lists share one constant without retention, and wrapper-array caches remain bounded.
+      // empty lists share one constant without retention, and all caches remain capacity-bounded.
       const isEmpty: boolean = own.solids.length === 0;
       const isSingle: boolean = !transient && own.solids.length === 1;
       let prior: IPreparedList | undefined = isEmpty
         ? EMPTY_PREPARED
-        : transient
+        : !retain || transient
           ? undefined
           : isSingle
-            ? singleAliases.get(own.solids)
-            : multiLists.get(own.solids);
+            ? singleAliases!.get(own.solids)
+            : multiLists!.get(own.solids);
       const single: IAutoMovieRigSolid | undefined =
         isSingle && prior === undefined ? own.solids[0] : undefined;
-      if (single !== undefined) {
-        prior = singleLists.get(single);
-        if (prior) rememberSingleAlias(own.solids, prior);
+      if (retain && single !== undefined) {
+        prior = singleLists!.get(single);
+        if (prior) rememberBounded(singleAliases!, MAX_SINGLE_ALIASES, own.solids, prior);
       }
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
-      links.push({ ...own, parent: isCarried ? parent : -1, solids });
-      trees.push(prior?.trees ?? []);
-      cores.push(prior?.cores ?? []);
+      links[link] = { ...own, parent: isCarried ? parent : -1, solids };
+      const linkTrees: (Float64Array | null)[] = prior?.trees ?? [];
+      const linkCores: (Separation.ISeparationCore | null)[] = prior?.cores ?? [];
+      trees[link] = linkTrees;
+      cores[link] = linkCores;
       if (prior) {
         balls.set(prior.ball, 4 * link);
         continue;
@@ -96,11 +94,11 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
       const start = errors.length;
       for (let number = 0; number < own.solids.length; ++number) {
         const solid = single !== undefined ? single : own.solids[number]!;
-        const previous = temporary?.has(solid) ? undefined : known.get(solid);
+        const previous = temporary?.has(solid) ? undefined : known?.get(solid);
         if (previous) {
           solids.push(solid);
-          trees[link]!.push(previous.tree);
-          cores[link]!.push(previous.core);
+          linkTrees.push(previous.tree);
+          linkCores.push(previous.core);
           continue;
         }
         const size: number = leastSize(solid);
@@ -179,20 +177,15 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
           });
       }
       const ball = balls.subarray(4 * link, 4 * link + 4);
-      encloseLink(
-        cores[link]!,
-        // The triangles of a ground may end where it does not, and it stands in the world wherever its link is.
-        trees[link]!.map((tree, number) => solids[number]!.kind === "terrain" ? null : tree),
-        ball,
-      );
-      // Never retain the other links in this interval or a partial repair.
-      if (!transient && errors.length === start) {
-        const saved: IPreparedList = { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() };
+      encloseLink(linkCores, linkTrees, ball, solids);
+      // Never retain transient links, partial repairs, or one-shot requests.
+      if (retain && !transient && errors.length === start) {
+        const saved: IPreparedList = { solids, trees: linkTrees, cores: linkCores, ball: ball.slice() };
         if (single !== undefined) {
-          singleLists.set(single, saved);
-          rememberSingleAlias(own.solids, saved);
+          rememberBounded(singleLists!, MAX_SINGLE_LISTS, single, saved);
+          rememberBounded(singleAliases!, MAX_SINGLE_ALIASES, own.solids, saved);
         } else {
-          rememberMultiList(own.solids, saved);
+          rememberBounded(multiLists!, MAX_MULTI_LISTS, own.solids, saved);
         }
       }
     }
@@ -227,8 +220,14 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
       trees[link]!.push(tree);
       cores[link]!.push(form);
       // Broken shapes must produce diagnostics at each occurrence in the new order.
-      if (valid && !temporary?.has(solid))
-        known.set(solid, { tree, core: form });
+      if (valid && !temporary?.has(solid)) {
+        if (retain) {
+          rememberBounded(known!, MAX_KNOWN_SOLIDS, solid, { tree, core: form });
+        } else if (stated.length > 1 || stated[link]!.solids.length > 1) {
+          known ??= new Map();
+          known.set(solid, { tree, core: form });
+        }
+      }
     }
 
     function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
@@ -239,6 +238,12 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
     }
   };
 }
+
+/** Maximum retained individual solid shapes in a selection preparer. */
+const MAX_KNOWN_SOLIDS: number = 1024;
+
+/** Maximum retained singleton solid list entries in a selection preparer. */
+const MAX_SINGLE_LISTS: number = 1024;
 
 /** Maximum retained singleton wrapper-array aliases to bound memory without unbounded retention. */
 const MAX_SINGLE_ALIASES: number = 256;

@@ -43,7 +43,7 @@ export function prepareClearanceReader(
   }
   const work: IClearanceWorkspace = createClearanceWorkspace(allSolids);
   const ball: IClearanceReadout = createClearanceReadout();
-  const validCache: Map<number, boolean> = new Map();
+  let validCache: Map<number, boolean> | null = null;
 
   function isValidPair(
     type: "apart" | "inside",
@@ -59,11 +59,12 @@ export function prepareClearanceReader(
     const key: number = ((type === "inside" ? 1 : 0) * linkCount +
       a) * linkCount +
       b;
-    const cached: boolean | undefined = validCache.get(key);
+    const cached: boolean | undefined = validCache?.get(key);
     if (cached !== undefined) return cached;
     const ok: boolean =
       clearanceFault(type, bodies.links[a]!.solids, bodies.links[b]!.solids) ===
       null;
+    validCache ??= new Map();
     validCache.set(key, ok);
     return ok;
   }
