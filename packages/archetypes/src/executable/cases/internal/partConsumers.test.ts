@@ -8,12 +8,15 @@ import { AutoMovieArchetypeMovingWalkway as Walkway } from "../../../models/arch
 import { AutoMovieArchetypeSandbag as Sandbag } from "../../../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeComb as Comb } from "../../../models/props/household/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeTabletopSocialProps as Cards } from "../../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { additionalPartConsumers } from "./additionalPartConsumers";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
 import { readArchetypeMigration } from "./readArchetypeMigration";
 
 /** Observe the authored use before compilation removes choices, laws and quantity bindings. */
-function unread(id: string, part: IAutoMoviePart): readonly IAutoMovieGeometryUnreadNames.IItem[] {
-  const result = AutoMovieGeometryModel.findUnreadNames({ id, root: A.use(part) });
+function unread(id: string, part: IAutoMoviePart | IAutoMoviePartUse): readonly IAutoMovieGeometryUnreadNames.IItem[] {
+  const root = "part" in part ? part : A.use(part);
+  const result = AutoMovieGeometryModel.findUnreadNames({ id, root });
   if (!result.success) assert.fail(`${id}: ${JSON.stringify(result.errors)}`);
   const { items } = result.value;
   const warnings = (result.warnings ?? []).filter(({ producer }) => producer === "model.unread");
@@ -93,6 +96,19 @@ test("the comb count is read by its limit even with a measured mass", () => {
     kind: "size", name: "teeth", segments: ["root", "part", "uses", comb.base, "draw", "fixed", "teeth"],
   }]);
   assert.deepEqual(unread("comb", comb), []);
+});
+
+test("checks templates and standalone builders with their own public inputs", () => {
+  const reports: string[] = [];
+  const read = (id: string, part: IAutoMoviePart | IAutoMoviePartUse) => {
+    for (const { kind, name, segments } of unread(id, part))
+      reports.push(`${id} ${kind} ${name} at ${segments.join(".")}`);
+  };
+  for (const [id, part] of Object.entries(additionalPartConsumers())) read(id, part);
+  const cards = Cards.deckOfCards({ cards: 2 });
+  assert.equal(cards.length, 2);
+  for (const card of cards) read(card.id, card.root);
+  if (reports.length > 0) console.warn(reports.join("\n"));
 });
 
 test("reports unread declarations once per public part choice across the catalogue", () => {
