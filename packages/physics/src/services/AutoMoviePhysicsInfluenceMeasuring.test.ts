@@ -508,7 +508,7 @@ describe("Forces along a known movement", (): void => {
       type: "gerstner" as const,
       level: 0,
       waves: [
-        { direction: { x: 1, z: 0 }, amplitude: 0.05, length: 2 * Math.PI, steepness: 0, phase: 0 },
+        { direction: { x: 1, y: 0, z: 0 }, amplitude: 0.05, length: 2 * Math.PI, steepness: 0, phase: 0 },
       ],
     };
     let preparedWaterWaves: number = 0;
