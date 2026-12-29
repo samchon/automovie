@@ -471,6 +471,12 @@ function bearRide(
     (sum, { normal }) => Vector.add(sum, normal),
     { x: 0, y: 0, z: 0 },
   );
+  // Prepare one 2D common-plane support hull when all contacts share a common normal,
+  // lie on one plane within tolerance, have zero pull, and span a non-degenerate polygon (#8097).
+  const commonPlane: ICommonPlaneSupport | null = prepareCommonPlaneSupport(
+    contacts,
+    SETTLED * distance,
+  );
   let region: ReturnType<typeof prepareSupportRegion> | null = null;
   let prevSecond: number = way.start;
   let prevState: Float64Array = begun;
@@ -511,7 +517,11 @@ function bearRide(
     );
     for (const { force, point, twist } of [first, last]) {
       if (force.y <= 0) return null;
-      if (pressesWithin(contacts, { force, point, twist }, SETTLED * distance))
+      if (
+        commonPlane !== null
+          ? commonPlaneContains(commonPlane, force, point, twist, SETTLED * distance)
+          : pressesWithin(contacts, { force, point, twist }, SETTLED * distance)
+      )
         continue;
       region ??= prepareSupportRegion({ contacts, tolerance: distance });
       const room = region(force, twist);
@@ -609,4 +619,84 @@ function lineOf(
 
 function turnOf([, , , x, y, z, w]: Float64Array): IAutoMovieQuaternion {
   return { x, y, z, w };
+}
+
+/** Precomputed 2D convex support hull for coplanar contacts sharing a unit normal and zero pull (#8097). */
+interface ICommonPlaneSupport {
+  readonly origin: IAutoMovieVector3;
+  readonly normal: IAutoMovieVector3;
+  readonly turn: IAutoMovieQuaternion;
+  readonly minFriction: number;
+  readonly hull: readonly IAutoMovieVector3[];
+}
+
+function prepareCommonPlaneSupport(
+  contacts: readonly {
+    readonly point: IAutoMovieVector3;
+    readonly normal: IAutoMovieVector3;
+    readonly friction: number;
+    readonly pull: number;
+  }[],
+  planeTolerance: number,
+): ICommonPlaneSupport | null {
+  if (contacts.length < 3) return null;
+  const first = contacts[0]!;
+  const n0: IAutoMovieVector3 = first.normal;
+  const n0LenSq: number = Vector.dot(n0, n0);
+  if (n0LenSq <= 0) return null;
+  const invN0: number = 1 / Math.sqrt(n0LenSq);
+  const unitNormal: IAutoMovieVector3 = Vector.scale(n0, invN0);
+  const origin: IAutoMovieVector3 = first.point;
+  let minFriction: number = Infinity;
+  for (let i: number = 0; i < contacts.length; ++i) {
+    const c = contacts[i]!;
+    if (c.pull !== 0) return null;
+    const lenSq: number = Vector.dot(c.normal, c.normal);
+    if (lenSq <= 0) return null;
+    const cosAngle: number = Vector.dot(c.normal, unitNormal) / Math.sqrt(lenSq);
+    if (cosAngle < 1 - 1e-9) return null;
+    const heightDiff: number = Math.abs(
+      Vector.dot(Vector.subtract(c.point, origin), unitNormal),
+    );
+    if (heightDiff > planeTolerance) return null;
+    if (c.friction < minFriction) minFriction = c.friction;
+  }
+  const turn: IAutoMovieQuaternion = Math3.rotationBetween(unitNormal, UP);
+  const hull: readonly IAutoMovieVector3[] = Math3.prepareConvexHull2D()(
+    contacts.map((c) => Quaternion.rotateVector(turn, Vector.subtract(c.point, origin))),
+  );
+  if (hull.length < 3) return null;
+  return { origin, normal: unitNormal, turn, minFriction, hull };
+}
+
+function commonPlaneContains(
+  { origin, normal, turn, minFriction, hull }: ICommonPlaneSupport,
+  force: IAutoMovieVector3,
+  point: IAutoMovieVector3,
+  twist: number,
+  near: number,
+): boolean {
+  const square: number = Vector.dot(force, force);
+  if (square === 0 || twist * twist > near * near * square) return false;
+  const presses: number = Vector.dot(force, normal);
+  if (presses <= 0 || square > (1 + minFriction * minFriction) * presses * presses)
+    return false;
+  // Intersect the line of action `point + s * force` with the common contact plane.
+  const s: number = Vector.dot(Vector.subtract(origin, point), normal) / presses;
+  const hitLocal: IAutoMovieVector3 = Quaternion.rotateVector(
+    turn,
+    Vector.subtract(Vector.addScaled(point, force, s), origin),
+  );
+  let least: number = Infinity;
+  let most: number = -Infinity;
+  for (let i: number = 0; i < hull.length; ++i) {
+    const corner: IAutoMovieVector3 = hull[i]!;
+    const next: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    const side: number =
+      (next.x - corner.x) * (hitLocal.z - corner.z) -
+      (next.z - corner.z) * (hitLocal.x - corner.x);
+    if (side < least) least = side;
+    if (side > most) most = side;
+  }
+  return least > 0 || most < 0;
 }
