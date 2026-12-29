@@ -39,6 +39,7 @@ import { askRoute } from "../route-plan/askRoute";
 import { firstTouch } from "../solid-travel/firstTouch";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { environmentAttempt } from "./environmentAttempt";
@@ -73,6 +74,7 @@ export function installEnvironment(
   registry: IAutoMovieCompilerRegistry,
   resolveSpace?: readEnvironmentSpace.Resolve,
   resolvePartUse?: environmentInput.ResolvePartUse,
+  kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment {
   type Key = IAutoMovieCompilerEnvironment.IKey;
   type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
@@ -112,7 +114,7 @@ export function installEnvironment(
   >({
     name: "environment.source",
     frozen: true,
-    execute: readEnvironmentSource,
+    execute: (context, req) => readEnvironmentSource(context, req, kinds),
   });
   const sameList = <T>(a: readonly T[], b: readonly T[]): boolean => {
     if (a === b) return true;
@@ -195,9 +197,9 @@ export function installEnvironment(
     execute(context, asked) {
       const { input } = asked.input;
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
-      const warnings = environmentLooks(input.source);
+      const warnings = environmentLooks(input.source, input.kinds);
       for (const { path, input: child } of input.layouts ?? [])
-        for (const warning of environmentLooks(child.source))
+        for (const warning of environmentLooks(child.source, child.kinds))
           warnings.push({ ...warning, segments: ["space", ...path, "layout", ...warning.segments] });
       const heard = warnings.length ? { warnings } : {};
       const built = elements(context, asked);
@@ -586,7 +588,7 @@ export function installEnvironment(
         : "target" in key
           ? key
           : { target: "environment", id: key.id };
-      const data = environmentInput(bound, selection, source, resolveSpace, resolvePartUse);
+      const data = environmentInput(bound, selection, source, resolveSpace, resolvePartUse, kinds);
       if (data.value === null)
         return {
           success: false,

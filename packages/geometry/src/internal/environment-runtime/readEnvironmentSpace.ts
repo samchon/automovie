@@ -29,7 +29,7 @@ export function readEnvironmentSpace(
   >,
   errors: readEnvironmentSpace.Finding[],
   warnings: readEnvironmentSpace.Finding[],
-): Pick<IEnvironmentInput, "parts" | "layouts" | "ways"> {
+): Pick<IEnvironmentInput, "parts" | "layouts" | "ways" | "spaceLinks"> {
   const parts: IEnvironmentInput.IPart[] = [];
   const layouts: IEnvironmentInput.ILayout[] = [];
   if (!resolve) {
@@ -73,7 +73,12 @@ export function readEnvironmentSpace(
     if (result.warnings) warnings.push(...result.warnings);
     if (result.value) layouts.push({ path, frame, input: result.value });
   }
-  return { parts, layouts, ...(placed.value.ways && { ways: placed.value.ways }) };
+  return {
+    parts,
+    layouts,
+    ...(placed.value.ways && { ways: placed.value.ways }),
+    ...(placed.value.links?.length && { spaceLinks: placed.value.links }),
+  };
 
   function add(
     path: readonly string[], frame: IAutoMovieTransform, compiled: IAutoMovieGeometryPartCompiled, opening: boolean,

@@ -45,9 +45,13 @@ import { resolveModelControl } from "./resolveModelControl";
 export function environmentInput(
   request: IAutoMovieCompilerRequest,
   selection: IAutoMovieCompilerSelection<"environment">,
-  read: typeof readEnvironmentSource = readEnvironmentSource,
+  read: (
+    context: IAutoMovieCompilerQueryContext,
+    key: { readonly input: IAutoMovieCompilerSelection<"environment"> },
+  ) => ReturnType<typeof readEnvironmentSource> = readEnvironmentSource,
   resolveSpace?: readEnvironmentSpace.Resolve,
   resolvePartUse?: environmentInput.ResolvePartUse,
+  kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
@@ -532,7 +536,7 @@ export function environmentInput(
   }
   const space = root.value.space && readEnvironmentSpace(
     request, selection, root.value.space, resolveSpace,
-    (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read, resolveSpace, resolvePartUse),
+    (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read, resolveSpace, resolvePartUse, kinds),
     errors, warnings,
   );
   const spaceSights: readonly IEnvironmentInput.ISpaceSight[] = root.value.space
@@ -545,6 +549,7 @@ export function environmentInput(
     models,
     ...space,
     ...(spaceSights.length ? { spaceSights } : {}),
+    ...(kinds?.size ? { kinds } : {}),
     ...(errors.length && { unavailable }),
   };
   const heard = warnings.length ? { warnings } : {};

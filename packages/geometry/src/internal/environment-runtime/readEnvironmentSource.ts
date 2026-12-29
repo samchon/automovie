@@ -12,7 +12,7 @@ import { detachModelData } from "../model-runtime/detachModelData";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { environmentKey } from "./environmentKey";
-import { environmentKind } from "./environmentKind";
+import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 
 /** Select the entries and their model uses once per declaration revision.
  * A model-free layout has its complete key here. Otherwise the publications
@@ -20,6 +20,7 @@ import { environmentKind } from "./environmentKind";
 export function readEnvironmentSource(
   context: IAutoMovieCompilerQueryContext,
   { input: selection }: { readonly input: IAutoMovieCompilerSelection<"environment"> },
+  kinds?: ReadonlyMap<string, IEnvironmentKind<unknown>>,
 ): IAutoMovieResult<
   readEnvironmentSource.IPlan,
   IAutoMovieCompilerRegistry.IRelative<readEnvironmentSource.Kind>,
@@ -48,6 +49,8 @@ export function readEnvironmentSource(
     return false;
   });
   const sights = node.field("sights")?.value;
+  const openings = node.field("openings")?.value;
+  const links = node.field("links")?.value;
   const source: IEnvironmentInput["source"] = {
     type: "environment",
     id: node.id,
@@ -58,10 +61,13 @@ export function readEnvironmentSource(
     frame: node.field("frame")?.value,
     ...(Object.keys(choices).length ? { choices } : {}),
     ...(sights?.length ? { sights } : {}),
+    ...(openings?.length ? { openings } : {}),
+    ...(links?.length ? { links } : {}),
   };
 
   const placed: readEnvironmentSource.IPlan["placed"] = entries.flatMap(({ id, type, content }) => {
-    const kind = environmentKind(content.type);
+    const kind = resolveEnvironmentKind(content.type, kinds);
+    if (!kind) return [];
     const uses = kind.models?.(content) ?? [];
     return uses.length ? [{ id, type, still: kind.still, uses }] : [];
   });
@@ -71,7 +77,9 @@ export function readEnvironmentSource(
     placed,
     ...(space && { space: detachModelData<IAutoMoviePartSpace>(space) }),
     key: placed.length || space ? undefined : context.digest(environmentKey({
-      source, scope, models: { next: new Map() }, ...(faults.length && { unavailable: [] }),
+      source, scope, models: { next: new Map() },
+      ...(kinds?.size ? { kinds } : {}),
+      ...(faults.length && { unavailable: [] }),
     })),
   };
   return faults.length ? { success: false, value, errors: faults } : { success: true, value };

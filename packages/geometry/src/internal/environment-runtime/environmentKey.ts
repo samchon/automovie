@@ -9,7 +9,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
  * its meshes is read.
  */
 export function environmentKey(
-  { source, scope, models, unavailable, parts, layouts, ways, spaceSights }: IEnvironmentInput,
+  { source, scope, models, unavailable, parts, layouts, ways, spaceSights, spaceLinks, kinds }: IEnvironmentInput,
 ): object {
   return { source, scope, unavailable, models: nameTree(models),
     ...(ways && { ways: ways.map(({ path, track, sections }) => ({
@@ -20,6 +20,8 @@ export function environmentKey(
       path, frame, input: input.key ?? environmentKey(input),
     })) }),
     ...(spaceSights && { spaceSights }),
+    ...(spaceLinks?.length && { spaceLinks }),
+    ...(kinds?.size ? { kinds: [...kinds.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) } : {}),
   };
 }
 
