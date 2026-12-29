@@ -715,4 +715,134 @@ describe("What is known of a pair from an earlier look", (): void => {
     isNear(bent[0]!.start, 4, 1e-12);
     isNear(bent[0]!.end, 4 + 2 * HALF, 1e-12);
   });
+
+  test("an edit inside one of N intervals reuses unchanged intervals with O(1) proof work", (): void => {
+    const run = (count: number): { readonly coldCalls: number; readonly warmCalls: number; readonly undoCalls: number } => {
+      const instants: Record<string, number> = {};
+      for (let i: number = 1; i < count; ++i) instants[`cut${i}`] = i;
+      const { staging, schedule, motion } = playStated({
+        end: count,
+        instants,
+        clearance: { margin: 0.1 },
+        bodies: [
+          { id: "post", rig: BOX, fixed: true },
+          { id: "close", rig: BOX, place: [0.09, 0, 0] },
+          { id: "far", rig: BOX, place: [4, 0, 0] },
+        ],
+        statements: Array.from({ length: count }, (_, i) => ({
+          type: "meeting" as const,
+          id: `m${i}`,
+          during: {
+            type: "interval" as const,
+            from: { type: "instant" as const, id: i === 0 ? "start" : `cut${i}` },
+            to: i + 1 === count ? null : { type: "instant" as const, id: `cut${i + 1}` },
+          },
+          a: { bodies: ["post"] },
+          b: { bodies: ["close"] },
+          law: { type: "clear" as const, margin: 0.1 + (i % 2) * 0.01 },
+        })),
+      });
+      const prepared = acceptStaged(Measuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+      const basePieces = viewPieces(staging, motion);
+      const times = Float64Array.from({ length: count + 1 }, (_, i) => i);
+      const makePieces = (editedSpan: number | null, offset: number, negZeroAt: number | null = null): readonly IAutoMovieResolvedPieces[] =>
+        basePieces.map((one) => {
+          if (one.body !== 1) return one;
+          const coeffs = new Float64Array(12 * count);
+          for (let i: number = 0; i < count; ++i) {
+            const x: number = i === editedSpan ? 0.09 + offset : 0.09;
+            const y: number = i === negZeroAt ? -0 : 0;
+            coeffs[12 * i] = x;
+            coeffs[12 * i + 4] = y;
+          }
+          return {
+            ...one,
+            place: { kind: "place", width: 3, times, coefficients: coeffs },
+          };
+        });
+      const moving = [
+        { body: 1, interval: motion.interval },
+        { body: 2, interval: motion.interval },
+      ];
+      const base = prepareMovementGround({ staging, schedule, prepared });
+      let proveCalls: number = 0;
+      const provedIntervals: [number, number][] = [];
+      const ground: ReturnType<typeof prepareMovementGround> = {
+        ...base,
+        pairs: {
+          ...base.pairs,
+          shapes: {
+            ...base.pairs.shapes,
+            proveOver: (bodies) => {
+              const real = base.pairs.shapes.proveOver(bodies);
+              return (request) => {
+                ++proveCalls;
+                const { from, to } = request.domain[0]!;
+                provedIntervals.push([from, to]);
+                return real(request);
+              };
+            },
+          },
+        },
+      };
+      const original = makePieces(null, 0);
+      const edited = makePieces(2, 0.02);
+      proveCalls = 0;
+      provedIntervals.length = 0;
+      const coldOriginal = acceptStaged(Measuring.measure({
+        staging, schedule, prepared, pieces: original, moving, later: [], last: null, ground,
+      }));
+      const coldCalls = proveCalls;
+      assert.equal(coldCalls, count);
+
+      const lastOriginal: Measuring.ILast = {
+        staging, schedule, pieces: original, moving, later: [], measured: coldOriginal,
+      };
+      proveCalls = 0;
+      provedIntervals.length = 0;
+      const warmEdited = acceptStaged(Measuring.measure({
+        staging, schedule, prepared, pieces: edited, moving, later: [], last: lastOriginal, ground,
+      }));
+      const warmCalls = proveCalls;
+      const warmProved = provedIntervals.slice();
+      const coldEdited = acceptStaged(Measuring.measure({
+        staging, schedule, prepared, pieces: edited, moving, later: [], last: null, ground,
+      }));
+      assert.deepEqual(warmEdited, coldEdited);
+      assert.deepEqual(warmProved, [[2, 3]]);
+
+      // Negative control: signed zero change (-0 vs +0) inside interval [0, 1] must invalidate [0, 1].
+      const negZero = makePieces(2, 0.02, 0);
+      proveCalls = 0;
+      provedIntervals.length = 0;
+      const warmNegZero = acceptStaged(Measuring.measure({
+        staging, schedule, prepared, pieces: negZero, moving, later: [],
+        last: { staging, schedule, pieces: edited, moving, later: [], measured: warmEdited },
+        ground,
+      }));
+      const negZeroProved = provedIntervals.slice();
+      assert.deepEqual(negZeroProved, [[0, 1]]);
+      assert.deepEqual(warmNegZero, acceptStaged(Measuring.measure({
+        staging, schedule, prepared, pieces: negZero, moving, later: [], last: null, ground,
+      })));
+
+      // Undo back to original from edited only re-measures the single reverted interval [2, 3].
+      proveCalls = 0;
+      provedIntervals.length = 0;
+      const warmUndo = acceptStaged(Measuring.measure({
+        staging, schedule, prepared, pieces: original, moving, later: [],
+        last: { staging, schedule, pieces: edited, moving, later: [], measured: warmEdited },
+        ground,
+      }));
+      const undoCalls = proveCalls;
+      assert.deepEqual(provedIntervals, [[2, 3]]);
+      assert.deepEqual(warmUndo, coldOriginal);
+      return { coldCalls, warmCalls, undoCalls };
+    };
+
+    const small = run(8);
+    const large = run(16);
+    assert.deepEqual(small, { coldCalls: 8, warmCalls: 1, undoCalls: 1 });
+    assert.deepEqual(large, { coldCalls: 16, warmCalls: 1, undoCalls: 1 });
+  });
 });

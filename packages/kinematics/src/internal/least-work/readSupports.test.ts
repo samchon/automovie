@@ -532,3 +532,100 @@ test("free bodies touching only each other in mid-air are treated as a flight wi
   assert.ok(grounded.some(stands), "grounding load0 must evaluate support on the connected component");
   assert.ok(visits > 0, "grounded component must evaluate support");
 });
+
+test("an unchanged support phase reuses its whole answer when only a neighbouring phase moves", (): void => {
+  const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+  const { staging, schedule, motion }: playStated.IPlayed = playStated({
+    end: 3,
+    instants: { p1: 1, p2: 2 },
+    bodies: [
+      { id: "floor", rig: rigs[0]!.rig.rig, fixed: true },
+      { id: "load0", rig: rigs[1]!.rig.rig },
+    ],
+    statements: [
+      {
+        type: "relation", id: "touch0", meet: "surfaces",
+        during: spanOf(atMoment("start"), atMoment("p1")),
+        a: onBody("floor", "face"), b: onBody("load0", "face"),
+      },
+      {
+        type: "relation", id: "touch1", meet: "surfaces",
+        during: spanOf(atMoment("p1"), atMoment("p2")),
+        a: onBody("floor", "face"), b: onBody("load0", "face"),
+      },
+      {
+        type: "relation", id: "touch2", meet: "surfaces",
+        during: spanOf(atMoment("p2")),
+        a: onBody("floor", "face"), b: onBody("load0", "face"),
+      },
+    ],
+  });
+  const basePieces = viewPieces(staging, motion);
+  const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+  const makeProps = (shiftMid: number, shiftFirst: number = 0): Checking.IProps => ({
+    staging,
+    schedule,
+    reads,
+    clearances: [],
+    masses: [],
+    wanted: [],
+    interval: motion.interval,
+    last: null,
+    pieces: basePieces.map((one) => {
+      if (one.body !== 1) return one;
+      const x0: number = one.place!.coefficients[0]!;
+      const y0: number = one.place!.coefficients[4]!;
+      const z0: number = one.place!.coefficients[8]!;
+      const times = Float64Array.of(0, 1, 1.5, 2, 3);
+      const r: number = shiftMid / 0.5;
+      const cubics: readonly (readonly number[])[] = [
+        [shiftFirst, 0, 0, 0],
+        [0, 0, (3 * r) / 0.5, (-2 * r) / 0.25],
+        [shiftMid, 0, (-3 * r) / 0.5, (2 * r) / 0.25],
+        [0, 0, 0, 0],
+      ];
+      return {
+        ...one,
+        place: {
+          kind: "place",
+          width: 3,
+          times,
+          coefficients: Float64Array.from(
+            cubics.flatMap(([a, b, c, d]) => [x0 + a!, b!, c!, d!, y0, 0, 0, 0, z0, 0, 0, 0]),
+          ),
+        },
+      };
+    }),
+  });
+
+  const before = makeProps(0);
+  const checkedBefore = acceptStaged(Checking.check(before));
+  assert.equal(checkedBefore.answers.supports.length, 3);
+  assert.ok(checkedBefore.answers.supports.every(stands));
+
+  // Edit strictly inside phase 1 [1, 2]; phase 0 [0, 1] touches 1.0 only at its end and its anchor is 0.0.
+  const midEdited = makeProps(0.02);
+  const coldMid = acceptStaged(Checking.check(midEdited));
+  const warmMid = acceptStaged(Checking.check({
+    ...midEdited,
+    last: { ...before, checked: checkedBefore },
+  }));
+  assert.deepEqual(warmMid, coldMid);
+  assert.equal(
+    warmMid.answers.supports[0],
+    checkedBefore.answers.supports[0],
+    "phase 0 [0, 1] must reuse its whole support answer when only [1, 2] moves",
+  );
+  assert.notEqual(warmMid.answers.supports[1], checkedBefore.answers.supports[1]);
+
+  // Negative control: moving phase 0 [0, 1] invalidates phase 0.
+  const firstEdited = makeProps(0, 0.9);
+  const coldFirst = acceptStaged(Checking.check(firstEdited));
+  const warmFirst = acceptStaged(Checking.check({
+    ...firstEdited,
+    last: { ...before, checked: checkedBefore },
+  }));
+  assert.deepEqual(warmFirst, coldFirst);
+  assert.notEqual(warmFirst.answers.supports[0], checkedBefore.answers.supports[0]);
+  assert.ok(warmFirst.answers.supports[0]!.violations.length > 0);
+});

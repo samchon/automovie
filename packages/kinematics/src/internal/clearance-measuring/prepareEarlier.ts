@@ -82,7 +82,7 @@ export function prepareEarlier(
         entries.push(one);
     }
     if (entries.length === 0) return null;
-    const unchanged: boolean = isMoved?.(a, b) === false;
+    const unchanged: boolean = isMoved?.(a, b) === false || changesOf(a, b, time) === null;
     if (unchanged && wasAsked(a.body, b.body, time)) {
       // Breaches and open spans are sparse. Only the complete original search
       // accounts for the spaces between them and both sides of its cuts.

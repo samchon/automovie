@@ -67,6 +67,16 @@ export function movedPairs(
       !ones.every((one, index) => keepsJoint(one, others[index]!, first, count))
     )
       return own;
+    const forms = bodies[body]!.rig.rig?.links[link]?.forms;
+    if (forms?.length) {
+      const channels = new Set(forms.map(({ channel }) => channel));
+      const { coordinates } = bodies[body]!.rig;
+      for (let c: number = 0; c < coordinates.length; ++c) {
+        if (!channels.has(coordinates[c]!.of)) continue;
+        if (!ones.every((one, index) => keepsJoint(one, others[index]!, c, 1)))
+          return own;
+      }
+    }
     const above: ReadonlySet<number> | null = parent >= 0
       ? carriersOf({ body, link: parent })
       : carriersOfRoot(ones, others, body);

@@ -287,9 +287,15 @@ function keepFrom(
       known.asked.interval,
       last.interval,
     );
-    // A hold of frames reads its start from the right and its end from the left. Touch speeds are
-    // among the anchors, while a rolled way and one second alone have other reads.
-    const inside: boolean = rule?.type === "relation" && rule.meet === "frames" && interval.start < interval.end &&
+    // A hold of frames, non-offset surfaces, or a phase support reads its start from the right
+    // and its end from the left. Touch speeds and contact anchors are checked above, while a
+    // rolled way with an edge ramp and one second alone have other reads.
+    const inside: boolean = (
+      list === "supports" ||
+      (rule?.type === "relation" &&
+        (rule.meet === "frames" ||
+          (rule.meet === "surfaces" && rule.begin?.over === undefined && rule.end?.over === undefined)))
+    ) && interval.start < interval.end &&
       window.start === interval.start && window.end === interval.end;
     const parts: readonly IPartFaults[] = known.parts ?? [];
     // A point has its own side and rate allowance. A balance needs its new end,

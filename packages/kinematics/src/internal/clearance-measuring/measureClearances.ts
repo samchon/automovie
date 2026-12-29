@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { sameInput } from "../span-recalling/sameInput";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
@@ -25,6 +24,7 @@ import { prepareBodySpans } from "./prepareBodySpans";
 import { prepareEarlier } from "./prepareEarlier";
 import { preparePairTable } from "./preparePairTable";
 import { provePlaced } from "./provePlaced";
+import { samePairSearch } from "./samePairSearch";
 
 /**
  * Prove each pair of the bodies that are looked at, over each time in which its gap stays the same.
@@ -150,23 +150,38 @@ export function measureClearances(
     });
     const remaining: IPair[] = [];
     const apart: Set<number> = new Set();
+    let recalledSearch: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
+    let recalledRows: (readonly IKnownPair[])[] | null = props.last?.measured.searches?.size
+      ? []
+      : null;
     for (let i: number = 0; i < all.length; ++i) {
       const pair: IPair = all[i]!;
       const { a, b, law } = pair;
-      // Ask the recalled independent proof first for same-body pairs so unchanged links skip the box bound.
-      if (props.last && a.body === b.body && law.type !== "inside") {
+      // Ask the recalled proof first on this interval so unchanged links skip the box bound.
+      if (props.last) {
         const previous = earlier(a, b, law, time);
-        const bound = previous && "whole" in previous && previous.independent
-          ? previous.whole[0] : undefined;
-        if (
-          bound?.answer === "clear" &&
-          bound.least !== null &&
-          bound.least > 0 &&
-          bound.least > law.gap
-        ) {
-          add(pair, clear(bound.least));
-          continue;
-        }
+        if (previous && "whole" in previous) {
+          if (previous.independent && law.type !== "inside") {
+            const bound = previous.whole[0];
+            if (
+              bound?.answer === "clear" &&
+              bound.least !== null &&
+              bound.least > 0 &&
+              bound.least > law.gap
+            ) {
+              add(pair, clear(bound.least));
+              continue;
+            }
+          }
+          if (recalledRows !== null) {
+            const entry = previous.entry;
+            if (entry?.pair === remaining.length) {
+              recalledSearch ??= entry.search;
+              if (recalledSearch === entry.search) recalledRows.push(previous.whole);
+              else recalledRows = null;
+            } else recalledRows = null;
+          }
+        } else recalledRows = null;
       }
       remaining.push(pair);
       if (law.type === "inside") continue;
@@ -174,6 +189,53 @@ export function measureClearances(
       apart.add(b.body);
     }
     if (remaining.length === 0) return;
+    // If every remaining pair matches one complete earlier search on this interval
+    // with identical rigs and curves on `time`, reuse it directly without running boundApartLinks.
+    if (
+      recalledRows !== null &&
+      recalledSearch !== undefined &&
+      recalledRows.length === remaining.length &&
+      recalledSearch.size === remaining.length
+    ) {
+      const nearSet: Set<ISolidUnit> = new Set();
+      for (let i: number = 0; i < remaining.length; ++i) {
+        nearSet.add(remaining[i]!.a);
+        nearSet.add(remaining[i]!.b);
+      }
+      const search = pairSearch(motion, time, remaining.length, [...nearSet].map(({ body }) => body));
+      if (search && samePairSearch(recalledSearch, search, time)) {
+        for (const [index, row] of recalledRows.entries())
+          for (const [position, one] of row.entries())
+            add(remaining[index]!, one, time, row.length, position, search, index);
+        return;
+      }
+    }
+    if (props.lastSearch?.measured.searches?.size) {
+      retained ??= prepareEarlier({ last: props.lastSearch, pieces, schedule, staging });
+      const rows: (readonly IKnownPair[])[] = [];
+      let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
+      for (const [index, { a, b, law }] of remaining.entries()) {
+        const candidate = retained(a, b, law, time);
+        if (!candidate || !("whole" in candidate) || candidate.entry?.pair !== index) break;
+        previous ??= candidate.entry.search;
+        if (previous !== candidate.entry.search || previous.size !== remaining.length) break;
+        rows.push(candidate.whole);
+      }
+      if (rows.length === remaining.length && previous !== undefined) {
+        const nearSet: Set<ISolidUnit> = new Set();
+        for (let i: number = 0; i < remaining.length; ++i) {
+          nearSet.add(remaining[i]!.a);
+          nearSet.add(remaining[i]!.b);
+        }
+        const search = pairSearch(motion, time, remaining.length, [...nearSet].map(({ body }) => body));
+        if (search && samePairSearch(previous, search, time)) {
+          for (const [index, row] of rows.entries())
+            for (const [position, one] of row.entries())
+              add(remaining[index]!, one, time, row.length, position, search, index);
+          return;
+        }
+      }
+    }
     const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0
       ? boundApartLinks(motion, [...apart], time)
       : null;
@@ -216,7 +278,7 @@ export function measureClearances(
         if (previous !== candidate.entry.search || previous.size !== asked.length) break;
         rows.push(candidate.whole);
       }
-      if (rows.length === asked.length && sameInput(previous, search)) {
+      if (rows.length === asked.length && samePairSearch(previous, search, time)) {
         for (const [index, row] of rows.entries())
           for (const [position, one] of row.entries())
             add(asked[index]!, one, time, row.length, position, search, index);
