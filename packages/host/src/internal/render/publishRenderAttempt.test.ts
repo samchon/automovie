@@ -63,6 +63,22 @@ describe("publishRenderAttempt", () => {
     });
   });
 
+  test("observes cancellation during the last publication check before any rename", async () => {
+    await withPaths(async (paths) => {
+      await fs.writeFile(paths.video, "former film");
+      const guard = await preparePublicationGuard({
+        parent: paths.out, targets: [paths.video, paths.candidate],
+      });
+      const controller = new AbortController();
+      const failure = new Error("stopped during the final check");
+      const pending = publishRenderAttempt(paths, [], guard, controller.signal);
+      controller.abort(failure);
+      await assert.rejects(pending, (error: unknown) => error === failure);
+      assert.equal(await fs.readFile(paths.video, "utf8"), "former film");
+      assert.equal(await fs.readFile(paths.candidate, "utf8"), "new film");
+    });
+  });
+
   test("refuses publication when the destination changed since staging", async () => {
     await withPaths(async (paths: Paths): Promise<void> => {
       await fs.writeFile(paths.video, "former film");

@@ -55,6 +55,7 @@ import { readProductionRevision } from "../production/readProductionRevision";
 import type { IPublicationGuard } from "../publication/IPublicationGuard";
 import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
 import { preparePublicationGuard } from "../publication/preparePublicationGuard";
+import { readPublicationTargetStat } from "../publication/readPublicationTargetStat";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type { IRenderInputs } from "./IRenderInputs";
@@ -636,6 +637,10 @@ export async function renderVideoImplementation(
       ];
       phase = "audit";
       request("audit");
+      // Bind the digest and every decoder to the same encoded candidate.
+      // Recheck its identity with the destinations before any rename.
+      const encoded = await readPublicationTargetStat(candidate);
+      if (!encoded?.isFile) throw new Error(`Missing encoded film at ${candidate}.`);
       const boxes: () => Promise<IMp4File> = prepareMp4File(candidate);
       const alpha: Awaited<ReturnType<typeof digestAlphaFile>> | null =
         transparent ? await digestAlphaFile(candidate, boxes) : null;
@@ -882,7 +887,10 @@ export async function renderVideoImplementation(
                 previous: path.join(staging, "previous-controls"),
               },
             }),
-      }, retained, publicationGuard);
+      }, retained, {
+        ...publicationGuard,
+        targets: [...publicationGuard.targets, { path: candidate, stat: encoded }],
+      }, props.signal);
       return {
         success: true,
         ...(warnings.length === 0 ? {} : { warnings }),

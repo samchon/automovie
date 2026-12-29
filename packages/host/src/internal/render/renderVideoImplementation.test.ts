@@ -1310,6 +1310,28 @@ describe("render delivery", () => {
       });
     });
 
+  test("rejects a same-length replacement during decode and keeps the earlier film and report", async () => {
+    await withHost(async (host) => {
+      await host.render();
+      const prior = await fs.readFile(host.video);
+      const report = await fs.readFile(host.report);
+      let changes = 0;
+      const result = await renderVideoImplementation(host.input, async (binary, args, accept, output) => {
+        const input = args[args.indexOf("-i") + 1];
+        if (args.includes("-xerror") && input?.endsWith(".mp4") && changes === 0) {
+          ++changes;
+          await replaceMovie(input);
+        }
+        return host.run(binary, args, accept, output);
+      });
+      assert.equal(changes, 1);
+      assert.equal(result.success, false);
+      assert.match(result.errors[0]!.reason, /film\.mp4 changed since staging/u);
+      assert.deepEqual(await fs.readFile(host.video), prior);
+      assert.deepEqual(await fs.readFile(host.report), report);
+    });
+  });
+
   test("publishes the original film when the independent detector refuses initialization", async () => {
     await withHost(async (host) => {
       let refused = 0;
@@ -1767,6 +1789,7 @@ describe("transparent layer", () => {
       folder: string;
       state: {
         corrupt: boolean;
+        replaceOnDecode: boolean;
         backgrounds: (IAutoMovieDrawCall["background"] | undefined)[];
       };
       render: () => Promise<
@@ -1783,6 +1806,7 @@ describe("transparent layer", () => {
     );
     const state = {
       corrupt: false,
+      replaceOnDecode: false,
       backgrounds: [] as (IAutoMovieDrawCall["background"] | undefined)[],
     };
     const input: AutoMovieHostRender.IRenderVideoInput = {
@@ -1861,6 +1885,11 @@ describe("transparent layer", () => {
       const frames: Buffer[] = await readFrames(output);
       // The decoders read the video log; the layer has no audio stream to decode.
       if (args.includes("-xerror")) {
+        const file = args[args.indexOf("-i") + 1];
+        if (state.replaceOnDecode && file?.endsWith(".mov")) {
+          state.replaceOnDecode = false;
+          await replaceMovie(file);
+        }
         const log: string = args.includes("0:v:0")
           ? [
               "Input #0, mov, from 'fixture.mov':",
@@ -1894,6 +1923,16 @@ describe("transparent layer", () => {
 
   const sha256 = (bytes: Buffer): string =>
     createHash("sha256").update(bytes).digest("hex");
+
+  test("rejects a same-length transparent movie replacement after the shared alpha digest", async () => {
+    await withLayer(async ({ state, render }) => {
+      state.replaceOnDecode = true;
+      const result = await render();
+      assert.equal(state.replaceOnDecode, false);
+      assert.equal(result.success, false);
+      assert.match(result.errors[0]!.reason, /film\.mov changed since staging/u);
+    });
+  });
 
   test("publishes a straight-alpha film.mov of the copied frames in its own folder without audio", async () => {
     await withLayer(async ({ folder, state, render }) => {
@@ -2118,6 +2157,16 @@ function addBlackByEncoding(host: Host): AutoMovieHostFfmpeg.IRun {
           }
         : output,
     );
+}
+
+/** Replace the inode without changing the byte count or relying on timestamp resolution. */
+async function replaceMovie(file: string): Promise<void> {
+  const data = await fs.readFile(file);
+  assert.ok(data.length > 0);
+  data[data.length - 1] = data[data.length - 1]! ^ 1;
+  const replacement = file + ".replacement";
+  await fs.writeFile(replacement, data, { flag: "wx" });
+  await fs.rename(replacement, file);
 }
 
 async function withHost(run: (host: Host) => Promise<void>): Promise<void> {
