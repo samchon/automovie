@@ -1,12 +1,31 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryModel,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStaging,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { LOOPED_EXCAVATOR_RIG } from "../test/LOOPED_EXCAVATOR_RIG";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { playRounds } from "../test/trial/playRounds";
+import { spanOf } from "../test/trial/spanOf";
+import { partModelRig } from "./partModelRig";
 
 type Turns = readonly [boom: number, stick: number, bucket: number];
 
@@ -121,5 +140,206 @@ describe("A machine with loops as a rig", (): void => {
     const { mass, centre } = stand(admitted(), STRETCHED).mass;
     assert.ok(nclose(mass, 21_657, 1));
     assert.ok(nclose(centre.z, 0.385, 0.001));
+  });
+
+  test("poses a loop that a part declares (#8840)", (): void => {
+    // Planar four-bar in the XZ plane (+Y hinge axes): crank 40 mm, coupler 120 mm,
+    // rocker 80 mm, ground 100 mm. Orient rest ports to the exact closed assembly at theta = 0 deg.
+    const crankLen: number = 0.04;
+    const couplerLen: number = 0.12;
+    const rockerLen: number = 0.08;
+    const groundX: number = 0.1;
+    const d0: number = groundX - crankLen;
+    const a0: number = (d0 * d0 + rockerLen * rockerLen - couplerLen * couplerLen) / (2 * d0);
+    const px0: number = groundX - a0;
+    const pz0: number = -Math.sqrt(rockerLen * rockerLen - a0 * a0);
+    const couplerAngle0: number = Math.atan2(-pz0, px0 - crankLen);
+    const rockerAngle0: number = Math.atan2(-pz0, px0 - groundX);
+    const rotY = (rad: number): readonly [number, number, number, number] => [
+      0,
+      Math.sin(rad / 2),
+      0,
+      Math.cos(rad / 2),
+    ];
+    const bar = (
+      len: number,
+      endRot: readonly [number, number, number, number] = [0, 0, 0, 1],
+    ): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: len, height: 0.01, depth: 0.01 },
+        weight: { type: "measured", kg: 0.2 },
+        color: "#777777",
+        roughness: 0.5,
+      },
+      ports: {
+        start: { frame: { xyz: [-len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        end: { frame: { xyz: [len / 2, 0, 0], xyzw: endRot }, accepts: "both" },
+      },
+      sites: {
+        tip: { frame: { xyz: [len / 2, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+    });
+    const basePlate: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: groundX, height: 0.01, depth: 0.01 },
+        weight: { type: "measured", kg: 1 },
+        color: "#444444",
+        roughness: 0.5,
+      },
+      ports: {
+        pivotA: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        pivotB: { frame: { xyz: [groundX, 0, 0], xyzw: rotY(rockerAngle0) }, accepts: "both" },
+      },
+    };
+    const fourBar: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "ground",
+      uses: {
+        ground: { part: basePlate },
+        crank: { part: bar(crankLen, rotY(couplerAngle0)) },
+        coupler: { part: bar(couplerLen) },
+        rocker: { part: bar(rockerLen) },
+      },
+      joins: {
+        crankPin: {
+          type: "hinge",
+          from: { use: "ground", name: "pivotA" },
+          to: { use: "crank", name: "start" },
+          range: "endless",
+          drive: "independent",
+        },
+        couplerPin: {
+          type: "hinge",
+          from: { use: "crank", name: "end" },
+          to: { use: "coupler", name: "start" },
+          range: [-180, 180],
+          drive: "follower",
+        },
+        rockerPin: {
+          type: "hinge",
+          from: { use: "ground", name: "pivotB" },
+          to: { use: "rocker", name: "start" },
+          range: [-180, 180],
+          drive: "follower",
+        },
+      },
+      sites: {
+        couplerTip: { use: "coupler", name: "tip" },
+        rockerTip: { use: "rocker", name: "tip" },
+      },
+      controls: {
+        crank: { joint: "crankPin" },
+        coupler: { joint: "couplerPin" },
+        rocker: { joint: "rockerPin" },
+      },
+      rig: {
+        couplings: [
+          {
+            type: "loop",
+            id: "closeFourBar",
+            a: "couplerTip",
+            b: "rockerTip",
+            hold: {
+              x: { type: "held", value: 0 },
+              y: { type: "held", value: 0 },
+              z: { type: "held", value: 0 },
+              turnX: { type: "open" },
+              turnY: { type: "open" },
+              turnZ: { type: "open" },
+            },
+          },
+        ],
+      },
+    };
+
+    const compiled = AutoMovieGeometryModel.assemblePart({ id: "four-bar", root: { part: fourBar } });
+    assert.ok(compiled.success, JSON.stringify(compiled));
+    const made = partModelRig(compiled.value);
+    assert.ok(made.success, JSON.stringify(made));
+    const resolved = AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
+    assert.ok(resolved.success, JSON.stringify(resolved));
+    assert.equal(resolved.value.couplings.length, 1);
+    assert.equal(resolved.value.couplings[0]!.type, "loop");
+    const crankControl = made.value.controls?.crank;
+    const crankJoint: string = crankControl?.target ?? "";
+    const crankAxis: string | undefined = crankControl?.axisId;
+    assert.ok(crankJoint.length > 0);
+
+    // Play the admitted part-declared four-bar through Kinematics staging while driving crank 0 -> 45 -> 90 deg.
+    const crankValue = (value: number) => ({
+      of: crankJoint,
+      ...(crankAxis === undefined ? {} : { axis: crankAxis }),
+      value,
+    });
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "part-four-bar-play",
+      end: atMoment("end"),
+      bodies: [placeBody("fourBar", made.value, {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("mid", 0.5),
+        momentAt("end", 1),
+        baseOf("drive", "fourBar", spanOf(atMoment("begin"), atMoment("end")), [
+          { at: atMoment("begin"), values: [crankValue(0)] },
+          { at: atMoment("mid"), values: [crankValue(45)] },
+          { at: atMoment("end"), values: [crankValue(90)] },
+        ]),
+      ],
+    };
+    const played = playRounds(staging);
+    assert.deepEqual(played.violations, [], played.detail);
+    const piece = played.movement.pieces[0]!;
+    const rig: IAutoMovieResolvedRig = resolved.value;
+    const siteOf = (frames: Float64Array, id: string): IAutoMovieVector3 => {
+      const site = rig.rig.sites!.find((one) => one.id === id)!;
+      assert.ok(site.on.type === "link");
+      const linkIndex: number = rig.links.findIndex((one) => one.id === site.on.id);
+      const off: number = 7 * linkIndex;
+      const linkFrame: IAutoMovieRigidTransform = {
+        position: { x: frames[off]!, y: frames[off + 1]!, z: frames[off + 2]! },
+        rotation: { x: frames[off + 3]!, y: frames[off + 4]!, z: frames[off + 5]!, w: frames[off + 6]! },
+      };
+      return AutoMovieGeometryRigidTransform.prepareCompose(linkFrame)(site.on.frame).position;
+    };
+    const crankCoord: number = rig.coordinates.findIndex((c) => c.of === crankJoint);
+    const valBuf = new Float64Array(1);
+    for (const second of [0, 0.25, 0.5, 0.75, 1]) {
+      const side = second === 1 ? "left" : "right";
+      const values = Float64Array.from(rig.coordinates, (_, c) => {
+        const curve = piece.coordinates[c];
+        if (!curve) return piece.still[c]!;
+        Cubic.readStagedCurve(curve, second, side, valBuf);
+        return valBuf[0]!;
+      });
+      const swept = AutoMovieKinematicsTreeSweep.sweep({
+        rig,
+        pose: {
+          body: 0,
+          root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          values,
+          velocity: null,
+          rates: null,
+        },
+      });
+      assert.ok(swept.success);
+      const couplerTip: IAutoMovieVector3 = siteOf(swept.value.frames, "couplerTip");
+      const rockerTip: IAutoMovieVector3 = siteOf(swept.value.frames, "rockerTip");
+      // Loop closure across the entire crank travel.
+      const closureGap: number = between(couplerTip, rockerTip);
+      assert.ok(closureGap <= 0.001, `loop gap ${closureGap} m at t = ${second} s`);
+      // Independent four-bar link lengths from exact crank angle theta.
+      const thetaRad: number = (values[crankCoord]! * Math.PI) / 180;
+      const pivotA: IAutoMovieVector3 = {
+        x: crankLen * Math.cos(thetaRad),
+        y: 0,
+        z: -crankLen * Math.sin(thetaRad),
+      };
+      const pivotB: IAutoMovieVector3 = { x: groundX, y: 0, z: 0 };
+      assert.ok(nclose(between(pivotA, couplerTip), couplerLen, 0.001), `coupler length at ${second} s`);
+      assert.ok(nclose(between(pivotB, rockerTip), rockerLen, 0.001), `rocker length at ${second} s`);
+    }
   });
 });

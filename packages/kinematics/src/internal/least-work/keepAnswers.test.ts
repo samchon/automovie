@@ -2,10 +2,18 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStag
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { timeStaging } from "../test/trial/timeStaging";
 import { changesOfReads } from "./changesOfReads";
 import { curveChanges } from "./curveChanges";
 import { cutSeconds } from "./cutSeconds";
 import { findChanges } from "./findChanges";
+import { keepAnswers } from "./keepAnswers";
 import { looseCuts } from "./looseCuts";
 
 const interval: IAutoMovieMotionInterval = { start: 0, end: 4 };
@@ -75,5 +83,110 @@ describe("What of an earlier look still stands", (): void => {
       changesOfReads(changed, [{ body: 0, root: true, coordinates: Int32Array.of(0, 1) }]),
       [{ body: 0, intervals: [{ start: 0, end: 2 }, { start: 3, end: 4 }] }],
     );
+  });
+
+  test("event-only blow edits with fixed curve bytes invalidate struck readers across insert, move, duplicate, remove and undo while sparing non-blow and unrelated readers (#8098)", (): void => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "blow-events",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("a", createReachRig("a", ["x"], 1, 0), {}, true),
+        placeBody("b", createReachRig("b", ["x"], 1, 0), {}, true),
+      ],
+      statements: [momentAt("begin", 0), momentAt("end", 2)],
+    });
+    const span: IAutoMovieMotionInterval = { start: 0, end: 2 };
+    const fixedCurve = curve([0, 2], [0]);
+    const fixedPieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body) => ({
+      body,
+      interval: span,
+      holder: -1,
+      place: null,
+      attitude: null,
+      coordinates: [fixedCurve],
+      still: Float64Array.of(0),
+    }));
+    const reqInterval = { interval: span, anchors: [] };
+    const priorAnswers: AutoMovieKinematicsBaseChecking.IAnswers = {
+      requirements: [
+        { name: "jump-a", violations: [], asked: reqInterval },
+        { name: "jump-b", violations: [], asked: reqInterval },
+        { name: "rel-a", violations: [], asked: reqInterval },
+      ],
+      supports: [],
+      clearances: [],
+    };
+    const blow = (second: number, bodies: readonly number[]): NonNullable<AutoMovieKinematicsBaseChecking.IProps["blows"]>[number] => ({
+      second,
+      bodies,
+    });
+    const probe = (
+      oldBlows: AutoMovieKinematicsBaseChecking.IProps["blows"],
+      newBlows: AutoMovieKinematicsBaseChecking.IProps["blows"],
+    ) => {
+      const last: AutoMovieKinematicsBaseChecking.ILast = {
+        staging: timed.staging,
+        schedule: timed.schedule,
+        pieces: fixedPieces,
+        interval: span,
+        masses: [],
+        blows: oldBlows,
+        checked: { answers: priorAnswers, violations: [] },
+      };
+      const keep = keepAnswers({
+        staging: timed.staging,
+        schedule: timed.schedule,
+        pieces: fixedPieces,
+        interval: span,
+        masses: [],
+        blows: newBlows,
+        last,
+        clearances: [],
+      });
+      const struckA = keep("requirements", "jump-a", {
+        statement: -1,
+        reads: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+        interval: span,
+        anchors: [],
+        struck: [0],
+      });
+      const struckB = keep("requirements", "jump-b", {
+        statement: -1,
+        reads: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
+        interval: span,
+        anchors: [],
+        struck: [1],
+      });
+      const nonBlowA = keep("requirements", "rel-a", {
+        statement: -1,
+        reads: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+        interval: span,
+        anchors: [],
+      });
+      return {
+        keptA: struckA.whole !== null,
+        keptB: struckB.whole !== null,
+        keptNonBlowA: nonBlowA.whole !== null,
+      };
+    };
+
+    const empty: readonly ReturnType<typeof blow>[] = [];
+    const singleAt1 = [blow(1, [0])];
+    const movedTo15 = [blow(1.5, [0])];
+    const duplicated = [blow(1, [0]), blow(1, [0])];
+
+    // Insert blow on body 0 (absent -> present): invalidates struck body 0, spares body 1 & non-blow reader.
+    assert.deepEqual(probe(empty, singleAt1), { keptA: false, keptB: true, keptNonBlowA: true });
+    // Move blow on body 0 (1.0 -> 1.5 s): invalidates struck body 0, spares body 1 & non-blow reader.
+    assert.deepEqual(probe(singleAt1, movedTo15), { keptA: false, keptB: true, keptNonBlowA: true });
+    // Duplicate blow on body 0 (1 copy -> 2 copies): invalidates struck body 0, spares others.
+    assert.deepEqual(probe(singleAt1, duplicated), { keptA: false, keptB: true, keptNonBlowA: true });
+    // Remove one duplicate copy (2 copies -> 1 copy): invalidates struck body 0, spares others.
+    assert.deepEqual(probe(duplicated, singleAt1), { keptA: false, keptB: true, keptNonBlowA: true });
+    // Remove the last blow on body 0 (present -> absent): invalidates struck body 0, spares others.
+    assert.deepEqual(probe(singleAt1, empty), { keptA: false, keptB: true, keptNonBlowA: true });
+    // Undo back to identical blow set: all three readers reuse cached answers cleanly.
+    assert.deepEqual(probe(singleAt1, [blow(1, [0])]), { keptA: true, keptB: true, keptNonBlowA: true });
   });
 });
