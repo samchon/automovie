@@ -267,6 +267,8 @@ export function rootUnderMass(
     }
   const fitted: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
+    // Fit the offset on the same instants as the mass path in wayOfMass.
+    joinSolvedBends: true,
     bends: [
       ...bendsOf(staging, pieces, phases.flatMap(({ bodies }) => bodies), body),
       ...masses.flatMap((record) => [record.interval.start, record.interval.end]),

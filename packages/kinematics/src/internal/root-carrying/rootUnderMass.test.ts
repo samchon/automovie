@@ -49,6 +49,15 @@ test("a held root reads each pose once even when its mass path bends", (): void 
   checkBend(bent.place);
 });
 
+test.each([8, 16])("%i independently rounded bends cost one pose fit per instant under a mass", (count) => {
+  const bends = Array.from({ length: count }, (_, i) => 0.1 * (i + 1) / (count + 1));
+  const flat = carryBlock(true, false, bends);
+  const rounded = carryBlock(true, false, bends.flatMap((second) => [second, second + Number.EPSILON]));
+  assert.equal(rounded.sweeps, flat.sweeps);
+  assert.deepEqual(rounded.place, flat.place);
+  checkBend(rounded.place);
+});
+
 test("a held root keeps the mass path across a change of moving load", (): void => {
   const { place } = carryBlock(true, true);
   checkBend(place, 0.1);
@@ -80,7 +89,7 @@ function checkBend(place: IAutoMovieStagedCurve, start: number = 0): void {
   near(positionAt(place, start + 0.05), 0.0005, 1e-12, "maximum excursion");
 }
 
-function carryBlock(bent: boolean, loaded: boolean = false): {
+function carryBlock(bent: boolean, loaded: boolean = false, bends: readonly number[] = []): {
   readonly place: IAutoMovieStagedCurve;
   readonly reads: number;
   readonly sweeps: number;
@@ -102,7 +111,7 @@ function carryBlock(bent: boolean, loaded: boolean = false): {
     const still = standCurve("place", [0, 1, 0], whole);
     const entry: IAutoMovieResolvedPieces = {
       interval: whole, holder: -1, body: 0, place: still,
-      attitude: upright, still: new Float64Array(),
+      attitude: splitCurve(upright, bends), still: new Float64Array(),
       get coordinates(): IAutoMovieResolvedPieces["coordinates"] {
         ++reads;
         return [];

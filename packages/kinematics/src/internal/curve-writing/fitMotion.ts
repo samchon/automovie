@@ -14,6 +14,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IFittedBefore } from "./IFittedBefore";
 import type { IRootCurves } from "./IRootCurves";
 import { fitCurve } from "./fitCurve";
+import { joinInstants } from "./joinInstants";
 import { standCurve } from "./standCurve";
 
 /**
@@ -21,6 +22,8 @@ import { standCurve } from "./standCurve";
  *
  * @param props.bends Seconds at which the movement may bend. Those outside of the interval are
  *   left out.
+ * @param props.joinSolvedBends Treat rounded times from independent limb solves as one instant,
+ *   preserving its incoming and outgoing motion. Authored knots otherwise keep their own times.
  * @param props.read Reads it in the axes in which it is written.
  * @param props.speeds Greatest errors of its speed and of its turning speed. One that is absent is not compared.
  * @param props.acceleration Greatest error of its acceleration. Absent, it is not compared.
@@ -32,6 +35,7 @@ import { standCurve } from "./standCurve";
 export function fitMotion(props: {
   readonly interval: IAutoMovieMotionInterval;
   readonly bends: Iterable<number>;
+  readonly joinSolvedBends?: boolean;
   readonly read: (
     second: number,
     side: AutoMovieCompilerSide,
@@ -68,7 +72,10 @@ export function fitMotion(props: {
       ...(one.warnings?.length ? { warnings: one.warnings } : {}),
     };
   }
-  const seconds: readonly number[] = secondsWithin(interval, props.bends);
+  const bends = secondsWithin(interval, props.bends);
+  const { seconds, read: sample } = props.joinSolvedBends
+    ? joinInstants(bends, read)
+    : { seconds: bends, read };
   // Share one FK evaluation per `(second, side)` across the place and attitude fits,
   // recording reader warnings once per cold sample in exact encounter order.
   const sampled: Map<string, ReturnType<typeof read>> = new Map();
@@ -80,7 +87,7 @@ export function fitMotion(props: {
     const key: string = `${side}:${Object.is(second, -0) ? "-0" : second}`;
     const hit: ReturnType<typeof read> | undefined = sampled.get(key);
     if (hit !== undefined) return hit;
-    const one: ReturnType<typeof read> = read(second, side);
+    const one: ReturnType<typeof read> = sample(second, side);
     if (one.success && one.warnings?.length) warnings.push(...one.warnings);
     sampled.set(key, one);
     return one;
