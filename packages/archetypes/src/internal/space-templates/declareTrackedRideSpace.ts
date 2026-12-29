@@ -9,7 +9,7 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import { RIDE_PLATFORM } from "../environment-declaration/RIDE_PLATFORM";
 import { declareRideSection } from "../environment-declaration/declareRideSection";
 import { asPartUse } from "./asPartUse";
-import { declareCoasterCarPart } from "./declareCoasterCarPart";
+import { declareCoasterCarPart } from "../ride-vehicles/declareCoasterCarPart";
 import { spaceFrame } from "./spaceFrame";
 import { spacePort } from "./spacePort";
 

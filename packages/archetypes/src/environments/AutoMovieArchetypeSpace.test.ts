@@ -32,6 +32,7 @@ import { AutoMovieArchetypePart as A } from "../models/core/AutoMovieArchetypePa
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypeSpace } from "./AutoMovieArchetypeSpace";
 
 const IDENTITY_QUAT: readonly [number, number, number, number] = [0, 0, 0, 1];
@@ -1717,9 +1718,9 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
   const compiler = new AutoMovieCompiler();
   try {
     const bareCar: IAutoMoviePartAssembly =
-      AutoMovieArchetypeEnvironmentRide.coasterCarPart();
+      AutoMovieArchetypeCoasterCar.part();
     const restrainedCar: IAutoMoviePartAssembly =
-      AutoMovieArchetypeEnvironmentRide.coasterCarPart({
+      AutoMovieArchetypeCoasterCar.part({
         mass: 320,
         restraint: true,
         width: 1.3,
@@ -1742,7 +1743,7 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
       },
     });
     const customCar: IAutoMoviePartAssembly =
-      AutoMovieArchetypeEnvironmentRide.coasterCarPart({
+      AutoMovieArchetypeCoasterCar.part({
         mass: 340,
         wheel: customWheel,
       });
@@ -2999,7 +3000,7 @@ test("verifies staged ride car replacement removes its static obstacle during sc
       compiler.parts.replace([
         A.model(
           "coaster-car",
-          A.use(AutoMovieArchetypeEnvironmentRide.coasterCarPart({ mass: 320 })),
+          A.use(AutoMovieArchetypeCoasterCar.part({ mass: 320 })),
         ),
         A.model(
           "gate",

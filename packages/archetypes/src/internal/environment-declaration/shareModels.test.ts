@@ -2,11 +2,11 @@ import type { IAutoMovieEnvironmentModelSource } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { shareModels } from "./shareModels";
 
 const car = (line?: number, width?: number): IAutoMovieEnvironmentModelSource =>
-  AutoMovieArchetypeEnvironmentRide.coasterCar(
+  AutoMovieArchetypeCoasterCar.create(
     line === undefined ? undefined : { file: "ride.ts", line, column: 1 },
     "car",
     width === undefined ? {} : { width },

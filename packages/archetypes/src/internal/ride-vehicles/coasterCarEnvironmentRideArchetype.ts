@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -31,9 +31,9 @@ import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
 export function coasterCarEnvironmentRideArchetype(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
-  car: AutoMovieArchetypeEnvironmentRide.ICar,
+  car: AutoMovieArchetypeCoasterCar.ICar,
 ): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeEnvironmentRide.CarAffordance,
+  AutoMovieArchetypeCoasterCar.CarAffordance,
   Dimension
 > {
   const { mass, restraint: held, build: made, colors: painted, ...fixed } = car;
@@ -172,6 +172,11 @@ export function coasterCarEnvironmentRideArchetype(
     relations: restraint?.relations,
     rig: restraint?.rig,
     sites: touching([
+      {
+        id: "running",
+        at: { part: "base", align: { y: "min" }, offset: { y: -build.ground } },
+        surface: { type: "point" },
+      },
       sitting({
         id: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
@@ -194,16 +199,16 @@ export function coasterCarEnvironmentRideArchetype(
     physics: mass === undefined ? null : { mass, material: "composite" },
   };
 }
-type Dimension = AutoMovieArchetypeEnvironmentRide.CarDimension;
+type Dimension = AutoMovieArchetypeCoasterCar.CarDimension;
 
 type Form = Pick<
-  IAutoMovieModelDeclaration<AutoMovieArchetypeEnvironmentRide.CarAffordance, Dimension>,
+  IAutoMovieModelDeclaration<AutoMovieArchetypeCoasterCar.CarAffordance, Dimension>,
   "parts" | "joints" | "sites" | "relations" | "rig"
 >;
 
 /** What a car's shell, its upholstery and its steel look like and weigh. */
 const looksOf = (
-  colors: Readonly<Record<AutoMovieArchetypeEnvironmentRide.CarColored, string>>,
+  colors: Readonly<Record<AutoMovieArchetypeCoasterCar.CarColored, string>>,
 ) =>
   ({
     shell: {
@@ -221,7 +226,7 @@ const looksOf = (
 
 /** The room that a car's wheels, its seat and its way in leave one another. */
 const drawOf = (
-  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+  build: AutoMovieArchetypeCoasterCar.ICarBuild,
 ): Omit<IAutoMovieModelDraw<Dimension>, "fixed"> => ({
   family: "coaster-car",
   units: COASTER_CAR_UNITS,
@@ -277,7 +282,7 @@ const WHEELS = [
  * caught over the lap until the ride's operator releases it.
  */
 function declareLapBar(
-  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+  build: AutoMovieArchetypeCoasterCar.ICarBuild,
   { upholstery, steel }: ReturnType<typeof looksOf>,
 ): Form {
   const { bar, lap: arms } = build;

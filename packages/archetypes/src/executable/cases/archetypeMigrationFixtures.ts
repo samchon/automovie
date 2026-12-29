@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypeSpace } from "../../environments/AutoMovieArchetypeSpace";
 import { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
@@ -911,16 +912,16 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
     },
     {
       id: "coaster-car-part",
-      module: "environments/AutoMovieArchetypeEnvironmentRide.ts",
-      exportName: "AutoMovieArchetypeEnvironmentRide",
-      method: "coasterCarPart",
+      module: "models/vehicles/land/AutoMovieArchetypeCoasterCar.ts",
+      exportName: "AutoMovieArchetypeCoasterCar",
+      method: "part",
       variant: "restraint=true",
       owner: "AC39",
-      target: "AC39:EnvironmentRide.coasterCarPart",
+      target: "AC39:CoasterCar.part",
       sharedBuilder:
-        "internal/space-templates/declareCoasterCarPart.ts#declareCoasterCarPart",
+        "internal/ride-vehicles/declareCoasterCarPart.ts#declareCoasterCarPart",
       create: () =>
-        AutoMovieArchetypeEnvironmentRide.coasterCarPart({
+        AutoMovieArchetypeCoasterCar.part({
           mass: 320,
           restraint: true,
         }),
@@ -939,6 +940,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "restraint",
         "restraintBar",
         "restraintRelease",
+        "running",
         "seat",
       ],
       expectedContacts: [
@@ -950,6 +952,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
         "rearLeftRail",
         "rearRightRail",
         "restraintBar",
+        "running",
         "seat",
       ],
       expectedControls: [

@@ -2,6 +2,7 @@ import type { IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 
 /**
@@ -137,7 +138,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
               closed: true,
               tilt: [0, 0, 0, -25, -25, -25, -25, 0],
             },
-            car: AutoMovieArchetypeEnvironmentRide.coasterCar(undefined),
+            car: AutoMovieArchetypeCoasterCar.create(undefined),
             boarding: "boarding",
             rest: 10,
             stops: { entry: 3, exit: 8 },

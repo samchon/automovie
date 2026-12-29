@@ -21,6 +21,7 @@ afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
 /** A straight 10 m track along +Z with one stop for the car at 5 m. */
@@ -35,7 +36,7 @@ function input(
       ],
       join: "straight",
     },
-    car: AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car"),
+    car: AutoMovieArchetypeCoasterCar.create(undefined, "car"),
     boarding: "boarding",
     rest: 2,
     stops: { platform: 5 },
@@ -72,7 +73,7 @@ function carSites(): readonly IAutoMovieModelPlace[] {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return requireArchetypeFixture(compiler.model.product(
-      AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car"),
+      AutoMovieArchetypeCoasterCar.create(undefined, "car"),
       { type: "affordances" },
     ));
   } finally {
@@ -192,7 +193,7 @@ describe("a tracked ride with the coaster car", (): void => {
   });
 
   test("reports another car that takes the id of the first car's model", (): void => {
-    const model = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", { width: 1.3 });
+    const model = AutoMovieArchetypeCoasterCar.create(undefined, "car", { width: 1.3 });
     const errors = faultsOf(declare({
       id: "lead",
       rest: 5,
@@ -277,9 +278,9 @@ describe("a tracked ride with the coaster car", (): void => {
   });
 });
 
-describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
+describe("AutoMovieArchetypeCoasterCar.create", (): void => {
   test("stands above its track-height origin with a level threshold on +X and a seat facing +Z", (): void => {
-    const car = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined);
+    const car = AutoMovieArchetypeCoasterCar.create(undefined);
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     let rest: IAutoMovieModelProducts.IExtent;
     try {
@@ -289,8 +290,9 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     }
     const sites: readonly IAutoMovieModelPlace[] = carSites();
     assert.ok(rest.min.y >= -1e-9, `the body stays above the track: ${rest.min.y}`);
-    const site = (id: AutoMovieArchetypeEnvironmentRide.CarAffordance) =>
+    const site = (id: AutoMovieArchetypeCoasterCar.CarAffordance) =>
       sites.find((affordance) => affordance.id === id)!;
+    assert.ok(nclose(site("running").frame.translation.y, 0, 1e-9));
     const boarding = site("boarding");
     assert.ok(boarding.frame.translation.x > 0, "the threshold lies on +X");
     assert.ok(
@@ -319,7 +321,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
   test("stands its bench on the floor and its wheels on the rails", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      const car = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", { mass: 320, width: 1.3, restraint: true });
+      const car = AutoMovieArchetypeCoasterCar.create(undefined, "car", { mass: 320, width: 1.3, restraint: true });
       const rest: IAutoMovieModelProducts.IExtent = requireArchetypeFixture(compiler.model.product(car, { type: "restExtent" }));
       assert.ok(nclose(rest.min.y, 0, 1e-3), `the wheels stand on the rails: ${rest.min.y}`);
       assert.ok(nclose(rest.max.x - rest.min.x, 1.3, 1e-6), "the car is as wide as its author states");
@@ -334,7 +336,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       const result = compiler.model.product(
-        AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", { wheelDiameter: 0.35 }),
+        AutoMovieArchetypeCoasterCar.create(undefined, "car", { wheelDiameter: 0.35 }),
         { type: "restExtent" },
       );
       const faults = requireDrawnFaults(result);
@@ -353,7 +355,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
         steel: "#778899",
         wheels: "#223344",
       } as const;
-      const custom = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", {
+      const custom = AutoMovieArchetypeCoasterCar.create(undefined, "car", {
         mass: 320,
         restraint: true,
         colors,
@@ -375,7 +377,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
 
       const stock = requireArchetypeFixture(
         compiler.model.compile(
-          AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "stock", { mass: 320, restraint: true }),
+          AutoMovieArchetypeCoasterCar.create(undefined, "stock", { mass: 320, restraint: true }),
         ),
       );
       const built = requireArchetypeFixture(compiler.model.compile(custom));
@@ -397,7 +399,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
       const axleGap = (frontAxle.min + frontAxle.max) / 2 - (rearAxle.min + rearAxle.max) / 2;
       assert.ok(nclose(axleGap, 0.5 * length!, 1e-6), `wheelbase ${axleGap}`);
 
-      const siteZ = (pub: typeof built, id: AutoMovieArchetypeEnvironmentRide.CarAffordance): number =>
+      const siteZ = (pub: typeof built, id: AutoMovieArchetypeCoasterCar.CarAffordance): number =>
         pub.model.affordances.find((site) => site.id === id)!.frame.translation.z;
       assert.ok(nclose(siteZ(stock, "seat") - siteZ(built, "seat"), 0.05, 1e-6));
       assert.ok(nclose(siteZ(built, "boarding") - siteZ(stock, "boarding"), 0.02, 1e-6));
@@ -409,7 +411,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
       assert.ok(nclose(armSpread, built.model.dimensions.seatWidth! + 2 * 0.05, 1e-6), `lap beside ${armSpread}`);
 
       const tight = compiler.model.product(
-        AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "tight", {
+        AutoMovieArchetypeCoasterCar.create(undefined, "tight", {
           build: { wheelRoom: { beside: 0.01, above: 0.08 } },
         }),
         { type: "restExtent" },

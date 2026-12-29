@@ -512,7 +512,15 @@ describe("archetype catalog migration coverage", (): void => {
         fixtures: archetypeMigrationFixtures,
       });
     assert.deepEqual(report.findings, []);
-    assert.deepEqual(report.removed, [registryKey, WHEEL_HUB_KEY].sort(order));
+    assert.deepEqual(report.removed, [
+      registryKey,
+      WHEEL_HUB_KEY,
+      "environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCar",
+    ].sort(order));
+    for (const method of ["create", "part"])
+      assert.ok(report.added.includes(
+        `models/vehicles/land/AutoMovieArchetypeCoasterCar.ts#AutoMovieArchetypeCoasterCar.${method}`,
+      ));
   });
 
   test("removes a call only after its destination carries every name and variant", (): void => {

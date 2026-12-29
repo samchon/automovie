@@ -3,6 +3,7 @@ export * from "./AutoMovieArchetypeCar";
 export * from "./AutoMovieArchetypeCarriage";
 export * from "./AutoMovieArchetypeCart";
 export * from "./AutoMovieArchetypeChariot";
+export * from "./AutoMovieArchetypeCoasterCar";
 export * from "./AutoMovieArchetypeDragged";
 export * from "./AutoMovieArchetypeHorseCart";
 export * from "./AutoMovieArchetypeLimber";

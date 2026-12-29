@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { STANDING_COLORS } from "../../internal/vehicle-structures/STANDING_COLORS";
 import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
@@ -37,7 +37,7 @@ describe("colors of vehicles", () => {
     aircraft: AutoMovieArchetypeAircraft.create({ ...AIR_INPUTS.aircraft, colors: all(AutoMovieArchetypeAircraft.COLORS) }, 1),
     helicopter: AutoMovieArchetypeHelicopter.create({ ...AIR_INPUTS.helicopter, colors: all(AutoMovieArchetypeHelicopter.COLORS) }, 1),
     spacecraft: AutoMovieArchetypeSpacecraft.create({ engines: true, colors: all(AutoMovieArchetypeSpacecraft.COLORS) }, 1),
-    coasterCar: AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, undefined, { restraint: true, colors: all(AutoMovieArchetypeEnvironmentRide.CAR_COLORS) }),
+    coasterCar: AutoMovieArchetypeCoasterCar.create(undefined, undefined, { restraint: true, colors: all(AutoMovieArchetypeCoasterCar.CAR_COLORS) }),
     railCarriage: AutoMovieArchetypeRailCarriage.create({ seatHeight: 0.45, standingFittings, colors: all(AutoMovieArchetypeRailCarriage.COLORS) }),
     railPlatform: AutoMovieArchetypeRailPlatform.create({ colors: all(AutoMovieArchetypeRailPlatform.COLORS) }),
     transitBus: AutoMovieArchetypeTransitBus.create({ aisleWidth: 0.59, fareReader: true, standingFittings, colors: all(AutoMovieArchetypeTransitBus.COLORS) }),

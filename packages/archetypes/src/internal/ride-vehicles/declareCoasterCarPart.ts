@@ -9,14 +9,14 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
-import { COASTER_CAR_BUILD } from "../ride-vehicles/COASTER_CAR_BUILD";
-import { COASTER_CAR_REFERENCE } from "../ride-vehicles/COASTER_CAR_REFERENCE";
-import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
-import { asPartUse } from "./asPartUse";
-import { spaceFrame } from "./spaceFrame";
-import { spacePort } from "./spacePort";
+import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
+import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
+import { SPACE_QUATERNIONS } from "../space-templates/SPACE_QUATERNIONS";
+import { asPartUse } from "../space-templates/asPartUse";
+import { spaceFrame } from "../space-templates/spaceFrame";
+import { spacePort } from "../space-templates/spacePort";
 
 /**
  * Declare a single-seat amusement coaster car as a composable `IAutoMoviePartAssembly`.
@@ -27,9 +27,9 @@ import { spacePort } from "./spacePort";
  * a latched `restraint` hinge controlled by the `restraintRelease` channel.
  */
 export function declareCoasterCarPart(
-  params: AutoMovieArchetypeEnvironmentRide.ICarPartParams = {},
+  params: AutoMovieArchetypeCoasterCar.ICarPartParams = {},
 ): IAutoMoviePartAssembly {
-  const build: AutoMovieArchetypeEnvironmentRide.ICarBuild = {
+  const build: AutoMovieArchetypeCoasterCar.ICarBuild = {
     ...COASTER_CAR_BUILD,
     ...params.build,
   };
@@ -70,7 +70,7 @@ export function declareCoasterCarPart(
   const installFrame = A.frame({
     base: spacePort(0, 0, 0, "base"),
     chassisMount: spacePort(0, chassisCenterY, 0, "support"),
-  });
+  }, { running: { frame: spaceFrame(0, 0, 0), surface: { type: "point" } } });
 
   const chassisLeaf: IAutoMoviePartLeaf = A.leaf({
     element: {
@@ -331,6 +331,7 @@ export function declareCoasterCarPart(
   };
 
   const sites: Record<string, IAutoMoviePartRef> = {
+    running: A.ref("install", "running"),
     seat: A.ref("seat", "seat"),
     boarding: A.ref("floor", "boarding"),
   };

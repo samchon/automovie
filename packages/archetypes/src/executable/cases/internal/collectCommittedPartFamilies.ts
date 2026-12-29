@@ -10,7 +10,6 @@ import { readArchetypeMigration } from "./readArchetypeMigration";
 
 /** Standalone composable part builders whose method name is not `"part"`. */
 const EXTRA_PART_KEYS: ReadonlySet<string> = new Set([
-  "environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCarPart",
   "models/architecture/building/AutoMovieArchetypePanel.ts#AutoMovieArchetypePanel.doubleSwing",
   "models/architecture/interior/AutoMovieArchetypeMixer.ts#AutoMovieArchetypeMixer.compose",
   "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create",
