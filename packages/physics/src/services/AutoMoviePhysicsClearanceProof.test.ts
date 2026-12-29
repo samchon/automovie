@@ -403,6 +403,17 @@ describe("The distance of solids over time", (): void => {
       assert.equal(spin(0.015, along).answer.type, "clear");
       assert.equal(spin(0.015, along).poses, spin(0.015, along, 0).poses);
       assert.equal(spin(0.025, along).answer.type, "below");
+      // Identical drum motion without a turning axis (`line: null`) cannot certify axial symmetry
+      // and must retain full spin (strictly more poses than the axial control).
+      const unaligned = film(
+        [link([drum], -1, null), link([block(0.1, 3, 1)])],
+        0.015,
+        1,
+        (time) => [[0, along * time, 1000 * time], [0.22, 0, 0]],
+        (time) => [along * time, 1000 * time, 0, 0, 0, 0],
+        { bend: (_from, _to, out) => out.set([along, 0, 1000, 0, 0, 0, 0, 0]) },
+      );
+      assert.ok(unaligned.poses > spin(0.015, along).poses);
     }
   });
 

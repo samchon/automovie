@@ -174,7 +174,7 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
     );
   });
 
-  test("keeps a steep representable normal upward and a subnormal direction's bearing", (): void => {
+  test("keeps a steep representable normal upward and fails atomically when binary32 underflows the upward component", (): void => {
     const steep = prepared({
       ...SEA,
       waves: [
@@ -192,6 +192,27 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
     assert.ok(nclose(normal.x, 1, 1e-12));
     assert.ok(normal.y > 0);
     assert.ok(nclose(normal.z, 0, 1e-12));
+
+    // At rest (0, 0) and t = 0: upward normal component is ~9.92e-309 (positive in binary64,
+    // zero in binary32). Float64/Float64 and position-only succeed; Float64 position + Float32
+    // normal throws RangeError atomically leaving both sentinel buffers untouched.
+    const frame = steep.lagrangian([0, 0])(0);
+    const pos64 = new Float64Array(3);
+    const norm64 = new Float64Array(3);
+    frame.sampleInto(0, pos64, 0, norm64, 0);
+    assert.ok(Number.isFinite(pos64[0]!) && Number.isFinite(pos64[1]!) && Number.isFinite(pos64[2]!));
+    assert.ok(norm64[1]! > 0 && nclose(norm64[0]!, 1, 1e-12));
+    const posOnly = new Float64Array(3);
+    frame.sampleInto(0, posOnly, 0, null);
+    assert.deepEqual([...posOnly], [...pos64]);
+    const sentinelPos = Float64Array.of(7, 8, 9);
+    const sentinelNorm32 = Float32Array.of(3, 4, 5);
+    assert.throws(() => frame.sampleInto(0, sentinelPos, 0, sentinelNorm32, 0), RangeError);
+    assert.deepEqual([...sentinelPos], [7, 8, 9]);
+    assert.deepEqual([...sentinelNorm32], [3, 4, 5]);
+  });
+
+  test("preserves a subnormal direction's bearing independently", (): void => {
     const diagonal = prepared({
       ...SEA,
       waves: [
