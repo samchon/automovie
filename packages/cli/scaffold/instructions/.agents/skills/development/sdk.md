@@ -14,7 +14,12 @@ Find declarations through each installed `package.json`'s `exports`, and follow 
 
 Submit declarations to an `AutoMovieCompiler` session from `@automovie/compiler`. Request results through its `model`, `parts`, `environment`, `staging`, `motion` and `film` facades. Close the session after use.
 
-Request a result only when an output, effect or check uses it. Read findings with every result, even partial ones. Inspect what was drawn and repair each finding. If no result returns, supply what the finding reports missing.
+Request a result only when an output, effect or check uses it. Read `success` before taking measurements. For inspection, show the errors and warnings beside the picture in their reported order.
+
+- A failed `stage` or `scene` has a null value. Draw its `motion` if present. It has no live handle for a verdict.
+- After `prepare`, `passage` or `appearance` fails, draw the partial value if present. A null value leaves nothing to draw.
+
+Repair the findings before delivery. No picture drawn from a failed result admits delivery.
 
 ## Media exchange
 

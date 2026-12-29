@@ -12,6 +12,12 @@ Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion.
 
 ## Places
 
+<!-- @reference AutoMovieEnvironmentFocus.compose from @automovie/environments and the supplied parts in src/examples/teaRoom.ts. -->
+
+Choose [things](../3d-modeling/archetypes.md) for their supports, contacts and travel. Choose a place in `@automovie/environments` for the relations between them. Follow the place design skill in `node_modules/@automovie/environments/AGENTS.md`.
+
+In `src/examples/teaRoom.ts`, `AutoMovieEnvironmentFocus.compose` takes a table as the focus and a seat for four keyed stations. Supply both parts and keep the keys when changing the furniture. For an empty room, omit the furniture.
+
 Build places under [environments](../3d-modeling/environments.md). For pieces defined by appearance, you may use [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. Cite named item frames for entrances, seats and targets.
 
 Merge published space views before the production's own so production views of the same name override them. Actors on overlapping floors or crossing supports must cite the bearing walkable surface at each moment.

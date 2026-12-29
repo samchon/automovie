@@ -44,9 +44,10 @@ function inside<Type extends IAutoMovieStagingStatement["type"]>(group: IAutoMov
 }
 
 describe("the examples of a new production", (): void => {
-  test("each example declares a scene with an opening-pose suite or helps the others", (): void => {
+  test("each example declares a tested scene or place or helps the others", (): void => {
     assert.deepStrictEqual(
-      [...HELPERS, ...SCENES.map(([name]: readonly [string, string]): string => name)].sort(),
+      [...HELPERS, "teaRoom", ...SCENES.map(([name]: readonly [string, string]): string => name)]
+        .sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
       readdirSync(EXAMPLES).map((file: string): string => basename(file, ".ts")).sort(),
     );
     for (const [name, suite] of SCENES)

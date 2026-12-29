@@ -14,7 +14,7 @@ Match each source module path to the document it realizes.
 | `src/laws/<discipline>/` | Reusable action, model and environment declarations and authored design data |
 | `src/interactions/<discipline>/` | Multi-scene relations |
 | `src/consequences/effects/`, `src/consequences/sound/` | Commissioned outcome effects and sound cues |
-| `src/examples/` | Starter worked beats, imported by no film |
+| `src/examples/` | Sample beats and a furnished room, imported by no film |
 | `src/*.ts` | Page entries and capture subject list |
 | `src/executable/` | Production entry points such as `check.ts` |
 | `src/integrations/<provider>/` | Code for adopted providers or local tools |
