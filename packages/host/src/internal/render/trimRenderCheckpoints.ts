@@ -9,6 +9,7 @@ import { readErrorCode } from "../file/readErrorCode";
 import type { IStorageLimit } from "../production/IStorageLimit";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
 import type { IStoredRenderCheckpoint } from "./IStoredRenderCheckpoint";
+import { formerRenderCheckpoints } from "./formerRenderCheckpoints";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 
@@ -40,14 +41,7 @@ export async function trimRenderCheckpoints(
     async (checkpoint: IStoredRenderCheckpoint): Promise<boolean> =>
       checkpoint.folder !== current && (await drop(checkpoint)),
   );
-  const removed: Set<IStoredRenderCheckpoint> = new Set(dropped);
-  return {
-    dropped,
-    former: checkpoints.filter(
-      (checkpoint: IStoredRenderCheckpoint): boolean =>
-        checkpoint.folder !== current && !removed.has(checkpoint),
-    ),
-  };
+  return { dropped, former: formerRenderCheckpoints(checkpoints, current, dropped) };
 }
 
 async function listCheckpoints(

@@ -9,6 +9,7 @@ import { describe, test, vi } from "vitest";
 import { hashText } from "../file/hashText";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
 import type { IStoredRenderCheckpoint } from "./IStoredRenderCheckpoint";
+import { formerRenderCheckpoints } from "./formerRenderCheckpoints";
 import { trimRenderCheckpoints } from "./trimRenderCheckpoints";
 
 const DAY: number = 24 * 60 * 60_000;
@@ -41,6 +42,16 @@ describe("trimRenderCheckpoints", () => {
         );
         const expected = paths.slice(3, 3 + count / 2);
         assert.deepEqual(folders(trim.dropped), expected);
+        const all = [...trim.dropped, ...trim.former];
+        let probes = 0;
+        const dropped = trim.dropped.map((entry) => entry);
+        for (const [index, entry] of trim.dropped.entries())
+          Object.defineProperty(dropped, index, { get() { ++probes; return entry; } });
+        assert.deepEqual(formerRenderCheckpoints(all, paths[0]!, dropped), trim.former);
+        assert.ok(probes <= expected.length);
+        probes = 0;
+        assert.deepEqual(all.filter((item) => !dropped.includes(item)), trim.former);
+        assert.ok(probes > expected.length);
         assert.deepEqual(folders(trim.former), order.filter((file) =>
           file !== paths[0] && !expected.includes(file),
         ));
