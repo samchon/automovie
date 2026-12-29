@@ -8,22 +8,25 @@ import type {
   IAutoMoviePartWeb,
 } from "@automovie/interface";
 
-/** Canonical neutral swatch sentinel keeping stated-vs-unstated warnings invariant on recolour. */
+/** Canonical neutral swatch sentinel keeping stated-vs-unstated warnings and face splits invariant on recolour. */
 const STRUCTURAL_COLOR_SENTINEL = "#808080" as const;
 const STRUCTURAL_ROUGHNESS_SENTINEL = 0.5 as const;
 
 /**
  * Project a bound `IAutoMoviePartUse` into its structural-only form (#8822).
  *
- * Preserves shape geometry (without `paintZones`), substance (`material`), physical
- * `"cover"` layers (`order`, `faces`, `when`, `thickness`, `substance`), `weight`,
- * `hollow`, `ports`, `sites`, `boundaries`, `yields`, `form`, `flight`, `joins`,
- * `controls`, `outputs` target identities, `rig`, `totalKg`, `balance`, `share`,
- * `copies`, `course`, `mirror`, `slot`, and `detail`.
+ * Preserves shape geometry, extrusion `paintZones` segment keys (with neutral swatch
+ * sentinel so Geometry splits face-group chunks once), substance (`material`), physical
+ * `"cover"` layers (`order`, `faces`, `when`, `thickness`, `substance`), structural
+ * `"coat"` layer targets (`order`, `faces`, `when` with neutral sentinel so Geometry
+ * validates faces/orders and emits disjoint `drawingGroups` with raw surface-metre UVs
+ * once), `weight`, `hollow`, `ports`, `sites`, `boundaries`, `yields`, `form`, `flight`,
+ * `joins`, `controls`, `outputs`, `rig`, `totalKg`, `balance`, `share`, `copies`,
+ * `course`, `mirror`, `slot`, and `detail`.
  *
- * Normalizes visual-only leaf/web swatches, roughness, opacity, emissive, decal,
- * extrusion `paintZones`, and `"coat"` layers so changing visual appearance alone
- * leaves the structural projection deep-equal and stops `partModel.compile` invalidation.
+ * Normalizes visual-only leaf/web/zone/coat swatches, roughness, opacity, emissive,
+ * decal, and image bindings so editing appearance alone leaves the structural projection
+ * deep-equal and stops `partModel.compile` invalidation.
  */
 export function projectPartStructure(
   use: IAutoMoviePartUse,
@@ -48,40 +51,106 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
   if (
     shape.type === "extrusion" &&
     "paintZones" in shape &&
-    shape.paintZones !== undefined
+    Array.isArray(shape.paintZones) &&
+    shape.paintZones.length > 0
   ) {
-    const { paintZones: _ignored, ...restShape } = shape;
-    shape = restShape as typeof shape;
+    let zonesChanged: boolean = false;
+    const normalizedZones = shape.paintZones.map((zone) => {
+      if (
+        zone.color === STRUCTURAL_COLOR_SENTINEL &&
+        zone.material === undefined
+      ) {
+        return zone;
+      }
+      zonesChanged = true;
+      return {
+        id: zone.id,
+        segment: zone.segment,
+        color: STRUCTURAL_COLOR_SENTINEL,
+      };
+    });
+    if (zonesChanged) {
+      shape = { ...shape, paintZones: normalizedZones } as typeof shape;
+    }
   }
 
   const nextColor =
     el.color !== undefined ? STRUCTURAL_COLOR_SENTINEL : undefined;
   const nextRoughness =
     el.roughness !== undefined ? STRUCTURAL_ROUGHNESS_SENTINEL : undefined;
+  // When only opacity/emissive/decal is authored without material/color/roughness,
+  // retain a neutral opacity sentinel so `partLook` still emits a material slot.
+  const needsOpacitySentinel: boolean =
+    el.material === undefined &&
+    el.color === undefined &&
+    el.roughness === undefined &&
+    (el.opacity !== undefined || el.emissive !== undefined || el.decal === true);
+  const nextOpacity = needsOpacitySentinel ? 1 : undefined;
+
   const elementChanged: boolean =
     shape !== el.shape ||
     el.color !== nextColor ||
     el.roughness !== nextRoughness ||
-    el.opacity !== undefined ||
+    el.opacity !== nextOpacity ||
     el.emissive !== undefined ||
     el.decal !== undefined;
 
   let nextLayers: IAutoMoviePartLeaf["layers"] = leaf.layers;
-  if (leaf.layers !== undefined) {
-    const structuralCovers: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLayer, string>[] = [];
+  if (leaf.layers !== undefined && leaf.layers.length > 0) {
+    let layersChanged: boolean = false;
+    const structuralLayers: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLayer, string>[] = [];
     for (const layer of leaf.layers) {
-      if (layer.type !== "cover") continue;
-      // Keep physical thickness, substance, faces, when, and order among covers; strip visual overrides.
-      structuralCovers.push({
-        type: "cover",
-        order: layer.order,
-        thickness: layer.thickness,
-        substance: layer.substance,
-        ...(layer.faces !== undefined ? { faces: layer.faces } : {}),
-        ...(layer.when !== undefined ? { when: layer.when } : {}),
-      });
+      if (layer.type === "cover") {
+        const hasFaces: boolean =
+          layer.faces !== undefined && layer.faces.length > 0;
+        const normalizedCover: IAutoMovieModelDeclaration.IBind<
+          IAutoMoviePartLayer.ICover,
+          string
+        > = {
+          type: "cover",
+          order: layer.order,
+          thickness: layer.thickness,
+          substance: layer.substance,
+          ...(layer.faces !== undefined ? { faces: layer.faces } : {}),
+          ...(layer.when !== undefined ? { when: layer.when } : {}),
+          ...(hasFaces ? { color: STRUCTURAL_COLOR_SENTINEL } : {}),
+        };
+        if (
+          layer.color !== (hasFaces ? STRUCTURAL_COLOR_SENTINEL : undefined) ||
+          layer.roughness !== undefined ||
+          layer.opacity !== undefined ||
+          layer.emissive !== undefined ||
+          layer.image !== undefined
+        ) {
+          layersChanged = true;
+        }
+        structuralLayers.push(normalizedCover);
+      } else {
+        const normalizedCoat: IAutoMovieModelDeclaration.IBind<
+          IAutoMoviePartLayer.ICoat,
+          string
+        > = {
+          type: "coat",
+          order: layer.order,
+          ...(layer.faces !== undefined ? { faces: layer.faces } : {}),
+          ...(layer.when !== undefined ? { when: layer.when } : {}),
+          color: STRUCTURAL_COLOR_SENTINEL,
+        };
+        if (
+          layer.color !== STRUCTURAL_COLOR_SENTINEL ||
+          layer.material !== undefined ||
+          layer.roughness !== undefined ||
+          layer.opacity !== undefined ||
+          layer.emissive !== undefined ||
+          layer.decal !== undefined ||
+          layer.image !== undefined
+        ) {
+          layersChanged = true;
+        }
+        structuralLayers.push(normalizedCoat);
+      }
     }
-    nextLayers = structuralCovers.length > 0 ? structuralCovers : undefined;
+    if (layersChanged) nextLayers = structuralLayers;
   }
 
   if (!elementChanged && nextLayers === leaf.layers) return leaf;
@@ -99,6 +168,7 @@ function projectLeafStructure(leaf: IAutoMoviePartLeaf): IAutoMoviePartLeaf {
     shape,
     ...(nextColor !== undefined ? { color: nextColor } : {}),
     ...(nextRoughness !== undefined ? { roughness: nextRoughness } : {}),
+    ...(nextOpacity !== undefined ? { opacity: nextOpacity } : {}),
   };
   const { layers: _oldLayers, ...restLeaf } = leaf;
   return {

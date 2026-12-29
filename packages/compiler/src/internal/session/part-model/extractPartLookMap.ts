@@ -6,9 +6,16 @@ import type {
 
 import type { IPartLookEntry } from "./IPartLookEntry";
 
+const COURSE_PREFIX = "\0course:";
+
 /**
- * Extract a flat map of compiled part-id -> visual look overrides from a bound `IAutoMoviePartUse`
- * tree (including repeated copies and nested inline assemblies) (#8822).
+ * Extract a map of serialized occurrence paths (`JSON.stringify(occPath)`) -> visual
+ * look overrides from a bound `IAutoMoviePartUse` tree (including repeated copies,
+ * course templates, nested inline assemblies, and webs) (#8822).
+ *
+ * Course children are recorded under a `\0course:<useName>` wildcard segment so every
+ * course-generated occurrence (`<useName>[<key>]` or `<useName><ordinal>`) matches
+ * without re-expanding the course geometry.
  */
 export function extractPartLookMap(
   rootId: string,
@@ -47,8 +54,7 @@ export function extractPartLookMap(
           : {}),
       };
       if (Object.keys(entry).length > 0) {
-        const key: string = path.length === 1 ? path[0]! : path.slice(1).join(":");
-        looks.set(key, entry);
+        looks.set(JSON.stringify(path), entry);
       }
       return;
     }
@@ -62,6 +68,8 @@ export function extractPartLookMap(
           const boundCopy = copies?.get(JSON.stringify(copyPath)) ?? childUse;
           visitUse(boundCopy, copyPath);
         }
+      } else if (childUse.course !== undefined) {
+        visitUse(childUse, [...path, `${COURSE_PREFIX}${childKey}`]);
       } else {
         visitUse(childUse, [...path, childKey]);
       }
@@ -75,9 +83,7 @@ export function extractPartLookMap(
           ...(typeof web.roughness === "number" ? { roughness: web.roughness } : {}),
         };
         if (Object.keys(entry).length > 0) {
-          const key: string =
-            path.length === 1 ? webKey : `${path.slice(1).join(":")}:${webKey}`;
-          looks.set(key, entry);
+          looks.set(JSON.stringify([...path, webKey]), entry);
         }
       }
     }

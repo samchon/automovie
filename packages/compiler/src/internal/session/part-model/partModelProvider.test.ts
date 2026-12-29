@@ -1034,4 +1034,272 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.ok(compiler.parts.appearance("mug-8822").success);
     assert.equal(count("partModel.compile"), 1);
   });
+
+  test("propagates drawingGroups, signpost face zones/coats, mug band, and mirrored leaves without reassembly (#8822)", (): void => {
+    const makeSignpost = (opts: {
+      readonly zoneColor: `#${string}`;
+      readonly faceColor: `#${string}`;
+      readonly imageId: string;
+      readonly scaleMeters: readonly [number, number];
+    }): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "signpost-8822",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: {
+              type: "extrusion",
+              depth: 0.02,
+              outer: [
+                { x: -0.2, y: -0.1 },
+                { x: 0.2, y: -0.1 },
+                { x: 0.2, y: 0.1 },
+                { x: -0.2, y: 0.1 },
+              ],
+              keyedOuter: {
+                start: { x: -0.2, y: -0.1 },
+                closed: true,
+                segments: [
+                  { type: "line", key: "south", to: { x: 0.2, y: -0.1 } },
+                  { type: "line", key: "east", to: { x: 0.2, y: 0.1 } },
+                  { type: "line", key: "north", to: { x: -0.2, y: 0.1 } },
+                  { type: "line", key: "west", to: { x: -0.2, y: -0.1 } },
+                ],
+              },
+              paintZones: [{ id: "edge-stripe", segment: "east", color: opts.zoneColor }],
+            },
+            material: "aluminum",
+            color: "#d8dce0",
+            roughness: 0.4,
+            weight: { type: "measured", kg: 0.6 },
+          },
+          ports: {},
+          layers: [
+            {
+              type: "coat",
+              order: 0,
+              faces: ["front"],
+              color: opts.faceColor,
+              image: {
+                id: opts.imageId,
+                chart: "planar",
+                scaleMeters: opts.scaleMeters,
+                offsetMeters: [0.02, 0.01],
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    const makeBandedMug = (opts: {
+      readonly imageId: string;
+      readonly scaleMeters: readonly [number, number];
+      readonly band: readonly [number, number];
+    }): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "banded-mug-8822",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "cylinder", radius: 0.04, height: 0.1 },
+            material: "ceramic",
+            color: "#f2efe9",
+            roughness: 0.35,
+            weight: { type: "measured", kg: 0.32 },
+          },
+          ports: {},
+          layers: [
+            {
+              type: "coat",
+              order: 0,
+              faces: ["side"],
+              color: "#ffffff",
+              image: {
+                id: opts.imageId,
+                chart: "cylinder",
+                scaleMeters: opts.scaleMeters,
+                offsetMeters: [0, opts.band[0]],
+                band: opts.band,
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    const makeMirroredSign = (ink: `#${string}`): IAutoMoviePartModel => {
+      const panel: IAutoMoviePartAssembly = {
+        type: "assembly",
+        base: "board",
+        uses: {
+          board: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.3, height: 0.5, depth: 0.02 },
+                material: "plastic",
+                color: "#e6b800",
+                roughness: 0.4,
+                weight: { type: "measured", kg: 0.4 },
+              },
+              ports: {
+                face: { frame: { xyz: [0, 0, 0.012], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                back: { frame: { xyz: [0, 0, -0.05], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+          warning: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.18, height: 0.18, depth: 0.002 },
+                color: ink,
+                roughness: 0.5,
+                decal: true,
+                weight: { type: "drawn" },
+              },
+              ports: {
+                back: { frame: { xyz: [0, 0, -0.001], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+        },
+        joins: {
+          mark: { type: "fixed", from: { use: "board", name: "face" }, to: { use: "warning", name: "back" } },
+        },
+        ports: {
+          center: { use: "board", name: "back" },
+        },
+      };
+      return {
+        type: "part-model",
+        id: "mirrored-sign-8822",
+        root: {
+          part: {
+            type: "assembly",
+            base: "frontPanel",
+            uses: {
+              frontPanel: { part: panel },
+              backPanel: { part: panel, mirror: "z" },
+            },
+            joins: {
+              hinge: {
+                type: "fixed",
+                from: { use: "frontPanel", name: "center" },
+                to: { use: "backPanel", name: "center" },
+              },
+            },
+          },
+        },
+      };
+    };
+
+    const execs: string[] = [];
+    const count = (name: string): number => execs.filter((n) => n === name).length;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") execs.push(name);
+      },
+    });
+
+    // 1. Signpost face: drawingGroups carry both keyed paintZone and planar face coat image.
+    assert.ok(
+      compiler.parts.replace([
+        makeSignpost({ zoneColor: "#cc2222", faceColor: "#114499", imageId: "sign-arrow", scaleMeters: [0.2, 0.1] }),
+        makeBandedMug({ imageId: "mug-logo", scaleMeters: [0.25, 0.04], band: [0.02, 0.06] }),
+        makeMirroredSign("#13579b"),
+      ]).success,
+    );
+    const signRef = { type: "reference" as const, target: "part-model" as const, id: "signpost-8822" };
+    const signScene = compiler.model.product(signRef, { type: "scene" });
+    assert.ok(signScene.success);
+    assert.ok(signScene.value.drawingGroups && signScene.value.drawingGroups.length >= 2);
+    const stripeGrp = signScene.value.drawingGroups.find((g) => g.zoneId === "edge-stripe");
+    const frontGrp = signScene.value.drawingGroups.find((g) => g.face === "front");
+    assert.ok(stripeGrp !== undefined && frontGrp !== undefined);
+    const stripeMat = signScene.value.materials.find((m) => m.id === stripeGrp.material);
+    const frontMat = signScene.value.materials.find((m) => m.id === frontGrp.material);
+    assert.equal(stripeMat?.baseColor.hex, "#cc2222");
+    assert.equal(frontMat?.baseColor.hex, "#114499");
+    const frontTex = frontMat?.baseColorTexture;
+    assert.ok(frontTex !== null && typeof frontTex === "object");
+    assert.equal(frontTex.asset, "sign-arrow");
+    assert.equal(frontTex.coordinateSource, "surface-metres");
+    assert.ok(nclose(frontTex.transform!.scale!.x, 5, 1e-9));
+    assert.ok(nclose(frontTex.transform!.offset!.x, -0.1, 1e-9));
+
+    // Edit signpost zone color, face coat color, image id and metric scale -> ZERO reassembly.
+    execs.length = 0;
+    assert.ok(
+      compiler.parts.update(
+        makeSignpost({ zoneColor: "#22aa44", faceColor: "#ee5500", imageId: "sign-stop", scaleMeters: [0.4, 0.2] }),
+      ).success,
+    );
+    const signEdited = compiler.model.product(signRef, { type: "scene" });
+    assert.ok(signEdited.success);
+    assert.equal(count("partModel.compile"), 0);
+    assert.equal(count("partModel.forms"), 0);
+    assert.equal(count("partModel.bodyMass"), 0);
+    assert.equal(count("partModel.mass"), 0);
+    const editedStripeGrp = signEdited.value.drawingGroups!.find((g) => g.zoneId === "edge-stripe")!;
+    const editedFrontGrp = signEdited.value.drawingGroups!.find((g) => g.face === "front")!;
+    assert.equal(signEdited.value.materials.find((m) => m.id === editedStripeGrp.material)?.baseColor.hex, "#22aa44");
+    const editedFrontMat = signEdited.value.materials.find((m) => m.id === editedFrontGrp.material)!;
+    assert.equal(editedFrontMat.baseColor.hex, "#ee5500");
+    const editedFrontTex = editedFrontMat.baseColorTexture;
+    assert.ok(editedFrontTex !== null && typeof editedFrontTex === "object");
+    assert.equal(editedFrontTex.asset, "sign-stop");
+    assert.ok(nclose(editedFrontTex.transform!.scale!.x, 2.5, 1e-9));
+
+    // 2. Banded mug: drawingGroups automatically carry band + metric texture transform, updated with 0 reassembly.
+    const mugRef = { type: "reference" as const, target: "part-model" as const, id: "banded-mug-8822" };
+    const mugCold = compiler.model.product(mugRef, { type: "scene" });
+    assert.ok(mugCold.success);
+    assert.deepEqual(mugCold.value.drawingGroups?.[0]?.band, [0.02, 0.06]);
+    execs.length = 0;
+    assert.ok(
+      compiler.parts.update(
+        makeBandedMug({ imageId: "mug-crest", scaleMeters: [0.25, 0.05], band: [0.03, 0.08] }),
+      ).success,
+    );
+    const mugEdited = compiler.model.product(mugRef, { type: "scene" });
+    assert.ok(mugEdited.success);
+    assert.equal(count("partModel.compile"), 0);
+    assert.deepEqual(mugEdited.value.drawingGroups?.[0]?.band, [0.03, 0.08]);
+    const mugEditedTex = mugEdited.value.materials.find(
+      (m) => m.id === mugEdited.value.drawingGroups![0]!.material,
+    )?.baseColorTexture;
+    assert.ok(mugEditedTex !== null && typeof mugEditedTex === "object");
+    assert.equal(mugEditedTex.asset, "mug-crest");
+
+    // 3. Mirrored assembly: BOTH sides receive authored ink (zero #808080 leak) and recolour with 0 reassembly.
+    const mirroredCold = compiler.parts.appearance("mirrored-sign-8822");
+    assert.ok(mirroredCold.success);
+    const inkIdsCold = new Set(
+      mirroredCold.value.materials.filter((m) => m.baseColor.hex === "#13579b").map((m) => m.id),
+    );
+    assert.equal(
+      mirroredCold.value.parts.filter((p) => p.material !== null && inkIdsCold.has(p.material)).length,
+      2,
+    );
+    assert.equal(
+      mirroredCold.value.materials.some((m) => m.baseColor.hex === "#808080"),
+      false,
+    );
+    execs.length = 0;
+    assert.ok(compiler.parts.update(makeMirroredSign("#c44332")).success);
+    const mirroredEdited = compiler.parts.appearance("mirrored-sign-8822");
+    assert.ok(mirroredEdited.success);
+    assert.equal(count("partModel.compile"), 0);
+    const inkIdsEdited = new Set(
+      mirroredEdited.value.materials.filter((m) => m.baseColor.hex === "#c44332").map((m) => m.id),
+    );
+    assert.equal(
+      mirroredEdited.value.parts.filter((p) => p.material !== null && inkIdsEdited.has(p.material)).length,
+      2,
+    );
+  });
 });

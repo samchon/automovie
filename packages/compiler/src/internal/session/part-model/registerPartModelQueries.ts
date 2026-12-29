@@ -241,7 +241,7 @@ export function registerPartModelQueries(
       const entries = new Map<string, IPartLookEntry>(
         extractPartLookMap(input.id, record.root, copiesMap),
       );
-      // Merge visual look overlays from referenced child part models under their occurrence prefixes.
+      // Merge visual look overlays from referenced child part models under their occurrence paths.
       const visitRefs = (use: IAutoMoviePartUse, path: readonly string[]): void => {
         if (use.part.type === "reference") {
           const refId: string = use.part.id;
@@ -255,15 +255,9 @@ export function registerPartModelQueries(
               ...(refInfo?.given !== undefined && { given: refInfo.given }),
             },
           }).value ?? [];
-          const prefix = path.length <= 1 ? "" : path.slice(1).join(":");
-          for (const [childPartId, lookEntry] of refLook) {
-            const qualified =
-              childPartId === refId
-                ? prefix || refId
-                : prefix
-                  ? `${prefix}:${childPartId}`
-                  : childPartId;
-            entries.set(qualified, lookEntry);
+          for (const [childKeyJson, lookEntry] of refLook) {
+            const childPath = JSON.parse(childKeyJson) as readonly string[];
+            entries.set(JSON.stringify([...path, ...childPath.slice(1)]), lookEntry);
           }
           return;
         }
@@ -274,6 +268,8 @@ export function registerPartModelQueries(
               const copyPath = [...path, `${childKey}[${copy.key}]`];
               visitRefs(copiesMap.get(JSON.stringify(copyPath)) ?? childUse, copyPath);
             }
+          } else if (childUse.course !== undefined) {
+            visitRefs(childUse, [...path, `\0course:${childKey}`]);
           } else {
             visitRefs(childUse, [...path, childKey]);
           }
@@ -501,7 +497,11 @@ export function registerPartModelQueries(
       const assembled = assembleUseStructure(context, { input: structural });
       if (assembled.value === null || structural === input) return assembled;
       const looks = extractPartLookMap("root", input);
-      const nextScene = applyPartLookMap(assembled.value.scene, looks);
+      const nextScene = applyPartLookMap(
+        assembled.value.scene,
+        looks,
+        assembled.value,
+      );
       return nextScene === assembled.value.scene
         ? assembled
         : { ...assembled, value: { ...assembled.value, scene: nextScene } };
@@ -686,7 +686,18 @@ export function registerPartModelQueries(
             if (!made.success) errors.push(...made.errors.map(from));
             if (made.warnings) warnings.push(...made.warnings.map(from));
           }
-          return made.value;
+          if (own !== null || made.value === null) return made.value;
+          const refLook = lookQuery(context, {
+            input: { id, ...scoped, ...(given && { given }) },
+          }).value ?? [];
+          const colored = applyPartLookMap(
+            made.value.scene,
+            new Map<string, IPartLookEntry>(refLook),
+            made.value,
+          );
+          return colored === made.value.scene
+            ? made.value
+            : { ...made.value, scene: colored };
         },
       },
     };
@@ -756,7 +767,7 @@ export function registerPartModelQueries(
       const lookMap = new Map<string, IPartLookEntry>(lookEntries);
       const coloredRealized =
         realized.value !== null
-          ? applyPartLookMap(realized.value, lookMap)
+          ? applyPartLookMap(realized.value, lookMap, compiled.value)
           : null;
       const errors: Relative[] = [
         ...(compiled.success ? [] : compiled.errors),
@@ -771,7 +782,9 @@ export function registerPartModelQueries(
         return { success: true, value: coloredRealized, ...beside };
       return {
         success: false,
-        value: coloredRealized ?? applyPartLookMap(compiled.value.scene, lookMap),
+        value:
+          coloredRealized ??
+          applyPartLookMap(compiled.value.scene, lookMap, compiled.value),
         errors,
         ...beside,
       };
@@ -995,26 +1008,49 @@ export function registerPartModelQueries(
         use.mirror === undefined &&
         use.slot === undefined;
       if (use.part.type === "reference" && hasNoOverrides && seed === undefined) {
+        const refPartId: string = use.part.id;
         const refScope = use.part.scope ?? scope;
         const compiled = compileQuery(context, {
           input: {
-            id: use.part.id,
+            id: refPartId,
             ...(refScope !== undefined && { scope: refScope }),
           },
         });
         const scoped = AutoMovieGeometryModel.scopePartResult(compiled, id);
         if (scoped !== undefined) {
+          const applyRefLook = (
+            target: IAutoMovieGeometryPartCompiled,
+          ): IAutoMovieGeometryPartCompiled => {
+            const refLook =
+              lookQuery(context, {
+                input: {
+                  id: refPartId,
+                  ...(refScope !== undefined && { scope: refScope }),
+                },
+              }).value ?? [];
+            const rekeyed = new Map<string, IPartLookEntry>();
+            for (const [k, v] of refLook) {
+              const segs = JSON.parse(k) as readonly string[];
+              rekeyed.set(JSON.stringify([id, ...segs.slice(1)]), v);
+            }
+            const colored = applyPartLookMap(target.scene, rekeyed, target);
+            return colored === target.scene ? target : { ...target, scene: colored };
+          };
           return scoped.success
             ? {
                 success: true,
-                value: scoped.value,
-                ...(scoped.warnings ? { warnings: scoped.warnings.map(toRelativePartFinding) } : {}),
+                value: applyRefLook(scoped.value),
+                ...(scoped.warnings
+                  ? { warnings: scoped.warnings.map(toRelativePartFinding) }
+                  : {}),
               }
             : {
                 success: false,
-                value: scoped.value,
+                value: scoped.value !== null ? applyRefLook(scoped.value) : null,
                 errors: scoped.errors.map(toRelativePartFinding),
-                ...(scoped.warnings ? { warnings: scoped.warnings.map(toRelativePartFinding) } : {}),
+                ...(scoped.warnings
+                  ? { warnings: scoped.warnings.map(toRelativePartFinding) }
+                  : {}),
               };
         }
       }
@@ -1033,14 +1069,15 @@ export function registerPartModelQueries(
         ...readers,
       });
       const assembledWithLook =
-        assembled.value !== null && structuralRoot !== bound.root
+        assembled.value !== null
           ? {
               ...assembled,
               value: {
                 ...assembled.value,
                 scene: applyPartLookMap(
                   assembled.value.scene,
-                  extractPartLookMap(id, bound.root),
+                  extractPartLookMap(id, bound.root, bound.copies),
+                  assembled.value,
                 ),
               },
             }
