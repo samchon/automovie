@@ -142,6 +142,53 @@ test("the solids of a link are taken once for each slack, however many proofs as
   assert.equal(count, 3);
 });
 
+test("a recently reused proof slack keeps its prepared parts at capacity", () => {
+  const grounds = prepareClearanceGrounds()(createBodies());
+  const hot = grounds.partOf(1, 0.001);
+  const cold = grounds.partOf(1, 0.002);
+  for (let i = 3; i <= 64; ++i) grounds.partOf(1, i / 1000);
+  assert.equal(grounds.partOf(1, 0.001), hot);
+  grounds.partOf(1, 0.065);
+  assert.equal(grounds.partOf(1, 0.001), hot);
+  assert.notEqual(grounds.partOf(1, 0.002), cold);
+});
+
+test.each([8, 16])("retiring %i proof slacks releases their solids even after a larger workspace is needed", (extra): void => {
+  const bodies: IBodies = createBodies();
+  const grounds = prepareClearanceGrounds()(bodies);
+  const ask = (slack: number): AutoMoviePhysicsClearanceProof.IAsked => ({
+    pairs: [{ type: "apart", a: 1, b: 2, gap: 0.05 }],
+    slack,
+    domain: [{ from: 0, to: 1 }],
+    resolution: Float64Array.of(0.01),
+    until: "whole",
+    most: 2,
+    place: (_, out) => out.set([
+      0, 0, 0, 0, 0, 0, 1,
+      0, 0, 0, 0, 0, 0, 1,
+      1, 0, 0, 0, 0, 0, 1,
+    ]),
+    vary: (_, __, out) => out.fill(0),
+  });
+  const first: number = 0.001;
+  const initial = proveClearance(grounds, ask(first));
+  assert.ok(initial.success && initial.value[0]!.type === "clear");
+  const work = grounds.workspace();
+  const retired = grounds.partOf(1, first).solids[0]!;
+  for (let i: number = 1; i < 64 + extra; ++i) {
+    const asked = ask(first * (i + 1));
+    assert.deepEqual(proveClearance(grounds, asked), AutoMoviePhysicsClearanceProof.prove({ bodies, ...asked }));
+    assert.equal(grounds.workspace(), work);
+  }
+  assert.ok(work.overlaps.size <= 64 * 2);
+  assert.ok(!work.overlaps.has(retired));
+  grounds.partOf(0, first);
+  const larger = grounds.workspace();
+  assert.ok(larger.overlaps.size <= 63 * 2 + 1);
+  assert.ok(!larger.overlaps.has(retired));
+  assert.deepEqual(proveClearance(grounds, ask(first)), initial);
+});
+
 test("links of another set with the same solids take their form over, whatever their number and their carrier are", (): void => {
   const bodies: IBodies = createBodies();
   const [post, low, high] = bodies.links;

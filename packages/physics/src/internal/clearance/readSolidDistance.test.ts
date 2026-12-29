@@ -72,6 +72,25 @@ test("a pair reads alike whatever it read before, and keeps whether its cores ov
   assert.deepEqual(overlapped, [false, true, true, false, true]);
 });
 
+test.each([8, 16])("a retained core does not retain %i pose-local overlaps", (count): void => {
+  const a: IClearanceSolid = gather(SOLIDS[0]!);
+  const b: IClearanceSolid = gather(SOLIDS[0]!);
+  const work = createClearanceWorkspace([a, b]);
+  const places: Float64Array = place(0, 0);
+  assert.ok(readSolidDistance("apart", a, 0, b, 7, places, Infinity, work));
+  assert.ok(work.trial.near < 0);
+  assert.ok(work.overlaps.get(a)!.has(b));
+  for (let i: number = 0; i < count; ++i) {
+    const temporary: IClearanceSolid = gather(SOLIDS[0]!);
+    const fresh = createClearanceWorkspace([a, temporary]);
+    for (const one of [work, fresh])
+      assert.ok(readSolidDistance("apart", a, 0, temporary, 7, places, Infinity, one));
+    assert.deepEqual(work.trial, fresh.trial);
+    assert.ok(fresh.overlaps.get(a)!.has(temporary));
+    assert.deepEqual([...work.overlaps.get(a)!], [b]);
+  }
+});
+
 test("two solids whose balls lie further apart than the limit are not read, and nearer ones are", (): void => {
   const [a, b] = [gather(SOLIDS[0]!), gather(SOLIDS[1]!)];
   assert.ok(a.type === "convex" && b.type === "convex");

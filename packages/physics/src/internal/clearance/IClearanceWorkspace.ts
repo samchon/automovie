@@ -1,7 +1,4 @@
-import type {
-  AutoMovieGeometrySeparationOperations,
-  AutoMovieGeometrySurfaceGapOperations,
-} from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
@@ -19,11 +16,8 @@ export interface IClearanceWorkspace {
   /** View into the witness following the signed distance. */
   readonly surfacePoint: Float64Array;
   readonly separation: AutoMovieGeometrySeparationOperations.ISeparationWorkspace;
-  /** A triangle of each side as a convex solid, filled anew for each one that is read. */
-  readonly triangles: readonly [
-    AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle,
-    AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle,
-  ];
+  /** Expand separation buffers for triangular faces on the first surface traversal. */
+  readonly surfaceSeparation: AutoMovieGeometrySeparationOperations.ISeparationWorkspace;
   /** Request-scoped lazy cache of filled immutable triangles per static surface tree. */
   readonly surfaceTriangles: Map<Float64Array, IClearanceSurfaceCache>;
   /** The balls around the nodes of each tree below whose root a search has come, by `readSurfaceBalls`. */

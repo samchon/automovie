@@ -15,6 +15,14 @@ import { readClearances } from "./readClearances";
 export function prepareClearanceQuery(
   props: AutoMoviePhysicsClearance.IProps,
 ): AutoMoviePhysicsClearance.Reader {
+  if (props.pairs.length === 0) {
+    const bodies = props.bodies;
+    const required = 7 * bodies.links.length;
+    return (places, near, selection) =>
+      places.length >= required && (near === undefined || near >= 0) && !selection?.length
+        ? { success: true, value: [] }
+        : readClearances({ bodies, pairs: [], places, near }, undefined, selection);
+  }
   const pairs = props.pairs.map(({ type, a, b, gap }) => ({ type, a, b, gap }));
   const selected: Set<number> = new Set();
   for (let i: number = 0; i < pairs.length; ++i) {

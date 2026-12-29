@@ -30,6 +30,14 @@ export function prepareClearanceSelections(
   const singleLists = retain ? new Map<IAutoMovieRigSolid, IPreparedList>() : null;
   const singleAliases = retain ? new Map<readonly IAutoMovieRigSolid[], IPreparedList>() : null;
   const multiLists = retain ? new Map<readonly IAutoMovieRigSolid[], IPreparedList>() : null;
+  const recall = <K, V>(map: Map<K, V>, key: K): V | undefined => {
+    const value = map.get(key);
+    if (value !== undefined && map.size > 1) {
+      map.delete(key);
+      map.set(key, value);
+    }
+    return value;
+  };
   const rememberBounded = <K, V>(map: Map<K, V>, max: number, key: K, value: V): void => {
     if (map.size >= max && !map.has(key)) {
       const oldest: K | undefined = map.keys().next().value;
@@ -73,12 +81,27 @@ export function prepareClearanceSelections(
         : !retain || transient
           ? undefined
           : isSingle
-            ? singleAliases!.get(own.solids)
-            : multiLists!.get(own.solids);
+            ? recall(singleAliases!, own.solids)
+            : recall(multiLists!, own.solids);
       const single: IAutoMovieRigSolid | undefined =
         isSingle && prior === undefined ? own.solids[0] : undefined;
+      // One-shot proofs key their parts by the prepared list. Reuse the first
+      // singleton row even when the caller wraps its solid in a fresh array.
+      const once = !retain && single !== undefined ? known?.get(single) : undefined;
+      if (once?.singleton !== undefined) {
+        const first = once.singleton;
+        links[link] = {
+          ...own,
+          parent: isCarried ? parent : -1,
+          solids: links[first]!.solids,
+        };
+        trees[link] = trees[first]!;
+        cores[link] = cores[first]!;
+        balls.copyWithin(4 * link, 4 * first, 4 * first + 4);
+        continue;
+      }
       if (retain && single !== undefined) {
-        prior = singleLists!.get(single);
+        prior = recall(singleLists!, single);
         if (prior) rememberBounded(singleAliases!, MAX_SINGLE_ALIASES, own.solids, prior);
       }
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
@@ -94,8 +117,14 @@ export function prepareClearanceSelections(
       const start = errors.length;
       for (let number = 0; number < own.solids.length; ++number) {
         const solid = single !== undefined ? single : own.solids[number]!;
-        const previous = temporary?.has(solid) ? undefined : known?.get(solid);
+        const previous = single !== undefined && !retain
+          ? once
+          : temporary?.has(solid) || known === null
+            ? undefined
+            : retain ? recall(known, solid) : known.get(solid);
         if (previous) {
+          // A shape first seen in a compound link has no singleton row yet.
+          if (once) once.singleton = link;
           solids.push(solid);
           linkTrees.push(previous.tree);
           linkCores.push(previous.core);
@@ -225,7 +254,11 @@ export function prepareClearanceSelections(
           rememberBounded(known!, MAX_KNOWN_SOLIDS, solid, { tree, core: form });
         } else if (stated.length > 1 || stated[link]!.solids.length > 1) {
           known ??= new Map();
-          known.set(solid, { tree, core: form });
+          known.set(solid, {
+            tree,
+            core: form,
+            singleton: stated[link]!.solids.length === 1 ? link : undefined,
+          });
         }
       }
     }
@@ -262,6 +295,8 @@ const EMPTY_PREPARED: IPreparedList = {
 interface IShape {
   readonly tree: Float64Array | null;
   readonly core: Separation.ISeparationCore | null;
+  /** Row in this request only. Never set on retained shapes. */
+  singleton?: number;
 }
 
 interface IPreparedList {

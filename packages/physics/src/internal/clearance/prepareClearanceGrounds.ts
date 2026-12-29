@@ -34,7 +34,6 @@ export function prepareClearanceGrounds(): (
     let still: Float64Array | null = null;
     const scratch: Float64Array = new Float64Array(3);
     let work: IClearanceWorkspace | null = null;
-    const allSolids: IClearanceSolid[] = [];
     let workEdges: number = 0;
     let workFaces: number = 0;
     let workCorners: number = 0;
@@ -43,7 +42,20 @@ export function prepareClearanceGrounds(): (
       bodies,
       parents,
       partOf: (link, slack) => {
-        const own: Map<number, IClearancePart> = boundedSlackMap(parts, slack);
+        let own: Map<number, IClearancePart> | undefined = recent(parts, slack);
+        if (own === undefined) {
+          if (parts.size >= MAX_SLACKS) {
+            const oldest: number = parts.keys().next().value!;
+            // Both sides of every retained overlap belong to the same proof
+            // slack. Drop the bucket together, keeping the separation buffers.
+            if (work !== null)
+              for (const previous of parts.get(oldest)!.values())
+                for (const solid of previous.solids) work.overlaps.delete(solid);
+            parts.delete(oldest);
+          }
+          own = new Map();
+          parts.set(slack, own);
+        }
         let part: IClearancePart | undefined = own.get(link);
         if (part === undefined) {
           const known: Map<readonly IAutoMovieRigSolid[], IShape> = boundedSlackMap(
@@ -51,7 +63,7 @@ export function prepareClearanceGrounds(): (
             slack,
           );
           const { solids } = bodies.links[link]!;
-          let shape: IShape | undefined = known.get(solids);
+          let shape: IShape | undefined = recent(known, solids);
           if (shape === undefined) {
             shape = prepareClearancePart(bodies, link, slack);
             rememberBounded(known, MAX_SHAPES_PER_SLACK, solids, shape);
@@ -71,27 +83,28 @@ export function prepareClearanceGrounds(): (
           own.set(link, part);
           // Grow workspace only when a new solid exceeds existing separation buffer capacities;
           // otherwise register new solids in `overlaps` in place without cross-slack flattening.
-          let needsRebuild: boolean = false;
-          for (let i: number = 0; i < part.solids.length; ++i) {
-            const solid: IClearanceSolid = part.solids[i]!;
-            allSolids.push(solid);
-            if (solid.type === "convex") {
-              if (exceedsCapacity(solid.corners, workEdges, workFaces, workCorners, workHasDisc)) {
-                needsRebuild = true;
+          if (work !== null)
+            for (const solid of part.solids) {
+              if (work.overlaps.has(solid)) continue;
+              if (
+                solid.type === "convex" &&
+                exceedsCapacity(solid.corners, workEdges, workFaces, workCorners, workHasDisc)
+              ) {
+                work = null;
+                break;
               }
-            }
-            if (work !== null && !needsRebuild && !work.overlaps.has(solid)) {
               work.overlaps.set(solid, new Set());
             }
-          }
-          if (needsRebuild) {
-            work = null;
-          }
         }
         return part;
       },
       workspace: () => {
         if (work === null) {
+          const retained: Set<IClearanceSolid> = new Set();
+          for (const bucket of parts.values())
+            for (const part of bucket.values())
+              for (const solid of part.solids) retained.add(solid);
+          const allSolids: IClearanceSolid[] = [...retained];
           work = createClearanceWorkspace(allSolids);
           workEdges = 0;
           workFaces = 0;
@@ -158,6 +171,15 @@ function exceedsCapacity(
   return false;
 }
 
+function recent<K, V>(map: Map<K, V>, key: K): V | undefined {
+  const value = map.get(key);
+  if (value !== undefined && map.size > 1) {
+    map.delete(key);
+    map.set(key, value);
+  }
+  return value;
+}
+
 function rememberBounded<K, V>(map: Map<K, V>, max: number, key: K, value: V): void {
   if (map.size >= max && !map.has(key)) {
     const oldest: K | undefined = map.keys().next().value;
@@ -171,7 +193,7 @@ function boundedSlackMap<Key, Value>(
   known: Map<number, Map<Key, Value>>,
   slack: number,
 ): Map<Key, Value> {
-  let own: Map<Key, Value> | undefined = known.get(slack);
+  let own: Map<Key, Value> | undefined = recent(known, slack);
   if (own === undefined) {
     own = new Map();
     rememberBounded(known, MAX_SLACKS, slack, own);

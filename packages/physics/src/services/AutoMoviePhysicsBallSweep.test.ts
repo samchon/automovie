@@ -498,6 +498,21 @@ test("a parallel diagonal sweep certifies the entire segment beyond a sloping sh
   assert.deepEqual(work, [18, 18]);
 });
 
+test("requires positive progress and never connects a lone cord vertex to itself", () => {
+  for (const slack of [0, -1])
+    assert.throws(() => AutoMoviePhysicsBallSweep.prepare({
+      distances: () => ({ success: true, value: [] }),
+      places: new Float64Array(7), slack, solids: [], loose: [],
+    }), RangeError);
+  const only = AutoMoviePhysicsBallSweep.readLooseCells({
+    type: "cord", id: "only", rest: Float64Array.of(0, 0, 0),
+    radius: 0.01, closed: true, fixed: [], material: "rope",
+    density: 1, stretch: null, bend: 0, twist: 0,
+  });
+  assert.ok(only !== null);
+  assert.equal(only.cells.length, 0);
+});
+
 test("a prepared sweep reads loose cells only on the first included line", (): void => {
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [{ parent: -1, line: null, solids: [sphereSolid("probe", 0.1)] }],
@@ -790,11 +805,13 @@ test("prepareBallSweep reuses scratch buffers and keeps distances on the selecti
       loose: [],
     });
     const afterSetupLinks: number = linkReads;
+    let firstBuffer: string | undefined;
     let f64Allocs: number = 0;
     let i32Allocs: number = 0;
     let setAllocs: number = 0;
     (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
       construct(target, argArray, newTarget) {
+        firstBuffer ??= new Error("First sweep buffer").stack;
         ++f64Allocs;
         return Reflect.construct(target, argArray, newTarget);
       },
@@ -824,7 +841,7 @@ test("prepareBallSweep reuses scratch buffers and keeps distances on the selecti
       (globalThis as { Set: typeof Set }).Set = OrigSet;
     }
     assert.equal(linkReads, afterSetupLinks, `N=${count}: sweep must stay on selection fast path`);
-    assert.equal(f64Allocs, 0, `N=${count}: sweep must reuse Float64Array scratch`);
+    assert.equal(f64Allocs, 0, `N=${count}: sweep must reuse Float64Array scratch\n${firstBuffer}`);
     assert.equal(i32Allocs, 0, `N=${count}: sweep must reuse Int32Array scratch`);
     assert.equal(setAllocs, 0, `N=${count}: sweep must allocate 0 Sets via selection fast path`);
   }

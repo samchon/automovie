@@ -30,7 +30,7 @@ export function searchSurfaces(
   touch: number,
   work: IClearanceWorkspace,
 ): number {
-  const { separation, found, surfaceStack: stack, leafBoxes: bBoxes } = work;
+  const { surfaceSeparation: separation, found, surfaceStack: stack, leafBoxes: bBoxes } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
   const cornersB: number = SURFACE_TREE_HEADER + 8 * b[0]!;
 

@@ -187,6 +187,11 @@ export function readClearances(
     );
   }
 
+  if (pairCount === 0 || lost?.size === pairCount)
+    return errors === undefined
+      ? { success: true, value: [] }
+      : { success: false, value: new Array<null>(pairCount).fill(null), errors };
+
   let reader: IClearanceReader;
   if (prepared !== undefined) {
     reader = prepared.reader;
@@ -201,7 +206,7 @@ export function readClearances(
       neededLinks.add(pair.a);
       neededLinks.add(pair.b);
     }
-    reader = prepareClearanceReader(bodies, neededLinks);
+    reader = prepareClearanceReader(bodies, neededLinks, limit !== undefined);
   }
 
   const exhaustState: IExhaustionState =

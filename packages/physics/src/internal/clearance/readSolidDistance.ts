@@ -55,8 +55,10 @@ export function readSolidDistance(
     const meets: boolean = found.distance + a.corners.radius + b.corners.radius <
       0;
     if (meets !== met) {
-      if (meets) known?.add(b);
-      else known!.delete(b);
+      if (meets) {
+        // A changing shape can belong to this pose alone.
+        if (known !== undefined && work.overlaps.has(b)) known.add(b);
+      } else known!.delete(b);
     }
     trial.near = found.distance;
     trial.far = trial.near + a.spread + b.spread;

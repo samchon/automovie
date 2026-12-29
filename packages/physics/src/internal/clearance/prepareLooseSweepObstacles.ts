@@ -3,7 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsBallSweep } from "../../services/AutoMoviePhysicsBallSweep";
 
+import { lowerSum } from "./lowerSum";
 import { prepareTetrahedra } from "./prepareTetrahedra";
+import { upperSum } from "./upperSum";
 
 /**
  * Faces of each simplicial cell kind: a segment as a degenerate triangle,
@@ -38,6 +40,7 @@ export function prepareLooseSweepObstacles(
     readonly ball: number;
   },
   prepared: Map<Obstacle, Select> = new Map(),
+  line?: AutoMoviePhysicsBallSweep.ILine,
 ): readonly { readonly id: string; readonly body?: number; readonly distance: Distance }[] {
   const { from, to, ball } = segment;
   const minX: number = Math.min(from.x, to.x);
@@ -50,6 +53,8 @@ export function prepareLooseSweepObstacles(
   const segMax: readonly [number, number, number] = [maxX, maxY, maxZ];
   const out: { id: string; body?: number; distance: Distance }[] = [];
   for (const part of loose) {
+    if (line?.allowed?.has(part.id) || (part.body !== undefined && line?.excluded?.has(part.body)))
+      continue;
     let select = prepared.get(part);
     if (select === undefined) {
       select = indexPart(part);
@@ -206,7 +211,7 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
     const beside = (bounds: Float64Array, index: number): boolean => {
       const at = 6 * index;
       for (let k = 0; k < 3; ++k)
-        if (bounds[at + k]! - reach > high[k]! || bounds[at + 3 + k]! + reach < low[k]!) return false;
+        if (lowerSum(bounds[at + k]!, -reach) > high[k]! || upperSum(bounds[at + 3 + k]!, reach) < low[k]!) return false;
       return true;
     };
     if (!beside(nodeBounds, 0)) return null;

@@ -18,7 +18,7 @@ export function readLooseSweepCells(
   if (loose.type === "volume")
     return { corners: 4, cells: loose.tetrahedra, radius: 0 };
   const count: number = loose.rest.length / 3;
-  const segments: number = loose.closed ? count : Math.max(0, count - 1);
+  const segments: number = count < 2 ? 0 : loose.closed ? count : count - 1;
   const cells: Uint32Array = new Uint32Array(2 * segments);
   for (let i: number = 0; i < segments; ++i) {
     cells[2 * i] = i;

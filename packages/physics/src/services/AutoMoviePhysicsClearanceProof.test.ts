@@ -975,10 +975,14 @@ describe("The distance of solids over time", (): void => {
         gap: 0.05,
       }));
       let eightSlotAllocs: number = 0;
+      let firstAllocation: string | undefined;
       (globalThis as { Float64Array: typeof Float64Array }).Float64Array = new Proxy(OrigFloat64, {
         construct(target, argArray, newTarget) {
           const inst = Reflect.construct(target, argArray, newTarget) as Float64Array;
-          if (inst.length === 8) ++eightSlotAllocs;
+          if (inst.length === 8) {
+            ++eightSlotAllocs;
+            firstAllocation ??= new Error().stack;
+          }
           return inst;
         },
       });
@@ -1006,7 +1010,7 @@ describe("The distance of solids over time", (): void => {
         (globalThis as { Float64Array: typeof Float64Array }).Float64Array = OrigFloat64;
       }
       assert.equal(res.success, true);
-      assert.equal(eightSlotAllocs, 0, `N=${count}: must not allocate per-pair Float64Array(8)`);
+      assert.equal(eightSlotAllocs, 0, `N=${count}: must not allocate per-pair Float64Array(8)\n${firstAllocation}`);
     }
   });
 });

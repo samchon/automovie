@@ -22,6 +22,7 @@ import { upperSum } from "./upperSum";
 export function prepareClearanceReader(
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
   selected?: ReadonlySet<number>,
+  deferWorkspace: boolean = false,
 ): IClearanceReader {
   const linkCount: number = bodies.links.length;
   const solidsByLink: (readonly IClearanceSolid[] | null)[] = new Array(
@@ -44,7 +45,13 @@ export function prepareClearanceReader(
     }
     roundnessByLink[link] = spread;
   }
-  const work: IClearanceWorkspace = createClearanceWorkspace(allSolids);
+  // A one-shot query with a cutoff may finish at the enclosing balls.
+  // Prepared readers still allocate all their scratch before the first pose.
+  let work = deferWorkspace ? undefined : createClearanceWorkspace(allSolids);
+  const ballWork: Pick<IClearanceWorkspace, "point" | "way"> = work ?? {
+    point: new Float64Array(3),
+    way: new Float64Array(3),
+  };
   const ball: IClearanceReadout = createClearanceReadout();
   let validCache: Map<number, boolean> | null = null;
 
@@ -98,10 +105,10 @@ export function prepareClearanceReader(
     const solidsB = solidsByLink[b]!;
     const far: boolean =
       near !== undefined &&
-      readBallDistance(type, bodies.balls, a, b, places, 7 * a, 7 * b, work, ball) >= within;
-    const { best } = work;
+      readBallDistance(type, bodies.balls, a, b, places, 7 * a, 7 * b, ballWork, ball) >= within;
     let hit: boolean = false;
     if (!far) {
+      work ??= createClearanceWorkspace(allSolids, ballWork);
       const skipBall: boolean =
         near !== undefined &&
         type === "apart" &&
@@ -119,7 +126,7 @@ export function prepareClearanceReader(
         skipBall,
       );
     }
-    if (far || !hit)
+    if (!hit || work === undefined)
       return {
         distance: far ? ball.near : within,
         exact: false,
@@ -129,6 +136,7 @@ export function prepareClearanceReader(
       };
     // A representable gap can be smaller than the spacing between world
     // coordinates. The lower bound may also belong to a different solid.
+    const { best } = work;
     const { normal, pointA, pointB, distance } = best;
     const uncertainty: number = best.far - best.near;
     const bounded = uncertainty > 0 && (enclosed?.has(a) || enclosed?.has(b));

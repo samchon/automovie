@@ -260,7 +260,11 @@ export function proveClearance(
     pair: AutoMoviePhysicsClearanceProof.IMeasured,
     number: number,
   ): IClearancePair {
-    return buildPair(pair, number, around(pair.a, pair.ballA), around(pair.b, pair.ballB));
+    return buildPair(
+      pair, number,
+      around(pair.a, pair.ballA, nextBallOffset),
+      around(pair.b, pair.ballB, nextBallOffset + 4),
+    );
   }
 
   function isLinkStaticNonTerrain(link: number, part: IClearancePart): boolean {
@@ -299,14 +303,10 @@ export function proveClearance(
     const offset: number = nextBallOffset;
     nextBallOffset += 8;
     const balls: Float64Array = pairBalls.subarray(offset, offset + 8);
-    balls[0] = ab[0]!;
-    balls[1] = ab[1]!;
-    balls[2] = ab[2]!;
-    balls[3] = ab[3]!;
-    balls[4] = bb[0]!;
-    balls[5] = bb[1]!;
-    balls[6] = bb[2]!;
-    balls[7] = bb[3]!;
+    if (pair.type !== "measured") {
+      balls.set(ab, 0);
+      balls.set(bb, 4);
+    }
     // Common-ancestor motion cancels only when rigid invariance is established:
     // - measured pairs/loops require explicit `relative: true`;
     // - solid pairs retain cancellation whenever neither link has static or dynamic terrain.
@@ -341,11 +341,17 @@ export function proveClearance(
   function around(
     link: number,
     { centre: { x, y, z }, radius }: AutoMoviePhysicsClearanceProof.IBall,
+    offset: number,
   ): IClearancePart {
+    const ball = pairBalls.subarray(offset, offset + 4);
+    ball[0] = x;
+    ball[1] = y;
+    ball[2] = z;
+    ball[3] = radius;
     return {
       link,
       solids: [],
-      ball: Float64Array.of(x, y, z, radius),
+      ball,
       hull: null,
       span: 0,
       axes: null,

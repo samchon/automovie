@@ -10,23 +10,32 @@ import { createClearanceReadout } from "./createClearanceReadout";
 /** Create buffers for every pair of the given solids. */
 export function createClearanceWorkspace(
   solids: readonly IClearanceSolid[],
+  ball?: Pick<IClearanceWorkspace, "point" | "way">,
 ): IClearanceWorkspace {
-  const { createSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
-  const triangles: IClearanceWorkspace["triangles"] = [
-    createSurfaceGapTriangle(),
-    createSurfaceGapTriangle(),
-  ];
+  const cores = solids.flatMap((solid) => solid.type === "convex" ? [solid.corners] : []);
+  let includesTriangle = cores.length < solids.length;
+  if (includesTriangle) cores.push(AutoMovieGeometrySurfaceGapOperations.createSurfaceGapTriangle());
+  let separation = Separation.createSeparationWorkspace(cores);
   const spot: Float64Array = new Float64Array(7);
   return {
     surfaceStack: [],
     cornerStack: [],
     leafBoxes: [],
     surfacePoint: spot.subarray(1),
-    separation: Separation.createSeparationWorkspace([
-      ...triangles,
-      ...solids.flatMap((solid) => solid.type === "convex" ? [solid.corners] : []),
-    ]),
-    triangles,
+    get separation() {
+      return separation;
+    },
+    get surfaceSeparation() {
+      // A changing shape can introduce a surface after the convex workspace was made.
+      // Both sides reuse the same maximum core dimensions.
+      if (!includesTriangle) {
+        separation = Separation.createSeparationWorkspace([
+          ...cores, AutoMovieGeometrySurfaceGapOperations.createSurfaceGapTriangle(),
+        ]);
+        includesTriangle = true;
+      }
+      return separation;
+    },
     surfaceTriangles: new Map(),
     surfaceBalls: new Map(),
     facetAxes: new Float64Array(20),
@@ -39,7 +48,7 @@ export function createClearanceWorkspace(
     best: createClearanceReadout(),
     spot,
     weights: new Float64Array(3),
-    point: new Float64Array(3),
-    way: new Float64Array(3),
+    point: ball?.point ?? new Float64Array(3),
+    way: ball?.way ?? new Float64Array(3),
   };
 }

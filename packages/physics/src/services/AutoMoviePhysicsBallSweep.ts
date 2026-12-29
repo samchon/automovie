@@ -131,12 +131,16 @@ export namespace AutoMoviePhysicsBallSweep {
   /** Evaluates straight-line swept-ball clearance queries against the bound instant. */
   export type Reader = (line: ILine) => ISweep;
 
-  /** Bind one posed instant for repeated straight-line swept-ball clearance queries. */
+  /**
+   * Bind one posed instant for repeated straight-line swept-ball clearance queries.
+   */
   export function prepare(props: IProps): Reader {
     return prepareBallSweep(props);
   }
 
-  /** Extract simplicial cell topology and half-thickness radius from a loose-part declaration. */
+  /**
+   * Extract simplicial cell topology and half-thickness radius from a loose-part declaration.
+   */
   export function readLooseCells(loose: IAutoMovieRigLoose): ILooseCells | null {
     return readLooseSweepCells(loose);
   }

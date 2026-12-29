@@ -33,7 +33,7 @@ export function searchSurface(
   frontier?: ISurfaceFrontier,
   witness?: ISurfaceWitness,
 ): number {
-  const { separation, found, point, surfaceStack: stack } = work;
+  const { surfaceSeparation: separation, found, point, surfaceStack: stack } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   let low0: number = Infinity;
   let low1: number = Infinity;

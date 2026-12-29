@@ -20,6 +20,21 @@ describe("Solids that are asked for distances", (): void => {
     return Math.hypot(x - cx, y - cy, z - cz) <= radius + 1e-12;
   };
 
+  test("refreshes a reused list before evicting the least recent selection", () => {
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const mesh = surface(CORNERS, SIDES, true);
+    const make = () => ({ links: [{ parent: -1, line: null, solids: [mesh, mesh] }] });
+    const hot = make();
+    const cold = make();
+    const first = select(hot).value.links[0]!.solids;
+    const second = select(cold).value.links[0]!.solids;
+    for (let i = 0; i < 254; ++i) select(make());
+    assert.equal(select(hot).value.links[0]!.solids, first);
+    select(make());
+    assert.equal(select(hot).value.links[0]!.solids, first);
+    assert.notEqual(select(cold).value.links[0]!.solids, second);
+  });
+
   test("selections prepare each immutable shape once and repeat faults in request order", () => {
     const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
     const mesh = surface(CORNERS, SIDES, true);
