@@ -33,18 +33,24 @@ export function admitPhotoShapes(
   }
   const shown: IPhotoSubjectView[] = [];
   const topologies: Map<ArrayLike<number>, ReturnType<typeof listPhotoMeshEdges>> = new Map();
-  for (const [i, { camera, landmarks = [], outline }] of views.entries()) {
-    const shape: IPhotoSubjectModel.IShape | null = model.evaluate(values, i);
-    if (shape === null) {
-      errors.push(
-        refusePhotoInput(
-          "$input.model.parameters",
-          values,
-          "start values that describe a shape",
-          "Start from another shape.",
-        ),
-      );
-      return null;
+  const byKnot: Map<number | string, IPhotoSubjectModel.IShape> = new Map();
+  for (const [i, { camera, landmarks = [], outline, knot }] of views.entries()) {
+    let shape: IPhotoSubjectModel.IShape | null | undefined =
+      knot !== undefined ? byKnot.get(knot) : undefined;
+    if (shape === undefined) {
+      shape = model.evaluate(values, i);
+      if (shape === null) {
+        errors.push(
+          refusePhotoInput(
+            "$input.model.parameters",
+            values,
+            "start values that describe a shape",
+            "Start from another shape.",
+          ),
+        );
+        return null;
+      }
+      if (knot !== undefined) byKnot.set(knot, shape);
     }
     shapes.push(shape);
     if (outline && !shape.surface)
@@ -59,6 +65,7 @@ export function admitPhotoShapes(
         has(shape, name, `$input.views[${i}].landmarks[${k}].name`),
       ),
       ...(outline && shape.surface ? { outline } : {}),
+      ...(knot !== undefined ? { knot } : {}),
     });
   }
   return {

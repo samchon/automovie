@@ -25,94 +25,142 @@ export function traceRecoveryLevelRegions(
     if (list === undefined) outgoing.set(from, [to]);
     else list.push(to);
   }
-  function turn(previous: number, point: number, next: number): number {
-    const [x, y]: Readonly<AutoMovieVector2Tuple> = at(point);
-    const [ax, ay]: Readonly<AutoMovieVector2Tuple> = at(previous),
-      [bx, by]: Readonly<AutoMovieVector2Tuple> = at(next);
-    const angle: number =
-      AutoMovieGeometryMath.atan2(by - y, bx - x) -
-      AutoMovieGeometryMath.atan2(ay - y, ax - x);
-    return angle <= 0 ? angle + 2 * Math.PI : angle;
+  const coordCache: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
+  function place(point: number): Readonly<AutoMovieVector2Tuple> {
+    let coords: Readonly<AutoMovieVector2Tuple> | undefined =
+      coordCache.get(point);
+    if (coords === undefined) {
+      coords = at(point);
+      coordCache.set(point, coords);
+    }
+    return coords;
   }
   const cycles: ICycle[] = [];
   for (const [start, firsts] of outgoing)
     while (firsts.length > 0) {
       const path: number[] = [start];
+      const pathIndex: Map<number, number> = new Map([[start, 0]]);
       let previous: number | undefined;
       let point: number = start;
       for (;;) {
         const nexts: number[] | undefined = outgoing.get(point);
         if (nexts === undefined || nexts.length === 0) break;
         let best: number = 0;
-        if (previous !== undefined)
-          for (let i: number = 1; i < nexts.length; i++)
-            if (
-              turn(previous, point, nexts[i]!) >
-              turn(previous, point, nexts[best]!)
-            )
+        if (previous !== undefined && nexts.length > 1) {
+          const [x, y]: Readonly<AutoMovieVector2Tuple> = place(point);
+          const [ax, ay]: Readonly<AutoMovieVector2Tuple> = place(previous);
+          const incoming: number = AutoMovieGeometryMath.atan2(ay - y, ax - x);
+          let bestTurn: number = -Infinity;
+          for (let i: number = 0; i < nexts.length; i++) {
+            const [bx, by]: Readonly<AutoMovieVector2Tuple> = place(nexts[i]!);
+            const raw: number =
+              AutoMovieGeometryMath.atan2(by - y, bx - x) - incoming;
+            const turned: number = raw <= 0 ? raw + 2 * Math.PI : raw;
+            if (turned > bestTurn) {
+              bestTurn = turned;
               best = i;
+            }
+          }
+        }
         const [next] = nexts.splice(best, 1) as [number];
         previous = point;
         point = next;
         // A point met again closes a border of its own.
-        const seen: number = path.indexOf(point);
-        if (seen >= 0) {
+        const seen: number | undefined = pathIndex.get(point);
+        if (seen !== undefined) {
           const points: number[] = path.splice(seen);
-          const area: number = AutoMovieGeometryPlanarArea.measureTuples(
-            points.map((p: number): AutoMovieVector2Tuple => [...at(p)]),
+          for (let i: number = 0; i < points.length; ++i)
+            pathIndex.delete(points[i]!);
+          const coords: AutoMovieVector2Tuple[] = new Array<AutoMovieVector2Tuple>(
+            points.length,
           );
-          if (points.length > 2 && area !== 0) cycles.push({ points, area });
+          let minX: number = Infinity;
+          let maxX: number = -Infinity;
+          let minY: number = Infinity;
+          let maxY: number = -Infinity;
+          for (let i: number = 0; i < points.length; ++i) {
+            const p: Readonly<AutoMovieVector2Tuple> = place(points[i]!);
+            const px: number = p[0];
+            const py: number = p[1];
+            coords[i] = [px, py];
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+          const area: number = AutoMovieGeometryPlanarArea.measureTuples(coords);
+          if (points.length > 2 && area !== 0)
+            cycles.push({
+              points,
+              coords,
+              pointSet: new Set(points),
+              minX,
+              maxX,
+              minY,
+              maxY,
+              area,
+            });
+          pathIndex.set(point, path.length);
           path.push(point);
           previous = path[path.length - 2];
           if (path.length === 1 && firsts.length === 0) break;
-        } else path.push(point);
+        } else {
+          pathIndex.set(point, path.length);
+          path.push(point);
+        }
       }
     }
   cycles.sort(
     (a: ICycle, b: ICycle): number => Math.abs(b.area) - Math.abs(a.area),
   );
-  const parents: number[] = cycles.map((cycle: ICycle, i: number): number => {
-    for (let j: number = i - 1; j >= 0; j--)
-      if (contains(cycles[j]!, cycle)) return j;
-    return -1;
-  });
-  const depth: number[] = [];
-  for (const [i, { area }] of cycles.entries())
-    depth.push((parents[i]! < 0 ? 0 : depth[parents[i]!]!) + Math.sign(area));
-  return cycles.flatMap(
-    ({ points }: ICycle, i: number): IRecoveryLevelRegion[] =>
-      depth[i] === 0
-        ? []
-        : [
-            {
-              outer: points,
-              holes: cycles.flatMap(
-                (hole: ICycle, j: number): number[][] => (parents[j] === i
-                  ? [hole.points]
-                  : []),
-              ),
-              upward: depth[i]! > 0,
-            },
-          ],
+  const parents: number[] = new Array<number>(cycles.length);
+  const holesByParent: number[][][] = Array.from(
+    { length: cycles.length },
+    (): number[][] => [],
   );
+  for (let i: number = 0; i < cycles.length; ++i) {
+    const cycle: ICycle = cycles[i]!;
+    let parent: number = -1;
+    for (let j: number = i - 1; j >= 0; j--)
+      if (contains(cycles[j]!, cycle)) {
+        parent = j;
+        break;
+      }
+    parents[i] = parent;
+    if (parent >= 0) holesByParent[parent]!.push(cycle.points);
+  }
+  const depth: number[] = new Array<number>(cycles.length);
+  for (let i: number = 0; i < cycles.length; ++i) {
+    const parent: number = parents[i]!;
+    depth[i] = (parent < 0 ? 0 : depth[parent]!) + Math.sign(cycles[i]!.area);
+  }
+  const regions: IRecoveryLevelRegion[] = [];
+  for (let i: number = 0; i < cycles.length; ++i)
+    if (depth[i] !== 0)
+      regions.push({
+        outer: cycles[i]!.points,
+        holes: holesByParent[i]!,
+        upward: depth[i]! > 0,
+      });
+  return regions;
   function contains(outer: ICycle, inner: ICycle): boolean {
-    const own: Set<number> = new Set(outer.points);
-    const probe: number | undefined = inner.points.find(
-      (p: number): boolean => !own.has(p),
-    );
-    if (probe === undefined) return false;
-    const [x, y]: Readonly<AutoMovieVector2Tuple> = at(probe);
+    let probeIndex: number = -1;
+    for (let i: number = 0; i < inner.points.length; ++i)
+      if (!outer.pointSet.has(inner.points[i]!)) {
+        probeIndex = i;
+        break;
+      }
+    if (probeIndex < 0) return false;
+    const [x, y]: AutoMovieVector2Tuple = inner.coords[probeIndex]!;
+    if (x < outer.minX || x > outer.maxX || y < outer.minY || y > outer.maxY)
+      return false;
     let inside: boolean = false;
-    for (let i: number = 0; i < outer.points.length; i++) {
-      const [ax, ay]: Readonly<AutoMovieVector2Tuple> = at(outer.points[i]!),
-        [bx, by]: Readonly<AutoMovieVector2Tuple> = at(
-          outer.points[(i + 1) % outer.points.length]!,
-        );
-      if (ay > y !== by > y && x < ax + ((y -
-        ay) /
-        (by -
-        ay)) * (bx -
-        ax))
+    const coords: readonly AutoMovieVector2Tuple[] = outer.coords;
+    const count: number = coords.length;
+    for (let i: number = 0; i < count; i++) {
+      const [ax, ay]: AutoMovieVector2Tuple = coords[i]!;
+      const [bx, by]: AutoMovieVector2Tuple = coords[(i + 1) % count]!;
+      if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax))
         inside = !inside;
     }
     return inside;
@@ -121,5 +169,11 @@ export function traceRecoveryLevelRegions(
 
 interface ICycle {
   points: number[];
+  coords: AutoMovieVector2Tuple[];
+  pointSet: ReadonlySet<number>;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
   area: number;
 }

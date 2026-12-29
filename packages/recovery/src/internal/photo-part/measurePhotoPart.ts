@@ -42,9 +42,11 @@ export function measurePhotoPart<Condition extends string>(
     return projectPhotoPartSpan(span, turn?.rotation ?? null, places);
   }
 
-  // A correction is made for a straight front view, so it runs only when all its checks pass.
-  const front: boolean = turn !== null && turn.tilt <= tilt;
-  const visible: boolean = front || !part.frontOnly;
+  // A correction is made for a straight, perspective-qualified front view, so it runs only when all checks pass.
+  const flat: boolean =
+    turn === null || turn.perspectiveDistortion <= MAX_PERSPECTIVE_DISTORTION;
+  const front: boolean = turn !== null && turn.tilt <= tilt && flat;
+  const visible: boolean = flat && (front || !part.frontOnly);
   let scale: IPhotoPartScale | null = null;
   if (mmPerPixel !== undefined) {
     if (mmPerPixel !== null && mmPerPixel > 0)
@@ -131,3 +133,10 @@ export function measurePhotoPart<Condition extends string>(
   }
   return { scale, pose: turn?.pose ?? null, conditions, estimates, omissions };
 }
+
+/**
+ * Maximum depth-dependent radial magnification variation across the face before
+ * perspective distortion invalidates scaled-orthographic width measurement.
+ * Derived from ISO/IEC 39794-5 portrait standoff distance (~1.25-2 m vs ~9.8 cm face depth).
+ */
+const MAX_PERSPECTIVE_DISTORTION: number = 0.08;

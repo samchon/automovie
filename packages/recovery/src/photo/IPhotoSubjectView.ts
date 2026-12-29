@@ -7,6 +7,12 @@ import type { IAutoMovieRecoveryMapPose } from "../internal/contracts";
 export interface IPhotoSubjectView {
   readonly camera: IPhotoSubjectView.ICamera;
 
+  /**
+   * Optional shared time or pose knot key. Views sharing the same knot reuse
+   * one `model.evaluate` shape per trial instead of re-evaluating per camera.
+   */
+  readonly knot?: number | string | undefined;
+
   /** Marked points of the subject by name. */
   readonly landmarks?: readonly IPhotoSubjectView.ILandmark[];
 

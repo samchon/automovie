@@ -15,6 +15,20 @@ export interface IRecoveryLeastSquaresProblem<
   /** Measure one state, or `null` where a residual is undefined. */
   readonly evaluate: (state: State) => Evaluation | null;
 
+  /**
+   * Optional trial evaluator that may stop early once partial nonnegative cost
+   * proves `cannotAccept(partialCost)`. Returning `{ rejected: true, isDefined }`
+   * defers full definedness checks unless the next iteration reaches a short
+   * step that depends on whether the rejected trial was defined.
+   */
+  readonly evaluateTrial?: (
+    state: State,
+    cannotAccept: (partialCost: number) => boolean,
+  ) =>
+    | Evaluation
+    | { readonly rejected: true; readonly isDefined: () => boolean }
+    | null;
+
   /** Linearize the problem at a measured state. */
   readonly factor: (
     state: State,

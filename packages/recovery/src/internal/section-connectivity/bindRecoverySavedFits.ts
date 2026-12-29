@@ -48,8 +48,6 @@ export function bindRecoverySavedFits(
       savedSelection: cuts.sourceSelectionIdentity, selectedSelection: input.sourceSelectionIdentity,
     }, "The original artifact and source selection identities.",
     "Ordered cut artifact belongs to another source selection", "Load cuts from the supplied registered source selection.");
-  const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-    prepareRecoveryMeshIncidence(input, input.verticesMm);
   const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
     [0, 0, 0],
     input.axis,
@@ -62,6 +60,8 @@ export function bindRecoverySavedFits(
     return refuseRecoveryAdmission("$input.cuts.frame", { saved: cuts.frame, registered: frame },
       "The physical frame recorded with the original observations.",
       "Ordered cut artifact has a different physical frame", "Use the original registered axis and reference frame.");
+  const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
+    prepareRecoveryMeshIncidence(input, input.verticesMm);
   const orientations: Map<
     1 | -1,
     (

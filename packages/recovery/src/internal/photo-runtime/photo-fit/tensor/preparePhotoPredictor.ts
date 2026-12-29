@@ -10,6 +10,13 @@ export function preparePhotoPredictor(
   fit: IPhotoFit,
 ): IPhotoFitReader["predict"] {
   const { model, levels, views, penalty } = fit;
+  const bias: number[] = model.intercept.map(Math.fround);
+  // Precompute which tested view sets require each view so missing required views bail early.
+  const requiredByView: number[][] = views.map((view: string): number[] =>
+    fit.errors.flatMap((row: IPhotoControlErrors, idx: number): number[] =>
+      row.views.includes(view) ? [idx] : [],
+    ),
+  );
   const complete: Map<string, number[]> = new Map(
     fit.errors.map((row: IPhotoControlErrors): [string, number[]] => {
       const columns: number[] = model.mean.flatMap(
@@ -22,7 +29,7 @@ export function preparePhotoPredictor(
   const kept: Map<string, Weights> = new Map();
   return (inputs, selected): Promise<(number[] | null)[]> =>
     Promise.resolve(
-      project(fit, inputs, (key: string, columns: number[]): Weights => {
+      project(fit, bias, requiredByView, inputs, (key: string, columns: number[]): Weights => {
         if (!complete.has(key)) return projection(model, columns, penalty);
         let weights: Weights | undefined = kept.get(key);
         if (weights === undefined) {
@@ -49,21 +56,24 @@ function projection(
 
 function project(
   fit: IPhotoFit,
+  bias: readonly number[],
+  requiredByView: readonly (readonly number[])[],
   inputs: (number | null)[][],
   select: (key: string, columns: number[]) => Weights,
   selected?: (errors: IPhotoControlErrors) => void,
 ): (number[] | null)[] {
   const { model, controls } = fit;
-  const bias: number[] = model.intercept.map(Math.fround);
   const projections: Map<string, Weights> = new Map();
+  const errorCount: number = fit.errors.length;
   return inputs.map((row: (number | null)[]): number[] | null => {
-    if (row.length !== model.mean.length) return null;
-    // Read each width once. Keep only observed columns and reuse their values
-    // for the standardized vector after the coverage test succeeds.
+    if (row.length !== model.mean.length || errorCount === 0) return null;
+    // Read each width once. Bail immediately once no tested view set remains feasible.
     const columns: number[] = [];
     const values: number[] = [];
     const counts = new Map<string, number>();
     const stride = fit.levels.length;
+    const eliminated: Uint8Array = new Uint8Array(errorCount);
+    let remaining: number = errorCount;
     for (const [i, view] of fit.views.entries()) {
       const before = columns.length;
       const end = (i + 1) * stride;
@@ -73,7 +83,16 @@ function project(
         columns.push(j);
         values.push(x!);
       }
-      counts.set(view, columns.length - before);
+      const observed: number = columns.length - before;
+      counts.set(view, observed);
+      if (observed === 0) {
+        for (const errIdx of requiredByView[i]!) {
+          if (eliminated[errIdx] === 0) {
+            eliminated[errIdx] = 1;
+            if (--remaining === 0) return null;
+          }
+        }
+      }
     }
     const errors = selectPhotoErrors(fit, counts);
     if (errors === null) return null;

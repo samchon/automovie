@@ -74,7 +74,7 @@ export function fitPhotoSubject(
         views: marked.map(
           (view: IPhotoSubjectView, i: number): IPhotoSubjectView => (i === kept
             ? view
-            : { camera: view.camera }),
+            : { camera: view.camera, ...(view.knot !== undefined ? { knot: view.knot } : {}) }),
         ),
       };
     }
@@ -87,7 +87,7 @@ export function fitPhotoSubject(
         if (evaluatePhotoFit(alone(i), start, shapes) !== null) return view;
         errors.push(refusePhotoInput(`$input.views[${i}].camera`, view.camera, "a camera that sees the start shape",
           "Move the camera or the start values so that the marks lie in front of it."));
-        return { camera: view.camera };
+        return { camera: view.camera, ...(view.knot !== undefined ? { knot: view.knot } : {}) };
       }),
     };
     measured = evaluatePhotoFit(problem, start, shapes);
@@ -115,6 +115,10 @@ export function fitPhotoSubject(
     {
       evaluate: (state: IPhotoFitState): IPhotoFitEvaluation | null =>
         evaluatePhotoFit(compared, state),
+      evaluateTrial: (
+        state: IPhotoFitState,
+        cannotAccept: (partialCost: number) => boolean,
+      ) => evaluatePhotoFit(compared, state, undefined, cannotAccept),
       factor: (
         state: IPhotoFitState,
         evaluation: IPhotoFitEvaluation,
