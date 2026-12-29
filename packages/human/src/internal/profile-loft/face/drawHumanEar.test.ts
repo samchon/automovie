@@ -52,6 +52,36 @@ test("an inclined cheek supports the lobule without displacing the crown or trag
   }
 });
 
+test.each([12, 24])("Measure signed shape response on unfamiliar Human profiles with fixed calibration at %i ear rays", (count) => {
+  const side = (y: number): number => 65 + Math.min(0, y - 1500) / 3;
+  const tragion: AutoMovieVector3Tuple = [65, 1500, 0];
+  const observe = (plateThickness: number) => {
+    let lower = 0;
+    const ear = shapeHumanEar({
+      tragion, side: (y) => {
+        if (y < 1500) ++lower;
+        return side(y);
+      },
+    }, { length: 64, breadth: 30, protrusion: 16, plateThickness });
+    const outline = Array.from({ length: count }, (_, i) => ear.place(ear.edge(i / count)));
+    const [x, y] = ear.place(ear.edge(0.95));
+    assert.equal(lower, 1);
+    return { outline, offset: x - side(y) };
+  };
+  const rest = observe(4.5);
+  for (const step of [0.5, 0.25, 0.125]) {
+    const thick = observe(4.5 + step);
+    const thin = observe(4.5 - step);
+    for (const [value, sign] of [[thick, 1], [thin, -1]] as const) {
+      assert.ok(nclose(value.offset - rest.offset, sign * step * 30 / 34, ROUND_OFF));
+      assert.deepEqual(value.outline[count / 2], rest.outline[count / 2]);
+    }
+    assert.deepEqual(observe(4.5 - step), thin);
+    assert.deepEqual(observe(4.5 + step), thick);
+  }
+  assert.deepEqual(observe(4.5), rest);
+});
+
 test("the natural plate meets a steep cheek along its own outward axis", () => {
   const side = (_y: number, z: number): number => 65 - 2.2 * z;
   const ear = shapeHumanEar({ tragion: [65, 1500, 0], side },

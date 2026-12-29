@@ -2,8 +2,9 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -17,12 +18,84 @@ import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
+import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
+import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { humanGazeJoints } from "./humanGazeJoints";
 import { listHumanLidStops } from "./listHumanLidStops";
+import { prepareHumanLidMarginMatcher } from "./prepareHumanLidMarginMatcher";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
 import { readHumanLidChannels } from "./readHumanLidChannels";
+
+test.each([8, 16])("Test a shared fold correction without losing eyelid closure over %i poses", (count) => {
+  const { stations, front } = HUMAN_LID_RING;
+  const coordinates: number[] = [];
+  const triangles: number[] = [];
+  const points = new Map<number, IHumanLidPoint>();
+  const radius = 0.012;
+  const thickness = 0.001;
+  // Two concentric edges form a margin. The globe centre is the origin.
+  for (let s = 0; s < stations; ++s) {
+    const angle = 2 * Math.PI * (s + 0.5) / stations;
+    const ray = V.unit([1, -0.4 * AutoMovieGeometryMath.sin(angle), -0.8 * AutoMovieGeometryMath.cos(angle)])!;
+    const a = 2 * s;
+    const b = 2 * ((s + 1) % stations);
+    triangles.push(a, a + 1, b, b, a + 1, b + 1);
+    for (const row of [0, 1]) {
+      const gap = 0.0003 + row * thickness;
+      points.set(a + row, { rest: V.scale(ray, radius + gap), gap, turn: [0, 0, 0], lift: 0 });
+      coordinates.push(0, s, 2 * Math.PI * front * row);
+    }
+  }
+  let visits = 0;
+  const match = prepareHumanLidMarginMatcher({ coordinates, owners: ["eyelid.left"] },
+    new Proxy(triangles, {
+      get(source, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+        return Reflect.get(source, key);
+      },
+    }), points);
+  assert.equal(visits, triangles.length);
+  let calls = 0;
+  const pose = (blink: number, squint: number, gaze: number) => {
+    const closed = new Map<number, AutoMovieVector3Tuple>();
+    for (const [v, { rest: [x, y, z] }] of points) closed.set(v, [x, y * (1 - squint), z]);
+    const globe = (z: number) => radius + 0.0004 * (1 + z * gaze);
+    const shifts = match(points, closed, (_x, _y, z) => { ++calls; return globe(z); }, blink);
+    const met = (v: number) => V.add(closed.get(v)!, shifts.get(v)!);
+    for (let s = 0; s < stations / 2; ++s) {
+      const a = 2 * s;
+      const b = 2 * (stations - s - 1);
+      const lining = met(a);
+      const skin = met(a + 1);
+      const direction = V.unit(lining)!;
+      const shift = V.scale(direction, 0.6 * thickness);
+      const moved = V.add(lining, shift);
+      const separation = V.sub(V.add(skin, shift), moved);
+      assert.ok(V.norm(V.sub(separation, V.sub(skin, lining))) < 1e-12);
+      assert.ok(Math.abs(V.dot(separation, direction) - thickness) < 1e-12);
+      assert.ok(V.norm(moved) > globe(direction[2]));
+      // Opposed displacements turn the strip over. A shared displacement
+      // alone cannot close the opening between the two margins either.
+      const along = V.sub(met(s === 0 ? a + 2 : a - 2), lining);
+      const normal = V.cross(along, separation);
+      const opposed = V.sub(V.sub(skin, shift), moved);
+      assert.ok(V.dot(normal, V.cross(along, opposed)) < 0);
+      assert.ok(V.norm(V.sub(closed.get(a)!, closed.get(b)!)) > 0.0001);
+      assert.ok(V.norm(V.sub(met(b), lining)) < 1e-9);
+      assert.ok(V.norm(V.sub(met(b + 1), skin)) < 1e-9);
+    }
+    return shifts;
+  };
+  assert.equal(calls, 0);
+  const rest = pose(0.5, 0, 0);
+  for (let i = 0; i < count; ++i)
+    assert.notDeepEqual(pose(i / (count - 1), 0.5, i % 2 ? 1 : -1), rest);
+  assert.deepEqual(pose(0.5, 0, 0), rest);
+  assert.equal(calls, (count + 2) * points.size);
+  assert.equal(visits, triangles.length);
+});
 
 test("Limit eyelid scratch storage and gain validation to the active support — a face at rest wakes none of its driven shapes, while active lid poses wake them", (): void => {
   const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();

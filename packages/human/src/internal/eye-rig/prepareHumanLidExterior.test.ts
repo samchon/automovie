@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, type AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V, type AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -165,6 +165,54 @@ function lay(exterior: Exterior, inner: AutoMovieVector3Tuple, outer: AutoMovieV
   exterior.project(samples, SIDE.radius, carried);
   return [...samples.get(1)!.point];
 }
+
+test.each([8, 16])("Separate geometric lid and temple defects from tangent and lighting changes at %i views", (count) => {
+  let solves = 0;
+  const exterior = prepare(() => { ++solves; });
+  const inspect = (outer: AutoMovieVector3Tuple, mirror: boolean, light: AutoMovieVector3Tuple) => {
+    const section = lay(exterior, INNER!, outer);
+    const edge = V.sub(section, INNER!);
+    const temple: AutoMovieVector3Tuple = [0, 0, 0.002];
+    const normal = V.unit(V.cross(edge, temple))!;
+    // Reflect only the U coordinate on a second island of this triangle.
+    // The shared vertex still has one geometric normal.
+    const tangent = V.scale(V.unit(edge)!, mirror ? -1 : 1);
+    const handedness = Math.sign(V.dot(V.cross(normal, tangent), temple));
+    const tilted = V.unit(V.add(normal, V.scale(tangent, 0.25)))!;
+    const views = Array.from({ length: count }, (_, i) => {
+      const angle = i / (count - 1) * Math.PI / 2;
+      const ray: AutoMovieVector3Tuple = [AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle)];
+      const flat = V.norm(V.cross(edge, ray));
+      return { flat, facing: V.dot(normal, ray) };
+    });
+    return { geometry: { section, views, normal }, handedness, shade: V.dot(tilted, light) };
+  };
+  const front: AutoMovieVector3Tuple = [1, 0, 0];
+  assert.equal(solves, 0);
+  const rest = inspect(OUTER!, false, front);
+  const island = inspect(OUTER!, true, front);
+  const relit = inspect(OUTER!, false, [0, -1, 0]);
+  assert.equal(solves, 1);
+  assert.equal(island.handedness, -rest.handedness);
+  for (const variant of [island, relit]) {
+    assert.deepEqual(variant.geometry, rest.geometry);
+    assert.notEqual(variant.shade, rest.shade);
+  }
+  const moved = inspect([0.014, 0.009, 0], false, front);
+  assert.notDeepEqual(moved.geometry.views, rest.geometry.views);
+  assert.ok(V.norm(V.sub(moved.geometry.section, rest.geometry.section)) > 0.0001);
+  // The unchanged inner edge still holds the rest load on undo.
+  assert.deepEqual(inspect(OUTER!, false, front), rest);
+  assert.equal(solves, 2);
+  // Displace both edges to evict it. Undo now needs one fresh solution,
+  // shared between the two edges.
+  const low: AutoMovieVector3Tuple = [0.012, -0.001, 0];
+  const high: AutoMovieVector3Tuple = [0.014, 0.009, 0];
+  assert.deepEqual(lay(exterior, low, high), lay(prepare(), low, high));
+  assert.equal(solves, 4);
+  assert.deepEqual(inspect(OUTER!, false, front), rest);
+  assert.equal(solves, 5);
+});
 
 test.each([8, 16])("rests each border length once across %i pose changes", (count): void => {
   let reads = 0;

@@ -17,7 +17,9 @@ import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import type { IHumanNeck } from "../limb/IHumanNeck";
 import type { IHumanHead } from "./IHumanHead";
 import { layHumanHead } from "./layHumanHead";
+import { layHumanOpenings } from "./layHumanOpenings";
 import { measureHumanHead } from "./measureHumanHead";
+import { openHumanLids } from "./openHumanLids";
 
 /** Isolate the skull from trunk preparation with circular sections on the neck axis. */
 function prepare(name: Person) {
@@ -208,6 +210,103 @@ test.each(["smallWoman", "averageWoman", "averageMan"] as const)(
     assert.ok(Math.abs(point[0] - ratio * browHead[0]) < 0.01, JSON.stringify({ point, ratio, browHead }));
   },
 );
+
+test.each([8, 16])("Check anatomical construction and camera precision against independent limits at %i lid chords", (count) => {
+  const { body, identity, joints, draw } = fixture("averageWoman");
+  const head = draw();
+  // A pinhole on +Z looking down -Z. Use a separately rounded
+  // eye and baseline, and recover the world chord from the two image rays.
+  const lens = Math.fround(1.6);
+  const depth = Math.fround(650.1);
+  const project = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    const range = Math.fround(depth - z);
+    return [Math.fround(x * lens / range), Math.fround(y * lens / range), range];
+  };
+  const recover = ([u, v, range]: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+    [u * range / lens, v * range / lens, depth - range];
+  const sample = (tilt: number) => {
+    let reads = 0;
+    const eye = {
+      get palpebralFissureLength() { ++reads; return 30; },
+      palpebralFissureHeight: 11, canthalTilt: tilt,
+    };
+    const lid = openHumanLids([31, 0, 0], body.sex, {
+      face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
+    });
+    const points = Array.from({ length: count + 1 }, (_, i) => {
+      const at = i / count;
+      const a = lid.margin(at, "upper");
+      const b = lid.margin(at, "lower");
+
+      if (i === 0 || i === count) assert.deepEqual(a, b);
+      else assert.ok(a[1] > b[1]);
+      for (const point of [a, b]) {
+        assert.ok(V.norm(point) > lid.radius);
+        assert.ok(V.norm(V.sub(recover(project(point)), point)) < 0.001);
+      }
+      return a;
+    });
+    const chord = V.sub(points[count]!, points[0]!);
+    assert.ok(Math.abs(V.norm(chord) - 30) < 0.001);
+    assert.ok(Math.abs(chord[0]) < 30, "a lateral projection cannot measure the chord");
+    assert.equal(reads, 1);
+    return points;
+  };
+  const rest = sample(0);
+  assert.notDeepEqual(sample(10), rest);
+  assert.deepEqual(sample(0), rest);
+  const face = layHumanOpenings(head, joints, body, identity);
+  for (const [x, y, z] of [face.landmarks.stomion, face.landmarks.menton, face.landmarks.nasion]) {
+    assert.ok(Math.abs(x) < 0.1);
+    assert.ok(V.norm(V.sub(recover(project([x, y, z])), [x, y, z])) < 0.001);
+  }
+});
+
+test("Check cheek and orbital goals against the projected eye corners", () => {
+  const { body, identity, neck, joints } = fixture("averageWoman");
+  const eye = (length: number, tilt: number) =>
+    ({ palpebralFissureLength: length, palpebralFissureHeight: 11, canthalTilt: tilt });
+  const inspect = (left: number, right: number, tilt = 0, axial = 24) => {
+    const face = { ...identity.face,
+      eyePair: { left: eye(left, tilt), right: eye(right, 0) },
+      eyeGlobe: { left: { diameter: 24, axialLength: axial }, right: { diameter: 24, axialLength: 24 } },
+    };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const model = { ...identity, face };
+    const head = layHumanHead(joints, body, model, neck, notes);
+    const opened = layHumanOpenings(head, joints, body, model, undefined, notes);
+    const corners = [opened.landmarks, opened.right].map(({ endocanthion: a, exocanthion: b }, i) => {
+      const length = i ? right : left;
+      const [x, y, z] = V.sub(b, a);
+      const lateral = Math.sqrt(length * length - y * y - z * z);
+      assert.ok(Math.abs(Math.abs(x) - lateral) < 0.001);
+      assert.ok(Math.abs(a[0]) < Math.abs(b[0]));
+      assert.ok(Math.abs(Math.abs(a[0]) - face.intercanthalWidth / 2) < 0.001);
+      return [Math.abs(b[0]), y, z];
+    });
+    // The shared skull is inferred from lengths. Read it independently
+    // of the solved eye using fixed stations on the carried skin.
+    const { cheekbone, orbitSide } = head.landmarks;
+    const sections = [1.91, 2.03, 2.11].flatMap((place) => [54, 65, 74].map((turn) => head.at(place, turn)));
+    const rays = [joints.leftEye[1], joints.leftEye[1] - 20].flatMap((height) =>
+      [35, 42, 49].map((left) => head.front(left, height)));
+    return { corners, support: { cheekbone, orbitSide, sections, rays }, notes };
+  };
+  const rest = inspect(30, 30);
+  assert.ok(Math.abs(rest.corners[0]![2]!) > 0);
+  for (const changed of [inspect(30, 30, 12), inspect(30, 30, 0, 26)]) {
+    assert.notEqual(changed.corners[0]![0], rest.corners[0]![0]);
+    assert.deepEqual(changed.corners[1], rest.corners[1]);
+  }
+  const unilateral = inspect(32, 30);
+  assert.notDeepEqual(unilateral.support, rest.support);
+  assert.notDeepEqual(unilateral.support.rays, rest.support.rays);
+  assert.deepEqual(unilateral.support, inspect(30, 32).support);
+  const cancelled = inspect(32, 28);
+  assert.deepEqual(cancelled.support, rest.support);
+  assert.notDeepEqual(cancelled.corners, rest.corners);
+  assert.deepEqual(inspect(30, 30), rest);
+});
 
 test("the inner end of the brow stays level with the ridge over the pupil", () => {
   for (const name of ["averageWoman", "averageMan"] as const) {

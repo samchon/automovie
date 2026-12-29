@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_SKIN_ASSEMBLY } from "./HUMAN_SKIN_ASSEMBLY";
+import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import { composeHumanSkin } from "./composeHumanSkin";
 import { keepHumanSkinParts } from "./keepHumanSkinParts";
@@ -18,6 +19,73 @@ function tube(places: number[], notch: number): IHumanSkinSketch {
     turns: [{ row: places.indexOf(notch), points: [4] }],
   };
 }
+
+test.each([8, 16])("Prove which reflected loft settlements survive a unilateral socket edit over %i intervals", (count) => {
+  const places = Array.from({ length: count + 1 }, (_, i) => 1 + 3 * i / count);
+  const sketches: Record<string, IHumanSkinSketch> = {};
+  const supply = (node: IHumanSkinNode): void => {
+    if (typeof node === "string") {
+      sketches[node] ??= { ...tube(places, 2.5), half: 32, detail: 0.2 };
+    } else if (node.type === "pair") supply(node.child);
+    else node.children.forEach(supply);
+  };
+  supply(HUMAN_SKIN_ASSEMBLY);
+  const read = (changes: Record<string, IHumanSkinSketch>) => {
+    const { tree, mirror } = composeHumanSkin(HUMAN_SKIN_ASSEMBLY, { ...sketches, ...changes });
+    const joins: number[] = [];
+    const order: string[] = [];
+    const parts = new Map<string, Assembly.IPart>();
+    const shared: string[] = [];
+    const cutters: string[] = [];
+    const visit = (node: Assembly.INode, cut: boolean): void => {
+      if (node.type !== "part") {
+        joins.push(node.radius);
+        node.children.forEach((child, i) => visit(child, cut || (node.type === "difference" && i > 0)));
+        return;
+      }
+      order.push(node.name);
+      parts.set(node.name, node);
+      if (cut) cutters.push(node.name);
+      else if (node.name.endsWith(".right")) {
+        const left = parts.get(node.name.slice(0, -6))!;
+        assert.deepEqual(left.places, []);
+        assert.deepEqual(node.places, [Assembly.reflection({ point: [0, 0, 0], normal: [1, 0, 0] })]);
+        if (left.sketch === node.sketch) shared.push(left.name);
+      }
+    };
+    visit(tree, false);
+    return { order, shared, cutters, joins, parts, mirror };
+  };
+  const rest = read({});
+  assert.ok(rest.mirror);
+  assert.equal(rest.order.length - rest.cutters.length, 57);
+  assert.equal(rest.shared.length, 26);
+  const socket = tube(places, 2.5);
+  const change = { "globe.right": { ...socket, detail: 0.2, end: [1, 10, 0] as AutoMovieVector3Tuple } };
+  const edited = read(change);
+  assert.equal(edited.mirror, undefined);
+  assert.deepEqual(edited.order, rest.order);
+  assert.deepEqual(edited.joins, rest.joins);
+  assert.deepEqual(edited.shared, rest.shared);
+  assert.ok(edited.cutters.includes("globe.right"));
+  assert.notDeepEqual(edited.parts.get("globe.right"), rest.parts.get("globe.right"));
+  // Matching local shapes and frames alone do not certify a settlement.
+  // The cutter differs even when the entire additive list is unchanged.
+  const limbs = edited.shared.filter((name) => !["lids", "ear", "noseWing"].includes(name));
+  assert.equal(limbs.length, 23);
+  for (const name of limbs) {
+    assert.deepEqual(edited.parts.get(name), rest.parts.get(name));
+    assert.deepEqual(edited.parts.get(name + ".right"), rest.parts.get(name + ".right"));
+  }
+  const narrow = read({ ...change, "lids.right": { ...sketches.lids!, half: 16 } });
+  assert.deepEqual(narrow.order, rest.order);
+  assert.deepEqual(narrow.shared, rest.shared.filter((name) => name !== "lids"));
+  const changed = narrow.joins.filter((width, i) => width !== rest.joins[i]);
+  assert.equal(changed.length, 2);
+  assert.deepEqual(changed, [16 * (0.4 / 15.85), 16 * (1 / 15.85)]);
+  assert.deepEqual(read(change), edited);
+  assert.deepEqual(read({}), rest);
+});
 
 function trunk(sketch: IHumanSkinSketch): Assembly.IPart {
   const { tree } = composeHumanSkin("trunk", { trunk: sketch });

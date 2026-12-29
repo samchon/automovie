@@ -36,6 +36,48 @@ import { sketchHumanOralLining } from "./sketchHumanOralLining";
 
 type Laid = ReturnType<typeof layHumanFace>;
 
+test.each(["smallWoman", "largeMan"] as const)("Measure signed shape response on unfamiliar Human profiles with fixed calibration on %s", (name) => {
+  const params = person(name);
+  const measures = humanBodyAnatomyResolve(params);
+  const identity = humanHeadAnatomyResolve(params, measures);
+  const joints = humanCanonicalJointsOf(params);
+  const { head } = lay(params);
+  const eye = { palpebralFissureLength: 30, palpebralFissureHeight: 11, canthalTilt: 0 };
+  const observe = (left: number, right: number) => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const raised = (step: number) => ({ ...eye, palpebralFissureHeight: eye.palpebralFissureHeight + step });
+    const model = { ...identity, face: { ...identity.face, eyePair: { left: raised(left), right: raised(right) } } };
+    const { lids, landmarks } = layHumanOpenings(head, joints, measures, model, undefined, notes);
+    const read = (lid: typeof lids[0]) => {
+      // Intersect the drawn front edges with the pupil vertical.
+      // Use the loft points themselves, without querying the margin law.
+      const { rows } = drawHumanLids(head, lid);
+      const edge = rows.map((row) => row[2]!);
+      const heights = edge.filter(([x]) => Math.abs(x - lid.eye[0]) < 1e-9).map(([, y]) => y);
+      assert.equal(heights.length, 2);
+      return { gap: Math.max(...heights) - Math.min(...heights), edge };
+    };
+    return { left: read(lids[0]), right: read(lids[1] ?? lids[0]), nose: landmarks.pronasale, notes };
+  };
+  const rest = observe(0, 0);
+  const responds = (from: typeof rest.left, to: typeof rest.left, step: number) =>
+    Math.abs(to.gap - from.gap - step) < 1e-9 && !isDeepStrictEqual(to.edge, from.edge);
+  for (const step of [-1, -0.5, -0.25, 0.25, 0.5, 1]) {
+    const a = observe(step, 0);
+    const b = observe(0, step);
+    const reported = { gap: rest.left.gap + step, edge: rest.left.edge };
+    assert.ok(!responds(rest.left, reported, step), "a moving measurement alone is insufficient");
+    assert.ok(responds(rest.left, a.left, step));
+    assert.ok(responds(rest.right, b.right, step));
+    assert.deepEqual(a.right, rest.right);
+    assert.deepEqual(b.left, rest.left);
+    assert.deepEqual(a.nose, rest.nose);
+    assert.deepEqual(b.nose, rest.nose);
+    assert.deepEqual(a, observe(step, 0));
+  }
+  assert.deepEqual(observe(0, 0), rest);
+});
+
 test("facial profiles keep each eye's globe at a fixed symmetric bind", (): void => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
   const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);

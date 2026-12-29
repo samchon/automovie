@@ -1,5 +1,5 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -63,6 +63,95 @@ function makeCompressionTarget(
   }
   return { name: "customAction", positions: deltas, normals: null };
 }
+
+test.each([8, 16])("Evaluate sparse transport of rest detail through stable facial patches at %i cells", (cells) => {
+  const span = 1 / 16;
+  const { positions, indices } = makePatch(cells, span);
+  const count = positions.length / 3;
+  const corners = [0, cells, count - 1, count - 1 - cells];
+  const point = (v: number): AutoMovieVector3Tuple =>
+    [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
+  // The two coarse right triangles have equal rest area. Detail is
+  // normal to the patch, so only the third column of F is needed.
+  const detail = new Float64Array(count);
+  const weights = new Float64Array(3 * count);
+  const column = new Uint8Array(3 * count);
+  let nonzeros = 0;
+  for (let v = 0; v < count; ++v) {
+    const [x, y] = point(v);
+    const u = x / span + 0.5;
+    const w = y / span + 0.5;
+    weights.set([1 - Math.max(u, w), Math.abs(u - w), Math.min(u, w)], 3 * v);
+    column.set([0, u > w ? 1 : 3, 2], 3 * v);
+    positions[3 * v + 2] = detail[v] = Math.min(u, 1 - u, w, 1 - w) / 256;
+    for (let i = 3 * v; i < 3 * v + 3; ++i) if (weights[i]) ++nonzeros;
+  }
+  assert.equal(weights.byteLength + column.byteLength + detail.byteLength, 35 * count);
+  // The first and last weights vanish on two outer edges apiece.
+  // The middle weight vanishes on the common diagonal.
+  assert.equal(nonzeros, 3 * count - 2 * (2 * cells + 1) - (cells + 1));
+  const full = (pose: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple) =>
+    Array.from({ length: count }, (_, v) => pose(point(v)));
+  const transport = (controls: AutoMovieVector3Tuple[]) => {
+    const [a, b, c, d] = controls;
+    const one = V.unit(V.cross(V.sub(b!, a!), V.sub(c!, a!)));
+    const two = V.unit(V.cross(V.sub(c!, a!), V.sub(d!, a!)));
+    if (!one || !two) return undefined;
+    const shared = V.scale(V.add(one, two), 0.5);
+    if (V.norm(shared) < 1e-8) return undefined;
+    const normals = [shared, one, shared, two];
+    let visits = 0;
+    const moved = Array.from({ length: count }, (_, v) => {
+      let p: AutoMovieVector3Tuple = [0, 0, 0];
+      for (let i = 3 * v; i < 3 * v + 3; ++i) {
+        const weight = weights[i]!;
+        if (!weight) continue;
+        ++visits;
+        const k = column[i]!;
+        p = V.add(p, V.scale(V.add(controls[k]!, V.scale(normals[k]!, detail[v]!)), weight));
+      }
+      return p;
+    });
+    assert.equal(visits, nonzeros);
+    return moved;
+  };
+  const measure = (posed: AutoMovieVector3Tuple[]) => measureHumanFaceCompression(positions, indices, [{
+    name: "customAction", normals: null,
+    positions: Float32Array.from(posed.flatMap((p, v) => V.sub(p, point(v)))),
+  }]);
+  const normal = (mesh: AutoMovieVector3Tuple[], i: number) => {
+    const a = mesh[indices[i]!]!;
+    const b = mesh[indices[i + 1]!]!;
+    const c = mesh[indices[i + 2]!]!;
+    return V.unit(V.cross(V.sub(b, a), V.sub(c, a)))!;
+  };
+  const check = (posed: AutoMovieVector3Tuple[]) => {
+    const moved = transport(corners.map((v) => posed[v]!))!;
+    for (let i = 0; i < indices.length; i += 3)
+      assert.ok(V.dot(normal(moved, i), normal(posed, i)) > 1 - 1e-12);
+    assert.deepEqual(moved, posed);
+    assert.deepEqual(measure(moved), measure(posed));
+    return moved;
+  };
+  const rest = check(full((p) => p));
+  // Stay below the physical displacement limit of the compression reader.
+  check(full(([x, y, z]) => [x, 1 / 64 - z, y]));
+  check(full(([x, y, z]) => [0.75 * x, y, z]));
+  const [a, b, c] = corners.map(point);
+  assert.equal(transport([a!, b!, c!, b!]), undefined, "opposed face normals cancel");
+  assert.equal(transport([a!, a!, c!, b!]), undefined, "a lost triangle has no frame");
+  // A localized expression is not determined by the four corners.
+  const expression = makeCompressionTarget(positions, 0, 0.4);
+  const posed = rest.map((p, v): AutoMovieVector3Tuple => [p[0] + expression.positions[3 * v]!, p[1], p[2]]);
+  const missed = transport(corners.map((v) => posed[v]!))!;
+  assert.ok(Math.max(...missed.map((p, v) => V.norm(V.sub(p, posed[v]!)))) > 0.0001);
+  let normalError = 0;
+  for (let i = 0; i < indices.length; i += 3)
+    normalError = Math.max(normalError, V.norm(V.sub(normal(missed, i), normal(posed, i))));
+  assert.ok(normalError > 0);
+  assert.notDeepEqual(measure(missed), measure(posed));
+  assert.deepEqual(check(full((p) => p)), rest);
+});
 
 describe("compression-driven facial wrinkles (#6065)", (): void => {
   test.each([8, 16])("measures the rest frame of each of %i shared triangles once", (count): void => {

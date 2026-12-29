@@ -22,6 +22,7 @@ import type { IHumanSurface } from "../IHumanSurface";
 import { buildHumanSurface } from "../buildHumanSurface";
 import { composeHumanSkin } from "../composeHumanSkin";
 import { keepHumanSkinParts } from "../keepHumanSkinParts";
+import { keepOuterSkin } from "../keepOuterSkin";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
 import { readHumanJoint } from "../readHumanJoint";
@@ -155,7 +156,7 @@ function turnedOver(
     return `signed distances in mm at -${step}, 0, +${step} mm along winding: ${values}`;
   }
   const distances = new Map<string, (point: AutoMovieVector3Tuple) => number>();
-  function original(owner: string, [forward, up, right]: AutoMovieVector3Tuple): number {
+  function inSketch(owner: string, point: AutoMovieVector3Tuple): number {
     // The right sketch is stored as a left ear or lid even when authored
     // separately. Undo the surface's axis change and then its reflection.
     const mirrored = owner.endsWith(".right");
@@ -165,7 +166,10 @@ function turnedOver(
       distance = AutoMovieGeometryLoftAssembly.prepareDistance(sketches[key]!);
       distances.set(key, distance);
     }
-    return distance([(mirrored ? 1000 : -1000) * right, 1000 * up, 1000 * forward]);
+    return distance(mirrored ? [-point[0], point[1], point[2]] : point);
+  }
+  function original(owner: string, [forward, up, right]: AutoMovieVector3Tuple): number {
+    return inSketch(owner, [-1000 * right, 1000 * up, 1000 * forward]);
   }
   const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const turned: Map<string, number> = new Map();
@@ -194,9 +198,9 @@ function turnedOver(
   // Trace the first subcell component back to its cutters. The diagnostic
   // locates a vertex to 0.1 mm, so compare the field on both sides of it.
   function component(detail: string): string {
-    const at = /one of them ([-.\d]+), ([-.\d]+), ([-.\d]+) mm left/u.exec(detail);
-    if (!at) return detail;
-    const point: AutoMovieVector3Tuple = [Number(at[1]), Number(at[2]), Number(at[3])];
+    const location = componentLocation(detail);
+    if (!location) return detail;
+    const { point, stage } = location;
     const { tree, mirror, used } = composeHumanSkin(node, sketches);
     const joined = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
     const step = Math.min(...[...used].map((name) => sketches[name]!.detail));
@@ -206,11 +210,11 @@ function turnedOver(
         read(V.add(point, V.scale(axis, offset * step))).toFixed(3),
       ).join(" "),
     );
-    const samples = [...used].flatMap((name) => {
-      const read = AutoMovieGeometryLoftAssembly.prepareDistance(sketches[name]!);
+    const samples = [...new Set([...used, ...parts])].flatMap((name) => {
+      const read = (p: AutoMovieVector3Tuple) => inSketch(name, p);
       return Math.abs(read(point)) <= 3 * step ? [[name, trace(read)]] : [];
     });
-    return detail + ` Signed mm across each axis in half steps of ${step} mm: ` +
+    return `${stage}: ${detail} Signed mm across each axis in half steps of ${step} mm: ` +
       JSON.stringify({ joined: trace(joined), samples });
   }
   return {
@@ -218,6 +222,64 @@ function turnedOver(
     loose: notes.filter(({ contract }) => contract === "one piece of skin").map(({ node: part, detail }) => `${part}: ${component(detail)}`),
   };
 }
+
+/** The contour reports left/up/forward in mm. Exterior selection has already changed axes and units. */
+function componentLocation(detail: string): { stage: string; point: AutoMovieVector3Tuple } | undefined {
+  const contour = /one of them ([-.\d]+), ([-.\d]+), ([-.\d]+) mm left/u.exec(detail);
+  if (contour) return { stage: "contour", point: [Number(contour[1]), Number(contour[2]), Number(contour[3])] };
+  const shell = /left out at ([-.\d]+), ([-.\d]+), ([-.\d]+) metres/u.exec(detail);
+  if (shell) return {
+    stage: "exterior selection", point: [-1000 * Number(shell[3]), 1000 * Number(shell[2]), 1000 * Number(shell[1])],
+  };
+  return undefined;
+}
+
+test.each([2, 4])("Track disconnected face components independently of triangle orientation for %i pieces", (count) => {
+  // A large cheek and separate small outward tetrahedra. No vertex is
+  // shared, so the independently known number of components is count + 1.
+  const points: number[] = [];
+  const faces: number[] = [];
+  const owners: number[] = [];
+  for (let i = 0; i <= count; ++i) {
+    const x = 0.0491 + (i - 1) * 0.003;
+    const y = 1.5631;
+    const z = -0.0781;
+    const side = i ? 0.0005 : 0.002;
+    points.push(x, y, z, x + side, y, z, x, y + side, z, x, y, z + side);
+    faces.push(...[0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3].map((v) => 4 * i + v));
+    owners.push(i, i, i, i);
+  }
+  const read = (reverse: boolean) => {
+    let visits = 0;
+    const source = Uint32Array.from(faces);
+    if (reverse) source.subarray(12, 24).reverse();
+    const indices = new Proxy(source, {
+      get(rows, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+        return Reflect.get(rows, key, rows);
+      },
+    });
+    const skin = keepOuterSkin({
+      indices, positions: Float64Array.from(points), normals: new Float64Array(points.length),
+      charts: new Float64Array(2 * owners.length),
+      owners: Int32Array.from(owners), parts: Array.from({ length: count + 1 }, (_, i) => String(i)), notes: [],
+    });
+    assert.ok(visits >= faces.length && visits <= 6 * faces.length);
+    assert.deepEqual(skin.indices, source.slice(0, 12));
+    assert.deepEqual(skin.notes.map(({ node, contract }) => [node, contract]),
+      Array.from({ length: count }, (_, i) => [String(i + 1), "one piece of skin"]));
+    assert.equal(skin.notes.filter(({ detail }) => detail.includes("cavity")).length, Number(reverse));
+    return skin.notes;
+  };
+  const first = read(false);
+  const witness = componentLocation(first[0]!.detail)!;
+  assert.equal(witness.stage, "exterior selection");
+  const previous = componentLocation("2 loose pieces, one of them 78.1, 1563.1, 49.1 mm left")!;
+  assert.equal(previous.stage, "contour");
+  assert.ok(V.norm(V.sub(witness.point, previous.point)) < 1e-9);
+  assert.deepEqual(read(true).slice(1), first.slice(1));
+  assert.deepEqual(read(false), first);
+});
 
 for (const lids of [true, false]) for (const lining of [true, false]) {
   const parts = ["head", "lips", ...(lids ? ["lids"] : []), "lipSlit", ...(lining ? ["mouth.sac"] : [])];
