@@ -1,5 +1,6 @@
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieProductionReader } from "../../film/IAutoMovieProductionReader";
 import type { IAutoMovieFilmSound } from "../../production/delivery/IAutoMovieFilmSound";
 import type { IAutoMovieLoudnessIntent } from "../../production/delivery/IAutoMovieLoudnessIntent";
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
@@ -49,6 +50,13 @@ export namespace IAutoMovieMixFilmSound {
 
     /** Prepared event sound with the findings of any omitted occurrences. */
     eventPreparation?: IAutoMovieMixFilmSound.IEventPreparation | undefined;
+
+    /**
+     * Optional compiled production reader supplying live staged body poses,
+     * shot cameras across cuts, and environment sites for resolving sound
+     * sources when an item omits an explicit `place` (`#8847`).
+     */
+    production?: IAutoMovieProductionReader | undefined;
 
     /** How the WAVE file stores the samples. Default `pcm16`. */
     samples?: IAutoMovieMixFilmSound.SampleFormat;
