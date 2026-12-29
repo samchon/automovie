@@ -36,7 +36,7 @@ const clauses: Record<string, string[]> = {
   primitives: ["Environment compiler boundary", "No hidden calculation", "Feature promise test"],
   templates: ["Primitive composition", "No hidden calculation", "Feature promise test"],
   archetypePrimitives: ["Primitive compiler boundary", "No hidden calculation", "Feature promise test"],
-  clauses: ["Ownership and demand", "Calculation, accuracy and efficiency"],
+  clauses: ["Ownership and demand", "Calculation, accuracy and efficiency", "Reuse and preparation"],
 };
 
 /** Resolve selected units to the file and symbol path a statement must address. */
@@ -253,7 +253,7 @@ test("accepts a false statement that names a case as missing", () => {
   assert.deepEqual(statementCitationErrors(api, statement, () => undefined), []);
 });
 
-test("the checker requires both answers once on each public function and method", async (): Promise<void> => {
+test("the checker requires all three answers once on each public function and method", async (): Promise<void> => {
   const dir: string = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "contract-scope-")));
   const file: string = path.join(dir, "evidence.config.json");
   const rules: string = ".agents/skills/contracts/clauses.md";
@@ -267,7 +267,9 @@ test("the checker requires both answers once on each public function and method"
     "#ownership-and-demand Only the requested edge is read. (satisfied: true)";
   const cost: string = "@evidence " + rules +
     "#calculation-accuracy-and-efficiency One read returns the expected length. (satisfied: true)";
-  const both: string = owner + "\n * " + cost;
+  const reuse: string = "@evidence " + rules +
+    "#reuse-and-preparation Repeated reads reuse the prepared reader with zero rebuilds. (satisfied: true)";
+  const all: string = owner + "\n * " + cost + "\n * " + reuse;
   function code(first: string, second: string): string {
     return "export interface Reader {\n/**\n * " + first +
       "\n */\nread(): number;\nlength: number;\n}\n/**\n * " + second +
@@ -277,7 +279,7 @@ test("the checker requires both answers once on each public function and method"
     write("evidence.config.json", JSON.stringify(await configuration("kinematics")));
     const root: string = findWorkspaceRoot(process.cwd());
     write(rules, fs.readFileSync(path.join(root, "packages/kinematics", rules), "utf8"));
-    write(source, code(both, both));
+    write(source, code(all, all));
     const { report, graphInput, graph } = await EvidenceChecker.analyze(file);
     assert.equal(report.exitCode, 0, JSON.stringify(report.diagnostics));
     assert.equal(report.counts.activeClaims, 1);
@@ -286,26 +288,27 @@ test("the checker requires both answers once on each public function and method"
     assert.deepEqual(addresses(dir, claim.references[0]!), [
       rules + "#calculation-accuracy-and-efficiency",
       rules + "#ownership-and-demand",
+      rules + "#reuse-and-preparation",
     ]);
-    assert.equal(graph.claims[0]!.obligations[0]!.edges.length, 4);
+    assert.equal(graph.claims[0]!.obligations[0]!.edges.length, 6);
     for (const [body, issue] of [
-      [code("", both), "graph-checklist-missing"],
-      [code(owner, both), "graph-checklist-missing"],
-      [code(both, cost), "graph-checklist-missing"],
-      [code(both, both + "\n * " + cost), "graph-duplicate-evidence"],
-      [code(both.replace("true", "false"), both), "graph-unsatisfied"],
-      [code(both, both.replace(cost, cost.replace("true", "false"))), "graph-unsatisfied"],
-      [code(both, both.replace(" (satisfied: true)", "")), "graph-missing-satisfaction"],
-      [code(both, both.replace("true", "maybe")), "graph-malformed-satisfaction"],
-      [code(both.replace("@evidence ", "@evidenceExclude "), both), "graph-forbidden-exclusion"],
-      [code(both, both.replace("#ownership-and-demand", "")), "graph-checklist-aggregate"],
+      [code("", all), "graph-checklist-missing"],
+      [code(owner + "\n * " + cost, all), "graph-checklist-missing"],
+      [code(all, cost + "\n * " + reuse), "graph-checklist-missing"],
+      [code(all, all + "\n * " + cost), "graph-duplicate-evidence"],
+      [code(all.replace("true", "false"), all), "graph-unsatisfied"],
+      [code(all, all.replace(reuse, reuse.replace("true", "false"))), "graph-unsatisfied"],
+      [code(all, all.replace(" (satisfied: true)", "")), "graph-missing-satisfaction"],
+      [code(all, all.replace("true", "maybe")), "graph-malformed-satisfaction"],
+      [code(all.replace("@evidence ", "@evidenceExclude "), all), "graph-forbidden-exclusion"],
+      [code(all, all.replace("#ownership-and-demand", "")), "graph-checklist-aggregate"],
     ] as const) {
       write(source, body);
       const broken: IEvidenceCheckReport = await EvidenceChecker.check(file);
       assert.equal(broken.exitCode, 1, JSON.stringify(broken.diagnostics));
       assert.ok(broken.diagnostics.some((entry) => entry.code === issue), JSON.stringify(broken.diagnostics));
     }
-    write(source, code(both, both));
+    write(source, code(all, all));
     write(rules, "# Missing clauses\n");
     const empty: IEvidenceCheckReport = await EvidenceChecker.check(file);
     assert.equal(empty.exitCode, 1);

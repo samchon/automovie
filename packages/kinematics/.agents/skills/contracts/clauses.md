@@ -10,4 +10,10 @@ Cite the method or state the deterministic indexing, ordering, cutting, formatti
 
 Verify the final composed motion at drawn frames, checking clocks, active constraints, forward kinematics, balance and one-sided rates at knots, extrema and both sides of activation, impact and release. Distinguish success, nearest pose, proven conflict and undecided search, and report each drop, clip, clamp and unresolved part at the offending entry.
 
-Name callback types and test methods and prepared readers through public services or staging on unrelated rigs or shapes across varied scales and orientations. Skip unchanged spans across edits and reverts; repeated, reverse and random prepared reads must reuse preparation without searching, solving or integrating.
+Name callback types and test methods and prepared readers through public services or staging on unrelated rigs or shapes across varied scales and orientations. Count spans, coupled groups, solver starts, pose evaluations and root isolations.
+
+## Reuse and preparation
+
+Use shared Geometry and Physics prepared queries directly and compile motion curves, indexes and schedules once per relevant dependency change without mandating preparation avoidable by a closed form. Serve repeated, forward, reverse and random time reads directly from prepared readers without frame-level reconstruction, searching, solving, integrating, scene-key serialization or hidden global caches including `WeakMap`.
+
+Recompute only affected spans and coupled groups after a target edit and match fresh poses and findings on revert, proving zero rebuilds on unchanged spans while preserving demanded preparation and findings. Keep retained reader entries bounded and release compilation intermediates when preparation completes.
