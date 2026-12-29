@@ -5953,4 +5953,326 @@ test("rolling band radius resolves from a same-link port mark across shifts, rot
     JSON.stringify(degenerateOnAxis.errors),
   );
   assert.equal(degenerateOnAxis.value?.bands.backup?.radius, 0.25);
+
+  // 5. Missing child use in band.radius ref diagnoses at root.bands.tread.radius.use with partial results,
+  //    and a child tyre whose mark uses its own local draw dimension (mm -> m) resolves after child binding.
+  const missingChild = wheelWithMark({
+    radiusM: 0.3,
+    widthM: 0.2,
+    radiusSpec: { use: "absentTyre", name: "mark" },
+    extraValidBand: true,
+  });
+  assert.equal(missingChild.success, false);
+  assert.ok(
+    missingChild.errors.some(
+      (e) => e.kind === "reference" && e.segments.join(".") === "root.bands.tread.radius.use",
+    ),
+    JSON.stringify(missingChild.errors),
+  );
+  assert.equal(missingChild.value?.bands.backup?.radius, 0.25);
+
+  const drawnChildWheel = AutoMovieGeometryModel.assemblePart({
+    id: "drawn-child-wheel",
+    root: {
+      part: {
+        type: "assembly",
+        base: "axle",
+        uses: {
+          axle: {
+            part: block({ spindle: port(0, 0, 0) }),
+          },
+          tyre: {
+            draw: {
+              family: "tyre",
+              units: { outerR: "mm", width: "mm" },
+              fixed: { outerR: 280, width: 160 },
+            },
+            part: {
+              type: "leaf",
+              element: {
+                shape: {
+                  type: "cylinder",
+                  radius: { dimension: "outerR" },
+                  height: { dimension: "width" },
+                },
+                color: "#222222",
+                roughness: 0.9,
+                weight: { type: "measured", kg: 3.5 },
+              },
+              ports: {
+                hub: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                tread: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                mark: {
+                  frame: {
+                    xyz: [{ dimension: "outerR" }, { operator: "/", left: { dimension: "width" }, right: 2 }, 0],
+                    xyzw: [0, 0, 0, 1],
+                  },
+                  accepts: "both",
+                },
+              },
+            },
+          },
+        },
+        joins: {
+          spin: {
+            type: "hinge",
+            from: { use: "axle", name: "spindle" },
+            to: { use: "tyre", name: "hub" },
+            range: "endless",
+            drive: "independent",
+          },
+        },
+        bands: {
+          tread: {
+            at: { use: "tyre", name: "tread" },
+            axis: { joint: "spin" },
+            coaxialGap: 0.001,
+            coaxialAngle: 0.1,
+            radius: { use: "tyre", name: "mark" },
+            interval: [-0.08, 0.08],
+            material: "rubber",
+          },
+        },
+      },
+    },
+  });
+  assert.ok(drawnChildWheel.success, JSON.stringify(drawnChildWheel));
+  assert.ok(Math.abs(drawnChildWheel.value.bands.tread!.radius - 0.28) <= 1e-12);
+});
+
+test("bidirectional radial fit roles cover single-role inference, legacy order, and 0-0.5 mm clearance matrix (#8795, #8839)", () => {
+  const makePart = (radius: number, role?: "pilot" | "bore"): IAutoMoviePartLeaf =>
+    block({
+      mate: {
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        accepts: "both",
+        fit: {
+          spec: "hub",
+          ...(role !== undefined ? { role } : {}),
+          radius,
+          clearance: [0, 0.0005],
+        },
+      },
+    });
+  const checkJoin = (
+    pilotRadius: number,
+    boreRadius: number,
+    pilotRole: "pilot" | "bore" | undefined,
+    boreRole: "pilot" | "bore" | undefined,
+    reversed: boolean,
+  ) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: "fit-matrix",
+      root: {
+        part: {
+          type: "assembly",
+          base: reversed ? "borePart" : "pilotPart",
+          uses: {
+            pilotPart: { part: makePart(pilotRadius, pilotRole) },
+            borePart: { part: makePart(boreRadius, boreRole) },
+          },
+          joins: {
+            j: {
+              type: "fixed",
+              from: { use: reversed ? "borePart" : "pilotPart", name: "mate" },
+              to: { use: reversed ? "pilotPart" : "borePart", name: "mate" },
+            },
+          },
+        },
+      },
+    });
+
+  // For 20 mm pilot and 0..0.5 mm clearance: bores 19.9 (-0.1), 20.4 (+0.4), 20.6 (+0.6) -> only 20.4 passes
+  // in BOTH join directions for both-roles, pilot-only, and bore-only declarations.
+  for (const [pRole, bRole] of [
+    ["pilot", "bore"],
+    ["pilot", undefined],
+    [undefined, "bore"],
+  ] as const) {
+    for (const reversed of [false, true]) {
+      assert.equal(checkJoin(0.02, 0.0199, pRole, bRole, reversed).success, false);
+      assert.equal(checkJoin(0.02, 0.0204, pRole, bRole, reversed).success, true);
+      assert.equal(checkJoin(0.02, 0.0206, pRole, bRole, reversed).success, false);
+    }
+  }
+  // Neither role uses legacy to - from: forward passes on 20.4, reversed fails (-0.4 mm).
+  assert.equal(checkJoin(0.02, 0.0204, undefined, undefined, false).success, true);
+  assert.equal(checkJoin(0.02, 0.0204, undefined, undefined, true).success, false);
+  // Conflicting equal roles (both pilot or both bore) fail with conflict.
+  const bothPilots = checkJoin(0.02, 0.0204, "pilot", "pilot", false);
+  assert.equal(bothPilots.success, false);
+  assert.ok(bothPilots.errors.some((e) => e.kind === "conflict"));
+});
+
+test("hollow 24-segment tube branch reuse, nested pattern failure paths, and scatter link/normal controls (#8852, #8832)", () => {
+  // 1. #8852: Stem + N=8 and N=16 equal hollow 24-segment tubes => 2 formsOf builds;
+  //    N distinct lengths => 1 + N builds.
+  const hollowTube = (height: number): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: 0.02, inner: 0.015 },
+          { y: height, outer: 0.02, inner: 0.015 },
+        ],
+        segments: 24,
+      },
+      color: "#998877",
+      roughness: 0.6,
+      weight: { type: "measured", kg: 0.25 },
+    },
+    ports: {},
+  });
+  for (const n of [8, 16]) {
+    for (const distinct of [false, true]) {
+      let builds: number = 0;
+      const uses: Record<string, IAutoMoviePartUse> = {
+        stem: { part: hollowTube(0.4) },
+      };
+      for (let i: number = 0; i < n; ++i) {
+        uses[`branch_${i}`] = {
+          part: hollowTube(distinct ? 0.15 + i * 0.01 : 0.2),
+          copies: [{ key: "k", frame: { xyz: [i * 0.1, 0, 0], xyzw: [0, 0, 0, 1] } }],
+        };
+      }
+      const res = AutoMovieGeometryModel.assemblePart({
+        id: `tubes-${n}-${distinct ? "distinct" : "equal"}`,
+        root: { part: { type: "assembly", base: "stem", uses, joins: {} } },
+        formsOf: (req) => {
+          ++builds;
+          return AutoMovieGeometryModel.buildForms(req);
+        },
+      });
+      assert.ok(res.success, JSON.stringify(res));
+      assert.equal(builds, distinct ? 1 + n : 2);
+    }
+  }
+
+  // 2. #8852: Invalid nested pattern element preserves relative "element" path and is NOT cached
+  //    (both occurrences receive their own findings).
+  const badPatternLeaf = (): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: {
+        type: "pattern",
+        element: { type: "box", width: -0.1, height: 0.1, depth: 0.1 },
+        rule: {
+          type: "lattice",
+          step: { x: 0.2, y: 0, z: 0 },
+          row: { x: 0, y: 0.2, z: 0 },
+          fill: { rows: 1, columns: 2 },
+        },
+      },
+      color: "#888888",
+      roughness: 0.5,
+      weight: { type: "measured", kg: 0.5 },
+    },
+    ports: {},
+  });
+  const badNested = AutoMovieGeometryModel.assemblePart({
+    id: "bad-nested-pattern",
+    root: {
+      part: {
+        type: "assembly",
+        base: "base",
+        joins: {},
+        uses: {
+          base: { part: { type: "frame", ports: {} } },
+          a: {
+            part: badPatternLeaf(),
+            copies: [{ key: "1", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } }],
+          },
+          b: {
+            part: badPatternLeaf(),
+            copies: [{ key: "1", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } }],
+          },
+        },
+      },
+    },
+  });
+  assert.equal(badNested.success, false);
+  const aErrs = badNested.errors.filter((e) => e.segments.includes("a"));
+  const bErrs = badNested.errors.filter((e) => e.segments.includes("b"));
+  assert.ok(aErrs.length > 0 && bErrs.length > 0, JSON.stringify(badNested.errors));
+  assert.ok(aErrs.some((e) => e.segments.includes("element")), JSON.stringify(aErrs));
+
+  // 3. #8832: Scattering onto a hinged moving sibling mounts every copy on that moving link
+  //    with right-handed unit quaternions aligned to the face outward normal (+Y), and unknown
+  //    face names diagnose cleanly.
+  const hingedScatter = AutoMovieGeometryModel.assemblePart({
+    id: "hinged-lid-scatter",
+    root: {
+      seed: 13,
+      part: {
+        type: "assembly",
+        base: "boxBase",
+        uses: {
+          boxBase: { part: block({ hingePin: port(0, 0.1, 0) }) },
+          lid: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.4, height: 0.02, depth: 0.25 },
+                color: "#775533",
+                roughness: 0.7,
+                weight: { type: "measured", kg: 0.5 },
+              },
+              ports: { hingeBore: port(0, -0.01, 0) },
+            },
+          },
+          stud: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "cone", radius: 0.005, height: 0.01 },
+                color: "#ccaa44",
+                roughness: 0.3,
+                weight: { type: "measured", kg: 0.002 },
+              },
+              ports: {},
+            },
+            course: {
+              keys: ["alpha", "beta", "gamma", "delta"],
+              scatter: {
+                on: "lid",
+                face: "top",
+                density: 40,
+                rounding: "nearest",
+                exclude: ["beta"],
+                yawDegrees: 180,
+              },
+            },
+          },
+        },
+        joins: {
+          open: {
+            type: "hinge",
+            from: { use: "boxBase", name: "hingePin" },
+            to: { use: "lid", name: "hingeBore" },
+            range: [0, 90],
+            drive: "independent",
+          },
+        },
+      },
+    },
+  });
+  assert.ok(hingedScatter.success, JSON.stringify(hingedScatter));
+  const lidPart = hingedScatter.value.scene.parts.find((p) => p.id.startsWith("lid:"));
+  assert.ok(lidPart);
+  const lidLink: string = hingedScatter.value.links[lidPart.id]!;
+  assert.notEqual(lidLink, hingedScatter.value.rootLink);
+  const studs = hingedScatter.value.scene.parts.filter((p) => p.id.startsWith("stud["));
+  assert.equal(studs.length, 3);
+  assert.equal(studs.some((p) => p.id.startsWith("stud[beta]")), false);
+  for (const s of studs) {
+    assert.equal(hingedScatter.value.links[s.id], lidLink, "scattered studs must ride the hinged lid link");
+    assert.ok(s.transform);
+    const { x, y, z, w } = s.transform.rotation;
+    const qNorm: number = Math.sqrt(x * x + y * y + z * z + w * w);
+    assert.ok(Math.abs(qNorm - 1) <= 1e-12, `non-unit quaternion norm ${qNorm}`);
+    // Local +Y rotated by quaternion q is (2(xy - wz), 1 - 2(x^2 + z^2), 2(yz + wx)), must equal (0, 1, 0).
+    const ny: number = 1 - 2 * (x * x + z * z);
+    assert.ok(Math.abs(ny - 1) <= 1e-12, `expected outward +Y normal, got ny=${ny}`);
+  }
 });

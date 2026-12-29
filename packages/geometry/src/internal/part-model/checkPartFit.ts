@@ -7,8 +7,10 @@ import type { ModelIssues } from "../model-runtime/ModelIssues";
  *
  * `from` must accept outgoing (`"support"` or `"both"`), `to` must accept incoming
  * (`"base"` or `"both"`). When either port declares a radial `fit`, both must declare
- * the same specification and `to.fit.radius - from.fit.radius` in metres must lie in
- * both closed clearance intervals.
+ * the same specification. Clearance is `bore.radius - pilot.radius`: if either port
+ * declares `role: "pilot" | "bore"`, the peer takes the opposite role (equal roles are
+ * rejected as a conflict); when neither declares a role, legacy `to.fit.radius - from.fit.radius`
+ * applies. The resulting clearance in metres must lie in both closed clearance intervals.
  */
 export function checkPartFit(
   from: Pick<IAutoMoviePartPort, "accepts" | "fit">,

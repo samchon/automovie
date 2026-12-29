@@ -1598,7 +1598,9 @@ export function assemblePartModel(
                 occurrence: occPath,
                 featureIndex: index,
                 sourcePath,
-                ...(grp.face !== null && grp.mesh.indices != null
+                ...(grp.face !== null &&
+                grp.mesh.indices !== null &&
+                grp.mesh.indices !== undefined
                   ? {
                       faceGroups: [
                         {
