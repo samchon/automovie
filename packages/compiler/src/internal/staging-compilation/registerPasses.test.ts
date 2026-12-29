@@ -351,6 +351,37 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
+  test("a changed goal in the same solve scope invalidates the pose and undo reuses it", () => {
+    const session = open();
+    try {
+      const staging = structuredClone(openStaging(session, 30).staging);
+      const index = staging.statements.findIndex(({ statement }) => statement.type === "goal");
+      const goal = staging.statements[index]!.statement;
+      assert.ok(goal.type === "goal" && goal.aim.type === "measure");
+      const limits = goal.aim.within;
+      const input = poseInput(staging, Float64Array.of(0));
+      input.part.statements[0] = index;
+      session.ask((passes) => {
+        const solve = (angle: number) => {
+          Object.assign(limits, { least: angle, most: angle });
+          const fresh = AutoMovieKinematicsPoseSolve.solve(structuredClone(input));
+          const answer = passes.solvePose("arm", input);
+          assert.ok(fresh.success && answer.success);
+          assert.deepEqual(answer.value, fresh.value);
+          return answer.value;
+        };
+        const first = solve(30);
+        assert.notDeepEqual(solve(45), first);
+        assert.deepEqual(solve(30), first);
+        return first;
+      });
+      assert.equal(session.count("execute", "pose"), 2);
+      assert.equal(session.count("reuse", "pose"), 1);
+    } finally {
+      session.close();
+    }
+  });
+
   test("different rate requests reuse the same swept arm only through one prepared play", () => {
     let reads = 0;
     let nested: (() => void) | undefined;
