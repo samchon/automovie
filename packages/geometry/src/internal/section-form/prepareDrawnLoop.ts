@@ -91,7 +91,8 @@ export function prepareDrawnLoop(
       return {
         points: mm.map(inMetres),
         get line() {
-          return line ??= through(mm);
+          line ??= through(mm);
+          return line;
         },
       };
     },
