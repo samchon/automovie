@@ -377,7 +377,7 @@ describe("findUnreadNames", (): void => {
             id: "closedFourBar",
             a: "frame",
             b: "armB",
-            hold: { linear: "all", angular: "none" },
+            hold: {},
           },
           {
             type: "table",
