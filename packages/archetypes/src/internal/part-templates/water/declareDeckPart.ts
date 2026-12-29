@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeDeck as Deck } from "../../../models/vehicles/water/AutoMovieArchetypeDeck";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -37,11 +37,6 @@ export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAs
   for (const name of Object.keys(rail) as Deck.DrawnDimension[]) rail[name] = stated[name] ?? rail[name];
   if (guard === "specimen") return laidDeck(length, rail, { ...rail, beam, plate }, drawings);
   const sizes: Readonly<Record<Size, PartMeasure>> = { ...rail, beam, plate };
-  const fixed: Record<string, number> = {};
-  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
-  for (const [name, size] of Object.entries(sizes))
-    if (typeof size === "number") fixed[name] = size;
-    else bindings[name] = size;
   const names = Object.keys(sizes) as Size[];
   return passedOn(
     laidDeck(
@@ -56,10 +51,9 @@ export function declareDeckPart(params: Deck.IPartParams = {}): IAutoMoviePartAs
       draw: {
         family: "deck",
         units: Object.fromEntries(names.map((name) => [name, Deck.UNITS[name]])),
-        fixed,
         limits: Deck.RULES,
       },
-      bindings,
+      bindings: sizes,
     },
   );
 }

@@ -32,16 +32,11 @@ export function declareDrawnPart<Dimension extends string>(
   awaited: readonly Dimension[] = [],
 ): IAutoMoviePartAssembly {
   const names = Object.keys(draw.units) as Dimension[];
-  const fixed: Partial<Record<Dimension, number>> = {};
   const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
   for (const name of awaited) bindings[name] = { dimension: name };
   for (const name of names) {
     const size: PartMeasure | undefined = sizes[name];
-    if (size === undefined) continue;
-    if (typeof size === "number") {
-      fixed[name] = size;
-      delete bindings[name];
-    } else bindings[name] = size;
+    if (size !== undefined) bindings[name] = size;
   }
   return passedOn(
     build(
@@ -49,6 +44,6 @@ export function declareDrawnPart<Dimension extends string>(
         Record<Dimension, PartMeasure>
       >,
     ),
-    { draw: { ...draw, fixed, unseeded: "midpoint" }, bindings },
+    { draw: { ...draw, unseeded: "midpoint" }, bindings },
   );
 }

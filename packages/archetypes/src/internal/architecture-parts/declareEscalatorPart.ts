@@ -48,10 +48,8 @@ export function declareEscalatorPart(
   const { pitch, turn, skirt, balustrade } = build;
   const rise = params.rise ?? 4;
   const speed = params.speed ?? 0.5;
-  const trans = params.transition ?? (speed !== 0.5
-    ? runs[speed]
-    : typeof rise === "number" && rise > runs.threshold ? runs.high : runs.low);
-  const bound = params.transition === undefined && speed === 0.5 && typeof rise !== "number";
+  const trans = params.transition ?? (speed === 0.5 ? runs.low : runs[speed]);
+  const bound = params.transition === undefined && speed === 0.5;
   const drop: number = 2 * turn + pitch;
   const sinInc = M.sine(incline);
   const cosInc = M.cosine(incline);

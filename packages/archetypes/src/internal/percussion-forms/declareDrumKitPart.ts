@@ -58,10 +58,7 @@ export function declareDrumKitPart(
   const { pedalLength, pedalHeight } = size;
   const { pedalTravel: travel, hiHatGap } = size;
   /** Way of the upper hi-hat for one degree of its pedal, so that the whole press shuts it. */
-  const press: Measure =
-    typeof hiHatGap === "number" && typeof travel === "number"
-      ? hiHatGap / travel
-      : { operator: "/", left: hiHatGap, right: travel };
+  const press: Measure = { operator: "/", left: hiHatGap, right: travel };
   const gap: Measure = times(press, travel);
 
   const pole: Measure = times(0.5, standDiameter);

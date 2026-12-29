@@ -344,12 +344,6 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
 
 /** The height of a mainsail, which is half the rectangle of its boom and its luff. */
 function luffOf(area: PartMeasure, boom: PartMeasure): PartMeasure {
-  if (typeof area === "number" && typeof boom === "number") return (2 * area) / boom;
-  // Two measures divide by their units, and a bare number takes the unit of the other.
-  return times(
-    2,
-    typeof area === "number" || typeof boom === "number"
-      ? quotient(area, boom)
-      : { operator: "/", left: area, right: boom },
-  );
+  // Compare the sail to a square on its boom so both operands carry area.
+  return product(times(2, boom), quotient(area, product(boom, boom)));
 }
