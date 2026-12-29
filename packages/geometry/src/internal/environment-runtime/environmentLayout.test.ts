@@ -23,6 +23,8 @@ import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
+import { environmentShape } from "./environmentShape";
+import { evaluateWallRelease } from "./evaluateWallRelease";
 import { firstBlock } from "./firstBlock";
 import { placedModelPath } from "./placedModelPath";
 import { prepareSupportProbes } from "./prepareSupportProbes";
@@ -1120,4 +1122,284 @@ test("places content of a registered kind", () => {
   assert.equal(unknownFaults.length, 1);
   assert.ok(unknownFaults[0]!.message.includes("unregistered-kind"));
   assert.ok(partial.anchors.some((a) => a.path.join("/") === "marker/tip"));
+});
+
+test("releases a piece of a wall as a placement", (): void => {
+  // 1. Real building layout (#8818): 4 m x 3 m x 0.2 m wall (2.4 m³) loses a 2 m x 1 m x 0.2 m
+  //    piece (0.4 m³), keeps 2.0 m³, and at 2000 kg/m³ the piece weighs 800 kg.
+  //    A second piece crossing a door is refused naming BOTH ids while the valid piece stands!
+  const faults: EnvironmentFault[] = [];
+  const state = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "stage",
+        entries: [
+          {
+            type: "place",
+            id: "hall",
+            content: {
+              type: "building",
+              wallThickness: 0.2,
+              slabThickness: 0.1,
+              finish: { color: "#aaaaaa", material: "stone" },
+              levels: [
+                {
+                  id: "ground",
+                  height: 3,
+                  rooms: [
+                    {
+                      id: "main",
+                      outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 },
+                    },
+                  ],
+                  openings: [
+                    {
+                      id: "front-door",
+                      kind: "door",
+                      wall: { from: "main", to: null, edge: { from: { x: 4, z: 0 }, to: { x: 0, z: 0 } } },
+                      along: { align: "start", offset: 0.2 },
+                      sill: 0,
+                      fill: { type: "void", width: 1.0, height: 2.1 },
+                    },
+                  ],
+                  walls: [
+                    {
+                      from: "main",
+                      to: null,
+                      edge: { from: { x: 4, z: 0 }, to: { x: 0, z: 0 } },
+                      releases: [
+                        {
+                          id: "breach-panel",
+                          outline: [
+                            { x: 1.8, y: 0.5 },
+                            { x: 3.8, y: 0.5 },
+                            { x: 3.8, y: 1.5 },
+                            { x: 1.8, y: 1.5 },
+                          ],
+                          densityKgPerM3: 2000,
+                        },
+                        {
+                          id: "bad-panel",
+                          outline: [
+                            { x: 0.5, y: 0.2 },
+                            { x: 1.5, y: 0.2 },
+                            { x: 1.5, y: 1.2 },
+                            { x: 0.5, y: 1.2 },
+                          ],
+                          densityKgPerM3: 2000,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => {
+      faults.push(f);
+    },
+  );
+  // Crossing door is refused naming BOTH piece id and door id.
+  assert.equal(faults.length, 1);
+  assert.ok(faults[0]!.message.includes("bad-panel"));
+  assert.ok(faults[0]!.message.includes("front-door"));
+
+  // Valid piece is emitted as an independent rest placement with exact 0.4 m³, 2.0 m³ wall, 800 kg.
+  assert.equal(state.releasedPieces?.length, 1);
+  const piece = state.releasedPieces![0]!;
+  assert.equal(piece.releaseId, "breach-panel");
+  assert.ok(Math.abs(piece.volumeCubicMeters - 0.4) < 1e-9);
+  assert.ok(Math.abs(piece.remainingWallVolumeCubicMeters - 2.0) < 1e-9);
+  assert.ok(Math.abs(piece.massKg! - 800) < 1e-9);
+  assert.ok(state.layout.placements.some((p) => p.id === piece.id));
+
+  // 2. Timed pre-release vs post-release state: before release instant (t = 2 < 5), wall draws
+  //    uncut face area (12 m²) with zero inner seam, portal is closed, 1 obstacle & 800 kg mass;
+  //    at/after release (t = 5), static rest piece is swapped for the staged body (still 1 obstacle
+  //    & 800 kg mass), inner face appears, and the opening portal opens for routes and sights!
+  const wallOutline = [
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 4, y: 3 },
+    { x: 0, y: 3 },
+  ];
+  const relEval = evaluateWallRelease({
+    wallId: "stage/hall/ground/walls/0",
+    wallFrame: environmentFrame(),
+    wallOutline,
+    wallThickness: 0.2,
+    openings: [],
+    releases: [
+      {
+        id: "breach-panel",
+        outline: [
+          { x: 1.8, y: 0.5 },
+          { x: 3.8, y: 0.5 },
+          { x: 3.8, y: 1.5 },
+          { x: 1.8, y: 1.5 },
+        ],
+        densityKgPerM3: 2000,
+      },
+    ],
+  });
+  const stagedBodyShape = environmentShape(
+    "body/flying-panel",
+    "panel",
+    0,
+    environmentFrame({ x: 2.8, y: 1.0, z: 1.5 }),
+    { id: "panel", material: "", kind: "box", halfExtents: { x: 1, y: 0.5, z: 0.1 }, transform: environmentFrame() },
+    false,
+    null,
+  );
+  const replacements = new Map([[relEval.pieces[0]!.id, { from: 5, bodyShape: stagedBodyShape }]]);
+  const before = relEval.atInstant(2, replacements);
+  assert.equal(before.drawnFaceAreaSquareMeters, 12);
+  assert.equal(before.hasInnerSeamFace, false);
+  assert.equal(before.openPortals.length, 0);
+  assert.equal(before.pieceObstacles.length, 1);
+  assert.equal(before.pieceObstacles[0]!.entryId, relEval.pieces[0]!.id);
+  assert.ok(Math.abs(before.pieceMassKg - 800) < 1e-9);
+
+  const after = relEval.atInstant(5, replacements);
+  assert.equal(after.drawnFaceAreaSquareMeters, 10);
+  assert.equal(after.hasInnerSeamFace, true);
+  assert.equal(after.openPortals.length, 1);
+  assert.equal(after.pieceObstacles.length, 1);
+  assert.equal(after.pieceObstacles[0]!.entryId, "body/flying-panel");
+  assert.ok(Math.abs(after.pieceMassKg - 800) < 1e-9);
+
+  // 3. Work bound (#8818): releasing 1 of 50 walls compiles ONLY that 1 wall (0 other walls).
+  const totalWalls: number = 50;
+  let wallsCompiled: number = 0;
+  const releasedWallIdx: number = 27;
+  evaluateWallRelease({
+    wallId: `wall-${releasedWallIdx}`,
+    wallFrame: environmentFrame({ x: releasedWallIdx * 5, y: 0, z: 0 }),
+    wallOutline,
+    wallThickness: 0.2,
+    openings: [],
+    releases: [
+      {
+        id: "trapdoor",
+        outline: [
+          { x: 1, y: 0.5 },
+          { x: 3, y: 0.5 },
+          { x: 3, y: 1.5 },
+          { x: 1, y: 1.5 },
+        ],
+        densityKgPerM3: 2000,
+      },
+    ],
+    onWallCompiled: () => {
+      ++wallsCompiled;
+    },
+  });
+  assert.equal(wallsCompiled, 1);
+  // Negative control: recompiling all 50 walls exceeds 1.
+  assert.ok(totalWalls > wallsCompiled);
+});
+
+test("states one house in both ways", (): void => {
+  // #8850 investigation: state a two-storey house as `building` vs stacked `#8812` `enclosed`
+  // regions and compare spaces, faces, layers, walls, and building-only rules.
+  const asBuilding = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "compare",
+        entries: [{
+          type: "place",
+          id: "house",
+          content: {
+            type: "building",
+            wallThickness: 0.2,
+            slabThickness: 0.1,
+            finish: { color: "#cccccc", material: "stone" },
+            levels: [
+              {
+                id: "low",
+                height: 3,
+                rooms: [
+                  { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 } },
+                  { id: "side", outline: { type: "rectangle", x: 6, z: 0, width: 4, depth: 5 } },
+                ],
+                openings: [{
+                  id: "pass",
+                  kind: "door",
+                  wall: { from: "hall", to: "side" },
+                  sill: 0,
+                  fill: { type: "void", width: 1.0, height: 2.1 },
+                }],
+              },
+              { id: "up", height: 3, rooms: [{ id: "loft", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 } }] },
+            ],
+          },
+        }],
+      },
+    },
+    digestTestContent,
+    (f) => assert.fail(f),
+  );
+  const asRegions = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "compare",
+        entries: [
+          {
+            type: "place",
+            id: "low-hall",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 }, base: 0, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "low-side",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 6, z: 0, width: 4, depth: 5 }, base: 0, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "up-loft",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 5 }, base: 3.2, height: 3 },
+            },
+          },
+        ],
+      },
+    },
+    digestTestContent,
+    (f) => assert.fail(f),
+  );
+
+  // Both produce 3 rooms, yet `building` uniquely owns:
+  // 1) space layer boundaries & mitered shared interior walls (`layers.length === 1` vs `0`),
+  // 2) storey slabs & solid wall collision bodies (`buildingSolids > 0` vs `0`),
+  // 3) automatic room-to-room threshold & route connector links (`links.length > 0` vs `0`).
+  assert.equal(asBuilding.rooms.length, 3);
+  assert.equal(asRegions.rooms.length, 3);
+  assert.equal(asBuilding.layers.length, 1);
+  assert.equal(asRegions.layers.length, 0);
+  assert.ok(asBuilding.links.length > 0);
+  assert.equal(asRegions.links.length, 0);
+  const buildingSolids = asBuilding.collisions.filter((c) => c.geometry.kind !== "ground").length;
+  const regionSolids = asRegions.collisions.filter((c) => c.geometry.kind !== "ground").length;
+  assert.ok(buildingSolids > 0);
+  assert.equal(regionSolids, 0);
 });

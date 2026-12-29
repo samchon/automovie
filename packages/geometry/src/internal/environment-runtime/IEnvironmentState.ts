@@ -28,10 +28,14 @@ import type {
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
+import type { IHollowedMatter } from "./IHollowedMatter";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
+import type { IReleasedWallPiece } from "./IReleasedWallPiece";
 import type { IRoomFace } from "./IRoomFace";
 import type { environmentSight } from "./environmentSight";
+import type { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 
 export interface IEnvironmentState {
   readonly layout: IAutoMovieCompiledEnvironment;
@@ -67,6 +71,14 @@ export interface IEnvironmentState {
   readonly mechanism: IEnvironmentState.IMechanism;
   /** Evaluated sight answers when declared sights exist; omitted when none are declared. */
   readonly sights?: readonly environmentSight.IAnswer[];
+  /** Compiled shared water bodies for ground, route wading, buoyancy, and underwater camera media (#8829). */
+  readonly waters?: ICompiledWaterBody[];
+  /** Releasable wall/floor/roof pieces emitted as independent rest placements (#8818). */
+  readonly releasedPieces?: IReleasedWallPiece[];
+  /** Compiled hollowed ground/matter results for terrain or mass entries declaring `hollows` (#8838). */
+  readonly hollows?: IHollowedMatter[];
+  /** Border feature continuations across adjacent terrain parcels (#8816). */
+  readonly borderContinuations?: reconcileTerrainBorders.IContinuation[];
 }
 
 export namespace IEnvironmentState {

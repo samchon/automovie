@@ -153,6 +153,13 @@ export function buildingWalls(
       if (spec.lean !== undefined && !upright)
         wall.lean = behind ? -spec.lean : spec.lean;
       if (face) wall.outline = (behind && faceRing(face, wall.length)) || face;
+      if (spec.releases?.length) {
+        wall.releases = spec.releases.map((rel) => {
+          const ring = faceRing(rel.outline);
+          const oriented = ring && behind ? faceRing(ring, wall.length) : ring;
+          return oriented ? { ...rel, outline: oriented } : rel;
+        });
+      }
     }
   }
   for (const wall of walls) if (!wall.outline.length) {

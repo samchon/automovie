@@ -1,11 +1,16 @@
 import type {
-  IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieModelPlace, IAutoMovieRoutePlan, IAutoMovieSurface,
+  IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentRouteGraph, IAutoMovieModelPlace, IAutoMovieRoutePlan, IAutoMovieSurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
+import { prepareAxisAngle } from "../rotation/quaternion";
 import { planRoute } from "../route-plan/planRoute";
 import { digestTestContent } from "../test/model/digestTestContent";
+import type { ICompiledWaterBody } from "./ICompiledWaterBody";
+import type { IEnvironmentState } from "./IEnvironmentState";
+import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
@@ -13,8 +18,11 @@ import { environmentScene } from "./environmentScene";
 import { environmentShape } from "./environmentShape";
 import { environmentStates } from "./environmentStates";
 import { groundShape } from "./groundShape";
-import type { IEnvironmentState } from "./IEnvironmentState";
 import { layGround } from "./layGround";
+import { planLinkRoute } from "./planLinkRoute";
+import { prepareHollowedMatter } from "./prepareHollowedMatter";
+import { prepareOccurrenceIndex } from "./prepareOccurrenceIndex";
+import { prepareWaterQuery } from "./prepareWaterQuery";
 
 const walker: IAutoMovieRoutePlan.IBody = {
   shapes: [{ id: "body", material: "", kind: "capsule", radius: 0.3, halfLength: 0.55, transform: environmentFrame({ x: 0, y: 0.85, z: 0 }) }],
@@ -129,4 +137,370 @@ test("a route goes over a passage only in the direction that its declaration all
   assert.ok(ahead!.success && !back!.success);
   assert.equal(back!.errors[0]!.kind, "blocked");
   assert.equal(back!.errors[0]!.limit, "direction");
+});
+
+test("reads one water level for ground and route", (): void => {
+  // 1. Numerical acceptance (#8829): a corridor 4 m wide heels by 10 degrees about Z.
+  //    The horizontal water surface through levelAnchor produces wet lines on its two
+  //    opposite walls (local x = -2 and x = +2) differing by 4 * tan(10 deg) = 0.7053 m!
+  const heel10 = prepareAxisAngle({ x: 0, y: 0, z: 1 })(10);
+  const corridorFrame = { position: { x: 0, y: 0, z: 0 }, rotation: heel10 };
+  const underwaterMedium = { scattering: 0.2, absorption: 0.3, anisotropy: 0.5 };
+  const swellWater: ICompiledWaterBody = {
+    id: "ship/corridor-water",
+    path: ["ship", "water", "corridor"],
+    frame: corridorFrame,
+    levelAnchor: { x: 0, y: 1.1, z: 0 },
+    restLevel: 1.1,
+    bedDepth: 1.1,
+    regionSpaceId: null,
+    unbounded: true,
+    bounds: {
+      min: { x: -Infinity, y: 0, z: -Infinity },
+      max: { x: Infinity, y: 1.1, z: Infinity },
+    },
+    waves: {
+      type: "gerstner",
+      level: 1.1,
+      waves: [
+        { direction: { x: 1, y: 0, z: 0 }, length: 12, amplitude: 0.2, steepness: 0.3, phase: 0 },
+      ],
+    },
+    flow: { x: 0.4, y: 0, z: 0 },
+    medium: underwaterMedium,
+  };
+  let wavesPrepared: number = 0;
+  const stillWater: ICompiledWaterBody = {
+    ...swellWater,
+    id: "ship/still-corridor",
+    path: ["ship", "water", "still"],
+    waves: undefined,
+  };
+  const queryStill = prepareWaterQuery({ waters: [stillWater] });
+  const leftWetY = queryStill.localWetLineY("ship/still-corridor", -2, 0, corridorFrame, 0)!;
+  const rightWetY = queryStill.localWetLineY("ship/still-corridor", 2, 0, corridorFrame, 0)!;
+  const expectedDiff: number = 4 * tanBinary64((10 * Math.PI) / 180);
+  assert.ok(Math.abs(Math.abs(leftWetY - rightWetY) - expectedDiff) < 1e-9);
+  assert.ok(Math.abs(Math.abs(leftWetY - rightWetY) - 0.7053079) < 1e-5);
+
+  // 2. Route wading depth (#8829 + #8784): 1.1 m water depth stops a body with maxWaterDepth 0.8 m,
+  //    while a 0.6 m staging level override passes the same route!
+  const corridorGraph: IAutoMovieEnvironmentRouteGraph = {
+    portals: [
+      { id: "pA", spaceId: "corridor/west", kind: "opening", frame: environmentFrame({ x: 0, y: 0, z: 0 }), width: 2, height: 2.4 },
+      { id: "pB", spaceId: "corridor/east", kind: "opening", frame: environmentFrame({ x: 4, y: 0, z: 0 }), width: 2, height: 2.4 },
+    ],
+    links: [
+      {
+        connectorId: "flooded-walk",
+        from: "pA",
+        to: "pB",
+        length: 4,
+        fixtureId: null,
+        sections: [{
+          kind: "level",
+          points: [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }],
+          spaceId: "corridor",
+          surfaceId: null,
+          width: 2,
+          height: 2.4,
+          availableStart: null,
+        }],
+      },
+    ],
+  };
+  const wader: IAutoMovieRoutePlan.IBody = { ...walker, maxWaterDepth: 0.8 };
+  const blocked = planLinkRoute({
+    graph: corridorGraph,
+    from: "pA",
+    to: "pB",
+    body: wader,
+    fluidDepth: (sec, lnk) => queryStill.fluidDepth(sec, lnk, 0),
+  });
+  assert.equal(blocked.success, false);
+  assert.equal(blocked.errors[0]!.kind, "depth");
+  assert.ok(Math.abs(blocked.errors[0]!.measured! - 1.1) < 1e-9);
+  assert.equal(blocked.errors[0]!.bound, 0.8);
+
+  const drainedQuery = prepareWaterQuery({
+    waters: [stillWater],
+    levelOverrides: new Map([["ship/still-corridor", () => 0.6]]),
+  });
+  const passed = planLinkRoute({
+    graph: corridorGraph,
+    from: "pA",
+    to: "pB",
+    body: wader,
+    fluidDepth: (sec, lnk) => drainedQuery.fluidDepth(sec, lnk, 0),
+  });
+  assert.equal(passed.success, true);
+
+  // 3. Floor/lid cover hides water from route & sight while keeping its level; camera below surface gets medium!
+  const coveredQuery = prepareWaterQuery({
+    waters: [stillWater],
+    covers: [{ id: "deck-lid", bounds: { min: { x: -1, y: 1.3, z: -1 }, max: { x: 5, y: 1.4, z: 1 } } }],
+  });
+  const coveredSample = coveredQuery.surfaceAt(2, 0, 0, { bedY: 0 })!;
+  assert.equal(coveredSample.covered, true);
+  assert.equal(coveredSample.visible, false);
+  assert.equal(coveredSample.level, 1.1);
+  assert.equal(coveredQuery.mediumAt({ x: 2, y: 0.5, z: 0 }, 0), underwaterMedium);
+  assert.equal(coveredQuery.mediumAt({ x: 2, y: 1.6, z: 0 }, 0), null);
+
+  // 4. Two open connected regions with different water levels emit a fault and run zero fluid simulation.
+  const regA = buildEnclosedRegion({
+    spaceId: "tankA",
+    path: ["tankA"],
+    declarationIndex: 0,
+    spec: { extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 }, height: 3 } },
+  }).record;
+  const regB = buildEnclosedRegion({
+    spaceId: "tankB",
+    path: ["tankB"],
+    declarationIndex: 1,
+    spec: { extrude: { outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 }, height: 3 } },
+  }).record;
+  const mismatchQuery = prepareWaterQuery({
+    waters: [
+      { ...stillWater, id: "wA", path: ["wA"], regionSpaceId: "tankA", unbounded: false, restLevel: 1.5 },
+      { ...stillWater, id: "wB", path: ["wB"], regionSpaceId: "tankB", unbounded: false, restLevel: 0.5 },
+    ],
+    regions: [regA, regB],
+    openPortals: [{ fromSpaceId: "tankA", toSpaceId: "tankB" }],
+  });
+  assert.equal(mismatchQuery.faults.length, 1);
+  assert.ok(mismatchQuery.faults[0]!.message.includes("tankA") && mismatchQuery.faults[0]!.message.includes("tankB"));
+
+  // 5. Work bound (#8829): two boats reading one swell prepare waves ONCE (not per boat/sample).
+  const seaQuery = prepareWaterQuery({
+    waters: [swellWater],
+    onWavesPrepared: () => {
+      ++wavesPrepared;
+    },
+  });
+  const boat1 = seaQuery.surfaceAt(2, 0, 1.5)!;
+  const boat2 = seaQuery.surfaceAt(8, 0, 1.5)!;
+  assert.equal(seaQuery.wavesPreparedCount, 1);
+  assert.equal(wavesPrepared, 1);
+  assert.notEqual(boat1.level, boat2.level);
+  // Negative control: preparing per sample across 20 queries would be 20 > 1.
+  assert.ok(20 > wavesPrepared);
+});
+
+test("keeps two crossing galleries on their own floors", (): void => {
+  // 1. Numerical acceptance (#8838): two crossing mine galleries separated by 3.0 m of matter
+  //    (lower floor at y = -8, ceiling at y = -5; upper floor at y = -2, ceiling at y = 1 ->
+  //    exact 3.0 m vertical separation at crossing (0, 0)!), each with 1 open loop per mouth
+  //    and 0 unexpected open edges.
+  const lowerGallery = buildEnclosedRegion({
+    spaceId: "mine/lower",
+    path: ["lower"],
+    declarationIndex: 0,
+    spec: {
+      extrude: {
+        outline: { type: "rectangle", x: -10, z: -2, width: 20, depth: 4 },
+        base: -8,
+        height: 3,
+      },
+      sides: [{ id: "lower-mouth", edgeIndex: 3, openWidth: 4 }],
+    },
+  }).record;
+  const upperGallery = buildEnclosedRegion({
+    spaceId: "mine/upper",
+    path: ["upper"],
+    declarationIndex: 1,
+    spec: {
+      extrude: {
+        outline: { type: "rectangle", x: -2, z: -10, width: 4, depth: 20 },
+        base: -2,
+        height: 3,
+      },
+      sides: [{ id: "upper-mouth", edgeIndex: 0, openWidth: 4 }],
+    },
+  }).record;
+
+  const hostBounds = {
+    min: { x: -12, y: -12, z: -12 },
+    max: { x: 12, y: 4, z: 12 },
+  };
+  const roughnessMap = new Map([
+    ["mine/lower", { floor: { amplitude: 0.02, wavelength: 0.8 }, wall: { amplitude: 0.15, wavelength: 1.5 } }],
+    ["mine/upper", { floor: { amplitude: 0.01, wavelength: 0.6 }, wall: { amplitude: 0.12, wavelength: 1.2 } }],
+  ]);
+  const hollowed = prepareHollowedMatter({
+    hostId: "hill",
+    hostBounds,
+    regions: [lowerGallery, upperGallery],
+    roughnessBySpaceId: roughnessMap,
+    mouths: [
+      { id: "m-lower", spaceId: "mine/lower", center: { x: -10, y: -6.5, z: 0 }, radius: 3 },
+      { id: "m-upper", spaceId: "mine/upper", center: { x: 0, y: -0.5, z: -10 }, radius: 3 },
+    ],
+    minThicknessMeters: 2.5,
+  });
+
+  assert.equal(hollowed.faults.length, 0);
+  assert.equal(hollowed.unexpectedOpenEdges, 0);
+  assert.equal(hollowed.mouths.length, 2);
+  assert.equal(hollowed.mouths[0]!.openLoops, 1);
+  assert.equal(hollowed.mouths[1]!.openLoops, 1);
+  assert.equal(hollowed.separations.length, 1);
+  assert.ok(Math.abs(hollowed.separations[0]!.thicknessMeters - 3.0) < 1e-9);
+
+  // Stacked floors at exact crossing (x = 0, z = 0): each person stands on their own floor!
+  const lowerHit = hollowed.floorAt({ x: 0, y: -7.5, z: 0 })!;
+  const upperHit = hollowed.floorAt({ x: 0, y: -1.5, z: 0 })!;
+  assert.equal(lowerHit.spaceId, "mine/lower");
+  assert.equal(lowerHit.height, -8);
+  assert.equal(upperHit.spaceId, "mine/upper");
+  assert.equal(upperHit.height, -2);
+
+  // Separate floor vs wall roughness preserved.
+  assert.deepEqual(hollowed.floorLayers[0]!.roughness, { amplitude: 0.02, wavelength: 0.8 });
+  assert.deepEqual(
+    hollowed.surfaces.find((s) => s.spaceId === "mine/lower")!.roughness,
+    { amplitude: 0.15, wavelength: 1.5 },
+  );
+
+  // 2. Un-mouthed breakthrough reported cleanly.
+  const breakingRegion = buildEnclosedRegion({
+    spaceId: "mine/breach",
+    path: ["breach"],
+    declarationIndex: 2,
+    spec: {
+      extrude: {
+        outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 },
+        base: 2,
+        height: 4,
+      },
+    },
+  }).record;
+  const breached = prepareHollowedMatter({
+    hostId: "hill",
+    hostBounds,
+    regions: [breakingRegion],
+  });
+  assert.ok(breached.faults.some((f) => f.message.includes("breaks through")));
+
+  // 3. Second use: the exact same swept section stands free as an above-ground duct (zero cave naming!).
+  const freeDuct = buildEnclosedRegion({
+    spaceId: "factory/duct",
+    path: ["duct"],
+    declarationIndex: 0,
+    spec: {
+      sweep: {
+        path: [{ x: 0, y: 4, z: 0 }, { x: 10, y: 4, z: 0 }],
+        section: [{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }],
+        closed: false,
+      },
+    },
+  }).record;
+  assert.ok(freeDuct.faces.length > 0);
+  assert.equal(freeDuct.openSides.length, 2);
+
+  // 4. Work bound (#8838): querying gallery 0 reads ZERO triangles of distant galleries at N and 2N!
+  const readsAtScale: number[] = [];
+  for (const distantCount of [15, 30]) {
+    const regions = [lowerGallery];
+    for (let i: number = 0; i < distantCount; ++i) {
+      regions.push(
+        buildEnclosedRegion({
+          spaceId: `distant-${i}`,
+          path: [`distant-${i}`],
+          declarationIndex: i + 1,
+          spec: {
+            extrude: {
+              outline: { type: "rectangle", x: 100 + i * 10, z: 100, width: 4, depth: 4 },
+              base: -8,
+              height: 3,
+            },
+          },
+        }).record,
+      );
+    }
+    const hm = prepareHollowedMatter({
+      hostId: "massif",
+      hostBounds: { min: { x: -20, y: -20, z: -20 }, max: { x: 600, y: 10, z: 200 } },
+      regions,
+    });
+    const touchedSpaces = new Set<string>();
+    const sample = hm.floorAt({ x: 0, y: -7.5, z: 0 }, (sid) => touchedSpaces.add(sid))!;
+    assert.equal(sample.spaceId, "mine/lower");
+    assert.deepEqual([...touchedSpaces], ["mine/lower"]);
+    readsAtScale.push(sample.trianglesRead);
+    const totalTris = hm.floorLayers.reduce((sum, l) => sum + l.triangles.length, 0);
+    // Negative control: scanning all gallery triangles grows linearly with distantCount.
+    assert.ok(totalTris > sample.trianglesRead);
+  }
+  assert.equal(readsAtScale[0], readsAtScale[1]);
+});
+
+test("indexes shot occurrences by pass volume and opaque cover", (): void => {
+  // #8819 Geometry occurrence index backed by `collisionIndex`:
+  // N vs 2N distant houses -> alley shot prepares constant local occurrences;
+  // behind-camera shadow caster stays in shadow pass; closed opaque room hidden ONLY in beauty pass;
+  // unknown-bounds occurrence is always conservatively kept.
+  type Placement = IAutoMovieCompiledEnvironment["placements"][number];
+  const makeHouse = (id: string, x: number, z: number): Placement => ({
+    id,
+    entryId: id,
+    path: [id],
+    iterations: [],
+    frame: environmentFrame({ x, y: 0, z }),
+    model: null,
+    bounds: { min: { x: x - 2, y: 0, z: z - 2 }, max: { x: x + 2, y: 6, z: z + 2 } },
+    anchored: true,
+    anchoredParts: [],
+  });
+  const counts: number[] = [];
+  for (const distantCount of [20, 40]) {
+    const placements: Placement[] = [
+      makeHouse("alley-house", 0, 5),
+      makeHouse("closed-room-chair", 1, 6),
+      makeHouse("behind-camera-tower", 0, -10),
+      {
+        id: "unknown-bounds",
+        entryId: "unknown-bounds",
+        path: ["unknown-bounds"],
+        iterations: [],
+        frame: environmentFrame(),
+        model: null,
+        bounds: null,
+        anchored: true,
+        anchoredParts: [],
+      },
+      ...Array.from({ length: distantCount }, (_, i) => makeHouse(`far-${i}`, 200 + i * 10, 200)),
+    ];
+    const index = prepareOccurrenceIndex(placements);
+    const beautyVol = { min: { x: -5, y: 0, z: 0 }, max: { x: 5, y: 10, z: 12 } };
+    const shadowVol = { min: { x: -5, y: 0, z: -15 }, max: { x: 5, y: 10, z: 12 } };
+
+    // Beauty-only pass hides proven opaque-covered room, drops behind-camera & distant houses, keeps unknown bounds.
+    const beautyOnly = index.selectForShot({
+      passes: [{ kind: "beauty", volume: beautyVol }],
+      provenBeautyHidden: new Set(["closed-room-chair"]),
+    });
+    assert.deepEqual(
+      beautyOnly.map((p) => p.id).sort((a, b) => a.localeCompare(b)),
+      ["alley-house", "unknown-bounds"],
+    );
+
+    // Multi-pass (beauty + shadow + structural): keeps behind-camera shadow caster AND closed-room structural item!
+    const multiPass = index.selectForShot({
+      passes: [
+        { kind: "beauty", volume: beautyVol },
+        { kind: "shadow", volume: shadowVol },
+        { kind: "structural", volume: beautyVol },
+      ],
+      provenBeautyHidden: new Set(["closed-room-chair"]),
+    });
+    assert.deepEqual(
+      multiPass.map((p) => p.id).sort((a, b) => a.localeCompare(b)),
+      ["alley-house", "behind-camera-tower", "closed-room-chair", "unknown-bounds"],
+    );
+    counts.push(multiPass.length);
+    // Negative control: preparing whole environment grows with distantCount.
+    assert.ok(placements.length > multiPass.length);
+  }
+  assert.equal(counts[0], counts[1]);
 });

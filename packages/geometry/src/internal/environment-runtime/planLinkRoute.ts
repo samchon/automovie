@@ -346,6 +346,7 @@ export function planLinkRoute(
           dims,
           eps,
           fluidDepth,
+          body.maxWaterDepth,
         );
         if (check === null) {
           matched = candidate;
@@ -390,6 +391,7 @@ function checkSection(
   dims: IBodyDimensions,
   eps: number,
   fluidDepth?: planLinkRoute.IProps["fluidDepth"],
+  bodyMaxWaterDepth?: number,
 ): { error: planLinkRoute.IError; excess: number } | null {
   if (section.width + eps < dims.width) {
     const excess: number = dims.width - section.width;
@@ -465,10 +467,14 @@ function checkSection(
       ),
     };
   }
-  if (support === "fluid" && manner.maxDepth !== undefined && fluidDepth) {
+  const maxAllowedDepth: number | undefined =
+    support === "fluid"
+      ? (manner.maxDepth ?? bodyMaxWaterDepth)
+      : bodyMaxWaterDepth;
+  if (maxAllowedDepth !== undefined && fluidDepth) {
     const depth: number | null = fluidDepth(section, link);
-    if (depth !== null && depth > manner.maxDepth + eps) {
-      const excess: number = depth - manner.maxDepth;
+    if (depth !== null && depth > maxAllowedDepth + eps) {
+      const excess: number = depth - maxAllowedDepth;
       return {
         excess,
         error: linkError(
@@ -477,9 +483,9 @@ function checkSection(
           support,
           manner.id ?? null,
           depth,
-          manner.maxDepth,
-          `Fluid depth at most ${manner.maxDepth} m`,
-          `Fluid depth ${depth} m on link ${link.connectorId} exceeds maximum tolerated depth ${manner.maxDepth} m.`,
+          maxAllowedDepth,
+          `Fluid depth at most ${maxAllowedDepth} m`,
+          `Fluid depth ${depth} m on link ${link.connectorId} exceeds maximum tolerated depth ${maxAllowedDepth} m.`,
           "Lower the fluid level or provide a travel manner tolerating greater depth.",
         ),
       };

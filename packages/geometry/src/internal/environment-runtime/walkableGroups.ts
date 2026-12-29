@@ -11,6 +11,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { planBounds } from "./planBounds";
+import { sampleSeamAgreement } from "./sampleSeamAgreement";
 import { shareGroundRules } from "./shareGroundRules";
 
 // RecastNavigation 9f4ce64458dfae86e1239c525ddc219c4e9e06f1
@@ -75,21 +76,17 @@ export function walkableGroups(
       const hi = Math.min(length, u);
       if (hi - lo <= eps) continue;
       const points = [at(first, lo), at(first, hi)];
-      if (points.some((r) => Math.abs(r.y - b.ground.height(r.x, r.z)) > eps))
+      const seamCheck = sampleSeamAgreement({
+        start: points[0]!,
+        end: points[1]!,
+        ruleA: a.patch.rule,
+        ruleB: b.patch.rule,
+        heightA: (x, z) => a.ground.height(x, z),
+        heightB: (x, z) => b.ground.height(x, z),
+        eps,
+      });
+      if (!seamCheck.agrees)
         continue;
-      if (
-        [a, b].some(
-        (floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded",
-      )
-      ) {
-        tell(
-          new EnvironmentFault(
-            [],
-            `The seam of ${a.patch.support.surfaceId} and ${b.patch.support.surfaceId} needs a common height rule, so nobody walks across it`,
-          ),
-        );
-        continue;
-      }
       first.cuts.push({ lo, hi });
       second.cuts.push({ lo: u - hi, hi: u - lo });
       a.seams.push({

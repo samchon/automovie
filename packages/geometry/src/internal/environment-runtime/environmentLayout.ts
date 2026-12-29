@@ -49,8 +49,11 @@ import { isUprightFrame } from "./isUprightFrame";
 import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
 import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
+import { prepareHollowedMatter } from "./prepareHollowedMatter";
 import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
 import { prepareModelBoxes } from "./prepareModelBoxes";
+import { prepareWaterQuery } from "./prepareWaterQuery";
+import { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
@@ -109,6 +112,10 @@ export function environmentLayout(
     rooms: [],
     regions: [],
     spaceLinks: [],
+    waters: [],
+    releasedPieces: [],
+    hollows: [],
+    borderContinuations: [],
     mounts: [],
     sweeps: { leaves: [], obstacles: [] },
     mechanism: { joints: [], laws: [], slides: [], ways: [] },
@@ -322,6 +329,86 @@ export function environmentLayout(
     }
     for (const edge of joined.graph.links) {
       state.links.push(edge);
+    }
+  }
+  // Reconcile declared terrain borders (#8816).
+  const borderParcels: reconcileTerrainBorders.IParcel[] = [];
+  let hasDeclaredBorders: boolean = false;
+  for (const [entryId, entry] of entries) {
+    if (entry.type !== "place" || entry.content.type !== "terrain") continue;
+    if (entry.content.borders?.length) hasDeclaredBorders = true;
+    const tr = state.terrain.find((t) => t.placement === qualify([entryId]));
+    if (!tr) continue;
+    borderParcels.push({
+      id: entryId,
+      terrain: entry.content,
+      frame: tr.frame,
+      rule: tr.rule,
+    });
+  }
+  if (hasDeclaredBorders && borderParcels.length > 0) {
+    const borderRes = reconcileTerrainBorders({ parcels: borderParcels });
+    for (const fault of borderRes.faults) report(fault);
+    state.borderContinuations?.push(...borderRes.continuations);
+  }
+  // Hollow ground or solid matter by named `#8812` regions (#8838).
+  if (state.regions && state.regions.length > 0) {
+    const regionByPath = new Map(
+      state.regions.map((r) => [r.path.join("/"), r]),
+    );
+    const roughnessBySpaceId = new Map<
+      string,
+      NonNullable<Extract<IAutoMovieEnvironmentEntry, { type: "place" }>["content"] extends infer C
+        ? C extends { readonly type: "enclosed"; readonly roughness?: infer R }
+          ? R
+          : never
+        : never>
+    >();
+    for (const [entryId, entry] of entries) {
+      if (entry.type === "place" && entry.content.type === "enclosed" && entry.content.roughness) {
+        const reg = regionByPath.get(entryId);
+        if (reg) roughnessBySpaceId.set(reg.spaceId, entry.content.roughness);
+      }
+    }
+    for (const [entryId, entry] of entries) {
+      if (entry.type !== "place") continue;
+      if (entry.content.type !== "terrain" && entry.content.type !== "mass") continue;
+      const hollowPaths = entry.content.hollows;
+      if (!hollowPaths?.length) continue;
+      const hostPlacement = placements.find((p) => p.entryId === entryId);
+      const hostBounds = hostPlacement?.bounds;
+      if (!hostBounds) continue;
+      const matchedRegions = hollowPaths
+        .map((hp) => regionByPath.get(hp.join("/")))
+        .filter((r): r is NonNullable<typeof r> => r !== undefined);
+      const hollowed = prepareHollowedMatter({
+        hostId: qualify([entryId]),
+        hostBounds,
+        regions: matchedRegions,
+        roughnessBySpaceId,
+      });
+      for (const fault of hollowed.faults) report(fault);
+      state.hollows?.push(hollowed);
+    }
+  }
+  // Check water level consistency across open connected regions (#8829).
+  if (state.waters && state.waters.length > 1 && state.regions && state.regions.length > 0) {
+    const portalSpace = new Map(state.portals.map((p) => [p.id, p.spaceId]));
+    const openPairs: { readonly fromSpaceId: string; readonly toSpaceId: string }[] = [];
+    for (const link of state.links) {
+      const fromSpaceId = portalSpace.get(link.from);
+      const toSpaceId = portalSpace.get(link.to);
+      if (fromSpaceId && toSpaceId && fromSpaceId !== toSpaceId) {
+        openPairs.push({ fromSpaceId, toSpaceId });
+      }
+    }
+    if (openPairs.length > 0) {
+      const waterCheck = prepareWaterQuery({
+        waters: state.waters,
+        regions: state.regions,
+        openPortals: openPairs,
+      });
+      for (const fault of waterCheck.faults) report(fault);
     }
   }
   const worldKey: string = digest(state.collisions);

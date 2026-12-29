@@ -39,6 +39,7 @@ import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
 import { environmentSpan } from "./environmentSpan";
 import { environmentWall } from "./environmentWall";
+import { evaluateWallRelease } from "./evaluateWallRelease";
 import { faceExcess } from "./faceExcess";
 import { faceRectangle } from "./faceRectangle";
 import { faceRing } from "./faceRing";
@@ -456,6 +457,48 @@ export function environmentBuilding(
         position: face.origin,
         rotation: face.rotation,
       });
+
+      // Evaluate any declared releasable pieces on this wall (#8818): refuse crossings with
+      // openings naming both ids, record each accepted piece as a rest placement, and add
+      // accepted piece cutouts to this wall's cuts so remaining wall volume stays exact.
+      if (wall.releases?.length) {
+        const wallId: string = qualify([id, level.id, "walls", String(index)]);
+        const evaluated = evaluateWallRelease({
+          wallId,
+          wallFrame: inFace(environmentFrame()),
+          wallOutline: wall.outline,
+          wallThickness: wall.thickness,
+          openings: group.map((c) => ({ id: c.name, ring: c.ring })),
+          releases: wall.releases,
+          basePath: [...field, "walls", index, "releases"],
+        });
+        for (const fault of evaluated.faults) report(fault);
+        for (const accepted of evaluated.acceptedRings) {
+          group.push({
+            ...faceRectangle(accepted.ring),
+            ring: accepted.ring,
+            name: accepted.id,
+            placement: null,
+          });
+        }
+        for (const relPiece of evaluated.pieces) {
+          const piecePath: Path = [id, level.id, "walls", String(index), "releases", relPiece.releaseId];
+          emit.push(() => {
+            state.releasedPieces?.push(relPiece);
+            builder.record({
+              id: relPiece.id,
+              entryId: id,
+              frame: relPiece.frame,
+              path: piecePath,
+              iterations: [],
+              model: null,
+              bounds: relPiece.bounds,
+              anchored: true,
+              anchoredParts: [],
+            });
+          });
+        }
+      }
       const { left, right, bottom: foot, top: head, exact } = faceRectangle(
         wall.outline,
       );

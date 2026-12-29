@@ -407,6 +407,7 @@ export function buildEnclosedRegion(props: {
       ...(planOuter ? { planOuter } : {}),
       ...(planHoles?.length ? { planHoles } : {}),
       ...(yRange ? { yRange } : {}),
+      ...(props.spec.air !== undefined ? { air: props.spec.air } : {}),
     },
     movingGaps,
   };

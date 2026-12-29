@@ -20,6 +20,7 @@ import type {
 
 import { environmentGround } from "../internal/environment-runtime/environmentGround";
 import { environmentSight } from "../internal/environment-runtime/environmentSight";
+import { evaluateWallRelease as evaluateWallReleaseInternal } from "../internal/environment-runtime/evaluateWallRelease";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
 import { joinEnvironmentLinks as joinEnvironmentLinksInternal } from "../internal/environment-runtime/joinEnvironmentLinks";
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
@@ -27,7 +28,13 @@ import { measureRoomAcoustics as measureRoomAcousticsInternal } from "../interna
 import { orderRidingPlaces as orderRidingPlacesInternal } from "../internal/environment-runtime/orderRidingPlaces";
 import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
 import { poseRidingPlaces as poseRidingPlacesInternal } from "../internal/environment-runtime/poseRidingPlaces";
+import { prepareEnvironmentAir as prepareEnvironmentAirInternal } from "../internal/environment-runtime/prepareEnvironmentAir";
+import { prepareHollowedMatter as prepareHollowedMatterInternal } from "../internal/environment-runtime/prepareHollowedMatter";
+import { prepareOccurrenceIndex as prepareOccurrenceIndexInternal } from "../internal/environment-runtime/prepareOccurrenceIndex";
 import { prepareRoomLocator as prepareRoomLocatorInternal } from "../internal/environment-runtime/prepareRoomLocator";
+import { prepareWaterQuery as prepareWaterQueryInternal } from "../internal/environment-runtime/prepareWaterQuery";
+import { reconcileTerrainBorders as reconcileTerrainBordersInternal } from "../internal/environment-runtime/reconcileTerrainBorders";
+import { resolveSpaceStations as resolveSpaceStationsInternal } from "../internal/environment-runtime/resolveSpaceStations";
 import { roomOfPoint as roomOfPointInternal } from "../internal/environment-runtime/roomOfPoint";
 import { routeJoinedSpaces as routeJoinedSpacesInternal } from "../internal/environment-runtime/routeJoinedSpaces";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
@@ -392,5 +399,75 @@ export namespace AutoMovieGeometryEnvironment {
       refusals: joined.refusals,
       route: (from, to) => routeJoinedSpacesInternal({ joined, from, to }),
     };
+  }
+
+  /**
+   * Resolve declared station `approach`, `use`, and `leave` sites and clear-area solid
+   * overlaps in one frame evaluation per station without moving any solid (#8809).
+   */
+  export function resolveSpaceStations(
+    props: Parameters<typeof resolveSpaceStationsInternal>[0],
+  ): ReturnType<typeof resolveSpaceStationsInternal> {
+    return resolveSpaceStationsInternal(props);
+  }
+
+  /**
+   * Reconcile declared terrain border seams across adjacent parcels using border-only
+   * samples and public-named path/stream/water continuations (#8816).
+   */
+  export function reconcileTerrainBorders(
+    props: Parameters<typeof reconcileTerrainBordersInternal>[0],
+  ): ReturnType<typeof reconcileTerrainBordersInternal> {
+    return reconcileTerrainBordersInternal(props);
+  }
+
+  /**
+   * Evaluate releasable wall pieces against openings and answer timed pre-release vs
+   * post-release state for one wall without compiling sibling walls (#8818).
+   */
+  export function evaluateWallRelease(
+    props: Parameters<typeof evaluateWallReleaseInternal>[0],
+  ): ReturnType<typeof evaluateWallReleaseInternal> {
+    return evaluateWallReleaseInternal(props);
+  }
+
+  /**
+   * Prepare the conservative shot-scoped occurrence bounds index over compiled placements
+   * backed directly by `collisionIndex` (#8819).
+   */
+  export function prepareOccurrenceIndex(
+    placements: Parameters<typeof prepareOccurrenceIndexInternal>[0],
+  ): ReturnType<typeof prepareOccurrenceIndexInternal> {
+    return prepareOccurrenceIndexInternal(placements);
+  }
+
+  /**
+   * Prepare shared water surface, wet-line, wade-depth, flow, and underwater camera medium
+   * queries once per water body for ground, routes, physics buoyancy, and film views (#8829).
+   */
+  export function prepareWaterQuery(
+    props: Parameters<typeof prepareWaterQueryInternal>[0],
+  ): ReturnType<typeof prepareWaterQueryInternal> {
+    return prepareWaterQueryInternal(props);
+  }
+
+  /**
+   * Prepare region-bounded air medium and falling precipitation queries ending at walls
+   * and keeping rain out under cover (#8831).
+   */
+  export function prepareEnvironmentAir(
+    props: Parameters<typeof prepareEnvironmentAirInternal>[0],
+  ): ReturnType<typeof prepareEnvironmentAirInternal> {
+    return prepareEnvironmentAirInternal(props);
+  }
+
+  /**
+   * Hollow host ground or solid matter by named `#8812` regions, publishing stacked floor
+   * layers, walls/ceilings with separate roughness, mouth loops, and thickness checks (#8838).
+   */
+  export function prepareHollowedMatter(
+    props: Parameters<typeof prepareHollowedMatterInternal>[0],
+  ): ReturnType<typeof prepareHollowedMatterInternal> {
+    return prepareHollowedMatterInternal(props);
   }
 }

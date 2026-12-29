@@ -20,6 +20,7 @@ import { multiply, rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { ITerrainExclusion } from "./ITerrainExclusion";
@@ -247,6 +248,7 @@ export function terrainPatches(
   const names: string[] = [];
   /** The holes, open pads and waters, which cut every surface and which no path may meet unsaid. */
   const features: Face[] = [];
+  const waters: ICompiledWaterBody[] = [];
   const ways: ReturnType<typeof terrainWay>[] = [];
   const patches: IEnvironmentState.IPatch[] = [];
   const surfaces: { name: string; ring: IAutoMovieVector3[]; holes: IAutoMovieVector3[][];
@@ -329,6 +331,36 @@ export function terrainPatches(
     exclusions.push({
       ring,
       water: { path: ["water", water.id], depth: bedDepth(water.depth, at) },
+    });
+    const depthVal: number | undefined = bedDepth(water.depth, at);
+    const levelAnchorPos: IAutoMovieVector3 = water.levelAnchor
+      ? anchor(water.levelAnchor).position
+      : { x: frame.position.x, y: y + water.height, z: frame.position.z };
+    const xs = ring.map((p) => p.x);
+    const zs = ring.map((p) => p.z);
+    const minX: number = water.unbounded ? -Infinity : Math.min(...xs);
+    const maxX: number = water.unbounded ? Infinity : Math.max(...xs);
+    const minZ: number = water.unbounded ? -Infinity : Math.min(...zs);
+    const maxZ: number = water.unbounded ? Infinity : Math.max(...zs);
+    const topY: number = y + water.height;
+    const minY: number = depthVal !== undefined ? topY - depthVal : topY - 1;
+    waters.push({
+      id: `${entry}/water/${water.id}`,
+      path: [id, "water", water.id],
+      frame,
+      levelAnchor: levelAnchorPos,
+      restLevel: topY,
+      bedDepth: depthVal ?? null,
+      regionSpaceId: water.region ? builder.qualify(water.region) : null,
+      unbounded: water.unbounded === true,
+      outline: ring.map((p) => ({ x: p.x - frame.position.x, y: p.z - frame.position.z })),
+      bounds: {
+        min: { x: minX, y: minY, z: minZ },
+        max: { x: maxX, y: topY, z: maxZ },
+      },
+      ...(water.waves ? { waves: water.waves } : {}),
+      ...(water.flow ? { flow: water.flow } : {}),
+      ...(water.medium ? { medium: water.medium } : {}),
     });
   });
   each("streams", terrain.streams, (stream, at) => {
@@ -454,6 +486,7 @@ export function terrainPatches(
   };
   return { frame, patches, anchors, drawing, exclusions, parcel, ground, emit: (): void => {
     builder.state.terrain.push(drawing);
+    builder.state.waters?.push(...waters);
     for (const way of laid)
       routeLink(builder.state, way.from.id.slice(0, -"/start".length), way.from, way.to, way.sections);
   } };

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentEnclosed,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
   IAutoMovieWorldBounds,
@@ -37,4 +38,6 @@ export interface IEnvironmentRegionRecord {
   readonly planHoles?: readonly (readonly IAutoMovieVector2[])[];
   /** Optional local Y interval `[minY, maxY]` paired with `planOuter`. */
   readonly yRange?: readonly [number, number];
+  /** Optional region-owned air medium and precipitation declaration (#8831). */
+  readonly air?: IAutoMovieEnvironmentEnclosed.IAir;
 }
