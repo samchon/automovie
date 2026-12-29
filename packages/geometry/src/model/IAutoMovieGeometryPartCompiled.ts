@@ -161,6 +161,12 @@ export interface IAutoMovieGeometryPartCompiled {
    * A name that no common material has is without an entry.
    */
   readonly substances: IAutoMovieModelProducts["substances"];
+
+  /**
+   * Disjoint drawing-group provenance emitted for keyed extrusion paint zones and face-targeted
+   * layers (#8822), enabling Render/Compiler material group consumption without losing logical part identity.
+   */
+  readonly drawingGroups?: readonly IAutoMovieGeometryPartCompiled.IDrawingGroup[];
 }
 
 export namespace IAutoMovieGeometryPartCompiled {
@@ -572,5 +578,26 @@ export namespace IAutoMovieGeometryPartCompiled {
       readonly link: string;
       readonly localPoint: IAutoMovieVector3;
     }[];
+  }
+
+  /** Disjoint drawing group emitted for a keyed paint zone or named-face layer (#8822). */
+  export interface IDrawingGroup {
+    /** Compiled scene part identifier carrying this group's triangles. */
+    readonly partId: string;
+
+    /** Logical owning occurrence path. */
+    readonly occurrence: readonly string[];
+
+    /** Generating face or keyed segment name (`null` for the residual base group). */
+    readonly face: string | null;
+
+    /** Resolved extrusion paint-zone identifier, when sourced from `paintZones`. */
+    readonly zoneId?: string;
+
+    /** Material identifier bound to this group in `scene.materials`. */
+    readonly material: string | null;
+
+    /** Optional clipped UV band `[minMeters, maxMeters]` along the chart secondary axis. */
+    readonly band?: readonly [number, number];
   }
 }

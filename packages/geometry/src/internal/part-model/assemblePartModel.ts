@@ -123,6 +123,7 @@ import { partMatter } from "./partMatter";
 import { partSurface } from "./partSurface";
 import { prepareFormIdentity } from "./prepareFormIdentity";
 import { resolvePartCouplings } from "./resolvePartCouplings";
+import { resolvePartLayers } from "./resolvePartLayers";
 import { stateAssemblyCoupling } from "./stateAssemblyCoupling";
 import { stateAssemblyRig } from "./stateAssemblyRig";
 import { transformToPartFrame } from "./transformToPartFrame";
@@ -904,6 +905,9 @@ export function assemblePartModel(
             }),
           }
         : {}),
+      ...(rootTree.drawingGroups && rootTree.drawingGroups.length > 0
+        ? { drawingGroups: rootTree.drawingGroups }
+        : {}),
       substances: namedSubstances([
         ...Object.values(surfaces),
         ...Object.values(solids).flatMap((shapes) =>
@@ -1394,13 +1398,59 @@ export function assemblePartModel(
       const partIds: string[] = [];
       let deforming: boolean = false;
       const drawnOnly: boolean = boundElement?.weight?.type === "drawing";
-      const surface: string | null = boundElement?.material ?? null;
+      let surface: string | null = boundElement?.material ?? null;
       let material: string | null = null;
 
       if (boundElement) {
         const elementPath: readonly (string | number)[] = [...sourcePath, "element"];
         const partName: string = occPath.at(-1) ?? "leaf";
-        const look: ReturnType<typeof partLook> = partLook(boundElement, issues, elementPath);
+        const knownFaces: ReadonlySet<string> | null =
+          boundElement.shape.type === "extrusion" && boundElement.shape.keyedOuter
+            ? new Set([
+                "front",
+                "back",
+                ...boundElement.shape.keyedOuter.segments.map((s) => s.key),
+              ])
+            : null;
+        const resolvedLayers = resolvePartLayers({
+          shape: boundElement.shape,
+          baseSubstance: surface,
+          layers: leaf.layers,
+          choices: {},
+          values,
+          units,
+          knownFaces,
+          issues,
+          layersPath: [...sourcePath, "layers"],
+          drawnOnly,
+        });
+        surface = resolvedLayers.exposedSubstance;
+        const effectiveElement =
+          resolvedLayers.wholeLook !== undefined
+            ? {
+                ...boundElement,
+                ...(resolvedLayers.wholeLook.color !== undefined
+                  ? { color: resolvedLayers.wholeLook.color }
+                  : {}),
+                ...(resolvedLayers.wholeLook.roughness !== undefined
+                  ? { roughness: resolvedLayers.wholeLook.roughness }
+                  : {}),
+                ...(resolvedLayers.wholeLook.opacity !== undefined
+                  ? { opacity: resolvedLayers.wholeLook.opacity }
+                  : {}),
+                ...(resolvedLayers.wholeLook.emissive !== undefined
+                  ? { emissive: resolvedLayers.wholeLook.emissive }
+                  : {}),
+                ...(resolvedLayers.wholeLook.decal !== undefined
+                  ? { decal: resolvedLayers.wholeLook.decal }
+                  : {}),
+              }
+            : boundElement;
+        const look: ReturnType<typeof partLook> = partLook(
+          effectiveElement,
+          issues,
+          elementPath,
+        );
         if (look.material !== null) {
           material = look.material.id;
           tree.materials.push(look.material);
@@ -1410,10 +1460,19 @@ export function assemblePartModel(
           if (row) row.names.push(partName);
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
-        const plain = drawnOnly && !formControl && plainDrawing(boundElement.shape);
-        const forms = plain ? [] : buildForms(boundElement.shape, [...elementPath, "shape"], !drawnOnly);
+        const effectiveShape = resolvedLayers.shape;
+        const plain = drawnOnly && !formControl && plainDrawing(effectiveShape);
+        const forms = plain
+          ? []
+          : buildForms(effectiveShape, [...elementPath, "shape"], !drawnOnly);
+        // When physical covers expanded the outer solid, measure the core shape's volume
+        // separately so the core is never double-counted with annular cover shells (#8822).
+        const baseForms =
+          resolvedLayers.coverMasses.length > 0 && !plain
+            ? buildForms(boundElement.shape, [...elementPath, "shape"], true)
+            : forms;
         const drawn = formControl
-          ? formLeaf(formControl, boundElement.shape, forms)
+          ? formLeaf(formControl, effectiveShape, forms)
           : forms;
 
         const { hollow } = boundElement;
@@ -1430,8 +1489,8 @@ export function assemblePartModel(
         const matters: ReturnType<typeof partMatter> = (drawnOnly ? undefined : issues.attempt(
           "model.mass",
           [...elementPath, "hollow"],
-          () => partMatter(forms, hollow, partName),
-        )) ?? forms;
+          () => partMatter(baseForms, hollow, partName),
+        )) ?? baseForms;
         const cellEntries: {
           readonly partId: string;
           readonly unit: IAutoMovieVector3;
@@ -1441,8 +1500,10 @@ export function assemblePartModel(
         }[] = [];
         let totalVolume: number = 0;
 
-        const pieces: readonly Pick<IModelForm, "geometry" | "frame" | "cell" | "solid" | "loose">[] =
-          plain ? [{ geometry: plain, frame: identity() }] : forms;
+        const pieces: readonly Pick<
+          IModelForm,
+          "geometry" | "frame" | "cell" | "solid" | "loose" | "faceGroups"
+        >[] = plain ? [{ geometry: plain, frame: identity() }] : forms;
         for (const [index, form] of pieces.entries()) {
           const geometry = plain || drawn[index]!.geometry;
           const partId: string =
@@ -1468,25 +1529,78 @@ export function assemblePartModel(
                   },
                 ]
               : [];
-          tree.parts.push({
-            id: partId,
-            name: partName,
-            link: tree.rootLink,
-            frameInLink: form.frame,
-            geometry,
-            material,
-            surface,
-            cell: !drawnOnly ? (form.cell ?? null) : null,
-            solids: solidList,
-            drawnOnly,
-            weightless: boundElement.weight?.type === "allocated" &&
-              boundElement.weight.density === 0 && boundElement.weight.share === undefined,
-            occurrence: occPath,
-            featureIndex: index,
-            sourcePath,
-          });
-          const matter = matters[index]!;
-          if (!drawnOnly && matter.volume > 0) {
+          const splitGroups =
+            geometry.type === "mesh" &&
+            form.faceGroups !== undefined &&
+            form.faceGroups.length > 0
+              ? resolvedLayers.splitMeshByGroups(
+                  geometry.mesh,
+                  form.faceGroups,
+                  look.material,
+                  partName,
+                )
+              : null;
+          if (splitGroups && splitGroups.length > 0) {
+            for (let gIdx: number = 0; gIdx < splitGroups.length; ++gIdx) {
+              const grp = splitGroups[gIdx]!;
+              const grpPartId: string =
+                gIdx === 0 ? partId : `${partId}#${grp.zoneId ?? grp.face ?? gIdx}`;
+              if (gIdx > 0) partIds.push(grpPartId);
+              let grpMaterialId: string | null = material;
+              if (grp.material !== null) {
+                grpMaterialId = grp.material.id;
+                tree.materials.push(grp.material);
+              }
+              tree.parts.push({
+                id: grpPartId,
+                name: partName,
+                link: tree.rootLink,
+                frameInLink: form.frame,
+                geometry: { type: "mesh", mesh: grp.mesh },
+                material: grpMaterialId,
+                surface: gIdx === 0 ? surface : null,
+                cell: gIdx === 0 && !drawnOnly ? (form.cell ?? null) : null,
+                solids: gIdx === 0 ? solidList : [],
+                drawnOnly: gIdx === 0 ? drawnOnly : true,
+                weightless:
+                  gIdx === 0 &&
+                  boundElement.weight?.type === "allocated" &&
+                  boundElement.weight.density === 0 &&
+                  boundElement.weight.share === undefined,
+                occurrence: occPath,
+                featureIndex: index,
+                sourcePath,
+              });
+              (tree.drawingGroups ??= []).push({
+                partId: grpPartId,
+                occurrence: occPath,
+                face: grp.face,
+                ...(grp.zoneId !== undefined ? { zoneId: grp.zoneId } : {}),
+                material: grpMaterialId,
+                ...(grp.band !== undefined ? { band: grp.band } : {}),
+              });
+            }
+          } else {
+            tree.parts.push({
+              id: partId,
+              name: partName,
+              link: tree.rootLink,
+              frameInLink: form.frame,
+              geometry,
+              material,
+              surface,
+              cell: !drawnOnly ? (form.cell ?? null) : null,
+              solids: solidList,
+              drawnOnly,
+              weightless: boundElement.weight?.type === "allocated" &&
+                boundElement.weight.density === 0 && boundElement.weight.share === undefined,
+              occurrence: occPath,
+              featureIndex: index,
+              sourcePath,
+            });
+          }
+          const matter = matters[index] ?? matters[0];
+          if (!drawnOnly && matter && matter.volume > 0) {
             totalVolume += matter.volume;
             const localCom: IAutoMovieVector3 = preparePoint({
               position: form.frame.translation,
@@ -1501,6 +1615,23 @@ export function assemblePartModel(
                 form.frame.rotation,
                 matter.inertiaRotation,
               ),
+            });
+          }
+        }
+        // Add annular mass contributions for physical `"cover"` layers without double-counting the core.
+        if (!drawnOnly && resolvedLayers.coverMasses.length > 0 && partIds.length > 0) {
+          const anchorPartId: string = partIds[0]!;
+          const baseFrame: IAutoMovieTransform = pieces[0]?.frame ?? identity();
+          for (let ci: number = 0; ci < resolvedLayers.coverMasses.length; ++ci) {
+            const coverMass = resolvedLayers.coverMasses[ci]!;
+            tree.massItems.push({
+              partId: `${anchorPartId}#cover-${ci}`,
+              link: tree.rootLink,
+              mass: coverMass.mass,
+              localCom: baseFrame.translation,
+              inertia: scale(coverMass.unitInertia, coverMass.mass),
+              localInertiaRotation: baseFrame.rotation,
+              path: coverMass.path,
             });
           }
         }
@@ -2505,6 +2636,34 @@ export function assemblePartModel(
         const byKey: Map<string | undefined, IChildEntry> = new Map();
         children.set(useName, byKey);
 
+        let useShare: number | undefined;
+        if (rawUse.share !== undefined) {
+          const sharePath: readonly (string | number)[] = [
+            ...sourcePath,
+            "uses",
+            useName,
+            "share",
+          ];
+          const evaluated: number | undefined = issues.attempt(
+            "model.bind",
+            sharePath,
+            (): number => evaluatePartExpression(rawUse.share!, values, units),
+          );
+          if (evaluated !== undefined) {
+            if (evaluated > 0 && evaluated < Infinity) {
+              useShare = evaluated;
+            } else {
+              issues.tell(
+                "model.mass",
+                "range",
+                sharePath,
+                `Expected positive finite parent mass share; received ${evaluated}.`,
+                evaluated,
+              );
+            }
+          }
+        }
+
         if (rawUse.copies !== undefined && rawUse.course !== undefined) {
           issues.tell(
             "model.assembly",
@@ -2564,6 +2723,7 @@ export function assemblePartModel(
               label: `${useName}[${copy.key}]`,
               sourcePath: copyPath,
               subtree: sub,
+              ...(useShare !== undefined ? { useShare } : {}),
               rawCopyFrame:
                 copy.frame !== undefined
                   ? (copy.frame as unknown as IAutoMoviePartDeclaredFrame)
@@ -2721,6 +2881,7 @@ export function assemblePartModel(
             label: useName,
             sourcePath: usePath,
             subtree: sub,
+            ...(useShare !== undefined ? { useShare } : {}),
           };
           byKey.set(undefined, entry);
           allChildren.push(entry);
@@ -3489,23 +3650,78 @@ export function assemblePartModel(
           });
         }
 
-        for (const pend of sub.pendingAllocated) {
-          tree.pendingAllocated.push({
-            ...pend,
-            use: placedChild.child.useName,
-            cells: pend.cells.map((cell) => {
-              const isRoot: boolean = cell.link === sub.rootLink;
-              return {
-                ...cell,
-                partId: partIdMap.get(cell.partId) ?? cell.partId,
-                link: mapLink(cell.link),
-                localCom: isRoot ? rootPoint(cell.localCom) : cell.localCom,
-                localInertiaRotation: isRoot
-                  ? multiply(placedChild.rootToMount.rotation, cell.localInertiaRotation)
-                  : cell.localInertiaRotation,
-              };
-            }),
-          });
+        if (placedChild.child.useShare !== undefined) {
+          if (sub.pendingAllocated.length === 0) {
+            issues.tell(
+              "model.mass",
+              "conflict",
+              [...placedChild.child.sourcePath, "share"],
+              `Occurrence "${placedChild.child.label}" states a parent share, but has no open allocated leaves.`,
+              placedChild.child.useShare,
+            );
+          } else {
+            // Normalize open child assembly's active siblings locally once (#8822) so scaling
+            // inner shares leaves the parent's sibling allocation and lever balance invariant.
+            const localWeights: readonly number[] = divideAllocated(
+              sub.pendingAllocated,
+              1,
+            );
+            let groupVolume: number = 0;
+            const groupCells: IPendingAllocated["cells"][number][] = [];
+            for (let pi: number = 0; pi < sub.pendingAllocated.length; ++pi) {
+              const pend = sub.pendingAllocated[pi]!;
+              const weight: number = localWeights[pi]!;
+              groupVolume += pend.volume;
+              for (const cell of pend.cells) {
+                const isRoot: boolean = cell.link === sub.rootLink;
+                groupCells.push({
+                  ...cell,
+                  partId: partIdMap.get(cell.partId) ?? cell.partId,
+                  link: mapLink(cell.link),
+                  volumeFraction: weight * cell.volumeFraction,
+                  localCom: isRoot ? rootPoint(cell.localCom) : cell.localCom,
+                  localInertiaRotation: isRoot
+                    ? multiply(placedChild.rootToMount.rotation, cell.localInertiaRotation)
+                    : cell.localInertiaRotation,
+                });
+              }
+            }
+            tree.pendingAllocated.push({
+              share: placedChild.child.useShare,
+              volume: groupVolume,
+              use: placedChild.child.useName,
+              path: [...placedChild.child.sourcePath, "share"],
+              cells: groupCells,
+            });
+          }
+        } else {
+          for (const pend of sub.pendingAllocated) {
+            tree.pendingAllocated.push({
+              ...pend,
+              use: placedChild.child.useName,
+              cells: pend.cells.map((cell) => {
+                const isRoot: boolean = cell.link === sub.rootLink;
+                return {
+                  ...cell,
+                  partId: partIdMap.get(cell.partId) ?? cell.partId,
+                  link: mapLink(cell.link),
+                  localCom: isRoot ? rootPoint(cell.localCom) : cell.localCom,
+                  localInertiaRotation: isRoot
+                    ? multiply(placedChild.rootToMount.rotation, cell.localInertiaRotation)
+                    : cell.localInertiaRotation,
+                };
+              }),
+            });
+          }
+        }
+        if (sub.drawingGroups && sub.drawingGroups.length > 0) {
+          const target = (tree.drawingGroups ??= []);
+          for (const grp of sub.drawingGroups) {
+            target.push({
+              ...grp,
+              partId: partIdMap.get(grp.partId) ?? grp.partId,
+            });
+          }
         }
 
         const channelMap: Map<string, string> = new Map();
@@ -5706,6 +5922,8 @@ interface ISubtree {
   readonly yieldHolds: Map<string, ISubtreeYieldHold>;
   /** Changing solid descriptors from leaf forms with `follows`. */
   readonly forms: ISubtreeForm[];
+  /** Disjoint drawing groups collected from keyed paint zones and face layers (#8822). */
+  drawingGroups?: IAutoMovieGeometryPartCompiled.IDrawingGroup[];
   /** How this part or assembly flies if referenced by a wrapper assembly. */
   ownFlight?: Pick<IAutoMovieCompiledModel, "restitution" | "drag" | "contact">;
   /** How it flies, where it is the root of the model. Absent, that is unknown. */
@@ -5748,6 +5966,7 @@ interface IChildEntry {
   readonly label: string;
   readonly sourcePath: readonly (string | number)[];
   readonly subtree: ISubtree;
+  readonly useShare?: number;
   readonly rawCopyFrame?: IAutoMoviePartDeclaredFrame;
   readonly fromCourse?: true;
   readonly chainedCourse?: true;

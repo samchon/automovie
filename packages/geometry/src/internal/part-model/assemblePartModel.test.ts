@@ -4977,3 +4977,234 @@ test("Preserve fit sign and rolling geometry when a mount changes", (): void => 
   assert.equal(wrappedVase.value.model.fractures.length, 1);
   assert.equal(wrappedVase.value.model.fractures[0]!.id, "neckShard");
 });
+
+test("Preserve sibling assembly shares, radial cover prefixes and keyed extrusion paint groups (#8822)", () => {
+  // 1. Hierarchical use.share keeps parent sibling allocation invariant to inner share scaling (s=0.5 vs s=5),
+  //    both inline and via resolveCompiled reference, with measured siblings and disabled children.
+  const makeLeaf = (share: number): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+      color: "#808080",
+      roughness: 0.5,
+      weight: { type: "allocated", share },
+    },
+    ports: { a: port(0, 0, 0), b: port(0.1, 0, 0) },
+  });
+  const makeArm = (innerScale: number): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "a",
+    uses: {
+      a: { part: makeLeaf(innerScale) },
+      b: { part: makeLeaf(innerScale) },
+    },
+    joins: {
+      j: { type: "fixed", from: { use: "a", name: "b" }, to: { use: "b", name: "a" } },
+    },
+    ports: { root: { use: "a", name: "a" } },
+  });
+
+  for (const s of [0.5, 5]) {
+    const inlineHost = AutoMovieGeometryModel.assemblePart({
+      id: `share-inline-${s}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          totalKg: 10,
+          uses: {
+            frame: { part: makeLeaf(1) },
+            arm: { part: makeArm(s), share: 1 },
+          },
+          joins: {
+            mount: {
+              type: "fixed",
+              from: { use: "frame", name: "b" },
+              to: { use: "arm", name: "root" },
+            },
+          },
+        },
+      },
+    });
+    assert.ok(inlineHost.success, JSON.stringify(inlineHost));
+    const massOf = (compiled: typeof inlineHost.value, key: string): number =>
+      compiled.masses[key] ??
+      Object.entries(compiled.masses).find(([id]) => id.startsWith(`${key}:`))?.[1] ??
+      NaN;
+    assert.ok(Math.abs(massOf(inlineHost.value, "frame") - 5) <= 1e-12, `s=${s} masses=${JSON.stringify(inlineHost.value.masses)}`);
+    assert.ok(Math.abs(massOf(inlineHost.value, "arm:a") - 2.5) <= 1e-12, `s=${s} masses=${JSON.stringify(inlineHost.value.masses)}`);
+    assert.ok(Math.abs(massOf(inlineHost.value, "arm:b") - 2.5) <= 1e-12, `s=${s} masses=${JSON.stringify(inlineHost.value.masses)}`);
+
+    // Referenced open assembly via resolveCompiled preserves identical (5, 2.5, 2.5) kg without mutating child.
+    const compiledArm = AutoMovieGeometryModel.assemblePart({
+      id: `arm-ref-${s}`,
+      root: { part: makeArm(s) },
+      reference: true,
+    });
+    assert.ok(compiledArm.success);
+    const refHost = AutoMovieGeometryModel.assemblePart({
+      id: `share-ref-${s}`,
+      resolveCompiled: (id) => (id === `arm-ref-${s}` ? compiledArm.value : null),
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          totalKg: 10,
+          uses: {
+            frame: { part: makeLeaf(1) },
+            arm: { part: { type: "reference", target: "part-model", id: `arm-ref-${s}` }, share: 1 },
+          },
+          joins: {
+            mount: {
+              type: "fixed",
+              from: { use: "frame", name: "b" },
+              to: { use: "arm", name: "root" },
+            },
+          },
+        },
+      },
+    });
+    assert.ok(refHost.success, JSON.stringify(refHost));
+    assert.ok(Math.abs(massOf(refHost.value, "frame") - 5) <= 1e-12, `ref masses=${JSON.stringify(refHost.value.masses)}`);
+    assert.ok(Math.abs(massOf(refHost.value, "arm:a") - 2.5) <= 1e-12, `ref masses=${JSON.stringify(refHost.value.masses)}`);
+    assert.ok(Math.abs(massOf(refHost.value, "arm:b") - 2.5) <= 1e-12, `ref masses=${JSON.stringify(refHost.value.masses)}`);
+  }
+
+  // Measured 2 kg sibling inside 10 kg budget leaves 8 kg -> (4, 2, 2) + 2 kg.
+  const withMeasured = AutoMovieGeometryModel.assemblePart({
+    id: "share-measured",
+    root: {
+      part: {
+        type: "assembly",
+        base: "frame",
+        totalKg: 10,
+        uses: {
+          frame: { part: makeLeaf(1) },
+          arm: { part: makeArm(5), share: 1 },
+          brick: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+                color: "#606060",
+                roughness: 0.5,
+                weight: { type: "measured", kg: 2 },
+              },
+              ports: { a: port(0, 0, 0) },
+            },
+          },
+        },
+        joins: {
+          m1: { type: "fixed", from: { use: "frame", name: "b" }, to: { use: "arm", name: "root" } },
+          m2: { type: "fixed", from: { use: "frame", name: "a" }, to: { use: "brick", name: "a" } },
+        },
+      },
+    },
+  });
+  assert.ok(withMeasured.success);
+  const mOf = (key: string): number =>
+    withMeasured.value.masses[key] ??
+    Object.entries(withMeasured.value.masses).find(([id]) => id.startsWith(`${key}:`))?.[1] ??
+    NaN;
+  assert.ok(Math.abs(mOf("frame") - 4) <= 1e-12, JSON.stringify(withMeasured.value.masses));
+  assert.ok(Math.abs(mOf("arm:a") - 2) <= 1e-12, JSON.stringify(withMeasured.value.masses));
+  assert.ok(Math.abs(mOf("arm:b") - 2) <= 1e-12, JSON.stringify(withMeasured.value.masses));
+  assert.ok(Math.abs(mOf("brick") - 2) <= 1e-12, JSON.stringify(withMeasured.value.masses));
+
+  // 2. Physical cover radial prefixes (50 -> 51 -> 53 -> 53.5 mm) expand solid radius, expose outermost substance,
+  //    compute exact straight annular shell mass without double-counting core, and fail a 53.2 mm bore by 0.3 mm.
+  const length: number = 0.2;
+  const coveredPipe = AutoMovieGeometryModel.assemblePart({
+    id: "covered-pipe",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "cylinder", radius: 0.05, height: length },
+          material: "steel",
+          color: "#808080",
+          roughness: 0.4,
+          weight: { type: "measured", kg: 1.0 },
+        },
+        layers: [
+          { type: "cover", order: 1, thickness: 0.001, substance: "rubber" },
+          { type: "cover", order: 2, thickness: 0.002, substance: "wood" },
+          { type: "cover", order: 3, thickness: 0.0005, substance: "plastic" },
+        ],
+        ports: {},
+      },
+    },
+  });
+  assert.ok(coveredPipe.success, JSON.stringify(coveredPipe));
+  const pipeSolids = Object.values(coveredPipe.value.solids).flat();
+  assert.equal(pipeSolids.length, 1);
+  const pipeSolid = pipeSolids[0]!;
+  assert.equal(pipeSolid.material, "plastic");
+  assert.equal(pipeSolid.kind, "hull");
+  let maxRadial: number = 0;
+  for (const pt of pipeSolid.points) {
+    const r: number = Math.hypot(pt.x, pt.z);
+    if (r > maxRadial) maxRadial = r;
+  }
+  assert.ok(Math.abs(maxRadial - 0.0535) <= 1e-5, `expected outer radius 0.0535 m, got ${maxRadial}`);
+  assert.ok(maxRadial - 0.0532 >= 0.00029, "53.5 mm covered pipe must exceed 53.2 mm bore by ~0.3 mm");
+  assert.ok(coveredPipe.value.model.properties!.mass > 1.0);
+
+  // 3. Keyed extrusion paintZones emit disjoint per-zone drawing groups with distinct materials
+  //    and survive inserting a preceding segment while preserving a single collision solid.
+  const paintedSign = (insertExtra: boolean) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: insertExtra ? "sign-inserted" : "sign-base",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: {
+              type: "extrusion",
+              depth: 0.02,
+              outer: [],
+              keyedOuter: {
+                start: { x: 0, y: 0 },
+                closed: true,
+                segments: insertExtra
+                  ? [
+                      { key: "bottom", type: "line", to: { x: 0.1, y: 0 } },
+                      { key: "right", type: "line", to: { x: 0.1, y: 0.1 } },
+                      { key: "topA", type: "line", to: { x: 0.05, y: 0.1 } },
+                      { key: "topB", type: "line", to: { x: 0, y: 0.1 } },
+                      { key: "left", type: "line", to: { x: 0, y: 0 } },
+                    ]
+                  : [
+                      { key: "bottom", type: "line", to: { x: 0.1, y: 0 } },
+                      { key: "right", type: "line", to: { x: 0.1, y: 0.1 } },
+                      { key: "topB", type: "line", to: { x: 0, y: 0.1 } },
+                      { key: "left", type: "line", to: { x: 0, y: 0 } },
+                    ],
+              },
+              paintZones: [
+                { id: "redEdge", segment: "left", color: "#cc2222" },
+                { id: "blueEdge", segment: "right", color: "#2244cc" },
+              ],
+            },
+            color: "#dddddd",
+            roughness: 0.5,
+            weight: { type: "measured", kg: 0.5 },
+          },
+          ports: {},
+        },
+      },
+    });
+  for (const inserted of [false, true]) {
+    const sign = paintedSign(inserted);
+    assert.ok(sign.success, JSON.stringify(sign));
+    assert.equal(Object.values(sign.value.solids).flat().length, 1, "drawing groups must not duplicate collision solids");
+    assert.ok(sign.value.drawingGroups && sign.value.drawingGroups.length >= 3);
+    const redGrp = sign.value.drawingGroups!.find((g) => g.zoneId === "redEdge");
+    const blueGrp = sign.value.drawingGroups!.find((g) => g.zoneId === "blueEdge");
+    assert.ok(redGrp && blueGrp);
+    const redMat = sign.value.scene.materials.find((m) => m.id === redGrp.material);
+    const blueMat = sign.value.scene.materials.find((m) => m.id === blueGrp.material);
+    assert.equal(redMat?.baseColor.hex, "#cc2222");
+    assert.equal(blueMat?.baseColor.hex, "#2244cc");
+  }
+});

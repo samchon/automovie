@@ -5,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { orient2d } from "../binary64/orient2d";
+import type { IResolvedKeyedPaintZone } from "../keyed-segments/IResolvedKeyedPaintZone";
+import type { ISampledKeyedChain } from "../keyed-segments/ISampledKeyedChain";
 import { resolveKeyedPaintZones } from "../keyed-segments/resolveKeyedPaintZones";
 import { sampleKeyedChain } from "../keyed-segments/sampleKeyedChain";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -36,8 +39,10 @@ export function extrudedForms(
     throw new RangeError("An extrusion has either a depth or a course");
   let outerPoints: readonly IAutoMovieVector2[];
   let holePoints: readonly (readonly IAutoMovieVector2[])[];
+  let sampledOuter: ISampledKeyedChain | undefined;
+  let paintZoneBySegment: Map<string, IResolvedKeyedPaintZone> | undefined;
   if (shape.keyedOuter) {
-    const sampledOuter = sampleKeyedChain(shape.keyedOuter, ["keyedOuter"]);
+    sampledOuter = sampleKeyedChain(shape.keyedOuter, ["keyedOuter"]);
     for (const fault of sampledOuter.faults) {
       tell?.("keyedOuter", fault.message);
     }
@@ -57,6 +62,12 @@ export function extrudedForms(
       );
       for (const fault of resolvedZones.faults) {
         tell?.("paintZones", fault.message);
+      }
+      if (resolvedZones.zones.length > 0) {
+        paintZoneBySegment = new Map();
+        for (const zone of resolvedZones.zones) {
+          paintZoneBySegment.set(zone.segment, zone);
+        }
       }
     }
   } else {
@@ -121,9 +132,161 @@ export function extrudedForms(
   }
   if (!cells.length)
     throw new RangeError("An extrusion needs an outline that encloses an area");
+  if (sampledOuter !== undefined) {
+    return attachKeyedFaceGroups(cells, sampledOuter, paintZoneBySegment);
+  }
   return cells;
 
   function keep(cell: IModelForm | null): void {
     if (cell !== null) cells.push(cell);
   }
+}
+
+/**
+ * Bind generating segment keys and resolved extrusion paint zones onto each prism cell's
+ * side and cap triangles, excluding interior convex-decomposition cuts (#8822).
+ */
+function attachKeyedFaceGroups(
+  cells: IModelForm[],
+  chain: ISampledKeyedChain,
+  paintZoneBySegment?: ReadonlyMap<string, IResolvedKeyedPaintZone>,
+): IModelForm[] {
+  interface IOuterEdge {
+    readonly key: string;
+    readonly ax: number;
+    readonly ay: number;
+    readonly bx: number;
+    readonly by: number;
+    readonly lenSq: number;
+    readonly tol: number;
+  }
+  const outerEdges: IOuterEdge[] = [];
+  for (const seg of chain.segments) {
+    const pts = seg.points;
+    for (let i: number = 0; i + 1 < pts.length; ++i) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      const dx: number = b.x - a.x;
+      const dy: number = b.y - a.y;
+      const lenSq: number = dx * dx + dy * dy;
+      if (!(lenSq > 0)) continue;
+      const reach: number = Math.max(
+        Math.abs(a.x),
+        Math.abs(a.y),
+        Math.abs(b.x),
+        Math.abs(b.y),
+      );
+      outerEdges.push({
+        key: seg.key,
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y,
+        lenSq,
+        tol: Math.max(1e-7, weldDistance(reach) * 16),
+      });
+    }
+  }
+
+  const pointOnEdge = (px: number, py: number, e: IOuterEdge): boolean => {
+    const dx: number = e.bx - e.ax;
+    const dy: number = e.by - e.ay;
+    const t: number = ((px - e.ax) * dx + (py - e.ay) * dy) / e.lenSq;
+    if (t < -1e-6 || t > 1 + 1e-6) return false;
+    const qx: number = e.ax + t * dx;
+    const qy: number = e.ay + t * dy;
+    const rx: number = px - qx;
+    const ry: number = py - qy;
+    return rx * rx + ry * ry <= e.tol * e.tol;
+  };
+
+  const matchSegmentKey = (
+    p0x: number,
+    p0y: number,
+    p1x: number,
+    p1y: number,
+    p2x: number,
+    p2y: number,
+  ): string | null => {
+    for (const e of outerEdges) {
+      if (
+        pointOnEdge(p0x, p0y, e) &&
+        pointOnEdge(p1x, p1y, e) &&
+        pointOnEdge(p2x, p2y, e)
+      ) {
+        return e.key;
+      }
+    }
+    return null;
+  };
+
+  return cells.map((form): IModelForm => {
+    if (form.geometry.type !== "mesh" || !form.geometry.mesh.indices) return form;
+    const mesh = form.geometry.mesh;
+    const indices = mesh.indices!;
+    const positions = mesh.positions;
+    const normals = mesh.normals;
+    const triCount: number = indices.length / 3;
+    const groupedIndices: Map<string, number[]> = new Map();
+    const ungroupedIndices: number[] = [];
+
+    for (let t: number = 0; t < triCount; ++t) {
+      const i0: number = indices[3 * t]!;
+      const i1: number = indices[3 * t + 1]!;
+      const i2: number = indices[3 * t + 2]!;
+      let faceKey: string | null = null;
+      const nz: number = normals ? normals[3 * i0 + 2]! : 0;
+      if (nz > 0.5) faceKey = "front";
+      else if (nz < -0.5) faceKey = "back";
+      else {
+        faceKey = matchSegmentKey(
+          positions[3 * i0]!,
+          positions[3 * i0 + 1]!,
+          positions[3 * i1]!,
+          positions[3 * i1 + 1]!,
+          positions[3 * i2]!,
+          positions[3 * i2 + 1]!,
+        );
+      }
+      if (faceKey === null) {
+        ungroupedIndices.push(i0, i1, i2);
+      } else {
+        let bucket = groupedIndices.get(faceKey);
+        if (!bucket) {
+          bucket = [];
+          groupedIndices.set(faceKey, bucket);
+        }
+        bucket.push(i0, i1, i2);
+      }
+    }
+
+    if (groupedIndices.size === 0) return form;
+    const reordered: number[] = [];
+    const faceGroups: IModelForm.IFaceGroup[] = [];
+    for (const [faceKey, list] of groupedIndices) {
+      const start: number = reordered.length;
+      for (const idx of list) reordered.push(idx);
+      const zone = paintZoneBySegment?.get(faceKey);
+      faceGroups.push({
+        face: faceKey,
+        ...(zone !== undefined ? { zoneId: zone.id } : {}),
+        ...(zone?.material !== undefined ? { material: zone.material } : {}),
+        ...(zone?.color !== undefined ? { color: zone.color } : {}),
+        start,
+        count: list.length,
+      });
+    }
+    for (const idx of ungroupedIndices) reordered.push(idx);
+    return {
+      ...form,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          ...mesh,
+          indices: reordered,
+        },
+      },
+      faceGroups,
+    };
+  });
 }

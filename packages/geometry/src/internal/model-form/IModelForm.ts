@@ -34,6 +34,8 @@ export interface IModelForm {
   readonly centroid: IAutoMovieVector3;
   readonly unit: IAutoMovieVector3;
   readonly inertiaRotation: IAutoMovieQuaternion;
+  /** Disjoint generating-face index groups emitted before convex decomposition (#8822). */
+  readonly faceGroups?: readonly IModelForm.IFaceGroup[];
 }
 export namespace IModelForm {
   /** A line read by the way along it, in element space, stored as plain data. */
@@ -47,4 +49,14 @@ export namespace IModelForm {
     { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
     { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
   ];
+
+  /** One contiguous triangle index range belonging to a named generating face or paint zone (#8822). */
+  export interface IFaceGroup {
+    readonly face: string;
+    readonly zoneId?: string;
+    readonly material?: string;
+    readonly color?: string;
+    readonly start: number;
+    readonly count: number;
+  }
 }
