@@ -199,6 +199,16 @@ export namespace IAutoMoviePartSpace {
     /** Typed expressions binding child space named quantities from the enclosing space draw. */
     readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
 
+    /**
+     * Optional constant positive finite uniform scale factor applied to this child space's
+     * local coordinates, layout, openings, ways, stations, light reaches, and placed uses
+     * while preserving its parent placement frame, angles, keys, and world units. Nested
+     * child and use factors multiply; absent defaults to `1`.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly scale?: number;
+
     /** Optional moving part and port whose motion carries this child space. */
     readonly ride?: IAutoMoviePartSpace.IRide;
 

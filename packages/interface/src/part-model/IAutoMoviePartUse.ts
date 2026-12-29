@@ -78,6 +78,16 @@ export interface IAutoMoviePartUse {
   readonly share?: IAutoMovieModelDeclaration.IExpression<string>;
 
   /**
+   * Optional constant positive finite uniform scale factor applied to this occurrence's
+   * local coordinates and physical dimensions while preserving its parent placement frame,
+   * angles, normals, keys, clocks, and world units. Nested scale factors multiply; absent
+   * defaults to `1`.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly scale?: number;
+
+  /**
    * Optional slot capability demand (authored by the receiving slot) and explicit
    * name map (authored by the caller filling the slot). Supplied models satisfy
    * slot demands through an {@link IAutoMoviePartImport}. Absent, no slot check
