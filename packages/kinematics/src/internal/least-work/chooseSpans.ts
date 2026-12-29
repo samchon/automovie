@@ -289,10 +289,10 @@ export function chooseSpans(
     const initialStatements = new Set<number>();
     const points = new Map<number, IAutoMovieMotionInterval>();
     const writable = new Set<number>();
-    for (const { statement, reads, interval: affected } of own) {
+    for (const { statement, reads, writes, interval: affected } of own) {
       if (statement >= 0) initialStatements.add(statement);
       const seeds = statement < 0
-        ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
+        ? (writes ?? reads).flatMap((unknown) => unknownNumbers(roots, unknown))
         : props.reads.statements[statement]!.moves;
       for (const seed of seeds) {
         if (!decided.has(seed, affected)) {

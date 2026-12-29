@@ -21,6 +21,9 @@ export interface IRequirement {
   /** All roots and coordinates whose movement can change the answer. */
   readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
 
+  /** Subset of `reads` permitted to move to correct a violation. Absent, all of `reads`. */
+  readonly writes?: readonly IAutoMovieResolvedPart.IUnknown[];
+
   /** Seconds in which it is asked. */
   readonly interval: IAutoMovieMotionInterval;
 

@@ -21,6 +21,7 @@ export function findChanges(
   now: readonly IAutoMovieResolvedPieces[],
   count: number,
   holds: (relation: number) => boolean = () => true,
+  sameHolder?: (oldHolder: number, newHolder: number) => boolean,
 ): readonly IBodyChanges[] {
   const [old, next]: readonly IAutoMovieResolvedPieces[][][] = [before, now].map(
     (pieces) => {
@@ -39,8 +40,12 @@ export function findChanges(
       for (const piece of list) length = Math.max(length, piece.still.length);
     const coordinates: IAutoMovieMotionInterval[][] = Array.from({ length }, () => []);
     for (const { interval, was, is } of meet(old![body]!, next![body]!)) {
+      const holdersMatch: boolean =
+        sameHolder !== undefined
+          ? sameHolder(was?.holder ?? -2, is?.holder ?? -2)
+          : was !== null && is !== null && was.holder === is.holder && (is.holder < 0 || holds(is.holder));
       if (
-        was === null || is === null || was.holder !== is.holder || (is.holder >= 0 && !holds(is.holder)) || !partsAlike(was, is)
+        was === null || is === null || !holdersMatch || !partsAlike(was, is)
       ) {
         for (const list of [root, ...coordinates]) list.push(interval);
         continue;

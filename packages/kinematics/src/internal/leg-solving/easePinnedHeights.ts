@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryRigRoomOperations as Room,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { ILevelFrame } from "../mass-movement/ILevelFrame";
@@ -63,6 +66,11 @@ export function easePinnedHeights({
     const active = new Uint8Array(count).fill(1);
     const values = new Float64Array(3);
     const chains: smoothTwoLinkSnap.IChain[] = [];
+    const pinsByKey: {
+      readonly displacement: Vector;
+      readonly firstLength: number;
+      readonly secondLength: number;
+    }[][] = Array.from({ length: count }, () => []);
     let extending = false;
     for (const { middle, bars, folded } of reaches) {
       const [upperLength, lowerLength] = bars!;
@@ -81,6 +89,11 @@ export function easePinnedHeights({
         const low = Math.sqrt(Math.max(0, minimum * minimum - across));
         if (rise < low) return;
         minShift[i] = Math.max(minShift[i]!, low - rise);
+        pinsByKey[i]!.push({
+          displacement: { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z },
+          firstLength: upperLength,
+          secondLength: lowerLength,
+        });
         const cosine = (across + rise * rise - upperLength * upperLength - lowerLength * lowerLength) /
           (2 * upperLength * lowerLength);
         if (minShift[i]! < 0 && cosine > 0 && 1 - cosine * cosine < SIN_FLOOR * SIN_FLOOR)
@@ -89,8 +102,29 @@ export function easePinnedHeights({
       chains.push({ roots, targets, active, upperLength, lowerLength });
     }
     if (!extending) return;
+    // Certify exact outward-rounded vertical shift feasibility (including inner reach holes
+    // |b - c|) via Geometry's boundTwoLinkAxisReach before invoking smoothTwoLinkSnap.
+    const maxShift = new Float64Array(count);
+    for (let i = 1; i < count - 1; ++i) {
+      if (!(minShift[i]! < 0)) continue;
+      const reached = Room.boundTwoLinkAxisReach(
+        { x: 0, y: 1, z: 0 },
+        { least: minShift[i]!, most: 0 },
+        pinsByKey[i]!,
+        0,
+      );
+      if (reached.status !== "feasible" || reached.intervals.length === 0) {
+        minShift[i] = 0;
+        continue;
+      }
+      // Keep the highest feasible shift interval touching or nearest below 0 so inner reach
+      // holes are never crossed during continuous lowering.
+      const top = reached.intervals[reached.intervals.length - 1]!;
+      minShift[i] = Math.max(minShift[i]!, top.least);
+      maxShift[i] = Math.min(0, top.most);
+    }
     const result = smoothTwoLinkSnap({
-      chains, seconds, axis: { x: 0, y: 1, z: 0 }, minShift, maxShift: new Float64Array(count),
+      chains, seconds, axis: { x: 0, y: 1, z: 0 }, minShift, maxShift,
     });
     if (!result.feasible || result.finalObjective >= result.initialObjective ||
       result.peakAccelerationAfter > result.peakAccelerationBefore ||

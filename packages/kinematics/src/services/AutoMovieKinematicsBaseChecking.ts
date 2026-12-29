@@ -294,6 +294,12 @@ export namespace AutoMovieKinematicsBaseChecking {
      * movement changes it, and for a balance those of the bodies that are borne.
      */
     readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
+
+    /**
+     * Subset of `reads` permitted to move to correct this violation (e.g. roots and
+     * mass/contact-contributing coordinates for support misses). Absent, all of `reads`.
+     */
+    readonly writes?: readonly IAutoMovieResolvedPart.IUnknown[];
   }
 
   /**

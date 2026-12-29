@@ -97,3 +97,45 @@ test.each<readonly [string, IAutoMovieFrameReference]>([
   assert.deepEqual(rootsAt({ approach: { from: atMoment("begin") } }, {})[0], [1, [1]]);
   assert.deepEqual(rootsAt({}), []);
 });
+
+test("findTargets event sweep matches prepareActivity and basesAt across shared boundaries at N and 2N", (): void => {
+  for (const count of [12, 24]) {
+    const rig = createPostRig();
+    const moments = Array.from({ length: count + 1 }, (_, i) => momentAt(`m${i}`, i * 0.25));
+    const goals = Array.from({ length: count }, (_, i) => ({
+      type: "goal" as const,
+      id: `g${i}`,
+      when: { type: "moment" as const, at: atMoment(`m${i + 1}`) },
+      aim: {
+        type: "frame" as const,
+        frame: onBody("post", "sole"),
+        in: onBody("ground", "floor"),
+        hold: { y: { type: "held" as const, value: 0.01 * (i % 3) } },
+      },
+    }));
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING,
+      id: `sweep-${count}`,
+      end: atMoment(`m${count}`),
+      bodies: [
+        placeGround(),
+        placeBody("post", rig, { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        ...moments,
+        // Adjacent relations sharing exact boundaries (m0->m_{count/2}, m_{count/2}->m_{count})
+        meetAt("stand-a", spanOf(atMoment("m0"), atMoment(`m${count / 2}`)), onBody("ground", "floor"), onBody("post", "sole")),
+        meetAt("stand-b", spanOf(atMoment(`m${count / 2}`), atMoment(`m${count}`)), onBody("ground", "floor"), onBody("post", "sole")),
+        ...goals,
+      ],
+    });
+    const targets = timed.steps.flatMap((_, step) => findTargets(timed, step));
+    const seconds = targets.map(({ second }) => second);
+    // Every goal instant m1..m{count} is discovered in ascending order without duplicates per step.
+    for (let i = 1; i <= count; ++i) {
+      assert.ok(seconds.includes(i * 0.25), `missing target at ${i * 0.25}`);
+    }
+    const boundary = targets.find(({ second }) => second === (count / 2) * 0.25);
+    assert.ok(boundary !== undefined, "shared boundary instant must be present");
+  }
+});

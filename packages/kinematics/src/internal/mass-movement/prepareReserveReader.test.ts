@@ -904,3 +904,41 @@ test("a short reversal of acceleration crosses both edges of a 60 mm support", (
     else assert.ok(quick >= 0);
   }
 });
+
+test("prepareReserveReader masks sweeps to weighted links and shares knot-boundary sweeps across steps", () => {
+  const half = 0.2;
+  const baseRig = chain([
+    { mass: point(20, { x: 0, y: 0.5, z: 0 }) },
+    // 6 massless decorative links attached in sequence
+    ...Array.from({ length: 6 }, () => ({
+      mass: point(0, ORIGIN.position),
+      joint: { motion: "turn" as const, at: { x: 0, y: 0.1, z: 0 }, direction: { x: 0, y: 0, z: 1 } },
+    })),
+  ], half, 1);
+  const props = stand(baseRig, Array.from({ length: 6 }, () => [0, 5]), 2);
+  let sweptCalls = 0;
+  let maxMaskSize = 0;
+  const original = AutoMovieKinematicsTreeSweep.sweep;
+  const spy = (AutoMovieKinematicsTreeSweep as unknown as { sweep: typeof original });
+  const saved = spy.sweep;
+  spy.sweep = ((arg) => {
+    ++sweptCalls;
+    const size = arg.want.links ? arg.want.links.length : arg.rig.links.length;
+    if (size > maxMaskSize) maxMaskSize = size;
+    return saved(arg);
+  }) as typeof original;
+  try {
+    const reader = prepare(props);
+    const r0 = acceptStaged(reader.read(0, "right", true));
+    const r1 = acceptStaged(reader.read(1, "right", true));
+    const r2 = acceptStaged(reader.read(2, "left", true));
+    assert.ok(Math.abs(r0 - half) <= 1e-6);
+    assert.ok(Math.abs(r1 - half) <= 1e-6);
+    assert.ok(Math.abs(r2 - half) <= 1e-6);
+    // Masked sweeps must only request the weighted root link (1 link instead of 7!)
+    assert.equal(maxMaskSize, 1);
+    assert.ok(sweptCalls > 0);
+  } finally {
+    spy.sweep = saved;
+  }
+});

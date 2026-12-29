@@ -238,3 +238,73 @@ test("boundApartLinks with queried link sets scales only with ancestor closure a
     assert.notEqual(edited.fastVal, n8.fastVal);
   }
 });
+
+test("boundApartLinks cancels common rigid root translation for same-body link pairs", (): void => {
+  const rig: IAutoMovieRig = {
+    type: "rig",
+    id: "walker-self",
+    materials: [{ id: "m" }],
+    sites: [],
+    links: [
+      {
+        id: "trunk",
+        mass: null,
+        solids: [{ kind: "box", id: "tb", material: "m", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: TRIAL_ORIGIN }],
+      },
+      {
+        id: "arm",
+        mass: null,
+        solids: [{ kind: "box", id: "ab", material: "m", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: TRIAL_ORIGIN }],
+      },
+    ],
+    joints: [
+      {
+        id: "shoulder",
+        parent: "trunk",
+        child: "arm",
+        frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+        motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0, range: { least: -90, most: 90 } }] },
+      },
+    ],
+  };
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING,
+    id: "self-travel",
+    end: atMoment("end"),
+    bodies: [placeBody("walker", rig, { place: TRIAL_ORIGIN })],
+    statements: [momentAt("begin", 0), momentAt("end", 2)],
+  };
+  const timed = timeStaging(staging);
+  const { motion } = openContext({
+    staging: timed.staging,
+    schedule: timed.schedule,
+    pieces: [
+      {
+        body: 0,
+        interval: { start: 0, end: 2 },
+        holder: -1,
+        // Translate 5 m along +X so world AABBs of trunk and arm overlap completely (worldGap === 0)
+        place: {
+          kind: "place",
+          width: 3,
+          times: Float64Array.of(0, 2),
+          coefficients: Float64Array.of(0, 2.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        },
+        attitude: {
+          kind: "attitude",
+          width: 4,
+          times: Float64Array.of(0, 2),
+          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+        },
+        coordinates: [null],
+        still: Float64Array.of(0),
+      },
+    ],
+  });
+  // World-only boundLinks collapses to 0 due to 5 m travel; boundApartLinks recovers exact 0.6 m gap!
+  const worldOnly = boundLinks(motion, [0], { start: 0, end: 2 })(0, 0, 0, 1);
+  assert.equal(worldOnly, 0);
+  const fast = boundApartLinks(motion, new Map([[0, new Set([0, 1])]]), { start: 0, end: 2 });
+  const gap = fast(0, 0, 0, 1);
+  assert.ok(gap > 0.59 && gap <= 0.6001, `expected ~0.6 m local separation, got ${gap}`);
+});

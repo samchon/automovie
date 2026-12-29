@@ -24,14 +24,15 @@ import type { IMovingContact } from "./IMovingContact";
 import type { IReserveReader } from "./IReserveReader";
 import { MASS_READING } from "./MASS_READING";
 import { bearWeight } from "./bearWeight";
+import { declaredMasses } from "./declaredMasses";
 import { limitsOfLoad } from "./limitsOfLoad";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
 import { needsMassRates } from "./needsMassRates";
 import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
-import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
+import { preparePhasePlacing } from "./preparePhasePlacing";
 import { readBodyValues } from "./readBodyValues";
 import { readMassCentre } from "./readMassCentre";
 import { readMassLoad } from "./readMassLoad";
@@ -120,6 +121,60 @@ export function prepareReserveReader(
     part.start,
   );
   if (!listed.success) return listed;
+
+  // Build exact link mask per body in `bodies`: only links with declared mass, vessels,
+  // or acting as carriers for another body need to be swept for mass reading.
+  const linksByBody: Map<number, Int32Array | null> = new Map();
+  const heldByBodies: Set<number> = new Set();
+  for (const one of pieces) {
+    if (one.holder < 0) continue;
+    const rel = staging.statements[one.holder];
+    if (rel === undefined) continue;
+    for (let f = 0; f < 2; ++f) {
+      const frame = rel.frames[f];
+      if (frame?.type === "fixed" && frame.body !== one.body)
+        heldByBodies.add(frame.body);
+    }
+  }
+  for (let i: number = 0; i < bodies.length; ++i) {
+    const body: number = bodies[i]!;
+    if (heldByBodies.has(body)) continue;
+    const { rig } = staging.bodies[body]!;
+    const masses = declaredMasses(rig);
+    if (typeof masses === "string") continue;
+    const needed: Set<number> = new Set([0]);
+    for (let link: number = 0; link < rig.links.length; ++link) {
+      if (masses[link]!.mass > 0 || (rig.rig.links[link]!.contents?.length ?? 0) > 0)
+        needed.add(link);
+    }
+    for (let k: number = 0; k < listed.value.length; ++k) {
+      const mp = listed.value[k]!;
+      if (mp.body === body) needed.add(mp.link);
+    }
+    if (needed.size < rig.links.length)
+      linksByBody.set(body, Int32Array.from(Array.from(needed).sort((a, b) => a - b)));
+  }
+  const knots: Set<number> = new Set();
+  for (let i: number = 0; i < parts.length; ++i) {
+    knots.add(parts[i]!.start);
+    knots.add(parts[i]!.end);
+  }
+  const phaseInterval: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
+  const phasePlacing = preparePhasePlacing(
+    MASS_READING,
+    staging,
+    pieces,
+    !(moved && parts.every((one) => !one.still)),
+    linksByBody.size > 0 ? linksByBody : undefined,
+    knots,
+  );
+  const sideFor = (second: number): AutoMovieCompilerSide =>
+    second < part.end
+      ? "right"
+      : part.start < part.end || second > phaseInterval.start
+        ? "left"
+        : "right";
+
   /** Only the current step's samples can be shared with the next step. */
   let known: readonly ILooked[] = [];
   const look = (
@@ -132,7 +187,7 @@ export function prepareReserveReader(
     if (before) return before;
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
-      prepareBodyPlacing(MASS_READING, staging, pieces, part, second, true),
+      phasePlacing(part, second, true, sideFor(second)),
     );
     return { second, masses, found };
   };
@@ -268,7 +323,7 @@ export function prepareReserveReader(
   ): IAutoMovieStagingResult<IAsked | null> => {
     const found = readMassCentre(
       masses,
-      prepareBodyPlacing(MASS_READING, staging, pieces, part, second),
+      phasePlacing(part, second, false, sideFor(second)),
     );
     if (!found.success) return found;
     const { centre, mass } = found.value;

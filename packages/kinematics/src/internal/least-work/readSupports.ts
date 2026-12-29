@@ -21,6 +21,7 @@ import { massGroup } from "../frame-reading/massGroup";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
 import { listCarriers } from "../mass-movement/listCarriers";
+import { declaredMasses } from "../mass-movement/declaredMasses";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { spanOf } from "../staged-motion/spanOf";
@@ -487,12 +488,6 @@ function testGroup(
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
   const { id, rig } = staging.bodies[first]!;
-  const asked: Pick<IRequirement, "of" | "statement" | "bodies" | "reads"> = {
-    of: limitOf(id, rig.links[0]!.id, "support", 0, "m"),
-    statement: -1,
-    bodies: [...bodies],
-    reads: own,
-  };
   const contacts = AutoMovieKinematicsContactReading.read({
     staging,
     schedule,
@@ -506,6 +501,16 @@ function testGroup(
     V.length(staging.staging.gravity) === 0)
   )
     return { violations: [], untested: [] };
+  const writes: readonly IUnknown[] | undefined = contacts.success
+    ? supportWritableUnknowns(staging, bodies, contacts.value)
+    : undefined;
+  const asked: Pick<IRequirement, "of" | "statement" | "bodies" | "reads" | "writes"> = {
+    of: limitOf(id, rig.links[0]!.id, "support", 0, "m"),
+    statement: -1,
+    bodies: [...bodies],
+    reads: own,
+    ...(writes === undefined ? {} : { writes }),
+  };
   // Contacts that are only assumed tell nothing of the balance.
   const reader: IAutoMovieStagingResult<IReserveReader, unknown> = contacts.success
     ? prepareReserveReader({
@@ -582,6 +587,57 @@ function testGroup(
     parts: found.flatMap((one) => one.parts ?? []),
     ...borne,
   };
+}
+
+/**
+ * Derive writable freedoms for a support miss separately from whole-body measurement reads.
+ *
+ * Keeps each body's root plus only coordinates whose link is an ancestor of either a link
+ * carrying nonzero mass (or vessel contents) or a contact link participating in the group's
+ * bearing contacts. Rig couplings and conditional ranges are closed over downstream in
+ * `chooseSpans.grow` via `reads.ties`.
+ */
+function supportWritableUnknowns(
+  staging: IAutoMovieResolvedStaging,
+  bodies: Int32Array,
+  contacts: readonly AutoMovieKinematicsMassMovement.IContact[],
+): readonly IUnknown[] {
+  const contactLinksByBody = new Map<number, Set<number>>();
+  for (let i: number = 0; i < contacts.length; ++i) {
+    const rel = staging.statements[contacts[i]!.at.relation];
+    if (rel === undefined) continue;
+    for (let f: number = 0; f < 2; ++f) {
+      const frame = rel.frames[f];
+      if (frame?.type !== "fixed" || frame.body < 0) continue;
+      let links = contactLinksByBody.get(frame.body);
+      if (links === undefined) {
+        links = new Set();
+        contactLinksByBody.set(frame.body, links);
+      }
+      links.add(frame.link);
+    }
+  }
+  return Array.from(bodies, (body: number): IUnknown => {
+    const { rig } = staging.bodies[body]!;
+    const masses = declaredMasses(rig);
+    if (typeof masses === "string") return wholeBody(staging, body);
+    const activeLinks = new Set<number>();
+    const markAncestors = (link: number): void => {
+      for (let at: number = link; at > 0 && !activeLinks.has(at); at = rig.links[at]!.parent)
+        activeLinks.add(at);
+    };
+    for (let link: number = 1; link < rig.links.length; ++link) {
+      if (masses[link]!.mass > 0 || (rig.rig.links[link]!.contents?.length ?? 0) > 0)
+        markAncestors(link);
+    }
+    for (const link of contactLinksByBody.get(body) ?? []) markAncestors(link);
+    const coords: number[] = [];
+    for (let c: number = 0; c < rig.coordinates.length; ++c) {
+      const link: number = rig.coordinates[c]!.link;
+      if (link > 0 && activeLinks.has(link)) coords.push(c);
+    }
+    return { body, root: true, coordinates: Int32Array.from(coords) };
+  });
 }
 
 /** The declared ways that hold a root of these bodies at a second, so that its mass cannot give way there. */

@@ -18,6 +18,14 @@ export function prepareActivity(
   at(second: number): Int32Array;
 } {
   const rows: Map<IAutoMovieResolvedStatement, ReturnType<typeof prepareKeyed>> = new Map();
+  let intervalIndex: {
+    readonly starts: Float64Array;
+    readonly ends: Float64Array;
+    readonly maxEnds: Float64Array;
+    readonly numbers: Int32Array;
+    readonly keyStatements: readonly number[];
+  } | null = null;
+
   function keys(resolved: IAutoMovieResolvedStatement): ReturnType<typeof prepareKeyed> {
     let row: ReturnType<typeof prepareKeyed> | undefined = rows.get(resolved);
     if (row === undefined) {
@@ -27,17 +35,58 @@ export function prepareActivity(
     return row;
   }
 
-  function at(second: number): Int32Array {
-    const active: number[] = [];
-    for (const [number, resolved] of staging.statements.entries()) {
+  function ensureIndex(): NonNullable<typeof intervalIndex> {
+    if (intervalIndex !== null) return intervalIndex;
+    const intervals: { readonly start: number; readonly end: number; readonly number: number }[] = [];
+    const keyStatements: number[] = [];
+    for (let number: number = 0; number < staging.statements.length; ++number) {
+      const resolved = staging.statements[number]!;
       const { type } = resolved.statement;
       if (type === "keys") {
-        if (keys(resolved).has(second)) active.push(number);
+        keyStatements.push(number);
       } else if (type === "relation" || type === "coupling" || type === "goal" || type === "path") {
         const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-        if (start <= second && second <= end) active.push(number);
+        if (start <= end) intervals.push({ start, end, number });
       }
     }
+    intervals.sort((a, b) => (a.start !== b.start ? a.start - b.start : a.number - b.number));
+    const count: number = intervals.length;
+    const starts = new Float64Array(count);
+    const ends = new Float64Array(count);
+    const maxEnds = new Float64Array(count);
+    const numbers = new Int32Array(count);
+    let bestEnd: number = -Infinity;
+    for (let i: number = 0; i < count; ++i) {
+      const one = intervals[i]!;
+      starts[i] = one.start;
+      ends[i] = one.end;
+      if (one.end > bestEnd) bestEnd = one.end;
+      maxEnds[i] = bestEnd;
+      numbers[i] = one.number;
+    }
+    intervalIndex = { starts, ends, maxEnds, numbers, keyStatements };
+    return intervalIndex;
+  }
+
+  function at(second: number): Int32Array {
+    const { starts, ends, maxEnds, numbers, keyStatements } = ensureIndex();
+    const active: number[] = [];
+    // Binary search last interval with start <= second, then walk backward while maxEnd >= second.
+    let lo: number = 0;
+    let hi: number = starts.length;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >> 1;
+      if (starts[mid]! <= second) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i: number = lo - 1; i >= 0 && maxEnds[i]! >= second; --i) {
+      if (ends[i]! >= second) active.push(numbers[i]!);
+    }
+    for (let i: number = 0; i < keyStatements.length; ++i) {
+      const number: number = keyStatements[i]!;
+      if (keys(staging.statements[number]!).has(second)) active.push(number);
+    }
+    if (active.length > 1) active.sort((a, b) => a - b);
     return Int32Array.from(active);
   }
 

@@ -125,6 +125,14 @@ function keepFrom(
     pieces,
     staging.bodies.length,
     likeness.says,
+    likeness.oldStatement === undefined
+      ? undefined
+      : (oldHolder: number, newHolder: number): boolean =>
+          oldHolder < 0
+            ? newHolder < 0
+            : newHolder >= 0 &&
+              likeness.oldStatement!(newHolder) === oldHolder &&
+              likeness.says(newHolder),
   );
   const flights = (
     all: readonly IAutoMovieResolvedMass[],
@@ -153,11 +161,30 @@ function keepFrom(
   const answerOf = (
     list: "requirements" | "supports",
     name: string,
+    statement: number,
   ): IFindings | undefined => {
     let named: ReadonlyMap<string, IFindings> | undefined = byName.get(list);
     if (named === undefined) {
       named = nameAnswers(last.checked.answers[list]);
       byName.set(list, named);
+    }
+    if (list === "requirements" && statement >= 0 && likeness.oldStatement !== undefined) {
+      const oldIdx: number = likeness.oldStatement(statement);
+      if (oldIdx < 0) return undefined;
+      if (oldIdx !== statement) {
+        const prefix = `${statement}/`;
+        if (name.startsWith(prefix))
+          return named.get(`${oldIdx}/${name.slice(prefix.length)}`);
+      }
+    }
+    if (list === "supports" && likeness.oldPhase !== undefined) {
+      const slash: number = name.indexOf("/");
+      if (slash > 0) {
+        const phase: number = Number(name.slice(0, slash));
+        const oldP: number = likeness.oldPhase(phase);
+        if (oldP < 0) return undefined;
+        if (oldP !== phase) return named.get(`${oldP}${name.slice(slash)}`);
+      }
     }
     return named.get(name);
   };
@@ -185,11 +212,12 @@ function keepFrom(
     // An inherited addition depends on both the ordered offers and the
     // declared frames. Only together do they identify the same lookup.
     if (last.wanted === props.wanted && last.staging.statements === staging.statements) return [];
+    const oldNumber: number = likeness.oldStatement ? likeness.oldStatement(number) : number;
+    if (oldNumber < 0) return null;
     wantedOf ??=
       [prepareWantedPlaces(last), wanted ?? prepareWantedPlaces(props)];
-    const [was, is]: readonly (IWanted | null)[] = wantedOf.map((placeOf) =>
-      placeOf(number, target),
-    );
+    const was: IWanted | null = wantedOf[0]!(oldNumber, target);
+    const is: IWanted | null = wantedOf[1]!(number, target);
     if (!was || !is) return was === is ? [] : null;
     return [
       ...curveChanges(was.place, is.place, props.interval),
@@ -233,7 +261,7 @@ function keepFrom(
   };
   return (list, name, read) => {
     const { statement, reads, interval, anchors, target, struck = [] } = read;
-    const known: IFindings | undefined = answerOf(list, name);
+    const known: IFindings | undefined = answerOf(list, name, statement);
     if (
       known?.asked === undefined ||
       !saysSame(list, read, known.asked) ||
@@ -319,8 +347,28 @@ function keepFrom(
     // full lifetime changes. The next look must see the current request.
     const kept = stands ? shorten(known, looked.end, window.end) : null;
     const asked = known.asked.interval;
-    const whole = kept && (!Object.is(interval.start, asked.start) || !Object.is(interval.end, asked.end))
-      ? { ...kept, asked: { name, interval, anchors } } : kept;
+    const remapped =
+      kept !== null &&
+      statement >= 0 &&
+      likeness.oldStatement !== undefined &&
+      likeness.oldStatement(statement) !== statement
+        ? {
+            ...kept,
+            violations: kept.violations.map((v) =>
+              v.statement === likeness.oldStatement!(statement)
+                ? { ...v, statement }
+                : v,
+            ),
+            asked: { name, interval, anchors },
+          }
+        : kept;
+    const whole =
+      remapped &&
+      (remapped.asked?.name !== name ||
+        !Object.is(interval.start, asked.start) ||
+        !Object.is(interval.end, asked.end))
+        ? { ...remapped, asked: { name, interval, anchors } }
+        : remapped;
     let next: number = 0;
     return {
       whole,
