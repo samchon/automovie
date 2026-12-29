@@ -82,6 +82,8 @@ import { reshapeModelForms } from "../model-runtime/reshapeModelForms";
 import { suppliedJoint } from "../model-runtime/suppliedJoint";
 import { suppliedModel } from "../model-runtime/suppliedModel";
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
@@ -5970,6 +5972,70 @@ export function assemblePartModel(
           );
           continue;
         }
+        let resolvedRadius: number;
+        if (typeof boundBand.radius === "number") {
+          resolvedRadius = boundBand.radius;
+        } else {
+          const radiusPath: readonly (string | number)[] = [...bandPath, "radius"];
+          const radiusChild: IChildEntry | null = resolveChild(
+            boundBand.radius,
+            radiusPath,
+          );
+          if (!radiusChild) continue;
+          const radiusPort: ISubtreePort | undefined = childPortMaps
+            .get(radiusChild)
+            ?.get(boundBand.radius.name);
+          if (!radiusPort) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...radiusPath, "name"],
+              `Child "${radiusChild.label}" exposes no port "${boundBand.radius.name}" for rolling band "${bandName}".`,
+              boundBand.radius.name,
+            );
+            continue;
+          }
+          if (radiusPort.link !== atPort.link) {
+            issues.tell(
+              "model.assembly",
+              "conflict",
+              radiusPath,
+              `Rolling band "${bandName}" radius port "${boundBand.radius.name}" on link "${radiusPort.link}" must lie on the same rigid link "${atPort.link}" as band port "${boundBand.at.name}".`,
+              boundBand.radius.name,
+            );
+            continue;
+          }
+          const markInAt: IAutoMovieTransform = compose(
+            invertFrame(atPort.frame),
+            radiusPort.frame,
+          );
+          const perpDistance: number = hypotBinary64(
+            markInAt.translation.x,
+            markInAt.translation.z,
+          );
+          const reach: number = Math.max(
+            1,
+            Math.abs(atPort.frame.translation.x),
+            Math.abs(atPort.frame.translation.y),
+            Math.abs(atPort.frame.translation.z),
+            Math.abs(radiusPort.frame.translation.x),
+            Math.abs(radiusPort.frame.translation.y),
+            Math.abs(radiusPort.frame.translation.z),
+          );
+          const axisTol: number = weldDistance(reach);
+          if (perpDistance > axisTol && perpDistance < Infinity) {
+            resolvedRadius = perpDistance;
+          } else {
+            issues.tell(
+              "model.assembly",
+              "range",
+              radiusPath,
+              `Rolling band "${bandName}" radius port "${boundBand.radius.name}" lies on or too close to the "${boundBand.at.name}" axis (perpendicular distance ${perpDistance} m).`,
+              perpDistance,
+            );
+            continue;
+          }
+        }
         const portRest: IAutoMovieTransform = compose(
           localLinkFrames.get(atPort.link) ?? identity(),
           atPort.frame,
@@ -5978,7 +6044,7 @@ export function assemblePartModel(
           localLinkFrames.get(axisJointId) ?? identity();
         const validated: IAutoMovieGeometryPartCompiled.IBand | null =
           validatePartBand(
-            boundBand,
+            { ...boundBand, radius: resolvedRadius },
             { ...atPort, restFrame: portRest },
             axisJointId,
             jointNode.joint.kind,

@@ -5747,3 +5747,210 @@ test("equal keyed extrusions with renamed faces, zones, and nested pattern opera
   assert.equal(envelopeBuilds, 1, "two growth rules sharing one envelope must build it once");
   assert.equal(envelopePhysical, false, "growth envelope demand must stay nonphysical");
 });
+
+test("rolling band radius resolves from a same-link port mark across shifts, rotations, scale, replacements, and diagnoses faults with partial results (#8795, #8839)", () => {
+  const wheelWithMark = (opts: {
+    readonly radiusM: number;
+    readonly widthM: number;
+    readonly axleQuat?: readonly [number, number, number, number];
+    readonly axleShift?: readonly [number, number, number];
+    readonly radiusSpec?:
+      | number
+      | { readonly dimension: string }
+      | { readonly use: string; readonly name: string };
+    readonly markOverride?: readonly [number, number, number];
+    readonly extraValidBand?: boolean;
+    readonly mirrorTyre?: "x";
+    readonly omitBand?: boolean;
+  }) => {
+    const q = opts.axleQuat ?? ([0, 0, 0, 1] as const);
+    const shift = opts.axleShift ?? ([0, 0, 0] as const);
+    const markPos = opts.markOverride ?? ([opts.radiusM, opts.widthM * 0.5, 0] as const);
+    const tyreLeaf: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "cylinder", radius: opts.radiusM, height: opts.widthM },
+        color: "#222222",
+        roughness: 0.9,
+        weight: { type: "measured", kg: 4.0 },
+      },
+      ports: {
+        hub: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        tread: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        mark: { frame: { xyz: [markPos[0], markPos[1], markPos[2]], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+    const axleLeaf: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "cylinder", radius: 0.02, height: 0.2 },
+        color: "#888888",
+        roughness: 0.4,
+        weight: { type: "measured", kg: 1.0 },
+      },
+      ports: {
+        spindle: { frame: { xyz: [shift[0], shift[1], shift[2]], xyzw: [q[0], q[1], q[2], q[3]] }, accepts: "both" },
+        frameMark: { frame: { xyz: [shift[0] + opts.radiusM, shift[1], shift[2]], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+    const rimLeaf: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "cylinder", radius: 0.15, height: 0.1 },
+        color: "#cccccc",
+        roughness: 0.3,
+        weight: { type: "measured", kg: 2.0 },
+      },
+      ports: {
+        bore: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        seat: { frame: { xyz: [0, 0.02, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+    const radiusField = opts.radiusSpec ?? { use: "tyre", name: "mark" };
+    return AutoMovieGeometryModel.assemblePart({
+      id: "wheel-band-mark",
+      bindings: { explicitRadius: 340 },
+      units: { explicitRadius: "mm" },
+      root: {
+        part: {
+          type: "assembly",
+          base: "axle",
+          uses: {
+            axle: { part: axleLeaf },
+            rim: { part: rimLeaf },
+            tyre: {
+              ...(opts.mirrorTyre !== undefined ? { mirror: opts.mirrorTyre } : {}),
+              part: tyreLeaf,
+            },
+          },
+          joins: {
+            spin: {
+              type: "hinge",
+              from: { use: "axle", name: "spindle" },
+              to: { use: "rim", name: "bore" },
+              range: "endless",
+              drive: "independent",
+            },
+            mount: {
+              type: "fixed",
+              from: { use: "rim", name: "seat" },
+              to: { use: "tyre", name: "hub" },
+            },
+          },
+          ...(opts.omitBand
+            ? {}
+            : {
+                bands: {
+                  tread: {
+                    at: { use: "tyre", name: "tread" },
+                    axis: { joint: "spin" },
+                    coaxialGap: 0.001,
+                    coaxialAngle: 0.1,
+                    radius: radiusField,
+                    interval: [-opts.widthM * 0.5, opts.widthM * 0.5],
+                    material: "rubber",
+                  },
+                  ...(opts.extraValidBand
+                    ? {
+                        backup: {
+                          at: { use: "tyre", name: "tread" },
+                          axis: { joint: "spin" },
+                          coaxialGap: 0.001,
+                          coaxialAngle: 0.1,
+                          radius: 0.25,
+                          interval: [-0.05, 0.05],
+                          material: "rubber",
+                        },
+                      }
+                    : {}),
+                },
+              }),
+        },
+      },
+    });
+  };
+
+  // 1. Standard Wheel.tyre mark at [R, width/2, 0] resolves exact R across fixed subassembly (rim -> tyre),
+  //    excluding axial width, and tracks tyre replacement immediately.
+  const r30w20 = wheelWithMark({ radiusM: 0.3, widthM: 0.2 });
+  const r30w34 = wheelWithMark({ radiusM: 0.3, widthM: 0.34 });
+  const r38w20 = wheelWithMark({ radiusM: 0.38, widthM: 0.2 });
+  assert.ok(r30w20.success && r30w34.success && r38w20.success);
+  assert.ok(Math.abs(r30w20.value.bands.tread!.radius - 0.3) <= 1e-12);
+  assert.equal(r30w34.value.bands.tread!.radius, r30w20.value.bands.tread!.radius, "axial width must not alter radius");
+  assert.ok(Math.abs(r38w20.value.bands.tread!.radius - 0.38) <= 1e-12);
+
+  // 2. Shifted and rotated axle/tread frame (including oblique 3D rotation) & mirrored tyre recover exact R.
+  const s37: number = sinBinary64((37 * Math.PI) / 180 / 2);
+  const c37: number = cosBinary64((37 * Math.PI) / 180 / 2);
+  const oblique = wheelWithMark({
+    radiusM: 0.315,
+    widthM: 0.22,
+    axleShift: [1.25, -0.4, 2.75],
+    axleQuat: [s37, 0, 0, c37],
+  });
+  assert.ok(oblique.success, JSON.stringify(oblique));
+  assert.ok(Math.abs(oblique.value.bands.tread!.radius - 0.315) <= 1e-12);
+
+  const mirrored = wheelWithMark({ radiusM: 0.315, widthM: 0.22, mirrorTyre: "x" });
+  assert.ok(mirrored.success, JSON.stringify(mirrored));
+  assert.ok(Math.abs(mirrored.value.bands.tread!.radius - 0.315) <= 1e-12);
+
+  // 3. Explicit numeric radius, unit-converted expression radius (340 mm -> 0.34 m), and omitted (null) band preserved.
+  const explicitNum = wheelWithMark({ radiusM: 0.3, widthM: 0.2, radiusSpec: 0.295 });
+  const explicitExpr = wheelWithMark({ radiusM: 0.3, widthM: 0.2, radiusSpec: { dimension: "explicitRadius" } });
+  const noBand = wheelWithMark({ radiusM: 0.3, widthM: 0.2, omitBand: true });
+  assert.ok(explicitNum.success && explicitExpr.success && noBand.success);
+  assert.equal(explicitNum.value.bands.tread!.radius, 0.295);
+  assert.ok(Math.abs(explicitExpr.value.bands.tread!.radius - 0.34) <= 1e-12);
+  assert.deepEqual(Object.keys(noBand.value.bands), []);
+
+  // 4. Missing mark port, wrong-link mark (on axle across hinge), and degenerate on-axis mark (even rotated)
+  //    each diagnose at bands.tread.radius while preserving partial results (backup band still published).
+  const missingMark = wheelWithMark({
+    radiusM: 0.3,
+    widthM: 0.2,
+    radiusSpec: { use: "tyre", name: "absentMark" },
+    extraValidBand: true,
+  });
+  assert.equal(missingMark.success, false);
+  assert.ok(
+    missingMark.errors.some(
+      (e) => e.kind === "reference" && e.segments.join(".") === "root.bands.tread.radius.name",
+    ),
+    JSON.stringify(missingMark.errors),
+  );
+  assert.equal(missingMark.value?.bands.backup?.radius, 0.25);
+
+  const wrongLink = wheelWithMark({
+    radiusM: 0.3,
+    widthM: 0.2,
+    radiusSpec: { use: "axle", name: "frameMark" },
+    extraValidBand: true,
+  });
+  assert.equal(wrongLink.success, false);
+  assert.ok(
+    wrongLink.errors.some(
+      (e) => e.kind === "conflict" && e.segments.join(".") === "root.bands.tread.radius",
+    ),
+    JSON.stringify(wrongLink.errors),
+  );
+  assert.equal(wrongLink.value?.bands.backup?.radius, 0.25);
+
+  const degenerateOnAxis = wheelWithMark({
+    radiusM: 0.3,
+    widthM: 0.2,
+    axleShift: [1.25, -0.4, 2.75],
+    axleQuat: [s37, 0, 0, c37],
+    markOverride: [0, 0.11, 0],
+    extraValidBand: true,
+  });
+  assert.equal(degenerateOnAxis.success, false);
+  assert.ok(
+    degenerateOnAxis.errors.some(
+      (e) => e.kind === "range" && e.segments.join(".") === "root.bands.tread.radius",
+    ),
+    JSON.stringify(degenerateOnAxis.errors),
+  );
+  assert.equal(degenerateOnAxis.value?.bands.backup?.radius, 0.25);
+});

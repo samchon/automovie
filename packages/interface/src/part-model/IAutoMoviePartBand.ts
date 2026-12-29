@@ -30,11 +30,13 @@ export interface IAutoMoviePartBand {
   readonly coaxialAngle: number;
 
   /**
-   * Effective rolling radius in metres.
-   *
-   * @exclusiveMinimum 0
+   * Effective rolling radius in metres (must be positive when numeric), or a reference to a
+   * declared rolling-surface port on the same rigid link as {@link at}. When a port reference
+   * is supplied, the radius is resolved after child binding as the perpendicular distance from
+   * the `+Y` axis of {@link at} to that port's origin in the {@link at} frame (excluding axial
+   * offset along `+Y`).
    */
-  readonly radius: number;
+  readonly radius: number | IAutoMoviePartRef;
 
   /** Lower and upper end of the surface in metres along `+Y` of `at`, the lower one first. */
   readonly interval: readonly [number, number];
