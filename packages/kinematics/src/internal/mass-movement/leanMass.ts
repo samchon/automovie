@@ -29,11 +29,11 @@ import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { prepareGroundLift } from "./prepareGroundLift";
+import { prepareShiftLoads } from "./prepareShiftLoads";
 import { pullMassPlace } from "./pullMassPlace";
 import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
 import { readMassWay as readWay } from "./readMassWay";
-import { shiftLoads } from "./shiftLoads";
 import { solveLeanGains } from "./solveLeanGains";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
@@ -152,6 +152,8 @@ export function leanMass(
   const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
   /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
   const outlined: Map<string, Region | null> = new Map();
+  /** Request-scoped load shifter reusing prepared quadratic solvers across passes in this lean. */
+  const shift = prepareShiftLoads();
   let run: number = 0;
   for (let first: number = 0; first < stretches.length; ++first) {
     if (!heights[first]) continue;
@@ -1112,7 +1114,7 @@ export function leanMass(
             readWay(way, second, "left").place,
             readWay(baseline, second, "left").place,
           );
-    const shifts = shiftLoads(
+    const shifts = shift(
       moving.map(({ sides, time }) => ({ sides, share: time / whole })),
       // Half of the tolerance is left to the cubics between the knots, and no first speed is seen below a hundredth of it.
       wished.map(({ x, z, miss, rank, second }, row) => ({

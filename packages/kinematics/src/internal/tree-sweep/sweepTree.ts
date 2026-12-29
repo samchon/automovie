@@ -96,12 +96,20 @@ export function sweepTree(
   const { frames, velocities } = swept;
   if (velocities !== null) {
     const linkCount: number = rig.links.length;
-    for (let link: number = 0; link < linkCount; ++link) {
-      if (skip?.[link]) continue;
-      const base: number = 6 * link;
-      velocities[base + 3] = velocities[base + 3]! * DEGREE;
-      velocities[base + 4] = velocities[base + 4]! * DEGREE;
-      velocities[base + 5] = velocities[base + 5]! * DEGREE;
+    if (skip === null) {
+      for (let base: number = 3, end: number = 6 * linkCount; base < end; base += 6) {
+        velocities[base] = velocities[base]! * DEGREE;
+        velocities[base + 1] = velocities[base + 1]! * DEGREE;
+        velocities[base + 2] = velocities[base + 2]! * DEGREE;
+      }
+    } else {
+      for (let link: number = 0; link < linkCount; ++link) {
+        if (skip[link]) continue;
+        const base: number = 6 * link;
+        velocities[base + 3] = velocities[base + 3]! * DEGREE;
+        velocities[base + 4] = velocities[base + 4]! * DEGREE;
+        velocities[base + 5] = velocities[base + 5]! * DEGREE;
+      }
     }
   }
   let derivatives: Float64Array[] | null = null;
