@@ -696,4 +696,114 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     assert.equal(wingAt7.placements[0]!.frame.position.x, 8);
     assertMatchesProductionLayout(wingAt7Input, wingAt7);
   });
+
+  it("isolates extension content finish inside structural keys while keeping built-in visual repaint fast", () => {
+    // 1. Registered extension kind whose `finish` carries both `color` and an extra structural field:
+    //    changing either field MUST invalidate and match a cold evaluation of the changed extension.
+    interface IBeaconBody {
+      readonly type: "beacon";
+      readonly finish: { readonly color: string; readonly height: number };
+    }
+    const beaconKind = {
+      lay: (
+        builder: Parameters<NonNullable<import("./IEnvironmentKind").IEnvironmentKind<IBeaconBody>["lay"]>>[0],
+        id: string,
+        body: IBeaconBody,
+        context: { readonly frame: import("@automovie/interface").IAutoMovieRigidTransform },
+      ) => {
+        const key: string = builder.qualify([id]);
+        builder.publish([id], context.frame);
+        return () => {
+          builder.record({
+            id: key,
+            entryId: id,
+            frame: context.frame,
+            path: [id],
+            iterations: [],
+            model: null,
+            bounds: {
+              min: { x: context.frame.position.x - 0.5, y: 0, z: context.frame.position.z - 0.5 },
+              max: { x: context.frame.position.x + 0.5, y: body.finish.height, z: context.frame.position.z + 0.5 },
+            },
+            anchored: true,
+            anchoredParts: [],
+          });
+        };
+      },
+    };
+    const kinds = new Map([["beacon", beaconKind as unknown as import("./IEnvironmentKind").IEnvironmentKind<unknown>]]);
+    const makeBeaconInput = (color: string, height: number): IEnvironmentInput => ({
+      scope: [],
+      models: { next: new Map() },
+      kinds,
+      source: {
+        type: "environment",
+        id: "harbor",
+        entries: [{
+          type: "place",
+          id: "tower",
+          content: { type: "beacon", finish: { color, height } } as unknown as Extract<
+            IEnvironmentInput["source"]["entries"][number],
+            { readonly type: "place" }
+          >["content"],
+        }],
+      },
+    });
+    const ext0 = environmentElementResults.evaluate(makeBeaconInput("#112233", 2), digestTestContent);
+    const ext1Input = makeBeaconInput("#112233", 5);
+    const ext1Warm = environmentElementResults.evaluate(ext1Input, digestTestContent, ext0);
+    const ext1Cold = environmentElementResults.evaluate(ext1Input, digestTestContent);
+    assert.equal(ext1Warm.placements[0]!.bounds!.max.y, 5);
+    assert.deepEqual(ext1Warm.state, ext1Cold.state);
+    assert.equal(ext1Warm.counts.elementsLowered, 1);
+
+    // 2. Built-in `mass` carrying an unrecognized extra field on `finish`:
+    //    must keep that unrecognized field in `structuralKey` (never discarded as visual-only).
+    const makeTaggedMass = (color: string, extraTag: string): IEnvironmentInput => ({
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "yard",
+        entries: [{
+          type: "place",
+          id: "pad",
+          content: {
+            type: "mass",
+            height: 1,
+            outline: { type: "rectangle", x: 0, z: 0, width: 2, depth: 2 },
+            finish: { color, customTag: extraTag } as unknown as import("@automovie/interface").IAutoMovieEnvironmentFinish,
+          },
+        }],
+      },
+    });
+    const tag0 = environmentElementResults.evaluate(makeTaggedMass("#aaaaaa", "v1"), digestTestContent);
+    const tag1 = environmentElementResults.evaluate(makeTaggedMass("#aaaaaa", "v2"), digestTestContent, tag0);
+    assert.equal(tag1.counts.elementsLowered, 1, "unrecognized finish field change must invalidate structuralKey");
+    assert.notEqual(tag0.elements.get("pad")!.structuralKey, tag1.elements.get("pad")!.structuralKey);
+
+    // 3. Control: standard built-in `mass` finish.color repaint still hits Case B (0 elementsLowered).
+    const makePlainMass = (color: string): IEnvironmentInput => ({
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "yard",
+        entries: [{
+          type: "place",
+          id: "pad",
+          content: {
+            type: "mass",
+            height: 1,
+            outline: { type: "rectangle", x: 0, z: 0, width: 2, depth: 2 },
+            finish: { color },
+          },
+        }],
+      },
+    });
+    const plain0 = environmentElementResults.evaluate(makePlainMass("#aaaaaa"), digestTestContent);
+    const plain1 = environmentElementResults.evaluate(makePlainMass("#ff0000"), digestTestContent, plain0);
+    assert.equal(plain1.counts.elementsLowered, 0);
+    assert.equal(plain0.elements.get("pad")!.structuralKey, plain1.elements.get("pad")!.structuralKey);
+  });
 });

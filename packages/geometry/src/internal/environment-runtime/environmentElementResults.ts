@@ -27,6 +27,7 @@ import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
+import { ENVIRONMENT_KINDS } from "./ENVIRONMENT_KINDS";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -996,6 +997,7 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
   ) return true;
   for (const entry of input.source.entries) {
     if (entry.type === "place") {
+      if (!(entry.content.type in ENVIRONMENT_KINDS)) return true;
       if (
         entry.content.type === "furnishing" ||
         entry.content.type === "carrier" ||
@@ -1150,21 +1152,47 @@ function stripFrame(
   return rest;
 }
 
+const BUILT_IN_FINISH_KINDS: ReadonlySet<string> = new Set([
+  "mass",
+  "building",
+  "terrain",
+  "passage",
+]);
+
+const VISUAL_FINISH_KEYS: ReadonlySet<string> = new Set([
+  "color",
+  "metallic",
+  "roughness",
+]);
+
+const KNOWN_FINISH_KEYS: ReadonlySet<string> = new Set([
+  "color",
+  "material",
+  "metallic",
+  "roughness",
+]);
+
 function readEnvironmentFinish(
   content: IEnvironmentInput["source"]["entries"][number]["content"],
 ): IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish> | null {
+  if (!BUILT_IN_FINISH_KINDS.has(content.type)) return null;
   if (!("finish" in content)) return null;
   const finish: unknown = content.finish;
   if (typeof finish !== "object" || finish === null || !("color" in finish) || typeof finish.color !== "string") {
     return null;
   }
+  // If any unrecognized field sits on `finish`, treat it as structural so no field is ever discarded (#8827).
+  for (const key of Object.keys(finish)) {
+    if (!KNOWN_FINISH_KEYS.has(key)) return null;
+  }
   return finish as IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish>;
 }
 
 /**
- * Strip ONLY visual-only finish fields (`color`, `metallic`, `roughness`) while
- * keeping physical `finish.material` inside the structural key so collision/patch
- * surface materials stay exact.
+ * Strip ONLY visual-only finish fields (`color`, `metallic`, `roughness`) on
+ * built-in kinds whose `finish` carries no unrecognized extension keys, while
+ * keeping physical `finish.material` and every extension/unrecognized field
+ * inside the structural key (#8827).
  */
 function stripVisualFinish(
   content: IEnvironmentInput["source"]["entries"][number]["content"],
@@ -1172,7 +1200,11 @@ function stripVisualFinish(
   const finish = readEnvironmentFinish(content);
   if (finish !== null) {
     const { finish: _ignored, ...rest } = content as { readonly finish?: unknown; readonly [key: string]: unknown };
-    return { ...rest, finishMaterial: finish.material ?? null };
+    const keptFinish: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(finish)) {
+      if (!VISUAL_FINISH_KEYS.has(k)) keptFinish[k] = v;
+    }
+    return { content: rest, finishStructural: keptFinish };
   }
   return content;
 }
