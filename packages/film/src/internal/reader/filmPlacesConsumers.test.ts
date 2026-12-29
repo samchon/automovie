@@ -1,4 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import { AutoMoviePhysicsFluidWaves } from "@automovie/physics";
 import assert from "node:assert/strict";
 import type {
@@ -12,16 +13,20 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentRoomFace,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMoviePopulationDesign,
   IAutoMovieRigidTransform,
   IAutoMovieSceneMedium,
   IAutoMovieSceneSky,
+  IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPresentation";
+import { preparePlaceAcoustics } from "../sound-rooms/preparePlaceAcoustics";
+import { prepareStages } from "../staged/prepareStages";
 import { postMotion } from "../test/staged/postMotion";
 import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
 
@@ -1755,5 +1760,779 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     );
     assert.equal(twoGrounds.early, "room-day");
     assert.equal(twoGrounds.late, "room-day");
+  });
+
+  test("retains posed snapshots, room faces, display draws, sights and acoustics across 0/60/90/0, reverse seeks and equal time matching fresh preparation (#8892, #8893, #8894)", (): void => {
+    const unturned: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: IDENTITY_ROT,
+    };
+    const doorRigResult = AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        type: "rig",
+        id: "saloon-door-rig",
+        materials: [{ id: "wood" }],
+        links: [
+          {
+            id: "frame",
+            mass: null,
+            solids: [
+              {
+                kind: "sphere",
+                id: "frame-ball",
+                material: "wood",
+                radius: 0.1,
+                transform: unturned,
+              },
+            ],
+          },
+          { id: "leftLeaf", mass: null, solids: [] },
+          { id: "rightLeaf", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "leftSwing",
+            parent: "frame",
+            child: "leftLeaf",
+            frame: unturned,
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "turn",
+                  motion: "turn",
+                  direction: { x: 0, y: 1, z: 0 },
+                  range: { least: 0, most: 90 },
+                  rest: 0,
+                },
+              ],
+            },
+          },
+          {
+            id: "rightSwing",
+            parent: "frame",
+            child: "rightLeaf",
+            frame: unturned,
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "turn",
+                  motion: "turn",
+                  direction: { x: 0, y: 1, z: 0 },
+                  range: { least: -90, most: 0 },
+                  rest: 0,
+                },
+              ],
+            },
+          },
+        ],
+        sites: [
+          {
+            id: "center",
+            on: { type: "link", id: "frame", frame: unturned },
+            surface: { type: "point" },
+          },
+        ],
+      },
+    });
+    assert.ok(doorRigResult.success);
+
+    const postBase = postMotion({ x: -2, y: 1, z: 0 }, { x: 0, y: 0, z: 0 });
+    const doorPath = ["r0", "wing", "ground", "saloon"] as const;
+    const stepTimes = Float64Array.of(0, 1, 2, 3, 4);
+    const leftCoeffs = Float64Array.of(
+      0, 0, 0, 0,
+      60, 0, 0, 0,
+      90, 0, 0, 0,
+      0, 0, 0, 0,
+    );
+    const rightCoeffs = Float64Array.of(
+      0, 0, 0, 0,
+      -60, 0, 0, 0,
+      -90, 0, 0, 0,
+      0, 0, 0, 0,
+    );
+    const doorMotion: IAutoMovieStagedMotion = {
+      ...postBase,
+      curves: [
+        ...postBase.curves,
+        {
+          kind: "place" as const,
+          width: 3 as const,
+          times: Float64Array.of(0, 4),
+          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        },
+        {
+          kind: "attitude" as const,
+          width: 4 as const,
+          times: Float64Array.of(0, 4),
+          coefficients: Float64Array.of(
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0,
+            1, 0, 0, 0,
+          ),
+        },
+        { kind: "scalar" as const, width: 1 as const, times: stepTimes, coefficients: leftCoeffs },
+        { kind: "scalar" as const, width: 1 as const, times: stepTimes, coefficients: rightCoeffs },
+      ],
+      orders: [{ interval: postBase.interval, bodies: Int32Array.of(0, 1) }],
+      bodies: [
+        postBase.bodies[0]!,
+        {
+          id: "saloon-body",
+          rig: doorRigResult.value,
+          exists: [postBase.interval],
+          coordinates: Int32Array.of(4, 5),
+          still: Float64Array.of(0, 0),
+          placements: [
+            { type: "free", interval: postBase.interval, place: 2, attitude: 3 },
+          ],
+          loose: [],
+        },
+      ],
+    };
+
+    const makeBoxFaces = (
+      prefix: string,
+      minX: number,
+      maxX: number,
+      minY: number,
+      maxY: number,
+      minZ: number,
+      maxZ: number,
+      sharedWallX: number,
+      neighborId: string,
+      fillArea: number,
+    ): readonly IAutoMovieEnvironmentRoomFace[] => {
+      const opening: IAutoMovieEnvironmentRoomFace.IOpening = {
+        id: "saloon-opening",
+        to: neighborId,
+        placement: "saloon-door",
+        outline: [
+          { x: sharedWallX, y: 0, z: -0.5 },
+          { x: sharedWallX, y: 0, z: 0.5 },
+          { x: sharedWallX, y: 2, z: 0.5 },
+          { x: sharedWallX, y: 2, z: -0.5 },
+        ],
+        fill:
+          fillArea > 0
+            ? [{ area: fillArea, material: "wood" }]
+            : [],
+      };
+      return [
+        {
+          id: `${prefix}-floor`,
+          kind: "floor",
+          outline: [
+            { x: minX, y: minY, z: minZ },
+            { x: minX, y: minY, z: maxZ },
+            { x: maxX, y: minY, z: maxZ },
+            { x: maxX, y: minY, z: minZ },
+          ],
+          holes: [],
+          openings: [],
+          normal: { x: 0, y: 1, z: 0 },
+          material: "wood",
+          behind: null,
+        },
+        {
+          id: `${prefix}-ceiling`,
+          kind: "ceiling",
+          outline: [
+            { x: minX, y: maxY, z: minZ },
+            { x: maxX, y: maxY, z: minZ },
+            { x: maxX, y: maxY, z: maxZ },
+            { x: minX, y: maxY, z: maxZ },
+          ],
+          holes: [],
+          openings: [],
+          normal: { x: 0, y: -1, z: 0 },
+          material: "plaster",
+          behind: null,
+        },
+        {
+          id: `${prefix}-west`,
+          kind: "wall",
+          outline: [
+            { x: minX, y: minY, z: minZ },
+            { x: minX, y: maxY, z: minZ },
+            { x: minX, y: maxY, z: maxZ },
+            { x: minX, y: minY, z: maxZ },
+          ],
+          holes: [],
+          openings: sharedWallX === minX ? [opening] : [],
+          normal: { x: 1, y: 0, z: 0 },
+          material: "concrete",
+          behind: sharedWallX === minX ? neighborId : null,
+        },
+        {
+          id: `${prefix}-east`,
+          kind: "wall",
+          outline: [
+            { x: maxX, y: minY, z: maxZ },
+            { x: maxX, y: maxY, z: maxZ },
+            { x: maxX, y: maxY, z: minZ },
+            { x: maxX, y: minY, z: minZ },
+          ],
+          holes: [],
+          openings: sharedWallX === maxX ? [opening] : [],
+          normal: { x: -1, y: 0, z: 0 },
+          material: "concrete",
+          behind: sharedWallX === maxX ? neighborId : null,
+        },
+        {
+          id: `${prefix}-south`,
+          kind: "wall",
+          outline: [
+            { x: maxX, y: minY, z: minZ },
+            { x: maxX, y: maxY, z: minZ },
+            { x: minX, y: maxY, z: minZ },
+            { x: minX, y: minY, z: minZ },
+          ],
+          holes: [],
+          openings: [],
+          normal: { x: 0, y: 0, z: 1 },
+          material: "concrete",
+          behind: null,
+        },
+        {
+          id: `${prefix}-north`,
+          kind: "wall",
+          outline: [
+            { x: minX, y: minY, z: maxZ },
+            { x: minX, y: maxY, z: maxZ },
+            { x: maxX, y: maxY, z: maxZ },
+            { x: maxX, y: minY, z: maxZ },
+          ],
+          holes: [],
+          openings: [],
+          normal: { x: 0, y: 0, z: -1 },
+          material: "concrete",
+          behind: null,
+        },
+      ];
+    };
+
+    const buildHarness = (withPoseableDoor: boolean, eventTimes: readonly number[]) => {
+      const restEnv: IAutoMovieCompiledEnvironment = Object.freeze({
+        id: "saloon-env",
+        scope: [],
+        key: "pose:0",
+        spaces: Object.freeze([
+          { id: "hall-west", path: ["r0", "wing", "ground", "west"] as const, surfaces: [] },
+          { id: "hall-east", path: ["r0", "wing", "ground", "east"] as const, surfaces: [] },
+        ]),
+        placements: Object.freeze([
+          {
+            id: "saloon-door",
+            entryId: "saloon",
+            path: doorPath,
+            iterations: [],
+            frame: unturned,
+            model: null,
+            bounds: { min: { x: -0.1, y: 0, z: -0.5 }, max: { x: 0.1, y: 2, z: 0.5 } },
+            anchored: true,
+            anchoredParts: [],
+          },
+        ]),
+      });
+
+      const counts = { pose: 0, display: 0, roomFaces: 0, sights: 0 };
+      const angleForKey = (key: string): number => {
+        const m = /^pose:(-?\d+(?:\.\d+)?)$/.exec(key);
+        return m ? Number(m[1]) : 0;
+      };
+      const fillAreaForAngle = (deg: number): number => {
+        const abs = Math.abs(deg);
+        if (abs >= 89.5) return 0;
+        if (abs >= 59.5) return 1.0; // exact 50% fill at 60 deg
+        return 2.0; // exact 100% fill at 0 deg
+      };
+
+      const members: readonly object[] = [
+        { type: "environment", id: "saloon-env", entries: [] },
+        {
+          type: "staging",
+          id: "saloon-staging",
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          bodies: withPoseableDoor
+            ? [
+                { id: "post", rig: { type: "rig", id: "post" } },
+                {
+                  id: "saloon-body",
+                  rig: { type: "rig", id: "saloon-door-rig" },
+                  replaces: { path: doorPath, iterations: [] },
+                },
+              ]
+            : [{ id: "post", rig: { type: "rig", id: "post" } }],
+        },
+        {
+          type: "scene",
+          id: "saloon-scene",
+          name: null,
+          environment: { type: "reference", target: "environment", id: "saloon-env" },
+          staging: { type: "reference", target: "staging", id: "saloon-staging" },
+        },
+        {
+          type: "shot",
+          id: "saloon-shot",
+          name: null,
+          scene: { type: "reference", target: "scene", id: "saloon-scene" },
+          source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 4 } },
+          lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+          focus: { type: "distance", metres: 4 },
+          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+          clearance: { type: "refuse", radius: 0.1 },
+          solve: { type: "track" },
+          lightSet: null,
+          subjects: [
+            {
+              id: "hero",
+              frames: [{ type: "body", body: "post", frame: "base" }],
+              hard: null,
+              dead: null,
+            },
+          ],
+          events: eventTimes.map((t, idx) => ({
+            id: `knock-${idx}`,
+            kind: "action" as const,
+            at: { type: "second", seconds: t },
+            subjects: ["post"],
+            sound: { referenceMeters: 1 },
+          })),
+          placement: {
+            type: "fixed",
+            frame: { position: { x: 2, y: 1.5, z: 0 }, rotation: IDENTITY_ROT },
+          },
+        },
+        {
+          type: "sequence",
+          id: "edit",
+          name: null,
+          rate: { numerator: 24, denominator: 1 },
+          entries: [
+            {
+              type: "play",
+              id: "play-1",
+              shot: { type: "reference", target: "shot", id: "saloon-shot" },
+              trim: { type: "seconds", start: 0, duration: 4 },
+              playbackRate: 1,
+              transition: null,
+              continuity: [],
+            },
+          ],
+        },
+      ];
+
+      const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => d.execute(c, k) };
+      const context: IAutoMovieCompilerQueryContext = {
+        digest: () => "sha256:8894",
+        size: () => 0,
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length
+            ? undefined
+            : members.find(
+                (m) =>
+                  (m as Record<string, unknown>).type === target &&
+                  (m as Record<string, unknown>).id === id,
+              );
+          return found
+            ? ({
+                id,
+                field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }),
+              } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
+            : undefined;
+        },
+        service<I, O>(_n: string, fn: (i: I) => O, i: I): O {
+          return fn(i);
+        },
+      };
+
+      const request: IAutoMovieCompilerRequest = {
+        model: { product: () => ({ success: false, value: null, errors: [] }) } as unknown as IAutoMovieCompilerModel,
+        environment: {
+          compile: () => ({ success: true as const, value: restEnv }),
+          pose: (poseReq: IAutoMovieCompilerEnvironment.IPose) => {
+            counts.pose += 1;
+            const st = poseReq.states?.find(
+              (s) => JSON.stringify(s.path) === JSON.stringify(doorPath),
+            );
+            const leftAngle = st?.state.leftSwing?.[0] ?? 0;
+            const rightAngle = st?.state.rightSwing?.[0] ?? 0;
+            assert.equal(rightAngle, leftAngle === 0 ? 0 : -leftAngle);
+            const snap: IAutoMovieCompiledEnvironment = Object.freeze({
+              ...restEnv,
+              key: `pose:${leftAngle}`,
+            });
+            return { success: true as const, value: snap };
+          },
+          display: (env: IAutoMovieCompiledEnvironment) => {
+            counts.display += 1;
+            const deg = angleForKey(env.key);
+            return {
+              success: true as const,
+              value: [
+                {
+                  placement: "saloon-door",
+                  frame: unturned,
+                  model: { id: `door-mesh-${deg}`, meshes: [] },
+                } as unknown as IAutoMovieCompilerEnvironment.IDraw,
+              ],
+            };
+          },
+          instances: () => ({ success: true as const, value: [] }),
+          roomFaces: ({
+            environment: env,
+            spaceId,
+          }: {
+            readonly environment: IAutoMovieCompilerEnvironment.IKey;
+            readonly spaceId: string;
+          }) => {
+            counts.roomFaces += 1;
+            const deg = angleForKey(typeof env === "object" && "key" in env ? env.key : "pose:0");
+            const fillArea = fillAreaForAngle(deg);
+            if (spaceId === "hall-west") {
+              return {
+                success: true as const,
+                value: makeBoxFaces("west", -4, 0, 0, 3, -2, 2, 0, "hall-east", fillArea),
+              };
+            }
+            if (spaceId === "hall-east") {
+              return {
+                success: true as const,
+                value: makeBoxFaces("east", 0, 4, 0, 3, -2, 2, 0, "hall-west", fillArea),
+              };
+            }
+            return { success: true as const, value: [] };
+          },
+          sights: (env: IAutoMovieCompilerEnvironment.IKey) => {
+            counts.sights += 1;
+            const deg = angleForKey(typeof env === "object" && "key" in env ? env.key : "pose:0");
+            const open = Math.abs(deg) >= 59.5;
+            return {
+              success: true as const,
+              value: [
+                {
+                  id: "through-saloon",
+                  path: ["r0", "wing", "ground", "through-saloon"] as const,
+                  verdict: open ? ("met" as const) : ("broken" as const),
+                  share: open ? 1 : 0,
+                  bounds: { min: open ? 1 : 0, max: open ? 1 : 0 },
+                  proven: true,
+                  primaryBlocker: open ? null : "saloon-door",
+                  raysCast: 16,
+                },
+              ],
+            };
+          },
+          lights: () => ({ success: true as const, value: null }),
+          lightSets: () => ({ success: true as const, value: [] }),
+          collisionWorld: () => ({ success: true as const, value: { key: "pose:0", anchored: [], movable: [] } }),
+          anchor: () => ({ success: false as const, value: null, errors: [] }),
+        } as unknown as IAutoMovieCompilerEnvironment,
+        motion: {} as unknown as IAutoMovieCompilerMotion,
+        staging: {
+          compile: () => ({
+            success: true,
+            value: {
+              motion: withPoseableDoor ? doorMotion : postBase,
+              report: { statements: [] },
+            },
+          }),
+        } as unknown as IAutoMovieCompilerRequest["staging"],
+        with: () => request,
+        run: (_s, ev) => ev(context) as never,
+      };
+      const prod = AutoMovieFilmOperations.install(registry)(request).prepare("edit");
+      assert.ok(prod.success);
+      return { prod: prod.value, request, counts, restEnv };
+    };
+
+    // 1. Retained sequence across 0 -> 60 -> 90 -> 0, reverse 90 -> 60 -> 0, and equal-time 60 === 60:
+    const retained = buildHarness(true, [0.25, 1.25, 2.25, 3.25]);
+    const r0 = retained.prod.read(0.25);
+    const r60 = retained.prod.read(1.25);
+    const r90 = retained.prod.read(2.25);
+    const r0Back = retained.prod.read(3.25);
+    const rev90 = retained.prod.read(2.25);
+    const rev60 = retained.prod.read(1.25);
+    const rev0 = retained.prod.read(0.25);
+    const eq60 = retained.prod.read(1.25);
+
+    const views = [r0, r60, r90, r0Back, rev90, rev60, rev0, eq60].map((r) => {
+      assert.ok(r.success && r.value.picture.type === "play");
+      return r.value.picture.view;
+    });
+    const [v0, v60, v90, v0Back, vRev90, vRev60, vRev0, vEq60] = views as [
+      typeof views[number],
+      typeof views[number],
+      typeof views[number],
+      typeof views[number],
+      typeof views[number],
+      typeof views[number],
+      typeof views[number],
+      typeof views[number],
+    ];
+    // Frozen rest snapshot was never mutated; keys follow 0 -> 60 -> 90 -> 0 and reverse cleanly.
+    assert.equal(retained.restEnv.key, "pose:0");
+    assert.equal(v0.environment?.key, "pose:0");
+    assert.equal(v60.environment?.key, "pose:60");
+    assert.equal(v90.environment?.key, "pose:90");
+    assert.equal(v0Back.environment?.key, "pose:0");
+    assert.equal(vRev90.environment?.key, "pose:90");
+    assert.equal(vRev60.environment?.key, "pose:60");
+    assert.equal(vRev0.environment?.key, "pose:0");
+    assert.equal(vEq60.environment?.key, "pose:60");
+    assert.deepEqual(v0Back.draws, v0.draws);
+    assert.deepEqual(vRev60.draws, v60.draws);
+    assert.deepEqual(vEq60.draws, v60.draws);
+    // Only 3 unique poses (0, 60, 90) across 8 forward+reverse+repeat reads!
+    assert.equal(retained.counts.pose, 3);
+    assert.equal(retained.counts.display, 3);
+
+    // 2. Sights via prepareStages share cache by snapshot key across 0 -> 60 -> 90 -> 0 -> 90 -> 60 -> 0:
+    const stages = prepareStages(retained.request);
+    const s0 = stages.sights!(v0.environment!);
+    const s60 = stages.sights!(v60.environment!);
+    const s90 = stages.sights!(v90.environment!);
+    const s0Back = stages.sights!(v0Back.environment!);
+    const sRev60 = stages.sights!(vRev60.environment!);
+    assert.equal(s0?.value?.[0]?.verdict, "broken");
+    assert.equal(s60?.value?.[0]?.verdict, "met");
+    assert.equal(s90?.value?.[0]?.verdict, "met");
+    assert.equal(s0Back?.value?.[0]?.verdict, "broken");
+    assert.equal(sRev60?.value?.[0]?.verdict, "met");
+    assert.equal(retained.counts.sights, 3);
+
+    // 3. Production sound across 0 -> 60 -> 90 -> 0:
+    const transport = AutoMovieFilmOperations.transport();
+    const soundRes = transport.sound(retained.prod);
+    assert.ok(soundRes.success);
+    assert.equal(soundRes.value.events.length, 4);
+    const [e0, e60, e90, e0Back] = soundRes.value.events;
+    assert.ok(
+      e0?.acousticResponse?.success &&
+        e0.acousticResponse.value.type === "available" &&
+        e60?.acousticResponse?.success &&
+        e60.acousticResponse.value.type === "available" &&
+        e90?.acousticResponse?.success &&
+        e90.acousticResponse.value.type === "available" &&
+        e0Back?.acousticResponse?.success &&
+        e0Back.acousticResponse.value.type === "available",
+    );
+    const b0 = e0.acousticResponse.value.transmissionBands!;
+    const b60 = e60.acousticResponse.value.transmissionBands!;
+    const b90 = e90.acousticResponse.value.transmissionBands!;
+    for (let b = 0; b < 3; ++b) {
+      assert.ok(
+        b0[b]!.gain < b60[b]!.gain,
+        `band ${b}: 0 deg must attenuate more than 60 deg`,
+      );
+      assert.ok(
+        b60[b]!.gain < b90[b]!.gain,
+        `band ${b}: 60 deg must attenuate more than 90 deg`,
+      );
+      assert.ok(Math.abs(b90[b]!.gain - 1) < 1e-9);
+    }
+    // Returning to 0 deg reproduces the exact initial 0 deg acoustic response bit-for-bit!
+    assert.deepEqual(e0Back.acousticResponse, e0.acousticResponse);
+    // Verify 60 deg (50% posed fill area) was NOT double-scaled (power = 0.5 + 0.5 * solidPower, so gain > sqrt(0.5) ~ 0.707 and < sqrt(0.75) ~ 0.866):
+    assert.ok(
+      b60[1]!.gain > 0.70 && b60[1]!.gain < 0.76,
+      `expected single-fill 50% gain near 0.707..0.75 (not double-scaled ~0.866), got ${b60[1]!.gain}`,
+    );
+
+    // 4. Fresh single-read comparison at 90, 60, and 0 matches retained multi-seek reads bit-for-bit:
+    for (const [second, expectedView, expectedEvent] of [
+      [2.25, vRev90, e90],
+      [1.25, vRev60, e60],
+      [0.25, vRev0, e0],
+    ] as const) {
+      const fresh = buildHarness(true, [second]);
+      const freshRead = fresh.prod.read(second);
+      assert.ok(freshRead.success && freshRead.value.picture.type === "play");
+      assert.equal(freshRead.value.picture.view.environment?.key, expectedView.environment?.key);
+      assert.deepEqual(freshRead.value.picture.view.draws, expectedView.draws);
+      const freshSound = transport.sound(fresh.prod);
+      assert.ok(freshSound.success && freshSound.value.events.length === 1);
+      assert.deepEqual(
+        freshSound.value.events[0]!.acousticResponse,
+        expectedEvent!.acousticResponse,
+      );
+    }
+
+    // 5. Static negative control (no poseable placed body): 0 `environment.pose` calls!
+    const staticRun = buildHarness(false, [0.25, 1.25]);
+    const staticRead = staticRun.prod.read(1.25);
+    assert.ok(staticRead.success);
+    assert.ok(transport.sound(staticRun.prod).success);
+    assert.equal(staticRun.counts.pose, 0);
+  });
+
+  test("evaluates rotated enclosed rooms and transformed sites without AABB-corner inflation (#8892, #8893)", (): void => {
+    const rotY = (p: { readonly x: number; readonly y: number; readonly z: number }, deg: number) => {
+      const r = (deg * Math.PI) / 180;
+      const c = Math.cos(r);
+      const s = Math.sin(r);
+      return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
+    };
+    const buildRoom = (deg: number) => {
+      const pts = (arr: readonly { readonly x: number; readonly y: number; readonly z: number }[]) =>
+        arr.map((p) => rotY(p, deg));
+      const faces: readonly IAutoMovieEnvironmentRoomFace[] = [
+        {
+          id: "floor",
+          kind: "floor",
+          outline: pts([
+            { x: -2, y: 0, z: -2 },
+            { x: -2, y: 0, z: 2 },
+            { x: 2, y: 0, z: 2 },
+            { x: 2, y: 0, z: -2 },
+          ]),
+          holes: [],
+          openings: [],
+          normal: { x: 0, y: 1, z: 0 },
+          material: "wood",
+          behind: null,
+        },
+        {
+          id: "ceiling",
+          kind: "ceiling",
+          outline: pts([
+            { x: -2, y: 3, z: -2 },
+            { x: 2, y: 3, z: -2 },
+            { x: 2, y: 3, z: 2 },
+            { x: -2, y: 3, z: 2 },
+          ]),
+          holes: [],
+          openings: [],
+          normal: { x: 0, y: -1, z: 0 },
+          material: "plaster",
+          behind: null,
+        },
+        {
+          id: "w-west",
+          kind: "wall",
+          outline: pts([
+            { x: -2, y: 0, z: -2 },
+            { x: -2, y: 3, z: -2 },
+            { x: -2, y: 3, z: 2 },
+            { x: -2, y: 0, z: 2 },
+          ]),
+          holes: [],
+          openings: [],
+          normal: rotY({ x: 1, y: 0, z: 0 }, deg),
+          material: "plaster",
+          behind: null,
+        },
+        {
+          id: "w-east",
+          kind: "wall",
+          outline: pts([
+            { x: 2, y: 0, z: 2 },
+            { x: 2, y: 3, z: 2 },
+            { x: 2, y: 3, z: -2 },
+            { x: 2, y: 0, z: -2 },
+          ]),
+          holes: [],
+          openings: [],
+          normal: rotY({ x: -1, y: 0, z: 0 }, deg),
+          material: "plaster",
+          behind: null,
+        },
+        {
+          id: "w-south",
+          kind: "wall",
+          outline: pts([
+            { x: 2, y: 0, z: -2 },
+            { x: 2, y: 3, z: -2 },
+            { x: -2, y: 3, z: -2 },
+            { x: -2, y: 0, z: -2 },
+          ]),
+          holes: [],
+          openings: [],
+          normal: rotY({ x: 0, y: 0, z: 1 }, deg),
+          material: "plaster",
+          behind: null,
+        },
+        {
+          id: "w-north",
+          kind: "wall",
+          outline: pts([
+            { x: -2, y: 0, z: 2 },
+            { x: -2, y: 3, z: 2 },
+            { x: 2, y: 3, z: 2 },
+            { x: 2, y: 0, z: 2 },
+          ]),
+          holes: [],
+          openings: [],
+          normal: rotY({ x: 0, y: 0, z: -1 }, deg),
+          material: "plaster",
+          behind: null,
+        },
+      ];
+      const halfRad = (deg * Math.PI) / 360;
+      const q = { x: 0, y: Math.sin(halfRad), z: 0, w: Math.cos(halfRad) };
+      const env: IAutoMovieCompiledEnvironment = {
+        id: `rot-room-${deg}`,
+        scope: [],
+        key: `rot-${deg}`,
+        spaces: [
+          {
+            id: "chamber",
+            path: ["chamber"],
+            surfaces: [],
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: q },
+          },
+        ],
+        placements: [],
+      };
+      return preparePlaceAcoustics(env, () => faces)!;
+    };
+
+    const unrotated = buildRoom(0);
+    const rotated = buildRoom(45);
+    assert.ok(unrotated !== null && rotated !== null);
+
+    // Interior point (0.5, 1.5, 0.5) is enclosed in both with invariant Eyring decay:
+    const res0 = unrotated.resolveIfEnclosed!({ x: 0.5, y: 1.5, z: 0.5 }, { x: -0.5, y: 1.5, z: -0.5 }, 1.414, 1);
+    const res45 = rotated.resolveIfEnclosed!({ x: 0.5, y: 1.5, z: 0.5 }, { x: -0.5, y: 1.5, z: -0.5 }, 1.414, 1);
+    assert.ok(
+      res0?.success &&
+        res0.value.type === "available" &&
+        res45?.success &&
+        res45.value.type === "available",
+    );
+    assert.equal(res0.value.path, "same-room");
+    assert.equal(res45.value.path, "same-room");
+    assert.ok(
+      res0.value.reverberationTimeSeconds !== null &&
+        res45.value.reverberationTimeSeconds !== null &&
+        Math.abs(res0.value.reverberationTimeSeconds - res45.value.reverberationTimeSeconds) < 1e-9,
+      `Eyring RT60 must be rotation-invariant: ${res0.value.reverberationTimeSeconds} vs ${res45.value.reverberationTimeSeconds}`,
+    );
+    assert.ok(
+      res0.value.directToDiffuseRatio !== null &&
+        res45.value.directToDiffuseRatio !== null &&
+        Math.abs(res0.value.directToDiffuseRatio - res45.value.directToDiffuseRatio) < 1e-9,
+    );
+
+    // AABB-corner point (2.1, 1.5, 2.1) lies inside the axis-aligned bounding box [-2.828, 2.828]
+    // of the 45 deg rotated room, but OUTSIDE the actual rotated walls (|x| + |z| = 4.2 > 2.828)!
+    const cornerOutside = rotated.resolveIfEnclosed!(
+      { x: 2.1, y: 1.5, z: 2.1 },
+      { x: 2.0, y: 1.5, z: 2.0 },
+      0.141,
+      1,
+    );
+    assert.ok(
+      cornerOutside === null ||
+        (cornerOutside.success &&
+          cornerOutside.value.type === "available" &&
+          cornerOutside.value.path === "outdoor"),
+    );
   });
 });

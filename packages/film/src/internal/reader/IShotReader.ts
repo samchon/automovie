@@ -19,6 +19,24 @@ export interface IShotReader {
   readonly staged: IStagedScene;
   readonly inputs: ReturnType<typeof frameInputs>;
   readonly stage: IAutoMovieFilmView["environment"];
+  /**
+   * Active retained environment snapshot at a staging second, reflecting any
+   * active timed set choices and posed opening/side states without mutating
+   * `stage` (#8892-#8894).
+   */
+  stageAt?(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IAutoMovieFilmView["environment"];
+  /**
+   * Placement ids already posed via `environment.pose` in `stageAt(second, side)`
+   * so downstream sound readers do not double-scale their opening fill areas
+   * while still supporting rigidly-moving unposed placements (#8894).
+   */
+  posedPlacementsAt?(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): ReadonlySet<string> | undefined;
   /** Where the push holds the camera from each second on. Null where it could not place it, so the camera stands as intended. */
   readonly pushes: readonly {
     readonly second: number;

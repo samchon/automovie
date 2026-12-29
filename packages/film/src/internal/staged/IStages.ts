@@ -33,11 +33,21 @@ export interface IStages {
     environment: IAutoMovieCompiledEnvironment,
   ): ReturnType<IAutoMovieCompilerEnvironment["instances"]>;
 
-  /** Closing room faces of one space in a compiled environment, memoized per space. */
+  /** Closing room faces of one space in a compiled environment, memoized per snapshot key and space. */
   roomFaces?(
     environment: IAutoMovieCompiledEnvironment,
     spaceId: string,
   ): ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined;
+
+  /** Retained snapshot posed at one instant/state without mutating the source snapshot (#8892-#8894). */
+  pose?(
+    request: IAutoMovieCompilerEnvironment.IPose,
+  ): ReturnType<IAutoMovieCompilerEnvironment["pose"]> | undefined;
+
+  /** Active sight demands evaluated on one retained snapshot, memoized per snapshot key (#8892-#8894). */
+  sights?(
+    environment: IAutoMovieCompiledEnvironment,
+  ): ReturnType<IAutoMovieCompilerEnvironment["sights"]> | undefined;
 
   /** Spatial occurrence index memoized once per compiled environment across all shots (#8945). */
   occurrenceIndex?(

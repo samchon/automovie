@@ -40,25 +40,84 @@ export function prepareStages(
     ICached<ReturnType<IStages["environment"]>>
   > = new Map();
   const displays: Map<
-    IAutoMovieCompiledEnvironment,
+    string,
     ICached<ReturnType<IStages["display"]>>
   > = new Map();
-  const instanceSets: Map<
+  const displaysByObj: WeakMap<
     IAutoMovieCompiledEnvironment,
+    ICached<ReturnType<IStages["display"]>>
+  > = new WeakMap();
+  const instanceSets: Map<
+    string,
     ICached<ReturnType<IStages["instances"]>>
   > = new Map();
-  const facesByEnvironment: Map<
+  const instanceSetsByObj: WeakMap<
     IAutoMovieCompiledEnvironment,
+    ICached<ReturnType<IStages["instances"]>>
+  > = new WeakMap();
+  const facesByKey: Map<
+    string,
     Map<
       string,
       ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
     >
   > = new Map();
+  const facesByObj: WeakMap<
+    IAutoMovieCompiledEnvironment,
+    Map<
+      string,
+      ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
+    >
+  > = new WeakMap();
+  const posedSnapshots: Map<
+    string,
+    ICached<ReturnType<IAutoMovieCompilerEnvironment["pose"]>>
+  > = new Map();
+  const sightsByKey: Map<
+    string,
+    ICached<ReturnType<IAutoMovieCompilerEnvironment["sights"]>>
+  > = new Map();
+  const sightsByObj: WeakMap<
+    IAutoMovieCompiledEnvironment,
+    ICached<ReturnType<IAutoMovieCompilerEnvironment["sights"]>>
+  > = new WeakMap();
   const occurrenceIndices: WeakMap<
     IAutoMovieCompiledEnvironment,
     ReturnType<typeof AutoMovieGeometryEnvironment.prepareOccurrenceIndex>
   > = new WeakMap();
+  const emptyKeyIds: WeakMap<IAutoMovieCompiledEnvironment, number> = new WeakMap();
+  let nextEmptyKeyId: number = 1;
   const collectors: IAutoMovieCompilerDependency[][] = [];
+
+  function snapshotKeyOf(
+    environment: IAutoMovieCompiledEnvironment,
+  ): string | null {
+    return typeof environment.key === "string" && environment.key !== ""
+      ? `${environment.id}\0${environment.key}`
+      : null;
+  }
+
+  function poseKeyOf(poseRequest: IAutoMovieCompilerEnvironment.IPose): string {
+    const env = poseRequest.environment;
+    let baseKey: string;
+    if (typeof env === "string") {
+      baseKey = `id:${env}`;
+    } else if ("key" in env) {
+      if (typeof env.key === "string" && env.key !== "") {
+        baseKey = `snap:${env.id}\0${env.key}`;
+      } else {
+        let objId: number | undefined = emptyKeyIds.get(env);
+        if (objId === undefined) {
+          objId = nextEmptyKeyId++;
+          emptyKeyIds.set(env, objId);
+        }
+        baseKey = `snap-obj:${env.id}\0${objId}`;
+      }
+    } else {
+      baseKey = `sel:${JSON.stringify(eachOwner(env))}`;
+    }
+    return JSON.stringify([baseKey, poseRequest.at ?? 0, poseRequest.states ?? []]);
+  }
 
   function record(dependency: IAutoMovieCompilerDependency): void {
     for (const bucket of collectors) bucket.push(dependency);
@@ -95,33 +154,40 @@ export function prepareStages(
       return known.value;
     },
     display: (environment): ReturnType<IStages["display"]> => {
-      let known = displays.get(environment);
+      const snapKey: string | null = snapshotKeyOf(environment);
+      let known = snapKey !== null ? displays.get(snapKey) : displaysByObj.get(environment);
       if (!known) {
         known = traceRequest(request, () =>
           request.environment.display(environment),
         );
-        displays.set(environment, known);
+        if (snapKey !== null) displays.set(snapKey, known);
+        else displaysByObj.set(environment, known);
       }
       record(known.dependency);
       return known.value;
     },
     instances: (environment): ReturnType<IStages["instances"]> => {
-      let known = instanceSets.get(environment);
+      const snapKey: string | null = snapshotKeyOf(environment);
+      let known = snapKey !== null ? instanceSets.get(snapKey) : instanceSetsByObj.get(environment);
       if (!known) {
         known = traceRequest(request, () =>
           request.environment.instances(environment),
         );
-        instanceSets.set(environment, known);
+        if (snapKey !== null) instanceSets.set(snapKey, known);
+        else instanceSetsByObj.set(environment, known);
       }
       record(known.dependency);
       return known.value;
     },
     roomFaces: (environment, spaceId) => {
       if (typeof request.environment.roomFaces !== "function") return undefined;
-      let bySpace = facesByEnvironment.get(environment);
+      const snapKey: string | null = snapshotKeyOf(environment);
+      let bySpace =
+        snapKey !== null ? facesByKey.get(snapKey) : facesByObj.get(environment);
       if (bySpace === undefined) {
         bySpace = new Map();
-        facesByEnvironment.set(environment, bySpace);
+        if (snapKey !== null) facesByKey.set(snapKey, bySpace);
+        else facesByObj.set(environment, bySpace);
       }
       let known = bySpace.get(spaceId);
       if (known === undefined) {
@@ -129,6 +195,36 @@ export function prepareStages(
           request.environment.roomFaces({ environment, spaceId }),
         );
         bySpace.set(spaceId, known);
+      }
+      record(known.dependency);
+      return known.value;
+    },
+    pose: (poseRequest) => {
+      if (typeof request.environment.pose !== "function") return undefined;
+      const key: string = poseKeyOf(poseRequest);
+      let known = posedSnapshots.get(key);
+      if (known === undefined) {
+        known = traceRequest(request, () =>
+          request.environment.pose(poseRequest),
+        );
+        posedSnapshots.set(key, known);
+      }
+      record(known.dependency);
+      return known.value;
+    },
+    sights: (environment) => {
+      if (typeof request.environment.sights !== "function") return undefined;
+      const snapKey: string | null = snapshotKeyOf(environment);
+      let known =
+        snapKey !== null
+          ? sightsByKey.get(snapKey)
+          : sightsByObj.get(environment);
+      if (known === undefined) {
+        known = traceRequest(request, () =>
+          request.environment.sights(environment),
+        );
+        if (snapKey !== null) sightsByKey.set(snapKey, known);
+        else sightsByObj.set(environment, known);
       }
       record(known.dependency);
       return known.value;

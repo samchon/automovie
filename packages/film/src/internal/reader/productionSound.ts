@@ -133,14 +133,19 @@ export function productionSound(
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   const search: ReturnType<typeof prepareSolidSearch> = prepareSolidSearch();
   const edgeCache: Map<IAutoMovieRigSolid, ContactEdges | null> = new Map();
-  const placeAcousticsCache: Map<
-    IAutoMovieCompiledEnvironment,
+  const placeAcousticsByKey: Map<
+    string,
     preparePlaceAcoustics.IHandle | null
   > = new Map();
-  const reportedFaceSpaces: Map<
+  const placeAcousticsByObj: WeakMap<
+    IAutoMovieCompiledEnvironment,
+    preparePlaceAcoustics.IHandle | null
+  > = new WeakMap();
+  const reportedFaceSpacesByKey: Map<string, Set<string>> = new Map();
+  const reportedFaceSpacesByObj: WeakMap<
     IAutoMovieCompiledEnvironment,
     Set<string>
-  > = new Map();
+  > = new WeakMap();
   const playPlacementBodies: Map<
     IShotReader,
     ReadonlyMap<
@@ -150,8 +155,13 @@ export function productionSound(
   > = new Map();
   const playSamplesBySecond: Map<
     IShotReader,
-    Map<number, IAutoMovieStagedSample>
+    Map<string, IAutoMovieStagedSample>
   > = new Map();
+  function stageCacheKey(stage: IAutoMovieCompiledEnvironment): string | null {
+    return typeof stage.key === "string" && stage.key !== ""
+      ? `${stage.id}\0${stage.key}`
+      : null;
+  }
   const referenceMeters: number =
     profile?.distanceGain?.kind === "inverse-distance-v1"
       ? profile.distanceGain.referenceMeters
@@ -183,22 +193,23 @@ export function productionSound(
   function stagedSampleFor(
     play: IShotReader,
     second: number,
+    side?: "left" | "right",
   ): IAutoMovieStagedSample {
     let cache = playSamplesBySecond.get(play);
     if (cache === undefined) {
       cache = new Map();
       playSamplesBySecond.set(play, cache);
     }
-    const cached = cache.get(second);
+    const sampleKey: string = `${second}:${side ?? ""}`;
+    const cached = cache.get(sampleKey);
     if (cached !== undefined) return cached;
-    const sample = play.staged.read(second);
-    cache.set(second, sample);
+    const sample = play.staged.read(second, side);
+    cache.set(sampleKey, sample);
     return sample;
   }
   function placeAcousticsFor(
-    play: IShotReader,
+    stage: IAutoMovieCompiledEnvironment | null | undefined,
   ): preparePlaceAcoustics.IHandle | null {
-    const stage: IAutoMovieCompiledEnvironment | null = play.stage;
     if (
       stage === null ||
       stage === undefined ||
@@ -206,14 +217,23 @@ export function productionSound(
     ) {
       return null;
     }
-    if (placeAcousticsCache.has(stage)) {
-      return placeAcousticsCache.get(stage) ?? null;
+    const snapKey: string | null = stageCacheKey(stage);
+    if (snapKey !== null) {
+      if (placeAcousticsByKey.has(snapKey)) {
+        return placeAcousticsByKey.get(snapKey) ?? null;
+      }
+    } else if (placeAcousticsByObj.has(stage)) {
+      return placeAcousticsByObj.get(stage) ?? null;
     }
     const readFaces = production.stages.roomFaces;
-    let reported = reportedFaceSpaces.get(stage);
+    let reported =
+      snapKey !== null
+        ? reportedFaceSpacesByKey.get(snapKey)
+        : reportedFaceSpacesByObj.get(stage);
     if (reported === undefined) {
       reported = new Set();
-      reportedFaceSpaces.set(stage, reported);
+      if (snapKey !== null) reportedFaceSpacesByKey.set(snapKey, reported);
+      else reportedFaceSpacesByObj.set(stage, reported);
     }
     const reportedSet: Set<string> = reported;
     const handle: preparePlaceAcoustics.IHandle | null = preparePlaceAcoustics(
@@ -260,7 +280,8 @@ export function productionSound(
       undefined,
       { constructionLossDb: resolveConstructionLossDb },
     );
-    placeAcousticsCache.set(stage, handle);
+    if (snapKey !== null) placeAcousticsByKey.set(snapKey, handle);
+    else placeAcousticsByObj.set(stage, handle);
     return handle;
   }
   function openingSpanMeters(
@@ -294,6 +315,7 @@ export function productionSound(
       "emitter" | "listener" | "distanceMeters" | "sound" | "acousticResponse"
     >,
     second: number,
+    side?: "left" | "right",
   ): { readonly acousticResponse?: IAutoMovieProductionAcousticResponse } {
     if (
       sample.acousticResponse !== undefined ||
@@ -301,16 +323,21 @@ export function productionSound(
     ) {
       return {};
     }
+    const activeStage: IAutoMovieCompiledEnvironment | null =
+      play.stageAt !== undefined ? play.stageAt(second, side) : play.stage;
     const handle: preparePlaceAcoustics.IHandle | null =
-      placeAcousticsFor(play);
+      placeAcousticsFor(activeStage);
     if (handle === null) return {};
+    const posedPlacements: ReadonlySet<string> | undefined =
+      play.posedPlacementsAt?.(second, side);
     const dynamicFillScale: preparePlaceAcoustics.DynamicFillScale = (
       placementId: string,
       opening: IAutoMovieEnvironmentRoomFace.IOpening,
     ): number => {
+      if (posedPlacements?.has(placementId)) return 1;
       const bound = placementBodiesFor(play).get(placementId);
       if (bound === undefined) return 1;
-      const staged = stagedSampleFor(play, second);
+      const staged = stagedSampleFor(play, second, side);
       const bodyState: IAutoMovieStagedSampleBody | undefined =
         staged.bodies[bound.bodyIndex];
       if (bodyState === undefined || bodyState.type !== "present") return 0;

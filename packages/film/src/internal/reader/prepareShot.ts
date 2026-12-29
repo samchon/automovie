@@ -1063,13 +1063,26 @@ export function prepareShot(
   // shadow/reflection/probe/panoramic/contact/sound/cue demands conservatively.
   let draws: IAutoMovieFilmView["draws"] = [];
   let instances: NonNullable<IAutoMovieFilmView["instances"]> = [];
+  let keptPlacementIds: ReadonlySet<string> | null = null;
+  let knownStagePlacementIds: ReadonlySet<string> | null = null;
   if (stage && display) {
-    let keptPlacementIds: ReadonlySet<string> | null = null;
     let skipEmptyDisplay: boolean = false;
-    if (stage.placements.length > 0) {
+    const stagePlacements: readonly IAutoMovieEnvironment.IPlacement[] =
+      Array.isArray(stage.placements) ? stage.placements : [];
+    const canSpatiallyCull: boolean =
+      stagePlacements.length > 0 &&
+      stagePlacements.every(
+        (p): boolean =>
+          typeof p.id === "string" &&
+          (p.bounds === null ||
+            (p.bounds !== undefined &&
+              p.bounds.min !== undefined &&
+              p.bounds.max !== undefined)),
+      );
+    if (canSpatiallyCull) {
       const sharedIndex = stages.occurrenceIndex
         ? stages.occurrenceIndex(stage)
-        : AutoMovieGeometryEnvironment.prepareOccurrenceIndex(stage.placements);
+        : AutoMovieGeometryEnvironment.prepareOccurrenceIndex(stagePlacements);
       const hasUnboundedShadowOrImage: boolean =
         lighting !== null &&
         (lighting.image !== null ||
@@ -1150,12 +1163,12 @@ export function prepareShot(
       const rawDraws =
         take("scene", "The environment is drawn without its surfaces.", stages.display(stage)) ?? [];
       if (keptPlacementIds !== null) {
-        const knownStageIds: Set<string> = new Set(
+        knownStagePlacementIds = new Set(
           stage.placements.map((p) => p.id),
         );
         draws = rawDraws.filter(
           (d): boolean =>
-            keptPlacementIds!.has(d.placement) || !knownStageIds.has(d.placement),
+            keptPlacementIds!.has(d.placement) || !knownStagePlacementIds!.has(d.placement),
         );
       } else {
         draws = rawDraws;
@@ -1347,6 +1360,151 @@ export function prepareShot(
     };
   }
 
+  // Check whether this shot can pose its retained environment snapshot at instant
+  // `second` (via `environment.pose`, #8892-#8894): active only when the request
+  // exposes `pose` AND either a staged body replaces an environment placement with
+  // joint coordinates or the environment declares moving enclosure sides.
+  interface IPoseablePlacedBody {
+    readonly bodyIndex: number;
+    readonly placementId: string;
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+    readonly coordinates: readonly {
+      readonly index: number;
+      readonly jointId: string;
+    }[];
+  }
+  const poseablePlacedBodies: IPoseablePlacedBody[] = [];
+  if (
+    typeof request.environment.pose === "function" &&
+    stages.pose !== undefined &&
+    activePlayed.placed.size > 0
+  ) {
+    for (const [bodyId, placement] of activePlayed.placed) {
+      const bodyIndex: number | undefined = activePlayed.names.bodies.get(bodyId);
+      if (bodyIndex === undefined) continue;
+      const body = activePlayed.motion.bodies[bodyIndex];
+      const rawCoords = body?.rig?.coordinates;
+      if (!rawCoords?.length) continue;
+      const coordinates: { readonly index: number; readonly jointId: string }[] = [];
+      for (let c: number = 0; c < rawCoords.length; ++c) {
+        const coord = rawCoords[c]!;
+        if (coord.motion === "channel") continue;
+        coordinates.push({ index: c, jointId: coord.of });
+      }
+      if (coordinates.length > 0) {
+        poseablePlacedBodies.push({
+          bodyIndex,
+          placementId: placement.id,
+          path: placement.path,
+          coordinates,
+        });
+      }
+    }
+  }
+  const canPoseStage: boolean =
+    typeof request.environment.pose === "function" &&
+    stages.pose !== undefined &&
+    poseablePlacedBodies.length > 0;
+
+  interface IPosedStageResult {
+    readonly stage: IAutoMovieFilmView["environment"];
+    readonly posedPlacementIds: ReadonlySet<string> | null;
+  }
+  let lastPosed:
+    | {
+        readonly second: number;
+        readonly side: AutoMovieCompilerSide | undefined;
+        readonly result: IPosedStageResult;
+      }
+    | undefined;
+
+  function resolvePosedStageAt(
+    second: number,
+    side?: AutoMovieCompilerSide,
+    sampledStaged?: ReturnType<IStagedScene["read"]>,
+  ): IPosedStageResult {
+    if (
+      sampledStaged === undefined &&
+      lastPosed !== undefined &&
+      Object.is(lastPosed.second, second) &&
+      lastPosed.side === side
+    ) {
+      return lastPosed.result;
+    }
+    const activeVisual: IStateVisual = visualAt(second, side);
+    const baseStage: IAutoMovieFilmView["environment"] = activeVisual.stage;
+    if (!canPoseStage || baseStage === null) {
+      const result: IPosedStageResult = {
+        stage: baseStage,
+        posedPlacementIds: null,
+      };
+      lastPosed = { second, side, result };
+      return result;
+    }
+    const stagedSample = sampledStaged ?? activePlayed.read(second, side);
+    const states: IAutoMovieCompilerEnvironment.IState[] = [];
+    const posedIds: Set<string> = new Set();
+    for (const item of poseablePlacedBodies) {
+      const bodyState = stagedSample.bodies[item.bodyIndex];
+      if (bodyState === undefined || bodyState.type !== "present") continue;
+      const jointValues: Record<string, number[]> = Object.create(null);
+      let wroteAny: boolean = false;
+      for (const { index, jointId } of item.coordinates) {
+        if (index >= bodyState.values.length) continue;
+        const val: number = bodyState.values[index]!;
+        if (!(val > -Infinity && val < Infinity)) continue;
+        let bucket = jointValues[jointId];
+        if (bucket === undefined) {
+          bucket = [];
+          Object.defineProperty(jointValues, jointId, {
+            value: bucket,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+        }
+        bucket.push(val);
+        wroteAny = true;
+      }
+      if (wroteAny) {
+        states.push({ path: item.path, state: jointValues });
+        posedIds.add(item.placementId);
+      }
+    }
+    if (states.length === 0) {
+      const result: IPosedStageResult = {
+        stage: baseStage,
+        posedPlacementIds: null,
+      };
+      lastPosed = { second, side, result };
+      return result;
+    }
+    // Omit raw `at` (defaults to 0) when `states` holds the active joint values
+    // at `second` so equal poses at distinct times (e.g., 0 -> 60 -> 90 -> 0)
+    // share the exact retained snapshot key and cache entry (#8894).
+    const res = stages.pose!({ environment: baseStage, states });
+    const result: IPosedStageResult =
+      res?.value !== null && res?.value !== undefined
+        ? { stage: res.value, posedPlacementIds: posedIds }
+        : { stage: baseStage, posedPlacementIds: null };
+    lastPosed = { second, side, result };
+    return result;
+  }
+
+  function stageAt(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IAutoMovieFilmView["environment"] {
+    return resolvePosedStageAt(second, side).stage;
+  }
+
+  function posedPlacementsAt(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): ReadonlySet<string> | undefined {
+    return resolvePosedStageAt(second, side).posedPlacementIds ?? undefined;
+  }
+
   function read(
     second: number,
     side?: AutoMovieCompilerSide,
@@ -1370,10 +1528,13 @@ export function prepareShot(
       moved.length > 0 && (hasFlames || activeVisual.hasPracticalLights)
         ? indexMovedPlacements(moved)
         : undefined;
+    const posedEnvResult: IPosedStageResult = canPoseStage
+      ? resolvePosedStageAt(second, side, sample.view().staged.sample)
+      : { stage: activeVisual.stage, posedPlacementIds: null };
     const posed = activeHasRiding
-      ? activeRiding!.poseAt(moved, activeVisual.stage)
+      ? activeRiding!.poseAt(moved, posedEnvResult.stage)
       : {
-          stage: activeVisual.stage,
+          stage: posedEnvResult.stage,
           table: null,
           deltas: null,
           placementDeltas: undefined,
@@ -1442,6 +1603,25 @@ export function prepareShot(
     // Filter out timed-replaced static rest draws once `second` reaches takeover (`#9052`, `#8925`).
     let activeDraws: readonly IAutoMovieCompilerEnvironment.IDraw[] =
       activeVisual.draws;
+    if (
+      display &&
+      posedEnvResult.posedPlacementIds !== null &&
+      posedEnvResult.stage !== null
+    ) {
+      const posedRawDraws = stages.display(posedEnvResult.stage).value;
+      if (posedRawDraws !== null && posedRawDraws !== undefined) {
+        activeDraws =
+          activeVisual === baseVisual &&
+          keptPlacementIds !== null &&
+          knownStagePlacementIds !== null
+            ? posedRawDraws.filter(
+                (d): boolean =>
+                  keptPlacementIds!.has(d.placement) ||
+                  !knownStagePlacementIds!.has(d.placement),
+              )
+            : posedRawDraws;
+      }
+    }
     if (
       activePlayed.timedReplaces !== undefined &&
       activePlayed.timedReplaces.size > 0
@@ -1724,6 +1904,8 @@ export function prepareShot(
     {
       binding,
       stage,
+      stageAt,
+      posedPlacementsAt,
       staged: played,
       inputs,
       pushes,
