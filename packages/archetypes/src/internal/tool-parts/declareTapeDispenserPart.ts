@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 import { difference } from "../authored-measures/difference";
-import { quotient } from "../authored-measures/quotient";
+import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -12,9 +12,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { fitHandle } from "../object-parts/fitHandle";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
-import { tilted } from "../object-parts/tilted";
+import { geared } from "../rig-ties/geared";
 import { turnedPiece } from "../object-parts/turnedPiece";
 
 type Measure = IObjectPart.Measure;
@@ -35,6 +34,7 @@ export function declareTapeDispenserPart(
   build: AutoMovieArchetypePackingTools.ITapeDispenserBuild,
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(reference, params, [
+    params.teeth,
     params.axleDiameter,
     params.pinDiameter,
     params.handle,
@@ -45,6 +45,8 @@ export function declareTapeDispenserPart(
   const rollDiameter: number = params.rollDiameter ?? reference.rollDiameter;
   const coreDiameter: number = params.coreDiameter ?? reference.coreDiameter;
   const rollerDiameter: number = params.rollerDiameter ?? reference.rollerDiameter;
+  const stated = params.teeth ?? 12;
+  const teeth = builtCount(stated, 1);
   const roll: number = 0.5 * rollDiameter;
   const core: number = 0.5 * coreDiameter;
   const roller: number = 0.5 * rollerDiameter;
@@ -106,6 +108,7 @@ export function declareTapeDispenserPart(
     difference<string>(front, scaled<string>(0.5, tapeThickness)),
   ];
   return declareObjectPart({
+    counts: { teeth: { count: stated, least: 1, reason: "A cutter needs a tooth." } },
     kg,
     pieces: {
       saddle: boxPiece([saddleWidth, saddle, handleDepth], {
@@ -161,14 +164,23 @@ export function declareTapeDispenserPart(
           ],
         },
       ),
-      cutter: boxPiece([rollWidth, cutterThickness, cutterDepth], {
+      ...(teeth === 0 ? {} : { cutter: {
         ...steel,
-        at: [
-          0,
-          sum<string>(top, scaled<string>(0.5, cutterThickness)),
-          sum<string>(back, scaled<string>(0.5, cutterDepth)),
-        ],
-      }),
+        shape: {
+          type: "extrusion" as const,
+          depth: cutterThickness,
+          outer: [
+            { x: scaled<string>(-1, edge), y: 0 },
+            { x: edge, y: 0 },
+            ...Array.from({ length: 2 * teeth + 1 }, (_, i) => ({
+              x: scaled<string>(1 - i / teeth, edge),
+              y: i % 2 === 1 ? cutterDepth : scaled<string>(1 - build.tooth, cutterDepth),
+            })),
+          ],
+        },
+        at: [0, sum<string>(top, scaled<string>(0.5, cutterThickness)), back] as const,
+        turn: OBJECT_TURNS.Y_TO_POS_Z,
+      } }),
       run: runOf(size, roll, core, low, hub[1]),
       wrap: turnedPiece(
         [
@@ -192,12 +204,12 @@ export function declareTapeDispenserPart(
       },
     },
     sites: {
-      cutterEdge: {
+      ...(teeth === 0 ? {} : { cutterEdge: {
         at: [0, sum<string>(top, scaled<string>(0.5, cutterThickness)), front],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "rectangle", width: rollWidth, depth: cutterThickness },
         matter: "steel",
-      },
+      } }),
       tapeLead: {
         at: [0, lead[1], front],
         turn: OBJECT_TURNS.Y_TO_POS_Z,
@@ -213,6 +225,7 @@ export function declareTapeDispenserPart(
         { id: "thinned", unit: "share", range: { least: 0, most: 1 - core / roll }, rest: 0 },
       ],
       couplings: [
+        geared("leaving", "thinned"),
         {
           type: "sum",
           id: "tapeGear",
@@ -286,41 +299,32 @@ function plateOf(plate: {
   };
 }
 
-/**
- * The strip from the roll to the back of the roller. It starts at the core, so it leaves the
- * roll's surface at every thickness of the winding.
- */
+/** The roller end stays put while the upper edge follows the shrinking winding. */
 function runOf(
-  size: Readonly<Record<"rollWidth" | "tapeThickness" | "rollerDrop", Measure>>,
+  { rollWidth, tapeThickness }: Readonly<Record<"rollWidth" | "tapeThickness", Measure>>,
   roll: number,
   core: number,
   low: Measure,
   high: Measure,
 ): IObjectPart.IPiece {
-  const { rollWidth, tapeThickness, rollerDrop } = size;
-  const foot: Measure = sum<string>(roll, scaled<string>(0.5, tapeThickness));
-  const back: Measure = difference<string>(foot, core);
-  return boxPiece(
-    [
-      rollWidth,
-      {
-        function: "sqrt",
-        of: sum<string>(product<string>(back, back), product<string>(rollerDrop, rollerDrop)),
-      },
-      tapeThickness,
+  const strip = (radius: number): IObjectPart.IPiece["shape"] => ({
+    type: "extrusion",
+    depth: rollWidth,
+    outer: [
+      { x: roll, y: low },
+      { x: sum<string>(roll, tapeThickness), y: low },
+      { x: sum<string>(radius, tapeThickness), y: high },
+      { x: radius, y: high },
     ],
-    {
-      matter: "plastic",
-      drawn: true,
-      at: [
-        0,
-        scaled<string>(0.5, sum<string>(low, high)),
-        scaled<string>(0.5, sum<string>(foot, core)),
-      ],
-      turn: tilted(
-        "x",
-        scaled<string>(-1, { function: "atan", of: quotient<string>(back, rollerDrop) }),
-      ),
+  });
+  return {
+    matter: "plastic",
+    drawn: true,
+    turn: OBJECT_TURNS.X_TO_POS_Z,
+    shape: strip(roll),
+    form: {
+      control: "leaving",
+      rows: [{ at: 0 }, { at: 1 - core / roll, shape: strip(core) }],
     },
-  );
+  };
 }

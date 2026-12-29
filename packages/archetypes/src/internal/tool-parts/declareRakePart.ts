@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { builtCount } from "../authored-measures/builtCount";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
@@ -40,12 +41,14 @@ export function declareRakePart(
       Record<keyof (typeof reference)["hoe"] | keyof (typeof DETAIL)["hoe"], number>
     >,
     params,
-    [params.handle],
+    kind === "hoe" ? [params.handle] : [params.handle, params.tines, params.tineGap],
   );
   const { width, headSize, reach, thickness } = size;
   const radius: Measure = scaled<string>(0.5, size.handleDiameter);
   const front: Measure = scaled<string>(0.5, headSize);
   const bladed: boolean = kind === "hoe";
+  const stated = params.tines ?? COMB.tines;
+  const count = bladed ? 0 : builtCount(stated, 2);
   const top: Measure = bladed ? size.bladeHeight : headSize;
   const shaft = shaftPiece(top, size.length, radius, "wood");
   const handle = fitHandle(
@@ -54,6 +57,9 @@ export function declareRakePart(
     { pieces: { handle: shaft.piece }, sites: { grip: shaft.grip } },
   );
   return declareObjectPart({
+    ...(!bladed ? { counts: {
+      tines: { count: stated, least: 2, reason: "A rake has two outer tines." },
+    } } : {}),
     kg,
     pieces: dressPieces(
       {
@@ -61,7 +67,7 @@ export function declareRakePart(
           matter: "steel",
           at: [0, difference<string>(top, front), 0],
         }),
-        ...(bladed ? { blade: bladeOf(size) } : tinesOf(size)),
+        ...(bladed ? { blade: bladeOf(size) } : tinesOf(size, count, params.tineGap ?? COMB.gap)),
         ...handle.pieces,
       },
       [
@@ -71,12 +77,12 @@ export function declareRakePart(
     ),
     components: handle.components,
     sites: {
-      face: {
+      ...(bladed || count > 0 ? { face: {
         at: [0, bladed ? 0 : scaled<string>(0.5, thickness), sum<string>(front, reach)],
         turn: OBJECT_TURNS.UPRIGHT_FACING_POS_Z,
         surface: { type: "rectangle", width: thickness, depth: width },
         matter: "steel",
-      },
+      } } : {}),
       ...handle.sites,
     },
   });
@@ -85,22 +91,26 @@ export function declareRakePart(
 /** Level tines, whose tips lie `reach` before the head. */
 function tinesOf(
   size: Readonly<Record<"width" | "headSize" | "reach" | "thickness", Measure>>,
+  count: number,
+  gap: number,
 ): Record<string, IObjectPart.IPiece> {
+  if (count === 0) return {};
   const root: Measure = scaled<string>(COMB.root, size.headSize);
-  const pitch: number = (1 + COMB.gap) / (COMB.tines + (COMB.tines - 1) * COMB.gap);
+  const width = 1 / (count + (count - 1) * gap);
+  const pitch = (1 + gap) * width;
   return Object.fromEntries(
-    Array.from({ length: COMB.tines }, (_, index) => [
+    Array.from({ length: count }, (_, index) => [
       `tine${index}`,
       boxPiece(
         [
-          scaled<string>(pitch / (1 + COMB.gap), size.width),
+          scaled<string>(width, size.width),
           size.thickness,
           sum<string>(size.reach, root),
         ],
         {
           matter: "steel",
           at: [
-            scaled<string>(((COMB.tines - 1) / 2 - index) * pitch, size.width),
+            scaled<string>(((count - 1) / 2 - index) * pitch, size.width),
             scaled<string>(0.5, size.thickness),
             sum<string>(
               scaled<string>(0.5, size.headSize),

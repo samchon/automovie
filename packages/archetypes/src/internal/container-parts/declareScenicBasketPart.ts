@@ -152,6 +152,9 @@ function declareCoilBasket(
               range: [0, scaled<string>(build.lift, height)],
             },
           },
+    ...(lid === undefined ? {} : {
+      rig: { loose: [{ type: "joints", id: "lid", joints: ["lid"] }] },
+    }),
     sites: { ...vessel.sites, ...lid?.sites },
   });
 }

@@ -135,10 +135,12 @@ export namespace AutoMovieArchetypeForestAxe {
    */
   export interface IPartParams
     extends Readonly<
-      Partial<Record<Exclude<Dimension, "mass" | "bow" | "headMass">, PartMeasure>>
+      Partial<Record<Exclude<Dimension, "mass" | "headMass">, PartMeasure>>
     > {
     /** Diameter of the handle, metres; 0.03 when absent. */
     readonly handleDiameter?: PartMeasure;
+    /** Density of the handle wood in kilograms per cubic metre. */
+    readonly handleDensity?: number;
 
     /**
      * Mass of the head by itself, kilograms. When absent, the printed head has 0.9 and any

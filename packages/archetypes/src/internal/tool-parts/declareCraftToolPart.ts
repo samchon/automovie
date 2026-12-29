@@ -52,8 +52,8 @@ export function declareCraftToolPart(
   params: AutoMovieArchetypeCraftTool.IPartParams,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeCraftTool.Kind = params.kind ?? "paintbrush";
-  const form = CRAFT_TOOL_FORMS[kind];
-  const bulb = params.knob === undefined ? undefined : CRAFT_TOOL_KNOBS[kind];
+  const form = params.form ?? CRAFT_TOOL_FORMS[kind];
+  const bulb = params.form !== undefined || params.knob === undefined ? undefined : CRAFT_TOOL_KNOBS[kind];
   const butt = bulb ?? form.butt;
   const reference = CRAFT_TOOL_SIZES[kind];
   const { size, kg } = ownSizes(
@@ -61,6 +61,7 @@ export function declareCraftToolPart(
     params,
     [
       bulb,
+      params.form,
       params.belly,
       params.bellyHeight,
       params.flat,
@@ -85,7 +86,7 @@ export function declareCraftToolPart(
   const matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3"> =
     form.material === "wood" ? WOOD : { matter: "steel" };
   const leans: boolean = form.end === "hairs" && params.give !== undefined;
-  const head = HEADS[form.end](sizes, matter, leans ? { on: "lean" } : {});
+  const head = HEADS[form.end](sizes, matter, leans ? { on: "lean" } : {}, form.density);
   const rear: Pick<IObjectPart, "pieces"> & { readonly sites?: IObjectPart["sites"]; readonly from?: Measure } =
     butt === "eye"
       ? eyeOf(sizes, matter)
@@ -175,6 +176,7 @@ const HEADS: Readonly<
       sizes: Sizes,
       matter: Pick<IObjectPart.IPiece, "matter" | "kgPerM3">,
       carried: Pick<IObjectPart.IPlaced, "on">,
+      density?: number,
     ) => IHead
   >
 > = {
@@ -198,7 +200,7 @@ const HEADS: Readonly<
       },
     };
   },
-  hairs: (sizes, _matter, carried) => {
+  hairs: (sizes, _matter, carried, density = HAIRS) => {
     const { length, radius, tipLength, tipRadius, ferrule, belly } = sizes;
     const root: Measure = difference<string>(length, tipLength);
     const foot: Measure = difference<string>(root, ferrule);
@@ -217,7 +219,7 @@ const HEADS: Readonly<
             { y: sizes.bellyHeight, radius: belly },
             { y: tipLength, radius: tipRadius },
           ],
-          { matter: "plastic", kgPerM3: HAIRS, at: [0, 0, root], turn: ALONG, ...carried },
+          { matter: "plastic", kgPerM3: density, at: [0, 0, root], turn: ALONG, ...carried },
         ),
       },
       tip: {

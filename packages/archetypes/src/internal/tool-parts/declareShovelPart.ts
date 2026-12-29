@@ -39,7 +39,9 @@ export function declareShovelPart(
   params: AutoMovieArchetypeShovel.IPartParams,
   reference: typeof AutoMovieArchetypeShovel.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes({ ...reference, ...DETAIL }, params, [params.handle]);
+  const { size, kg } = ownSizes({ ...reference, ...DETAIL }, params, [
+    params.handle, params.forkHeight, params.armThickness, params.armDepth, params.barDiameter,
+  ]);
   const { width, length, crossbar, shaftDiameter, bladeHeight, gripHeight, sheet, dish, step } =
     size;
   // The blade is a stretch of a pipe: a chord of its width that is as deep as its dish.
@@ -52,13 +54,15 @@ export function declareShovelPart(
   const side: Measure = { function: "asin", of: quotient<string>(half, bend) };
   const radius: Measure = scaled<string>(0.5, shaftDiameter);
   const neck: Measure = difference<string>(length, gripHeight);
-  const bar: Measure = difference<string>(length, radius);
-  const bridge: Measure = scaled<string>(
+  const barDiameter = params.barDiameter ?? shaftDiameter;
+  const barRadius = scaled<string>(0.5, barDiameter);
+  const bar: Measure = difference<string>(length, barRadius);
+  const bridge: Measure = params.forkHeight ?? scaled<string>(
     YOKE.bridge,
-    difference<string>(gripHeight, shaftDiameter),
+    difference<string>(gripHeight, barDiameter),
   );
-  const arm: Measure = scaled<string>(YOKE.arm, shaftDiameter);
-  const thick: Measure = scaled<string>(YOKE.depth, shaftDiameter);
+  const arm: Measure = params.armThickness ?? scaled<string>(YOKE.arm, shaftDiameter);
+  const thick: Measure = params.armDepth ?? scaled<string>(YOKE.depth, shaftDiameter);
   const armLow: Measure = sum<string>(neck, bridge);
   const armHeight: Measure = difference<string>(bar, armLow);
   const armAt = (sign: 1 | -1): IObjectPart.Point => [
@@ -80,7 +84,7 @@ export function declareShovelPart(
         }),
         armLeft: boxPiece([arm, armHeight, thick], { matter: "wood", at: armAt(1) }),
         armRight: boxPiece([arm, armHeight, thick], { matter: "wood", at: armAt(-1) }),
-        bar: rodPiece(radius, crossbar, {
+        bar: rodPiece(barRadius, crossbar, {
           matter: "wood",
           at: [0, bar, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
@@ -91,7 +95,7 @@ export function declareShovelPart(
           [0, bar, 0],
           "x+y",
           difference<string>(crossbar, scaled<string>(2, arm)),
-          radius,
+          barRadius,
           { matter: "wood" },
         ),
         supportGrip: shaft.grip,

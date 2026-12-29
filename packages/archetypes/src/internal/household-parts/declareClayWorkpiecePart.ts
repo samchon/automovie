@@ -42,9 +42,21 @@ export function declareClayWorkpiecePart(
   };
   const color: string = params.color ?? CLAY_COLOR;
   const stage = buildStage(size, ownProfile);
-  const later = (params.later ?? []).map((next) =>
-    buildStage(next, { ...CLAY_WORKPIECE_PROFILES[next.kind], ...next.profile }),
-  );
+  let current: Readonly<Record<SizeKey, Measure>> = size;
+  let profile = ownProfile;
+  const later = (params.later ?? []).flatMap((next, index) => {
+    if ("stretchTo" in next) {
+      const half = stretch(current, times(0.5, plus(current.height, next.stretchTo)));
+      current = stretch(current, next.stretchTo);
+      return [
+        { at: index + 0.5, ...buildStage(half, profile) },
+        { at: index + 1, ...buildStage(current, profile) },
+      ];
+    }
+    current = next;
+    profile = { ...CLAY_WORKPIECE_PROFILES[next.kind], ...next.profile };
+    return [{ at: index + 1, ...buildStage(current, profile) }];
+  });
   const baseRadius: Measure = times(0.5, size.baseDiameter);
   const rimWidth: Measure = times(0.5 - ownProfile.round, less(size.rimDiameter, size.mouthDiameter));
 
@@ -73,11 +85,12 @@ export function declareClayWorkpiecePart(
         ...(later.length > 0
           ? {
               form: {
+                follows: { solid: true, ports: true, mass: "kept" },
                 control: "floorWorked",
                 rows: [
                   { at: 0 },
-                  ...later.map((next, index) => ({
-                    at: index + 1,
+                  ...later.map((next) => ({
+                    at: next.at,
                     shape: next.floor,
                     sites: { inside: next.places.inside },
                   })),
@@ -119,11 +132,12 @@ export function declareClayWorkpiecePart(
         ...(later.length > 0
           ? {
               form: {
+                follows: { solid: true, ports: true, mass: "kept" },
                 control: "worked",
                 rows: [
                   { at: 0 },
-                  ...later.map((next, index) => ({
-                    at: index + 1,
+                  ...later.map((next) => ({
+                    at: next.at,
                     shape: next.wall,
                     sites: {
                       leftOuterWall: next.places.leftOuterWall,
@@ -142,6 +156,25 @@ export function declareClayWorkpiecePart(
       ? { rig: { couplings: [geared("floorWorked", "worked", 1)] } }
       : {}),
   });
+}
+
+/** Axial stretch and two transverse contractions have a product of one. */
+function stretch(
+  start: Readonly<Record<SizeKey, Measure>>,
+  height: Measure,
+): Readonly<Record<SizeKey, Measure>> {
+  const axial = MEASURE.over(height, start.height);
+  const radial = MEASURE.root(MEASURE.over(start.height, height));
+  return {
+    height,
+    floorThickness: times(axial, start.floorThickness),
+    baseDiameter: times(radial, start.baseDiameter),
+    floorDiameter: times(radial, start.floorDiameter),
+    bellyDiameter: times(radial, start.bellyDiameter),
+    hollowDiameter: times(radial, start.hollowDiameter),
+    rimDiameter: times(radial, start.rimDiameter),
+    mouthDiameter: times(radial, start.mouthDiameter),
+  };
 }
 
 function buildStage(

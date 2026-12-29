@@ -35,5 +35,14 @@ function withPort(part: IAutoMoviePart, site: string): IAutoMoviePart {
   const surface = part.sites?.[site];
   if (surface === undefined) return part;
   const port: IAutoMoviePartPort = { frame: surface.frame, accepts: "both" };
-  return { ...part, ports: { ...part.ports, [`site:${site}`]: port } };
+  const name = `site:${site}`;
+  const ports = { ...part.ports, [name]: port };
+  if (part.type !== "leaf" || !part.form?.follows) return { ...part, ports };
+  // The probe must take the site's authored positions at every row, including
+  // rows where it returns to the rest frame by omission.
+  const rows = part.form.rows.map((row) => {
+    const position = row.sites?.[site];
+    return position === undefined ? row : { ...row, ports: { ...row.ports, [name]: position } };
+  });
+  return { ...part, ports, form: { ...part.form, rows } };
 }

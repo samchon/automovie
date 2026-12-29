@@ -387,6 +387,9 @@ export namespace AutoMovieArchetypePackingTools {
     /** Selects the tape dispenser. */
     readonly kind: "packingTapeDispenser";
 
+    /** Points across the steel cutter, twelve when absent. */
+    readonly teeth?: number;
+
     /** Diameter of the full roll, metres. With the two below it gives how the roll turns. */
     readonly rollDiameter?: number;
 

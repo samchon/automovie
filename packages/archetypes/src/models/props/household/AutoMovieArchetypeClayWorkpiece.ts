@@ -216,8 +216,12 @@ export namespace AutoMovieArchetypeClayWorkpiece {
     /** Colour of the clay, as `#rrggbb`. */
     readonly color?: string;
 
-    /** Subsequent stages worked into via control `worked`. */
-    readonly later?: readonly IStage[];
+    /**
+     * Subsequent stages worked into via control `worked`. A stretch keeps the
+     * profile and the volume at the midpoint and end of the draw. Between
+     * those stations the wall and the hand sites interpolate linearly.
+     */
+    readonly later?: readonly (IStage | { readonly stretchTo: PartMeasure })[];
   }
 
   /**

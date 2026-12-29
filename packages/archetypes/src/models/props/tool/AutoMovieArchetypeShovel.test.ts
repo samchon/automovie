@@ -6,6 +6,8 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
+import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypeClayWorkpiece as Clay } from "../household/AutoMovieArchetypeClayWorkpiece";
 import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
 describe("AutoMovieArchetypeShovel", (): void => {
@@ -43,5 +45,25 @@ describe("AutoMovieArchetypeShovel", (): void => {
     assert.equal(through(0.01 * crossbar), 0, "fingers pass under the bar");
     assert.equal(through(0.5 * crossbar - 0.1 * shaftDiameter), 2, "an arm");
     same(Object.values(model.masses).reduce((sum, part) => sum + part, 0), mass, "mass");
+  });
+});
+
+test("Preserve tool dimensions and material volume during release and extension", () => {
+  const { height, floorThickness, bellyDiameter } = Clay.REFERENCE.cylinder;
+  readObjects({
+    shovel: AutoMovieArchetypeShovel.part({
+      length: 1.2, forkHeight: 0.018, armDepth: 0.016, armThickness: 0.012, barDiameter: 0.024,
+    }),
+    clay: Clay.part({ kind: "cylinder", later: [{ stretchTo: 2 * height }] }),
+  }, ({ site }) => {
+    assert.ok(Math.abs(site("shovel", "grip").at[1] - 1.188) < 1e-9);
+    for (const worked of [0, 0.5, 1]) {
+      const radius = site("clay", "leftOuterWall", { worked }).at[0];
+      const top = site("clay", "rimTop", { worked }).at[1];
+      const floor = site("clay", "inside", { worked }).at[1];
+      assert.ok(Math.abs(top - height * (1 + worked)) < 1e-9);
+      assert.ok(Math.abs(floor - floorThickness * (1 + worked)) < 1e-9);
+      assert.ok(Math.abs((2 * radius / bellyDiameter) ** 2 * top / height - 1) < 1e-9);
+    }
   });
 });

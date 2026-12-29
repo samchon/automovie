@@ -123,10 +123,7 @@ export namespace AutoMovieArchetypeShovel {
     extends Readonly<
       Partial<
         Record<
-          Exclude<
-            Dimension,
-            "mass" | "forkHeight" | "armThickness" | "armDepth" | "barDiameter"
-          >,
+          Exclude<Dimension, "mass">,
           PartMeasure
         >
       >

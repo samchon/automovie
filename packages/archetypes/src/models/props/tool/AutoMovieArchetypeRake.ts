@@ -212,6 +212,10 @@ export namespace AutoMovieArchetypeRake {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     /** The kind; a rake when absent. */
     readonly kind?: Kind;
+    /** Number of tines, at least two. */
+    readonly tines?: number;
+    /** Clear gap between tines in tine widths. */
+    readonly tineGap?: number;
 
     /**
      * A handle in place of its own. Its port `base` meets the top of the head with `+Y` up

@@ -109,6 +109,7 @@ export function declareCookingPotPart(
   return declareObjectPart({
     kg: params.kg,
     pieces: open.pieces,
+    rig: { loose: [{ type: "joints", id: "lid", joints: ["lid"] }] },
     moves: {
       lid: {
         type: "slide",

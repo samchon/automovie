@@ -276,6 +276,8 @@ export namespace AutoMovieArchetypeCraftTool {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     /** The kind; a paintbrush when absent. */
     readonly kind?: Kind;
+    /** The working end, shaft and butt, with sizes from the selected kind. */
+    readonly form?: IForm;
 
     /**
      * How far the end of a brush's hairs goes aside at the most, metres. The control `lean`
