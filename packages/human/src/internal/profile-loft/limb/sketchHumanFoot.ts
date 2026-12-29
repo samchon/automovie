@@ -21,6 +21,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { drawHumanTube } from "./drawHumanTube";
 import { layHumanDigit } from "./layHumanDigit";
+import { leadHumanForefoot } from "./leadHumanForefoot";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { partHumanToes } from "./partHumanToes";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
@@ -84,7 +85,7 @@ export function sketchHumanFoot(
       earlier,
     );
     const standing: IHumanLimbTube = standHumanTube(
-      fitted,
+      footForm === HUMAN_FOOT_FORM ? leadHumanForefoot(fitted, 0.68, 0.94, 1.1) : fitted,
       way,
       "both",
     );

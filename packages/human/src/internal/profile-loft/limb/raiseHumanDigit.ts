@@ -34,9 +34,16 @@ export function raiseHumanDigit(
     to,
     ...(base.reach.round ?? []).filter((end) => end.to > end.from).map((end) => end.from),
   );
-  const own: IHumanLimbTube["at"] = crest
+  const back = crest
     ? leadBack(digit, base, last, crest)
-    : digit.at;
+    : undefined;
+  const burial = depth * digit.girdle;
+  // The closing section of the foot crosses each metatarsal at a different
+  // place. Keep the dorsal overlap until that crossing, even on a short toe.
+  // ESTIMATE: release it over at least a quarter of the remaining crest.
+  const release = back && crest
+    ? Math.max(band.to, back.start + (crest.to - back.start) / 4)
+    : band.to;
   /** Share of its way under the skin of the base that a section has gone. */
   const under = (place: number): number => 1 -
     U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
@@ -44,8 +51,9 @@ export function raiseHumanDigit(
   const press = (
     point: AutoMovieVector3Tuple,
     share: number,
+    dorsal: number = 0,
   ): AutoMovieVector3Tuple => {
-    if (share <= 0) return point;
+    if (share <= 0 && dorsal <= 0) return point;
     let beside = base.placeOf(point);
     if (beside === null) {
       first ??= base.frame(from);
@@ -53,16 +61,25 @@ export function raiseHumanDigit(
     }
     const level: number = Math.min(last, beside);
     // What lies deeper already stays: near the axis of the base the ways in meet, and the digit would run through itself.
-    const sink: number = Math.max(
-      0,
-      base.over(point, level) + depth * digit.girdle,
-    );
-    return V.sub(point, V.scale(base.bearing(point, level).out, share * sink));
+    const gap = base.over(point, level);
+    const sink = share * Math.max(0, gap + burial);
+    // A fractional dive leaves (1 - share) of a positive gap exposed.
+    // ESTIMATE: cover that gap before the cap, with half the root depth in reserve.
+    // The toe still leaves the web at its own sides and keeps its sole.
+    const extra = dorsal > 0 ? dorsal * Math.max(0, gap + burial / 2 - sink) : 0;
+    return V.sub(point, V.scale(base.bearing(point, level).out, sink + extra));
   };
-  const bare = (place: number, direction: number): AutoMovieVector3Tuple => press(
-    own(place, direction),
-    under(place),
-  );
+  const bare = (place: number, direction: number): AutoMovieVector3Tuple => {
+    const share = under(place);
+    const skin = digit.at(place, direction);
+    if (!back) return press(skin, share);
+    const up = Math.max(0, AutoMovieGeometryMath.sin(direction * Math.PI / 180));
+    if (up === 0) return press(skin, share);
+    const point = back.lift(skin, place, up);
+    if (place >= release || burial <= 0) return press(point, share);
+    const cover = 1 - U.smoothstepBetween(back.start, release, place);
+    return press(point, share, up * up * cover);
+  };
   const root: number | undefined = round.find((end) => end.to < end.from)?.from;
   if (root === undefined) return { ...digit, at: bare };
   // Every closing section draws the same pressed root at its own scale.
@@ -125,7 +142,10 @@ const ROUNDS: number = 30;
  */
 function leadBack(
   digit: IHumanLimbTube, base: IHumanLimbTube, last: number, crest: NonNullable<IHumanLimbForm.IReach["crest"]>,
-): IHumanLimbTube["at"] {
+): {
+  readonly start: number;
+  lift(point: AutoMovieVector3Tuple, place: number, up: number): AutoMovieVector3Tuple;
+} | undefined {
   let start: number = crest.from;
   let top: AutoMovieVector3Tuple = digit.at(start, BACK);
   let bestPlace: number = base.placeOf(top) ?? base.reach.to;
@@ -144,7 +164,7 @@ function leadBack(
   }
   // A crest ending at its nearest section has no room to fall back to
   // the digit. Preserve the original skin throughout that interval.
-  if (start >= crest.to) return digit.at;
+  if (start >= crest.to) return undefined;
   // Measure the base's dorsal height at this digit's own forefoot exit rather than extrapolating to the distal cap.
   const atBase: number = Math.min(last, bestPlace);
   const { front }: ReturnType<IHumanLimbTube["frame"]> = digit.frame(start);
@@ -152,16 +172,13 @@ function leadBack(
   // A back that stands out of the base comes down to it, by less than its own mean radius. One that passes beside the base keeps its own way.
   const [low, high]: readonly [number, number] = over(0) > 0 ? [-digit.girdle, 0] : [0, base.girdle];
   const rise: number | null = AutoMovieGeometryIllinois.root(over, low, high, LEVEL, ROUNDS);
-  if (rise === null) return digit.at;
-  return (place, direction) => {
-    const up: number = Math.max(
-      0,
-      AutoMovieGeometryMath.sin(direction * Math.PI / 180),
-    );
-    const share: number = 1 - U.smoothstepBetween(start, crest.to, place);
-    return V.add(
-      digit.at(place, direction),
-      V.scale(digit.frame(place).front, rise * share * up * up),
-    );
+  if (rise === null) return undefined;
+  return {
+    start,
+    lift: (point, place, up) => {
+      if (place >= crest.to) return point;
+      const share = 1 - U.smoothstepBetween(start, crest.to, place);
+      return V.add(point, V.scale(digit.frame(place).front, rise * share * up * up));
+    },
   };
 }

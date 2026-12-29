@@ -12,7 +12,10 @@ export const HUMAN_PALM_FORM: IHumanLimbForm = {
   stations: [
     // The section of the wrist as `HUMAN_ARM_FORM` states it, on the turned axes of the palm.
     { place: -0.103, girth: { wristCircumference: 1 }, ratio: 0.667, square: 0.044, side: 0, front: 0, calipers: ["wristSkinBreadth", "wristDepth"] },
-    { place: 0.25, girth: { handCircumference: 0.712, wristCircumference: 0.408 }, ratio: 0.598, square: 0.044, side: -0.216, front: -0.323 },
+    // ESTIMATE for all builds. At the end of the wrist blend the palm has gained
+    // about half the difference between the wrist and mid-palm tapes. Keep its
+    // centre between theirs so the thenar pad supplies the palmar prominence once.
+    { place: 0.25, girth: { handCircumference: 0.52, wristCircumference: 0.5 }, ratio: 0.598, square: 0.044, side: -0.16, front: -0.13 },
     { place: 0.55, girth: { handCircumference: 1.041 }, ratio: 0.4, square: 0.044, side: -0.229, front: -0.171 },
     { place: HUMAN_KNUCKLE_PLACE, girth: { handCircumference: 1 }, ratio: 0.412, square: 0.044, side: -0.302, front: -0.058 },
     { place: 1.048, girth: { handCircumference: 0.841 }, ratio: 0.631, square: 0.044, side: -0.458, front: -0.119 },
@@ -21,9 +24,10 @@ export const HUMAN_PALM_FORM: IHumanLimbForm = {
   swellings: {
     thenar: { place: 0.425, direction: 330, height: 0.279, above: 0.316, below: 0.15, width: 27.7 },
     hypothenar: { place: 0.637, direction: 209.1, height: 0.435, above: 0.314, below: 0.366, width: 26.1 },
-    // With the scaphoid before it the bone begins right behind the wrist, so the side of the hand turns out evenly into the root of the thumb.
-    // ESTIMATE: place and height are fitted to that even turn on the average woman and man. No survey tells how far the bone stands out.
-    trapezium: { place: 0.08, direction: 350.4, height: 0.2, above: 0.256, below: 0.12, width: 35.2 },
+    // ESTIMATE. The radial hollow lies between the styloid and the thumb.
+    // Carry the trapezium from the wrist to the thenar pad over equal spans.
+    // Halving the peak as its distal span doubles keeps the first web free.
+    trapezium: { place: 0.08, direction: 350.4, height: 0.1, above: 0.24, below: 0.24, width: 35.2 },
     metacarpalPads: { place: 1.009, direction: 264.3, height: 0.297, above: 0.425, below: 0.272, width: 80.1 },
     firstInterosseous: { place: 0.458, direction: 323.3, height: 0.731, above: 0.327, below: 0.53, width: 24 },
     indexHead: { place: 0.966, direction: 344.9, height: 0.591, above: 0.3, below: 0.154, width: 23.8 },
