@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStaging,
@@ -21,7 +22,16 @@ import { createBarrierStaging } from "../test/createBarrierStaging";
 import { createRidingBarrier } from "../test/createRidingBarrier";
 import { read } from "../test/read";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnHeight } from "../test/trial/goalOnHeight";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { registerPasses } from "./registerPasses";
 
 /** All that can be asked of a staging, in a session of its own that counts the parts it runs. */
@@ -532,5 +542,272 @@ describe("What is asked of a staging", (): void => {
       fullReported.value.samples?.map((row) => ({ ...row, request: 1 })),
     );
     assert.equal(count("stagingCompilation.played"), 1);
+  });
+
+  test("AST-UT-04 · Decide a choice on the incoming side without executing both groups (#8560)", (): void => {
+    const selectorRig: IAutoMovieRig = {
+      type: "rig",
+      id: "selector",
+      links: [
+        { id: "base", mass: null, solids: [] },
+        { id: "dial", mass: null, solids: [] },
+      ],
+      joints: [
+        {
+          id: "knob",
+          parent: "base",
+          child: "dial",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 },
+            ],
+          },
+        },
+      ],
+    };
+    const armRig: IAutoMovieRig = {
+      type: "rig",
+      id: "arm-only-lift",
+      links: [
+        { id: "post", mass: null, solids: [] },
+        { id: "arm", mass: null, solids: [] },
+      ],
+      joints: [
+        {
+          id: "hinge",
+          parent: "post",
+          child: "arm",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [
+              { id: "lift", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -80, most: 80 }, rest: 0 },
+            ],
+          },
+        },
+      ],
+      sites: [
+        {
+          id: "tip",
+          on: { type: "link", id: "arm", frame: { position: { x: 0, y: 0, z: 0.5 }, rotation: TRIAL_ORIGIN.rotation } },
+          surface: { type: "point" },
+        },
+      ],
+    };
+
+    const makeChoiceStaging = (most: number, badUnselected: boolean = false): IAutoMovieStaging => ({
+      ...TRIAL_SETTING,
+      tolerance: { ...TRIAL_SETTING.tolerance, angle: 0.1 },
+      id: "ast-ut-04-choice",
+      end: atMoment("t3"),
+      bodies: [
+        placeBody("selector", selectorRig, {}, true),
+        placeBody("arm", armRig, { place: { position: { x: 2, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, true),
+      ],
+      statements: [
+        momentAt("t0", 0),
+        momentAt("t1", 1),
+        momentAt("t2", 2),
+        momentAt("t3", 3),
+        baseOf("selector-step", "selector", spanOf(atMoment("t0"), atMoment("t3")), [
+          { at: atMoment("t0"), values: [{ of: "knob", axis: "turn", value: 0, rate: 0 }] },
+          { at: atMoment("t1"), values: [{ of: "knob", axis: "turn", value: 8, rate: 0, incoming: { value: 0, rate: 0 } }] },
+          { at: atMoment("t3"), values: [{ of: "knob", axis: "turn", value: 8, rate: 0 }] },
+        ]),
+        {
+          type: "choice",
+          id: "decide",
+          at: atMoment("t1"),
+          groups: [
+            {
+              id: "raise",
+              when: {
+                type: "within",
+                measure: { type: "coordinate", coordinate: { body: "selector", of: "knob", axis: "turn" } },
+                within: { most },
+              },
+              statements: [
+                goalOnHeight("lift-tip", atMoment("t2"), onBody("arm", "tip"), 0.25),
+              ],
+            },
+            {
+              id: "stay",
+              statements: badUnselected
+                ? [goalOnHeight("ghost-goal", atMoment("t2"), onBody("missing-body", "tip"), 0.25)]
+                : [],
+            },
+          ],
+        },
+      ],
+    });
+
+    const runCold = (most: number, observeOn: boolean, badUnselected: boolean = false) => {
+      const executed: string[] = [];
+      using compiler = new AutoMovieCompiler(
+        observeOn
+          ? {
+              observe({ type, name }) {
+                if (type === "execute" || type === "service") executed.push(name);
+              },
+            }
+          : undefined,
+      );
+      const decl = makeChoiceStaging(most, badUnselected);
+      assert.ok(compiler.replace([decl]).success);
+      const moved = compiler.staging.motion({ staging: decl.id });
+      if (!badUnselected) {
+        assert.ok(moved.success, JSON.stringify(moved.success ? null : moved.errors));
+        assert.deepEqual(moved.warnings ?? [], []);
+      }
+      assert.ok(moved.value !== null);
+      const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion: moved.value });
+      assert.ok(prepared.success);
+      // Late-first, both sides at cut, and backward reads.
+      const readVal = (second: number, side: "left" | "right", bodyIdx: number): number => {
+        const b = prepared.value.read({ second, side, rates: false }).bodies[bodyIdx]!;
+        assert.equal(b.type, "present");
+        return b.values[0]!;
+      };
+      const armAt2 = readVal(2, "left", 1);
+      const selAt1Right = readVal(1, "right", 0);
+      const selAt1Left = readVal(1, "left", 0);
+      const selAt05 = readVal(0.5, "left", 0);
+      const armAt05 = readVal(0.5, "left", 1);
+      return {
+        moved,
+        armTipYAt2: -0.5 * Math.sin((armAt2 * Math.PI) / 180),
+        selAt1Left,
+        selAt1Right,
+        selAt05,
+        armAt05,
+        poseExecs: executed.filter((n) => n === "stagingCompilation.pose").length,
+      };
+    };
+
+    const takenRaise = runCold(1, true);
+    const takenStay = runCold(-1, true);
+    const takenRaisePlain = runCold(1, false);
+    const takenStayPlain = runCold(-1, false);
+
+    assert.deepEqual(takenRaise.moved.value, takenRaisePlain.moved.value);
+    assert.deepEqual(takenStay.moved.value, takenStayPlain.moved.value);
+
+    // Identical prefix before 1 s; incoming left = 0, outgoing right = 8 at 1 s.
+    near(takenRaise.selAt05, 0, 1e-6, "raise selector at 0.5 s");
+    near(takenStay.selAt05, 0, 1e-6, "stay selector at 0.5 s");
+    near(takenRaise.armAt05, 0, 1e-6, "raise arm at 0.5 s");
+    near(takenStay.armAt05, 0, 1e-6, "stay arm at 0.5 s");
+    near(takenRaise.selAt1Left, 0, 1e-6, "selector left at 1 s");
+    near(takenRaise.selAt1Right, 8, 1e-6, "selector right at 1 s");
+    near(takenStay.selAt1Left, 0, 1e-6, "stay selector left at 1 s");
+    near(takenStay.selAt1Right, 8, 1e-6, "stay selector right at 1 s");
+
+    // Incoming 0 <= +1 selects raise (tip Y = 0.25 m); 0 <= -1 is false -> selects stay (tip Y = 0 m).
+    near(takenRaise.armTipYAt2, 0.25, TRIAL_SETTING.tolerance.distance, "raise tip Y at 2 s");
+    near(takenStay.armTipYAt2, 0, TRIAL_SETTING.tolerance.distance, "stay tip Y at 2 s");
+
+    // Minimum numerical work: unselected raise group runs zero pose solves; selected raise runs >= 1.
+    assert.equal(takenStay.poseExecs, 0);
+    assert.ok(takenRaise.poseExecs >= 1, `expected pose solves for raise, got ${takenRaise.poseExecs}`);
+
+    // Structural control: unresolved body reference in unselected `stay` group is reported once with surviving valid motion.
+    const badCtrl = runCold(1, true, true);
+    assert.equal(badCtrl.moved.success, false);
+    const refErrors = badCtrl.moved.errors.filter((e) => e.kind === "reference");
+    assert.equal(refErrors.length, 1, JSON.stringify(badCtrl.moved.errors));
+    near(badCtrl.armTipYAt2, 0.25, TRIAL_SETTING.tolerance.distance, "surviving valid raise motion");
+  });
+
+  test("AST-UT-05 · Attribute demand to a mandatory goal outside the requested bodies (#8561)", (): void => {
+    const [SLEDGE, BARRIER, CART] = [0, 1, 2];
+    const readFull = (demand: boolean) => {
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      const decl = createRidingBarrier({ demand });
+      assert.ok(fresh.replace([decl]).success);
+      const res = fresh.staging.motion({ staging: decl.id });
+      assert.ok(res.success);
+      return res.value;
+    };
+    const runSelective = (demand: boolean, observeOn: boolean) => {
+      const executed: string[] = [];
+      using compiler = new AutoMovieCompiler(
+        observeOn
+          ? {
+              observe({ type, name }) {
+                if (type === "execute" || type === "service") executed.push(name);
+              },
+            }
+          : undefined,
+      );
+      const decl = createRidingBarrier({ demand });
+      assert.ok(compiler.replace([decl]).success);
+      const res = compiler.staging.motion({
+        staging: decl.id,
+        demand: { outputs: [{ body: "barrier" }] },
+      });
+      assert.ok(res.success, JSON.stringify(res.success ? null : res.errors));
+      return {
+        motion: res.value,
+        poseExecs: executed.filter((n) => n === "stagingCompilation.pose").length,
+      };
+    };
+
+    const fullOptional = readFull(false);
+    const fullRequired = readFull(true);
+    const opt = runSelective(false, true);
+    const req = runSelective(true, true);
+    const optPlain = runSelective(false, false);
+    const reqPlain = runSelective(true, false);
+
+    assert.deepEqual(opt.motion, optPlain.motion);
+    assert.deepEqual(req.motion, reqPlain.motion);
+
+    // Barrier (30 deg at 1 s) and sledge (2 m X at 2 s) match unrestricted fresh reads in both.
+    for (const [sel, full] of [[opt.motion, fullOptional], [req.motion, fullRequired]] as const) {
+      near(firstValue(sel, 1, BARRIER), 30, 0.1, "barrier lift at 1 s");
+      assert.deepEqual(play(sel, 1)[BARRIER], play(full, 1)[BARRIER]);
+      const sledge2 = play(sel, 2)[SLEDGE]!;
+      assert.equal(sledge2.type, "present");
+      near(sledge2.frames[0]!, 2, 0.002, "sledge X at 2 s");
+    }
+
+    // Cart is explicitly unread (by body id, coordinate, and interval) when optional, and steered to 20 deg when required.
+    const cartUnreadOpt = (opt.motion.unread ?? []).filter((u) => u.body === CART);
+    assert.ok(cartUnreadOpt.length > 0, `expected cart unread entry when optional: ${JSON.stringify(opt.motion.unread)}`);
+    assert.ok(cartUnreadOpt.some((u) => u.coordinates.includes(0) && u.interval.start <= 1 && u.interval.end >= 1));
+    near(firstValue(req.motion, 1, CART), 20, 0.1, "required cart steer at 1 s");
+    const cartUnreadReq = (req.motion.unread ?? []).filter(
+      (u) => u.body === CART && u.coordinates.includes(0) && u.interval.start <= 1 && u.interval.end >= 1,
+    );
+    assert.equal(cartUnreadReq.length, 0);
+
+    // Optional cart executes strictly fewer pose solves than required cart.
+    assert.ok(opt.poseExecs > 0 && opt.poseExecs < req.poseExecs, `${opt.poseExecs} vs ${req.poseExecs}`);
+
+    // Update cycle: false -> true -> false matches cold sessions with no stale unread mask or unnecessary rebuilds on revert.
+    const liveExecs: string[] = [];
+    using live = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") liveExecs.push(name);
+      },
+    });
+    assert.ok(live.replace([createRidingBarrier({ demand: false })]).success);
+    const m0 = live.staging.motion({ staging: "riding", demand: { outputs: [{ body: "barrier" }] } });
+    assert.ok(m0.success);
+    assert.deepEqual(m0.value, opt.motion);
+
+    assert.ok(live.update(createRidingBarrier({ demand: true })).success);
+    const m1 = live.staging.motion({ staging: "riding", demand: { outputs: [{ body: "barrier" }] } });
+    assert.ok(m1.success);
+    assert.deepEqual(m1.value, req.motion);
+
+    liveExecs.length = 0;
+    assert.ok(live.update(createRidingBarrier({ demand: false })).success);
+    const m2 = live.staging.motion({ staging: "riding", demand: { outputs: [{ body: "barrier" }] } });
+    assert.ok(m2.success);
+    assert.deepEqual(m2.value, opt.motion);
+    assert.equal(liveExecs.filter((n) => n === "stagingCompilation.pose").length, 0);
   });
 });

@@ -950,3 +950,97 @@ test("Avoid disposable factory closures for stateless motion installation", (): 
     }
   }
 });
+
+test("AST-UT-09 · Freeze only the held camera placement and count the active stations (#8565)", (): void => {
+  const stillRot = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const makeShot = (solve: IAutoMovieShot["solve"], lastX: number = 3): IAutoMovieShot => {
+    const baseEntry = stillFilm(100, 0).entries[0]!;
+    assert.equal(baseEntry.type, "play");
+    assert.ok(typeof baseEntry.shot !== "string" && baseEntry.shot.type === "shot");
+    return {
+      ...baseEntry.shot,
+      placement: {
+        type: "keys",
+        keys: [
+          { seconds: 0, placement: { type: "fixed", frame: { position: { x: 0, y: 0, z: 4 }, rotation: stillRot } } },
+          { seconds: 1, placement: { type: "fixed", frame: { position: { x: 1, y: 0, z: 4 }, rotation: stillRot } } },
+          { seconds: 2, placement: { type: "fixed", frame: { position: { x: lastX, y: 0, z: 4 }, rotation: stillRot } } },
+        ],
+      },
+      solve,
+    };
+  };
+
+  const readTimes = [1.5, 0.5, 1, 1.5] as const;
+  const runCase = (solve: IAutoMovieShot["solve"], lastX: number, observeOn: boolean) => {
+    const events: string[] = [];
+    using compiler = new AutoMovieCompiler(
+      observeOn
+        ? {
+            observe({ type, name }) {
+              if (type === "service" || type === "execute") events.push(`${type}:${name}`);
+            },
+          }
+        : undefined,
+    );
+    const shot = makeShot(solve, lastX);
+    const displayed = compiler.film.display(shot);
+    assert.ok(displayed.success, JSON.stringify(displayed.success ? null : displayed.errors));
+    assert.deepEqual(displayed.warnings ?? [], []);
+    const afterDisplay = events.length;
+    const reads = readTimes.map((t) => {
+      const sample = displayed.value.read(t);
+      assert.ok(sample.success, JSON.stringify(sample.success ? null : sample.errors));
+      assert.deepEqual(sample.warnings ?? [], []);
+      return {
+        shotSecond: sample.value.shotSecond,
+        x: sample.value.camera.position.x,
+        y: sample.value.camera.position.y,
+        z: sample.value.camera.position.z,
+        exposure: sample.value.exposure,
+        projection: sample.value.projection,
+      };
+    });
+    return {
+      reads,
+      displayEvents: events.slice(0, afterDisplay),
+      readEvents: events.slice(afterDisplay),
+    };
+  };
+
+  const held = runCase({ type: "hold", seconds: 1 }, 3, true);
+  const tracked = runCase({ type: "track" }, 3, true);
+  const heldPlain = runCase({ type: "hold", seconds: 1 }, 3, false);
+  const trackedPlain = runCase({ type: "track" }, 3, false);
+
+  assert.deepEqual(held.reads, heldPlain.reads);
+  assert.deepEqual(tracked.reads, trackedPlain.reads);
+
+  // Hold freezes at x = 1 across 1.5, 0.5, 1, 1.5 s while keeping shotSecond running.
+  assert.deepEqual(held.reads.map((r) => r.shotSecond), [...readTimes]);
+  assert.deepEqual(tracked.reads.map((r) => r.shotSecond), [...readTimes]);
+  for (const r of held.reads) {
+    assert.ok(nclose(r.x, 1, 1e-9));
+    assert.ok(nclose(r.y, 0, 1e-9));
+    assert.ok(nclose(r.z, 4, 1e-9));
+  }
+  // Track interpolates linearly: 2, 0.5, 1, 2 m.
+  const expectedTrackX = [2, 0.5, 1, 2] as const;
+  for (let i = 0; i < readTimes.length; ++i) {
+    assert.ok(nclose(tracked.reads[i]!.x, expectedTrackX[i]!, 1e-9));
+    assert.deepEqual(held.reads[i]!.projection, tracked.reads[i]!.projection);
+    assert.equal(held.reads[i]!.exposure, tracked.reads[i]!.exposure);
+  }
+  // Zero camera/film re-evaluations during reads on either mode.
+  assert.deepEqual(held.readEvents, []);
+  assert.deepEqual(tracked.readEvents, []);
+
+  // Perturb ONLY the last station (x = 3 -> 5): hold stays x = 1; track shifts +1 at 1.5 s while 0.5 and 1 s stay fixed.
+  const heldPerturbed = runCase({ type: "hold", seconds: 1 }, 5, true);
+  const trackedPerturbed = runCase({ type: "track" }, 5, true);
+  assert.deepEqual(heldPerturbed.reads, held.reads);
+  assert.ok(nclose(trackedPerturbed.reads[0]!.x, 3, 1e-9));
+  assert.ok(nclose(trackedPerturbed.reads[1]!.x, 0.5, 1e-9));
+  assert.ok(nclose(trackedPerturbed.reads[2]!.x, 1, 1e-9));
+  assert.ok(nclose(trackedPerturbed.reads[3]!.x, 3, 1e-9));
+});

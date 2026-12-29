@@ -1626,4 +1626,99 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
     runCase(["leftMark"]);
     runCase(["leftMark", "rightMark"]);
   });
+
+  test("Preserve inherited, overridden, copy and referenced detail across nested parts (#7949)", (): void => {
+    const plainLeaf = (w: number): IAutoMoviePart => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: w, height: 0.1, depth: 0.1 },
+        weight: { type: "measured", kg: 0.5 },
+      },
+      ports: {
+        mount: port(0, -0.05, 0),
+        top: port(0, 0.05, 0),
+      },
+    });
+    const referencedChild: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "detail-ref-child",
+      root: { part: plainLeaf(0.12) },
+    };
+    const lowRefChild: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "detail-low-child",
+      root: { part: plainLeaf(0.14), detail: "low" },
+    };
+    const wrapperHigh: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "detail-wrapper-high",
+      root: {
+        detail: "high",
+        part: {
+          type: "assembly",
+          base: "base",
+          uses: {
+            base: { part: plainLeaf(0.4) },
+            inheritedRef: { part: { type: "reference", target: "part-model", id: "detail-ref-child" } },
+            explicitLowChild: { part: plainLeaf(0.1), detail: "low" },
+            explicitLowRef: { part: { type: "reference", target: "part-model", id: "detail-low-child" } },
+          },
+          joins: {
+            j1: { type: "fixed", from: ref("base", "top"), to: ref("inheritedRef", "mount") },
+            j2: { type: "fixed", from: ref("base", "top"), to: ref("explicitLowChild", "mount") },
+            j3: { type: "fixed", from: ref("base", "top"), to: ref("explicitLowRef", "mount") },
+          },
+          ports: { mount: ref("base", "mount") },
+        },
+      },
+    };
+    const wrapperLow: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "detail-wrapper-low",
+      root: {
+        detail: "low",
+        part: {
+          type: "assembly",
+          base: "base",
+          uses: {
+            base: { part: plainLeaf(0.4) },
+            inheritedRef: { part: { type: "reference", target: "part-model", id: "detail-ref-child" } },
+            explicitHighChild: { part: plainLeaf(0.1), detail: "high" },
+          },
+          joins: {
+            j1: { type: "fixed", from: ref("base", "top"), to: ref("inheritedRef", "mount") },
+            j2: { type: "fixed", from: ref("base", "top"), to: ref("explicitHighChild", "mount") },
+          },
+          ports: { mount: ref("base", "mount") },
+        },
+      },
+    };
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([referencedChild, lowRefChild, wrapperHigh, wrapperLow]).success);
+
+    // Outer `detail: "high"` propagates to omitted inline `base` and omitted `inheritedRef`,
+    // while explicit `detail: "low"` (inline and referenced root) stays low with zero high-detail warnings.
+    const highAppearance = compiler.model.product(
+      { type: "reference", target: "part-model", id: "detail-wrapper-high" },
+      { type: "scene" },
+    );
+    assert.ok(highAppearance.success, JSON.stringify(highAppearance.success ? null : highAppearance.errors));
+    const highWarnings = (highAppearance.warnings ?? []).filter(
+      (w) => w.kind === "missing" && w.reason.includes("High detail requested"),
+    );
+    assert.equal(highWarnings.length, 2, JSON.stringify(highWarnings));
+
+    // Outer `detail: "low"` leaves omitted `base` and omitted `inheritedRef` at low,
+    // while explicit `detail: "high"` child triggers exactly one missing-drawing warning.
+    const lowAppearance = compiler.model.product(
+      { type: "reference", target: "part-model", id: "detail-wrapper-low" },
+      { type: "scene" },
+    );
+    assert.ok(lowAppearance.success, JSON.stringify(lowAppearance.success ? null : lowAppearance.errors));
+    const lowWarnings = (lowAppearance.warnings ?? []).filter(
+      (w) => w.kind === "missing" && w.reason.includes("High detail requested"),
+    );
+    assert.equal(lowWarnings.length, 1, JSON.stringify(lowWarnings));
+  });
 });

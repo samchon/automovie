@@ -419,6 +419,16 @@ export function registerStaging(
     authoredReport: IAutoMovieStaging["report"],
   ): PlayedRequest => {
     const basePlayedRequest = motionRequestOf(context, request);
+    const keepReportForPoint =
+      request.demand?.report !== false &&
+      request.demand?.point !== undefined &&
+      request.demand?.horizon === undefined;
+    const withPointReport: Request = keepReportForPoint
+      ? {
+          ...basePlayedRequest,
+          demand: { ...basePlayedRequest.demand, report: true },
+        }
+      : basePlayedRequest;
     const reportSeeds =
       request.demand?.report !== false &&
       request.demand?.outputs !== undefined &&
@@ -428,8 +438,8 @@ export function registerStaging(
           )
         : undefined;
     return reportSeeds && reportSeeds.length > 0
-      ? { ...basePlayedRequest, reportSeeds }
-      : basePlayedRequest;
+      ? { ...withPointReport, reportSeeds }
+      : withPointReport;
   };
 
   // Transient synchronous handoff from `buildReport` to its enclosing `compile` call so

@@ -1012,3 +1012,99 @@ test("visual demand.tolerance lowers real curve work within 0.5 deg and shares c
     tightKnots,
   );
 });
+
+test("demand.point caps horizon, preserves sided limits across a cut, and trims prefix curves without breaking report or range guards (#8545)", (): void => {
+  const trial = createBarrierStaging();
+  const stagedCut: IAutoMovieStaging = {
+    ...trial,
+    id: "point-demand-cut",
+    bodies: [trial.bodies[1]!],
+    end: atMoment("k4"),
+    statements: [
+      momentAt("k0", 0),
+      momentAt("k1", 1),
+      momentAt("k2", 2),
+      momentAt("k3", 3),
+      momentAt("k4", 4),
+      baseOf("stepped", "barrier", spanOf(atMoment("k0"), atMoment("k4")), [
+        { at: atMoment("k0"), values: [{ of: "hinge", axis: "lift", value: 0, rate: 0 }] },
+        { at: atMoment("k1"), values: [{ of: "hinge", axis: "lift", value: 3, rate: 0 }] },
+        {
+          at: atMoment("k2"),
+          values: [{ of: "hinge", axis: "lift", value: 18, rate: 0, incoming: { value: 6, rate: 0 } }],
+        },
+        { at: atMoment("k3"), values: [{ of: "hinge", axis: "lift", value: 24, rate: 0 }] },
+        { at: atMoment("k4"), values: [{ of: "hinge", axis: "lift", value: 30, rate: 0 }] },
+      ]),
+    ],
+  };
+
+  const sampleAt = (motion: IAutoMovieStagedMotion, second: number, side: "left" | "right") => {
+    const prep = Playing.prepare({ motion });
+    assert.ok(prep.success, JSON.stringify(prep.success ? null : prep.errors));
+    const body = prep.value.read({ second, side, rates: true }).bodies[0]!;
+    assert.equal(body.type, "present");
+    return { value: body.values[0]!, rate: body.rates![0]! };
+  };
+
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.replace([stagedCut]).success);
+
+  const full = compiler.staging.motion({ staging: stagedCut.id });
+  assert.ok(full.success, JSON.stringify(full.success ? null : full.errors));
+  assert.deepEqual(full.value.interval, { start: 0, end: 4 });
+  const fullCurvePieces = full.value.curves.reduce((sum, c) => sum + (c.times.length - 1), 0);
+  const fullLeft = sampleAt(full.value, 2, "left");
+  const fullRight = sampleAt(full.value, 2, "right");
+  assert.ok(Math.abs(fullLeft.value - 6) < 1e-6 && Math.abs(fullLeft.rate) < 1e-6);
+  assert.ok(Math.abs(fullRight.value - 18) < 1e-6 && Math.abs(fullRight.rate) < 1e-6);
+
+  // Left-side point demand trims prefix curves strictly before seam and caps horizon at 2 s.
+  const leftRes = compiler.staging.motion({
+    staging: stagedCut.id,
+    demand: { point: { second: 2, side: "left" } },
+  });
+  assert.ok(leftRes.success, JSON.stringify(leftRes.success ? null : leftRes.errors));
+  assert.ok(leftRes.value.interval.start > 0, `expected trimmed prefix start > 0, got ${JSON.stringify(leftRes.value.interval)}`);
+  assert.equal(leftRes.value.interval.end, 2);
+  const leftCurvePieces = leftRes.value.curves.reduce((sum, c) => sum + (c.times.length - 1), 0);
+  assert.ok(leftCurvePieces < fullCurvePieces, `expected fewer pieces (${leftCurvePieces} < ${fullCurvePieces})`);
+  assert.deepEqual(sampleAt(leftRes.value, 2, "left"), fullLeft);
+
+  // Right-side point demand across an interior cut preserves the outgoing limit without writing [0, 2) prefix.
+  const rightRes = compiler.staging.motion({
+    staging: stagedCut.id,
+    demand: { point: { second: 2, side: "right" } },
+  });
+  assert.ok(rightRes.success, JSON.stringify(rightRes.success ? null : rightRes.errors));
+  assert.ok(rightRes.value.interval.start >= 2, `expected right-side prefix trim >= 2, got ${JSON.stringify(rightRes.value.interval)}`);
+  const rightCurvePieces = rightRes.value.curves.reduce((sum, c) => sum + (c.times.length - 1), 0);
+  assert.ok(rightCurvePieces < fullCurvePieces, `expected fewer pieces (${rightCurvePieces} < ${fullCurvePieces})`);
+  assert.deepEqual(sampleAt(rightRes.value, 2, "right"), fullRight);
+  assert.notEqual(sampleAt(rightRes.value, 2, "right").value, fullLeft.value);
+
+  // Report and compile with demand.point keep full horizon-capped interval [0, 2] for complete report checks.
+  const repRes = compiler.staging.report({
+    staging: stagedCut.id,
+    demand: { point: { second: 2, side: "left" } },
+  });
+  const compRes = compiler.staging.compile({
+    staging: stagedCut.id,
+    demand: { point: { second: 2, side: "left" } },
+  });
+  assert.ok(repRes.success, JSON.stringify(repRes.success ? null : repRes.errors));
+  assert.ok(compRes.success, JSON.stringify(compRes.success ? null : compRes.errors));
+  assert.deepEqual(compRes.value.report, repRes.value);
+  assert.deepEqual(compRes.value.motion.interval, { start: 0, end: 2 });
+
+  // Negative controls: non-finite and negative point seconds are rejected with a located range error.
+  for (const badSecond of [-0.1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const bad = compiler.staging.motion({
+      staging: stagedCut.id,
+      demand: { point: { second: badSecond, side: "left" } },
+    });
+    assert.equal(bad.success, false);
+    assert.equal(bad.errors[0]?.kind, "range");
+    assert.deepEqual(bad.errors[0]?.segments, ["demand", "point", "second"]);
+  }
+});

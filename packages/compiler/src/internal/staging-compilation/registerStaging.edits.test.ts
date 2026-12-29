@@ -500,3 +500,151 @@ test("a step before the one that asks for more time solves its pose once", (): v
   // once more at the first arm, whose answers stand.
   assert.deepEqual(count(30), [3, 2, 2, 4, 5]);
 });
+
+test.each([4, 8])("AST-UT-06 · Recompute only the edited side of a keyed cut on %d spans (#8562)", (spanCount) => {
+  const cutIndex: number = spanCount / 2;
+  const makeCutStaging = (incomingAtCut: number, outgoingAtCut: number): IAutoMovieStaging => ({
+    ...TRIAL_SETTING,
+    id: `keyed-cut-${spanCount}`,
+    end: atMoment(`t${spanCount}`),
+    bodies: [placeBody("arm", createRowRig("arm", ["bend"]), {}, true)],
+    statements: [
+      ...Array.from({ length: spanCount + 1 }, (_, i) => momentAt(`t${i}`, i)),
+      {
+        type: "base",
+        id: "stepped",
+        body: "arm",
+        during: spanOf(atMoment("t0"), atMoment(`t${spanCount}`)),
+        pace: { type: "keyed" },
+        keys: Array.from({ length: spanCount + 1 }, (_, i) => ({
+          at: atMoment(`t${i}`),
+          values: [
+            {
+              of: "bend",
+              axis: "turn",
+              value: i === cutIndex ? outgoingAtCut : 2 * i,
+              rate: 0,
+              ...(i === cutIndex ? { incoming: { value: incomingAtCut, rate: 0 } } : {}),
+            },
+          ],
+        })),
+      },
+    ],
+  });
+
+  const sampleMotion = (motion: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]) => {
+    assert.ok(motion !== null);
+    const readVal = (second: number, side: "left" | "right"): readonly [number, number] => {
+      const b = motion.read({ second, side, rates: true }).bodies[0]!;
+      assert.equal(b.type, "present");
+      return [b.values[0]!, b.rates![0]!];
+    };
+    const midpoints = Array.from({ length: spanCount }, (_, s) => readVal(s + 0.5, "left"));
+    const cutLeft = readVal(cutIndex, "left");
+    const cutRight = readVal(cutIndex, "right");
+    return { midpoints, cutLeft, cutRight };
+  };
+
+  const baseIncoming: number = 2 * cutIndex - 1;
+  const baseOutgoing: number = 2 * cutIndex;
+  const checkOracle = (
+    sampled: ReturnType<typeof sampleMotion>,
+    inc: number,
+    out: number,
+  ): void => {
+    near(sampled.cutLeft[0], inc, 1e-6, "cut left value");
+    near(sampled.cutLeft[1], 0, 1e-6, "cut left rate");
+    near(sampled.cutRight[0], out, 1e-6, "cut right value");
+    near(sampled.cutRight[1], 0, 1e-6, "cut right rate");
+    for (let s: number = 0; s < spanCount; ++s) {
+      const v0: number = s === cutIndex ? out : 2 * s;
+      const v1: number = s + 1 === cutIndex ? inc : 2 * (s + 1);
+      // Cubic with zero endpoint rates on [0, 1]: value(0.5) = (v0 + v1)/2, rate(0.5) = 1.5 * (v1 - v0).
+      near(sampled.midpoints[s]![0], (v0 + v1) / 2, 1e-6, `span ${s} midpoint value`);
+      near(sampled.midpoints[s]![1], 1.5 * (v1 - v0), 1e-6, `span ${s} midpoint rate`);
+    }
+  };
+
+  // Run both sibling edits (left incoming edit vs right outgoing edit) from the same base.
+  for (const [sideName, nextInc, nextOut, changedSpan] of [
+    ["incoming", baseIncoming + 0.5, baseOutgoing, cutIndex - 1],
+    ["outgoing", baseIncoming, baseOutgoing + 0.5, cutIndex],
+  ] as const) {
+    const execs: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") execs.push(name);
+      },
+    });
+    let savedPlayer!: NonNullable<ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]>;
+    let initialSnapshot!: ReturnType<typeof sampleMotion>;
+    try {
+      const baseDecl = makeCutStaging(baseIncoming, baseOutgoing);
+      assert.ok(compiler.replace([baseDecl]).success);
+      const cold = compiler.staging.motion({ staging: baseDecl.id });
+      assert.ok(cold.success);
+      assert.deepEqual(cold.warnings ?? [], []);
+      const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion: cold.value });
+      assert.ok(prepared.success);
+      savedPlayer = prepared.value;
+      initialSnapshot = sampleMotion(savedPlayer);
+      checkOracle(initialSnapshot, baseIncoming, baseOutgoing);
+
+      // Warm repeat performs zero executions.
+      execs.length = 0;
+      const warm = compiler.staging.motion({ staging: baseDecl.id });
+      assert.ok(warm.success);
+      assert.deepEqual(warm.value, cold.value);
+      assert.equal(execs.length, 0);
+
+      // Edit ONLY one side of the cut: exactly one incident span's coefficients change; all others stay bit-identical.
+      const editedDecl = makeCutStaging(nextInc, nextOut);
+      assert.ok(compiler.update(editedDecl).success);
+      const edited = compiler.staging.motion({ staging: editedDecl.id });
+      assert.ok(edited.success);
+      const editedPrep = AutoMovieKinematicsMotionPlaying.prepare({ motion: edited.value });
+      assert.ok(editedPrep.success);
+      const editedSampled = sampleMotion(editedPrep.value);
+      checkOracle(editedSampled, nextInc, nextOut);
+
+      // Verify exact single-span coefficient delta in the emitted motion curve.
+      const coldCurve = cold.value.curves[0]!;
+      const editCurve = edited.value.curves[0]!;
+      assert.equal(coldCurve.times.length, spanCount + 1);
+      assert.equal(editCurve.times.length, spanCount + 1);
+      const changedSpans: number[] = [];
+      for (let s: number = 0; s < spanCount; ++s) {
+        const off: number = 4 * coldCurve.width * s;
+        let differs = false;
+        for (let j: number = 0; j < 4 * coldCurve.width; ++j) {
+          if (!Object.is(coldCurve.coefficients[off + j], editCurve.coefficients[off + j])) {
+            differs = true;
+            break;
+          }
+        }
+        if (differs) changedSpans.push(s);
+      }
+      assert.deepEqual(changedSpans, [changedSpan], `${sideName} edit must change only span ${changedSpan}`);
+
+      // Fresh-session parity on edited declaration.
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([editedDecl]).success);
+      const freshEdited = fresh.staging.motion({ staging: editedDecl.id });
+      assert.ok(freshEdited.success);
+      assert.deepEqual(edited.value, freshEdited.value);
+
+      // Undo restores exact original motion with zero pose solves and keeps saved player isolated.
+      execs.length = 0;
+      assert.ok(compiler.update(baseDecl).success);
+      const undone = compiler.staging.motion({ staging: baseDecl.id });
+      assert.ok(undone.success);
+      assert.deepEqual(undone.value, cold.value);
+      assert.equal(execs.filter((n) => n === "stagingCompilation.pose").length, 0);
+      assert.deepEqual(sampleMotion(savedPlayer), initialSnapshot);
+    } finally {
+      compiler.close();
+    }
+    // Saved player stays isolated even after compiler.close().
+    assert.deepEqual(sampleMotion(savedPlayer), initialSnapshot);
+  }
+});
