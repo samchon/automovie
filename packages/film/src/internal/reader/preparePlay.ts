@@ -16,6 +16,7 @@ import type { IShotReader } from "./IShotReader";
 import { filmInterval } from "./filmInterval";
 import { gridSamples } from "./gridSamples";
 import { prepareShot } from "./prepareShot";
+import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 
 export function preparePlay(
   request: IAutoMovieCompilerRequest,
@@ -25,6 +26,7 @@ export function preparePlay(
   edit: IEdit,
   span: ISpan,
   check?: IAutoMovieCompilerFilm.ICheck,
+  knownShots?: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const found: IFindings = { errors: [], warnings: [] };
   const samples: number[] = [];
@@ -53,6 +55,7 @@ export function preparePlay(
         !check,
         !check,
         span,
+        knownShots,
       ),
     ),
     found,

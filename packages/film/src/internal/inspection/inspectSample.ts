@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { blurDiameter } from "../camera/blurDiameter";
+import { mirrorPicturePoint } from "../camera/mirrorPicturePoint";
 import { pixelSize } from "../camera/pixelSize";
 import { prepareAxialDepth } from "../camera/prepareAxialDepth";
 import { preparePicturePoint } from "../camera/preparePicturePoint";
@@ -124,14 +125,20 @@ export function inspectSample(
       }
       return { ...sample, result: seen ? "violated" : "passed" };
     }
-    const project = preparePicturePoint(camView);
+    const project = check.mirror === undefined ? preparePicturePoint(camView) : null;
     const hardZone = region?.hard;
     const deadZone = region?.dead;
     let framed: number = 0;
     let passed: boolean = true;
     for (const point of points) {
-      // A point behind the camera has no place in the picture.
-      const screen: IAutoMovieVector2 | null = project(point);
+      // A point behind the camera (or unreflected in the mirror) has no place in the picture.
+      const screen: IAutoMovieVector2 | null =
+        check.mirror !== undefined
+          ? (() => {
+              const reflected = mirrorPicturePoint(camView, check.mirror, point);
+              return reflected.visible ? reflected.picture : null;
+            })()
+          : project!(point);
       const inside: boolean =
         screen !== null &&
         screen.x >= 0 &&
@@ -212,30 +219,50 @@ export function inspectSample(
     );
   const ball: "camera" | "sight" =
     check.check === "visibility" ? "sight" : "camera";
+  const mirror: IAutoMovieCompilerFilm.IMirror | undefined =
+    check.check === "visibility" ? check.mirror : undefined;
+  const mirrorBody: number | undefined =
+    mirror?.surfaceId === undefined
+      ? undefined
+      : staged.names.bodies.get(mirror.surfaceId);
+  const sweepExcluded: ReadonlySet<number> =
+    mirrorBody !== undefined
+      ? new Set([...excluded, mirrorBody])
+      : excluded;
+  const mirrorSurfaceAllowed: ReadonlySet<string> | undefined =
+    mirror?.surfaceId !== undefined ? new Set([mirror.surfaceId]) : undefined;
+  const combinedAllowed: ReadonlySet<string> | undefined =
+    activeExcepted !== null && mirrorSurfaceAllowed !== undefined
+      ? new Set([...activeExcepted, ...mirrorSurfaceAllowed])
+      : (activeExcepted ?? mirrorSurfaceAllowed);
   let exception: string | null = null;
   let sweep: IAutoMovieCompilerFilm.ISweep | null = null;
-  for (const point of points) {
+  function sweepLeg(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IAutoMovieCompilerFilm.ISample | null {
     // First sweep detects whether any obstacle (excepted or not) blocks the ray.
     // If an active exception is hit, a single second sweep with all active
     // exceptions allowed checks whether any unexcepted blocker lies behind it,
-    // capping sweeps at <= 2 per point instead of k + 1.
+    // capping sweeps at <= 2 per leg instead of k + 1.
     const first: IAutoMovieCompilerFilm.ISweep = past({
-      from: view.camera.position,
-      to: point,
+      from,
+      to,
       ball,
-      excluded,
+      excluded: sweepExcluded,
+      ...(mirrorSurfaceAllowed === undefined ? {} : { allowed: mirrorSurfaceAllowed }),
     });
     sweep = first;
-    if (first.type === "clear") continue;
+    if (first.type === "clear") return null;
     if (!activeExcepted?.has(first.obstacle))
       return { ...sample, result: "violated", blocker: first.obstacle, sweep: first };
     exception = first.obstacle;
     const behind: IAutoMovieCompilerFilm.ISweep = past({
-      from: view.camera.position,
-      to: point,
+      from,
+      to,
       ball,
-      allowed: activeExcepted,
-      excluded,
+      ...(combinedAllowed === undefined ? {} : { allowed: combinedAllowed }),
+      excluded: sweepExcluded,
     });
     sweep = behind;
     if (behind.type !== "clear")
@@ -245,6 +272,27 @@ export function inspectSample(
         blocker: behind.obstacle,
         sweep: behind,
       };
+    return null;
+  }
+  for (const point of points) {
+    if (mirror !== undefined) {
+      const reflected = mirrorPicturePoint(view, mirror, point);
+      if (!reflected.visible) {
+        return {
+          ...sample,
+          result: "violated",
+          blocker: mirror.surfaceId ?? `mirror:${reflected.reason}`,
+          sweep: null,
+        };
+      }
+      const toMirror = sweepLeg(view.camera.position, reflected.mirrorHit);
+      if (toMirror !== null) return toMirror;
+      const fromMirror = sweepLeg(reflected.mirrorHit, point);
+      if (fromMirror !== null) return fromMirror;
+      continue;
+    }
+    const direct = sweepLeg(view.camera.position, point);
+    if (direct !== null) return direct;
   }
   if (check.check === "clearance") {
     const push = reader.pushAt(filmSecond, side);

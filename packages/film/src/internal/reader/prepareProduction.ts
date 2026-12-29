@@ -13,8 +13,10 @@ import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
+import { displayTime } from "../edit-clock/displayTime";
 import type { ISpan } from "../edit-clock/ISpan";
 import { spanSegments } from "../edit-clock/spanSegments";
+import { subtractTime } from "../edit-clock/subtractTime";
 import type { IStages } from "../staged/IStages";
 import { prepareStages } from "../staged/prepareStages";
 import type { IShotReader } from "./IShotReader";
@@ -27,6 +29,7 @@ import { judgeCut } from "./judgeCut";
 import { measureCut } from "./measureCut";
 import { playEvents } from "./playEvents";
 import { preparePlay } from "./preparePlay";
+import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { sameScene } from "./sameScene";
 
 /**
@@ -48,6 +51,41 @@ export function prepareProduction(
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   const continued: IAutoMovieProductionReader.IContinuity[] = [];
   const cuts: IAutoMovieFilmCutMeasure[] = [];
+  let knownShots: Map<string, resolveShotScreenLayers.IShotDeclaration> | undefined;
+  for (const binding of bound.bindings.values()) {
+    const hasShotLayer: boolean = (binding.shot.surfaceGraphics ?? []).some(
+      (track) =>
+        track.keys.some((key) =>
+          key.graphic.layers.some((layer) => layer.kind === "shot"),
+        ),
+    );
+    if (!hasShotLayer) continue;
+    knownShots = new Map();
+    for (const candidate of bound.bindings.values()) {
+      if (knownShots.has(candidate.shot.id)) continue;
+      const layers: resolveShotScreenLayers.DynamicLayer[] = [];
+      for (const track of candidate.shot.surfaceGraphics ?? []) {
+        for (const key of track.keys) {
+          for (const layer of key.graphic.layers) {
+            if (
+              layer.kind === "feed" ||
+              layer.kind === "shot" ||
+              layer.kind === "footage"
+            ) {
+              layers.push(layer);
+            }
+          }
+        }
+      }
+      knownShots.set(candidate.shot.id, {
+        duration: displayTime(
+          subtractTime(candidate.range.end, candidate.range.start),
+        ),
+        layers,
+      });
+    }
+    break;
+  }
   function prepare(span: ISpan): IShotReader | null {
     const { entryId, play } = span.entry;
     const place: readonly (string | number)[] = spanSegments(span);
@@ -60,6 +98,8 @@ export function prepareProduction(
         bound.bindings.get(entryId)!,
         edit,
         span,
+        undefined,
+        knownShots,
       ),
       place,
     );

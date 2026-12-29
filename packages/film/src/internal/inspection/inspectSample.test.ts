@@ -1,7 +1,17 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape, IAutoMovieFilmView, IAutoMovieShotRegion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieFilmView,
+  IAutoMovieShotRegion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { frameInputs } from "../camera/frameInputs";
 import { prepareCameraPush } from "../reader/prepareCameraPush";
 import { pairMotion } from "../test/staged/pairMotion";
@@ -359,4 +369,164 @@ test("inspectSample gathers usable-sample warnings and null-read error causes on
   assert.equal(refused.result, "undecided");
   assert.equal(found.errors.length, 1);
   assert.equal(found.errors[0]!.reason, "Camera placement unavailable at instant.");
+});
+
+test("sees a face in a mirror through public film.inspect framing and visibility", (): void => {
+  const mirror: IAutoMovieCompilerFilm.IMirror = {
+    center: { x: 0, y: 1.5, z: 0 },
+    normal: { x: 0, y: 0, z: 1 },
+    right: { x: 1, y: 0, z: 0 },
+    up: { x: 0, y: 1, z: 0 },
+    width: 4,
+    height: 3,
+    surfaceId: "mirror-glass",
+  };
+  const mirrorBoard: IAutoMovieEnvironmentCollisionShape = {
+    id: "mirror-glass",
+    entryId: "mirror-glass",
+    partId: null,
+    anchored: true,
+    material: null,
+    frame: { position: { x: 0, y: 1.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    bounds: { min: { x: -2, y: 0, z: -0.05 }, max: { x: 2, y: 3, z: 0.05 } },
+    geometry: { kind: "box", halfExtents: { x: 2, y: 1.5, z: 0.05 } },
+  };
+  const subjects: readonly IAutoMovieShotRegion[] = [
+    { id: "face", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] },
+  ];
+
+  function buildMirrorFilm(
+    facePos: IAutoMovieVector3,
+    obstaclePos: IAutoMovieVector3,
+  ) {
+    // postMotion puts "base" at (pos.x, pos.y - 0.5, pos.z), so offset y by +0.5.
+    const motion = pairMotion(
+      postMotion({ x: facePos.x, y: facePos.y + 0.5, z: facePos.z }, ORIGIN),
+      postMotion(obstaclePos, ORIGIN),
+      "lamp",
+    );
+    const shot = {
+      type: "shot" as const,
+      id: "dressing-table",
+      name: null,
+      scene: { type: "reference" as const, target: "scene" as const, id: "room" },
+      subjects,
+      source: { start: { type: "second" as const, seconds: 0 }, end: { type: "second" as const, seconds: 2 } },
+      placement: {
+        type: "fixed" as const,
+        frame: { position: { x: 0, y: 1.5, z: 5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      solve: { type: "continuous" as const },
+      lens: { focalLength: 35, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 50 },
+      focus: { type: "distance" as const, metres: 5 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse" as const, radius: 0.1 },
+      lightSet: null,
+    };
+    const members = [
+      { type: "environment", id: "env-room" },
+      { type: "staging", id: "st-room", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "room",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st-room" },
+        environment: { type: "reference", target: "environment", id: "env-room" },
+      },
+      shot,
+    ];
+    let stagingCompileCalls: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+            const hit = scope.length ? undefined : members.find((m) => m.type === target && m.id === id);
+            return hit && {
+              id: hit.id,
+              field: (name: string) => ({ value: (hit as Record<string, unknown>)[name] }),
+            };
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: { placements: [] } }),
+        display: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+        collisionWorld: () => ({
+          success: true,
+          value: { key: "room", anchored: [mirrorBoard], movable: [] },
+        }),
+      },
+      staging: {
+        compile: () => {
+          ++stagingCompileCalls;
+          return { success: true, value: { motion, report: { statements: [] } } };
+        },
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    return {
+      film: AutoMovieFilmOperations.install(registry)(request),
+      get stagingCompileCalls(): number {
+        return stagingCompileCalls;
+      },
+    };
+  }
+
+  // Face at (0.4, 1.5, 8) stands STRICTLY BEHIND the camera (z = 5), facing the mirror at z = 0!
+  const clear = buildMirrorFilm({ x: 0.4, y: 1.5, z: 8 }, { x: 10, y: 1.5, z: 0 });
+  const baseCheck: IAutoMovieCompilerFilm.ICheck = {
+    check: "framing",
+    subject: { type: "shot-key", shotId: "dressing-table" },
+    target: "face",
+    interval: [0, 1],
+    grid: { origin: 0, rate: { numerator: 1, denominator: 1 } },
+  };
+  // Control (proves old mirror-unaware behavior fails): without mirror, face behind camera is NOT framed.
+  const directFraming = clear.film.inspect(baseCheck);
+  assert.ok(directFraming.success);
+  assert.equal(directFraming.value.samples[0]!.result, "violated");
+  assert.equal(directFraming.value.samples[0]!.framed, 0);
+
+  // Public film.inspect framing WITH mirror sees the face in the mirror!
+  const mirrorFraming = clear.film.inspect({ ...baseCheck, mirror });
+  assert.ok(mirrorFraming.success);
+  assert.equal(mirrorFraming.value.samples[0]!.result, "passed");
+  assert.equal(mirrorFraming.value.samples[0]!.framed, 1);
+
+  // Public film.inspect visibility WITH mirror clears both camera->mirror and mirror->face legs
+  // while ignoring the mirror's own surfaceId ("mirror-glass").
+  const mirrorVis = clear.film.inspect({ ...baseCheck, check: "visibility", mirror });
+  assert.ok(mirrorVis.success);
+  assert.equal(mirrorVis.value.samples[0]!.result, "passed");
+  assert.equal(mirrorVis.value.samples[0]!.blocker, null);
+
+  // An obstacle standing on the mirror->face reflected ray blocks mirror visibility and is named!
+  // Ray from camera (0, 1.5, 5) to reflected image (0.4, 1.5, -8) hits mirror at (0.4 * 5 / 13, 1.5, 0),
+  // then travels to (0.4, 1.5, 8); placing lamp at midpoint (0.2769, 1.5, 4) intercepts leg 2.
+  const blocked = buildMirrorFilm({ x: 0.4, y: 1.5, z: 8 }, { x: 0.28, y: 1.5, z: 4 });
+  const blockedVis = blocked.film.inspect({ ...baseCheck, check: "visibility", mirror });
+  assert.ok(blockedVis.success);
+  assert.equal(blockedVis.value.samples[0]!.result, "violated");
+  assert.equal(blockedVis.value.samples[0]!.blocker, "lamp/post");
+
+  // A face standing behind the mirror (z = -2) fails both mirror framing and mirror visibility.
+  const behind = buildMirrorFilm({ x: 0.4, y: 1.5, z: -2 }, { x: 10, y: 1.5, z: 0 });
+  const behindFrame = behind.film.inspect({ ...baseCheck, mirror });
+  assert.ok(behindFrame.success);
+  assert.equal(behindFrame.value.samples[0]!.result, "violated");
+  assert.equal(behindFrame.value.samples[0]!.framed, 0);
+  const behindVis = behind.film.inspect({ ...baseCheck, check: "visibility", mirror });
+  assert.ok(behindVis.success);
+  assert.equal(behindVis.value.samples[0]!.result, "violated");
 });

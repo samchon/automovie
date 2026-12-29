@@ -19,11 +19,23 @@ export function resolveScreenLayerClock(props: {
 } {
   const start: number = props.trimStart ?? 0;
   const speed: number = props.rate ?? 1;
-  if (start < 0 || speed <= 0 || speed === Infinity) {
+  if (
+    !Number.isFinite(props.screenSecond) ||
+    !Number.isFinite(start) ||
+    start < 0 ||
+    !Number.isFinite(speed) ||
+    speed <= 0
+  ) {
     return { active: false, dark: true, sourceSecond: null };
   }
   const end: number | undefined = props.trimEnd ?? props.sourceDuration;
+  if (end !== undefined && !Number.isFinite(end)) {
+    return { active: false, dark: true, sourceSecond: null };
+  }
   const raw: number = start + props.screenSecond * speed;
+  if (!Number.isFinite(raw)) {
+    return { active: false, dark: true, sourceSecond: null };
+  }
 
   if (raw < start) {
     if (props.afterEnd === "dark") {

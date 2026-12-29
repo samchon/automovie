@@ -3,7 +3,12 @@ import type { IAutoMovieMaterial } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import { editShader } from "../shader-program/editShader";
 import type { IConservativeVisibilityPlan } from "../visibility/IConservativeVisibilityPlan";
 import { planConservativeVisibility } from "../visibility/planConservativeVisibility";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
@@ -12,6 +17,19 @@ import { reflectCameraAcrossPlane } from "./reflectCameraAcrossPlane";
 
 const PLANARITY_TOLERANCE_METRES: number = 1e-3;
 const DEFAULT_MIRROR_RESOLUTION: number = 512;
+const TEXTURE_BIAS_MATRIX: THREE.Matrix4 = new THREE.Matrix4().set(
+  0.5, 0, 0, 0.5,
+  0, 0.5, 0, 0.5,
+  0, 0, 0.5, 0.5,
+  0, 0, 0, 1,
+);
+
+interface IMirrorUniforms {
+  readonly map: THREE.IUniform<THREE.Texture | null>;
+  readonly matrix: THREE.IUniform<THREE.Matrix4>;
+  readonly share: THREE.IUniform<number>;
+  readonly active: THREE.IUniform<number>;
+}
 
 interface IMirrorDescriptor {
   readonly id: string;
@@ -21,6 +39,8 @@ interface IMirrorDescriptor {
   readonly planeNormal: THREE.Vector3;
   readonly worldBounds: THREE.Sphere;
   readonly target: THREE.WebGLRenderTarget;
+  readonly uniforms: IMirrorUniforms;
+  readonly boundMaterials: readonly THREE.Material[];
 }
 
 /**
@@ -29,13 +49,15 @@ interface IMirrorDescriptor {
  * (#8800 G1).
  *
  * - Reports curved reflective surfaces (e.g. curved shop windows) or surfaces
- *   whose roughness exceeds `maxRoughness` in `findings` and never draws them flat.
+ *   whose roughness exceeds `maxRoughness` in `findings` and as draw faults on
+ *   their meshes, and never draws them flat.
  * - Skips mirrors outside the main camera picture with zero draw work.
  * - Asks `planConservativeVisibility(..., "reflection", ...)` what to draw
  *   (writing no second planner), keeping objects behind the main camera that
  *   stand in front of the mirror while excluding objects strictly behind the mirror.
- * - Enforces single-level reflection by hiding reflective surfaces during the
- *   reflection draw so a mirror inside a mirror shows its background.
+ * - Enforces single-level reflection by disabling planar reflection sampling on
+ *   all mirror materials during reflection passes and hiding the active mirror,
+ *   so a mirror inside a mirror shows its base background.
  */
 export function preparePlanarMirrorSteps(
   props: IPlanarMirrorSurface.IPrepareProps,
@@ -50,34 +72,118 @@ export function preparePlanarMirrorSteps(
   let skippedMirrors: number = 0;
   let disposed: boolean = false;
 
-  scene.traverse((object: THREE.Object3D): void => {
-    if (!(object instanceof THREE.Mesh)) return;
-    const spec: IAutoMovieMaterial.IReflection | undefined =
-      readReflectionSpec(object, props.reflections);
+  function bindMirrorMaterial(
+    mesh: THREE.Mesh,
+    target: THREE.WebGLRenderTarget,
+    initialShare: number,
+  ): { readonly uniforms: IMirrorUniforms; readonly materials: THREE.Material[] } {
+    const uniforms: IMirrorUniforms = {
+      map: { value: target.texture },
+      matrix: { value: new THREE.Matrix4() },
+      share: { value: initialShare },
+      active: { value: 0 },
+    };
+    const list: THREE.Material[] = Array.isArray(mesh.material)
+      ? [...mesh.material]
+      : [mesh.material];
+    const patch = {
+      key: "automovie-planar-reflection",
+      apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
+        shader.uniforms.automoviePlanarReflectionMap = uniforms.map;
+        shader.uniforms.automoviePlanarReflectionMatrix = uniforms.matrix;
+        shader.uniforms.automoviePlanarReflectionShare = uniforms.share;
+        shader.uniforms.automoviePlanarReflectionActive = uniforms.active;
+        shader.vertexShader = editShader(shader.vertexShader, [
+          {
+            place: "common",
+            after: [
+              "uniform mat4 automoviePlanarReflectionMatrix;",
+              "varying vec4 vAutomoviePlanarReflectionCoord;",
+            ].join("\n"),
+          },
+          {
+            place: "project_vertex",
+            after:
+              "vAutomoviePlanarReflectionCoord = automoviePlanarReflectionMatrix * modelMatrix * vec4( transformed, 1.0 );",
+          },
+        ]);
+        shader.fragmentShader = editShader(shader.fragmentShader, [
+          {
+            place: "common",
+            after: [
+              "uniform sampler2D automoviePlanarReflectionMap;",
+              "uniform float automoviePlanarReflectionShare;",
+              "uniform float automoviePlanarReflectionActive;",
+              "varying vec4 vAutomoviePlanarReflectionCoord;",
+            ].join("\n"),
+          },
+          {
+            place: "dithering_fragment",
+            before: [
+              "if ( automoviePlanarReflectionActive > 0.5 && vAutomoviePlanarReflectionCoord.w > 0.0 ) {",
+              "  vec2 amReflUv = vAutomoviePlanarReflectionCoord.xy / vAutomoviePlanarReflectionCoord.w;",
+              "  vec3 amReflSample = texture2D( automoviePlanarReflectionMap, clamp( amReflUv, vec2( 0.0 ), vec2( 1.0 ) ) ).rgb;",
+              "  gl_FragColor.rgb = mix( gl_FragColor.rgb, amReflSample, clamp( automoviePlanarReflectionShare, 0.0, 1.0 ) );",
+              "}",
+            ].join("\n"),
+          },
+        ]);
+      },
+    };
+    for (const mat of list) {
+      addReadableVertexPatch(mat, patch);
+      mat.userData.automovieReflectionTarget = target.texture;
+      mat.userData.automovieReflectionShare = initialShare;
+    }
+    return { uniforms, materials: list };
+  }
+
+  function registerMesh(object: THREE.Mesh): void {
+    if (allMirrorMeshes.has(object)) return;
+    const spec: IAutoMovieMaterial.IReflection | undefined = readReflectionSpec(
+      object,
+      props.reflections,
+    );
     if (spec === undefined) return;
     allMirrorMeshes.add(object);
     const id: string = object.name || `mirror:${mirrors.length}`;
 
     if (spec.reflectance <= 0) return;
+    clearDrawFaults(object, "reflection-roughness");
+    clearDrawFaults(object, "reflection-non-planar");
+
     const matRoughness: number | null = readMaterialRoughness(object.material);
     if (matRoughness !== null && matRoughness > spec.maxRoughness) {
-      findings.push({
-        mirrorId: id,
-        reason: `Surface roughness ${matRoughness} exceeds reflection maxRoughness ${spec.maxRoughness}.`,
+      const reason: string = `Surface roughness ${matRoughness} exceeds reflection maxRoughness ${spec.maxRoughness}.`;
+      findings.push({ mirrorId: id, reason });
+      setDrawFault(object, {
+        code: "reflection-roughness",
+        about: id,
+        message: reason,
+        category: "warning",
       });
       return;
     }
 
     const plane = extractPlanarGeometry(object);
     if (plane === null) {
-      findings.push({
-        mirrorId: id,
-        reason:
-          "Curved or non-planar reflective surface requires a non-planar method and was not drawn flat.",
+      const reason: string =
+        "Curved or non-planar reflective surface requires a non-planar method and was not drawn flat.";
+      findings.push({ mirrorId: id, reason });
+      setDrawFault(object, {
+        code: "reflection-non-planar",
+        about: id,
+        message: reason,
+        category: "error",
       });
       return;
     }
 
+    const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
+      resolution,
+      resolution,
+    );
+    const bound = bindMirrorMaterial(object, target, spec.reflectance);
     mirrors.push({
       id,
       mesh: object,
@@ -85,9 +191,19 @@ export function preparePlanarMirrorSteps(
       planePoint: plane.point,
       planeNormal: plane.normal,
       worldBounds: plane.worldBounds,
-      target: new THREE.WebGLRenderTarget(resolution, resolution),
+      target,
+      uniforms: bound.uniforms,
+      boundMaterials: bound.materials,
     });
-  });
+  }
+
+  function scanScene(): void {
+    scene.traverse((object: THREE.Object3D): void => {
+      if (object instanceof THREE.Mesh) registerMesh(object);
+    });
+  }
+
+  scanScene();
 
   const step: IPlanarMirrorSurface["step"] = {
     id: "planar-mirrors",
@@ -103,9 +219,15 @@ export function preparePlanarMirrorSteps(
       const mainCamera: THREE.Camera = props.camera();
       const visibilityCandidates: IConservativeVisibilityPlan.ICandidate[] = [];
       for (const mirror of mirrors) {
-        if (!isEffectivelyVisible(mirror.mesh)) continue;
+        if (!isEffectivelyVisible(mirror.mesh)) {
+          mirror.uniforms.active.value = 0;
+          continue;
+        }
         const livePlane = extractPlanarGeometry(mirror.mesh);
-        if (livePlane === null) continue;
+        if (livePlane === null) {
+          mirror.uniforms.active.value = 0;
+          continue;
+        }
         mirror.planePoint.copy(livePlane.point);
         mirror.planeNormal.copy(livePlane.normal);
         mirror.worldBounds.copy(livePlane.worldBounds);
@@ -162,6 +284,11 @@ export function preparePlanarMirrorSteps(
           ? undefined
           : [...renderer.clippingPlanes];
 
+      // One level deep: disable planar reflection sampling on EVERY mirror during
+      // reflection draws so a mirror seen in another mirror shows its base background.
+      for (const mirror of mirrors) mirror.uniforms.active.value = 0;
+      const renderedThisPass: IMirrorDescriptor[] = [];
+
       try {
         for (const mirror of mirrors) {
           if (!visibleMirrorIds.has(mirror.id)) {
@@ -193,7 +320,6 @@ export function preparePlanarMirrorSteps(
           }[] = [];
           // One level only: hide the mirror itself during its own reflection pass.
           overrides.push({ object: mirror.mesh, visible: false });
-          // Any nested mirror inside a reflection shows its base background (no recursion).
           const drawnIds: string[] = [];
           for (let i: number = 0; i < reflectionPlan.decisions.length; ++i) {
             const decision = reflectionPlan.decisions[i]!;
@@ -219,12 +345,29 @@ export function preparePlanarMirrorSteps(
           withScopedVisibility(overrides, (): void => {
             renderer.render(scene, reflected.reflectedCamera);
           });
+
+          const share: number = reflected.fresnelReflectance(
+            mirror.reflection.reflectance,
+            mirror.reflection.fresnel === true,
+          );
+          mirror.uniforms.share.value = share;
+          mirror.uniforms.matrix.value
+            .copy(TEXTURE_BIAS_MATRIX)
+            .multiply(reflected.reflectedCamera.projectionMatrix)
+            .multiply(reflected.reflectedCamera.matrixWorldInverse);
+          for (const mat of mirror.boundMaterials) {
+            mat.userData.automovieReflectionShare = share;
+          }
+          renderedThisPass.push(mirror);
           ++renderedViews;
         }
       } finally {
         renderer.setRenderTarget(priorTarget);
         if (priorClipPlanes !== undefined) {
           renderer.clippingPlanes = priorClipPlanes;
+        }
+        for (const mirror of renderedThisPass) {
+          mirror.uniforms.active.value = 1;
         }
       }
     },
@@ -240,10 +383,21 @@ export function preparePlanarMirrorSteps(
     },
     findings,
     drawnByMirror,
+    sync(): void {
+      if (!disposed) scanScene();
+    },
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      for (const mirror of mirrors) mirror.target.dispose();
+      for (const mirror of mirrors) {
+        mirror.uniforms.active.value = 0;
+        mirror.uniforms.map.value = null;
+        for (const mat of mirror.boundMaterials) {
+          delete mat.userData.automovieReflectionTarget;
+          delete mat.userData.automovieReflectionShare;
+        }
+        mirror.target.dispose();
+      }
       mirrors.length = 0;
       allMirrorMeshes.clear();
       drawnByMirror.clear();
@@ -287,9 +441,11 @@ function isEffectivelyVisible(object: THREE.Object3D): boolean {
 function computeWorldSphere(mesh: THREE.Mesh): THREE.Sphere | null {
   const pos = mesh.geometry.getAttribute("position");
   if (!(pos instanceof THREE.BufferAttribute) || pos.count === 0) return null;
-  const box: THREE.Box3 = new THREE.Box3().setFromBufferAttribute(pos);
-  if (box.isEmpty()) return null;
-  const localSphere: THREE.Sphere = box.getBoundingSphere(new THREE.Sphere());
+  if (mesh.geometry.boundingSphere === null) {
+    mesh.geometry.computeBoundingSphere();
+  }
+  const localSphere: THREE.Sphere | null = mesh.geometry.boundingSphere;
+  if (localSphere === null) return null;
   updateWorldPlacement(mesh);
   const e = mesh.matrixWorld.elements;
   const c0: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
@@ -297,7 +453,7 @@ function computeWorldSphere(mesh: THREE.Mesh): THREE.Sphere | null {
   const c2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
   const stretch: number = AutoMovieGeometryMath.hypot(c0, c1, c2);
   // Guard against overflow when scaling local radius by Frobenius matrix stretch.
-  if (stretch === Infinity) return null;
+  if (!Number.isFinite(stretch)) return null;
   return new THREE.Sphere(
     localSphere.center.clone().applyMatrix4(mesh.matrixWorld),
     localSphere.radius * stretch,
@@ -330,7 +486,7 @@ function extractPlanarGeometry(mesh: THREE.Mesh): {
     .subVectors(v1, v0)
     .cross(new THREE.Vector3().subVectors(v2, v0));
   const len: number = normal.length();
-  if (len <= 0) return null;
+  if (!Number.isFinite(len) || len <= 0) return null;
   normal.divideScalar(len);
 
   const box: THREE.Box3 = new THREE.Box3();
@@ -339,7 +495,7 @@ function extractPlanarGeometry(mesh: THREE.Mesh): {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
     box.expandByPoint(v);
     const dist: number = Math.abs(v.clone().sub(v0).dot(normal));
-    if (dist > PLANARITY_TOLERANCE_METRES) return null;
+    if (!Number.isFinite(dist) || dist > PLANARITY_TOLERANCE_METRES) return null;
   }
   const worldBounds: THREE.Sphere = box.getBoundingSphere(new THREE.Sphere());
   return { point: worldBounds.center.clone(), normal, worldBounds };

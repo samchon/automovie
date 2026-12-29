@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieModel, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicTrack, IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieFilmView, IAutoMovieModel, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayerFootage, IAutoMovieSurfaceGraphicLayerShot, IAutoMovieSurfaceGraphicTrack, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderSurfaceGraphic } from "../../scene/material/AutoMovieRenderSurfaceGraphic";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
@@ -515,5 +516,206 @@ describe("prepare", (): void => {
       (visibleScreen.material as THREE.Material).dispose();
       (offscreenScreen.material as THREE.Material).dispose();
     }
+  });
+
+  test("wires public AutoMovieRenderSurfaceGraphic shot and footage playback with clocks, offscreen zero work, depth-1 background and disposal", async (): Promise<void> => {
+    const shotLayer: IAutoMovieSurfaceGraphicLayerShot = {
+      kind: "shot",
+      x: 0,
+      y: 0,
+      width: 0.5,
+      height: 1,
+      shot: "corridor",
+      trimStart: 1.5,
+      trimEnd: 4.5,
+      rate: 0.5,
+      afterEnd: "hold",
+      pixels: 64,
+    };
+    const footageLayer: IAutoMovieSurfaceGraphicLayerFootage = {
+      kind: "footage",
+      x: 0.5,
+      y: 0,
+      width: 0.5,
+      height: 1,
+      source: { type: "decoded", asset: "corridor-clip" },
+      fps: 24,
+      trimStart: 1.5,
+      trimEnd: 4.5,
+      rate: 0.5,
+      afterEnd: "hold",
+    };
+    const screenGraphic: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.15, g: 0.2, b: 0.25, a: null, hex: null },
+      layers: [shotLayer, footageLayer],
+    };
+
+    // Nested shot "corridor" has its own live feed screen; when rendered at depth 1
+    // inside guard-room's monitor, corridor's feed draws its background only (0 nested draws).
+    const [nestedProps, nestedProp] = setup([{ time: 0, graphic: fed }]);
+    const nestedReady = await AutoMovieRenderSurfaceGraphic.prepare({
+      ...nestedProps,
+      shot: { ...nestedProps.shot, id: "corridor" },
+    });
+    assert.ok(nestedReady.success);
+    const nestedGraphics = nestedReady.value;
+    nestedGraphics.apply({
+      shotId: "corridor",
+      shotSecond: 0,
+      surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }],
+    });
+    const nestedFeedMeshes = keyGroups(nestedProp)[0]!.children.filter(
+      (child): child is THREE.Mesh =>
+        child instanceof THREE.Mesh &&
+        child.material instanceof THREE.MeshBasicMaterial &&
+        child.material.map !== null,
+    );
+    assert.equal(nestedFeedMeshes.length, 1);
+    const nestedOriginalMaterial = nestedFeedMeshes[0]!.material;
+
+    const shotCalls: { readonly shot: string; readonly sourceSecond: number; readonly depth: number; readonly width: number; readonly height: number }[] = [];
+    const decodedFrames: { readonly frameIndex: number; readonly sourceSecond: number; disposed: number; readonly texture: THREE.DataTexture }[] = [];
+    let nestedFeedRenders: number = 0;
+
+    const [baseProps, prop] = setup([{ time: 0, graphic: screenGraphic }]);
+    const prepared = await AutoMovieRenderSurfaceGraphic.prepare({
+      ...baseProps,
+      shot: { ...baseProps.shot, id: "guard-room" },
+      shotDurations: new Map([["corridor", 10]]),
+      footageFrames: new Map([["corridor-clip", 120]]),
+      renderShotLayer: ({ shot, sourceSecond, target, renderer: r, depth }) => {
+        shotCalls.push({ shot, sourceSecond, depth, width: target.width, height: target.height });
+        // Simulate rendering the nested shot at depth 1: its own screen MUST draw background only!
+        nestedGraphics.renderFeeds(
+          r,
+          new THREE.Scene(),
+          (): THREE.Camera => new THREE.PerspectiveCamera(),
+          undefined,
+          undefined,
+          depth,
+        );
+        return true;
+      },
+      decodeFootageFrame: ({ frameIndex, sourceSecond }) => {
+        const tex = new THREE.DataTexture(new Uint8Array([255, 128, 64, 255]), 1, 1);
+        const entry = { frameIndex, sourceSecond, disposed: 0, texture: tex };
+        const origDispose = tex.dispose.bind(tex);
+        tex.dispose = (): void => {
+          ++entry.disposed;
+          origDispose();
+        };
+        decodedFrames.push(entry);
+        return tex;
+      },
+    });
+    assert.ok(prepared.success);
+    const graphics = prepared.value;
+
+    // 1. Eager zero-work proof: prepare() performs 0 shot renders and 0 footage decodes.
+    assert.equal(shotCalls.length, 0);
+    assert.equal(decodedFrames.length, 0);
+
+    const host = renderer((): void => {
+      ++nestedFeedRenders;
+    });
+    const viewer = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    viewer.position.set(0, 1, 5);
+    viewer.lookAt(0, 1, 0);
+    // Point viewer away first so screen is offscreen.
+    viewer.rotation.y = Math.PI;
+    viewer.updateMatrixWorld(true);
+
+    const viewAt = (
+      shotSecond: number,
+      screenLayers?: readonly IAutoMovieFilmView.IScreenLayer[],
+    ): Pick<IAutoMovieFilmView, "shotId" | "surfaceGraphics"> & { readonly shotSecond: number } => ({
+      shotId: "guard-room",
+      shotSecond,
+      surfaceGraphics: [
+        {
+          node: "booth",
+          surface: "screen",
+          key: 0,
+          graphic: screenGraphic,
+          ...(screenLayers === undefined ? {} : { screenLayers }),
+        },
+      ],
+    });
+
+    try {
+      // 2. Offscreen zero-work proof at N = 8 and 2N = 16 frames: 0 shot renders and 0 footage decodes!
+      for (const frames of [8, 16]) {
+        for (let f: number = 0; f < frames; ++f) {
+          graphics.apply(viewAt(f * 0.25));
+          graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined, undefined, viewer);
+        }
+        assert.equal(shotCalls.length, 0);
+        assert.equal(decodedFrames.length, 0);
+      }
+
+      // 3. Turn viewer toward screen: at shotSecond = 2.0 (using Film's resolved screenLayers),
+      //    shot renders ONCE at sourceSecond = 2.5 with depth = 1, nested feed draws 0 times and
+      //    uses its background stand-in, and footage decodes frame 60 ONCE!
+      viewer.lookAt(0, 1, 0);
+      viewer.updateMatrixWorld(true);
+      const filmResolvedAt2: readonly IAutoMovieFilmView.IScreenLayer[] = [
+        { index: 0, kind: "shot", renderBackgroundOnly: false, dark: false, shot: "corridor", sourceSecond: 2.5, frameIndex: null },
+        { index: 1, kind: "footage", renderBackgroundOnly: false, dark: false, sourceSecond: 2.5, frameIndex: 60 },
+      ];
+      graphics.apply(viewAt(2.0, filmResolvedAt2));
+      graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined, undefined, viewer);
+      assert.equal(shotCalls.length, 1);
+      assert.deepEqual(shotCalls[0], { shot: "corridor", sourceSecond: 2.5, depth: 1, width: 64, height: 64 });
+      assert.equal(host.getRenderTarget(), null);
+      assert.equal(nestedFeedRenders, 0);
+      assert.notEqual(nestedFeedMeshes[0]!.material, nestedOriginalMaterial);
+      // Returning nestedGraphics to depth 0 restores its live feed material and draws normally.
+      nestedGraphics.renderFeeds(
+        host,
+        new THREE.Scene(),
+        (): THREE.Camera => new THREE.PerspectiveCamera(),
+      );
+      assert.equal(nestedFeedMeshes[0]!.material, nestedOriginalMaterial);
+      assert.equal(nestedFeedRenders, 1);
+      assert.equal(decodedFrames.length, 1);
+      assert.equal(decodedFrames[0]!.frameIndex, 60);
+      assert.equal(decodedFrames[0]!.sourceSecond, 2.5);
+      assert.equal(decodedFrames[0]!.texture.colorSpace, THREE.SRGBColorSpace);
+      assert.equal(decodedFrames[0]!.texture.flipY, false);
+
+      // 4. Repeat / hold work-count proof: 8 repeat draws at the same source second perform 0 extra work!
+      for (let i: number = 0; i < 8; ++i) {
+        graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined, undefined, viewer);
+      }
+      assert.equal(shotCalls.length, 1);
+      assert.equal(decodedFrames.length, 1);
+
+      // Positive control: advancing to a distinct source second (3.0 -> frame 72) adds exactly +1 shot & +1 decode.
+      graphics.apply(viewAt(3.0));
+      graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined, undefined, viewer);
+      assert.equal(shotCalls.length, 2);
+      assert.equal(shotCalls[1]!.sourceSecond, 3.0);
+      assert.equal(decodedFrames.length, 2);
+      assert.equal(decodedFrames[1]!.frameIndex, 72);
+
+      // Dark resolved state performs 0 shot renders and 0 footage decodes.
+      graphics.apply(
+        viewAt(9.0, [
+          { index: 0, kind: "shot", renderBackgroundOnly: false, dark: true, shot: "corridor", sourceSecond: null, frameIndex: null },
+          { index: 1, kind: "footage", renderBackgroundOnly: false, dark: true, sourceSecond: null, frameIndex: null },
+        ]),
+      );
+      graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined, undefined, viewer);
+      assert.equal(shotCalls.length, 2);
+      assert.equal(decodedFrames.length, 2);
+    } finally {
+      // 5. Idempotent disposal releases every cached decoded texture once and detaches roots.
+      graphics.dispose();
+      graphics.dispose();
+      nestedGraphics.dispose();
+    }
+    assert.equal(prop.object.children.length, 0);
+    assert.deepEqual(decodedFrames.map((d) => d.disposed), [1, 1]);
   });
 });

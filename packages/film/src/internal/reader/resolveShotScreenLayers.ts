@@ -1,30 +1,12 @@
 import type {
+  IAutoMovieFilmView,
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieSurfaceGraphicLayerFootage,
   IAutoMovieSurfaceGraphicLayerShot,
 } from "@automovie/interface";
 
+import { findShotScreenCycle } from "./findShotScreenCycle";
 import { resolveScreenLayerClock } from "./resolveScreenLayerClock";
-
-type ScreenDynamicLayer =
-  | IAutoMovieSurfaceGraphicLayerFeed
-  | IAutoMovieSurfaceGraphicLayerShot
-  | IAutoMovieSurfaceGraphicLayerFootage;
-
-interface IShotScreenDeclaration {
-  readonly duration: number;
-  readonly layers: readonly ScreenDynamicLayer[];
-}
-
-interface IResolvedScreenLayer {
-  readonly index: number;
-  readonly kind: ScreenDynamicLayer["kind"];
-  readonly renderBackgroundOnly: boolean;
-  readonly dark: boolean;
-  readonly shot?: string;
-  readonly sourceSecond: number | null;
-  readonly frameIndex: number | null;
-}
 
 /**
  * Resolve dynamic screen layers (`shot`, `footage`, `feed`) for one shot at
@@ -33,20 +15,19 @@ interface IResolvedScreenLayer {
  * screen inside a shown shot), and reporting missing footage frames (#8801 G3).
  */
 export function resolveShotScreenLayers(props: {
-  readonly shots: ReadonlyMap<string, IShotScreenDeclaration>;
+  readonly shots: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>;
   readonly shotId: string;
   readonly screenSecond: number;
   readonly depth?: number;
   readonly footageFrames?: ReadonlyMap<string, number>;
 }): {
   readonly success: boolean;
-  readonly layers: readonly IResolvedScreenLayer[];
+  readonly layers: readonly resolveShotScreenLayers.IResolvedLayer[];
   readonly findings: readonly { readonly path: string; readonly reason: string }[];
 } {
   const depth: number = props.depth ?? 0;
-  const current: IShotScreenDeclaration | undefined = props.shots.get(
-    props.shotId,
-  );
+  const current: resolveShotScreenLayers.IShotDeclaration | undefined =
+    props.shots.get(props.shotId);
   if (current === undefined) {
     return {
       success: false,
@@ -60,11 +41,11 @@ export function resolveShotScreenLayers(props: {
     };
   }
 
-  const resolved: IResolvedScreenLayer[] = [];
+  const resolved: resolveShotScreenLayers.IResolvedLayer[] = [];
   const findings: { readonly path: string; readonly reason: string }[] = [];
 
   for (let i: number = 0; i < current.layers.length; ++i) {
-    const layer: ScreenDynamicLayer = current.layers[i]!;
+    const layer: resolveShotScreenLayers.DynamicLayer = current.layers[i]!;
     const path: string = `shots.${props.shotId}.layers[${i}]`;
 
     // Depth >= 1: a screen standing inside a shown shot draws its graphic background only.
@@ -93,7 +74,7 @@ export function resolveShotScreenLayers(props: {
     }
 
     if (layer.kind === "shot") {
-      const cycle: readonly string[] | null = findShotCycle(
+      const cycle: readonly string[] | null = findShotScreenCycle(
         props.shots,
         props.shotId,
         layer.shot,
@@ -105,9 +86,8 @@ export function resolveShotScreenLayers(props: {
         });
         continue;
       }
-      const targetShot: IShotScreenDeclaration | undefined = props.shots.get(
-        layer.shot,
-      );
+      const targetShot: resolveShotScreenLayers.IShotDeclaration | undefined =
+        props.shots.get(layer.shot);
       if (targetShot === undefined) {
         findings.push({
           path: `${path}.shot`,
@@ -115,11 +95,15 @@ export function resolveShotScreenLayers(props: {
         });
         continue;
       }
+      const effectiveEnd: number | undefined =
+        layer.trimEnd !== undefined && targetShot.duration !== undefined
+          ? Math.min(layer.trimEnd, targetShot.duration)
+          : (layer.trimEnd ?? targetShot.duration);
       const clocked = resolveScreenLayerClock({
         screenSecond: props.screenSecond,
         ...(layer.trimStart === undefined ? {} : { trimStart: layer.trimStart }),
-        ...(layer.trimEnd === undefined ? {} : { trimEnd: layer.trimEnd }),
-        sourceDuration: targetShot.duration,
+        ...(effectiveEnd === undefined ? {} : { trimEnd: effectiveEnd }),
+        ...(targetShot.duration === undefined ? {} : { sourceDuration: targetShot.duration }),
         ...(layer.rate === undefined ? {} : { rate: layer.rate }),
         afterEnd: layer.afterEnd,
       });
@@ -136,7 +120,7 @@ export function resolveShotScreenLayers(props: {
     }
 
     // layer.kind === "footage"
-    if (layer.fps <= 0 || layer.fps === Infinity) {
+    if (!Number.isFinite(layer.fps) || layer.fps <= 0) {
       findings.push({
         path: `${path}.fps`,
         reason: "Footage layer fps must be positive.",
@@ -212,30 +196,16 @@ export function resolveShotScreenLayers(props: {
   };
 }
 
-function findShotCycle(
-  shots: ReadonlyMap<string, IShotScreenDeclaration>,
-  rootId: string,
-  startTarget: string,
-): readonly string[] | null {
-  const stack: string[] = [rootId];
-  const visited: Set<string> = new Set();
+export namespace resolveShotScreenLayers {
+  export type DynamicLayer =
+    | IAutoMovieSurfaceGraphicLayerFeed
+    | IAutoMovieSurfaceGraphicLayerShot
+    | IAutoMovieSurfaceGraphicLayerFootage;
 
-  function dfs(current: string): readonly string[] | null {
-    if (current === rootId) return [...stack, rootId];
-    if (visited.has(current)) return null;
-    visited.add(current);
-    stack.push(current);
-    const decl: IShotScreenDeclaration | undefined = shots.get(current);
-    if (decl !== undefined) {
-      for (const layer of decl.layers) {
-        if (layer.kind !== "shot") continue;
-        const hit = dfs(layer.shot);
-        if (hit !== null) return hit;
-      }
-    }
-    stack.pop();
-    return null;
+  export interface IShotDeclaration {
+    readonly duration?: number;
+    readonly layers: readonly DynamicLayer[];
   }
 
-  return dfs(startTarget);
+  export type IResolvedLayer = IAutoMovieFilmView.IScreenLayer;
 }

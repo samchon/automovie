@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmOptics,
+  IAutoMovieFilmView,
   IAutoMovieFont,
   IAutoMovieGeometryError,
   IAutoMovieModel,
@@ -13,7 +14,9 @@ import type {
   IAutoMovieModelPlace,
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerFootage,
   IAutoMovieSurfaceGraphicLayerImage,
+  IAutoMovieSurfaceGraphicLayerShot,
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -44,6 +47,7 @@ import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame";
 import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { prepareScreenMediaLayer } from "./prepareScreenMediaLayer";
 import { prepareSurfaceClip } from "./prepareSurfaceClip";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
@@ -110,6 +114,35 @@ export async function prepare(
   const keyGroups: THREE.Group[][] = [];
   const activeTracks: IAutoMovieSurfaceGraphicTrack[] = [];
   const feeds: ISurfaceGraphicFeed[] = [];
+  interface ISurfaceGraphicShotMedia {
+    readonly trackIndex: number;
+    readonly keyIndex: number;
+    readonly keyTime: number;
+    readonly layerIndex: number;
+    readonly layer: IAutoMovieSurfaceGraphicLayerShot;
+    readonly target: THREE.WebGLRenderTarget;
+    readonly standIn: THREE.Material;
+    readonly darkMaterial: THREE.Material;
+    meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
+    liveMaterials: THREE.Material[];
+    group: THREE.Group;
+    controller: ReturnType<typeof prepareScreenMediaLayer<boolean>> | null;
+  }
+  interface ISurfaceGraphicFootageMedia {
+    readonly trackIndex: number;
+    readonly keyIndex: number;
+    readonly keyTime: number;
+    readonly layerIndex: number;
+    readonly layer: IAutoMovieSurfaceGraphicLayerFootage;
+    readonly standIn: THREE.Material;
+    readonly darkMaterial: THREE.Material;
+    meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
+    liveMaterials: THREE.Material[];
+    group: THREE.Group;
+    controller: ReturnType<typeof prepareScreenMediaLayer<THREE.Texture>> | null;
+  }
+  const shotMedias: ISurfaceGraphicShotMedia[] = [];
+  const footageMedias: ISurfaceGraphicFootageMedia[] = [];
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
   const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
@@ -124,6 +157,17 @@ export async function prepare(
       feed.target.dispose();
       feed.standIn.dispose();
       if (feed.stage !== null) disposeFilmResponseStage(feed.stage);
+    }
+    for (const shotMedia of shotMedias) {
+      shotMedia.controller?.dispose();
+      shotMedia.target.dispose();
+      shotMedia.standIn.dispose();
+      shotMedia.darkMaterial.dispose();
+    }
+    for (const footageMedia of footageMedias) {
+      footageMedia.controller?.dispose();
+      footageMedia.standIn.dispose();
+      footageMedia.darkMaterial.dispose();
     }
   }
 
@@ -247,10 +291,10 @@ export async function prepare(
         ? object.object
         : (rigid ?? object.object);
 
-      /** The raster of a feed, no longer than the renderer stores. */
+      /** The raster of a feed or shot screen, no longer than the renderer stores. */
       const edge: number = props.capabilities?.textureEdge ?? Infinity;
       function rasterOf(
-        layer: IAutoMovieSurfaceGraphicLayerFeed,
+        layer: Pick<IAutoMovieSurfaceGraphicLayerFeed, "pixels" | "width" | "height">,
       ): { readonly width: number; readonly height: number; readonly long: number } {
         const wide: number = AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
           layer,
@@ -267,7 +311,7 @@ export async function prepare(
       }
       for (const [keyIndex, key] of track.keys.entries())
         for (const [layerIndex, layer] of key.graphic.layers.entries()) {
-          if (layer.kind !== "feed") continue;
+          if (layer.kind !== "feed" && layer.kind !== "shot") continue;
           const { height, long } = rasterOf(layer);
           if (long > edge)
             tell(`keys[${keyIndex}].graphic.layers[${layerIndex}].pixels`, layer.pixels,
@@ -349,14 +393,40 @@ export async function prepare(
       const extraReliefs: readonly ISurfaceClip[] =
         batches.slice(1);
       const sheets: ISurfaceGraphicSheet[] = [];
+      const activeTrackIndex: number = activeTracks.length;
       const groups: THREE.Group[] = track.keys.map(
         (
           key: IAutoMovieSurfaceGraphicTrack["keys"][number],
           keyIndex: number,
         ): THREE.Group => {
           const made: ISurfaceGraphicFeed[] = [];
+          const madeShots: ISurfaceGraphicShotMedia[] = [];
+          const madeFootages: ISurfaceGraphicFootageMedia[] = [];
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
+          const shotMeshLists: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
+          const footageMeshLists: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
           const before: number = sheets.length;
+          function makeStandIn(): THREE.Material {
+            return key.graphic.background === null
+              ? new THREE.MeshBasicMaterial({
+                  colorWrite: false,
+                  depthWrite: false,
+                  transparent: true,
+                  ...SURFACE_GRAPHIC_OFFSET,
+                })
+              : createSurfaceGraphicMaterial(
+                  key.graphic.emission,
+                  key.graphic.background,
+                );
+          }
+          function makeDark(): THREE.Material {
+            return createSurfaceGraphicMaterial(key.graphic.emission, {
+              r: 0,
+              g: 0,
+              b: 0,
+              a: null,
+            });
+          }
           const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
             graphic: key.graphic,
             path: `${path}.keys[${keyIndex}].graphic`,
@@ -366,18 +436,7 @@ export async function prepare(
               const raster: ReturnType<typeof rasterOf> = rasterOf(layer);
               const target: THREE.WebGLRenderTarget =
                 new THREE.WebGLRenderTarget(raster.width, raster.height);
-              const standIn: THREE.Material =
-                key.graphic.background === null
-                  ? new THREE.MeshBasicMaterial({
-                      colorWrite: false,
-                      depthWrite: false,
-                      transparent: true,
-                      ...SURFACE_GRAPHIC_OFFSET,
-                    })
-                  : createSurfaceGraphicMaterial(
-                      key.graphic.emission,
-                      key.graphic.background,
-                    );
+              const standIn: THREE.Material = makeStandIn();
               made.push({
                 target,
                 standIn,
@@ -390,6 +449,55 @@ export async function prepare(
               return target.texture;
             },
             feeds: meshes,
+            shot: (
+              layer: IAutoMovieSurfaceGraphicLayerShot,
+              layerIndex: number,
+            ): THREE.Texture => {
+              const raster: ReturnType<typeof rasterOf> = rasterOf(layer);
+              const target: THREE.WebGLRenderTarget =
+                new THREE.WebGLRenderTarget(raster.width, raster.height);
+              const entry: ISurfaceGraphicShotMedia = {
+                trackIndex: activeTrackIndex,
+                keyIndex,
+                keyTime: key.time,
+                layerIndex,
+                layer,
+                target,
+                standIn: makeStandIn(),
+                darkMaterial: makeDark(),
+                meshes: [],
+                liveMaterials: [],
+                group: null!,
+                controller: null,
+              };
+              madeShots.push(entry);
+              shotMedias.push(entry);
+              return target.texture;
+            },
+            shots: shotMeshLists,
+            footage: (
+              layer: IAutoMovieSurfaceGraphicLayerFootage,
+              layerIndex: number,
+            ): THREE.Texture | null => {
+              // Do ZERO decoding during prepare(): frames decode lazily on first visible render.
+              const entry: ISurfaceGraphicFootageMedia = {
+                trackIndex: activeTrackIndex,
+                keyIndex,
+                keyTime: key.time,
+                layerIndex,
+                layer,
+                standIn: makeStandIn(),
+                darkMaterial: makeDark(),
+                meshes: [],
+                liveMaterials: [],
+                group: null!,
+                controller: null,
+              };
+              madeFootages.push(entry);
+              footageMedias.push(entry);
+              return null;
+            },
+            footages: footageMeshLists,
             width: surface.width!,
             depth: surface.depth!,
             ...(outline === undefined ? {} : { outline }),
@@ -413,17 +521,35 @@ export async function prepare(
           for (const sheet of sheets.slice(before)) sheet.key = group;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.meshes = meshes[index]!;
+            feed.liveMaterials = feed.meshes.map(
+              (
+                mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+              ): THREE.Material => mesh.material,
+            );
             feed.group = group;
-            for (const material of new Set(
-              feed.meshes.map(
-                (
-                  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
-                ): THREE.Material =>
-                  mesh.material,
-              ),
-            ))
+            for (const material of new Set(feed.liveMaterials))
               addReadableVertexPatch(material, decodeSurfaceFeedPatch(encoded));
           });
+          madeShots.forEach(
+            (shotMedia: ISurfaceGraphicShotMedia, index: number): void => {
+              shotMedia.meshes = shotMeshLists[index]!;
+              shotMedia.liveMaterials = shotMedia.meshes.map(
+                (mesh): THREE.Material => mesh.material,
+              );
+              shotMedia.group = group;
+              for (const material of new Set(shotMedia.liveMaterials))
+                addReadableVertexPatch(material, decodeSurfaceFeedPatch(encoded));
+            },
+          );
+          madeFootages.forEach(
+            (footageMedia: ISurfaceGraphicFootageMedia, index: number): void => {
+              footageMedia.meshes = footageMeshLists[index]!;
+              footageMedia.liveMaterials = footageMedia.meshes.map(
+                (mesh): THREE.Material => mesh.material,
+              );
+              footageMedia.group = group;
+            },
+          );
           group.visible = false;
           root.add(group);
           return group;
@@ -439,13 +565,68 @@ export async function prepare(
   }
 
   let disposed: boolean = false;
+  let activeShotSecond: number = 0;
+  const resolvedByTrack: Map<
+    number,
+    ReadonlyMap<number, IAutoMovieFilmView.IScreenLayer>
+  > = new Map();
+
+  function setMeshMaterials(
+    meshes: readonly THREE.Mesh<THREE.BufferGeometry, THREE.Material>[],
+    material: THREE.Material | readonly THREE.Material[],
+  ): void {
+    for (let i: number = 0; i < meshes.length; ++i) {
+      meshes[i]!.material = Array.isArray(material)
+        ? (material[i] ?? material[0]!)
+        : material;
+    }
+  }
+
+  function swapDynamicScreensToStandIn(): [
+    THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+    THREE.Material,
+  ][] {
+    const saved: [
+      THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+      THREE.Material,
+    ][] = [];
+    for (const feed of feeds) {
+      for (const mesh of feed.meshes) {
+        saved.push([mesh, mesh.material]);
+        mesh.material = feed.standIn;
+      }
+    }
+    for (const shotMedia of shotMedias) {
+      for (const mesh of shotMedia.meshes) {
+        saved.push([mesh, mesh.material]);
+        mesh.material = shotMedia.standIn;
+      }
+    }
+    for (const footageMedia of footageMedias) {
+      for (const mesh of footageMedia.meshes) {
+        saved.push([mesh, mesh.material]);
+        mesh.material = footageMedia.standIn;
+      }
+    }
+    return saved;
+  }
+
   const mounted: IAutoMovieRenderSurfaceGraphicsObject = {
     apply: (view): void => {
       if (view.shotId !== props.shot.id)
         throw new RangeError("Unexpected surface graphic shot");
+      activeShotSecond = view.shotSecond ?? 0;
+      resolvedByTrack.clear();
       for (const [index, track] of activeTracks.entries()) {
-        const shown: number | undefined = view.surfaceGraphics.find((item) =>
-          item.node === track.node && item.surface === track.surface)?.key;
+        const entry = view.surfaceGraphics.find(
+          (item) => item.node === track.node && item.surface === track.surface,
+        );
+        const shown: number | undefined = entry?.key;
+        if (entry?.screenLayers !== undefined) {
+          const map: Map<number, IAutoMovieFilmView.IScreenLayer> = new Map();
+          for (const sl of entry.screenLayers) map.set(sl.index, sl);
+          resolvedByTrack.set(index, map);
+        }
         const root: THREE.Group = roots[index]!;
         clearDrawFaults(root, "graphic-key-unknown");
         if (shown === undefined || !keyGroups[index]![shown]) setDrawFault(root, {
@@ -462,93 +643,281 @@ export async function prepare(
       camera: (id: string) => THREE.Camera | undefined,
       response?: { optics: IAutoMovieFilmOptics; seconds: number },
       viewer?: THREE.Camera,
+      depth: number = 0,
     ): void => {
+      if (disposed) return;
+      if (depth >= 1) {
+        // Single-level depth guard: inside a shown shot or feed, every dynamic
+        // screen draws its graphic background only with zero renders or decodes.
+        for (const feed of feeds) {
+          if (feed.group.visible && feed.group.parent?.visible === true) {
+            setMeshMaterials(feed.meshes, feed.standIn);
+          }
+        }
+        for (const shotMedia of shotMedias) {
+          if (shotMedia.group.visible && shotMedia.group.parent?.visible === true) {
+            setMeshMaterials(shotMedia.meshes, shotMedia.standIn);
+          }
+        }
+        for (const footageMedia of footageMedias) {
+          if (
+            footageMedia.group.visible &&
+            footageMedia.group.parent?.visible === true
+          ) {
+            setMeshMaterials(footageMedia.meshes, footageMedia.standIn);
+          }
+        }
+        return;
+      }
+
+      // Restore live feed materials at depth 0 in case a prior depth >= 1 call
+      // left them on their graphic background stand-in.
+      for (const feed of feeds) {
+        if (
+          feed.liveMaterials !== undefined &&
+          feed.group.visible &&
+          feed.group.parent?.visible === true
+        ) {
+          setMeshMaterials(feed.meshes, feed.liveMaterials);
+        }
+      }
+
       const seen: ((mesh: THREE.Mesh) => boolean) | undefined =
         viewer === undefined ? undefined : findSeen(viewer);
-      const shown: ISurfaceGraphicFeed[] = feeds.filter(
+      const shownFeeds: ISurfaceGraphicFeed[] = feeds.filter(
         (feed: ISurfaceGraphicFeed): boolean =>
           feed.group.visible && feed.group.parent?.visible === true &&
           (seen === undefined || feed.meshes.some(seen)),
       );
-      if (shown.length === 0) return;
+      const activeShots: ISurfaceGraphicShotMedia[] = shotMedias.filter(
+        (entry: ISurfaceGraphicShotMedia): boolean =>
+          entry.group.visible && entry.group.parent?.visible === true,
+      );
+      const activeFootages: ISurfaceGraphicFootageMedia[] = footageMedias.filter(
+        (entry: ISurfaceGraphicFootageMedia): boolean =>
+          entry.group.visible && entry.group.parent?.visible === true,
+      );
+      if (
+        shownFeeds.length === 0 &&
+        activeShots.length === 0 &&
+        activeFootages.length === 0
+      )
+        return;
       encoded.value = response === undefined ? 0 : 1;
 
-      // Every feed draws as its background inside a feed, so no screen shows
-      // a view of itself and the feed stays one level deep.
-      const saved: [
-        THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
-        THREE.Material,
-      ][] = [];
-      for (const feed of feeds)
-        for (const mesh of feed.meshes) {
-          saved.push([mesh, mesh.material]);
-          mesh.material = feed.standIn;
-        }
-      const previous: THREE.WebGLRenderTarget | null =
-        renderer.getRenderTarget();
-      // The feeds show one instant, so cameras of the same layers share its shadow maps.
-      let kept: { readonly mask: number; readonly release: () => void } | undefined;
-      try {
-        for (const feed of shown) {
-          const view: THREE.Camera | undefined = camera(feed.camera);
-          for (const mesh of feed.meshes)
-            clearDrawFaults(mesh, "feed-camera-missing");
-          if (view === undefined) {
-            if (feed.meshes[0] !== undefined)
-              setDrawFault(feed.meshes[0], {
-                code: "feed-camera-missing",
-                message: `The screen keeps its last picture, because the camera "${feed.camera}" that feeds it is not built.`,
-              });
-            continue;
-          }
-          const perspective: THREE.PerspectiveCamera | null =
-            isPerspectiveCamera(view) ? view : null;
-          const aspect: number | undefined = perspective?.aspect;
-          if (perspective !== null) {
-            perspective.aspect = feed.target.width / feed.target.height;
-            perspective.updateProjectionMatrix();
-          }
-
-          if (kept !== undefined && kept.mask !== view.layers.mask) {
-            kept.release();
-            kept = undefined;
-          }
-
-          // The camera gets its own aspect back even when the draw throws.
-          try {
-            renderer.setRenderTarget(feed.target);
-            if (response === undefined) renderer.render(scene, view);
-            else {
-              // The film's own response, so the screen shows the exposed and
-              // graded picture; each feed keeps a stage at its own raster.
-              feed.stage ??= createFilmResponseStage();
-              drawFilmResponseStage(feed.stage, {
-                renderer,
-                scene,
-                camera: view,
-                optics: response.optics,
-                seconds: response.seconds,
-                width: feed.target.width,
-                height: feed.target.height,
-              });
+      // 1. Render live camera feeds (swapping all dynamic screens to their graphic
+      //    background so no screen ever shows itself or recurses).
+      if (shownFeeds.length > 0) {
+        const saved = swapDynamicScreensToStandIn();
+        const previous: THREE.WebGLRenderTarget | null =
+          renderer.getRenderTarget();
+        // The feeds show one instant, so cameras of the same layers share its shadow maps.
+        let kept: { readonly mask: number; readonly release: () => void } | undefined;
+        try {
+          for (const feed of shownFeeds) {
+            const view: THREE.Camera | undefined = camera(feed.camera);
+            for (const mesh of feed.meshes)
+              clearDrawFaults(mesh, "feed-camera-missing");
+            if (view === undefined) {
+              if (feed.meshes[0] !== undefined)
+                setDrawFault(feed.meshes[0], {
+                  code: "feed-camera-missing",
+                  message: `The screen keeps its last picture, because the camera "${feed.camera}" that feeds it is not built.`,
+                });
+              continue;
             }
-            kept ??= { mask: view.layers.mask, release: keepShadows(scene) };
-          } finally {
+            const perspective: THREE.PerspectiveCamera | null =
+              isPerspectiveCamera(view) ? view : null;
+            const aspect: number | undefined = perspective?.aspect;
             if (perspective !== null) {
-              perspective.aspect = aspect!;
+              perspective.aspect = feed.target.width / feed.target.height;
               perspective.updateProjectionMatrix();
             }
+
+            if (kept !== undefined && kept.mask !== view.layers.mask) {
+              kept.release();
+              kept = undefined;
+            }
+
+            // The camera gets its own aspect back even when the draw throws.
+            try {
+              renderer.setRenderTarget(feed.target);
+              if (response === undefined) renderer.render(scene, view);
+              else {
+                // The film's own response, so the screen shows the exposed and
+                // graded picture; each feed keeps a stage at its own raster.
+                feed.stage ??= createFilmResponseStage();
+                drawFilmResponseStage(feed.stage, {
+                  renderer,
+                  scene,
+                  camera: view,
+                  optics: response.optics,
+                  seconds: response.seconds,
+                  width: feed.target.width,
+                  height: feed.target.height,
+                });
+              }
+              kept ??= { mask: view.layers.mask, release: keepShadows(scene) };
+            } finally {
+              if (perspective !== null) {
+                perspective.aspect = aspect!;
+                perspective.updateProjectionMatrix();
+              }
+            }
+          }
+        } finally {
+          kept?.release();
+          renderer.setRenderTarget(previous);
+          for (const [mesh, material] of saved) mesh.material = material;
+        }
+      }
+
+      // 2. Render referenced shot screen layers on demand when in view at depth 0.
+      for (const shotMedia of activeShots) {
+        if (shotMedia.meshes.length === 0) continue;
+        if (shotMedia.controller === null) {
+          const duration: number | undefined = props.shotDurations?.get(
+            shotMedia.layer.shot,
+          );
+          shotMedia.controller = prepareScreenMediaLayer<boolean>({
+            id: `${props.shot.id}:${shotMedia.trackIndex}:${shotMedia.keyIndex}:${shotMedia.layerIndex}`,
+            screenMesh: shotMedia.meshes[0]!,
+            screenMeshes: shotMedia.meshes,
+            layer: shotMedia.layer,
+            ...(duration === undefined ? {} : { sourceDuration: duration }),
+            prepareShot: (shotId: string, sourceSecond: number): boolean => {
+              if (props.renderShotLayer === undefined) return false;
+              const saved = swapDynamicScreensToStandIn();
+              const previous: THREE.WebGLRenderTarget | null =
+                renderer.getRenderTarget();
+              try {
+                renderer.setRenderTarget(shotMedia.target);
+                const drawn = props.renderShotLayer({
+                  shot: shotId,
+                  sourceSecond,
+                  target: shotMedia.target,
+                  renderer,
+                  ...(response === undefined ? {} : { response }),
+                  depth: 1,
+                });
+                return drawn !== false;
+              } finally {
+                renderer.setRenderTarget(previous);
+                for (const [mesh, material] of saved) mesh.material = material;
+              }
+            },
+          });
+        }
+        const resolved: IAutoMovieFilmView.IScreenLayer | undefined =
+          resolvedByTrack.get(shotMedia.trackIndex)?.get(shotMedia.layerIndex);
+        const result = shotMedia.controller.update(
+          viewer,
+          activeShotSecond - shotMedia.keyTime,
+          0,
+          resolved,
+        );
+        if (!result.visible) continue;
+        for (const mesh of shotMedia.meshes)
+          clearDrawFaults(mesh, "screen-shot-missing");
+        if (result.backgroundOnly) {
+          setMeshMaterials(shotMedia.meshes, shotMedia.standIn);
+          continue;
+        }
+        if (result.dark) {
+          setMeshMaterials(shotMedia.meshes, shotMedia.darkMaterial);
+          continue;
+        }
+        if (result.frame !== true) {
+          setMeshMaterials(shotMedia.meshes, shotMedia.darkMaterial);
+          setDrawFault(shotMedia.meshes[0]!, {
+            code: "screen-shot-missing",
+            message: `The screen shows dark because shot "${shotMedia.layer.shot}" could not be rendered at source second ${result.sourceSecond}.`,
+          });
+          continue;
+        }
+        setMeshMaterials(shotMedia.meshes, shotMedia.liveMaterials);
+      }
+
+      // 3. Decode moving-footage frames lazily on demand when in view at depth 0.
+      for (const footageMedia of activeFootages) {
+        if (footageMedia.meshes.length === 0) continue;
+        if (footageMedia.controller === null) {
+          const totalFrames: number | undefined =
+            footageMedia.layer.source.type === "sequence"
+              ? footageMedia.layer.source.frames.length
+              : props.footageFrames?.get(footageMedia.layer.source.asset);
+          footageMedia.controller = prepareScreenMediaLayer<THREE.Texture>({
+            id: `${props.shot.id}:${footageMedia.trackIndex}:${footageMedia.keyIndex}:${footageMedia.layerIndex}`,
+            screenMesh: footageMedia.meshes[0]!,
+            screenMeshes: footageMedia.meshes,
+            layer: footageMedia.layer,
+            ...(totalFrames === undefined ? {} : { totalFrames }),
+            decodeFrame: (
+              frameIndex: number,
+              sourceSecond: number,
+            ): THREE.Texture | null => {
+              if (props.decodeFootageFrame === undefined) return null;
+              const tex: THREE.Texture | null = props.decodeFootageFrame({
+                source: footageMedia.layer.source,
+                frameIndex,
+                sourceSecond,
+                fps: footageMedia.layer.fps,
+              });
+              if (tex !== null) {
+                assignTextureColorSpace(tex, THREE.SRGBColorSpace);
+                tex.flipY = false;
+                tex.needsUpdate = true;
+              }
+              return tex;
+            },
+            disposeFrame: (tex: THREE.Texture): void => {
+              tex.dispose();
+            },
+          });
+        }
+        const resolved: IAutoMovieFilmView.IScreenLayer | undefined =
+          resolvedByTrack
+            .get(footageMedia.trackIndex)
+            ?.get(footageMedia.layerIndex);
+        const result = footageMedia.controller.update(
+          viewer,
+          activeShotSecond - footageMedia.keyTime,
+          0,
+          resolved,
+        );
+        if (!result.visible) continue;
+        for (const mesh of footageMedia.meshes)
+          clearDrawFaults(mesh, "screen-footage-missing");
+        if (result.backgroundOnly) {
+          setMeshMaterials(footageMedia.meshes, footageMedia.standIn);
+          continue;
+        }
+        if (result.dark || result.frame === null) {
+          setMeshMaterials(footageMedia.meshes, footageMedia.darkMaterial);
+          if (!result.dark) {
+            setDrawFault(footageMedia.meshes[0]!, {
+              code: "screen-footage-missing",
+              message: `The screen shows dark because footage has no decodable frame at source second ${result.sourceSecond} (frame ${result.frameIndex}).`,
+            });
+          }
+          continue;
+        }
+        for (const material of new Set(footageMedia.liveMaterials)) {
+          const textured = material as
+            | THREE.MeshBasicMaterial
+            | THREE.MeshLambertMaterial;
+          if (textured.map !== result.frame) {
+            textured.map = result.frame;
+            textured.needsUpdate = true;
           }
         }
-      } finally {
-        kept?.release();
-        renderer.setRenderTarget(previous);
-        for (const [mesh, material] of saved) mesh.material = material;
+        setMeshMaterials(footageMedia.meshes, footageMedia.liveMaterials);
       }
     },
     dispose: (): void => {
       if (disposed) return;
       disposed = true;
+      resolvedByTrack.clear();
       release();
     },
   };

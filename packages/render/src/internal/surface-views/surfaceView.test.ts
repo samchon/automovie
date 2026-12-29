@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
+import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
+import { createModel } from "../test/engine/createModel";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { preparePlanarMirrorSteps } from "./preparePlanarMirrorSteps";
 import { reflectCameraAcrossPlane } from "./reflectCameraAcrossPlane";
 
@@ -258,6 +262,247 @@ describe("planar mirror and still water surface views (#8800 G1)", (): void => {
         m.geometry.dispose();
         (m.material as THREE.Material).dispose();
       }
+    }
+  });
+
+  test("wires planar mirrors through public AutoMovieRenderFilm.subject placedSteps, reflection binding, draw faults and disposal", async (): Promise<void> => {
+    // Control: a scene without reflective materials registers NO planar-mirrors placedStep.
+    const plainScene: THREE.Scene = new THREE.Scene();
+    const plainCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    const plainSubject = await AutoMovieRenderFilm.subject("plain", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene: plainScene,
+        camera: plainCam,
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+    try {
+      assert.equal(plainSubject.placedSteps, undefined);
+    } finally {
+      plainSubject.dispose();
+    }
+
+    // Scene with visible planar mirror, offscreen planar mirror, curved reflective window,
+    // chair behind the camera, and pipe behind the mirror.
+    const scene: THREE.Scene = new THREE.Scene();
+    const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
+    cam.position.set(0, 1.5, 5);
+    cam.lookAt(0, 1.5, 0);
+
+    const visibleMirror: THREE.Mesh = makeMirrorMesh("dressing-mirror", [0, 1.5, 0]);
+    const offscreenMirror: THREE.Mesh = makeMirrorMesh("hall-mirror", [100, 1.5, 0]);
+    const curvedMat: THREE.MeshPhysicalMaterial = buildRenderMaterial({
+      id: "curved-glass",
+      name: "curved-glass",
+      baseColor: { r: 0.9, g: 0.95, b: 1, a: 1, hex: null },
+      metallic: 0.1,
+      roughness: 0.02,
+      emissive: null,
+      opacity: 1,
+      baseColorTexture: null,
+      reflection: { reflectance: 0.85, maxRoughness: 0.1 },
+    });
+    const curvedWindow: THREE.Mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(3, 3, 2, 16, 1, true),
+      curvedMat,
+    );
+    curvedWindow.name = "curved-shop-window";
+
+    const propGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.8, 1.0, 0.8);
+    const propMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const chairBehindCam: THREE.Mesh = new THREE.Mesh(propGeo, propMat);
+    chairBehindCam.name = "chair-behind-camera";
+    chairBehindCam.position.set(0, 1.5, 9);
+    const pipeBehindMirror: THREE.Mesh = new THREE.Mesh(propGeo, propMat);
+    pipeBehindMirror.name = "pipe-behind-mirror";
+    pipeBehindMirror.position.set(0, 1.5, -5);
+    scene.add(visibleMirror, offscreenMirror, curvedWindow, chairBehindCam, pipeBehindMirror);
+
+    let productionDisposed: number = 0;
+    const subject = await AutoMovieRenderFilm.subject("mirror-room", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene,
+        camera: cam,
+        seek: (): void => {
+          scene.updateMatrixWorld(true);
+        },
+        dispose: (): void => {
+          ++productionDisposed;
+        },
+      }),
+    }).create();
+
+    try {
+      assert.ok(subject.placedSteps?.some((step) => step.id === "planar-mirrors"));
+
+      // Observe placed inspection: curved shop window reports reflection-non-planar draw fault!
+      await subject.seek(0);
+      const diagnostics = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(subject, 0, "capture");
+      assert.ok(
+        diagnostics?.findings.some((f) => f.code === "reflection-non-planar"),
+        "curved reflective window must surface reflection-non-planar finding via public inspection",
+      );
+
+      // Run public preparePlacedScene: renders exactly 1 view (visible mirror only), draws
+      // chair-behind-camera, excludes pipe-behind-mirror, binds reflection target & shader patch.
+      const seenInMirror: Set<string> = new Set();
+      let renderCalls: number = 0;
+      let clipPlanesDuringPass: number = 0;
+      const baseRenderer = makeMirrorRenderer((s, _c, clips) => {
+        ++renderCalls;
+        clipPlanesDuringPass = clips.length;
+        s.traverseVisible((obj: THREE.Object3D): void => {
+          if (obj instanceof THREE.Mesh) seenInMirror.add(obj.name);
+        });
+      });
+      const renderer = Object.assign(baseRenderer, {
+        getViewport: (v: THREE.Vector4) => v,
+        setViewport: (): void => undefined,
+        getScissor: (v: THREE.Vector4) => v,
+        setScissor: (): void => undefined,
+        getScissorTest: (): boolean => false,
+        setScissorTest: (): void => undefined,
+      });
+
+      const skipped = AutoMovieRenderDraw.preparePlacedScene(
+        subject,
+        renderer as unknown as THREE.WebGLRenderer,
+        0,
+      );
+      assert.deepEqual(skipped, []);
+      assert.equal(renderCalls, 1);
+      assert.equal(clipPlanesDuringPass, 1);
+      assert.equal(seenInMirror.has("chair-behind-camera"), true);
+      assert.equal(seenInMirror.has("pipe-behind-mirror"), false);
+      assert.equal(seenInMirror.has("dressing-mirror"), false);
+      assert.equal(renderer.getRenderTarget(), null);
+      assert.equal(renderer.clippingPlanes.length, 0);
+
+      const mirrorMat = visibleMirror.material as THREE.MeshPhysicalMaterial;
+      assert.ok(mirrorMat.userData.automovieReflectionTarget instanceof THREE.Texture);
+      assert.match(mirrorMat.customProgramCacheKey(), /automovie-planar-reflection/u);
+
+      // Work count (N = 8 vs 2N = 16): hidden visible mirror produces 0 reflection draws!
+      visibleMirror.visible = false;
+      for (const frames of [8, 16]) {
+        renderCalls = 0;
+        for (let f: number = 0; f < frames; ++f) {
+          AutoMovieRenderDraw.preparePlacedScene(
+            subject,
+            renderer as unknown as THREE.WebGLRenderer,
+            f / 24,
+          );
+        }
+        assert.equal(renderCalls, 0);
+      }
+    } finally {
+      subject.dispose();
+      for (const m of [visibleMirror, offscreenMirror, curvedWindow]) {
+        m.geometry.dispose();
+        (m.material as THREE.Material).dispose();
+      }
+      propGeo.dispose();
+      propMat.dispose();
+    }
+    assert.equal(productionDisposed, 1);
+    assert.equal(
+      (visibleMirror.material as THREE.MeshPhysicalMaterial).userData.automovieReflectionTarget,
+      undefined,
+    );
+
+    // Declared IAutoMovieMaterial.reflection flowing through Film view draws ->
+    // prepareFilmEnvironmentDrawGroups -> buildRenderMaterial -> AutoMovieRenderFilm.subject!
+    const mirrorPlaneModel = {
+      ...createModel(),
+      id: "declared-wall-mirror",
+      materials: [
+        {
+          id: "mirror-silver",
+          name: "mirror-silver",
+          baseColor: { r: 0.95, g: 0.95, b: 0.95, a: 1, hex: null },
+          metallic: 0.95,
+          roughness: 0.04,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+          reflection: { reflectance: 0.92, maxRoughness: 0.1 },
+        },
+      ],
+      parts: [
+        {
+          id: "glass",
+          name: "glass",
+          material: "mirror-silver",
+          attachedBone: null,
+          transform: null,
+          geometry: {
+            type: "mesh" as const,
+            mesh: {
+              positions: [-2, 0, 0, 2, 0, 0, 2, 3, 0, -2, 3, 0],
+              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+              uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+              indices: [0, 1, 2, 0, 2, 3],
+              skin: null,
+            },
+          },
+        },
+      ],
+    };
+    const envBase = createTestProduction([{ shot: "dressing", duration: 2 }]);
+    const envProd = Object.assign(Object.create(envBase), {
+      layer: () => ({
+        success: true as const,
+        value: {
+          view: {
+            draws: [{ placement: "wall-mirror", model: mirrorPlaneModel }],
+          },
+        },
+      }),
+    });
+    const envScene: THREE.Scene = new THREE.Scene();
+    const envCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
+    envCam.position.set(0, 1.5, 5);
+    envCam.lookAt(0, 1.5, 0);
+    const envSubject = await AutoMovieRenderFilm.subject("declared-mirror-film", {
+      durationSeconds: 2,
+      fps: 24,
+      create: async () => ({
+        scene: envScene,
+        camera: envCam,
+        playback: { production: envProd },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+    try {
+      await envSubject.seek(0);
+      let envMirrorRenders: number = 0;
+      const envRenderer = Object.assign(
+        makeMirrorRenderer(() => {
+          ++envMirrorRenders;
+        }),
+        {
+          getViewport: (v: THREE.Vector4) => v,
+          setViewport: (): void => undefined,
+          getScissor: (v: THREE.Vector4) => v,
+          setScissor: (): void => undefined,
+          getScissorTest: (): boolean => false,
+          setScissorTest: (): void => undefined,
+        },
+      );
+      AutoMovieRenderDraw.preparePlacedScene(
+        envSubject,
+        envRenderer as unknown as THREE.WebGLRenderer,
+        0,
+      );
+      assert.equal(envMirrorRenders, 1);
+    } finally {
+      envSubject.dispose();
     }
   });
 });

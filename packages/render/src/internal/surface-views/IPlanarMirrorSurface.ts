@@ -19,6 +19,8 @@ export interface IPlanarMirrorSurface {
   readonly findings: readonly IPlanarMirrorSurface.IFinding[];
   /** Candidate ids drawn during the most recent reflection views, keyed by mirror id. */
   readonly drawnByMirror: ReadonlyMap<string, readonly string[]>;
+  /** Scan `scene` for newly mounted reflective meshes (e.g. after environment placement). */
+  sync?(): void;
   /** Dispose allocated reflection render targets. */
   dispose(): void;
 }

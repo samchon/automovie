@@ -112,33 +112,75 @@ export function buildSurfaceGraphicKey(
       );
       if (image === null) continue;
       drawn = image;
-    } else
-      drawn =
-        layer.kind === "rect"
-          ? surfaceGraphicMesh(
-              createSurfaceGraphicQuad(width, depth, layer),
-              createSurfaceGraphicMaterial(graphic.emission, layer.color),
-              owned,
-            )
-          : surfaceGraphicMesh(
-              // A render target's first row is the picture's bottom, so
-              // the window runs v from 1 at the top to 0 at the bottom.
-              createSurfaceGraphicQuad(width, depth, layer, {
-                u0: 0,
-                v0: 1,
-                u1: 1,
-                v1: 0,
-              }),
-              createSurfaceGraphicMaterial(
-                graphic.emission,
-                { r: 1, g: 1, b: 1, a: null },
-                props.feed(layer),
-              ),
-              owned,
-            );
-    if (layer.kind === "feed") {
+    } else if (layer.kind === "rect") {
+      drawn = surfaceGraphicMesh(
+        createSurfaceGraphicQuad(width, depth, layer),
+        createSurfaceGraphicMaterial(graphic.emission, layer.color),
+        owned,
+      );
+    } else if (layer.kind === "feed") {
+      drawn = surfaceGraphicMesh(
+        // A render target's first row is the picture's bottom, so
+        // the window runs v from 1 at the top to 0 at the bottom.
+        createSurfaceGraphicQuad(width, depth, layer, {
+          u0: 0,
+          v0: 1,
+          u1: 1,
+          v1: 0,
+        }),
+        createSurfaceGraphicMaterial(
+          graphic.emission,
+          { r: 1, g: 1, b: 1, a: null },
+          props.feed(layer),
+        ),
+        owned,
+      );
       const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
       props.feeds?.push(list);
+      feedLists.set(drawn, list);
+      fed.add(drawn);
+    } else if (layer.kind === "shot") {
+      const targetTexture: THREE.Texture | null =
+        props.shot?.(layer, index) ?? null;
+      drawn = surfaceGraphicMesh(
+        // Like a live feed, a shot screen draws into a render target (v0 = 1, v1 = 0).
+        createSurfaceGraphicQuad(width, depth, layer, {
+          u0: 0,
+          v0: 1,
+          u1: 1,
+          v1: 0,
+        }),
+        createSurfaceGraphicMaterial(
+          graphic.emission,
+          { r: 1, g: 1, b: 1, a: null },
+          targetTexture,
+        ),
+        owned,
+      );
+      const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
+      props.shots?.push(list);
+      feedLists.set(drawn, list);
+      fed.add(drawn);
+    } else {
+      // layer.kind === "footage": decoded frames and image sequences have top row at v = 0.
+      const frameTexture: THREE.Texture | null =
+        props.footage?.(layer, index) ?? null;
+      drawn = surfaceGraphicMesh(
+        createSurfaceGraphicQuad(width, depth, layer, {
+          u0: 0,
+          v0: 0,
+          u1: 1,
+          v1: 1,
+        }),
+        createSurfaceGraphicMaterial(
+          graphic.emission,
+          { r: 1, g: 1, b: 1, a: null },
+          frameTexture,
+        ),
+        owned,
+      );
+      const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
+      props.footages?.push(list);
       feedLists.set(drawn, list);
       fed.add(drawn);
     }

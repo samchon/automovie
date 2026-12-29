@@ -2,6 +2,8 @@ import type {
   IAutoMovieFont,
   IAutoMovieSurfaceGraphic,
   IAutoMovieSurfaceGraphicLayerFeed,
+  IAutoMovieSurfaceGraphicLayerFootage,
+  IAutoMovieSurfaceGraphicLayerShot,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -73,6 +75,33 @@ export interface IBuildSurfaceGraphicKeyProps {
    * in layer order.
    */
   feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
+
+  /**
+   * The colour texture of a shot screen layer's own render target.
+   */
+  shot?: (
+    layer: IAutoMovieSurfaceGraphicLayerShot,
+    layerIndex: number,
+  ) => THREE.Texture;
+
+  /**
+   * Receives each shot screen layer's mounted meshes, in layer order.
+   */
+  shots?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
+
+  /**
+   * Initial texture (usually null before first visible frame decode) for a
+   * moving-footage screen layer.
+   */
+  footage?: (
+    layer: IAutoMovieSurfaceGraphicLayerFootage,
+    layerIndex: number,
+  ) => THREE.Texture | null;
+
+  /**
+   * Receives each moving-footage screen layer's mounted meshes, in layer order.
+   */
+  footages?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][];
 
   /**
    * Receives every geometry, material and text picture made.

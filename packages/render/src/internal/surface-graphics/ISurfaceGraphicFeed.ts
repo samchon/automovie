@@ -28,6 +28,12 @@ export interface ISurfaceGraphicFeed {
   meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
 
   /**
+   * The original live feed material for each mesh in `meshes`, restored when
+   * returning to depth 0 after a depth >= 1 background-only pass.
+   */
+  liveMaterials?: THREE.Material[];
+
+  /**
    * The key group holding the meshes, visible while its key is in force.
    */
   group: THREE.Group;

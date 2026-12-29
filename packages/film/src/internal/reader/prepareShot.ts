@@ -16,13 +16,17 @@ import type {
   IAutoMoviePartSpace,
   IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform,
+  IAutoMovieShot,
   IAutoMovieStagedMotion,
+  IAutoMovieSurfaceGraphicTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
+import { eachOwner } from "../binding/eachOwner";
 import type { filmQueries } from "../binding/filmQueries";
+import { findScope } from "../binding/findScope";
 import type { ICameraSample } from "../camera/ICameraSample";
 import { environmentRegionPoints } from "../camera/environmentRegionPoints";
 import { exposure } from "../camera/exposure";
@@ -66,6 +70,7 @@ import { practicalMaterials } from "./practicalMaterials";
 import { prepareAdjustments } from "./prepareAdjustments";
 import { prepareCameraPush } from "./prepareCameraPush";
 import { prepareOptics } from "./prepareOptics";
+import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
 
@@ -87,6 +92,7 @@ export function prepareShot(
   display: boolean,
   retainSource: boolean = false,
   span?: ISpan,
+  knownShots?: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const { shot, staging, environment, range } = binding;
   const { lens, clearance, placement, solve } = shot;
@@ -338,9 +344,18 @@ export function prepareShot(
     found,
     practicalMaterials(display ? shot : {}, draws, end - start),
   )!;
+  const screenContext: surfaceGraphics.IScreenContext | undefined =
+    display
+      ? collectShotScreenContext(
+          request,
+          binding,
+          end - start,
+          knownShots,
+        )
+      : undefined;
   const pictures = gather(
     found,
-    surfaceGraphics(display ? shot : {}, draws, end - start),
+    surfaceGraphics(display ? shot : {}, draws, end - start, screenContext),
   )!;
   const hasFlames: boolean = burning.length > 0;
   const hasPracticalLights: boolean =
@@ -725,10 +740,16 @@ export function prepareShot(
       ? burn(second - start, side, moved)
       : { flames: [], lighting };
     const activeVisual = visualAt(second - start, side);
+    const screenErrors: IFilmFinding[] = [];
+    const activeGraphics: IAutoMovieFilmView.IGraphic[] = pictures(
+      second - start,
+      side,
+      (err: IFilmFinding): void => void screenErrors.push(err),
+    );
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
-      surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
+      surfaceGraphics: activeGraphics, fonts: shot.fonts ?? [],
       environment: activeVisual.stage,
       draws: activeVisual.draws,
       ...(activeVisual.instances.length === 0 ? {} : { instances: activeVisual.instances }),
@@ -737,7 +758,7 @@ export function prepareShot(
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,
       lighting: hasPracticalLights ? carryLights(fire.lighting, moved) : fire.lighting,
-    }, { errors: [...at.errors, ...(focusAt && sharp ?
+    }, { errors: [...at.errors, ...screenErrors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }
   function probe(
@@ -894,3 +915,126 @@ const BLIND: string = "As it is turned at this time, the lens forms no picture o
 const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = {
   place: () => null,
 };
+
+function collectDynamicLayers(
+  tracks: readonly IAutoMovieSurfaceGraphicTrack[] | undefined,
+): resolveShotScreenLayers.DynamicLayer[] {
+  const result: resolveShotScreenLayers.DynamicLayer[] = [];
+  if (!tracks?.length) return result;
+  for (const track of tracks) {
+    for (const key of track.keys) {
+      for (const layer of key.graphic.layers) {
+        if (
+          layer.kind === "feed" ||
+          layer.kind === "shot" ||
+          layer.kind === "footage"
+        ) {
+          result.push(layer);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+function collectShotScreenContext(
+  request: IAutoMovieCompilerRequest,
+  binding: IBinding,
+  duration: number,
+  knownShots?: ReadonlyMap<string, resolveShotScreenLayers.IShotDeclaration>,
+): surfaceGraphics.IScreenContext | undefined {
+  const ownLayers: resolveShotScreenLayers.DynamicLayer[] = collectDynamicLayers(
+    binding.shot.surfaceGraphics,
+  );
+  if (ownLayers.length === 0) return undefined;
+
+  const shots: Map<string, resolveShotScreenLayers.IShotDeclaration> = new Map();
+  shots.set(binding.shot.id, { duration, layers: ownLayers });
+  const queue: string[] = [];
+  const queued: Set<string> = new Set([binding.shot.id]);
+  for (const layer of ownLayers) {
+    if (layer.kind === "shot" && layer.shot.trim() && !queued.has(layer.shot)) {
+      queued.add(layer.shot);
+      queue.push(layer.shot);
+    }
+  }
+  if (queue.length === 0) {
+    return { shotId: binding.shot.id, shots };
+  }
+
+  const owners = eachOwner(binding.selection);
+  const unresolved: string[] = [];
+  while (queue.length > 0) {
+    const id: string = queue.shift()!;
+    const known: resolveShotScreenLayers.IShotDeclaration | undefined =
+      knownShots?.get(id);
+    if (known !== undefined) {
+      shots.set(id, known);
+      for (const layer of known.layers) {
+        if (layer.kind === "shot" && layer.shot.trim() && !queued.has(layer.shot)) {
+          queued.add(layer.shot);
+          queue.push(layer.shot);
+        }
+      }
+    } else {
+      unresolved.push(id);
+    }
+  }
+
+  if (unresolved.length > 0 && typeof request.run === "function") {
+    request.run<true, never>({}, (context: IAutoMovieCompilerQueryContext) => {
+      const pending: string[] = [...unresolved];
+      while (pending.length > 0) {
+        const id: string = pending.shift()!;
+        const target = findScope(
+          context,
+          "shot",
+          { type: "reference", id },
+          owners,
+        );
+        const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieShot> | undefined =
+          context.member("shot", target.id, target.scope);
+        if (!member) continue;
+        const tracks = member.field("surfaceGraphics")?.value;
+        const layers: resolveShotScreenLayers.DynamicLayer[] =
+          collectDynamicLayers(tracks);
+        const source = member.field("source")?.value;
+        let targetDuration: number | undefined;
+        if (
+          source?.start.type === "second" &&
+          source.end.type === "second" &&
+          Number.isFinite(source.start.seconds) &&
+          Number.isFinite(source.end.seconds) &&
+          source.end.seconds > source.start.seconds
+        ) {
+          targetDuration = source.end.seconds - source.start.seconds;
+        }
+        shots.set(id, {
+          ...(targetDuration === undefined ? {} : { duration: targetDuration }),
+          layers,
+        });
+        for (const layer of layers) {
+          if (layer.kind === "shot" && layer.shot.trim() && !queued.has(layer.shot)) {
+            queued.add(layer.shot);
+            const known: resolveShotScreenLayers.IShotDeclaration | undefined =
+              knownShots?.get(layer.shot);
+            if (known !== undefined) {
+              shots.set(layer.shot, known);
+              for (const nested of known.layers) {
+                if (nested.kind === "shot" && nested.shot.trim() && !queued.has(nested.shot)) {
+                  queued.add(nested.shot);
+                  pending.push(nested.shot);
+                }
+              }
+            } else {
+              pending.push(layer.shot);
+            }
+          }
+        }
+      }
+      return { success: true as const, value: true as const };
+    });
+  }
+
+  return { shotId: binding.shot.id, shots };
+}

@@ -31,6 +31,9 @@ import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosti
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { prepareStagingReports } from "../production-admission/prepareStagingReports";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
+import type { IPlanarMirrorSurface } from "../surface-views/IPlanarMirrorSurface";
+import { hasPlanarMirrorCandidate } from "../surface-views/hasPlanarMirrorCandidate";
+import { preparePlanarMirrorSteps } from "../surface-views/preparePlanarMirrorSteps";
 import type { IFilmBodies } from "./IFilmBodies";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
@@ -169,6 +172,44 @@ export function selectFilmSubject(
       const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
         prepareMarkFilmProduction(production, bodies);
       let allMarks: IAutoMovieRenderDrawScene["marks"];
+      const hasCustomMirrorStep: boolean =
+        production.placedSteps?.some(
+          (step): boolean => step.id === "planar-mirrors",
+        ) === true;
+      const planarMirrors: IPlanarMirrorSurface | undefined =
+        !hasCustomMirrorStep &&
+        (hasPlanarMirrorCandidate(production.scene) ||
+          environmentDrawGroups !== undefined)
+          ? preparePlanarMirrorSteps({
+              scene: production.scene,
+              camera: (): THREE.Camera => production.camera,
+            })
+          : undefined;
+      const wrappedProductionSteps:
+        | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
+        | undefined = production.placedSteps?.map(
+        (
+          step: IAutoMovieRenderDrawScene.IPlacedStep,
+        ): IAutoMovieRenderDrawScene.IPlacedStep =>
+          step.phase === "observe"
+            ? step
+            : {
+                ...step,
+                run: (
+                  renderer: THREE.WebGLRenderer,
+                  seconds: number,
+                ): void => step.run(renderer, clamp(seconds)),
+              },
+      );
+      const placedSteps:
+        | readonly IAutoMovieRenderDrawScene.IPlacedStep[]
+        | undefined =
+        planarMirrors === undefined
+          ? wrappedProductionSteps
+          : [
+              planarMirrors.step as unknown as IAutoMovieRenderDrawScene.IPlacedStep,
+              ...(wrappedProductionSteps ?? []),
+            ];
       const collisions: IFilmProductionCollisionCache =
         createFilmProductionCollisionCache();
       const inspectPlaced = (
@@ -193,6 +234,7 @@ export function selectFilmSubject(
       function placeAt(seconds: number): void {
         production.seek(seconds);
         environmentDrawGroups?.place(seconds);
+        planarMirrors?.sync?.();
         bodies?.place(seconds);
       }
       const subject: IAutoMovieRenderDrawScene = {
@@ -260,23 +302,10 @@ export function selectFilmSubject(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
-        ...(production.placedSteps === undefined
+        ...(placedSteps === undefined
           ? {}
           : {
-              placedSteps: production.placedSteps.map(
-                (
-                  step: IAutoMovieRenderDrawScene.IPlacedStep,
-                ): IAutoMovieRenderDrawScene.IPlacedStep =>
-                  step.phase === "observe"
-                    ? step
-                    : {
-                        ...step,
-                        run: (
-                          renderer: THREE.WebGLRenderer,
-                          seconds: number,
-                        ): void => step.run(renderer, clamp(seconds)),
-                      },
-              ),
+              placedSteps,
             }),
         ...(inspectAttention === undefined ? {} : {
           prepareInspection(mode: "preflight" | "draw"): void {
@@ -306,10 +335,12 @@ export function selectFilmSubject(
                 await production.ready?.(at);
                 seekShot(shot, time, at);
                 environmentDrawGroups?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
+                planarMirrors?.sync?.();
                 bodies?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
               },
             }),
         dispose: (): void => {
+          planarMirrors?.dispose();
           environmentDrawGroups?.dispose();
           production.dispose();
         },

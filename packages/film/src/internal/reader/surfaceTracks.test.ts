@@ -1,5 +1,10 @@
 import type {
   IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieFilmView,
   IAutoMovieMaterial,
   IAutoMoviePracticalSurfaceTrack,
   IAutoMovieSurfaceGraphicLayerFootage,
@@ -9,6 +14,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import { postMotion } from "../test/staged/postMotion";
 import { practicalMaterials } from "./practicalMaterials";
 import { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { surfaceGraphics } from "./surfaceGraphics";
@@ -243,4 +250,323 @@ test("draws a background for a feed inside a shown shot", (): void => {
   const innerNested = resolveShotScreenLayers({ shots, shotId: "inner", screenSecond: 1, depth: 1 });
   assert.equal(innerNested.layers[0]!.renderBackgroundOnly, true);
   assert.equal(innerNested.layers[0]!.sourceSecond, null);
+});
+
+test("public film playback resolves shot/footage screen clocks, refuses cycles once and preserves result+findings", (): void => {
+  const screenModel = draws[0]!.model;
+  const secondSurfaceModel = {
+    ...screenModel,
+    affordances: [
+      ...screenModel.affordances!,
+      {
+        id: "sign",
+        width: 1,
+        depth: 1,
+        extent: null,
+        frame: {
+          translation: { x: 0, y: 0.025, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
+  };
+  const envDraws: IAutoMovieCompilerEnvironment.IDraw[] = [
+    { placement: "reader", model: secondSurfaceModel },
+  ];
+  const motion = {
+    ...postMotion({ x: 0, y: 0, z: -4 }, { x: 0, y: 0, z: 0 }),
+    interval: { start: 0, end: 10 },
+  };
+  function makeShot(
+    id: string,
+    tracks: readonly IAutoMovieSurfaceGraphicTrack[],
+    duration: number = 10,
+  ) {
+    return {
+      type: "shot" as const,
+      id,
+      name: null,
+      scene: { type: "reference" as const, target: "scene" as const, id: "sc" },
+      subjects: [],
+      source: {
+        start: { type: "second" as const, seconds: 0 },
+        end: { type: "second" as const, seconds: duration },
+      },
+      surfaceGraphics: tracks,
+      placement: {
+        type: "fixed" as const,
+        frame: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      solve: { type: "continuous" as const },
+      lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+      focus: { type: "distance" as const, metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse" as const, radius: 0.1 },
+      lightSet: null,
+    };
+  }
+
+  function installWithShots(
+    shots: readonly ReturnType<typeof makeShot>[],
+    sequenceEntries: readonly { readonly id: string; readonly shotId: string; readonly duration: number }[],
+  ): {
+    readonly film: IAutoMovieCompilerFilm;
+    readonly shotMemberReads: number;
+    readonly resetShotMemberReads: () => void;
+  } {
+    const members: Record<string, unknown>[] = [
+      { type: "environment", id: "env" },
+      { type: "staging", id: "st", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } },
+      {
+        type: "scene",
+        id: "sc",
+        name: null,
+        staging: { type: "reference", target: "staging", id: "st" },
+        environment: { type: "reference", target: "environment", id: "env" },
+      },
+      ...shots,
+      {
+        type: "sequence",
+        id: "seq",
+        name: null,
+        rate: { numerator: 24, denominator: 1 },
+        entries: sequenceEntries.map((e) => ({
+          type: "play",
+          id: e.id,
+          shot: { type: "reference", target: "shot", id: e.shotId },
+          trim: { type: "seconds", start: 0, duration: e.duration },
+          playbackRate: 1,
+          transition: null,
+        })),
+      },
+    ];
+    let shotMemberReads: number = 0;
+    const request: IAutoMovieCompilerRequest = {
+      run: (_site: unknown, evaluate: (ctx: unknown) => unknown) =>
+        evaluate({
+          index: () => [],
+          service: (_name: string, fn: (input: unknown) => unknown, input: unknown) =>
+            fn(input),
+          member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+            if (target === "shot") ++shotMemberReads;
+            const hit = scope.length ? undefined : members.find((m) => m.type === target && m.id === id);
+            return hit && {
+              id: hit.id,
+              field: (name: string) => ({ value: hit[name] }),
+            };
+          },
+        }),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: { placements: [] } }),
+        display: () => ({ success: true, value: envDraws }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+      },
+      staging: {
+        compile: () => ({ success: true, value: { motion, report: { statements: [] } } }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const registry: IAutoMovieCompilerRegistry = {
+      register: ({
+        execute,
+      }: {
+        execute: (ctx: unknown, key: unknown) => unknown;
+      }) => (ctx: unknown, key: unknown) => execute(ctx, key),
+    } as unknown as IAutoMovieCompilerRegistry;
+    return {
+      film: AutoMovieFilmOperations.install(registry)(request),
+      get shotMemberReads(): number {
+        return shotMemberReads;
+      },
+      resetShotMemberReads(): void {
+        shotMemberReads = 0;
+      },
+    };
+  }
+
+  // 1. Public film.prepare -> production.read(t) resolves shot clock (1.5 + 0.5*2.0 = 2.5),
+  //    loop, dark, hold and footage frame indices, and reports missing footage frames beside the view.
+  const guardShot = makeShot("guard-room", [
+    {
+      node: "reader",
+      surface: "face",
+      keys: [
+        {
+          time: 0,
+          graphic: {
+            emission: { kind: "emissive", luminance: 100 },
+            background: { r: 0.1, g: 0.1, b: 0.1, a: null, hex: null },
+            layers: [
+              {
+                kind: "shot",
+                x: 0,
+                y: 0,
+                width: 0.5,
+                height: 0.5,
+                shot: "corridor",
+                trimStart: 1.5,
+                trimEnd: 4.5,
+                rate: 0.5,
+                afterEnd: "hold",
+                pixels: 128,
+              },
+              {
+                kind: "shot",
+                x: 0.5,
+                y: 0,
+                width: 0.5,
+                height: 0.5,
+                shot: "corridor",
+                trimStart: 1.0,
+                trimEnd: 3.0,
+                rate: 1.0,
+                afterEnd: "loop",
+                pixels: 64,
+              },
+              {
+                kind: "shot",
+                x: 0,
+                y: 0.5,
+                width: 0.5,
+                height: 0.5,
+                shot: "corridor",
+                trimStart: 0,
+                trimEnd: 2.0,
+                rate: 1.0,
+                afterEnd: "dark",
+                pixels: 64,
+              },
+              {
+                kind: "footage",
+                x: 0.5,
+                y: 0.5,
+                width: 0.5,
+                height: 0.5,
+                source: { type: "sequence", frames: ["f0", "f1", "f2", "f3"] },
+                fps: 2,
+                trimStart: 0,
+                trimEnd: 4.0,
+                rate: 1.0,
+                afterEnd: "loop",
+              },
+            ],
+          },
+        },
+      ],
+    },
+  ]);
+  const corridorShot = makeShot("corridor", [
+    {
+      node: "reader",
+      surface: "face",
+      keys: [
+        {
+          time: 0,
+          graphic: {
+            emission: { kind: "emissive", luminance: 80 },
+            background: { r: 0.2, g: 0.2, b: 0.2, a: null, hex: null },
+            layers: [{ kind: "feed", camera: "hall", pixels: 32, x: 0, y: 0, width: 1, height: 1 }],
+          },
+        },
+      ],
+    },
+  ]);
+
+  const installed = installWithShots([guardShot, corridorShot], [
+    { id: "p-guard", shotId: "guard-room", duration: 10 },
+  ]);
+  const prepared = installed.film.prepare("seq");
+  assert.ok(prepared.success, "acyclic guard-room referencing corridor prepares cleanly");
+
+  // Work proof (N vs 2N reads): zero compiler shot-graph lookups during playback reads!
+  for (const readsCount of [8, 16]) {
+    installed.resetShotMemberReads();
+    for (let k: number = 0; k < readsCount; ++k) {
+      const sample: ReturnType<typeof prepared.value.read> =
+        prepared.value.read(0.5);
+      assert.ok(sample.success && sample.value.picture.type === "play");
+      const sl: readonly IAutoMovieFilmView.IScreenLayer[] =
+        sample.value.picture.view.surfaceGraphics[0]!.screenLayers!;
+      assert.equal(sl[0]!.sourceSecond, 1.75);
+      assert.equal(sl[3]!.frameIndex, 1);
+      assert.equal(sl[3]!.dark, false);
+    }
+    assert.equal(installed.shotMemberReads, 0);
+  }
+
+  // At t = 2.0: Film publish() preserves the drawable view (success: true) while surfacing
+  // the missing footage frame as a severity:"error" finding in warnings, alongside exact clocks
+  // for shot 0 (2.5), shot 1 loop (1.0) and shot 2 dark (dark: true, sourceSecond: null)!
+  const at2 = prepared.value.read(2.0);
+  assert.ok(at2.success && at2.value.picture.type === "play");
+  const missingFootage = (at2.warnings ?? []).find((e) => e.reason.includes("no frame"));
+  assert.ok(missingFootage !== undefined && missingFootage.severity === "error");
+  const layersAt2 = at2.value.picture.view.surfaceGraphics[0]!.screenLayers!;
+  assert.equal(layersAt2[0]!.sourceSecond, 2.5);
+  assert.equal(layersAt2[0]!.dark, false);
+  assert.equal(layersAt2[1]!.sourceSecond, 1.0);
+  assert.equal(layersAt2[2]!.dark, true);
+  assert.equal(layersAt2[2]!.sourceSecond, null);
+  assert.equal(layersAt2[3]!.dark, true);
+  assert.equal(layersAt2[3]!.frameIndex, null);
+
+  // At t = 8.0, hold past trimEnd 4.5 holds shot 0 at 4.5!
+  const at8 = prepared.value.read(8.0);
+  assert.ok(at8.success && at8.value.picture.type === "play");
+  assert.equal(at8.value.picture.view.surfaceGraphics[0]!.screenLayers![0]!.sourceSecond, 4.5);
+
+  // 2. Indirect shot cycle (a -> b -> a) is reported by public film.display with exact chain
+  //    named as a severity:"error" finding while sibling valid track ("sign") stays drawable
+  //    and the cyclic screen layer resolves dark (never rendering a cycle)!
+  const cycleA = makeShot("a", [
+    {
+      node: "reader",
+      surface: "sign",
+      keys: [{ time: 0, graphic: { emission: { kind: "printed" }, background: null, layers: [] } }],
+    },
+    {
+      node: "reader",
+      surface: "face",
+      keys: [
+        {
+          time: 0,
+          graphic: {
+            emission: { kind: "emissive", luminance: 50 },
+            background: null,
+            layers: [{ kind: "shot", x: 0, y: 0, width: 1, height: 1, shot: "b", afterEnd: "hold", pixels: 64 }],
+          },
+        },
+      ],
+    },
+  ]);
+  const cycleB = makeShot("b", [
+    {
+      node: "reader",
+      surface: "face",
+      keys: [
+        {
+          time: 0,
+          graphic: {
+            emission: { kind: "emissive", luminance: 50 },
+            background: null,
+            layers: [{ kind: "shot", x: 0, y: 0, width: 1, height: 1, shot: "a", afterEnd: "hold", pixels: 64 }],
+          },
+        },
+      ],
+    },
+  ]);
+  const cyclic = installWithShots([cycleA, cycleB], [{ id: "p-a", shotId: "a", duration: 5 }]);
+  const displayed = cyclic.film.display("a");
+  assert.ok(displayed.success);
+  const cycleFinding = (displayed.warnings ?? []).find((e) => e.reason.includes("a -> b -> a"));
+  assert.ok(cycleFinding !== undefined && cycleFinding.severity === "error");
+  const cycleView = displayed.value.read(0);
+  assert.ok(cycleView.success);
+  assert.equal(cycleView.value.surfaceGraphics.length, 2);
+  assert.equal(cycleView.value.surfaceGraphics[0]!.surface, "sign");
+  assert.equal(cycleView.value.surfaceGraphics[1]!.surface, "face");
+  assert.equal(cycleView.value.surfaceGraphics[1]!.screenLayers![0]!.dark, true);
+  assert.equal(cycleView.value.surfaceGraphics[1]!.screenLayers![0]!.sourceSecond, null);
 });
