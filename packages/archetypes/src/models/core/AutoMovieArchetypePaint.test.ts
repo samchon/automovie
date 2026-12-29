@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypePaint } from "./AutoMovieArchetypePaint";
 
 const compiler = new AutoMovieCompiler();
@@ -74,4 +75,50 @@ describe("AutoMovieArchetypePaint", (): void => {
     );
     assert.equal(painted.value.parts.find(({ id }) => id === "pillar")!.color, "#102030");
   });
+});
+
+const pair: IAutoMovieModelDeclaration<string, string> = {
+  ...harp,
+  repeats: [{
+    parts: ["pillar"], at: { part: null }, count: 2,
+    course: { type: "line", along: "x", length: 0.4, align: "center" },
+  }],
+};
+
+test("one translucent coat reaches both repeated pillars without changing their solids", () => {
+  const before = readPartProducts(compiler, pair);
+  assert.deepEqual(before.errors, []);
+  const painted = AutoMovieArchetypePaint.apply(pair, {
+    pillar: { color: "#123456", opacity: 0.25 }, absent: "#aa0000",
+  });
+  assert.ok(!painted.success);
+  assert.deepEqual(painted.errors.map(({ path, value }) => [path, value]), [["coats.absent", "absent"]]);
+  const after = readPartProducts(compiler, painted.value);
+  assert.deepEqual(after.errors, []);
+  for (const id of ["pillar-0", "pillar-1"]) {
+    assert.deepEqual(after.looks?.[id], { color: "#123456", opacity: 0.25, roughness: 0.45 });
+    assert.equal(before.looks?.[id]?.color, "#8b6b4a");
+  }
+  assert.deepEqual(after.looks?.foot, before.looks?.foot);
+  assert.deepEqual(after.solids, before.solids);
+  assert.deepEqual(after.weight, before.weight);
+});
+
+test("reports out-of-range opacity on a repeated part and keeps its shape", () => {
+  const painted = AutoMovieArchetypePaint.apply(pair, { pillar: { opacity: 1.5 } });
+  assert.ok(painted.success);
+  const bad = readPartProducts(compiler, painted.value);
+  assert.ok(bad.errors.some(({ path, value }) => path.endsWith(".opacity") && value === 1.5),
+    JSON.stringify(bad.errors));
+  assert.deepEqual(bad.solids, readPartProducts(compiler, pair).solids);
+});
+
+test("reports an invalid color without losing a valid coat on another part", () => {
+  const painted = AutoMovieArchetypePaint.apply(pair, { pillar: "invalid", foot: "#654321" });
+  assert.ok(painted.success);
+  const bad = readPartProducts(compiler, painted.value);
+  assert.ok(bad.errors.some(({ path, value }) => path.endsWith(".color") && value === "invalid"),
+    JSON.stringify(bad.errors));
+  assert.equal(bad.looks?.foot?.color, "#654321");
+  assert.deepEqual(bad.solids, readPartProducts(compiler, pair).solids);
 });

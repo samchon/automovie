@@ -14,6 +14,8 @@ No expression in the 17 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.support.test.ts` and `src/executable/cases/natureModels.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`archetypeFamilies.test.ts` builds a default cobble and boulder and hands stated sizes to the draw, `archetypeCaptureCatalog.test.ts` checks only that keys and drawings are present, and `packages/motions/src/executable/cases/staged/places/placedSupport.test.ts#leaves no stock interior or outdoor piece floating or sunk` builds an irregular boulder and reads that it neither floats nor sinks. `AutoMovieArchetypeRock.test.ts` and `natureModels.test.ts` call `part`. No test reads the `ball` form, `height`, `breadth`, `corners`, `color` or `ground`, the site positions, the mass or high detail against low on `create`.
 
-- satisfied: true
+Cause: missing proof. Owner: `src/models/nature/AutoMovieArchetypeRock.test.ts`. Repair: compile `create` for both forms and read each named control and site in low and high detail.
+
+- satisfied: false

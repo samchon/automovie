@@ -14,6 +14,8 @@ No expression in the 22 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts` and `src/executable/cases/canopyCases.ts` and `src/executable/cases/containerCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`listArchetypeCases.test.ts` runs the crate cases of `containerCases.ts`, `canopyCases.ts`, `furnitureLiftCases.ts` and `scenicContainerCases.ts`: resting height, stated sizes, the `inside` site, the four grips with hand holds, a `floor` build and the height and depth faults. `scenicContainerCases.ts` supplies `ribs` and `sideRibs` but reads only the sizes and the floor. `propDetails.test.ts` draws its high-detail rows and `archetypeFamilies.test.ts` builds its default. No test reads the rib counts, `colors`, `build.rail`, `build.wall` or `build.hold` in the finished model, or a grip after its parent is rotated.
 
-- satisfied: true
+Cause: missing proof. Owner: `src/executable/cases/scenicContainerCases.ts`. Repair: add promises for the rib counts, the color, the remaining build controls and the grip frames.
+
+- satisfied: false

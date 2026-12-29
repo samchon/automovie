@@ -14,9 +14,11 @@ No expression in the 39 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/environments/AutoMovieArchetypeEnvironment.test.ts` and `src/executable/cases/furnitureCases.ts` and `src/executable/cases/storageCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`storageCases.ts` and `furnitureCases.ts` exercise sizes and counts. No family sweep builds its default, since `isArchetypeFamily` takes only namespaces with `BANDS`. `checkArchetypeCase` poses finite joint ends but reads no moving frame a case does not name. No case reads `colors` or high detail on `create`, or every door and drawer at and between its limits. `AutoMovieArchetypeStorage.test.ts` calls only `part`.
 
-- satisfied: true
+Cause: missing proof. Owner: `src/executable/cases/storageCases.ts`. Repair: add promises for `colors`, high detail against low, and each kind's moving sites at and between their limits.
+
+- satisfied: false
 
 # src/models/furniture/AutoMovieArchetypeStorage.ts#AutoMovieArchetypeStorage.IProducers.wardrobe
 
