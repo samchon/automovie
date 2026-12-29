@@ -6,7 +6,7 @@ import { AutoMovieEnvironmentNetwork } from "../../templates/network/AutoMovieEn
 export function declareWorkLine(
   props: AutoMovieEnvironmentWorkLine.IProps,
 ): IAutoMoviePartSpace {
-  const { id, load, stations } = props;
+  const { id, load: { by, ...load }, stations } = props;
   const port = ({ cell, wait }: AutoMovieEnvironmentWorkLine.IStation): [string, string] =>
     [cell.name, wait];
   const links: IAutoMovieEnvironmentSpaceLink[] = stations.slice(1).map((station, i) => ({
@@ -19,7 +19,7 @@ export function declareWorkLine(
     id, links,
     nodes: [
       ...stations.map(({ cell }) => cell),
-      { ...load, place: { on: port(stations[0]) } },
+      { ...load, place: { on: port(stations[0]), ...(by === undefined ? {} : { by }) } },
     ],
   });
 }

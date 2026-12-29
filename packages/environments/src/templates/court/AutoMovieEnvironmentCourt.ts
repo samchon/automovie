@@ -10,7 +10,7 @@ export namespace AutoMovieEnvironmentCourt {
     readonly id: string;
     readonly cells: AutoMovieEnvironmentSpace.ICells;
     readonly radius: number;
-    readonly middle: IAutoMoviePartSpace.IChild;
+    readonly middle: IAutoMoviePartSpace.IChildFramed | IAutoMoviePartSpace.IChildPlaced;
   }
 
   /** Surround the central place with a closed ring of cells at the stated radius in metres. */

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentPlace,
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 
@@ -11,9 +12,13 @@ export namespace AutoMovieEnvironmentWorkLine {
     readonly wait: string;
   }
 
+  export interface ILoad extends IAutoMoviePartSpace.IChildCommon {
+    readonly by?: IAutoMovieEnvironmentPlace["by"];
+  }
+
   export interface IProps {
     readonly id: string;
-    readonly load: IAutoMoviePartSpace.IChildCommon;
+    readonly load: ILoad;
     readonly stations: readonly [IStation, IStation, ...IStation[]];
   }
 

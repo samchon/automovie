@@ -7,10 +7,10 @@ export function declareCourt(
   props: AutoMovieEnvironmentCourt.IProps,
 ): IAutoMoviePartSpace {
   const { keys, byKey, ...child } = props.cells;
-  const space: IAutoMoviePartSpace = AutoMovieEnvironmentSpace.compose({
-    id: props.id,
-    places: [],
-    children: [props.middle, {
+  const { middle } = props;
+  const space = AutoMovieEnvironmentSpace.compose({
+    ...middle.space,
+    children: [...(middle.space.children ?? []), {
       ...child,
       repeat: {
         keys, byKey,
@@ -18,5 +18,7 @@ export function declareCourt(
       },
     }],
   });
-  return space;
+  return AutoMovieEnvironmentSpace.compose({
+    id: props.id, places: [], children: [{ ...middle, space }],
+  });
 }

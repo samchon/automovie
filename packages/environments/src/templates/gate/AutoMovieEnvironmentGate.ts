@@ -8,7 +8,7 @@ import { declareGate } from "../../internal/templates/declareGate";
 
 export namespace AutoMovieEnvironmentGate {
   export interface IThreshold extends Omit<IAutoMovieEnvironmentControlLimit.IMember, "thing"> {
-    readonly placement: IAutoMoviePartPlacement;
+    readonly placement: IAutoMoviePartPlacement.IFramed;
   }
 
   export interface IProps {

@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieEnvironmentRoom } from "../../index";
 import { plainBox } from "../../internal/test/place-changes/plainBox";
 import { environmentCompiler } from "./environmentCompiler";
@@ -23,6 +24,198 @@ afterAll(() => environmentCompiler.close());
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
 describe("room relations", () => {
+  for (const lead of [true, false]) {
+    test("keeps literal keys in overrides for " + (lead ? "a lead" : "a non-lead"), () => {
+      using kept = new AutoMovieCompiler();
+      const read = (owner: AutoMovieCompiler, keys: string[], key: string, turned: boolean) => {
+        const name = "bank-" + key + (lead ? "" : "/cube");
+        const result = owner.environment.compile({
+          type: "environment", id: "flat",
+          frame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: turned ? 1 : 0, z: 0, w: turned ? 0 : 1 },
+          },
+          entries: [{ type: "place", id: "room", content: AutoMovieEnvironmentRoom.furnishedRoom({
+            room: { type: "size", width: 8, depth: 8 },
+            rows: [{
+              id: "bank", keys, lead: lead ? "cube" : undefined, wall: "-z",
+              pieces: [{
+                id: "cube", model: plainBox([0.4, 0.4, 0.4]),
+                relation: { type: "at", at: { x: 0, z: 0 } },
+              }],
+            }],
+            overrides: { [name]: { type: "at", at: { x: 1, z: 1 } } },
+          }) }],
+        });
+        assert.ok(result.value);
+        const placements = result.value.placements.map(({ path, frame }) => ({ path, frame }));
+        const errors = result.success ? [] : result.errors;
+        assert.deepEqual(errors.map(({ segments }) => segments.slice(-2)),
+          keys.includes(key) ? [] : [["overrides", name]]);
+        assert.deepEqual(placements.map(({ path }) => path), keys.map((id) =>
+          lead ? ["room", "bank-" + id] : ["room", "bank-" + id, "cube"]));
+        const sign = turned ? -1 : 1;
+        for (const [i, { frame: { position } }] of placements.entries()) {
+          assert.ok(nclose(position.z * sign, keys[i] === key ? 1 : -3.8, 1e-9), JSON.stringify({ name, position }));
+          if (keys[i] === key) assert.ok(nclose(position.x * sign, 1, 1e-9));
+        }
+        return { placements, errors, warnings: result.warnings ?? [] };
+      };
+      const first = read(kept, ["A/B", "C"], "C", false);
+      for (const [key, turned] of [["missing/key", false], ["A/B", false], ["A/B", true], ["C", false]] as const) {
+        const keys = turned ? ["C", "A/B"] : ["A/B", "C"];
+        using fresh = new AutoMovieCompiler();
+        const edited = read(kept, keys, key, turned);
+        assert.deepEqual(edited, read(fresh, keys, key, turned));
+        if (key === "C") assert.deepEqual(edited, first);
+      }
+    });
+  }
+
+  test("locates invalid elevation on the selected override", () => {
+    using kept = new AutoMovieCompiler();
+    const read = (owner: AutoMovieCompiler, base: number, edit?: number) => {
+      const result = owner.environment.compile({
+        type: "environment", id: "flat",
+        entries: [{ type: "place", id: "room", content: AutoMovieEnvironmentRoom.furnishedRoom({
+          room: { type: "size", width: 8, depth: 6 },
+          pieces: [
+            { id: "early", model: plainBox([0.4, 0.4, 0.4]), relation: {
+              type: "at", at: { x: 0, z: 0 }, elevation: base,
+            } },
+            { id: "late", model: plainBox([0.4, 0.4, 0.4]), relation: { type: "at", at: { x: -2, z: 0 } } },
+          ],
+          overrides: edit === undefined ? undefined : {
+            early: { type: "at", at: { x: 1, z: 1 }, elevation: edit },
+          },
+        }) }],
+      });
+      assert.ok(result.value);
+      return {
+        positions: result.value.placements.map(({ path, frame }) => [path, frame.position]),
+        errors: result.success ? [] : result.errors, warnings: result.warnings ?? [],
+      };
+    };
+    const initial = read(kept, 0);
+    for (const [base, edit] of [[0, -1], [0, 0.5], [-1, 0.5], [-1, undefined], [0, undefined]] as const) {
+      using fresh = new AutoMovieCompiler();
+      const answer = read(kept, base, edit);
+      assert.deepEqual(answer, read(fresh, base, edit));
+      const at = edit === undefined ? 0 : 1;
+      assert.deepEqual(answer.positions, [
+        [["room", "early"], { x: at, y: (edit === 0.5 ? 0.7 : 0.2), z: at }],
+        [["room", "late"], { x: -2, y: 0.2, z: 0 }],
+      ]);
+      assert.deepEqual(answer.warnings, []);
+      const source = edit === undefined ? "pieces.early.relation" : "overrides.early";
+      assert.deepEqual(answer.errors.map(({ path, reason }) => [path, reason]),
+        (edit ?? base) < 0 ? [["$.entries.room.content." + source + ".elevation", "Negative elevation"]] : []);
+      if (base === 0 && edit === undefined) assert.deepEqual(answer, initial);
+    }
+  });
+
+  test("reports a tray spanning a counter notch", () => {
+    using kept = new AutoMovieCompiler();
+    const read = (owner: AutoMovieCompiler, x: number, z: number, heading: number, notch: boolean) => {
+      const model = plainBox([4, 1, 4]);
+      const result = owner.environment.compile({
+        type: "environment", id: "flat",
+        entries: [{ type: "place", id: "room", content: AutoMovieEnvironmentRoom.furnishedRoom({
+          room: { type: "size", width: 8, depth: 8 },
+          pieces: [
+            {
+              id: "counter", relation: { type: "at", at: { x: 0, z: 0 }, heading },
+              model: !notch ? model : { ...model, sites: { top: {
+                frame: { xyz: [0, 0.5, 0], xyzw: [0, 0, 0, 1] },
+                surface: { type: "patch", outline: [
+                  { x: -2, z: -2 }, { x: 2, z: -2 }, { x: 2, z: 2 },
+                  { x: 0.25, z: 2 }, { x: 0.25, z: 0 }, { x: -0.25, z: 0 },
+                  { x: -0.25, z: 2 }, { x: -2, z: 2 },
+                ] },
+              } } },
+            },
+            { id: "tray", model: plainBox([2, 0.1, 1]), relation: { type: "on", piece: "counter", site: "top", at: { x, z } } },
+          ],
+        }) }],
+      });
+      assert.ok(result.value);
+      return {
+        placed: result.value.placements.map(({ path, frame }) => ({ path, frame })),
+        errors: result.success ? [] : result.errors, warnings: result.warnings ?? [],
+      };
+    };
+    const original = read(kept, 0, -0.5, 0, true);
+    for (const [x, z, turn, notch, bad] of [
+      [0, 0, 0, true, true], [0, -0.5, 0, true, false], [0.5, 0, 90, true, true],
+      [0.5, 0, 90, false, false], [0, -0.5, 0, true, false],
+    ] as const) {
+      using fresh = new AutoMovieCompiler();
+      const answer = read(kept, x, z, turn, notch);
+      assert.deepEqual(answer, read(fresh, x, z, turn, notch));
+      assert.deepEqual(answer.placed.map(({ path }) => path[1]), ["counter", "tray"]);
+      const center = answer.placed[1]!.frame.position;
+      assert.ok(nclose(center.y, 1.05, 1e-9));
+      assert.ok(nclose(center.x, turn ? z : x, 1e-9) && nclose(center.z, turn ? -x : z, 1e-9));
+      assert.deepEqual(answer.warnings, []);
+      assert.equal(answer.errors.length, bad ? 1 : 0, JSON.stringify(answer.errors));
+      if (bad) {
+        assert.ok(answer.errors[0]!.segments.includes("tray"));
+        assert.match(answer.errors[0]!.reason, /Outside support top/);
+      } else if (notch) assert.deepEqual(answer, original);
+    }
+  });
+
+  test.each([false, true])("distinguishes wall rows from actual mounts with next = %s", (next) => {
+    using kept = new AutoMovieCompiler();
+    const read = (owner: AutoMovieCompiler, flush: boolean, turned: boolean) => {
+      const block = plainBox([0.4, 0.4, 0.4]);
+      const result = owner.environment.compile({
+        type: "environment", id: "flat",
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: turned ? 1 : 0, z: 0, w: turned ? 0 : 1 } },
+        entries: [{ type: "place", id: "room", content: AutoMovieEnvironmentRoom.furnishedRoom({
+          room: { type: "size", width: 8, depth: 6 },
+          rows: [{
+            id: "row", keys: ["a"], wall: "-z", pieces: [
+              { id: "first", model: block, relation: { type: "at", at: { x: 0, z: 0 } } },
+              { id: "second", model: block, relation: { type: "at", at: { x: 1.5, z: flush ? 0 : 1 }, elevation: 1 } },
+            ],
+          }],
+          pieces: next ? [
+            { id: "base", model: block, relation: { type: "wall", wall: "+z", gap: 0.1 } },
+            { id: "next", model: block, relation: { type: "next", piece: "base", gap: 0.1 } },
+          ] : [],
+        }) }],
+      });
+      const place = requireFixture(result);
+      return {
+        placed: place.placements.map(({ path, frame }) => ({ path, frame })),
+        mounts: requireFixture(owner.environment.mounts(place)),
+        report: requireFixture(owner.environment.supportReport(place)),
+        warnings: result.warnings ?? [],
+      };
+    };
+    const first = read(kept, true, false);
+    for (const [flush, turned] of [[false, false], [false, true], [true, true], [true, false]] as const) {
+      using fresh = new AutoMovieCompiler();
+      const answer = read(kept, flush, turned);
+      assert.deepEqual(answer, read(fresh, flush, turned));
+      const pos = (id: string) => answer.placed.find(({ path }) => path.at(-1)?.endsWith(id))!.frame.position;
+      const sign = turned ? -1 : 1;
+      assert.ok(nclose(pos("first").z * sign, -2.8, 1e-9));
+      assert.ok(nclose(pos("second").z * sign, flush ? -2.8 : -1.8, 1e-9));
+      if (next) {
+        assert.ok(nclose(pos("base").z * sign, 2.7, 1e-9));
+        assert.ok(nclose(pos("next").z, pos("base").z, 1e-9));
+        assert.ok(nclose(Math.abs(pos("next").x - pos("base").x), 0.5, 1e-9));
+      }
+      assert.deepEqual(answer.mounts.map(({ node }) => node), [
+        "flat/room/row-a/first", ...(flush ? ["flat/room/row-a/second"] : []),
+      ]);
+      assert.equal(answer.report.find(({ node }) => node.endsWith("/second"))?.status, flush ? "wall-borne" : "floating");
+      if (flush && !turned) assert.deepEqual(answer, first);
+    }
+  });
+
   test("a furnished room keeps its relations, clearances and faults", (): void => {
     const box = (
       id: string,

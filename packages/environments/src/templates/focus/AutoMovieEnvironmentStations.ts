@@ -6,6 +6,7 @@ import type { AutoMovieEnvironmentFocus } from "./AutoMovieEnvironmentFocus";
 export namespace AutoMovieEnvironmentStations {
   export interface IProps extends AutoMovieEnvironmentFocus.IProps {
     readonly id: string;
+    readonly host?: IAutoMoviePartSpace.Layout;
     /** Offsets and clearance in the local frame of each station. */
     readonly sites: Omit<IAutoMoviePartSpace.IStation, "id" | "anchor" | "focus">;
   }

@@ -3,7 +3,97 @@ import type { IAutoMovieEnvironmentTerrain } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieEnvironmentBuilding, AutoMovieEnvironmentGround, AutoMovieEnvironmentSpace } from "../../index";
+import { AutoMovieEnvironmentBuilding, AutoMovieEnvironmentGround, AutoMovieEnvironmentSite, AutoMovieEnvironmentSpace } from "../../index";
+import { plainBox } from "../../internal/test/place-changes/plainBox";
+import { plantedParcel } from "../../internal/test/place-changes/plantedParcel";
+
+test("retains a seeded planting across ground edits", () => {
+  using kept = new AutoMovieCompiler();
+  for (const [count, noise] of [[8, false], [16, false], [8, true]] as const) {
+    const parcel = plantedParcel(count);
+    const terrain = noise ? {
+      ...parcel,
+      relief: { type: "noise" as const, amplitude: 0.3, wavelength: 12, octaves: 1, roughness: 0.5 },
+    } : parcel;
+    const read = (compiler: AutoMovieCompiler, seed: number, direct = false) => {
+      const space = direct
+        ? AutoMovieEnvironmentSite.terrain({ id: "yard", layoutId: "yard", terrainId: "ground", seed, terrain })
+        : AutoMovieEnvironmentGround.compose({ id: "yard", terrain, paths: [], landmarks: [], seed });
+      const result = compiler.environment.compile({ type: "environment", id: "park", entries: [], space });
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      const sets = compiler.environment.instances(result.value);
+      assert.ok(sets.success);
+      const grove = sets.value.find(({ path }) => path.includes("grove"));
+      assert.ok(grove);
+      assert.equal(grove.transforms.length, count);
+      const ground = result.value.spaces.find(({ path }) => path.includes("ground"));
+      assert.ok(ground);
+      const sample = compiler.environment.ground({ environment: result.value, spaceId: ground.id, x: 7, z: 9 });
+      assert.ok(sample.success && sample.value);
+      return { path: grove.path, transforms: grove.transforms, height: sample.value.height, warnings: result.warnings ?? [] };
+    };
+    const first = read(kept, 5);
+    const changed = read(kept, 19);
+    assert.deepEqual(changed.path, first.path);
+    if (noise) assert.notEqual(changed.height, first.height);
+    else assert.equal(changed.height, first.height);
+    assert.notDeepEqual(changed.transforms.map((t) => t.translation), first.transforms.map((t) => t.translation));
+    for (const seed of [19, 5]) {
+      using fresh = new AutoMovieCompiler();
+      const expected = read(fresh, seed, true);
+      assert.deepEqual(read(kept, seed), expected);
+      assert.deepEqual(seed === 5 ? first : changed, expected);
+    }
+  }
+});
+
+test("retains a seeded planting across ground edits with leaning stems and a local hole", () => {
+  using kept = new AutoMovieCompiler();
+  const read = (owner: AutoMovieCompiler, seed: number, hole?: { x: number; z: number }) => {
+    const source = plantedParcel(8);
+    const terrain = {
+      ...source,
+      plantings: [{
+        id: "grove", area: source.plantings![0]!.area,
+        species: [{ id: "stem", model: { part: plainBox([1, 2, 1], { mount: "base" }) }, trunk: 1 }],
+        lean: { toward: 90, most: 60 },
+      }],
+      holes: hole && [{ id: "well", outline: {
+        type: "rectangle" as const, x: hole.x - 0.2, z: hole.z - 0.2, width: 0.4, depth: 0.4,
+      } }],
+    };
+    const space = AutoMovieEnvironmentGround.compose({ id: "yard", terrain, paths: [], landmarks: [], seed });
+    const made = owner.environment.compile({ type: "environment", id: "park", entries: [], space });
+    assert.ok(made.success, JSON.stringify(!made.success && made.errors));
+    const sets = owner.environment.instances(made.value);
+    assert.ok(sets.success);
+    const stems = sets.value.find(({ path }) => path.includes("grove"))!.transforms;
+    assert.ok(stems.length >= 2);
+    // The stem's intersection with the ground is an ellipse. Its longer
+    // radius is half the diameter divided by the local up axis's vertical component.
+    const circles = stems.map(({ translation, rotation }) => ({
+      ...translation, radius: 0.5 / (1 - 2 * (rotation.x * rotation.x + rotation.z * rotation.z)),
+    }));
+    for (const [i, a] of circles.entries()) {
+      for (const b of circles.slice(0, i)) {
+        const x = a.x - b.x, z = a.z - b.z, span = a.radius + b.radius;
+        assert.ok(x * x + z * z >= span * span, JSON.stringify({ a, b }));
+      }
+    }
+    return { stems, warnings: made.warnings ?? [] };
+  };
+  const first = read(kept, 5);
+  const removed = first.stems[0]!;
+  const cut = read(kept, 5, removed.translation);
+  assert.ok(!cut.stems.some(({ id }) => id === removed.id));
+  const distant = first.stems.filter(({ translation }) =>
+    Math.abs(translation.x - removed.translation.x) > 2 || Math.abs(translation.z - removed.translation.z) > 2);
+  assert.ok(distant.length);
+  for (const stem of distant) assert.deepEqual(cut.stems.find(({ id }) => id === stem.id), stem);
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(read(fresh, 5, removed.translation), cut);
+  assert.deepEqual(read(kept, 5), first);
+});
 
 test("keeps air with the region whose ceiling supplies its cover", () => {
   using compiler = new AutoMovieCompiler();

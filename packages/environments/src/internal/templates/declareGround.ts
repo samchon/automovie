@@ -6,12 +6,13 @@ import { AutoMovieEnvironmentSpace } from "../../primitives/AutoMovieEnvironment
 export function declareGround(
   props: AutoMovieEnvironmentGround.IProps,
 ): IAutoMoviePartSpace {
-  const { id, terrain, paths, landmarks } = props;
+  const { id, seed, terrain, paths, landmarks } = props;
   return AutoMovieEnvironmentSpace.compose({
     id,
     places: [],
     layout: {
       type: "environment", id,
+      ...(seed === undefined ? {} : { seed }),
       entries: [
         {
           type: "place", id: "ground",
@@ -20,9 +21,12 @@ export function declareGround(
             amenities: landmarks.map(({ point }) => point),
           },
         },
-        ...landmarks.map(({ point, content }) => ({
+        ...landmarks.map(({ point, content, by }) => ({
           type: "place" as const, id: point.id, content,
-          place: { on: ["ground", "amenities", point.id] as const },
+          place: {
+            on: ["ground", "amenities", point.id] as const,
+            ...(by === undefined ? {} : { by }),
+          },
         })),
       ],
     },
