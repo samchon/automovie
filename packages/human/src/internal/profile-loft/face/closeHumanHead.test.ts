@@ -136,25 +136,47 @@ test.each([8, 16])("the side above the jaw keeps its own %i sections between the
   assert.ok(spent === 0 && Math.max(...errors) < 1e-9, JSON.stringify({ spent, errors }));
 });
 
-test("the median floor meets the actual throat once and stays on its line", () => {
+test("the median floor and neck meet a single tangent round at the virtual cervical point", () => {
   const { at, cervical, menton, reads } = head();
   const { cervical: start, menton: end } = HUMAN_HEAD_SITES.landmarks;
+  const skin = (p: number) => at(p, 90);
   const before = reads();
-  const line = V.sub(menton, cervical);
-  let last = -Infinity;
-  for (let i = 0; i <= 40; ++i) {
-    const point = at(start.place + (end.place - start.place) * i / 40, 90);
-    // Both ends are measured on the skin, and no round may cut them. Half a pixel in the closest view of a face is a tenth of a
-    // millimetre (`HUMAN_SKIN_ACCURACY`). Rounds of 10 and 12 mm across the median missed the line by 1.7.
-    assert.ok(V.norm(V.cross(V.sub(point, cervical), V.unit(line)!)) < SEEN);
-    assert.ok(point[2] > last);
-    last = point[2];
-    if (i === 0) assert.ok(V.norm(V.sub(point, cervical)) < SEEN);
-    if (i === 40) assert.ok(V.norm(V.sub(point, menton)) < SEEN);
-  }
-  // Each query places the throat once. Only its endpoint also reads
-  // the rising neck. No inverse search per sample or projected midline.
+  const floor = Array.from({ length: 41 }, (_, i) => skin(start.place + (end.place - start.place) * i / 40));
+  // Keep the original query budget. The neck tangent is prepared once.
   assert.ok(reads() - before <= 42);
+  assert.ok(V.norm(V.sub(floor[40]!, menton)) < SEEN);
+
+  // Intersect the fixture's vertical neck and inclined floor, each
+  // offset by the design radius (10 mm at 106 mm jaw breadth).
+  const radius = 10 * 100 / 106;
+  const way = V.unit(V.sub(menton, cervical))!;
+  const centre: AutoMovieVector3Tuple = [
+    0, cervical[1] - radius * (1 - way[1]) / way[2], cervical[2] + radius,
+  ];
+  const neckEnd = (p: number) => skin(p)[1] - centre[1];
+  const floorStart = (p: number) => V.dot(V.sub(skin(p), centre), way);
+  const low = M.bracketedRoot(neckEnd, 0.72, start.place, 1e-9);
+  const high = M.bracketedRoot(floorStart, start.place, end.place, 1e-9);
+  for (const [p, tangent] of [[low, [0, 1, 0]], [high, way]] as const) {
+    const point = skin(p);
+    assert.ok(Math.abs(V.norm(V.sub(point, centre)) - radius) < SEEN);
+    for (const h of [-1e-6, 1e-6]) {
+      const slope = V.unit(V.scale(V.sub(skin(p + h), point), 1 / h))!;
+      assert.ok(V.norm(V.sub(slope, tangent)) < 1e-3);
+    }
+  }
+  const lower = Array.from({ length: 40 }, (_, i) => skin(0.72 + (start.place - 0.72) * i / 40));
+  const line = [...lower, ...floor];
+  for (const [i, point] of line.entries()) {
+    const from = V.sub(point, centre);
+    if (from[1] <= 0) assert.ok(Math.abs(point[2] - cervical[2]) < SEEN);
+    else if (V.dot(from, way) >= 0) assert.ok(V.norm(V.cross(V.sub(point, cervical), way)) < SEEN);
+    else assert.ok(Math.abs(V.norm(from) - radius) < SEEN);
+    if (!i) continue;
+    const last = line[i - 1]!;
+    assert.ok(point[1] > last[1] && point[2] >= last[2]);
+    if (i > lower.length) assert.ok(point[2] > last[2]);
+  }
 });
 
 test.each([-60, -45, -30])("the same section meets both sides of the nape hollow at %i degrees", (turn) => {

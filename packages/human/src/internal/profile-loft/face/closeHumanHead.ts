@@ -19,13 +19,14 @@ type ICheek = (place: number, direction: number, point?: AutoMovieVector3Tuple) 
 type ISection = (place: number) => AutoMovieVector3Tuple;
 type ISections = (direction: number, heights: IHeights) => { readonly floor: IFloor; readonly at: ISection };
 
-/** Measured places of the left side: the notch over the tragus, the angle of the jaw and the point at which the throat begins. */
+/** Measured places of the left side and the median chin and throat, in millimetres. */
 interface IEnds {
   readonly tragion: AutoMovieVector3Tuple;
   readonly gonion: AutoMovieVector3Tuple;
   /** Half breadth of the soft tissue where the angle is buried. */
   readonly covering?: (up: number, ahead: number) => number;
   readonly menton: AutoMovieVector3Tuple;
+  /** Intersection of the submental and neck tangents. The skin rounds this corner. */
   readonly cervical: AutoMovieVector3Tuple;
   /** Station on the trunk's neck where the submental line meets it. */
   readonly throatPlace: number;
@@ -467,17 +468,14 @@ export function closeHumanHead(
       cheek,
       floor,
     );
-    // The measured median stays on its line. Keep the full round
-    // until the actual throat lies within one radius of that line.
-    // A bearing on a tilted neck need not span the same distance
-    // as that bearing on a circle the breadth of the jaw.
-    const throat: number = direction === 90 ? 0 : U.smoothstepBetween(0, radius, Math.abs(neck[0]));
+    // The submental tangent extends from menton to the virtual C-point.
+    // Turning only below C would hook back inside the neck. Use the
+    // same bounded two-sided round through the median as on its flanks.
     const chin: number = 1 - U.smoothstepBetween(...FRONT, direction);
-    if (throat === 0) return read;
     const way = V.sub(border, neck);
     const length = V.norm(way);
-    const entering = V.unit(V.sub(read(end + TANGENT), neck));
-    const exiting = V.unit(V.sub(border, read(over - TANGENT)));
+    const entering = V.unit(direction === 90 ? way : V.sub(read(end + TANGENT), neck));
+    const exiting = direction === 90 ? entering : V.unit(V.sub(border, read(over - TANGENT)));
     const before = V.sub(neck, neckAt(start, direction, own));
     // A chord over the full neck leaves a corner on curved skin.
     const rising = V.unit(V.sub(neck, read(end - TANGENT)));
@@ -496,7 +494,7 @@ export function closeHumanHead(
     // In a short floor the rounds of both its ends can meet but cannot cross.
     const low: number = Math.min(
       V.norm(before),
-      fold(rising, entering, throat * ROUND * gonion[0]),
+      fold(rising, entering, radius),
       length / 2,
     );
     const rise: number = V.norm(V.sub(floor.past, border)) / NEXT;

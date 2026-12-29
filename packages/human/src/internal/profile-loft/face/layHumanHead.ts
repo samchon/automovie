@@ -203,11 +203,6 @@ export function layHumanHead(
   // The bone ends behind the centre of the vault. Hold the ellipsoid's
   // pole, rather than the point on a fixed section close to that pole.
   const vertex: AutoMovieVector3Tuple = [0, eye[1] + above, back.middle];
-  const sitesOn = (at: IHumanLimbTube["at"]): ISites =>
-    Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map((
-      [name, { place, direction }],
-    ) =>
-      [name, name === "vertex" ? vertex : at(place, direction)])) as ISites;
   // Only the two measured extremes and the pole are needed
   // before the jaw and neck close the rest of the form.
   const { eurion, opisthocranion } = HUMAN_HEAD_SITES.landmarks;
@@ -236,7 +231,14 @@ export function layHumanHead(
     throatPlace,
   });
   const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
-  const own: ISites = sitesOn(tube.at);
+  // C is the intersection of the anterior neck and submental tangents
+  // (https://pmc.ncbi.nlm.nih.gov/articles/PMC5083688/). Keep it fixed
+  // in the fit. The skin at its station lies on the intervening arc.
+  const own = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map((
+    [name, { place, direction }],
+  ) => [
+    name, name === "vertex" ? vertex : name === "cervical" ? goals.cervical! : tube.at(place, direction),
+  ])) as ISites;
   const along = (place: number, turn: number): number | undefined =>
     turn === 90
       ? place
@@ -249,7 +251,7 @@ export function layHumanHead(
     return [own[name], goals[name]!, along(place, direction)];
   });
   pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
-  // The throat is already the neck up to the measured cervical point.
+  // The throat already follows the neck up to the tangent round.
   // Its extra fixed samples support the surrounding field only. Where
   // that interval collapses, three near-identical zero shifts can make
   // the whole fit singular. Keep the measured point unconditionally.
@@ -311,7 +313,7 @@ export function layHumanHead(
       glabella[2] + (browAhead - glabella[2]) * part * part,
     ],
   ]);
-  // closeHumanHead draws the median floor between the measured endpoints
+  // closeHumanHead draws the median floor along the measured tangent
   // after mapping the chin. Its interior has no independent shifts. On a
   // short floor, sampling it again here makes the field nearly singular.
   const map: IMap = prepareCarry(pairs, names, REACH * widestGap(pairs), notes);

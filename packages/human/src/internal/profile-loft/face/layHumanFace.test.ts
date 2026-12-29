@@ -143,27 +143,51 @@ test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the 
   for (const submentalInclination of [10, 35]) {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const stated = { ...params, head: { ...params.head, submentalInclination } };
-    const face: Laid = lay(stated, notes);
-    const off: number[] = under(face).map(({ back, down }) =>
-      down * AutoMovieGeometryMath.cos(submentalInclination * Math.PI / 180) - back * AutoMovieGeometryMath.sin(submentalInclination * Math.PI / 180));
-    // An angle of the profile is read on a person to about a degree, which is 0.4 mm at the end of a floor of 24 mm.
+    const face = lay(stated, notes);
     const measures = humanBodyAnatomyResolve(stated);
     const identity = humanHeadAnatomyResolve(stated, measures);
     const goal = floorHumanChin(humanCanonicalJointsOf(stated).leftEye!, measures, identity);
-    const ends = (["menton", "cervical"] as const).map((key) => {
-      const { place, direction } = HUMAN_HEAD_SITES.landmarks[key];
-      return { key, form: face.head.tube.at(place, direction), held: face.head.landmarks[key], skin: face.head.at(place, direction) };
-    });
-    if (!off.every((far) => Math.abs(far) < 0.4)) {
-      const supports = [0, 0.7, 1].map((p) => face.head.tube.at(p, 90));
-      assert.fail(`${submentalInclination} degrees stated, off that line ${off.map((far) => far.toFixed(2)).join(" ")}\n${floor(face)}\n${throat(face)}\n` +
-        JSON.stringify({ goal, ends, supports, notes }));
-    }
+    const { menton, cervical } = face.head.landmarks;
+    const { menton: end, cervical: start } = HUMAN_HEAD_SITES.landmarks;
+    const skin = (place: number) => face.head.at(place, 90);
     assert.deepEqual(notes.filter(({ contract }) => contract === "a map from the form to the person"), []);
-    // A translated floor can have the right inclination. Both ends
-    // must follow the fitted landmarks to the section precision in mm.
-    assert.ok(apart(ends[0]!.held, goal.menton) < 1e-6);
-    for (const { skin, held } of ends) assert.ok(apart(skin, held) < 1e-6);
+    assert.ok(apart(menton, goal.menton) < 1e-6);
+    assert.ok(apart(skin(end.place), menton) < 1e-6);
+
+    // C is on the measured ray and on the neck extrapolated through
+    // the round. Locate the latter independently by its height.
+    const distance = V.dot(V.sub(cervical, menton), goal.way);
+    assert.ok(distance >= goal.shortest - 1e-6);
+    assert.ok(apart(cervical, V.add(menton, V.scale(goal.way, distance))) < 1e-6);
+    const neck = (place: number) => face.neck.at(place, 90);
+    const station = AutoMovieGeometryMath.bracketedRoot((p) => neck(p)[1] - cervical[1], 0, 2, 1e-9);
+    assert.ok(apart(neck(station), cervical) < 1000 * HUMAN_SKIN_ACCURACY);
+
+    // The tangent halfway round bisects the directions of the two
+    // tangents at C. A sharp corner fails on at least one side.
+    const rising = V.unit(V.sub(neck(station + 1e-5), neck(station - 1e-5)))!;
+    const middle = V.unit(V.sub(rising, goal.way))!;
+    const centre = skin(start.place);
+    for (const h of [-1e-6, 1e-6]) {
+      const tangent = V.unit(V.scale(V.sub(skin(start.place + h), centre), 1 / h))!;
+      assert.ok(apart(tangent, middle) < 1e-3, JSON.stringify({ tangent, middle, cervical, station }));
+    }
+
+    // The turn can occupy at most the half nearest C. The remaining
+    // floor must retain the stated inclination (0.4 mm in 24 mm).
+    const angle = submentalInclination * Math.PI / 180;
+    const sin = AutoMovieGeometryMath.sin(angle);
+    const cos = AutoMovieGeometryMath.cos(angle);
+    let previous = { back: 0, down: 0, miss: 0 };
+    for (const { back, down } of under(face)) {
+      const miss = down * cos - back * sin;
+      const along = back * cos + down * sin;
+      const ordered = back > previous.back && down > previous.down && miss >= previous.miss - 1e-6;
+      if (!ordered || (along <= distance / 2 && Math.abs(miss) >= 0.4))
+        assert.fail(`${submentalInclination} degrees stated, ${JSON.stringify({ back, down, miss, previous, distance })}\n${floor(face)}\n${throat(face)}`);
+      previous = { back, down, miss };
+    }
+    assert.ok(previous.miss > 0 && previous.back < menton[2] - cervical[2]);
   }
 });
 
