@@ -17,7 +17,6 @@ import {
 import { finding } from "../../diagnostics/finding";
 import type { IPlayedOpening } from "./IPlayedOpening";
 import type { IPlayedOpenings } from "./IPlayedOpenings";
-import { provePairs } from "./provePairs";
 import { tellOpenings } from "./tellOpenings";
 
 /**
@@ -187,7 +186,7 @@ export function measurePartClearancePieces(
       errors.push(finding(kind, ["bodies"], [], value, expected, reason, fix));
   }
 
-  /** Prove every pair over an interval. Returns whether the solids could be read. */
+  /** Prove ordered continuous pieces for every pair over an interval via Physics. */
   function prove(
     { links, first, place, vary, bend, shapes }: AutoMovieKinematicsLinkTravel.ITravel,
     interval: IAutoMovieMotionInterval,
@@ -214,14 +213,15 @@ export function measurePartClearancePieces(
         : own(numbers.get(door)!).map((b) => ({ b, other: door }))),
       ...rests.map(({ id }, i) => ({ b: still + i, other: id })),
     ];
-    const proven = provePairs({
-      ask,
-      pairs: travelers.flatMap((number, i) =>
-        own(number).flatMap((a) =>
-          blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
-        ),
+    const pairs: readonly IPair[] = travelers.flatMap((number, i) =>
+      own(number).flatMap((a) =>
+        blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
       ),
-      interval,
+    );
+    const proven = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+      ask,
+      pairs,
+      domain: { from: interval.start, to: interval.end },
       gap,
       slacks: SLACKS,
       resolution: RESOLUTION,
@@ -245,51 +245,32 @@ export function measurePartClearancePieces(
         },
       }),
     });
-    least = Math.min(least, proven.least);
-    for (const one of proven.rest) record(one);
-    return true;
-  }
-
-  /** Record every ordered breach and undecided span without collapsing multiple pieces. */
-  function record(
-    { pair: { id, other }, answer: { type, spans }, interval, isSpent }: ReturnType<typeof provePairs<IPair>>["rest"][number],
-  ): void {
-    const fallbackReason: IAutoMoviePartUndecided["reason"] =
-      type === "untested"
-        ? "unsupported"
-        : type === "undecided" && isSpent
-          ? "budget"
-          : "unresolved";
-    if (spans.length === 0) {
-      undecided.push({
-        start: interval.start,
-        end: interval.end,
-        reason: fallbackReason,
+    least = Math.min(least, proven.minimumLowerBound);
+    for (const piece of proven.blocked) {
+      const pair: IPair = pairs[piece.pair]!;
+      blocked.push({
+        start: piece.start,
+        end: piece.end,
+        pair: [pair.id, pair.other],
+        witness: [
+          outward(piece.worst.pointA, piece.worst.normal),
+          outward(piece.worst.pointB, {
+            x: -piece.worst.normal.x,
+            y: -piece.worst.normal.y,
+            z: -piece.worst.normal.z,
+          }),
+        ],
+        gapUpperBound: piece.gapUpperBound,
       });
-      return;
     }
-    for (const { from: begin, to: finish, worst } of spans) {
-      const start: number = begin[0]!;
-      const end: number = finish[0]!;
-      if (worst !== null && worst.distance < gap) {
-        blocked.push({
-          start,
-          end,
-          pair: [id, other],
-          witness: [
-            outward(worst.pointA, worst.normal),
-            outward(worst.pointB, { x: -worst.normal.x, y: -worst.normal.y, z: -worst.normal.z }),
-          ],
-          gapUpperBound: worst.distance,
-        });
-      } else {
-        undecided.push({
-          start,
-          end,
-          reason: fallbackReason,
-        });
-      }
+    for (const piece of proven.undecided) {
+      undecided.push({
+        start: piece.start,
+        end: piece.end,
+        reason: piece.reason,
+      });
     }
+    return true;
   }
 }
 
