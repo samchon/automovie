@@ -224,15 +224,22 @@ test("gives each former call one outcome in one package", () => {
   const retired = entries.find((row) => row.target === null)!;
   assert.ok(check(entries.map((row) => row === retired ? { ...row, reason: "" } : row))
     .includes(key(retired) + ": missing reason"));
-  names.delete(key(car));
+  // The former room operation now resolves to the vehicle's published factory.
+  const factory = entries.find((row) => row.target === car.target && row !== car);
+  assert.ok(factory);
+  assert.equal(nameOf(factory), "AutoMovieArchetypeCoasterCar.create");
+  assert.equal(names.has(key(car)), false);
+  assert.deepEqual(names.get(key(factory)), ["archetypes"]);
+  names.delete(key(factory));
   assert.ok(check(entries).includes(car.target + ": published by neither package"));
-  names.set(key(car), ["archetypes"]);
-  names.set("templates/car.ts#" + nameOf(car), ["environments"]);
+  names.set(key(factory), ["archetypes"]);
+  names.set("templates/car.ts#" + nameOf(factory), ["environments"]);
   assert.ok(check(entries).includes(car.target + ": published by archetypes, environments"));
 });
 
 test("the place ledger covers every call, source, statement and consumer once", () => {
-  const expected = read<IEntry[]>("Inventory").filter((row) => row.module.startsWith("environments/"))
+  const expected = read<IEntry[]>("Inventory").filter((row) =>
+    row.module.startsWith("environments/") || row.exportName === "AutoMovieArchetypeCoasterCar")
     .map(nameOf);
   for (const call of expected.slice())
     if (call.endsWith(".trackedRide") || call.endsWith(".trackedRideSpace")) expected.push(call + "#car");
@@ -249,7 +256,7 @@ test("the place ledger covers every call, source, statement and consumer once", 
         }
       } else if (/^src\/(?:environments|internal\/(?:environment-declaration|space-templates|room-furnishing|ride-vehicles))\//u.test(file)) {
         if (fs.statSync(path.join(home, file)).isFile()) expected.push(file);
-      } else if (file.endsWith(".ts") && /\b(?:I?AutoMovieArchetypeEnvironment\w*|AutoMovieArchetypeSpace|environmentCaptureSubjects|ROOM_INPUTS|ENVIRONMENT_LAND_RECIPES|compileEnvironment)\b|from "\.\/environments"/u.test(
+      } else if (file.endsWith(".ts") && /\b(?:I?AutoMovieArchetypeEnvironment\w*|AutoMovieArchetypeSpace|AutoMovieArchetypeCoasterCar|environmentCaptureSubjects|ROOM_INPUTS|ENVIRONMENT_LAND_RECIPES|compileEnvironment)\b|from ["'](?:\.\/|@automovie\/)environments["']/u.test(
         fs.readFileSync(path.join(home, file), "utf8"),
       )) expected.push(file);
     }

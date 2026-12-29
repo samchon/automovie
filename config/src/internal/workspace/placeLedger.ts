@@ -17,7 +17,10 @@ export const placeLedger = [
     "kitchenKit", "livingRoomKit", "livingRoomSpace", "officeKit", "officeSpace",
   ]),
   ...calls("AutoMovieArchetypeEnvironmentRide", "archetypes", "neither", [
-    "coasterCar", "coasterCarPart",
+    "coasterCar",
+  ]),
+  ...calls("AutoMovieArchetypeCoasterCar", "archetypes", "neither", [
+    "create", "part",
   ]),
   ...calls("AutoMovieArchetypeEnvironmentRide", "environments", "template", [
     "trackedRide", "trackedRideSpace",
@@ -56,7 +59,7 @@ export const placeLedger = [
   ]),
   ...files("src/internal/ride-vehicles", "archetypes", "neither", [
     "COASTER_CAR_BUILD", "COASTER_CAR_COLORS", "COASTER_CAR_REFERENCE",
-    "COASTER_CAR_UNITS", "coasterCarEnvironmentRideArchetype",
+    "COASTER_CAR_UNITS", "coasterCarEnvironmentRideArchetype", "declareCoasterCarPart",
   ]),
   ...files("src/internal/room-furnishing", "delete", "neither", [
     "BEDROOM", "CAFE_ROOM", "GYM_ROOM", "KITCHEN", "LIVING_ROOM", "OFFICE_ROOM",
@@ -66,7 +69,6 @@ export const placeLedger = [
   ]),
   ...files("src/internal/room-furnishing", "environments", "primitive", ["createEnvironmentProp"]),
   ...files("src/internal/room-furnishing", "environments", "template", ["declareFurnishing", "furnishPlan"]),
-  ...files("src/internal/space-templates", "archetypes", "neither", ["declareCoasterCarPart"]),
   ...files("src/internal/space-templates", "delete", "neither", [
     "declareBedroomSpace", "declareCafeSpace",
     "declareLivingRoomSpace", "declareOfficeSpace", "refuseRoomGroup",
@@ -80,7 +82,8 @@ export const placeLedger = [
   ]),
   ...files("src", "archetypes", "neither", [
     "index", "executable/subjects", "executable/cases/archetypeMigrationFixtures",
-    "executable/cases/vehicleColors.test", "executable/cases/internal/collectCommittedPartFamilies",
+    "executable/cases/vehicleColors.test", "executable/cases/internal/catalogCoverage.test",
+    "models/vehicles/land/AutoMovieArchetypeCoasterCar", "models/vehicles/land/index",
     "models/vehicles/land/AutoMovieArchetypeWheelModule.test",
     "models/architecture/building/AutoMovieArchetypePanel.test",
     "internal/test/equipment-parts/assertPlantedOnGround",
@@ -91,7 +94,7 @@ export const placeLedger = [
     "executable/internal/ENVIRONMENT_LAND_RECIPES", "internal/test/archetypes/compileEnvironment",
   ]),
   ...files("../motions/src/executable/cases/staged", "environments", "neither", [
-    "composedPanel.test", "conveyanceCases",
+    "composedPanel.test", "composedSettings.test", "conveyanceCases",
   ]),
   ...statements("AutoMovieArchetypeEnvironment", [
     "create", "building", "lift", "passage", "model", "terrain", "tree",
