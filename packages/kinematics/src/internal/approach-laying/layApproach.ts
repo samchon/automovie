@@ -42,36 +42,42 @@ export function layApproach(
     return known;
   };
 
+  const fromByBody: ReadonlyMap<number, IAutoMovieResolvedPose.IBody> = new Map(
+    props.from.bodies.map((one) => [one.body, one]),
+  );
+  const targetBodies: readonly ReadonlyMap<number, IAutoMovieResolvedPose.IBody>[] = kept.map(
+    ({ pose }) => new Map(pose.bodies.map((one) => [one.body, one])),
+  );
+
   const pieces: IAutoMovieResolvedPieces[] = [];
   const beyond: AutoMovieKinematicsApproachLaying.IBeyond[] = [];
   for (const unknown of unknowns) {
-    const bodyOf = (
-      pose: IAutoMovieResolvedPose,
-    ): IAutoMovieResolvedPose.IBody | undefined => pose.bodies.find(
-      (one) => one.body === unknown.body,
-    );
-    const targets: readonly INumberedTarget[] = kept.filter(
-      ({ number, pose, second }) => {
-        if (bodyOf(pose) !== undefined) return true;
+    const targets: INumberedTarget[] = [];
+    let firstTargetBody: IAutoMovieResolvedPose.IBody | undefined;
+    for (let k: number = 0; k < kept.length; ++k) {
+      const target: INumberedTarget = kept[k]!;
+      const found: IAutoMovieResolvedPose.IBody | undefined = targetBodies[k]!.get(unknown.body);
+      if (found !== undefined) {
+        if (firstTargetBody === undefined) firstTargetBody = found;
+        targets.push(target);
+      } else {
         findings.push(
           tellApproach(
             {
               kind: "reference",
               value: unknown.body,
               expected: `A pose of body ${unknown.body} at each target`,
-              reason: `Body ${unknown.body} moves, and the pose at ${second} s does not hold it. It passes this second without a target.`,
+              reason: `Body ${unknown.body} moves, and the pose at ${target.second} s does not hold it. It passes this second without a target.`,
               fix: "Hand on solved poses with all bodies that move.",
             },
-            number,
+            target.number,
           ),
         );
-        return false;
-      },
-    );
-    const begun: IAutoMovieResolvedPose.IBody | undefined = bodyOf(props.from);
+      }
+    }
+    const begun: IAutoMovieResolvedPose.IBody | undefined = fromByBody.get(unknown.body);
     const from: IAutoMovieResolvedPose.IBody | undefined = begun ??
-      (targets[0] &&
-      { ...bodyOf(targets[0].pose)!, velocity: null, rates: null });
+      (firstTargetBody && { ...firstTargetBody, velocity: null, rates: null });
     if (begun === undefined)
       findings.push(tellApproach({
         kind: from ? "missing" : "reference", value: unknown.body, expected: `Body ${unknown.body} at the begin`,

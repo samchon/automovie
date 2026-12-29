@@ -118,6 +118,10 @@ describe("AutoMovieKinematicsTimeSetting", (): void => {
       const settled = AutoMovieKinematicsTimeSetting.settle(staging, timed.schedule.seconds);
       // Statement starting at the never-coming event is muted (from = -1, to = -1) by settle.
       assert.ok(settled.statements.some((s) => s.address.path[0] === "after-event" && s.from === -1 && s.to === -1));
+      // Settling a staging whose moments are all finite returns it unchanged by reference (zero clones).
+      const finiteSeconds = Float64Array.from(timed.schedule.seconds, (s) => (Number.isFinite(s) ? s : 2 * timeScale));
+      const onceSettled = AutoMovieKinematicsTimeSetting.settle(staging, finiteSeconds);
+      assert.equal(AutoMovieKinematicsTimeSetting.settle(onceSettled, finiteSeconds), onceSettled);
     }
   });
 });

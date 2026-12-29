@@ -17,6 +17,7 @@ import { AutoMovieKinematicsMovementWriting } from "./AutoMovieKinematicsMovemen
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsStepPlaying } from "./AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTimeSetting } from "./AutoMovieKinematicsTimeSetting";
+import { AutoMovieKinematicsWayLaying } from "./AutoMovieKinematicsWayLaying";
 
 describe("AutoMovieKinematicsStepPlaying", (): void => {
   test("tell, untested, move, finish, and play execute cleanly across unrelated rigs and scales", (): void => {
@@ -184,10 +185,14 @@ describe("The movement that is finished at a second", (): void => {
   };
 
   test("each layer of the bodies ends there without another value, and the others go on", (): void => {
+    // Empty body set returns the movement directly by reference with zero layer allocations.
+    assert.equal(AutoMovieKinematicsStepPlaying.finish(movement, new Set(), 2), movement);
     const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 2);
     for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
       assert.deepEqual(layer.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [1, 0, 4]]);
-      assert.deepEqual([layer[0], layer[2]], [all[0], all[3]]);
+      // Unchanged intervals preserve exact piece references instead of copying curves.
+      assert.equal(layer[0], all[0]);
+      assert.equal(layer[2], all[3]);
       assert.deepEqual(layer[1]!.coordinates[0]!.coefficients, Float64Array.of(1, 1, 0, 0));
     }
     assert.deepEqual(finished.led.map(({ interval }) => interval.end), [2, 4]);
@@ -198,10 +203,75 @@ describe("The movement that is finished at a second", (): void => {
 
   test("a leg without length keeps nothing of them", (): void => {
     const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 0);
-    for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces])
-      assert.deepEqual(layer, [all[3]]);
+    for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
+      assert.equal(layer.length, 1);
+      assert.equal(layer[0], all[3]);
+    }
     assert.deepEqual(finished.led, [movement.led[1]]);
     assert.deepEqual(finished.masses, [movement.masses[1]]);
     assert.deepEqual(finished.taken, [movement.taken[2]]);
+  });
+
+  test("ways projects declared spatial paths into world coordinates and skips non-spatial statements", (): void => {
+    const passes = bindPasses();
+    const rig: IAutoMovieRig = {
+      type: "rig",
+      id: "carrier",
+      links: [{ id: "base", mass: null, solids: [] }],
+      joints: [],
+    };
+    const declared: IAutoMovieStaging = {
+      type: "staging",
+      id: "ways-world",
+      tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "end" },
+      bodies: [{
+        id: "mover",
+        rig,
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "end", at: { type: "second", second: 2 } },
+        {
+          type: "path",
+          id: "glide",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "end" } },
+          pace: { type: "keyed" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "mover" },
+            in: { type: "world" },
+            points: [
+              { at: { type: "instant", id: "start" }, place: { x: 0, y: 0, z: 0 } },
+              { at: { type: "instant", id: "end" }, place: { x: 2, y: 0, z: 0 } },
+            ],
+            attitude: { type: "free" },
+          },
+        },
+      ],
+    };
+    const staging = acceptStaged(readStaged(declared));
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    const ways = acceptStaged(AutoMovieKinematicsWayLaying.lay({ passes, staging, reads }));
+    const timed = acceptStaged(AutoMovieKinematicsTimeSetting.set({
+      passes,
+      staging,
+      reads,
+      ways,
+      state: { durations: [], limits: new Map(), wanted: [] },
+    }));
+    const played = AutoMovieKinematicsStepPlaying.play(
+      timed,
+      { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+      null,
+      null,
+    );
+    assert.equal(played.type, "played");
+    const projected = acceptStaged(AutoMovieKinematicsStepPlaying.ways(timed, played.movement));
+    assert.equal(projected.length, 1);
+    assert.equal(projected[0]!.statement, 2);
   });
 });

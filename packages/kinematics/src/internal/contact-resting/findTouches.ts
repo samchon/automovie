@@ -48,7 +48,6 @@ import type { IFoundTouch } from "./IFoundTouch";
 import type { IOpenCrossing } from "./IOpenCrossing";
 import { countTouches } from "./countTouches";
 import { findFirstTouch } from "./findFirstTouch";
-import { isTouchPair } from "./isTouchPair";
 import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
@@ -129,10 +128,11 @@ export function findTouches(timed: ITimed, props: {
   // Behind a pair that parts just now nothing is known yet, so whatever else is met waits for that movement.
   let until: number = Infinity;
   for (const touch of parted) until = Math.min(until, touch.until!);
-  const read: ReturnType<typeof prepareGapReader> = prepareGapReader(
-    timed,
-    pieces,
-  );
+  let gapReader: ReturnType<typeof prepareGapReader> | undefined;
+  const read: ReturnType<typeof prepareGapReader> = (a, b, second, side, statement) =>
+    (gapReader ??= prepareGapReader(timed, pieces))(a, b, second, side, statement);
+  let piecesByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined;
+  let overlapsByPair: Map<string, number[]> | undefined;
   const turns: Map<number, readonly number[]> = new Map();
   const met: IMet[] = [...listArrivals(), ...listCrossings(), ...listStuck()]
     .filter(({ touch }) => touch.second < until)
@@ -173,22 +173,49 @@ export function findTouches(timed: ITimed, props: {
     const key: number = pairOf(a, b);
     let own: readonly number[] | undefined = turns.get(key);
     if (own === undefined) {
+      if (piecesByBody === undefined) {
+        piecesByBody = new Map();
+        for (let i: number = 0; i < pieces.length; ++i) {
+          const piece: IAutoMovieResolvedPieces = pieces[i]!;
+          let list = piecesByBody.get(piece.body);
+          if (list === undefined) piecesByBody.set(piece.body, (list = []));
+          list.push(piece);
+        }
+      }
       const bodies: ReadonlySet<number> = borneBodies(staging, pieces, [a, b]);
-      own = [...readerCuts(pieces.filter(({ body }) => bodies.has(body)), [])]
+      const relevant: IAutoMovieResolvedPieces[] = [];
+      for (const body of bodies) {
+        const list = piecesByBody.get(body);
+        if (list !== undefined) relevant.push(...list);
+      }
+      own = [...readerCuts(relevant, [])]
         .sort((one: number, other: number): number => one - other);
       turns.set(key, own);
     }
     return own;
   }
 
+  /** Canonical order-independent key for a pair of `(body, link)` parts. */
+  function linkPairKey(a: IPart, b: IPart): string {
+    return a.body < b.body || (a.body === b.body && a.link <= b.link)
+      ? `${a.body}:${a.link}/${b.body}:${b.link}`
+      : `${b.body}:${b.link}/${a.body}:${a.link}`;
+  }
+
   /** The seconds at which the links of a touch were measured to overlap most. */
   function overlapsOf(touch: IFoundTouch): readonly number[] {
-    return measured.flatMap(
-      ({ clearance: { a, b, answer, worst } }): readonly number[] =>
-        answer === "below" && worst !== null && isTouchPair(touch, a, b)
-          ? [worst]
-          : [],
-    );
+    if (overlapsByPair === undefined) {
+      overlapsByPair = new Map();
+      for (let i: number = 0; i < measured.length; ++i) {
+        const { a, b, answer, worst } = measured[i]!.clearance;
+        if (answer !== "below" || worst === null) continue;
+        const key: string = linkPairKey(a, b);
+        let list = overlapsByPair.get(key);
+        if (list === undefined) overlapsByPair.set(key, (list = []));
+        list.push(worst);
+      }
+    }
+    return overlapsByPair.get(linkPairKey(touch.a, touch.b)) ?? [];
   }
 
   /**

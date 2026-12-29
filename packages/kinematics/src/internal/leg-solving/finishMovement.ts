@@ -18,6 +18,7 @@ export function finishMovement(
   bodies: ReadonlySet<number>,
   second: number,
 ): IMovement {
+  if (bodies.size === 0) return movement;
   const cut = (
     pieces: readonly IAutoMovieResolvedPieces[],
   ): readonly IAutoMovieResolvedPieces[] =>
@@ -25,7 +26,7 @@ export function finishMovement(
       const interval: IAutoMovieMotionInterval | null = bodies.has(one.body)
         ? before(one.interval, second)
         : one.interval;
-      return interval === null ? [] : [cutPieces(one, interval)];
+      return interval === null ? [] : [interval === one.interval ? one : cutPieces(one, interval)];
     });
   // The powers and exponentials of a mass count from the begin of its time, so only the end moves.
   const shorten = <Entry extends { readonly interval: IAutoMovieMotionInterval }>(
