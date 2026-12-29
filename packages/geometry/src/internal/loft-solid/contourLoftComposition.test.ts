@@ -1011,6 +1011,114 @@ test("multi-detail blend and reflected midline contour stay closed, manifold, an
   assert.ok(query([25, 0, 0]).signedDistance > 3);
 });
 
+test("splices certified clear off-plane tube runs with m+n collars and preserves closed manifoldness, symmetry, and sublinear interior work", () => {
+  const makeTube = (cx: number, halfLen: number, sketches: number): ILoftSolid => {
+    const radius: number = 2.5;
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: sketches }, (_, i) => {
+      const y: number = -halfLen + (2 * halfLen * i) / (sketches - 1);
+      return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+        const a: number = (Math.PI * j) / 6;
+        return [cx + radius * cosBinary64(a), y, radius * sinBinary64(a)];
+      });
+    });
+    return prepareLoftSolid({
+      detail: 1.0,
+      rows,
+      start: [cx, -halfLen - radius, 0],
+      end: [cx, halfLen + radius, 0],
+    });
+  };
+  const makeCap = ([x, y, z]: AutoMovieVector3Tuple): ILoftSolid => prepareLoftSolid({
+    detail: 1.0,
+    rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const level: number = (Math.PI * i) / 8;
+      const wide: number = 3.5 * sinBinary64(level);
+      return Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+        const a: number = (Math.PI * j) / 6;
+        return [x + wide * cosBinary64(a), y - 3.5 * cosBinary64(level), z + wide * sinBinary64(a)];
+      });
+    }),
+    start: [x, y - 3.5, z],
+    end: [x, y + 3.5, z],
+  });
+
+  const runAssembly = (halfLen: number, sketches: number, symmetric: boolean): { mesh: ILoftMesh; coeffReads: number } => {
+    const tube: ILoftSolid = makeTube(15, halfLen, sketches);
+    let coeffReads: number = 0;
+    const countedTube: ILoftSolid = {
+      ...tube,
+      triangleCoeffs: new Proxy(tube.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 0) ++coeffReads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const topCap: ILoftSolid = makeCap([15, halfLen + 1, 0]);
+    const botCap: ILoftSolid = makeCap([15, -halfLen - 1, 0]);
+    const rightHalf: ILoftComposition = {
+      type: "union",
+      radius: 1.5,
+      children: [part("limb", countedTube), part("top", topCap), part("bot", botCap)],
+    };
+    const tree: ILoftComposition = symmetric
+      ? {
+          type: "union",
+          radius: 1.5,
+          children: [
+            rightHalf,
+            {
+              type: "union",
+              radius: 1.5,
+              children: [
+                part("limb.right", countedTube, REFLECTED),
+                part("top.right", topCap, REFLECTED),
+                part("bot.right", botCap, REFLECTED),
+              ],
+            },
+          ],
+        }
+      : rightHalf;
+    return { mesh: contourLoftComposition(tree, symmetric), coeffReads };
+  };
+
+  // Asymmetric growing clear length: L = 32 (halfLen = 16) vs L = 64 (halfLen = 32).
+  const shortRun = runAssembly(16, 12, false);
+  const longRun = runAssembly(32, 22, false);
+  for (const { mesh } of [shortRun, longRun]) {
+    assert.ok(mesh.positions.length > 0 && mesh.indices.length > 0);
+    assert.deepEqual(mesh.turned, { count: 0, at: null });
+    assert.deepEqual(mesh.crumbs, { count: 0, at: null });
+    assert.equal(countDoubled(mesh), 0);
+    const query = createSignedMeshQuery(
+      { positions: [...mesh.positions], normals: null, uvs: null, indices: [...mesh.indices], skin: null },
+      { boundary: "closed" },
+    );
+    assert.ok(query([15, 0, 0]).signedDistance < -2.2);
+    assert.ok(query([18.5, 0, 0]).signedDistance > 0.8);
+    assert.ok(Math.abs(query([17.5, 0, 0]).signedDistance) < 0.08);
+  }
+  // Doubling tube length with fixed joins must grow triangle projection work well below 2x.
+  assert.ok(
+    longRun.coeffReads < 1.65 * shortRun.coeffReads,
+    `expected sublinear clear-run projection work: short=${shortRun.coeffReads}, long=${longRun.coeffReads}`,
+  );
+
+  // Symmetric paired off-plane tube run: closed, manifold, paired partners, zero turned faces.
+  const symRun = runAssembly(20, 14, true);
+  assert.deepEqual(symRun.mesh.turned, { count: 0, at: null });
+  assert.deepEqual(symRun.mesh.crumbs, { count: 0, at: null });
+  assert.equal(countDoubled(symRun.mesh), 0);
+  assert.ok(symRun.mesh.partners !== null && symRun.mesh.partners.length === symRun.mesh.owners.length);
+  const symQuery = createSignedMeshQuery(
+    { positions: [...symRun.mesh.positions], normals: null, uvs: null, indices: [...symRun.mesh.indices], skin: null },
+    { boundary: "closed" },
+  );
+  assert.ok(symQuery([15, 0, 0]).signedDistance < -2.2);
+  assert.ok(symQuery([-15, 0, 0]).signedDistance < -2.2);
+  assert.ok(symQuery([0, 0, 0]).signedDistance > 10);
+});
+
 /**
  * Triangles that face against every exact ball of radius 10 whose skin they span, by their
  * corners and those of the faces beside them. A ball that is taken away shows its inside.

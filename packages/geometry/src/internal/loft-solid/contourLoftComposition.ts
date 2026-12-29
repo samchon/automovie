@@ -3,6 +3,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftCell } from "./ILoftCell";
+import type { ILoftClearRun } from "./ILoftClearRun";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftFrame } from "./ILoftFrame";
@@ -12,6 +13,7 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { faceLoftCreases } from "./faceLoftCreases";
+import { findClearLoftRuns } from "./findClearLoftRuns";
 import { findFinestLoftDetail } from "./findFinestLoftDetail";
 import { findLoftCrumbs } from "./findLoftCrumbs";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
@@ -34,6 +36,7 @@ import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
 import { smoothLoftVertices } from "./smoothLoftVertices";
 import { solveLoftPlanes } from "./solveLoftPlanes";
+import { spliceClearLoftRuns } from "./spliceClearLoftRuns";
 import { splitLoftFaces } from "./splitLoftFaces";
 import { sumLoftPlanes } from "./sumLoftPlanes";
 import { tellTurnedLoftTriangles } from "./tellTurnedLoftTriangles";
@@ -103,6 +106,14 @@ const STEP: number = Math.sqrt(3) / 2 * sinBinary64(10 * DEG2RAD);
 export function contourLoftComposition(
   tree: ILoftComposition,
   symmetric: boolean = false,
+): ILoftMesh {
+  return contourLoftTree(tree, symmetric, true);
+}
+
+function contourLoftTree(
+  tree: ILoftComposition,
+  symmetric: boolean,
+  allowClearRuns: boolean,
 ): ILoftMesh {
   const names: string[] = [];
   const placed: ILoftComposition.IPart[] = [];
@@ -446,8 +457,24 @@ export function contourLoftComposition(
     { length: maxOctave + 1 },
     () => new Set(),
   );
+  const placedCharts: (Float64Array | undefined)[] = new Array<undefined>(placed.length);
+  const chartsOf = (owner: number): Float64Array => {
+    let table: Float64Array | undefined = placedCharts[owner];
+    if (table === undefined) {
+      table = placed[owner]!.solid.charts;
+      placedCharts[owner] = table;
+    }
+    return table;
+  };
   const slopeScratch: Float64Array = new Float64Array(3);
   const centerWinds: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
+  // Certify off-plane single-leaf clear runs for multi-part compositions so interior
+  // octree cells can be skipped and replaced with direct grid cores + m+n collars.
+  const clearRuns: readonly ILoftClearRun[] =
+    allowClearRuns && placed.length > 1
+      ? findClearLoftRuns(rooted, placed, symmetric, unit, chartsOf)
+      : [];
+  const skippedByRun: Uint8Array = new Uint8Array(clearRuns.length);
   const divide = (
     around: ILoftComposition,
     x: number,
@@ -462,6 +489,28 @@ export function contourLoftComposition(
       passedByOct[oct]!.add(gridKey(x, y, z));
       return;
     }
+    const cx: number = ox + (x + size / 2) * unit;
+    const cy: number = oy + (y + size / 2) * unit;
+    const cz: number = oz + (z + size / 2) * unit;
+    if (
+      clearRuns.length > 0 &&
+      around.type === "part" &&
+      around.root !== null &&
+      size * unit <= 2 * around.solid.detail
+    ) {
+      const side: number = size * unit;
+      for (let rIdx: number = 0; rIdx < clearRuns.length; ++rIdx) {
+        const run: ILoftClearRun = clearRuns[rIdx]!;
+        if (
+          run.part.solid === around.solid &&
+          isSameLoftFrame(run.part.frame, around.frame) &&
+          run.canSkipCell(cx, cy, cz, side, unit)
+        ) {
+          skippedByRun[rIdx] = 1;
+          return;
+        }
+      }
+    }
     // A single part is 1-Lipschitz up to its curvature lift `rise`, so no point of the
     // cell can cross zero beyond half the diagonal plus `2 * rise`. A blend is steeper.
     const blendReach: number = Math.sqrt(3) / 2 * STEEPEST * size * unit;
@@ -472,9 +521,6 @@ export function contourLoftComposition(
             (Math.sqrt(3) / 2 * size * unit + 2 * around.solid.rise) * (1 + 1e-9),
           )
         : blendReach;
-    const cx: number = ox + (x + size / 2) * unit;
-    const cy: number = oy + (y + size / 2) * unit;
-    const cz: number = oz + (z + size / 2) * unit;
     // A child cell strictly inside its parent part's certified empty sphere cannot cross zero.
     if (
       around.type === "part" &&
@@ -1328,7 +1374,8 @@ export function contourLoftComposition(
     { vertices, shares }: Pick<ILoftSolidReading, "vertices" | "shares">,
   ): void => {
     const chart: number[] = [0, 0];
-    const { charts: places, period } = placed[owner]!.solid;
+    const places: Float64Array = chartsOf(owner);
+    const { period } = placed[owner]!.solid;
     for (let i = 0; i < 3; ++i) {
       // Places count from the triangle's first corner, across the closing
       // sketch of a ring as well.
@@ -1422,65 +1469,215 @@ export function contourLoftComposition(
     });
   }
 
+  const activeRuns: ILoftClearRun[] = [];
+  for (let rIdx: number = 0; rIdx < clearRuns.length; ++rIdx) {
+    if (skippedByRun[rIdx] === 1) activeRuns.push(clearRuns[rIdx]!);
+  }
+  const spliced =
+    activeRuns.length > 0
+      ? spliceClearLoftRuns({
+          runs: activeRuns,
+          faces,
+          count,
+          positions,
+          normals,
+          owners,
+          charts,
+          creased,
+        })
+      : null;
+  if (activeRuns.length > 0 && spliced === null) {
+    return contourLoftTree(tree, symmetric, false);
+  }
+
+  let effectiveCount: number = count;
+  let effectiveTotal: number = total;
+  let effectivePositions: number[] = positions;
+  let effectiveNormals: number[] = normals;
+  let effectiveOwners: number[] = owners;
+  let effectiveCharts: number[] = charts;
+  let effectiveCreased: boolean[] = creased;
+  let effectiveReaches: number[] = reaches;
+  const effectiveDropped: Set<number> = new Set();
+
   const { indices: split } = splitLoftFaces({ positions, normals, faces });
   const indices: number[] = [];
   let next: number = 0;
-  for (const face of faces) {
-    const made: number = indices.length;
-    for (const end: number = next +
-      3 * (face.length -
-      2); next < end; ++next)
-      indices.push(split[next]!);
-    // A face across the plane is its own reflection. Every other one has a
-    // reflection, which turns the other way.
-    if (symmetric && Math.max(...face) < count)
-      for (let i: number = indices.length -
-        1; i >= made; --i)
-        indices.push(indices[i]! + count);
+  if (spliced === null) {
+    for (const face of faces) {
+      const made: number = indices.length;
+      for (const end: number = next +
+        3 * (face.length -
+        2); next < end; ++next)
+        indices.push(split[next]!);
+      // A face across the plane is its own reflection. Every other one has a
+      // reflection, which turns the other way.
+      if (symmetric && Math.max(...face) < count)
+        for (let i: number = indices.length -
+          1; i >= made; --i)
+          indices.push(indices[i]! + count);
+    }
+  } else {
+    const addedVerts: number = spliced.addedOwners.length;
+    effectiveCount = count + addedVerts;
+    effectiveTotal = symmetric ? 2 * effectiveCount : effectiveCount;
+    const remapPosOrRef = (id: number): number =>
+      id < count ? id : id + addedVerts;
+    for (let f: number = 0; f < faces.length; ++f) {
+      const face: number[] = faces[f]!;
+      const end: number = next + 3 * (face.length - 2);
+      if (spliced.keptFaceMask[f] === 0) {
+        next = end;
+        continue;
+      }
+      const made: number = indices.length;
+      for (; next < end; ++next) indices.push(remapPosOrRef(split[next]!));
+      if (symmetric && Math.max(...face) < count) {
+        for (let i: number = indices.length - 1; i >= made; --i)
+          indices.push(indices[i]! + effectiveCount);
+      }
+    }
+    const addedTris: Int32Array = spliced.addedTriangles;
+    for (let k: number = 0; k < addedTris.length; k += 3) {
+      const a: number = addedTris[k]!;
+      const b: number = addedTris[k + 1]!;
+      const c: number = addedTris[k + 2]!;
+      indices.push(a, b, c);
+      if (symmetric) {
+        indices.push(a + effectiveCount, c + effectiveCount, b + effectiveCount);
+      }
+    }
+    if (!symmetric) {
+      effectivePositions = [...positions, ...spliced.addedPositions];
+      effectiveNormals = [...normals, ...spliced.addedNormals];
+      effectiveOwners = [...owners, ...spliced.addedOwners];
+      effectiveCharts = [...charts, ...spliced.addedCharts];
+      effectiveReaches = [...reaches, ...spliced.addedReaches];
+      effectiveCreased = [
+        ...creased,
+        ...new Array<boolean>(addedVerts).fill(false),
+      ];
+      for (const v of spliced.discardedVertices) effectiveDropped.add(v);
+    } else {
+      const posHalfPos: number[] = [
+        ...positions.slice(0, 3 * count),
+        ...spliced.addedPositions,
+      ];
+      const refHalfPos: number[] = positions.slice(3 * count);
+      const posHalfNorm: number[] = [
+        ...normals.slice(0, 3 * count),
+        ...spliced.addedNormals,
+      ];
+      const refHalfNorm: number[] = normals.slice(3 * count);
+      const posHalfOwners: number[] = [
+        ...owners.slice(0, count),
+        ...spliced.addedOwners,
+      ];
+      const refHalfOwners: number[] = owners.slice(count);
+      const posHalfCharts: number[] = [
+        ...charts.slice(0, 2 * count),
+        ...spliced.addedCharts,
+      ];
+      const refHalfCharts: number[] = charts.slice(2 * count);
+      for (let i: number = 0; i < addedVerts; ++i) {
+        const o: number = 3 * i;
+        refHalfPos.push(
+          -spliced.addedPositions[o]!,
+          spliced.addedPositions[o + 1]!,
+          spliced.addedPositions[o + 2]!,
+        );
+        refHalfNorm.push(
+          -spliced.addedNormals[o]!,
+          spliced.addedNormals[o + 1]!,
+          spliced.addedNormals[o + 2]!,
+        );
+        const srcOwner: number = spliced.addedOwners[i]!;
+        const twinOwner: number = twins[srcOwner]!;
+        if (twinOwner < 0) return contourLoftTree(tree, symmetric, false);
+        refHalfOwners.push(twinOwner);
+        refHalfCharts.push(
+          spliced.addedCharts[2 * i]!,
+          spliced.addedCharts[2 * i + 1]!,
+        );
+      }
+      effectivePositions = [...posHalfPos, ...refHalfPos];
+      effectiveNormals = [...posHalfNorm, ...refHalfNorm];
+      effectiveOwners = [...posHalfOwners, ...refHalfOwners];
+      effectiveCharts = [...posHalfCharts, ...refHalfCharts];
+      effectiveReaches = [...reaches, ...spliced.addedReaches];
+      effectiveCreased = [
+        ...creased,
+        ...new Array<boolean>(addedVerts).fill(false),
+      ];
+      for (const v of spliced.discardedVertices) {
+        effectiveDropped.add(v);
+        effectiveDropped.add(v + effectiveCount);
+      }
+    }
+    if (!isClosedOrientedManifold(indices, effectiveTotal)) {
+      return contourLoftTree(tree, symmetric, false);
+    }
   }
-  const sizes: number[] = Array.from({ length: total }, (_, id) => reaches[id % count]! / 2);
-  const crumbs: readonly (readonly number[])[] = findLoftCrumbs({ positions, indices, cells: sizes });
+  const sizes: number[] = Array.from(
+    { length: effectiveTotal },
+    (_, id) => effectiveReaches[id % effectiveCount]! / 2,
+  );
+  const crumbs: readonly (readonly number[])[] = findLoftCrumbs({
+    positions: effectivePositions,
+    indices,
+    cells: sizes,
+  });
   const lost: ReadonlySet<number> = new Set(crumbs.flat());
   const { indices: kept, dropped } = mendLoftFaces({
-    positions,
-    normals,
+    positions: effectivePositions,
+    normals: effectiveNormals,
     // All corners of a face belong to one piece, so whole faces go.
     indices: lost.size ? indices.filter((id) => !lost.has(id)) : indices,
-    creased,
+    creased: effectiveCreased,
     cells: sizes,
-    half: symmetric ? count : null,
+    half: symmetric ? effectiveCount : null,
     measure: (x, y, z) => readLoftComposition(rooted, x, y, z)?.distance ?? Infinity,
   });
   // Vertices keep their order, so a reflected one still follows its source by half of all.
-  const places: Int32Array = new Int32Array(total);
+  const places: Int32Array = new Int32Array(effectiveTotal);
   let left: number = 0;
-  for (let id: number = 0; id < total; ++id) places[id] = dropped.has(id) || lost.has(id) ? -1 : left++;
+  for (let id: number = 0; id < effectiveTotal; ++id)
+    places[id] =
+      dropped.has(id) || lost.has(id) || effectiveDropped.has(id) ? -1 : left++;
   const outPositions: Float64Array = new Float64Array(3 * left);
   const outNormals: Float64Array = new Float64Array(3 * left);
   const outOwners: Int32Array = new Int32Array(left);
   const outCharts: Float64Array = new Float64Array(2 * left);
-  for (let id: number = 0; id < total; ++id) {
+  for (let id: number = 0; id < effectiveTotal; ++id) {
     const dest: number = places[id]!;
     if (dest < 0) continue;
     const s3: number = 3 * id;
     const d3: number = 3 * dest;
-    outPositions[d3] = positions[s3]!;
-    outPositions[d3 + 1] = positions[s3 + 1]!;
-    outPositions[d3 + 2] = positions[s3 + 2]!;
-    outNormals[d3] = normals[s3]!;
-    outNormals[d3 + 1] = normals[s3 + 1]!;
-    outNormals[d3 + 2] = normals[s3 + 2]!;
-    outOwners[dest] = owners[id]!;
+    outPositions[d3] = effectivePositions[s3]!;
+    outPositions[d3 + 1] = effectivePositions[s3 + 1]!;
+    outPositions[d3 + 2] = effectivePositions[s3 + 2]!;
+    outNormals[d3] = effectiveNormals[s3]!;
+    outNormals[d3 + 1] = effectiveNormals[s3 + 1]!;
+    outNormals[d3 + 2] = effectiveNormals[s3 + 2]!;
+    outOwners[dest] = effectiveOwners[id]!;
     const s2: number = 2 * id;
     const d2: number = 2 * dest;
-    outCharts[d2] = charts[s2]!;
-    outCharts[d2 + 1] = charts[s2 + 1]!;
+    outCharts[d2] = effectiveCharts[s2]!;
+    outCharts[d2 + 1] = effectiveCharts[s2 + 1]!;
   }
   const mesh = {
     positions: outPositions,
     normals: outNormals,
     indices: Uint32Array.from(kept, (id) => places[id]!),
   };
+  const finalTurned = tellTurnedLoftTriangles(
+    mesh.indices,
+    mesh.positions,
+    mesh.normals,
+  );
+  if (spliced !== null && finalTurned.count > 0) {
+    return contourLoftTree(tree, symmetric, false);
+  }
   return {
     ...mesh,
     owners: outOwners,
@@ -1491,12 +1688,44 @@ export function contourLoftComposition(
           : id - left / 2))
       : null,
     parts: names,
-    turned: tellTurnedLoftTriangles(mesh.indices, mesh.positions, mesh.normals),
+    turned: finalTurned,
     crumbs: {
       count: crumbs.length,
-      at: crumbs.length ? positions.slice(3 * crumbs[0]![0]!, 3 * crumbs[0]![0]! + 3) as [number, number, number] : null,
+      at: crumbs.length
+        ? effectivePositions.slice(
+            3 * crumbs[0]![0]!,
+            3 * crumbs[0]![0]! + 3,
+          ) as [number, number, number]
+        : null,
     },
   };
+}
+
+/** Verify every directed edge in a triangle soup appears once and cancels its opposite twin. */
+function isClosedOrientedManifold(
+  indices: readonly number[],
+  vertexCount: number,
+): boolean {
+  const directed: Set<number> = new Set();
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const a: number = indices[i]!;
+    const b: number = indices[i + 1]!;
+    const c: number = indices[i + 2]!;
+    if (a === b || b === c || c === a) return false;
+    const e0: number = a * vertexCount + b;
+    const e1: number = b * vertexCount + c;
+    const e2: number = c * vertexCount + a;
+    if (directed.has(e0) || directed.has(e1) || directed.has(e2)) return false;
+    directed.add(e0);
+    directed.add(e1);
+    directed.add(e2);
+  }
+  for (const edge of directed) {
+    const a: number = Math.floor(edge / vertexCount);
+    const b: number = edge - a * vertexCount;
+    if (!directed.has(b * vertexCount + a)) return false;
+  }
+  return true;
 }
 
 /**
