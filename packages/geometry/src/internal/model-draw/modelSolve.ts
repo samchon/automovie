@@ -260,9 +260,12 @@ export function modelSolve(
 
   /** The size between two stations at which the miss changes its sign. */
   function close(a: IStation, b: IStation, limit: number): IStation | undefined {
+    const span: number = b.at - a.at;
+    if (span === 0) return a;
     let lo: IStation = a;
     let hi: IStation = b;
     let lastEval: IStation | undefined;
+    const atT = (t: number): number => (t <= 0 ? a.at : t >= 1 ? b.at : a.at + t * span);
     const recordBracket = (s: IStation): void => {
       if (s.miss === 0) {
         lo = s;
@@ -270,8 +273,13 @@ export function modelSolve(
       } else if (s.miss > 0 === lo.miss > 0) lo = s;
       else hi = s;
     };
+    // Search in normalized [0, 1] coordinates so sub-1e-12 brackets (e.g. S = 2^-45)
+    // still take interior steps rather than immediately terminating at a global width floor.
     const primary = bracketedRootSearch(
-      (x: number): number | null => {
+      (t: number): number | null => {
+        if (t === 0) return a.miss;
+        if (t === 1) return b.miss;
+        const x: number = atT(t);
         if (x === a.at) return a.miss;
         if (x === b.at) return b.miss;
         const s: IStation | undefined = station(x);
@@ -281,12 +289,13 @@ export function modelSolve(
         }
         return s?.miss ?? null;
       },
-      a.at,
-      b.at,
-      minimumWidth(a.at, b.at),
+      0,
+      1,
+      ACCURACY,
       MAX_ROOT_ITERATIONS,
     );
-    const primaryAt: number = primary.success ? primary.value : primary.value.at;
+    const primaryT: number = primary.success ? primary.value : primary.value.at;
+    const primaryAt: number = atT(primaryT);
     const found: IStation | undefined =
       primaryAt === a.at
         ? a
@@ -303,14 +312,19 @@ export function modelSolve(
       lo.miss > 0 === hi.miss > 0
     )
       return found;
-    // Steep slope: the inverse variable is already enclosed to `ACCURACY`, so refine
-    // only the remaining narrow bracket until the measurement residual meets `limit`.
-    const fineWidth: number = rootWidth(lo.at, hi.at);
-    if (Math.abs(hi.at - lo.at) <= fineWidth) return found;
+    // Steep slope: refine the remaining narrow bracket in normalized [0, 1] until
+    // the original measurement residual meets `limit` or binary64 resolution stops.
     const startLo: IStation = lo;
     const startHi: IStation = hi;
+    const subSpan: number = startHi.at - startLo.at;
+    if (subSpan === 0) return found;
+    const atSubT = (t: number): number =>
+      t <= 0 ? startLo.at : t >= 1 ? startHi.at : startLo.at + t * subSpan;
     const refined = bracketedRootSearch(
-      (x: number): number | null => {
+      (t: number): number | null => {
+        if (t === 0) return startLo.miss;
+        if (t === 1) return startHi.miss;
+        const x: number = atSubT(t);
         if (x === startLo.at) return startLo.miss;
         if (x === startHi.at) return startHi.miss;
         const s: IStation | undefined = station(x);
@@ -320,12 +334,13 @@ export function modelSolve(
         }
         return s?.miss ?? null;
       },
-      startLo.at,
-      startHi.at,
-      fineWidth,
+      0,
+      1,
+      16 * Number.EPSILON,
       MAX_ROOT_ITERATIONS,
     );
-    const refinedAt: number = refined.success ? refined.value : refined.value.at;
+    const refinedT: number = refined.success ? refined.value : refined.value.at;
+    const refinedAt: number = atSubT(refinedT);
     if (refinedAt === startLo.at) return startLo;
     if (refinedAt === startHi.at) return startHi;
     if (lastEval?.at === refinedAt) return lastEval;
@@ -567,22 +582,11 @@ const STATIONS: number = 16;
 /** Share of the greatest measure met by which the value may be missed, as the declared law states. */
 const ACCURACY: number = 1e-9;
 
-/** Relative argument width for root closing, leaving margin beyond `ACCURACY`. */
-const ROOT_WIDTH_SHARE: number = 1e-13;
-
 /** Deterministic iteration cap for Brent root closing. */
 const MAX_ROOT_ITERATIONS: number = 64;
 
 /** Deterministic iteration cap for Brent minimum search. */
 const MAX_MINIMUM_ITERATIONS: number = 100;
-
-/** Argument tolerance for root closing derived from `ACCURACY` instead of machine epsilon. */
-function rootWidth(a: number, b: number): number {
-  return Math.max(
-    ROOT_WIDTH_SHARE * Math.max(1, Math.abs(a), Math.abs(b)),
-    Number.MIN_VALUE,
-  );
-}
 
 /** Argument tolerance for minimum search derived from `ACCURACY`. */
 function minimumWidth(a: number, b: number): number {

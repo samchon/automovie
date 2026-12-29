@@ -117,16 +117,22 @@ export function modelCrossings(
   const vy: number = nz * ux - nx * uz;
   const vz: number = nx * uy - ny * ux;
 
-  const coordScale: number = Math.max(
-    1,
-    Math.abs(p0.x),
-    Math.abs(p0.y),
-    Math.abs(p0.z),
-    Math.abs(p1.x),
-    Math.abs(p1.y),
-    Math.abs(p1.z),
+  // Scale the perpendicular coplanar tie-break strictly by the transverse
+  // coordinates and segment length so a large longitudinal translation along
+  // the segment axis never pushes the shifted ray off a narrow footprint.
+  const segLen: number = hypotBinary64(
+    p1.x - p0.x,
+    p1.y - p0.y,
+    p1.z - p0.z,
   );
-  const eps: number = 1e-9 * coordScale;
+  const transScale: number = Math.max(
+    Math.abs(ux * p0.x + uy * p0.y + uz * p0.z),
+    Math.abs(vx * p0.x + vy * p0.y + vz * p0.z),
+    Math.abs(ux * p1.x + uy * p1.y + uz * p1.z),
+    Math.abs(vx * p1.x + vy * p1.y + vz * p1.z),
+    segLen,
+  );
+  const eps: number = Math.max(1e-12, 64 * Number.EPSILON * transScale);
 
   for (const [oa, ob] of OFFSETS) {
     const oLen: number = hypotBinary64(oa, ob);

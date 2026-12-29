@@ -39,7 +39,34 @@ export function leastRows(
       if (f !== 0 && (at[k] !== 0 || f >= 0) && (at[k] !== 1 || f <= 0))
         open.push(k);
     }
-    if (!open.length) break;
+    if (!open.length) {
+      // Zero local gradient at an unsatisfied point may be a symmetric saddle/stationary
+      // point (e.g. circle center) rather than global impossibility. Probe coordinate steps
+      // in declaration order to escape strictly reducing cost before stopping.
+      let escaped: { at: readonly number[]; rows: readonly number[]; cost: number } | undefined;
+      for (const delta of [0.25, 0.125, 0.0625]) {
+        for (let k: number = 0; k < dim; ++k) {
+          for (const dir of [-1, 1]) {
+            const candidate: number = Math.max(0, Math.min(1, at[k]! + dir * delta));
+            if (candidate === at[k]) continue;
+            const trial: number[] = [...at];
+            trial[k] = candidate;
+            const found: readonly number[] | null = read(trial);
+            if (!found) continue;
+            const trialCost: number = rowDot(found, found);
+            if (trialCost < cost && (!escaped || trialCost < escaped.cost)) {
+              escaped = { at: trial, rows: found, cost: trialCost };
+            }
+          }
+        }
+        if (escaped) break;
+      }
+      if (!escaped) break;
+      at = escaped.at;
+      rows = escaped.rows;
+      damping = 1e-3;
+      continue;
+    }
     const m: number = open.length;
     // Build symmetric J^T J once per round (upper triangle mirrored to lower).
     const square: number[][] = Array.from({ length: m }, () => new Array<number>(m));

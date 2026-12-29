@@ -174,3 +174,16 @@ test("solveUnknowns stops without damped iterations when coupled interior start 
   assert.deepEqual(far.open, []);
   assert.ok(farReads > eqReads, `expected far-start positive control (${farReads}) > admitted start (${eqReads})`);
 });
+
+test("escapes zero-gradient symmetric stationary starts instead of declaring impossibility (#8181)", (): void => {
+  const { values, open } = solve({ x: [0, 1, 0.5], y: [0, 1, 0.5] }, [
+    [["x", "y"], (at) => [(at("x") - 0.5) * (at("x") - 0.5) + (at("y") - 0.5) * (at("y") - 0.5) - 1 / 16]],
+    [["y"], (at) => [at("y") - 0.5]],
+  ]);
+  const x: number = values.get("x")!;
+  const y: number = values.get("y")!;
+  assert.ok(Math.abs((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5) - 1 / 16) <= 1e-9);
+  assert.ok(Math.abs(y - 0.5) <= 1e-9);
+  assert.ok(Math.abs(x - 0.25) <= 1e-9 || Math.abs(x - 0.75) <= 1e-9);
+  assert.deepEqual(open, []);
+});

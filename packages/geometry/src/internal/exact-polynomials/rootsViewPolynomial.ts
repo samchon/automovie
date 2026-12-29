@@ -1,6 +1,13 @@
 import { bracketedNewton } from "../numeric-search/bracketedSearch/bracketedNewton";
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { STATION_RESOLUTION } from "./STATION_RESOLUTION";
+import {
+  MOTION_KEY_ONE,
+  MOTION_KEY_ZERO,
+  toMotionKeyFraction,
+} from "./motionKeyFraction";
+import { encloseUnitPolynomialRoots } from "./solveUnitPolynomialRoots";
+import type { IGridRoots } from "./solveUnitPolynomialRoots/IGridRoots";
 
 /** A derivative, scaled so that its largest coefficient is one. */
 interface IRow {
@@ -17,8 +24,9 @@ interface IRow {
  * the brackets of the one above. A quadratic has its closed form, and a steeper one a few steps of
  * Newton's method in each bracket.
  *
- * A value within the rounding of its own evaluation, two operations per
- * coefficient, counts as zero at a cut.
+ * When a top-level stationary value falls inside the floating-point rounding band, exact
+ * square-free Sturm isolation over the original coefficients separates zero roots, tangencies
+ * and close root pairs without emitting spurious candidates.
  */
 export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
   const rows: IRow[] = [];
@@ -39,7 +47,13 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
   let roots: number[] = [];
   for (let order: number = rows.length - 1; order >= 0; --order)
     // Whether a value at a cut is zero decides how many roots there are, so a cut keeps its rounding.
-    roots = rootsOf(rows[order]!.coefficients, rows[order + 1], roots, order === 0 ? STATION_RESOLUTION : 0);
+    roots = rootsOf(
+      rows[order]!.coefficients,
+      rows[order + 1],
+      roots,
+      order === 0 ? STATION_RESOLUTION : 0,
+      order === 0 ? coefficients : undefined,
+    );
   return roots;
 }
 
@@ -49,6 +63,7 @@ function rootsOf(
   derivative: IRow | undefined,
   critical: readonly number[],
   resolution: number,
+  original: readonly number[] | undefined,
 ): number[] {
   if (c.length === 2) {
     const root: number = -c[0]! / c[1]!;
@@ -60,6 +75,28 @@ function rootsOf(
     Math.max(64, 2 * c.length) *
     Number.EPSILON *
     c.reduce((sum: number, v: number): number => sum + Math.abs(v), 0);
+  if (
+    original !== undefined &&
+    critical.some((_, i: number): boolean => Math.abs(values[i + 1]!) <= tolerance)
+  ) {
+    let degree: number = original.length - 1;
+    while (degree >= 0 && original[degree] === 0) --degree;
+    if (degree <= 0) return [];
+    const exact: IGridRoots = encloseUnitPolynomialRoots(
+      original.slice(0, degree + 1).map(toMotionKeyFraction),
+      0,
+      1,
+      MOTION_KEY_ZERO,
+      MOTION_KEY_ONE,
+    );
+    const certified: number[] = [];
+    for (const entry of exact.interior) {
+      const mid: number =
+        entry.start === entry.end ? entry.start : (entry.start + entry.end) * 0.5;
+      if (mid > 0 && mid < 1) certified.push(mid);
+    }
+    return certified;
+  }
   const roots: number[] = critical.filter(
     (_, i: number): boolean => Math.abs(values[i + 1]!) <= tolerance,
   );

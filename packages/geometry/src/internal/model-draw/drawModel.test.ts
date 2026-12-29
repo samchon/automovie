@@ -784,3 +784,34 @@ test("open integer constraints narrow strictly, zero-coefficient absent terms ke
   assert.ok(!openNamed(1 - Number.EPSILON / 2).success);
   assert.ok(openNamed(1 + 1e-6).success);
 });
+
+test("solves narrow positive brackets below global width floors without declaring impossibility (#8181)", () => {
+  for (const s of [Math.pow(2, -44), Math.pow(2, -45)]) {
+    const exact: number = (21 * s) / 64;
+    const target: number = exact * exact;
+    const solved = drawModel({
+      family: "narrow-root",
+      units: { x: "" },
+      laws: {
+        x: {
+          type: "solve",
+          minimum: 0,
+          maximum: s,
+          measure: {
+            operator: "*",
+            left: { dimension: "x" },
+            right: { dimension: "x" },
+          },
+          value: target,
+        },
+      },
+    });
+    assert.ok(solved.success, `s=${s}: ${JSON.stringify(solved)}`);
+    const got: number = solved.value.dimensions.x!;
+    assert.ok(
+      Math.abs(got * got - target) <= 1e-9 * Math.max(1, target),
+      `s=${s} got=${got} exact=${exact}`,
+    );
+    assert.ok(Math.abs(got - exact) <= 1e-6 * s, `s=${s} got=${got} exact=${exact}`);
+  }
+});
