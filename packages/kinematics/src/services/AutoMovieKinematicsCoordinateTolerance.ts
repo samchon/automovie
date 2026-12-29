@@ -36,8 +36,8 @@ export namespace AutoMovieKinematicsCoordinateTolerance {
    * Give the greatest way past the end of its range that counts as none, in the unit of the
    * coordinate.
    *
-   * It is 0.001 rad for an angle of any rig. A slide has the tolerance of the staging for a
-   * distance, and a channel what {@link read} gives. The check and the report of a movement
+   * A turn uses the requested angle up to one milliradian. A slide uses the distance
+   * tolerance, and a channel what {@link read} gives. The check and the report of a movement
    * take the same number, so what is solved within it is never called a breach. It gives no
    * more room to a pose, whose bound stays the end of the range.
    */

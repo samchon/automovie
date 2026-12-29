@@ -6,7 +6,7 @@ import type {
 
 import { coordinateTolerance } from "./coordinateTolerance";
 
-/** Degrees by which a joint may pass its range: 0.001 rad, the value that is adopted for every rig. */
+/** The joint range check caps angular overrun at one milliradian even on a coarser staging. */
 const ANGLE: number = AutoMovieGeometryMath.degrees(0.001);
 
 /**
@@ -23,6 +23,6 @@ export function coordinateAllowance(
 ): number {
   const { link, unit } = rig.coordinates[number]!;
   return link >= 0 && unit === "deg"
-    ? ANGLE
+    ? Math.min(ANGLE, tolerance.angle)
     : coordinateTolerance(rig, number, tolerance);
 }

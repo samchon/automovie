@@ -61,18 +61,14 @@ export function playLeg(
   );
   const ways: readonly AutoMovieKinematicsWayLaying.IWay[] = found.value;
   const statedWays = new Set(ways.map((way) => way.statement));
+  const silent = new Set<number>();
+  for (const [index, { statement }] of asked.staging.statements.entries())
+    if (statement.type === "path" && statement.course.type !== "rate" && !statedWays.has(index))
+      silent.add(index);
   const reading: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
     passes,
     asked,
-    new Set(
-      asked.staging.statements.flatMap(({ statement }, number) =>
-        statement.type === "path" &&
-        statement.course.type !== "rate" &&
-        !statedWays.has(number)
-          ? [number]
-          : [],
-      ),
-    ),
+    silent,
   );
   const { staging } = reading;
   const laid: readonly ILegPlayed.IRemark[] = told;

@@ -12,13 +12,14 @@ import type { ITimed } from "../leg-solving/ITimed";
 export function declareRigs(
   { staging, rigs }: Pick<ITimed, "staging" | "rigs">,
 ): IAutoMovieResolvedStaging {
-  return rigs === undefined
-    ? staging
-    : {
-        ...staging,
-        bodies: staging.bodies.map((body, number) => ({
-          ...body,
-          rig: rigs[number]!,
-        })),
-      };
+  if (rigs === undefined) return staging;
+  let bodies: IAutoMovieResolvedStaging["bodies"][number][] | undefined;
+  for (let index = 0; index < staging.bodies.length; ++index) {
+    const body = staging.bodies[index]!;
+    const rig = rigs[index]!;
+    if (body.rig === rig) continue;
+    bodies ??= staging.bodies.slice();
+    bodies[index] = { ...body, rig };
+  }
+  return bodies === undefined ? staging : { ...staging, bodies };
 }

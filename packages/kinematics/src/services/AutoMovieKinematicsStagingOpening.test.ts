@@ -66,9 +66,36 @@ describe("AutoMovieKinematicsStagingOpening", (): void => {
         assert.equal(muted.bodies.length, 0);
       }
 
+      const units: string[] = [];
+      const silence = (...indices: number[]) => AutoMovieKinematicsStagingOpening.silence(
+        { ...PASSES, findReads: (id, props) => {
+          units.push(id);
+          return PASSES.findReads(id, props);
+        } },
+        opened,
+        new Set(indices),
+      );
+      const last = opened.staging.statements.length - 1;
+      assert.ok(last > 0);
+      const first = silence(0);
+      const both = silence(last, 0);
+      assert.notEqual(units[0], units[1]);
+      assert.deepEqual(silence(0, last, last + 1), both);
+      assert.equal(units[1], units[2]);
+      assert.deepEqual(silence(0), first);
+      assert.equal(units[3], units[0]);
+      assert.equal(silence(-1, last + 1).staging, opened.staging);
+      assert.equal(units.length, 4);
+
       // declareRigs returns the same staging when rigs is undefined and substitutes declared rigs otherwise.
       assert.equal(AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging }), opened.staging);
       const declaredRigs: readonly IAutoMovieResolvedRig[] = opened.staging.bodies.map((b) => ({ ...b.rig }));
+      const rigs = opened.staging.bodies.map((body) => body.rig);
+      assert.equal(AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging, rigs }), opened.staging);
+      rigs[0] = declaredRigs[0]!;
+      const edited = AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging, rigs });
+      assert.equal(edited.bodies[0]!.rig, rigs[0]);
+      for (let i = 1; i < rigs.length; ++i) assert.equal(edited.bodies[i], opened.staging.bodies[i]);
       const replaced = AutoMovieKinematicsStagingOpening.declareRigs({ staging: opened.staging, rigs: declaredRigs });
       assert.equal(replaced.bodies.length, declaredRigs.length);
       for (const [i, body] of replaced.bodies.entries()) {
@@ -176,6 +203,32 @@ describe("AutoMovieKinematicsStagingOpening", (): void => {
       // goOn identifies continuing bodies with matching rig digest and omits field when none match.
       assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ bot: fullRig }, adopted), { goesOn: ["bot"] });
       assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({ other: fullRig }, null), {});
+
+      for (const count of [8, 16]) {
+        const ids = Array.from({ length: count }, (_, index) => String(count - index));
+        const bodies = ids.map((id) => ({ ...priorState.bodies[0]!, id }));
+        const state = { ...priorState, bodies: [
+          ...bodies,
+          { ...adoptedBot, partial: true as const },
+          priorState.bodies[1]!,
+        ] };
+        let lookups = 0;
+        const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
+        for (const id of [...ids, "bot", "ghost"])
+          Object.defineProperty(rigs, id, {
+            configurable: true,
+            get() { ++lookups; return fullRig; },
+          });
+        const go = () => AutoMovieKinematicsStagingOpening.goOn(rigs, state);
+        const original = go();
+        assert.deepEqual(original, { goesOn: ids });
+        assert.equal(lookups, count);
+        Object.defineProperty(rigs, ids[0]!, { value: null });
+        assert.deepEqual(go(), { goesOn: ids.slice(1) });
+        Object.defineProperty(rigs, ids[0]!, { value: prunedRig });
+        assert.deepEqual(go(), original);
+        assert.deepEqual(AutoMovieKinematicsStagingOpening.goOn({}, state), {});
+      }
 
       // start extracts world root & coordinates for present bodies and null for absent ones.
       const started = AutoMovieKinematicsStagingOpening.start(adoptedBot);

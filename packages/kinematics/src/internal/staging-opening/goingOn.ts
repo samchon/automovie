@@ -18,12 +18,12 @@ export function goingOn(
   rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>,
   state: IAutoMovieStagedState | null,
 ): Pick<AutoMovieKinematicsStagingReading.IProps, "goesOn"> {
-  const goesOn: readonly string[] = (state?.bodies ?? []).flatMap(
-    ({ id, rig, sample, partial }) => {
-      if (partial || sample.type !== "present") return [];
-      const after = rigs[id];
-      return after && sameRigStructure(rig, after) ? [id] : [];
-    },
-  );
-  return goesOn.length === 0 ? {} : { goesOn };
+  if (!state) return {};
+  let goesOn: string[] | undefined;
+  for (const { id, rig, sample, partial } of state.bodies) {
+    if (partial || sample.type !== "present") continue;
+    const after = rigs[id];
+    if (after && sameRigStructure(rig, after)) (goesOn ??= []).push(id);
+  }
+  return goesOn === undefined ? {} : { goesOn };
 }

@@ -225,6 +225,18 @@ describe("What a movement does not meet", (): void => {
     for (const highest of [46, 50, 90]) assert.deepEqual(open(highest), open(60));
   });
 
+  test("a tighter angle reveals a breach below one milliradian", (): void => {
+    const request = unhurried(raiseBoom(45.02));
+    const { staging } = request;
+    for (const angle of [0.03, 0.01, 0.03]) {
+      const declaration = { ...staging.staging, tolerance: { ...staging.staging.tolerance, angle } };
+      const result = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        ...request, staging: { ...staging, staging: declaration },
+      }));
+      assert.equal(result.violations.length, angle < 0.02 ? 1 : 0);
+    }
+  });
+
   test("a range may be passed by 0.001 rad, and a fault of a few milliseconds beyond is found", (): void => {
     const within: IChecked = check(45 + 0.99 * PAST);
     assert.deepEqual([within.violations.length, within.spans.length], [0, 0]);
@@ -236,6 +248,15 @@ describe("What a movement does not meet", (): void => {
 
   test("behind another look the answer is that of a first one, and what did not move is not tested again", (): void => {
     const look = (highest: number, checked: IChecked): ILast => ({ ...unhurried(raiseBoom(highest)), checked });
+    const request = unhurried(raiseBoom(60));
+    const prepared = AutoMovieKinematicsBaseChecking.prepare(request);
+    const first = acceptStaged(AutoMovieKinematicsBaseChecking.check(request));
+    for (const highest of [60, 15, 60]) {
+      const now = { ...request, pieces: raiseBoom(highest).pieces };
+      assert.deepEqual(AutoMovieKinematicsBaseChecking.check({
+        ...now, prepared, beside: [{ ...request, checked: first }],
+      }), AutoMovieKinematicsBaseChecking.check(now));
+    }
     for (const [before, now] of [[15, 60], [60, 15], [60, 50]] as const)
       assert.deepEqual(check(now, { last: look(before, check(before)) }), check(now));
     // The answer of another movement is handed beside the curves of this one, so whoever keeps it shows that it did not test.

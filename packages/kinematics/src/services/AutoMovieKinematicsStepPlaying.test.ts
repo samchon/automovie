@@ -164,6 +164,17 @@ describe("AutoMovieKinematicsStepPlaying", (): void => {
       const motion = acceptStaged(AutoMovieKinematicsMovementWriting.write(timed, played.movement, { name: "out", loose: [] }));
       const report = AutoMovieKinematicsStepPlaying.untested(staging, motion);
       assert.equal(report.staging, staging.staging.id);
+      for (const asked of [[], ["comfort"], ["corrections"], ["comfort", "corrections"], []] as const) {
+        const next = AutoMovieKinematicsStepPlaying.untested({
+          ...staging, staging: { ...staging.staging, report: asked },
+        }, motion);
+        assert.deepEqual(next.asked, asked);
+        assert.equal(next.motion, motion.digest);
+        assert.equal(next.statements.length, staging.statements.length);
+        assert.deepEqual(next.statements, report.statements);
+        assert.deepEqual(next.comfort, asked.some((part) => part === "comfort") ? [] : null);
+        assert.deepEqual(next.corrections, asked.some((part) => part === "corrections") ? [] : null);
+      }
       assert.ok(report.statements.every((s) => s.answers.every((a) => a.outcome.type === "untested")));
     }
   });

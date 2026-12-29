@@ -18,13 +18,15 @@ export function silenceReading(
 ): ILegRead {
   const kept: Pick<ILegRead, "demand"> = demand === undefined ? {} : { demand };
   if (silent.size === 0) return { staging, reads, ...kept };
-  const left: ILegRead["staging"] = silenceStatements(staging, silent);
+  const muted: number[] = [];
+  const left: ILegRead["staging"] = silenceStatements(staging, silent, muted);
+  if (left === staging) return { staging, reads, ...kept };
   return {
     staging: left,
     reads: valueOrBefore(
       passes,
       [],
-      passes.findReads(`${staging.staging.id}/silent`, { staging: left }),
+      passes.findReads(`${staging.staging.id}/silent/${muted.join(",")}`, { staging: left }),
       reads,
     ),
     ...kept,

@@ -16,6 +16,16 @@ describe("When two values of a coordinate are one", (): void => {
   const read = (rig: IAutoMovieResolvedRig, coordinate: number): number =>
     AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: TOLERANCE });
 
+  test("a tighter staging angle also bounds the permitted overrun of a joint", (): void => {
+    const rig = admit(EXCAVATOR_RIG);
+    const coordinate = rig.coordinates.findIndex(({ link, unit }) => link >= 0 && unit === "deg");
+    assert.ok(coordinate >= 0);
+    for (const angle of [0.01, 0.005, 0.01])
+      assert.equal(AutoMovieKinematicsCoordinateTolerance.allowance({
+        rig, coordinate, tolerance: { ...TOLERANCE, angle },
+      }), angle);
+  });
+
   test("turns and lengths of unlike rigs have the tolerance of the staging", (): void => {
     for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, SIX_LEGGED_RIG].map(admit))
       rig.coordinates.forEach(({ link, unit }, coordinate) => {

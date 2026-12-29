@@ -56,12 +56,16 @@ describe("AutoMovieKinematicsFindingPlacing", (): void => {
       reason: "No number stated.",
       fix: "State a number.",
     });
+    assert.equal(first.producer, "AutoMovieKinematicsFindingPlacing.write");
     assert.equal(first.severity, "error");
     assert.equal(warn.severity, "warning");
 
     const ok: IAutoMovieStagingResult<number, number> = { success: true, value: 1, warnings: [warn] };
     const fail: IAutoMovieStagingResult<number, number> = { success: false, value: 0, errors: [first], warnings: [warn] };
     assert.deepEqual(AutoMovieKinematicsFindingPlacing.read(ok), [warn]);
+    const clean = AutoMovieKinematicsFindingPlacing.read({ success: true, value: 0 });
+    assert.ok(Object.isFrozen(clean));
+    assert.equal(AutoMovieKinematicsFindingPlacing.read({ success: true, value: 1 }), clean);
     assert.deepEqual(AutoMovieKinematicsFindingPlacing.read(fail), [first, warn]);
     assert.deepEqual(AutoMovieKinematicsFindingPlacing.distinct([warn, first, warn, first]), [warn, first]);
   });
@@ -100,13 +104,18 @@ describe("AutoMovieKinematicsFindingPlacing", (): void => {
       reason: "Assumed value.",
       fix: "State it.",
     });
-    const located = AutoMovieKinematicsFindingPlacing.locate(resolved, resolved.statements, {
+    let lookups = 0;
+    const statements = resolved.statements.map((one, i) => i === tickIndex
+      ? { ...one, get address() { ++lookups; return one.address; } }
+      : one);
+    const located = AutoMovieKinematicsFindingPlacing.locate(resolved, statements, {
       success: false,
       value: null,
       errors: [err],
       warnings: [warn],
     });
     assert.equal(located.success, false);
+    assert.equal(lookups, 1);
     assert.deepEqual(located.errors[0]?.segments, [...expectedPath, "bounds"]);
     assert.deepEqual(located.warnings?.[0]?.segments, expectedPath);
   });
