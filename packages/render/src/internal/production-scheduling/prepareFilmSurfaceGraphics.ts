@@ -81,14 +81,29 @@ export function prepareFilmSurfaceGraphics(
     return undefined;
   }
 
+  function setActive(next: IMountedFilmGraphics | null): void {
+    if (active !== null && active !== next) {
+      for (const root of active.roots) root.visible = false;
+    }
+    active = next;
+    if (next !== null) {
+      for (const root of next.roots) root.visible = true;
+    }
+  }
+
   function hasExternalGraphicRoot(
     propRoot: THREE.Object3D,
     nodeId: string,
     surfaceId: string,
   ): boolean {
     const label: string = surfaceGraphicNodeName(nodeId, surfaceId);
-    const existing: THREE.Object3D | undefined = propRoot.getObjectByName(label);
-    return existing !== undefined && !ownedRoots.has(existing);
+    let external: boolean = false;
+    propRoot.traverse((child: THREE.Object3D): void => {
+      if (!external && child.name === label && !ownedRoots.has(child)) {
+        external = true;
+      }
+    });
+    return external;
   }
 
   function buildModelObject(propRoot: THREE.Group): IAutoMovieRenderModelObject {
@@ -112,7 +127,7 @@ export function prepareFilmSurfaceGraphics(
       const evicted: IMountedFilmGraphics | undefined = mounts.get(oldestKey);
       mounts.delete(oldestKey);
       if (evicted === undefined) continue;
-      if (active === evicted) active = null;
+      if (active === evicted) setActive(null);
       evicted.graphics.dispose();
       for (const root of evicted.roots) ownedRoots.delete(root);
     }
@@ -219,19 +234,19 @@ export function prepareFilmSurfaceGraphics(
         placed === undefined ? { seconds } : { seconds, shot: placed };
       const entryId: string | null = props.playAt(seconds, placed)?.entryId ?? null;
       if (entryId === null || typeof props.reader.layer !== "function") {
-        active = null;
+        setActive(null);
         return;
       }
       const layerResult = props.reader.layer(entryId, seconds);
       if (!layerResult.success || layerResult.value === null) {
-        active = null;
+        setActive(null);
         return;
       }
       const view: IAutoMovieFilmView = layerResult.value.view;
       const surfaceGraphicsList: readonly IAutoMovieFilmView.IGraphic[] =
         view.surfaceGraphics ?? [];
       if (surfaceGraphicsList.length === 0) {
-        active = null;
+        setActive(null);
         return;
       }
 
@@ -261,7 +276,7 @@ export function prepareFilmSurfaceGraphics(
         managedEntries.push(entry);
       }
       if (managedEntries.length === 0) {
-        active = null;
+        setActive(null);
         return;
       }
 
@@ -309,6 +324,13 @@ export function prepareFilmSurfaceGraphics(
           });
         }
 
+        const existingBefore: Set<THREE.Object3D> = new Set();
+        for (const propObj of propObjects.values()) {
+          propObj.object.traverse((child: THREE.Object3D): void => {
+            existingBefore.add(child);
+          });
+        }
+
         const prepared = await prepareSurfaceGraphics({
           shot: {
             id: view.shotId,
@@ -331,19 +353,26 @@ export function prepareFilmSurfaceGraphics(
           return;
         }
         if (prepared.value === null) {
-          active = null;
+          setActive(null);
           return;
         }
         const roots: THREE.Object3D[] = [];
-        for (const entry of managedEntries) {
-          const propObj = propObjects.get(entry.node);
-          const root = propObj?.object.getObjectByName(
+        const expectedLabels: Set<string> = new Set(
+          managedEntries.map((entry: IAutoMovieFilmView.IGraphic): string =>
             surfaceGraphicNodeName(entry.node, entry.surface),
-          );
-          if (root !== undefined) {
-            ownedRoots.add(root);
-            roots.push(root);
-          }
+          ),
+        );
+        for (const propObj of propObjects.values()) {
+          propObj.object.traverse((child: THREE.Object3D): void => {
+            if (
+              !existingBefore.has(child) &&
+              expectedLabels.has(child.name) &&
+              !ownedRoots.has(child)
+            ) {
+              ownedRoots.add(child);
+              roots.push(child);
+            }
+          });
         }
         mount = {
           key: cacheKey,
@@ -359,6 +388,7 @@ export function prepareFilmSurfaceGraphics(
       }
 
       if (disposed) return;
+      setActive(mount);
       mount.graphics.apply({
         shotId: view.shotId,
         shotSecond: view.shotSecond,
@@ -370,7 +400,7 @@ export function prepareFilmSurfaceGraphics(
         ),
       });
       await mount.graphics.ready?.(props.camera, 0);
-      if (!disposed) active = mount;
+      if (disposed) setActive(null);
     },
     step: {
       id: "film-surface-graphics",

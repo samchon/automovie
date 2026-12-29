@@ -22,12 +22,13 @@ import { writeWave } from "./writeWave";
  */
 export async function mixFilmSound(
   props: IAutoMovieMixFilmSound.IProps,
+  onDecode?: (assetPath: string) => void,
 ): Promise<IAutoMovieResult<
   IAutoMovieMixFilmSound.IResult,
   IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
   IAutoMovieMixFilmSound.IResult
 >> {
-  const mixed = await mixFilmPcm(props);
+  const mixed = await mixFilmPcm(props, onDecode);
   const { pcm, plan, analysis, loudness, lines: adopted } = mixed.value;
   const wav: Uint8Array = writeWave(
     Array.from({ length: plan.channels }, (_, channel) => ({

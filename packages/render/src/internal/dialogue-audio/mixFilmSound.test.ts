@@ -1,7 +1,6 @@
-import { AutoMovieIngestAudio } from "@automovie/exchange";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmSound,
@@ -283,9 +282,9 @@ describe("mixFilmSound", (): void => {
         receipt: `r-${i}.json`,
       }));
       const reads: string[] = [];
-      const prepareSpy = vi.spyOn(AutoMovieIngestAudio, "prepareAudio");
-      try {
-        const shared: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+      const sharedDecodes: string[] = [];
+      const shared: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound(
+        {
           sound: {
             lines: sharedLines,
             cues: [{ ...effect, id: "shared-cue", asset: "l1.pcm" }],
@@ -299,24 +298,29 @@ describe("mixFilmSound", (): void => {
             if (!found) throw new Error(`missing ${path}`);
             return found;
           },
-        });
-        // Exactly 2 reads (1 PCM + 1 receipt, vs 2N+1 = 17/33 before) and 1 WAVE decode (vs N+1 = 9/17).
-        assert.deepEqual(reads, ["l1.pcm", "l1.json"]);
-        assert.equal(prepareSpy.mock.calls.length, 1);
-        // Line 0 matches; lines 1..N-1 each receive independent ordered receipt mismatch findings with exact seconds.
-        if (shared.success) throw new Error("expected shared line mismatch errors");
-        for (let i: number = 1; i < count; ++i) {
-          const lineErrors: readonly (IAutoMovieVideoEncodingError | IAutoMovieConstraintError)[] =
-            shared.errors.filter(
-              (error: IAutoMovieVideoEncodingError | IAutoMovieConstraintError): boolean =>
-                error.path === `$input.sound.lines[${i}].receipt`,
-            );
-          assert.ok(lineErrors.length >= 2, `line-${i} must report independent receipt mismatches`);
-          assert.equal(lineErrors[0]!.location?.filmTime, (i * 2) / 24);
-        }
+        },
+        (assetPath: string): void => void sharedDecodes.push(assetPath),
+      );
+      // Exactly 2 reads (1 PCM + 1 receipt, vs 2N+1 = 17/33 before) and 1 WAVE decode (vs N+1 = 9/17).
+      assert.deepEqual(reads, ["l1.pcm", "l1.json"]);
+      assert.deepEqual(sharedDecodes, ["l1.pcm"]);
+      // Line 0 matches; lines 1..N-1 each receive independent ordered receipt mismatch findings with exact seconds.
+      if (shared.success) throw new Error("expected shared line mismatch errors");
+      for (let i: number = 1; i < count; ++i) {
+        const lineErrors: readonly (IAutoMovieVideoEncodingError | IAutoMovieConstraintError)[] =
+          shared.errors.filter(
+            (error: IAutoMovieVideoEncodingError | IAutoMovieConstraintError): boolean =>
+              error.path === `$input.sound.lines[${i}].receipt`,
+          );
+        assert.ok(lineErrors.length >= 2, `line-${i} must report independent receipt mismatches`);
+        assert.equal(lineErrors[0]!.location?.filmTime, (i * 2) / 24);
+      }
 
-        // Parity against non-shared distinct file paths.
-        const distinct: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound({
+      // Parity against non-shared distinct file paths (positive control: 2N+1 reads and N+1 decodes, exceeding shared 2 reads / 1 decode).
+      const distinctReads: string[] = [];
+      const distinctDecodes: string[] = [];
+      const distinct: Awaited<ReturnType<typeof mixFilmSound>> = await mixFilmSound(
+        {
           sound: {
             lines: distinctLines,
             cues: [{ ...effect, id: "shared-cue", asset: "cue-copy.pcm" }],
@@ -324,18 +328,23 @@ describe("mixFilmSound", (): void => {
           },
           frameRate: { numerator: 24, denominator: 1 },
           totalFrames: 48,
-          read: async (path: string): Promise<Uint8Array> =>
-            path.endsWith(".json") ? line.receiptBytes : line.pcm,
-        });
-        if (distinct.success) throw new Error("expected distinct line mismatch errors");
-        assert.equal(shared.value.sha256, distinct.value.sha256);
-        assert.deepEqual(
-          shared.errors.map((error) => [error.path, error.location?.filmTime]),
-          distinct.errors.map((error) => [error.path, error.location?.filmTime]),
-        );
-      } finally {
-        prepareSpy.mockRestore();
-      }
+          read: async (path: string): Promise<Uint8Array> => {
+            distinctReads.push(path);
+            return path.endsWith(".json") ? line.receiptBytes : line.pcm;
+          },
+        },
+        (assetPath: string): void => void distinctDecodes.push(assetPath),
+      );
+      if (distinct.success) throw new Error("expected distinct line mismatch errors");
+      assert.equal(distinctReads.length, 2 * count + 1);
+      assert.ok(distinctReads.length > reads.length);
+      assert.equal(distinctDecodes.length, count + 1);
+      assert.ok(distinctDecodes.length > sharedDecodes.length);
+      assert.equal(shared.value.sha256, distinct.value.sha256);
+      assert.deepEqual(
+        shared.errors.map((error) => [error.path, error.location?.filmTime]),
+        distinct.errors.map((error) => [error.path, error.location?.filmTime]),
+      );
     }
 
     // Absent recording reads once, never reads receipt, and reports every line referencing it.

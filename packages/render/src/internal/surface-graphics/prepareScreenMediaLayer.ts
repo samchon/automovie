@@ -141,8 +141,7 @@ export function prepareScreenMediaLayer<TFrame>(props: {
     const sy: number = Math.sqrt(e[4]! * e[4]! + e[5]! * e[5]! + e[6]! * e[6]!);
     const sz: number = Math.sqrt(e[8]! * e[8]! + e[9]! * e[9]! + e[10]! * e[10]!);
     const stretch: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
-    // Guard against overflow when scaling local radius by Frobenius matrix stretch.
-    if (!Number.isFinite(stretch)) return null;
+    if (stretch === Infinity) return null;
     scratchCenter.copy(localSphere.center).applyMatrix4(mesh.matrixWorld);
     return new THREE.Sphere(scratchCenter.clone(), localSphere.radius * stretch);
   }
@@ -162,13 +161,7 @@ export function prepareScreenMediaLayer<TFrame>(props: {
   } {
     const start: number = layer.trimStart ?? 0;
     const speed: number = layer.rate ?? 1;
-    if (
-      !Number.isFinite(screenSecond) ||
-      !Number.isFinite(start) ||
-      start < 0 ||
-      !Number.isFinite(speed) ||
-      speed <= 0
-    ) {
+    if (start < 0 || speed <= 0) {
       return { dark: true, sourceSecond: null };
     }
     const totalForClock: number | undefined = readTotalFrames();
@@ -178,13 +171,7 @@ export function prepareScreenMediaLayer<TFrame>(props: {
       (layer.kind === "footage" && totalForClock !== undefined
         ? totalForClock / layer.fps
         : undefined);
-    if (end !== undefined && !Number.isFinite(end)) {
-      return { dark: true, sourceSecond: null };
-    }
     const raw: number = start + screenSecond * speed;
-    if (!Number.isFinite(raw)) {
-      return { dark: true, sourceSecond: null };
-    }
     if (raw < start) {
       if (layer.afterEnd === "dark") return { dark: true, sourceSecond: null };
       if (layer.afterEnd === "hold" || end === undefined || end <= start) {

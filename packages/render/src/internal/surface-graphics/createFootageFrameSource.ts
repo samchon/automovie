@@ -24,7 +24,9 @@ export function createFootageFrameSource(
   const streams: Map<string, AutoMovieIngestFootage.IStream | null> = new Map();
   const sequenceFrames: Map<string, AutoMovieIngestFootage.IFrame | null> =
     new Map();
+  const pinnedSequenceAssets: Set<string> = new Set();
   const inflight: Map<string, Promise<boolean>> = new Map();
+  let inReadyPass: boolean = false;
   let disposed: boolean = false;
 
   async function fetchAssetBytes(asset: string): Promise<Uint8Array | null> {
@@ -47,17 +49,22 @@ export function createFootageFrameSource(
     }
   }
 
+  function trimSequenceCache(): void {
+    if (sequenceFrames.size <= MAX_SEQUENCE_CACHE_ENTRIES) return;
+    for (const candidate of sequenceFrames.keys()) {
+      if (sequenceFrames.size <= MAX_SEQUENCE_CACHE_ENTRIES) break;
+      if (pinnedSequenceAssets.has(candidate)) continue;
+      sequenceFrames.delete(candidate);
+    }
+  }
+
   function storeSequenceFrame(
     asset: string,
     frame: AutoMovieIngestFootage.IFrame | null,
   ): void {
     if (sequenceFrames.has(asset)) sequenceFrames.delete(asset);
     sequenceFrames.set(asset, frame);
-    while (sequenceFrames.size > MAX_SEQUENCE_CACHE_ENTRIES) {
-      const oldest: string | undefined = sequenceFrames.keys().next().value;
-      if (oldest === undefined) break;
-      sequenceFrames.delete(oldest);
-    }
+    if (!inReadyPass) trimSequenceCache();
   }
 
   function toDataTexture(frame: AutoMovieIngestFootage.IFrame): THREE.DataTexture {
@@ -79,6 +86,14 @@ export function createFootageFrameSource(
   }
 
   return {
+    beginReadyPass(): void {
+      inReadyPass = true;
+      pinnedSequenceAssets.clear();
+    },
+    endReadyPass(): void {
+      inReadyPass = false;
+      trimSequenceCache();
+    },
     async ready(
       source: IAutoMovieSurfaceGraphicLayerFootage["source"],
       frameIndex: number,
@@ -127,6 +142,7 @@ export function createFootageFrameSource(
         return false;
       }
       const frameAsset: string = source.frames[frameIndex]!;
+      pinnedSequenceAssets.add(frameAsset);
       if (sequenceFrames.has(frameAsset)) {
         const hit: AutoMovieIngestFootage.IFrame | null =
           sequenceFrames.get(frameAsset) ?? null;
@@ -198,7 +214,9 @@ export function createFootageFrameSource(
       disposed = true;
       streams.clear();
       sequenceFrames.clear();
+      pinnedSequenceAssets.clear();
       inflight.clear();
+      inReadyPass = false;
     },
   };
 }
@@ -206,6 +224,8 @@ export function createFootageFrameSource(
 export namespace createFootageFrameSource {
   /** Prepared moving-footage byte + Exchange decoder handle. */
   export interface IHandle {
+    beginReadyPass(): void;
+    endReadyPass(): void;
     ready(
       source: IAutoMovieSurfaceGraphicLayerFootage["source"],
       frameIndex: number,

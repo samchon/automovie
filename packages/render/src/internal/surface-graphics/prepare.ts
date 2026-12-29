@@ -628,10 +628,15 @@ export async function prepare(
     meshes: readonly THREE.Mesh<THREE.BufferGeometry, THREE.Material>[],
     material: THREE.Material | readonly THREE.Material[],
   ): void {
+    if (material instanceof THREE.Material) {
+      for (let i: number = 0; i < meshes.length; ++i) {
+        meshes[i]!.material = material;
+      }
+      return;
+    }
+    if (material.length === 0) return;
     for (let i: number = 0; i < meshes.length; ++i) {
-      meshes[i]!.material = Array.isArray(material)
-        ? (material[i] ?? material[0]!)
-        : material;
+      meshes[i]!.material = i < material.length ? material[i]! : material[0]!;
     }
   }
 
@@ -692,38 +697,43 @@ export async function prepare(
     },
     ready: async (viewer?: THREE.Camera, depth: number = 0): Promise<void> => {
       if (disposed || depth >= 1 || footageSource === null) return;
-      for (const footageMedia of footageMedias) {
-        if (
-          footageMedia.meshes.length === 0 ||
-          !footageMedia.group.visible ||
-          footageMedia.group.parent?.visible !== true
-        ) {
-          continue;
+      footageSource.beginReadyPass();
+      try {
+        for (const footageMedia of footageMedias) {
+          if (
+            footageMedia.meshes.length === 0 ||
+            !footageMedia.group.visible ||
+            footageMedia.group.parent?.visible !== true
+          ) {
+            continue;
+          }
+          const controller = ensureFootageController(footageMedia);
+          const resolved: IAutoMovieFilmView.IScreenLayer | undefined =
+            resolvedByTrack
+              .get(footageMedia.trackIndex)
+              ?.get(footageMedia.layerIndex);
+          const planned = controller.plan(
+            viewer,
+            activeShotSecond - footageMedia.keyTime,
+            depth,
+            resolved,
+          );
+          if (
+            !planned.visible ||
+            planned.backgroundOnly ||
+            planned.dark ||
+            planned.frameIndex === null
+          ) {
+            continue;
+          }
+          const loaded: boolean = await footageSource.ready(
+            footageMedia.layer.source,
+            planned.frameIndex,
+          );
+          if (loaded) controller.clearMissing();
         }
-        const controller = ensureFootageController(footageMedia);
-        const resolved: IAutoMovieFilmView.IScreenLayer | undefined =
-          resolvedByTrack
-            .get(footageMedia.trackIndex)
-            ?.get(footageMedia.layerIndex);
-        const planned = controller.plan(
-          viewer,
-          activeShotSecond - footageMedia.keyTime,
-          depth,
-          resolved,
-        );
-        if (
-          !planned.visible ||
-          planned.backgroundOnly ||
-          planned.dark ||
-          planned.frameIndex === null
-        ) {
-          continue;
-        }
-        const loaded: boolean = await footageSource.ready(
-          footageMedia.layer.source,
-          planned.frameIndex,
-        );
-        if (loaded) controller.clearMissing();
+      } finally {
+        footageSource?.endReadyPass();
       }
     },
     renderFeeds: (

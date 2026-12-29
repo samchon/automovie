@@ -1063,4 +1063,247 @@ describe("prepare", (): void => {
     }
     assert.equal(scene.getObjectByName(surfaceGraphicNodeName("booth", "screen")), undefined);
   });
+
+  test("pins 9 simultaneous cold visible sequence screens through draw and hides/releases roots across A->B->none->A key changes", async (): Promise<void> => {
+    function makeP6(r: number, g: number, b: number): Uint8Array {
+      const header: Uint8Array = new TextEncoder().encode("P6\n1 1\n255\n");
+      const out: Uint8Array = new Uint8Array(header.length + 3);
+      out.set(header, 0);
+      out[header.length] = r;
+      out[header.length + 1] = g;
+      out[header.length + 2] = b;
+      return out;
+    }
+
+    // 1. Nine distinct cold visible sequence layers in one frame (> cache cap 8):
+    //    every layer must remain pinned through renderFeeds without evicting frame 1!
+    const nineColors: readonly [number, number, number][] = Array.from(
+      { length: 9 },
+      (_, i): [number, number, number] => [20 + i * 25, 220 - i * 20, 40 + i * 18],
+    );
+    const nineAssets: ReadonlyMap<string, Uint8Array> = new Map(
+      nineColors.map(([r, g, b], i): [string, Uint8Array] => [
+        `wall/s${i}.ppm`,
+        makeP6(r, g, b),
+      ]),
+    );
+    const nineGraphic: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.05, g: 0.05, b: 0.05, a: null, hex: null },
+      layers: nineColors.map((_, i): IAutoMovieSurfaceGraphicLayerFootage => ({
+        kind: "footage",
+        x: i * 0.1,
+        y: 0,
+        width: 0.1,
+        height: 1,
+        source: { type: "sequence", frames: [`wall/s${i}.ppm`] },
+        fps: 1,
+        trimStart: 0,
+        afterEnd: "hold",
+      })),
+    };
+    const [nineProps, nineProp] = setup([{ time: 0, graphic: nineGraphic }]);
+    const nineFetches: string[] = [];
+    const ninePrepared = await AutoMovieRenderSurfaceGraphic.prepare({
+      ...nineProps,
+      readFootageAsset: async (asset: string): Promise<Uint8Array | null> => {
+        nineFetches.push(asset);
+        return nineAssets.get(asset) ?? null;
+      },
+    });
+    assert.ok(ninePrepared.success);
+    const nineGraphics = ninePrepared.value;
+    const nineViewer = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    nineViewer.position.set(0, 1, 5);
+    nineViewer.lookAt(0, 1, 0);
+    nineViewer.updateMatrixWorld(true);
+    try {
+      nineGraphics.apply({
+        shotId: "test",
+        shotSecond: 0,
+        surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: nineGraphic }],
+      });
+      await nineGraphics.ready?.(nineViewer, 0);
+      nineGraphics.renderFeeds(
+        renderer((): void => undefined),
+        new THREE.Scene(),
+        (): undefined => undefined,
+        undefined,
+        nineViewer,
+      );
+      assert.equal(nineFetches.length, 9);
+      const meshes: THREE.Mesh[] = [];
+      nineProp.object.traverse((obj: THREE.Object3D): void => {
+        if (obj instanceof THREE.Mesh) meshes.push(obj);
+      });
+      const faults = meshes.flatMap((m) => readDrawFaults(m)).filter((f) => f.code === "screen-footage-missing");
+      assert.equal(faults.length, 0);
+      const rgbSamples: [number, number, number][] = meshes
+        .map((m) => (m.material as THREE.MeshBasicMaterial).map)
+        .filter((map): map is THREE.DataTexture => map instanceof THREE.DataTexture)
+        .map((tex): [number, number, number] => {
+          const d = tex.image.data as Uint8Array;
+          return [d[0]!, d[1]!, d[2]!];
+        });
+      assert.deepEqual(rgbSamples, nineColors);
+
+      // Second identical ready() + renderFeeds(): still exactly 9 total fetches (zero cascade eviction!)
+      // and all 9 colors stay intact.
+      await nineGraphics.ready?.(nineViewer, 0);
+      nineGraphics.renderFeeds(
+        renderer((): void => undefined),
+        new THREE.Scene(),
+        (): undefined => undefined,
+        undefined,
+        nineViewer,
+      );
+      assert.equal(nineFetches.length, 9);
+      const rgbSamplesPass2: [number, number, number][] = meshes
+        .map((m) => (m.material as THREE.MeshBasicMaterial).map)
+        .filter((map): map is THREE.DataTexture => map instanceof THREE.DataTexture)
+        .map((tex): [number, number, number] => {
+          const d = tex.image.data as Uint8Array;
+          return [d[0]!, d[1]!, d[2]!];
+        });
+      assert.deepEqual(rgbSamplesPass2, nineColors);
+
+      // Demand drops to 0 (viewer looks away): endReadyPass trims prior overflow (9 -> 8, evicting oldest s0),
+      // so turning back refetches only the 1 trimmed entry (total 10 fetches) rather than all 9!
+      nineViewer.lookAt(0, 1, 10);
+      nineViewer.updateMatrixWorld(true);
+      await nineGraphics.ready?.(nineViewer, 0);
+      assert.equal(nineFetches.length, 9);
+
+      nineViewer.lookAt(0, 1, 0);
+      nineViewer.updateMatrixWorld(true);
+      await nineGraphics.ready?.(nineViewer, 0);
+      assert.equal(nineFetches.length, 10);
+      assert.equal(nineFetches[9], "wall/s0.ppm");
+    } finally {
+      nineGraphics.dispose();
+    }
+
+    // 2. Single prop transitioning A -> B -> no graphic -> A through AutoMovieRenderFilm.subject:
+    //    only the active key's root stays visible, 0 roots visible at no graphic, A re-activates
+    //    cleanly without selecting a stale root, and dispose detaches every root!
+    const graphicA: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.9, g: 0.1, b: 0.1, a: null, hex: null },
+      layers: [],
+    };
+    const graphicB: IAutoMovieSurfaceGraphic = {
+      emission: { kind: "emissive", luminance: 100 },
+      background: { r: 0.1, g: 0.1, b: 0.9, a: null, hex: null },
+      layers: [],
+    };
+    const boothModel: IAutoMovieModel = {
+      ...kiosk(2),
+      id: "transition-booth",
+      materials: [
+        {
+          id: "frame",
+          name: "frame",
+          baseColor: { r: 0.2, g: 0.2, b: 0.2, a: 1, hex: null },
+          metallic: 0,
+          roughness: 0.8,
+          emissive: null,
+          opacity: 1,
+          baseColorTexture: null,
+        },
+      ],
+      parts: [
+        {
+          id: "housing",
+          name: "housing",
+          material: "frame",
+          attachedBone: null,
+          transform: null,
+          geometry: {
+            type: "primitive",
+            shape: { type: "box", width: 2, height: 1, depth: 0.1 },
+          },
+        },
+      ],
+    };
+
+    const baseProd = createTestProduction([{ shot: "desk", duration: 4 }]);
+    const prod = Object.assign(Object.create(baseProd), {
+      layer: (_entryId: string, seconds: number) => ({
+        success: true as const,
+        value: {
+          view: {
+            shotId: "desk",
+            shotSecond: seconds,
+            draws: [{ placement: "booth", model: boothModel }],
+            surfaceGraphics:
+              seconds < 1
+                ? [{ node: "booth", surface: "screen", key: 0, graphic: graphicA }]
+                : seconds < 2
+                  ? [{ node: "booth", surface: "screen", key: 1, graphic: graphicB }]
+                  : seconds < 3
+                    ? []
+                    : [{ node: "booth", surface: "screen", key: 0, graphic: graphicA }],
+            fonts: [],
+          },
+        },
+      }),
+    });
+    const scene: THREE.Scene = new THREE.Scene();
+    const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    cam.position.set(0, 1, 5);
+    cam.lookAt(0, 1, 0);
+    cam.updateMatrixWorld(true);
+
+    const subject = await AutoMovieRenderFilm.subject("key-transition-film", {
+      durationSeconds: 4,
+      fps: 24,
+      create: async () => ({
+        scene,
+        camera: cam,
+        playback: { production: prod },
+        seek: (): void => undefined,
+        dispose: (): void => undefined,
+      }),
+    }).create();
+
+    function graphicRoots(): THREE.Object3D[] {
+      const label: string = surfaceGraphicNodeName("booth", "screen");
+      const found: THREE.Object3D[] = [];
+      scene.traverse((obj: THREE.Object3D): void => {
+        if (obj.name === label) found.push(obj);
+      });
+      return found;
+    }
+
+    try {
+      // Phase A (t = 0.5): exactly 1 root mounted and visible.
+      await subject.seek(0.5);
+      const rootsAtA1 = graphicRoots();
+      assert.equal(rootsAtA1.length, 1);
+      const rootA = rootsAtA1[0]!;
+      assert.equal(rootA.visible, true);
+
+      // Phase B (t = 1.5): second root mounted for key 1, old root A hidden, only root B visible!
+      await subject.seek(1.5);
+      const rootsAtB = graphicRoots();
+      assert.equal(rootsAtB.length, 2);
+      const rootB = rootsAtB.find((r) => r !== rootA)!;
+      assert.equal(rootA.visible, false);
+      assert.equal(rootB.visible, true);
+
+      // Phase None (t = 2.5): 0 graphic roots visible!
+      await subject.seek(2.5);
+      assert.equal(rootA.visible, false);
+      assert.equal(rootB.visible, false);
+
+      // Return to Phase A (t = 3.5): reuses existing root A (still 2 roots total), only root A visible!
+      await subject.seek(3.5);
+      assert.equal(graphicRoots().length, 2);
+      assert.equal(rootA.visible, true);
+      assert.equal(rootB.visible, false);
+    } finally {
+      subject.dispose();
+    }
+    assert.equal(graphicRoots().length, 0);
+  });
 });

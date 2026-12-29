@@ -452,8 +452,7 @@ function computeWorldSphere(mesh: THREE.Mesh): THREE.Sphere | null {
   const c1: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
   const c2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
   const stretch: number = AutoMovieGeometryMath.hypot(c0, c1, c2);
-  // Guard against overflow when scaling local radius by Frobenius matrix stretch.
-  if (!Number.isFinite(stretch)) return null;
+  if (stretch === Infinity) return null;
   return new THREE.Sphere(
     localSphere.center.clone().applyMatrix4(mesh.matrixWorld),
     localSphere.radius * stretch,
@@ -486,7 +485,7 @@ function extractPlanarGeometry(mesh: THREE.Mesh): {
     .subVectors(v1, v0)
     .cross(new THREE.Vector3().subVectors(v2, v0));
   const len: number = normal.length();
-  if (!Number.isFinite(len) || len <= 0) return null;
+  if (len <= 0) return null;
   normal.divideScalar(len);
 
   const box: THREE.Box3 = new THREE.Box3();
@@ -495,7 +494,7 @@ function extractPlanarGeometry(mesh: THREE.Mesh): {
     v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
     box.expandByPoint(v);
     const dist: number = Math.abs(v.clone().sub(v0).dot(normal));
-    if (!Number.isFinite(dist) || dist > PLANARITY_TOLERANCE_METRES) return null;
+    if (dist > PLANARITY_TOLERANCE_METRES) return null;
   }
   const worldBounds: THREE.Sphere = box.getBoundingSphere(new THREE.Sphere());
   return { point: worldBounds.center.clone(), normal, worldBounds };
