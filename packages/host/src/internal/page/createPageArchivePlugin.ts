@@ -268,9 +268,9 @@ export function createPageArchivePlugin(
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
     const results = await Promise.allSettled([
-      trimmer.close(),
+      // The last trim must still see the archives this server holds.
+      trimmer.close().finally(() => holds.release()),
       stageTrimmer.close(),
-      holds.release(),
       ...[...writtenScripts].map(
         (file: string): Promise<void> => rm(file, { force: true }),
       ),

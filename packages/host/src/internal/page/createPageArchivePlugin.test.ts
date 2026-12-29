@@ -269,6 +269,13 @@ describe("createPageArchivePlugin", () => {
       const former: string = path.join(path.dirname(storeFile(root)), "e".repeat(64));
       fs.mkdirSync(path.dirname(former), { recursive: true });
       fs.writeFileSync(former, ARCHIVE);
+      const resume = barrier();
+      const open = fsPromises.open;
+      vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+        if (args[0] === former) await resume.promise;
+        return open(...args);
+      });
+      syncBuiltinESMExports();
       const server: IServer = await startServer(root, {
         prepare: async (request: IPageArchiveRequest) => {
           fs.writeFileSync(request.output, ARCHIVE);
@@ -281,16 +288,26 @@ describe("createPageArchivePlugin", () => {
           body: prepareBody({}),
         });
         assert.equal(reply.status, 200, reply.body.toString("utf8"));
-        // Closing waits for the trim that began with the publication.
-        await server.stop();
+        // Hold the trim at its header read until shutdown has started.
+        const touches = vi.spyOn(fsPromises, "utimes");
+        syncBuiltinESMExports();
+        const current = storeFile(root);
+        const releases = (): number => touches.mock.calls.filter(([file]) => file === current).length;
+        const closing = server.stop();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        assert.equal(releases(), 0);
+        resume.resolve();
+        await closing;
+        assert.equal(releases(), 1);
         assert.equal(fs.existsSync(former), false);
-        assert.equal(fs.existsSync(storeFile(root)), true);
+        assert.deepEqual(fs.readFileSync(current), ARCHIVE);
         assert.deepEqual(
           fs.readdirSync(path.join(root, ".cache", "automovie", "archive-use")),
           [],
         );
       } finally {
-        await server.close();
+        resume.resolve();
+        await server.stop().finally(() => server.close());
       }
     });
   });

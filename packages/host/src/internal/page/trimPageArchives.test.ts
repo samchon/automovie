@@ -110,7 +110,13 @@ describe("trimPageArchives", () => {
       assert.deepEqual(names(trim), [free]);
       assert.deepEqual(trim.inUse.map(({ file }) => file), [used]);
       assert.equal(fs.existsSync(ended), false);
+      const reader = createPageArchiveHolds(store.root);
+      await reader.hold(used);
       await holds.release();
+      const shared = await trimPageArchives(store.root, EMPTY);
+      assert.deepEqual(names(shared), []);
+      assert.deepEqual(shared.inUse.map(({ file }) => file), [used]);
+      await reader.release();
       assert.deepEqual(names(await trimPageArchives(store.root, EMPTY)), [used]);
     });
   });
