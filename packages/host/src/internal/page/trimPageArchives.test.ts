@@ -52,7 +52,7 @@ describe("trimPageArchives", () => {
       const names = files.map((file) => JSON.stringify(path.relative(folder, file)));
       fs.writeFileSync(record, names.slice(2).join("\n") + "\n" + names[1]!.slice(0, 5));
       const remove = promises.rm;
-      const parse = vi.spyOn(JSON, "parse");
+      const opens = vi.spyOn(promises, "open");
       const drop = vi.spyOn(promises, "rm").mockImplementation(async (file, options) => {
         await remove(file, options);
         if (file === files[0]) fs.appendFileSync(record, names[1]!.slice(5) + "\n");
@@ -62,9 +62,9 @@ describe("trimPageArchives", () => {
         const trim = await trimPageArchives(store.root, EMPTY, NOW);
         assert.deepEqual(trim.dropped.map(({ file }) => file), [files[0]]);
         assert.deepEqual(trim.inUse.map(({ file }) => file), files.slice(1));
-        assert.equal(parse.mock.calls.filter(([line]) => names.includes(line)).length, count - 1);
+        assert.equal(opens.mock.calls.filter(([file]) => file === record).length, 2);
       } finally {
-        parse.mockRestore();
+        opens.mockRestore();
         drop.mockRestore();
         syncBuiltinESMExports();
       }
