@@ -7,11 +7,16 @@ import { eliminateRows } from "./eliminateRows";
  * Each touch is taken as it stands at the present pushes: open, held, or sliding along
  * its present direction. The conditions of all together are then linear in the pushes.
  * Where several touches share one push in more than one way, the spare ones keep theirs.
+ * When `regularize > 0`, adds dimensionless diagonal Tikhonov damping on active coupled
+ * rows for the total impulse `(M + λD)(p + Δp) = r + Mp`, clearing artificial nullspace
+ * stress (such as opposing tangential squeeze trapped on a friction-cone rim) while
+ * leaving open and fixed rows exact.
  *
  * It may lead away where a touch changes from one of these to another, so its result is
  * only a trial.
  *
  * @param inverse Speed along each row by a unit push along each other row.
+ * @param regularize Optional dimensionless diagonal damping (`0` for exact unregularized Newton).
  * @returns The pushes after the step.
  * @reference Alart and Curnier, A Mixed Formulation for Frictional Contact Problems
  *   Prone to Newton Like Solution Methods, Computer Methods in Applied Mechanics and
@@ -23,6 +28,7 @@ export function stepTogether(
   aims: readonly IImpactAim[],
   pushes: Float64Array,
   speeds: Float64Array,
+  regularize: number = 0,
 ): Float64Array {
   const size: number = speeds.length;
   const rows: readonly number[] = aims.flatMap((
@@ -32,6 +38,7 @@ export function stepTogether(
   const count: number = rows.length;
   const matrix: Float64Array = new Float64Array(count * count);
   const right: Float64Array = new Float64Array(count);
+  const coupled: Uint8Array = new Uint8Array(count);
   let at: number = 0;
 
   /** Ask for a change of a speed, as a share of it. */
@@ -55,6 +62,7 @@ export function stepTogether(
     } else {
       ask(at, row, 1);
       right[at] = aim - speeds[row];
+      coupled[at] = 1;
     }
     if (!wide || friction <= 0) {
       ++at;
@@ -78,10 +86,12 @@ export function stepTogether(
       if (length <= radius) {
         ask(line, row + 1 + side, 1);
         right[line] = -speeds[row + 1 + side];
+        coupled[line] = 1;
         continue;
       }
       matrix[line * count + line] += weight;
       right[line] = -weight * present;
+      coupled[line] = 1;
       const along: number = wish[side] / length;
       const push: number = Math.max(pushes[row], 0);
       right[line] += weight * friction * push * along;
@@ -98,6 +108,17 @@ export function stepTogether(
       }
     }
     at += 3;
+  }
+  if (regularize > 0) {
+    for (let i: number = 0; i < count; ++i) {
+      if (coupled[i] === 0) continue;
+      const diag: number = matrix[i * count + i]!;
+      if (diag > 0) {
+        const shift: number = regularize * diag;
+        matrix[i * count + i] = diag + shift;
+        right[i]! -= shift * pushes[rows[i]!]!;
+      }
+    }
   }
   const { solution } = eliminateRows(matrix, right, count, 1);
   const next: Float64Array = pushes.slice();

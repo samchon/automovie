@@ -1058,5 +1058,232 @@ describe("impact optimization guards (W16, R9)", (): void => {
       0,
       `Social 4459 mid-air bump undecided findings: ${airCap.map((f) => f.reason).join(" | ")}`,
     );
+
+    // Case 5: Exact Social 77e8a3c2069 [1.55, 1.80] ground witness (zero thigh overlap,
+    // single walker entering at x=0.015026423595455817, y=0.4655, vx=-0.04427611248477706,
+    // hip=-39.08264166 deg, knee=78.16528332 deg, 4 feet on wood ground).
+    const hipRad5: number = Math3.radians(-39.08264166);
+    const kneeRad5: number = Math3.radians(78.16528332);
+    const walkerRig5 = (id: string): IAutoMovieResolvedRig => {
+      const solids: IAutoMovieRigSolid[] = [
+        { kind: "box", id: "trunkHull", material: "rubber", halfExtents: { x: 0.1, y: 0.05, z: 0.3 }, transform: { position: { x: 0, y: 0.06, z: 0 }, rotation: level } },
+        ...feet.flatMap(([hx, hz], leg): IAutoMovieRigSolid[] => {
+          const sinH: number = Math3.sin(hipRad5);
+          const cosH: number = Math3.cos(hipRad5);
+          const thighCenter = { x: hx, y: -0.15 * cosH, z: hz - 0.15 * sinH };
+          const kneePos = { x: hx, y: -0.3 * cosH, z: hz - 0.3 * sinH };
+          const shankAngle: number = hipRad5 + kneeRad5;
+          const sinS: number = Math3.sin(shankAngle);
+          const cosS: number = Math3.cos(shankAngle);
+          const shankCenter = { x: kneePos.x, y: kneePos.y - 0.15 * cosS, z: kneePos.z - 0.15 * sinS };
+          return [
+            {
+              kind: "capsule", id: `thigh${leg}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12,
+              transform: { position: thighCenter, rotation: rotX(hipRad5) },
+            },
+            {
+              kind: "capsule", id: `shank${leg}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12,
+              transform: { position: shankCenter, rotation: rotX(shankAngle) },
+            },
+          ];
+        }),
+      ];
+      return {
+        rig: {
+          type: "rig", id,
+          materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
+          links: [{
+            id: "trunk",
+            mass: { mass: 20, centre: zero, moments: { x: 0.6, y: 0.8, z: 0.3 }, products: zero },
+            solids,
+          }],
+        },
+        digest: id,
+        links: [{ id: "trunk", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+    };
+    const simGround = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [
+        { body: 1, rig: walkerRig5("one-ground"), loose: [], pieces: null, shape: [] },
+      ],
+      led: [{
+        body: 0, link: 0,
+        solid: { kind: "box", id: "hull", material: "wood", halfExtents: { x: 3, y: 0.5, z: 5 }, transform: { position: zero, rotation: level } },
+        material: { id: "wood", friction: 0.6, restitution: 0, compliance: 0, damping: 0 },
+        move: { place: constCurve("place", [0, -0.5, 0]), attitude: constCurve("attitude", [0, 0, 0, 1]) },
+      }],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 1.55, end: 1.8 },
+      start: [
+        {
+          part: { body: 1, link: null, loose: null },
+          places: Float64Array.of(0.015026423595455817, 0.45745, 0, 0, 0, 0, 1),
+          speeds: Float64Array.of(-0.04427611248477706, 0, 0, 0, 0, 0),
+          rest: null,
+          memory: new Float64Array(0),
+        },
+      ],
+      most: 1e12,
+    });
+    const groundFindings = [...(simGround.success ? [] : simGround.errors), ...(simGround.warnings ?? [])];
+    const groundCap = groundFindings.filter((f) => f.kind === "undecided");
+    assert.equal(
+      groundCap.length,
+      0,
+      `Social 77e8a3c2069 ground [1.55,1.80] undecided findings: ${groundCap.map((f) => f.reason).join(" | ")}`,
+    );
+
+    // Case 5b: Direct resolveImpact sweep of gentle outward slide on 4 feet (rubber on wood, mu=0.6..1.0),
+    // verifying exact complementarity, Coulomb cone, zero artificial tangential nullspace rim trap,
+    // dimensional rescaling invariance, and bounded inverse-read work on the old-red witness.
+    for (const friction of [0.6, 0.7745966692414834, 1.0]) {
+      for (const vx of [-0.04427611248477706, -0.08, -0.15, -0.3]) {
+        for (const vy of [-0.001, -0.01, -0.040875, -0.1, -0.4]) {
+          const res = resolveImpact({
+            bodies: [makeWalker(0, 0.015026423595455817, { x: vx, y: vy, z: 0 }, { x: 0, y: 0, z: 0 })],
+            touches: feet.map(([fx, fz], k) => ({
+              statement: k + 1,
+              a: { body: -1, link: 0, answers: false },
+              b: { body: 0, link: 0, answers: true },
+              point: { x: 0.015026423595455817 + fx, y: 0, z: fz },
+              normal: { x: 0, y: 1, z: 0 },
+              response: { friction, restitution: 0, compliance: 0, stated: true },
+            })),
+            joins: [],
+            pushes: [],
+          });
+          assert.equal(
+            res.success,
+            true,
+            `walker slide (mu=${friction}, vx=${vx}, vy=${vy}) failed: ${res.success ? "" : res.errors.map((e) => e.reason).join(" | ")}`,
+          );
+          assert.equal(
+            (res.warnings ?? []).filter((w) => w.kind === "undecided").length,
+            0,
+            `walker slide (mu=${friction}, vx=${vx}, vy=${vy}) undecided: ${JSON.stringify(res.warnings)}`,
+          );
+          // Independent Coulomb-cone & complementarity verification on every foot contact.
+          for (const touch of res.value.touches) {
+            const pn: number = touch.impulse.y;
+            const pt: number = Math.sqrt(
+              touch.impulse.x * touch.impulse.x + touch.impulse.z * touch.impulse.z,
+            );
+            assert.ok(pn >= -1e-12, `negative normal impulse ${pn}`);
+            assert.ok(
+              pt <= friction * Math.max(0, pn) + 1e-11,
+              `friction cone exceeded: |pt|=${pt} > ${friction * pn}`,
+            );
+          }
+        }
+      }
+    }
+
+    // Independent correctness + rescaling + inverse-read work proof on the exact old-red witness
+    // (mu=0.6, vx=-0.04427611248477706, vy=-0.01) where unregularized Newton oscillated in a
+    // 32-step period-2 cycle with +-0.08706 N*s opposing Z-squeeze trapped on the friction-cone rim.
+    const witnessBase = resolveImpact({
+      bodies: [makeWalker(0, 0.015026423595455817, { x: -0.04427611248477706, y: -0.01, z: 0 }, { x: 0, y: 0, z: 0 })],
+      touches: feet.map(([fx, fz], k) => ({
+        statement: k + 1,
+        a: { body: -1, link: 0, answers: false },
+        b: { body: 0, link: 0, answers: true },
+        point: { x: 0.015026423595455817 + fx, y: 0, z: fz },
+        normal: { x: 0, y: 1, z: 0 },
+        response: { friction: 0.6, restitution: 0, compliance: 0, stated: true },
+      })),
+      joins: [],
+      pushes: [],
+    });
+    assert.equal(witnessBase.success, true);
+    // Symmetric X-Z slide must not trap artificial opposing Z-squeeze on the active rear feet.
+    for (const touch of witnessBase.value.touches) {
+      assert.ok(
+        Math.abs(touch.impulse.z) <= 1e-6,
+        `expected artificial Z nullspace squeeze cleared, got impulse.z=${touch.impulse.z}`,
+      );
+    }
+    const witnessScaled = resolveImpact({
+      bodies: [makeWalker(0, 0.015026423595455817, { x: -0.04427611248477706, y: -0.01, z: 0 }, { x: 0, y: 0, z: 0 }, 3, 5, 2)],
+      touches: feet.map(([fx, fz], k) => ({
+        statement: k + 1,
+        a: { body: -1, link: 0, answers: false },
+        b: { body: 0, link: 0, answers: true },
+        point: { x: (0.015026423595455817 + fx) * 3, y: 0, z: fz * 3 },
+        normal: { x: 0, y: 1, z: 0 },
+        response: { friction: 0.6, restitution: 0, compliance: 0, stated: true },
+      })),
+      joins: [],
+      pushes: [],
+    });
+    assert.equal(witnessScaled.success, true);
+    assert.ok(
+      Math.abs(witnessScaled.value.bodies[0]!.linear.x - (3 / 2) * witnessBase.value.bodies[0]!.linear.x) <= 1e-11,
+    );
+    assert.ok(
+      Math.abs(witnessScaled.value.bodies[0]!.linear.y - (3 / 2) * witnessBase.value.bodies[0]!.linear.y) <= 1e-11,
+    );
+
+    // Direct pushTogether inverse-read work proof on the 4-foot witness (converges in a few steps
+    // instead of exhausting all 32 steps).
+    const witnessBody = makeWalker(0, 0, { x: -0.04427611248477706, y: -0.01, z: 0 }, { x: 0, y: 0, z: 0 });
+    const witnessOrigin = { x: 0, y: 0, z: 0 };
+    const witnessPrep = prepareImpactBody(witnessBody, 0, witnessOrigin, [])!;
+    const witnessRows = feet.flatMap(([fx, fz]) => {
+      const arm = { x: fx, y: 0, z: fz };
+      const axes = [
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 0, z: 1 },
+        { x: 1, y: 0, z: 0 },
+      ];
+      return axes.map((axis) =>
+        writeImpactShares(
+          [witnessBody],
+          [witnessPrep],
+          [[{ body: 0, link: 0, answers: true }, 1]],
+          {
+            x: arm.y * axis.z - arm.z * axis.y,
+            y: arm.z * axis.x - arm.x * axis.z,
+            z: arm.x * axis.y - arm.y * axis.x,
+          },
+          axis,
+          witnessOrigin,
+        ),
+      );
+    });
+    const witnessSys = composeImpactSystem(witnessRows);
+    const witnessContacts = feet.map((_, k) => {
+      const row: number = 3 * k;
+      const block = new Float64Array(9);
+      for (let r: number = 0; r < 3; ++r)
+        for (let c: number = 0; c < 3; ++c)
+          block[3 * r + c] = witnessSys.inverse[(row + r) * 12 + (row + c)]!;
+      return prepareContact(row, block, 0, { friction: 0.6, restitution: 0, stated: true });
+    });
+    let witnessReads: number = 0;
+    const countedInv = new Proxy(witnessSys.inverse, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++witnessReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const witnessResidual: { max: number } = { max: 0 };
+    pushTogether(
+      { ...witnessSys, inverse: countedInv },
+      witnessContacts.map((contact) => ({ contact, aim: 0, fixed: null })),
+      witnessResidual,
+      undefined,
+      witnessContacts,
+    );
+    assert.equal(witnessResidual.max, 0, `expected exact convergence, got residual ${witnessResidual.max}`);
+    // Old 32-step period-2 stall performed >15,000 inverse reads and still failed; regularized nullspace
+    // clearing converges within a small fraction of that budget.
+    assert.ok(witnessReads <= 4000, `pushTogether read inverse ${witnessReads} times on 4-foot witness`);
   });
 });

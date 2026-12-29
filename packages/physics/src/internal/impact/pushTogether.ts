@@ -114,16 +114,34 @@ export function pushTogether(
     return state;
   }
   const trialScales: Float64Array = new Float64Array(size);
+  const regScales: Float64Array = new Float64Array(size);
   let rejected: number = 0;
   let plainSweeps: number = 0;
   for (let step: number = 0; step < STEPS && change > STILL; ++step) {
     if (rejected < NEWTON_BACKOFF) {
-      const trial: IImpactPush = move(
+      let trial: IImpactPush = move(
         stepTogether(inverse, aims, state.pushes, state.speeds),
       );
       trialScales.set(scales);
       const trialResidual: { max: number } = { max: 0 };
-      const after: number = sweep(trial, trialScales, trialResidual);
+      let after: number = sweep(trial, trialScales, trialResidual);
+      // When unregularized Newton is rejected or stalls linearly (e.g. opposing nullspace
+      // tangential squeeze trapped on a friction-cone rim), try one total-impulse
+      // minimum-norm regularized Newton step to clear the nullspace stress.
+      if (after > STILL && after >= SLOW_NEWTON * change) {
+        const regTrial: IImpactPush = move(
+          stepTogether(inverse, aims, state.pushes, state.speeds, NULLSPACE_REGULARIZE),
+        );
+        regScales.set(scales);
+        const regResidual: { max: number } = { max: 0 };
+        const regAfter: number = sweep(regTrial, regScales, regResidual);
+        if (regAfter < after) {
+          trial = regTrial;
+          after = regAfter;
+          trialScales.set(regScales);
+          trialResidual.max = regResidual.max;
+        }
+      }
       if (after < change) {
         scales.set(trialScales);
         lastTouchResidual.max = trialResidual.max;
@@ -168,3 +186,9 @@ const NEWTON_BACKOFF: number = 2;
 
 /** Plain Gauss-Seidel sweeps between periodic Newton retries after backoff. */
 const NEWTON_RETRY: number = 8;
+
+/** Contraction ratio above which an unregularized Newton step tries minimum-norm nullspace regularization. */
+const SLOW_NEWTON: number = 0.25;
+
+/** Dimensionless diagonal Tikhonov weight for minimum-norm total-impulse nullspace clearing. */
+const NULLSPACE_REGULARIZE: number = 1e-8;
