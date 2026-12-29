@@ -1221,7 +1221,7 @@ describe("A machine with loops as a rig", (): void => {
             { at: atMoment("mid"), values: [{ of: "driveA", axis: "turn", value: 30 }] },
             { at: atMoment("end"), values: [{ of: "driveA", axis: "turn", value: 60 }] },
           ]),
-          correction: { by: [{ of: "qA", axis: "turn" }, { of: "qB", axis: "turn" }] },
+          correction: { by: [{ body: "skew", of: "qA", axis: "turn" }, { body: "skew", of: "qB", axis: "turn" }] },
         },
       ],
     };
