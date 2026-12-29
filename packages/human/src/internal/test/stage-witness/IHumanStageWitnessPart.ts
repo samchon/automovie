@@ -10,4 +10,8 @@ export interface IHumanStageWitnessPart {
   readonly radius: number;
   /** Minimum physical triangle count intersecting or centered inside `radius` (default 1). */
   readonly minTriangles?: number;
+  /** Optional required part owner name when `mesh.owners` and `mesh.parts` are supplied. */
+  readonly owner?: string;
+  /** Require triangle centroids to lie on `side` when `side !== "midline"`. */
+  readonly requireSideMatch?: boolean;
 }

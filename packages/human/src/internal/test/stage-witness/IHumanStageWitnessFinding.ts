@@ -14,6 +14,7 @@ export interface IHumanStageWitnessFinding {
     | "nonManifoldEdge"
     | "nonManifoldVertex"
     | "selfIntersection"
+    | "eulerMismatch"
     | "stageDrift";
   readonly side: "left" | "right" | "midline";
   readonly feature: string;

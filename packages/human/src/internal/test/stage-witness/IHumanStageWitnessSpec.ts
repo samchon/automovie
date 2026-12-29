@@ -13,6 +13,8 @@ export interface IHumanStageWitnessSpec {
   readonly checkSelfIntersections?: boolean;
   /** Whether to require zero open boundary edges (default true for closed skins). */
   readonly expectClosed?: boolean;
+  /** Optional expected Euler characteristic (e.g. `2` for a single genus-0 shell). */
+  readonly expectedEuler?: number;
   /** Optional independent outward normal field to detect reversed faces locally. */
   readonly expectedOutward?: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple | null;
   /** Two sample counts `[coarse, fine]` per full circle for section slope and curvature checks (default `[16, 32]`). */

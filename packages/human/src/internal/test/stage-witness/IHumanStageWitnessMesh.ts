@@ -10,6 +10,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export interface IHumanStageWitnessMesh {
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
+  /** Optional physical vertex IDs so touching distinct margins never weld by coordinate proximity. */
+  readonly physicalVertices?: ArrayLike<number>;
   readonly owners?: ArrayLike<number>;
   readonly parts?: readonly string[];
   readonly charts?: ArrayLike<number>;

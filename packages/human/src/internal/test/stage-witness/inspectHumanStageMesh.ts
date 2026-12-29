@@ -4,10 +4,10 @@ import type { HumanStageWitnessStage } from "./HumanStageWitnessStage";
 import type { IHumanStageMeshReport } from "./IHumanStageMeshReport";
 import type { IHumanStageWitnessFinding } from "./IHumanStageWitnessFinding";
 import type { IHumanStageWitnessMesh } from "./IHumanStageWitnessMesh";
-import type { IHumanStageWitnessOpening } from "./IHumanStageWitnessOpening";
 import type { IHumanStageWitnessPart } from "./IHumanStageWitnessPart";
 import type { IHumanStageWitnessSpec } from "./IHumanStageWitnessSpec";
 import { inspectHumanStageIntersections } from "./inspectHumanStageIntersections";
+import { inspectHumanStageOpening } from "./inspectHumanStageOpening";
 import { inspectHumanStageSection } from "./inspectHumanStageSection";
 
 const DEFAULT_PROFILE_SAMPLE_COUNTS: readonly [number, number] = [16, 32];
@@ -33,21 +33,43 @@ export function inspectHumanStageMesh(
   const sideOf: (pt: AutoMovieVector3Tuple) => "left" | "right" | "midline" =
     mesh.sideOf ?? defaultSideOf;
 
-  // Group chart-duplicated vertices that share the same physical position (1e-9 m grid).
-  const physicalMap: Map<string, number> = new Map();
+  // Resolve physical vertex identity: preserve explicit physicalVertices IDs without
+  // coordinate welding so touching distinct margins never merge; otherwise group
+  // chart-duplicated vertices on a 1e-9 m grid.
   const physicalVertexOf: Int32Array = new Int32Array(vertexCount);
+  const physicalPositions: AutoMovieVector3Tuple[] = [];
   let physicalVertices: number = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const x: number = positions[3 * v]!;
-    const y: number = positions[3 * v + 1]!;
-    const z: number = positions[3 * v + 2]!;
-    const key: string = `${Math.round(x * 1e9)},${Math.round(y * 1e9)},${Math.round(z * 1e9)}`;
-    let id: number | undefined = physicalMap.get(key);
-    if (id === undefined) {
-      id = physicalVertices++;
-      physicalMap.set(key, id);
+  if (mesh.physicalVertices !== undefined && mesh.physicalVertices.length >= vertexCount) {
+    const idMap: Map<number, number> = new Map();
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const rawId: number = mesh.physicalVertices[v]!;
+      let id: number | undefined = idMap.get(rawId);
+      if (id === undefined) {
+        id = physicalVertices++;
+        idMap.set(rawId, id);
+        physicalPositions.push([
+          positions[3 * v]!,
+          positions[3 * v + 1]!,
+          positions[3 * v + 2]!,
+        ]);
+      }
+      physicalVertexOf[v] = id;
     }
-    physicalVertexOf[v] = id;
+  } else {
+    const physicalMap: Map<string, number> = new Map();
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const x: number = positions[3 * v]!;
+      const y: number = positions[3 * v + 1]!;
+      const z: number = positions[3 * v + 2]!;
+      const key: string = `${Math.round(x * 1e9)},${Math.round(y * 1e9)},${Math.round(z * 1e9)}`;
+      let id: number | undefined = physicalMap.get(key);
+      if (id === undefined) {
+        id = physicalVertices++;
+        physicalMap.set(key, id);
+        physicalPositions.push([x, y, z]);
+      }
+      physicalVertexOf[v] = id;
+    }
   }
 
   // Edge incidence and directed orientation consistency on physical vertices.
@@ -324,21 +346,43 @@ export function inspectHumanStageMesh(
     }
   }
 
-  // Requested parts presence (independent of Euler count).
+  // Requested parts presence (independent of Euler count, with optional owner & side scoping).
   if (spec.parts !== undefined) {
     for (let p: number = 0; p < spec.parts.length; ++p) {
       const part: IHumanStageWitnessPart = spec.parts[p]!;
       const minTri: number = part.minTriangles ?? 1;
       const r2: number = part.radius * part.radius;
       const [px, py, pz] = part.probe;
+      const filterOwner: boolean =
+        part.owner !== undefined &&
+        mesh.owners !== undefined &&
+        mesh.parts !== undefined;
+      const requiredOwnerIdx: number = filterOwner
+        ? mesh.parts!.indexOf(part.owner!)
+        : -1;
       let found: number = 0;
-      for (let t: number = 0; t < triCount; ++t) {
-        const centroid: AutoMovieVector3Tuple = triangleCentroid(positions, indices, t);
-        const dx: number = centroid[0] - px;
-        const dy: number = centroid[1] - py;
-        const dz: number = centroid[2] - pz;
-        if (dx * dx + dy * dy + dz * dz <= r2) {
-          ++found;
+      if (!filterOwner || requiredOwnerIdx >= 0) {
+        for (let t: number = 0; t < triCount; ++t) {
+          if (filterOwner) {
+            const i0: number = indices[3 * t]!;
+            const i1: number = indices[3 * t + 1]!;
+            const i2: number = indices[3 * t + 2]!;
+            let ownedCorners: number = 0;
+            if (mesh.owners![i0] === requiredOwnerIdx) ++ownedCorners;
+            if (mesh.owners![i1] === requiredOwnerIdx) ++ownedCorners;
+            if (mesh.owners![i2] === requiredOwnerIdx) ++ownedCorners;
+            if (ownedCorners < 2) continue;
+          }
+          const centroid: AutoMovieVector3Tuple = triangleCentroid(positions, indices, t);
+          if (part.requireSideMatch && part.side !== "midline" && sideOf(centroid) !== part.side) {
+            continue;
+          }
+          const dx: number = centroid[0] - px;
+          const dy: number = centroid[1] - py;
+          const dz: number = centroid[2] - pz;
+          if (dx * dx + dy * dy + dz * dz <= r2) {
+            ++found;
+          }
         }
       }
       if (found < minTri) {
@@ -347,7 +391,7 @@ export function inspectHumanStageMesh(
           kind: "missingPart",
           side: part.side,
           feature: part.feature,
-          detail: `Requested part ${part.feature} (${part.side}) has ${found} physical triangles within ${(part.radius * 1000).toFixed(2)} mm of probe (required >= ${minTri}).`,
+          detail: `Requested part ${part.feature} (${part.side}${part.owner ? `, owner=${part.owner}` : ""}) has ${found} physical triangles within ${(part.radius * 1000).toFixed(2)} mm of probe (required >= ${minTri}).`,
           measured: found,
           limit: minTri,
         });
@@ -355,10 +399,24 @@ export function inspectHumanStageMesh(
     }
   }
 
-  // Opening/cavity depth and ordered rim preservation.
-  if (spec.openings !== undefined) {
+  // Opening/cavity first-hit passage depth and connected cyclically-ordered rim loop.
+  if (spec.openings !== undefined && spec.openings.length > 0) {
+    const physicalAdjacency: number[][] = Array.from({ length: physicalVertices }, () => []);
+    for (const slot of edgeMap.values()) {
+      physicalAdjacency[slot.a]!.push(slot.b);
+      physicalAdjacency[slot.b]!.push(slot.a);
+    }
     for (let o: number = 0; o < spec.openings.length; ++o) {
-      inspectOpening(stage, positions, indices, spec.openings[o]!, findings);
+      inspectHumanStageOpening(
+        stage,
+        positions,
+        indices,
+        physicalVertexOf,
+        physicalPositions,
+        physicalAdjacency,
+        spec.openings[o]!,
+        findings,
+      );
     }
   }
 
@@ -383,6 +441,17 @@ export function inspectHumanStageMesh(
   const components: number = compVolumes.size;
   const closedSphereLike: boolean =
     components === 1 && openEdges === 0 && eulerCharacteristic === 2;
+  if (spec.expectedEuler !== undefined && eulerCharacteristic !== spec.expectedEuler) {
+    findings.push({
+      stage,
+      kind: "eulerMismatch",
+      side: "midline",
+      feature: "topology",
+      detail: `Mesh Euler characteristic is ${eulerCharacteristic} across ${components} components (expected ${spec.expectedEuler}).`,
+      measured: eulerCharacteristic,
+      limit: spec.expectedEuler,
+    });
+  }
 
   return {
     stage,
@@ -399,97 +468,6 @@ export function inspectHumanStageMesh(
     selfIntersections,
     findings,
   };
-}
-
-function inspectOpening(
-  stage: HumanStageWitnessStage,
-  positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
-  opening: IHumanStageWitnessOpening,
-  findings: IHumanStageWitnessFinding[],
-): void {
-  const [cx, cy, cz] = opening.center;
-  const [ax, ay, az] = opening.axis;
-  const r2: number = opening.radius * opening.radius;
-  const vertexCount: number = Math.floor(positions.length / 3);
-  let maxDepth: number = -Infinity;
-  let interiorCount: number = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const dx: number = positions[3 * v]! - cx;
-    const dy: number = positions[3 * v + 1]! - cy;
-    const dz: number = positions[3 * v + 2]! - cz;
-    const depth: number = dx * ax + dy * ay + dz * az;
-    const rx: number = dx - depth * ax;
-    const ry: number = dy - depth * ay;
-    const rz: number = dz - depth * az;
-    if (rx * rx + ry * ry + rz * rz <= r2 && depth > 0) {
-      if (depth > maxDepth) maxDepth = depth;
-      if (depth >= 0.5 * opening.minDepth) ++interiorCount;
-    }
-  }
-  const minSamples: number = opening.minInteriorSamples ?? 1;
-  if (maxDepth < opening.minDepth || interiorCount < minSamples) {
-    findings.push({
-      stage,
-      kind: "lostOpening",
-      side: opening.side,
-      feature: opening.feature,
-      detail: `Opening ${opening.feature} (${opening.side}) reached depth ${(Math.max(0, maxDepth) * 1000).toFixed(3)} mm with ${interiorCount} interior samples (required >= ${(opening.minDepth * 1000).toFixed(3)} mm and >= ${minSamples} samples).`,
-      measured: maxDepth < 0 ? 0 : maxDepth,
-      limit: opening.minDepth,
-    });
-  }
-
-  if (opening.orderedRim !== undefined && opening.orderedRim.length >= 3) {
-    const tol: number = opening.rimTolerance ?? 0.002;
-    const tol2: number = tol * tol;
-    let worstRimDist: number = 0;
-    const matchedVertices: number[] = [];
-    for (let k: number = 0; k < opening.orderedRim.length; ++k) {
-      const [rx, ry, rz] = opening.orderedRim[k]!;
-      let bestDist2: number = Infinity;
-      let bestVertex: number = -1;
-      for (let v: number = 0; v < vertexCount; ++v) {
-        const dx: number = positions[3 * v]! - rx;
-        const dy: number = positions[3 * v + 1]! - ry;
-        const dz: number = positions[3 * v + 2]! - rz;
-        const d2: number = dx * dx + dy * dy + dz * dz;
-        if (d2 < bestDist2) {
-          bestDist2 = d2;
-          bestVertex = v;
-        }
-      }
-      const dist: number = Math.sqrt(bestDist2);
-      if (dist > worstRimDist) worstRimDist = dist;
-      if (bestDist2 <= tol2 && bestVertex >= 0) matchedVertices.push(bestVertex);
-    }
-    if (worstRimDist > tol) {
-      findings.push({
-        stage,
-        kind: "rimOrder",
-        side: opening.side,
-        feature: opening.feature,
-        detail: `Ordered rim for ${opening.feature} drifted by ${(worstRimDist * 1000).toFixed(3)} mm (limit ${(tol * 1000).toFixed(3)} mm).`,
-        measured: worstRimDist,
-        limit: tol,
-      });
-    } else if (matchedVertices.length === opening.orderedRim.length) {
-      const unique: Set<number> = new Set(matchedVertices);
-      if (unique.size < Math.min(3, opening.orderedRim.length)) {
-        findings.push({
-          stage,
-          kind: "rimOrder",
-          side: opening.side,
-          feature: opening.feature,
-          detail: `Ordered rim for ${opening.feature} collapsed to ${unique.size} distinct physical vertices.`,
-          measured: unique.size,
-          limit: Math.min(3, opening.orderedRim.length),
-        });
-      }
-    }
-    // Check that consecutive rim vertices do not collapse across faces when indices exist.
-    void indices;
-  }
 }
 
 function triangleCentroid(

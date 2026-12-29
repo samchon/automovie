@@ -561,3 +561,173 @@ test("detached arms, disappearing cavity, trimmed skin and recovered archive pre
   );
   assert.equal(archiveStages.earliestFailure, null, JSON.stringify(archiveStages.findings));
 });
+
+test("blocked passage with intact back, permuted rim, touching distinct physical margins, owner-scoped probes and genus mismatch are caught", (): void => {
+  const radius: number = 0.04;
+  const halfHeight: number = 0.08;
+  const rimPoints: AutoMovieVector3Tuple[] = Array.from({ length: 8 }, (_, i) => {
+    const a: number = (2 * Math.PI * i) / 8;
+    return [
+      radius * AutoMovieGeometryMath.cos(a),
+      halfHeight,
+      radius * AutoMovieGeometryMath.sin(a),
+    ];
+  });
+
+  // 1. Blocked passage with intact back shell: a flat top cap at y = +halfHeight has back shell vertices
+  //    at y = -halfHeight (depth = 160 mm > minDepth = 15 mm), yet first-hit ray tracing catches the front plug!
+  const blockedTube = buildSyntheticClosedTube({
+    radius,
+    halfHeight,
+    rings: 9,
+    segments: 32,
+  });
+  const blockedReport = inspectHumanStageMesh("outerSkin", blockedTube, {
+    checkSelfIntersections: false,
+    openings: [
+      {
+        feature: "pluggedMouth",
+        side: "midline",
+        center: [0, halfHeight, 0],
+        axis: [0, -1, 0],
+        radius: 0.02,
+        minDepth: 0.015,
+        minInteriorSamples: 1,
+        orderedRim: rimPoints,
+        rimTolerance: 0.003,
+      },
+    ],
+  });
+  assert.ok(
+    blockedReport.findings.some((f) => f.kind === "lostOpening" && f.feature === "pluggedMouth"),
+    `expected blocked passage with intact back shell to fail lostOpening, got ${JSON.stringify(blockedReport.findings)}`,
+  );
+
+  // 2. Permuted rim order on an otherwise valid recessed opening is rejected as rimOrder.
+  const openTube = buildSyntheticClosedTube({
+    radius,
+    halfHeight,
+    rings: 9,
+    segments: 32,
+    cavityDepth: 0.02,
+    cavityRadius: 0.015,
+  });
+  const permutedRim: AutoMovieVector3Tuple[] = [...rimPoints];
+  const swap: AutoMovieVector3Tuple = permutedRim[1]!;
+  permutedRim[1] = permutedRim[4]!;
+  permutedRim[4] = swap;
+  const permutedReport = inspectHumanStageMesh("outerSkin", openTube, {
+    checkSelfIntersections: false,
+    openings: [
+      {
+        feature: "permutedRim",
+        side: "midline",
+        center: [0, halfHeight, 0],
+        axis: [0, -1, 0],
+        radius: 0.02,
+        minDepth: 0.015,
+        minInteriorSamples: 4,
+        orderedRim: permutedRim,
+        rimTolerance: 0.003,
+      },
+    ],
+  });
+  assert.ok(
+    permutedReport.findings.some((f) => f.kind === "rimOrder" && f.feature === "permutedRim"),
+    `expected permuted rim to fail rimOrder, got ${JSON.stringify(permutedReport.findings)}`,
+  );
+
+  // 3. Touching distinct physical margins within 1 nm stay manifold when physicalVertices are distinct,
+  //    whereas crossing triangles with distinct IDs trigger selfIntersection.
+  const boxA = buildSyntheticClosedTube({
+    radius: 0.01,
+    halfHeight: 0.02,
+    rings: 3,
+    segments: 8,
+    shiftCenter: [0, 0, -0.01],
+  });
+  const boxB = buildSyntheticClosedTube({
+    radius: 0.01,
+    halfHeight: 0.02,
+    rings: 3,
+    segments: 8,
+    shiftCenter: [0, 0, 0.01],
+  });
+  const mergedTouching = mergeMeshes(boxA, boxB);
+  const distinctIds: Int32Array = Int32Array.from(
+    { length: mergedTouching.positions.length / 3 },
+    (_, i) => i,
+  );
+  const touchingReport = inspectHumanStageMesh(
+    "outerSkin",
+    { ...mergedTouching, physicalVertices: distinctIds },
+    { checkSelfIntersections: false },
+  );
+  assert.equal(touchingReport.nonManifoldEdges, 0);
+  assert.equal(touchingReport.nonManifoldVertices, 0);
+  assert.equal(touchingReport.components, 2);
+
+  // 4. Owner-scoped part presence prevents a 12 mm digitB probe from counting digitA's near wall (9.1 mm away).
+  const onlyDigitA: IHumanStageWitnessMesh = {
+    ...boxA,
+    owners: new Int32Array(boxA.positions.length / 3).fill(0),
+    parts: ["digitA", "digitB"],
+  };
+  const ownerReport = inspectHumanStageMesh("outerSkin", onlyDigitA, {
+    checkSelfIntersections: false,
+    parts: [
+      {
+        feature: "digitB",
+        side: "right",
+        owner: "digitB",
+        requireSideMatch: true,
+        probe: [0, 0, 0.008],
+        radius: 0.012,
+        minTriangles: 4,
+      },
+    ],
+  });
+  assert.ok(
+    ownerReport.findings.some((f) => f.kind === "missingPart" && f.feature === "digitB"),
+    `expected owner-scoped missing digitB finding, got ${JSON.stringify(ownerReport.findings)}`,
+  );
+
+  // 5. Genus-1 torus (Euler = 0) fails expectedEuler: 2 with an explicit eulerMismatch finding.
+  const uSeg: number = 12;
+  const vSeg: number = 8;
+  const majorR: number = 0.04;
+  const minorR: number = 0.012;
+  const torusPos: number[] = [];
+  const torusIdx: number[] = [];
+  for (let i: number = 0; i < uSeg; ++i) {
+    const u: number = (2 * Math.PI * i) / uSeg;
+    const cu: number = AutoMovieGeometryMath.cos(u);
+    const su: number = AutoMovieGeometryMath.sin(u);
+    for (let j: number = 0; j < vSeg; ++j) {
+      const v: number = (2 * Math.PI * j) / vSeg;
+      const r: number = majorR + minorR * AutoMovieGeometryMath.cos(v);
+      torusPos.push(r * cu, minorR * AutoMovieGeometryMath.sin(v), r * su);
+    }
+  }
+  for (let i: number = 0; i < uSeg; ++i) {
+    const inx: number = (i + 1) % uSeg;
+    for (let j: number = 0; j < vSeg; ++j) {
+      const jnx: number = (j + 1) % vSeg;
+      const a: number = i * vSeg + j;
+      const b: number = inx * vSeg + j;
+      const c: number = inx * vSeg + jnx;
+      const d: number = i * vSeg + jnx;
+      torusIdx.push(a, c, b, a, d, c);
+    }
+  }
+  const torusReport = inspectHumanStageMesh(
+    "outerSkin",
+    { positions: Float64Array.from(torusPos), indices: Uint32Array.from(torusIdx) },
+    { checkSelfIntersections: false, expectedEuler: 2 },
+  );
+  assert.equal(torusReport.eulerCharacteristic, 0);
+  assert.ok(
+    torusReport.findings.some((f) => f.kind === "eulerMismatch" && f.measured === 0 && f.limit === 2),
+    `expected eulerMismatch finding on genus-1 torus, got ${JSON.stringify(torusReport.findings)}`,
+  );
+});
