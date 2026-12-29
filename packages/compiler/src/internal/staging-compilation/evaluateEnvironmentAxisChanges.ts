@@ -785,7 +785,7 @@ function axisFinding(
     producer: "staging.environmentAxes",
     severity: "error",
     kind,
-    path: `$.${segments.join(".")}`,
+    path: "",
     segments,
     sources: [],
     iterations: [],
