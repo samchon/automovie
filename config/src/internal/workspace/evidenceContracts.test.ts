@@ -318,6 +318,92 @@ test("the checker requires all three answers once on each public function and me
   }
 });
 
+test("file-routed engines enforce all three clauses across grouped predicate files", async (): Promise<void> => {
+  const root: string = findWorkspaceRoot(process.cwd());
+  const rules: string = ".agents/skills/contracts/clauses.md";
+  const expectedRefs: string[] = [
+    rules + "#calculation-accuracy-and-efficiency",
+    rules + "#ownership-and-demand",
+    rules + "#reuse-and-preparation",
+  ];
+  for (const member of ["exchange", "recovery", "viewer"] as const) {
+    const cfg: IEvidenceConfig = await configuration(member);
+    const home: string = path.join(root, "packages", member);
+    const contractDir: string = path.join(home, ".agents/skills/contracts");
+    const documents = new Map(fs.readdirSync(contractDir)
+      .filter((entry) => entry.endsWith(".md") && entry !== "SKILL.md")
+      .map((entry) => [entry.slice(0, -3), fs.readFileSync(path.join(contractDir, entry), "utf8")]));
+    checkPages(member, ["clauses"], documents);
+    for (const claim of cfg.claims) {
+      assert.notEqual(claim.disabled, true);
+      assert.equal(claim.severity ?? cfg.severity ?? "error", "error");
+      assert.equal(claim.type, "typescript");
+      assert.equal(claim.root, "src");
+      assert.deepEqual(claim.evidenceFiles, ["predicate/**/*.md"]);
+      const refs = [claim.reference].flat();
+      assert.equal(refs.length, 1);
+      const ref = refs[0]!;
+      assert.ok(ref.type === "markdown" && ref.symbol === "h2");
+      assert.ok(ref.checklist && ref.requireSatisfied && ref.noEvidenceExclude);
+      assert.deepEqual(ref.files, [rules]);
+    }
+    const dir: string = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "engine-file-route-")));
+    const file: string = path.join(dir, "evidence.config.json");
+    const write = (name: string, body: string): void => {
+      const target: string = path.join(dir, name);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, body);
+    };
+    const ext: string = member === "viewer" ? ".tsx" : ".ts";
+    const source: string = "src/sample/Entry" + ext;
+    const pred: string = "predicate/sample/Entry.md";
+    const ownerSection: string = "## @evidence " + rules + "#ownership-and-demand\n\nBoundary holds.\n\n- satisfied: true\n\n";
+    const costSection: string = "## @evidence " + rules + "#calculation-accuracy-and-efficiency\n\nBounded work.\n\n- satisfied: true\n\n";
+    const reuseSection: string = "## @evidence " + rules + "#reuse-and-preparation\n\nReuses prepared state.\n\n- satisfied: true\n\n";
+    const allSections: string = ownerSection + costSection + reuseSection;
+    const firstHeader: string = "# " + source + "#Entry.read\n\n";
+    const secondHeader: string = member === "recovery"
+      ? "# " + source + "#Entry.LIMIT\n\n"
+      : "# " + source + "#Reader.read\n\n";
+    const sourceBody: string = member === "recovery"
+      ? "export namespace Entry {\n  export function read(): number { return 1; }\n  export const LIMIT: number = 1;\n}\n"
+      : "export interface Reader { read(): number; }\nexport namespace Entry { export function read(r: Reader): number { return r.read(); } }\n";
+    try {
+      write("evidence.config.json", JSON.stringify(cfg));
+      write(rules, fs.readFileSync(path.join(home, rules), "utf8"));
+      write(source, sourceBody);
+      write(pred, firstHeader + allSections + secondHeader + allSections);
+      const { report, graphInput, graph } = await EvidenceChecker.analyze(file);
+      assert.equal(report.exitCode, 0, member + ": " + JSON.stringify(report.diagnostics));
+      assert.equal(report.counts.activeClaims, cfg.claims.length);
+      for (const claim of graphInput.claims) {
+        assert.deepEqual(addresses(dir, claim.references[0]!), expectedRefs, member);
+      }
+      const totalEdges: number = graph.claims.reduce(
+        (sum, entry) => sum + entry.obligations[0]!.edges.length,
+        0,
+      );
+      assert.equal(totalEdges, 6, member);
+      for (const [body, code] of [
+        [firstHeader + ownerSection + costSection + secondHeader + allSections, "graph-checklist-missing"],
+        [firstHeader + allSections + secondHeader + ownerSection + costSection + reuseSection.replace("true", "false"), "graph-unsatisfied"],
+        [firstHeader + allSections.replace("#reuse-and-preparation", "") + secondHeader + allSections, "graph-checklist-aggregate"],
+        [firstHeader + allSections + secondHeader.replace(".read", ".missing").replace(".LIMIT", ".MISSING") + allSections, "evidence-files-owner"],
+      ] as const) {
+        write(pred, body);
+        const broken: IEvidenceCheckReport = await EvidenceChecker.check(file);
+        assert.ok(broken.exitCode > 0, member + " " + code);
+        assert.ok(broken.diagnostics.some((entry) => entry.code === code), member + ": " + JSON.stringify(broken.diagnostics));
+      }
+      fs.unlinkSync(path.join(dir, pred));
+      const emptyPred: IEvidenceCheckReport = await EvidenceChecker.check(file);
+      assert.ok(emptyPred.exitCode > 0, member + " empty predicate");
+    } finally {
+      fs.rmSync(dir, { recursive: true });
+    }
+  }
+});
+
 test("the catalog keeps both declaration roles and every callback on its own checklist", async (): Promise<void> => {
   for (const member of ["archetypes", "environments"]) await checkCatalog(member);
 });
