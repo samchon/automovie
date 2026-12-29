@@ -189,6 +189,34 @@ describe("archetype catalog migration coverage", (): void => {
     }
   });
 
+  test("links each later migration to its published subjects and their callers", () => {
+    const routes = subjectRoutes(readArchetypeMigration().inventory);
+    // The accordion boards, lute body and rotary fan are template examples.
+    // The folding hand fan has no rotor and the rowing machine owns its fan.
+    for (const [issue, template, names] of [
+      [9015, "Drive", ["Bicycle", "RowingMachine", "Umbrella"]],
+      [9016, "Skin", ["Shrub", "Tent"]],
+      [9017, "Growth", ["Fish", "Flower", "Jellyfish", "Squid", "Tree"]],
+      [9018, "Shell", ["Cello", "Violin"]],
+      [9019, "Leaves", ["Door", "Panel", "Window"]],
+      [9020, "Rotor", ["WheelModule"]],
+      [9021, "KeyField", ["KeyBank", "UprightPiano"]],
+    ] as const) {
+      const group = routes.filter((row) => row.template === template);
+      assert.deepEqual(
+        group.map((row) => row.id.split("#")[1]).sort(),
+        names.map((name) => "AutoMovieArchetype" + name),
+        template,
+      );
+      assert.ok(group.every((row) => row.findings.includes(issue) && row.action === "merge"));
+    }
+    const piano = routes.find((row) => row.id.endsWith("#AutoMovieArchetypeUprightPiano"));
+    assert.ok(piano);
+    assert.deepEqual([...piano.calls].sort(), ["create", "part"]);
+    assert.ok(piano.sizes.includes("gap") && piano.sizes.includes("white"));
+    assert.ok(piano.consumers.includes("packages/motions/src/executable/cases/staged/keyboardCases.ts"));
+  });
+
   test("rejects a lost alias, a wrong child target and an unexposed physical joint", () => {
     const wheel = archetypeMigrationFixtures.find((fixture) => fixture.id === "wheel-module-composed");
     assert.ok(wheel);

@@ -4,16 +4,24 @@ import type { IArchetypeMigrationEntry } from "./IArchetypeMigrationEntry";
 const groups = {
   Runner: ["Rickshaw", "Gurney"],
   Drive: ["Umbrella", "Bicycle", "RowingMachine"],
-  Skin: ["Shrub", "Accordion", "Tent"],
+  Skin: ["Shrub", "Tent"],
   Growth: ["Tree", "Fish", "Flower", "Squid", "Jellyfish"],
-  Shell: ["Cello", "Lute", "Violin"],
+  Shell: ["Cello", "Violin"],
   Leaves: ["Panel", "Door", "Window"],
-  Rotor: ["WheelModule", "Fan"],
-  KeyField: ["KeyBank", "Piano"],
+  Rotor: ["WheelModule"],
+  KeyField: ["KeyBank", "UprightPiano"],
 } as const;
-const pending: Record<keyof typeof groups, number> = {
-  Runner: 8843, Drive: 8840, Skin: 8841, Growth: 8842,
-  Shell: 8845, Leaves: 8845, Rotor: 8845, KeyField: 8845,
+
+// The template prerequisite and the comparison of the stock subjects are separate findings.
+const pending: Record<keyof typeof groups, readonly number[]> = {
+  Runner: [8843],
+  Drive: [8840, 9015],
+  Skin: [8841, 9016],
+  Growth: [8842, 9017],
+  Shell: [8845, 9018],
+  Leaves: [8845, 9019],
+  Rotor: [8845, 9020],
+  KeyField: [8845, 9021],
 };
 
 /** One row per subject across its historical and current calls. */
@@ -37,7 +45,7 @@ export function subjectRoutes(inventory: readonly IArchetypeMigrationEntry[]) {
       action: template ? "merge" : calls.every((row) => !row.target) ? "move out" : "keep",
       sizes: [...new Set(calls.flatMap((row) => row.parameters))].sort(),
       units: [...new Set(calls.flatMap((row) => row.units))].sort(),
-      findings: template ? [pending[template]] : [],
+      findings: template ? pending[template] : [],
       consumers: [...new Set(calls.flatMap((row) => [
         ...row.internalCallPaths, ...Object.values(row.uses).flat(),
       ]))].sort(),
