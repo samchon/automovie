@@ -7073,7 +7073,7 @@ test("integrates uniform scale across resolvePartSpace, evaluatePartOpeningPassa
   assert.ok(inspectMeshTopology(comboPart.geometry.mesh).volume > 0);
   // scopePartResult remaps single-leaf drawingGroups and preserves occurrence scale (#8814 + #8822).
   const scoped = AutoMovieGeometryModel.scopePartResult(mirrorAndScale, "mini/box");
-  assert.ok(scoped.success);
+  assert.ok(scoped !== undefined && scoped.success && scoped.value !== null);
   assert.equal(scoped.value.occurrences[0]!.scale, 0.5);
   assert.deepEqual(scoped.value.occurrences[0]!.path, ["mini/box"]);
 });
