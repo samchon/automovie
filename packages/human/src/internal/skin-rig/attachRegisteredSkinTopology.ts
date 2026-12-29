@@ -10,10 +10,16 @@ import { restoreHumanSkin } from "./restoreHumanSkin";
 // meshes belong to the compiler and may still be read by the archive.
 export function attachRegisteredSkinTopology(
   prepared: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
+  settledBodyMesh?: IAutoMovieMesh,
 ): IAutoMovieHumanPreparedSkin {
   const drawings: Map<IAutoMovieMesh, IAutoMovieMesh> = new Map<IAutoMovieMesh, IAutoMovieMesh>();
   humanSkinPhysicalRows(prepared, (mesh, rows): void => {
-    drawings.set(mesh, { ...mesh, physicalVertices: rows });
+    drawings.set(
+      mesh,
+      settledBodyMesh !== undefined && mesh === prepared.bodyMesh
+        ? settledBodyMesh
+        : { ...mesh, physicalVertices: rows },
+    );
   });
   // The drawing and the named rig parts share the same mesh headers.
   return restoreHumanSkin({

@@ -10,6 +10,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -32,6 +33,7 @@ import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanC
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
+import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { registeredHumanWearerLandmarks } from "../skin-rig/registeredHumanWearerLandmarks";
@@ -57,6 +59,7 @@ export function installModelSkin(
   const measured = registry.register<prepareHumanSkinSurface.IMeasures, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
+      settled: true,
       execute: (current, key) =>
         prepareHumanSkinSurface(key.input, factories, arms(current), headLayout?.(current)),
     },
@@ -78,9 +81,28 @@ export function installModelSkin(
   const bound = registry.register<IPreparation, IRegisteredBoundSkin, IAutoMovieModelReader.Finding>(
     {
       name: "human.boundSkin",
+      settled: true,
       execute: (current, key) => {
         const source = surface(current, key.input);
         return source.success ? compile(key.input, source.value) : source;
+      },
+    },
+  );
+  // Keep data.bodyMesh clean for archive encoding while exposing the topology-attached
+  // body mesh as a settled query root so model.assembly and model.form hit store.kept in O(1).
+  const skinBodyMesh = registry.register<IPreparation, IAutoMovieMesh, IAutoMovieModelReader.Finding>(
+    {
+      name: "human.skinBodyMesh",
+      settled: true,
+      execute: (current, key) => {
+        const result: IResult<IRegisteredBoundSkin> = readBound(current, key.input);
+        if (!result.success) return result;
+        const { data } = result.value;
+        let bodyMesh: IAutoMovieMesh = data.bodyMesh;
+        humanSkinPhysicalRows(data, (mesh, rows): void => {
+          if (mesh === data.bodyMesh) bodyMesh = { ...mesh, physicalVertices: rows };
+        });
+        return { success: true, value: bodyMesh };
       },
     },
   );
@@ -112,8 +134,9 @@ export function installModelSkin(
   );
   function restore(
     data: IRegisteredBoundSkin["data"],
+    settledBodyMesh?: IAutoMovieMesh,
   ): IAutoMovieHumanPreparedSkin {
-    return attachRegisteredSkinTopology(data);
+    return attachRegisteredSkinTopology(data, settledBodyMesh);
   }
   const bake: ReturnType<typeof installHumanAppearance> = installHumanAppearance(
     registry,
@@ -223,8 +246,10 @@ export function installModelSkin(
   ): IResult<IAutoMovieModelProducts.ISkin> {
     const result: IResult<IRegisteredBoundSkin> = readBound(context, input);
     if (!result.success) return result;
+    const bodyResult: IResult<IAutoMovieMesh> = skinBodyMesh(context, { input });
+    if (!bodyResult.success) return bodyResult;
     const { data, joints, meshes, palette } = result.value;
-    const prepared = restore(data);
+    const prepared = restore(data, bodyResult.value);
     const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
     return {
       success: true,

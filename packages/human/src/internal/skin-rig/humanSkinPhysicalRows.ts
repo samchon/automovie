@@ -62,10 +62,17 @@ export function humanSkinPhysicalRows(
     let next: number = first;
     for (let v: number = 0; v < count; ++v)
       vertices[v] = existing?.vertices[v] ?? next++;
-    emit(
-      mesh,
-      { sources: [...sources, { domain, id: 0, count: own }], vertices },
-      next,
-    );
+    const nextSources: IAutoMovieMeshPhysicalVertices["sources"] = [
+      ...sources,
+      Object.freeze({ domain, id: 0, count: own }),
+    ];
+    Object.freeze(nextSources);
+    Object.freeze(vertices);
+    const rows: IAutoMovieMeshPhysicalVertices = {
+      sources: nextSources,
+      vertices,
+    };
+    Object.freeze(rows);
+    emit(mesh, rows, next);
   }
 }

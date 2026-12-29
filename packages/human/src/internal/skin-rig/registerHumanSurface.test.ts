@@ -1,20 +1,38 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieModelProducts } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
+import { verifyHumanArchive } from "../model/verifyHumanArchive";
 import type { IHumanFace } from "../profile-loft/face/IHumanFace";
+import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
+import { compareHumanStages } from "../test/stage-witness/compareHumanStages";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { attachRegisteredSkinTopology } from "./attachRegisteredSkinTopology";
+import { bindRegisteredHumanSkin } from "./bindRegisteredHumanSkin";
 import { humanSurfaceOwners } from "./humanSurfaceOwners";
 import { registerHumanEye } from "./registerHumanEye";
 import { registerHumanSkinFace } from "./registerHumanSkinFace";
 import { registerHumanSurface } from "./registerHumanSurface";
+import { registeredSkinMesh } from "./registeredSkinMesh";
+import { stationOnHumanChart } from "./stationOnHumanChart";
+import { trimHumanSkin } from "./trimHumanSkin";
 
 test("every part takes one owner per side and an unknown or one-sided part is refused", (): void => {
   assert.deepEqual(
@@ -220,4 +238,155 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   assert.deepEqual(faceLandmarks.stomion, [forward + 23, up - 65, 0]);
   // The borders of the lips run from the left corner to the right one.
   assert.deepEqual(built.options.mouth!.vermilion!.upper.map(([, , right]) => right), [-25, 0, 25]);
+});
+
+test("correspondence separates closed contact margins while unifying split UV copies across archive restore", (): void => {
+  // 1. Opposite identity decisions:
+  //    - Pair A: two distinct contact-margin vertices (upper/lower fissure) at identical rest XYZ stay distinct.
+  //    - Pair B: two texture-split copies of one physical vertex share the exact same physical identity.
+  const baseConstruction = createHumanTubeConstruction(1, { contact: false });
+  const baseId: string = AutoMovieGeometryPlainContentOperations.digestPlainContent({
+    layout: "v1",
+    tube: 1,
+  });
+  const bound = bindRegisteredHumanSkin(baseConstruction, baseId);
+  const attached: IAutoMovieHumanPreparedSkin = attachRegisteredSkinTopology(bound.prepared);
+  const baseMesh: IAutoMovieMesh = attached.bodyMesh;
+  const baseCount: number = baseMesh.positions.length / 3;
+  assert.ok(baseMesh.physicalVertices !== undefined);
+
+  // Inject an extra vertex at the exact XYZ of vertex 0 (simulating opposing upper/lower closed fissure margin).
+  const fissurePos = new Float32Array(3 * (baseCount + 1));
+  fissurePos.set(baseMesh.positions);
+  fissurePos[3 * baseCount] = baseMesh.positions[0]!;
+  fissurePos[3 * baseCount + 1] = baseMesh.positions[1]!;
+  fissurePos[3 * baseCount + 2] = baseMesh.positions[2]!;
+  const fissureNormals = new Float32Array(3 * (baseCount + 1));
+  fissureNormals.set(baseMesh.normals!);
+  fissureNormals[3 * baseCount] = baseMesh.normals![0]!;
+  fissureNormals[3 * baseCount + 1] = baseMesh.normals![1]!;
+  fissureNormals[3 * baseCount + 2] = baseMesh.normals![2]!;
+  const fissureMesh: IAutoMovieMesh = {
+    positions: fissurePos,
+    normals: fissureNormals,
+    uvs: null,
+    indices: baseMesh.indices,
+    skin: null,
+  };
+  const withFissure = attachRegisteredSkinTopology({
+    ...bound.prepared,
+    bodyMesh: fissureMesh,
+    model: {
+      ...bound.prepared.model,
+      parts: bound.prepared.model.parts.map((part) =>
+        part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: fissureMesh } } : part,
+      ),
+    },
+  });
+  // Pair A: identical XYZ -> DISTINCT physical vertex rows before and after UV split.
+  const upperRow: number = 0;
+  const lowerRow: number = baseCount;
+  assert.equal(withFissure.bodyMesh.positions[3 * upperRow], withFissure.bodyMesh.positions[3 * lowerRow]);
+  assert.equal(withFissure.bodyMesh.positions[3 * upperRow + 1], withFissure.bodyMesh.positions[3 * lowerRow + 1]);
+  assert.equal(withFissure.bodyMesh.positions[3 * upperRow + 2], withFissure.bodyMesh.positions[3 * lowerRow + 2]);
+  assert.notEqual(
+    withFissure.bodyMesh.physicalVertices!.vertices[upperRow],
+    withFissure.bodyMesh.physicalVertices!.vertices[lowerRow],
+    "opposing contact margins at identical rest XYZ must keep distinct physical identities",
+  );
+
+  // Pair B: duplicate one physical vertex across a UV chart seam via splitHumanSkinMesh.
+  const seamSource: number = 3;
+  const splitSources = Int32Array.from({ length: baseCount + 2 }, (_, i) =>
+    i <= baseCount ? i : seamSource,
+  );
+  const splitUvs = new Float32Array(2 * splitSources.length);
+  const splitColors = new Float32Array(3 * splitSources.length).fill(1);
+  const split = splitHumanSkinMesh(
+    withFissure.bodyMesh,
+    {
+      sources: splitSources,
+      indices: Uint32Array.from(withFissure.bodyMesh.indices!),
+      uvs: splitUvs,
+    },
+    splitColors,
+  );
+  const seamCopy: number = baseCount + 1;
+  const regSplit = registeredSkinMesh("body", split, null);
+  // Pair A stays distinct after UV split; Pair B unifies to the exact same physical vertex.
+  assert.notEqual(regSplit.physicalVertices[upperRow], regSplit.physicalVertices[lowerRow]);
+  assert.equal(regSplit.physicalVertices[seamCopy], regSplit.physicalVertices[seamSource]);
+
+  // 2. trimHumanSkin drops unreferenced rows while stationOnHumanChart recovers exact raw stations.
+  const extraRawMesh: IAutoMovieConstructionRealization.IMesh = {
+    positions: baseConstruction.mesh.positions.concat(9, 9, 9),
+    indices: baseConstruction.mesh.indices,
+    coordinates: baseConstruction.mesh.coordinates.concat(0, 999, 0),
+    owners: baseConstruction.mesh.owners,
+  };
+  const remaps: (Int32Array | null)[] = [];
+  const trimmed = trimHumanSkin(extraRawMesh, (map: Int32Array | null): void => {
+    remaps.push(map);
+  });
+  const rawToRetained: Int32Array | null | undefined = remaps[0];
+  assert.ok(rawToRetained instanceof Int32Array);
+  assert.equal(rawToRetained[baseConstruction.mesh.positions.length / 3], -1);
+  for (let v: number = 0; v < trimmed.positions.length / 3; v += Math.max(1, Math.floor(trimmed.positions.length / 60))) {
+    const restoredStation: number = stationOnHumanChart(
+      { coordinates: trimmed.normalizedCoordinates, stationSpans: trimmed.stationSpans },
+      v,
+    );
+    assert.ok(Math.abs(restoredStation - trimmed.coordinates[3 * v + 1]!) < 1e-12);
+  }
+
+  // 3. Bidirectional coordinate <-> locate, deterministic archive encode/decode, stale-layout rejection,
+  //    posed seam continuity, and #9073 packedRest -> recoveredArchive zero-drift witness parity.
+  const archiveBytes = Skin.encode(bound.prepared, baseId, 64 * 1024 * 1024);
+  assert.ok(verifyHumanArchive({ identity: baseId }, archiveBytes));
+  const changedLayoutId: string = AutoMovieGeometryPlainContentOperations.digestPlainContent({
+    layout: "v2",
+    tube: 1,
+  });
+  assert.notEqual(changedLayoutId, baseId);
+  assert.equal(verifyHumanArchive({ identity: changedLayoutId }, archiveBytes), false);
+  assert.throws(() => Skin.decode(archiveBytes, changedLayoutId, archiveBytes.length), /identity/u);
+
+  const decoded = Skin.decode(archiveBytes, baseId, archiveBytes.length);
+  assert.deepEqual(Skin.encode(decoded, baseId, archiveBytes.length), archiveBytes);
+  for (let v: number = 0; v < bound.prepared.bodyMesh.positions.length / 3; v += 17) {
+    const cFresh = bound.prepared.coordinate(v);
+    const cDecoded = decoded.coordinate(v);
+    assert.deepEqual(cDecoded, cFresh);
+    const pFresh = bound.prepared.locate(cFresh);
+    const pDecoded = decoded.locate(cDecoded);
+    assert.deepEqual(pDecoded, pFresh);
+  }
+
+  // Under flexion + jaw motion, fresh and decoded posed skin points agree bit for bit and no seam opens.
+  const freshInst = bound.prepared.instantiate();
+  const decodedInst = decoded.instantiate();
+  try {
+    const pose = {
+      root: null,
+      values: stateHumanValues({ leftLowerArm: { flexion: 75 }, jawOpen: 0.4 }),
+    };
+    assert.ok(freshInst.applyPose(pose).success);
+    assert.ok(decodedInst.applyPose(pose).success);
+    assert.deepEqual(decodedInst.positions(), freshInst.positions());
+    const pt = decoded.locate(decoded.coordinate(seamSource));
+    assert.deepEqual(decodedInst.skinPoint(pt), freshInst.skinPoint(pt));
+  } finally {
+    freshInst.dispose();
+    decodedInst.dispose();
+  }
+
+  // Independent #9073 stage-witness check confirms zero drift between packed rest and recovered archive.
+  const stageCheck = compareHumanStages(
+    {
+      packedRest: { positions: bound.prepared.bodyMesh.positions, indices: bound.prepared.bodyMesh.indices! },
+      recoveredArchive: { positions: decoded.bodyMesh.positions, indices: decoded.bodyMesh.indices! },
+    },
+    { expectClosed: false, checkSelfIntersections: false, stageDriftTolerance: 0 },
+  );
+  assert.equal(stageCheck.earliestFailure, null, JSON.stringify(stageCheck.findings));
 });

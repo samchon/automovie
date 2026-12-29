@@ -48,6 +48,7 @@ import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief"
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import { HUMAN_CANAL_OWNERS } from "../skin-rig/HUMAN_CANAL_OWNERS";
+import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
@@ -172,8 +173,10 @@ export function paintHumanTexture(
     });
   const { bodyMesh, model }: typeof prepared = prepared;
   // The conjunctiva goes on from the eyeball and takes the colour of its corners.
+  const hasLids: boolean = prepared.owners.some((owner: string): boolean => HUMAN_LID_OWNERS.has(owner));
+  const hasEyePocket: boolean = prepared.owners.some((owner: string): boolean => HUMAN_EYE_POCKET_OWNERS.has(owner));
   const looks: readonly IDrawnEye[] = pigmentation === undefined ||
-    (prepared.eyeMeshes.length === 0 && finish === undefined)
+    (prepared.eyeMeshes.length === 0 && (finish === undefined || (!hasEyePocket && !hasLids)))
     ? []
     : drawEyes(pigmentation, pattern, {
         left: resolveHumanEyeGlobe(author.head?.face?.eyeGlobe?.left),
@@ -567,21 +570,90 @@ function drawSkin(
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
-  const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
   const lips: IHumanLipTexels | null = regions.vermilion &&
     prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates, furrowHumanLips(seed));
   const nails: IHumanNailTexels | null = own &&
     prepareHumanNailTexels(regions, corners, prepared.coordinates, own, tone.factors);
-  const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);
+  const hasLids: boolean = prepared.owners.some((owner: string): boolean => HUMAN_LID_OWNERS.has(owner));
+  const hasEyePocket: boolean = prepared.owners.some((owner: string): boolean => HUMAN_EYE_POCKET_OWNERS.has(owner));
+  const hasCanals: boolean = prepared.owners.some((owner: string): boolean => HUMAN_CANAL_OWNERS.has(owner));
+  const wall: Uint8Array = hasEyePocket
+    ? findHumanConjunctiva(prepared, positions, corners)
+    : new Uint8Array(corners.length / 3);
+  const hasWall: boolean = hasEyePocket && wall.some((v: number): boolean => v === 1);
+  let cachedSites: IHumanSkinSites | undefined;
+  const readSites = (): IHumanSkinSites =>
+    (cachedSites ??= weighHumanSkinSites(prepared, regions, face));
+  const closed: Uint8Array | undefined =
+    finish.marks === undefined && finish.paint === undefined
+      ? undefined
+      : closeTriangles(prepared, regions, wall, corners, positions.length / 3);
+  let places: ReturnType<typeof weighHumanSkinPlaces> | undefined;
+  const layers: readonly IHumanSkinMarkLayer[] = finish.marks === undefined
+    ? []
+    : listHumanSkinMarkLayers(
+        finish,
+        (shares: IAutoMovieHumanSkinSites): Float32Array =>
+          (places ??= weighHumanSkinPlaces(prepared, readSites(), face))(shares),
+        (
+          placed: readonly IAutoMovieHumanPlacedSkinMark[], diameterMm: number, path: string,
+        ): readonly IHumanPlacedSkinMark[] =>
+          castHumanSkinMarks(
+            { positions, corners, bones: prepared.restBones, closed: closed! },
+            placed,
+            diameterMm,
+            (mark: number, reason: string): void => {
+              findings.push({
+                path: `${path}[${mark}]`,
+                reason: `${reason} The mark is left out.`,
+              });
+            },
+          ),
+        closed,
+      );
+  const needGloss: boolean =
+    face !== null || lips !== null || regions.nail.vertices.length > 0 || hasLids;
+  const needAtlas: boolean =
+    face !== null ||
+    needGloss ||
+    lips !== null ||
+    nails !== null ||
+    layers.length > 0 ||
+    finish.paint !== undefined ||
+    hasWall;
+  if (!needAtlas) {
+    let colors: Float32Array = tone.factors;
+    if (hasCanals) {
+      const canal: IHumanCanalLight = shadeHumanCanals(
+        positions,
+        corners,
+        Int32Array.from(
+          { length: positions.length / 3 },
+          (_: unknown, v: number): number =>
+            HUMAN_CANAL_OWNERS.has(prepared.owners[prepared.coordinates[3 * v]!]!)
+              ? prepared.coordinates[3 * v]!
+              : -1,
+        ),
+      );
+      colors = new Float32Array(tone.factors.length);
+      for (let i: number = 0; i < colors.length; ++i)
+        colors[i] = tone.factors[i]! * canal.colors[i]!;
+    }
+    return {
+      colors,
+      base: tone.base,
+      skin: { subsurfaceRadius: HUMAN_SKIN_DIFFUSION },
+      edge: asked ?? 0,
+    };
+  }
   // The wall behind the lids lies within the face and has neither pores nor lines.
   const active: Uint8Array = new Uint8Array(corners.length / 3);
-  for (let i: number = 0; i < corners.length; ++i)
-    if (sites.face[corners[i]!]! > 0 && wall[(i /
-      3) |
-      0] === 0)
-      active[(i /
-      3) |
-      0] = 1;
+  if (face !== null) {
+    const sites: IHumanSkinSites = readSites();
+    for (let i: number = 0; i < corners.length; ++i)
+      if (sites.face[corners[i]!]! > 0 && wall[(i / 3) | 0] === 0)
+        active[(i / 3) | 0] = 1;
+  }
   const creases: IHumanHandCreases | null = face && creaseHumanHands(
     prepared.restBones,
     locateHumanFingerJoints(prepared.restBones),
@@ -650,34 +722,6 @@ function drawSkin(
 
   // The usual pores stand at half of the authored share.
   const grown: number = (finish.pores ?? 0.5) / 0.5;
-  let places: ReturnType<typeof weighHumanSkinPlaces> | undefined;
-  const closed: Uint8Array = closeTriangles(
-    prepared,
-    regions,
-    wall,
-    corners,
-    positions.length / 3,
-  );
-  const layers: readonly IHumanSkinMarkLayer[] = listHumanSkinMarkLayers(
-    finish,
-    (shares: IAutoMovieHumanSkinSites): Float32Array =>
-      (places ??= weighHumanSkinPlaces(prepared, sites, face))(shares),
-    (
-      placed: readonly IAutoMovieHumanPlacedSkinMark[], diameterMm: number, path: string,
-    ): readonly IHumanPlacedSkinMark[] =>
-      castHumanSkinMarks(
-        { positions, corners, bones: prepared.restBones, closed },
-        placed,
-        diameterMm,
-        (mark: number, reason: string): void => {
-          findings.push({
-            path: `${path}[${mark}]`,
-            reason: `${reason} The mark is left out.`,
-          });
-        },
-      ),
-    closed,
-  );
   // A disc of one texel's area on the chart each triangle lies in.
   const filterRadiusMm: Float64Array = Float64Array.from(unwrap.charts.chart, (
     chart: number,
@@ -693,7 +737,7 @@ function drawSkin(
           indices: corners,
           coordinates: prepared.coordinates,
           owners: prepared.owners,
-          closed,
+          closed: closed!,
           filterRadiusMm,
         },
         tone,
@@ -726,17 +770,19 @@ function drawSkin(
       return sum > 0 ? sum : 0;
     };
 
-  const compression: IHumanFaceCompression = measureHumanFaceCompression(
-    positions,
-    corners,
-    mesh.targets,
-  );
+  let compressionActive: boolean = false;
   let pores: IHumanPoreTexels | null = null;
   // Height of the lines, the grain and the pores of the face.
   let facial: ((
     point: readonly number[], normal: readonly number[], triangle: number, weights: readonly [number, number, number],
   ) => number) | null = null;
   if (face !== null && creases !== null) {
+    const compression: IHumanFaceCompression = measureHumanFaceCompression(
+      positions,
+      corners,
+      mesh.targets,
+    );
+    compressionActive = compression.active;
     const lined: ReturnType<typeof across> = across(weighHumanLidGrain(prepared));
     const poreScale: number = texel > PORE ? 0 : grown;
     // Static age rhytids (forehead, glabella, crow's feet, nasolabial) and expression-driven
@@ -913,26 +959,26 @@ function drawSkin(
       },
     ), unwrap.size, "linear", [
       String(seed), String(finish.wrinkles),
-      ...(compression.active ? ["compressed"] : []),
+      ...(compressionActive ? ["compressed"] : []),
       ...(grown === 1 ? [] : [`p:${grown}`]),
       ...(raised === null ? [] : [JSON.stringify(finish.marks)]),
       ...(relief ? [relief.token] : []),
     ]);
   }
 
-  const canal: IHumanCanalLight = shadeHumanCanals(
-    positions,
-    corners,
-    Int32Array.from(
-      { length: positions.length / 3 },
-      (_: unknown, v: number): number =>
-        HUMAN_CANAL_OWNERS.has(prepared.owners[prepared.coordinates[3 * v]!]!)
-          ? prepared.coordinates[3 * v]!
-          : -1,
-    ),
-  );
-  const needGloss: boolean = face !== null || lips !== null || regions.nail.vertices.length > 0 ||
-    prepared.owners.some((owner: string): boolean => HUMAN_LID_OWNERS.has(owner));
+  const canal: IHumanCanalLight | null = hasCanals
+    ? shadeHumanCanals(
+        positions,
+        corners,
+        Int32Array.from(
+          { length: positions.length / 3 },
+          (_: unknown, v: number): number =>
+            HUMAN_CANAL_OWNERS.has(prepared.owners[prepared.coordinates[3 * v]!]!)
+              ? prepared.coordinates[3 * v]!
+              : -1,
+        ),
+      )
+    : null;
   // Without an authored pigment the lips keep the prepared colour.
   const red: Parameters<typeof bakeHumanSkinMarks>[4] = own === null || lips === null
     ? null
@@ -993,7 +1039,7 @@ function drawSkin(
     const oilStrength: Float32Array = Float32Array.from(
       plate,
       (_: number, v: number): number =>
-        canal.gloss[v]! * Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
+        (canal ? canal.gloss[v]! : 1) * Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
     );
     if (needMarks) {
       // Share barycentrics, lip share and pore depth in row order via bounded O(size) scratch.
@@ -1093,7 +1139,7 @@ function drawSkin(
   const colors: Float32Array = new Float32Array(3 * unwrap.sources.length);
   unwrap.sources.forEach((v: number, i: number): void => {
     for (let c: number = 0; c < 3; ++c)
-      colors[3 * i + c] = (factors?.[3 * v + c] ?? 1) * canal.colors[3 * v + c]!;
+      colors[3 * i + c] = (factors?.[3 * v + c] ?? 1) * (canal ? canal.colors[3 * v + c]! : 1);
   });
   const layout: NonNullable<IHumanTexturePaint["layout"]> = {
     indices: unwrap.indices,

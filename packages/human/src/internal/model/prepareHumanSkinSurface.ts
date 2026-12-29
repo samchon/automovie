@@ -48,7 +48,10 @@ export function prepareHumanSkinSurface(
     errors: [humanFinding("human.skin", "unsupported", ["human", "observations"],
       "paired native bind and T stations", "No native bind posture was registered.")],
   };
-  const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings(input);
+  const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings({
+    skeleton,
+    bind,
+  });
   if (unpaired.length) return { success: false, value: null, errors: unpaired };
 
   const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
@@ -58,6 +61,7 @@ export function prepareHumanSkinSurface(
   if (!read.success) return read;
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = read.value;
 
+  let failedAt: readonly string[] = ["parameters"];
   try {
     const anatomyNotes: IAutoMovieConstructionDiagnostic[] = [];
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyPrepare(
@@ -69,6 +73,7 @@ export function prepareHumanSkinSurface(
       input.parameters,
       measures,
     );
+    failedAt = ["surface", "sketch"];
     const { sketches, face: drawn, notes, features } = sketchHumanSkin(
       joints,
       measures,
@@ -83,6 +88,7 @@ export function prepareHumanSkinSurface(
       input.parameters.extremities?.legs,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
+    failedAt = ["surface", "face"];
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
     const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(
       drawn,
@@ -93,6 +99,7 @@ export function prepareHumanSkinSurface(
       mouth,
       features,
     );
+    failedAt = ["surface", "mesh"];
     const surface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
       ...sketches,
       "mouth.sac": sketchHumanOralLining(face.mouth, construction.accuracy),
@@ -101,6 +108,7 @@ export function prepareHumanSkinSurface(
     const tusks = input.parameters.design?.parts?.tusks;
     let preparedMouth: Parameters<typeof registerHumanSurface>[0]["preparedMouth"];
     if (tusks?.length) {
+      failedAt = ["surface", "mouth"];
       const dental: IAutoMovieConstructionDiagnostic[] = [];
       const pieces = buildHumanMouthPieces(face.mouth, construction.accuracy, {
         tusks,
@@ -109,6 +117,7 @@ export function prepareHumanSkinSurface(
       });
       preparedMouth = { pieces, notes: dental };
     }
+    failedAt = ["surface", "register"];
     return {
       success: true,
       value: registerHumanSurface({
@@ -147,7 +156,7 @@ export function prepareHumanSkinSurface(
         humanFinding(
           "human.skin",
           "unsupported",
-          ["bind"],
+          failedAt,
           "a bind and measures that form one skin with its openings",
           error.message,
         ),

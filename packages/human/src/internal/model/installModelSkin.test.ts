@@ -38,11 +38,15 @@ import { layHumanTrunk } from "../profile-loft/limb/layHumanTrunk";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
+import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
+import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
+import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { registeredHumanWearerLandmarks } from "../skin-rig/registeredHumanWearerLandmarks";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { installHumanArms } from "./installHumanArms";
 import { installHumanParameters } from "./installHumanParameters";
@@ -105,6 +109,39 @@ function fixture(): IFixture {
     executions,
   };
 }
+
+test("settled skin queries freeze physical rows and preserve archive bytes without duplicating the body mesh", (): void => {
+  const settledByName: Map<string, boolean> = new Map();
+  const registry: IAutoMovieCompilerRegistry = {
+    register(definition) {
+      settledByName.set(definition.name, definition.settled === true);
+      return (current, key) => definition.execute(current, structuredClone(key));
+    },
+  };
+  installModelSkin(registry);
+  for (const name of ["human.skinSurface", "human.boundSkin", "human.skinBodyMesh", "human.drawSkin"])
+    assert.equal(settledByName.get(name), true, `${name} must be settled`);
+
+  const construction = createHumanTubeConstruction(1, { contact: false });
+  const id = AutoMovieGeometryPlainContentOperations.digestPlainContent({ tube: 1 });
+  const bound = bindRegisteredHumanSkin(construction, id);
+  const plainArchive = encodeHumanSkin(bound.prepared, id, Number.MAX_SAFE_INTEGER);
+  let settledBody = bound.prepared.bodyMesh;
+  humanSkinPhysicalRows(bound.prepared, (mesh, rows) => {
+    assert.ok(Object.isFrozen(rows));
+    assert.ok(Object.isFrozen(rows.sources));
+    assert.ok(Object.isFrozen(rows.vertices));
+    if (mesh === bound.prepared.bodyMesh) settledBody = { ...mesh, physicalVertices: rows };
+  });
+  const attached = attachRegisteredSkinTopology(bound.prepared, settledBody);
+  assert.equal(attached.bodyMesh, settledBody);
+  const bodyPart = attached.model.parts.find(({ id: partId }) => partId === "body")!.geometry;
+  assert.ok(bodyPart.type === "mesh");
+  assert.equal(bodyPart.mesh, settledBody);
+  // Source bound mesh stays clean of private physical rows so archive encoding stays bit-for-bit identical.
+  assert.equal(bound.prepared.bodyMesh.physicalVertices, undefined);
+  assert.deepEqual(encodeHumanSkin(bound.prepared, id, Number.MAX_SAFE_INTEGER), plainArchive);
+});
 
 test("arm drawings follow their own joints and finger tapes across edits and undo", () => {
   const { registry, executions } = recordingRegistry();

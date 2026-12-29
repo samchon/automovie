@@ -11,10 +11,11 @@ export function humanBindFindings(
   input: Pick<IAutoMovieModelProducts.ISkinPreparation, "skeleton" | "bind">,
 ): ReturnType<typeof humanFinding>[] {
   const errors: ReturnType<typeof humanFinding>[] = [];
-  if (!input.bind) return errors;
+  const { bind, skeleton } = input;
+  if (!bind) return errors;
   const rest: Map<string, IAutoMovieHumanSharedSkeleton.ILine> = new Map();
-  for (const line of input.skeleton.centerlines) rest.set(line.id, line);
-  for (const [index, line] of input.bind.entries()) {
+  for (const line of skeleton.centerlines) rest.set(line.id, line);
+  for (const [index, line] of bind.entries()) {
     const path: IAutoMovieHumanSharedSkeleton.ILine | undefined = rest.get(
       line.id,
     );

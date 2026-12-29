@@ -11,12 +11,13 @@ export function humanSkinIdentity(
   context: Pick<IAutoMovieCompilerQueryContext, "digest">,
   input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity">,
 ): string {
+  const { branches, parameters, skeleton, bind, construction } = input;
   return context.digest({
     producer: "human.registeredSkin",
-    ...(input.branches?.length && { branches: input.branches }),
-    parameters: input.parameters,
-    skeleton: input.skeleton,
-    ...(input.bind ? { bind: input.bind } : {}),
-    construction: input.construction,
+    ...(branches?.length && { branches }),
+    parameters,
+    skeleton,
+    ...(bind ? { bind } : {}),
+    construction,
   });
 }

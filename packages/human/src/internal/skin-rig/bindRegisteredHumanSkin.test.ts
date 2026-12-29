@@ -23,6 +23,7 @@ import type {
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { humanBindFindings } from "../model/humanBindFindings";
 import { humanSkinIdentity } from "../model/humanSkinIdentity";
 import { prepareHumanSkinSurface } from "../model/prepareHumanSkinSurface";
 import { readHumanSkinJoints } from "../model/readHumanSkinJoints";
@@ -278,6 +279,104 @@ test("the registered tube carries every raw face row to its own compact cell", (
   assert.deepEqual(bound.prepared.bodyMesh, fresh.prepared.bodyMesh);
   assert.deepEqual(bound.prepared.constructionDiagnostics, fresh.prepared.constructionDiagnostics);
   assert.deepEqual(bound.prepared.pieceDiagnostics, fresh.prepared.pieceDiagnostics);
+});
+
+test("Restore the six binding checks lost during neutral surface setup", (): void => {
+  const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
+  const fullBind = survey.bind!;
+  const halfCount: number = Math.max(1, Math.floor(fullBind.length / 2));
+
+  // Verify single-pass bind reads at both N and 2N paths, including missing-path failure,
+  // edit, undo, and downstream sketch RangeError attribution separate from bind findings.
+  for (const count of [halfCount, fullBind.length]) {
+    const lines = fullBind.slice(0, count);
+    const skeleton: IAutoMovieHumanSharedSkeleton = {
+      ...survey.skeleton,
+      centerlines: survey.skeleton.centerlines.filter((line) => lines.some((item) => item.id === line.id)),
+    };
+    let findingReads: number = 0;
+    const findingErrors = humanBindFindings({
+      skeleton,
+      get bind() {
+        ++findingReads;
+        return lines;
+      },
+    });
+    assert.deepEqual(findingErrors, []);
+    assert.equal(findingReads, 1, `humanBindFindings read bind ${findingReads} times at ${count} paths`);
+
+    // Missing bind path must fail at ["bind"] with a single bind read and zero arm sketching.
+    let missingReads: number = 0;
+    let armCalls: number = 0;
+    const missing = prepareHumanSkinSurface({
+      ...survey,
+      skeleton,
+      get bind() {
+        ++missingReads;
+        return lines.slice(1);
+      },
+    }, undefined, (request) => {
+      ++armCalls;
+      return drawHumanArms(request);
+    });
+    assert.equal(missing.success, false);
+    assert.equal(missingReads, 1, `prepareHumanSkinSurface read bind ${missingReads} times on missing path at ${count}`);
+    assert.equal(armCalls, 0);
+    assert.deepEqual(missing.errors.map(({ segments }) => segments), [["bind"]]);
+  }
+
+  // Identity digests once and reads bind once; undo restores exact identity.
+  let identities: number = 0;
+  let idBindReads: number = 0;
+  const id = humanSkinIdentity(
+    {
+      digest(input) {
+        ++identities;
+        return AutoMovieGeometryPlainContentOperations.digestPlainContent(input);
+      },
+    },
+    {
+      ...survey,
+      get bind() {
+        ++idBindReads;
+        return fullBind;
+      },
+    },
+  );
+  assert.deepEqual({ identities, idBindReads }, { identities: 1, idBindReads: 1 });
+  const editedId = humanSkinIdentity(
+    { digest: AutoMovieGeometryPlainContentOperations.digestPlainContent },
+    { ...survey, bind: fullBind.slice(1) },
+  );
+  assert.notEqual(editedId, id);
+  assert.equal(
+    humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey),
+    id,
+  );
+
+  // Downstream RangeError during sketching must read bind once and attribute to ["surface", "sketch"], not ["bind"].
+  let surfaceBindReads: number = 0;
+  let sketchAttempts: number = 0;
+  const failed = prepareHumanSkinSurface(
+    {
+      ...survey,
+      identity: id,
+      get bind() {
+        ++surfaceBindReads;
+        return fullBind;
+      },
+    },
+    undefined,
+    () => {
+      ++sketchAttempts;
+      throw new RangeError("synthetic downstream sketch failure");
+    },
+  );
+  assert.equal(failed.success, false);
+  assert.equal(surfaceBindReads, 1);
+  assert.equal(sketchAttempts, 1);
+  assert.deepEqual(failed.errors.map(({ segments }) => segments), [["surface", "sketch"]]);
+  assert.match(failed.errors[0]!.reason, /synthetic downstream sketch failure/u);
 });
 
 // Her sides are no reflections of each other, so both halves of her skin are drawn and meet in the middle.

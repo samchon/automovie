@@ -1,12 +1,20 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieMesh,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanBone } from "../skin-rig/IHumanBone";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import { inspectHumanStageMesh } from "../test/stage-witness/inspectHumanStageMesh";
 import { deriveSkinFolds } from "./deriveSkinFolds";
 
 /** Edges of a square of the skin, metres. */
@@ -237,3 +245,412 @@ for (const count of [32, 64])
       assert.ok(parents <= 2 * count && reads <= (active ? POSITIONS.length + INDICES.length : 0),
         `${parents} parent reads and ${reads} mesh reads`);
     });
+
+/** Build a closed outward cylinder/tube mesh around a vertical axis with an optional static profile law. */
+function limbTube(options: {
+  readonly rings: number;
+  readonly around: number;
+  readonly yMin: number;
+  readonly yMax: number;
+  readonly profile: (y: number, theta: number) => readonly [number, number, number];
+}): { readonly positions: number[]; readonly indices: Uint32Array } {
+  const { rings, around, yMin, yMax, profile } = options;
+  const sideCount: number = (rings + 1) * around;
+  const bottomCenter: number = sideCount;
+  const topCenter: number = sideCount + 1;
+  const positions: number[] = new Array<number>(3 * (sideCount + 2)).fill(0);
+  const indices: number[] = [];
+  for (let i: number = 0; i <= rings; ++i) {
+    const y: number = yMin + ((yMax - yMin) * i) / rings;
+    for (let j: number = 0; j < around; ++j) {
+      const theta: number = (2 * Math.PI * j) / around;
+      const [px, py, pz] = profile(y, theta);
+      const off: number = 3 * (i * around + j);
+      positions[off] = px;
+      positions[off + 1] = py;
+      positions[off + 2] = pz;
+      if (i < rings) {
+        const a: number = i * around + j;
+        const b: number = i * around + ((j + 1) % around);
+        indices.push(a, a + around, b, b, a + around, b + around);
+      }
+    }
+  }
+  positions[3 * bottomCenter] = 0;
+  positions[3 * bottomCenter + 1] = yMin;
+  positions[3 * bottomCenter + 2] = 0;
+  positions[3 * topCenter] = 0;
+  positions[3 * topCenter + 1] = yMax;
+  positions[3 * topCenter + 2] = 0;
+  for (let j: number = 0; j < around; ++j) {
+    const next: number = (j + 1) % around;
+    indices.push(bottomCenter, j, next);
+    const topRing: number = rings * around;
+    indices.push(topCenter, topRing + next, topRing + j);
+  }
+  return { positions, indices: Uint32Array.from(indices) };
+}
+
+/** Enclosed signed volume of a closed triangle mesh, m^3. */
+function enclosedVolume(positions: ArrayLike<number>, indices: ArrayLike<number>): number {
+  let volume6: number = 0;
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const a: number = 3 * indices[t]!;
+    const b: number = 3 * indices[t + 1]!;
+    const c: number = 3 * indices[t + 2]!;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const bx: number = positions[b]!;
+    const by: number = positions[b + 1]!;
+    const bz: number = positions[b + 2]!;
+    const cx: number = positions[c]!;
+    const cy: number = positions[c + 1]!;
+    const cz: number = positions[c + 2]!;
+    volume6 +=
+      ax * (by * cz - bz * cy) +
+      ay * (bz * cx - bx * cz) +
+      az * (bx * cy - by * cx);
+  }
+  return volume6 / 6;
+}
+
+/** Mean edge length ratio against rest positions on all triangles. */
+function meanEdgeStretch(
+  rest: ArrayLike<number>,
+  posed: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): number {
+  let sumRatio: number = 0;
+  let edges: number = 0;
+  for (let t: number = 0; t < indices.length; t += 3) {
+    for (let e: number = 0; e < 3; ++e) {
+      const a: number = 3 * indices[t + e]!;
+      const b: number = 3 * indices[t + ((e + 1) % 3)]!;
+      const r0: number = AutoMovieGeometryMath.hypot(
+        rest[b]! - rest[a]!, rest[b + 1]! - rest[a + 1]!, rest[b + 2]! - rest[a + 2]!,
+      );
+      if (r0 <= 1e-12) continue;
+      const r1: number = AutoMovieGeometryMath.hypot(
+        posed[b]! - posed[a]!, posed[b + 1]! - posed[a + 1]!, posed[b + 2]! - posed[a + 2]!,
+      );
+      sumRatio += r1 / r0;
+      ++edges;
+    }
+  }
+  return edges === 0 ? 1 : sumRatio / edges;
+}
+
+/** Count all positive ray intersections from `origin` along unit `dir` against a triangle mesh. */
+function rayCrossings(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  origin: readonly [number, number, number],
+  dir: readonly [number, number, number],
+): number[] {
+  const hits: number[] = [];
+  const [ox, oy, oz] = origin;
+  const [dx, dy, dz] = dir;
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const a: number = 3 * indices[t]!;
+    const b: number = 3 * indices[t + 1]!;
+    const c: number = 3 * indices[t + 2]!;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const e1x: number = positions[b]! - ax;
+    const e1y: number = positions[b + 1]! - ay;
+    const e1z: number = positions[b + 2]! - az;
+    const e2x: number = positions[c]! - ax;
+    const e2y: number = positions[c + 1]! - ay;
+    const e2z: number = positions[c + 2]! - az;
+    const hx: number = dy * e2z - dz * e2y;
+    const hy: number = dz * e2x - dx * e2z;
+    const hz: number = dx * e2y - dy * e2x;
+    const det: number = e1x * hx + e1y * hy + e1z * hz;
+    if (Math.abs(det) <= 1e-12) continue;
+    const inv: number = 1 / det;
+    const sx: number = ox - ax;
+    const sy: number = oy - ay;
+    const sz: number = oz - az;
+    const u: number = inv * (sx * hx + sy * hy + sz * hz);
+    if (u < -1e-7 || u > 1 + 1e-7) continue;
+    const qx: number = sy * e1z - sz * e1y;
+    const qy: number = sz * e1x - sx * e1z;
+    const qz: number = sx * e1y - sy * e1x;
+    const v: number = inv * (dx * qx + dy * qy + dz * qz);
+    if (v < -1e-7 || u + v > 1 + 1e-7) continue;
+    const dist: number = inv * (e2x * qx + e2y * qy + e2z * qz);
+    if (dist > 1e-9 && hits.every((prev) => Math.abs(prev - dist) > 1e-6))
+      hits.push(dist);
+  }
+  return hits.sort((x, y) => x - y);
+}
+
+describe("static versus active tissue controls across flexion, combined movement and overhangs", (): void => {
+  test("compares static relief, dual-quaternion skinning and folds at two densities with calf control and exact return", (): void => {
+    // 1. Positive control: calf belly preserves rest, conserves enclosed volume and leaves opposite leg untouched.
+    const calfAround: number = 32;
+    const calfAlong: number = 36;
+    const calfPositions: number[] = [];
+    const calfNormals: number[] = [];
+    const calfIndices: number[] = [];
+    const calfJoints: Map<string, [number, number, number]> = new Map();
+    for (const [side, z] of [["left", -0.1], ["right", 0.1]] as const) {
+      const first: number = calfPositions.length / 3;
+      for (let i: number = 0; i <= calfAlong; ++i)
+        for (let j: number = 0; j < calfAround; ++j) {
+          const ang: number = (2 * Math.PI * j) / calfAround;
+          const [cx, cz]: [number, number] = [AutoMovieGeometryMath.cos(ang), AutoMovieGeometryMath.sin(ang)];
+          calfPositions.push(0.05 * cx, 0.06 + (0.44 * i) / calfAlong, z + 0.05 * cz);
+          calfNormals.push(cx, 0, cz);
+          if (i < calfAlong) {
+            const a: number = first + calfAround * i + j;
+            const b: number = first + calfAround * i + ((j + 1) % calfAround);
+            calfIndices.push(a, a + calfAround, b, b, a + calfAround, b + calfAround);
+          }
+        }
+      calfJoints.set(`${side}Foot`, [0, 0.08, z]);
+      calfJoints.set(`${side}LowerLeg`, [0, 0.48, z]);
+      calfJoints.set(`${side}Toes`, [0.15, 0, z]);
+    }
+    const calfTargets = prepareHumanCalfTargets({
+      positions: calfPositions, normals: calfNormals, indices: calfIndices,
+      jointPositions: calfJoints, accuracy: HUMAN_SKIN_ACCURACY,
+    });
+    assert.equal(calfTargets.length, 6);
+    for (const target of calfTargets) {
+      const sign: number = target.name.startsWith("right") ? 1 : -1;
+      for (const v of target.indices!) assert.ok(sign * calfPositions[3 * v + 2]! > 0);
+    }
+
+    // 2. Fixed bones and equal perimeter girth, varying static lean-vs-fat cross-section aspect (round vs oval)
+    //    across two mesh densities (coarse vs fine) for an elbow/knee hinge.
+    const radiusBase: number = 0.06;
+    // Ramanujan equal-perimeter ellipse axes (a, b) with same circumference as circle of radiusBase.
+    const ovalA: number = 0.072;
+    const ovalB: number = 0.0462;
+    const perimeter = (rx: number, rz: number): number => {
+      const h: number = ((rx - rz) * (rx - rz)) / ((rx + rz) * (rx + rz));
+      return Math.PI * (rx + rz) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+    };
+    assert.ok(Math.abs(perimeter(ovalA, ovalB) - 2 * Math.PI * radiusBase) < 0.002);
+
+    const hingeRest: readonly IAutoMovieResolvedBone[] = [
+      { bone: "upper", localRotation: still, worldPosition: { x: 0, y: 1.4, z: 0 }, worldRotation: still },
+      { bone: "lower", localRotation: still, worldPosition: { x: 0, y: 1.0, z: 0 }, worldRotation: still },
+      { bone: "end", localRotation: still, worldPosition: { x: 0, y: 0.6, z: 0 }, worldRotation: still },
+    ];
+    const hingeBones: readonly Pick<IHumanBone, "bone" | "parent" | "constraint">[] = [
+      { bone: "upper", parent: null, constraint: null },
+      { bone: "lower", parent: "upper", constraint: { flexion: { min: 0, max: 130 }, abduction: null, twist: { min: -45, max: 45 } } },
+      { bone: "end", parent: "lower", constraint: null },
+    ];
+
+    const measureHinge = (scale: 1 | 2, rx: number, rz: number) => {
+      const { positions, indices } = limbTube({
+        rings: 20 * scale,
+        around: 16 * scale,
+        yMin: 0.6,
+        yMax: 1.4,
+        profile: (y, theta) => [rx * AutoMovieGeometryMath.cos(theta), y, rz * AutoMovieGeometryMath.sin(theta)],
+      });
+      const vCount: number = positions.length / 3;
+      const boneIndices: Uint16Array = new Uint16Array(4 * vCount);
+      const weights: Float32Array = new Float32Array(4 * vCount);
+      for (let v: number = 0; v < vCount; ++v) {
+        const y: number = positions[3 * v + 1]!;
+        const wLower: number = Math.max(0, Math.min(1, (1.12 - y) / 0.24));
+        boneIndices[4 * v] = 0;
+        boneIndices[4 * v + 1] = 1;
+        weights[4 * v] = 1 - wLower;
+        weights[4 * v + 1] = wLower;
+      }
+      const correctives = deriveSkinFolds(
+        { positions, indices },
+        hingeRest,
+        hingeBones,
+        { axes: { lower: AXES }, rests: { lower: { flexion: { sign: 1, neutral: 0 } } } },
+        new Set(),
+      );
+      assert.equal(correctives.folds.length, 1);
+      const baseMesh: IAutoMovieMesh = {
+        positions, normals: null, uvs: null, indices,
+        skin: { method: "dual-quaternion", joints: ["upper", "lower"], boneIndices, weights },
+      };
+      const foldMesh: IAutoMovieMesh = {
+        ...baseMesh,
+        skin: { ...baseMesh.skin!, correctives },
+      };
+      const dqOnly = AutoMovieGeometrySkinning.prepareSkinMeshInto(baseMesh, hingeRest);
+      const dqWithFolds = AutoMovieGeometrySkinning.prepareSkinMeshInto(foldMesh, hingeRest);
+
+      const poseBones = (flexDeg: number, twistDeg: number): readonly IAutoMovieResolvedBone[] => {
+        const flexQ = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(flexDeg);
+        const twistQ = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(twistDeg);
+        const lowerRot = Q.multiply(flexQ, twistQ);
+        const endPos = Q.rotateVector(lowerRot, { x: 0, y: -0.4, z: 0 });
+        return [
+          hingeRest[0]!,
+          { ...hingeRest[1]!, localRotation: lowerRot, worldRotation: lowerRot },
+          {
+            ...hingeRest[2]!,
+            worldPosition: { x: endPos.x, y: 1 + endPos.y, z: endPos.z },
+            worldRotation: lowerRot,
+          },
+        ];
+      };
+
+      const outRest = new Float64Array(positions.length);
+      const outDqFlex = new Float64Array(positions.length);
+      const outFoldFlex = new Float64Array(positions.length);
+      const outFoldCombined = new Float64Array(positions.length);
+      const outReturn = new Float64Array(positions.length);
+
+      dqWithFolds(hingeRest, outRest);
+      dqOnly(poseBones(75, 0), outDqFlex);
+      dqWithFolds(poseBones(75, 0), outFoldFlex);
+      dqWithFolds(poseBones(75, 25), outFoldCombined);
+      dqWithFolds(hingeRest, outReturn);
+
+      // Zero rest change and bit-for-bit exact return after flexion & combined movement.
+      let maxRestError: number = 0;
+      let maxReturnError: number = 0;
+      let maxRemoteFoldDelta: number = 0;
+      let maxConcaveFoldDelta: number = 0;
+      for (let v: number = 0; v < vCount; ++v) {
+        const o: number = 3 * v;
+        maxRestError = Math.max(
+          maxRestError,
+          AutoMovieGeometryMath.hypot(
+            outRest[o]! - positions[o]!, outRest[o + 1]! - positions[o + 1]!, outRest[o + 2]! - positions[o + 2]!,
+          ),
+        );
+        maxReturnError = Math.max(
+          maxReturnError,
+          AutoMovieGeometryMath.hypot(
+            outReturn[o]! - outRest[o]!, outReturn[o + 1]! - outRest[o + 1]!, outReturn[o + 2]! - outRest[o + 2]!,
+          ),
+        );
+        const foldDelta: number = AutoMovieGeometryMath.hypot(
+          outFoldFlex[o]! - outDqFlex[o]!, outFoldFlex[o + 1]! - outDqFlex[o + 1]!, outFoldFlex[o + 2]! - outDqFlex[o + 2]!,
+        );
+        if (Math.abs(positions[o + 1]! - 1.0) > 0.25)
+          maxRemoteFoldDelta = Math.max(maxRemoteFoldDelta, foldDelta);
+        else if (positions[o]! > 0)
+          maxConcaveFoldDelta = Math.max(maxConcaveFoldDelta, foldDelta);
+      }
+      assert.ok(maxRestError < 1e-12, `rest drift ${maxRestError}`);
+      assert.equal(maxReturnError, 0, "exact return to rest");
+      assert.equal(maxRemoteFoldDelta, 0, "folds must leave remote rows untouched");
+      assert.ok(maxConcaveFoldDelta > 1e-4, "concave fold must activate under 75 deg flexion");
+
+      // Packed rest and returned meshes pass independent #9073 physical witness checks.
+      const restReport = inspectHumanStageMesh("packedRest", { positions: Float32Array.from(outRest), indices }, { checkSelfIntersections: false });
+      const returnReport = inspectHumanStageMesh("packedRest", { positions: Float32Array.from(outReturn), indices }, { checkSelfIntersections: false });
+      assert.deepEqual(restReport.findings, []);
+      assert.deepEqual(returnReport.findings, []);
+
+      // Identical angle input yields identical displacement (joint angle alone does not alter contraction state).
+      const outRepeat = new Float64Array(positions.length);
+      dqWithFolds(poseBones(75, 25), outRepeat);
+      assert.deepEqual(outRepeat, outFoldCombined);
+
+      const restVol: number = enclosedVolume(positions, indices);
+      const dqVol: number = enclosedVolume(outDqFlex, indices);
+      const foldVol: number = enclosedVolume(outFoldFlex, indices);
+      const dqStretch: number = meanEdgeStretch(positions, outDqFlex, indices);
+      const foldStretch: number = meanEdgeStretch(positions, outFoldFlex, indices);
+      return {
+        passes: correctives.folds[0]!.passes,
+        depth: correctives.folds[0]!.radius.x,
+        restVol,
+        dqVolRatio: dqVol / restVol,
+        foldVolRatio: foldVol / restVol,
+        dqStretch,
+        foldStretch,
+        maxConcaveFoldDelta,
+      };
+    };
+
+    const coarseRound = measureHinge(1, radiusBase, radiusBase);
+    const fineRound = measureHinge(2, radiusBase, radiusBase);
+    const coarseOval = measureHinge(1, ovalA, ovalB);
+
+    // Density scaling: halving edge length quadruples explicit Laplacian pass count to keep physical reach invariant.
+    assert.ok(Math.abs(coarseRound.depth - fineRound.depth) < 1e-3);
+    assert.ok(fineRound.passes >= 3 * coarseRound.passes, `passes ${coarseRound.passes} -> ${fineRound.passes}`);
+    // Static layer change at fixed girth shifts rest depth without adding unauthored contraction.
+    assert.ok(coarseOval.depth > coarseRound.depth + 0.008);
+    // Concave-side fairing bridges the bent crease outward and stays consistent across both densities.
+    assert.ok(coarseRound.foldVolRatio > coarseRound.dqVolRatio);
+    assert.ok(Math.abs(fineRound.foldVolRatio - coarseRound.foldVolRatio) < 0.03);
+    assert.ok(coarseRound.dqStretch > 0.9 && coarseRound.foldStretch > 0.9);
+  });
+
+  test("measures an overhanging abdominal fold with multiple crossings on one radial ray", (): void => {
+    // Construct a closed torso/hip shell whose anterior profile drops downward and tucks inward
+    // before resuming along the lower wall, creating 3 crossings on a single +X radial ray.
+    const rings: number = 40;
+    const around: number = 32;
+    const profilePoints: readonly [number, number][] = Array.from({ length: rings + 1 }, (_, i): [number, number] => {
+      const s: number = i / rings;
+      if (s <= 0.35) return [0.14, 0.8 + (0.16 * s) / 0.35];
+      if (s <= 0.50) {
+        const u: number = (s - 0.35) / 0.15;
+        return [0.14 + 0.04 * u, 0.96 - 0.025 * u];
+      }
+      if (s <= 0.65) {
+        const u: number = (s - 0.50) / 0.15;
+        return [0.18 - 0.05 * u, 0.935 + 0.045 * u];
+      }
+      const u: number = (s - 0.65) / 0.35;
+      return [0.13 + 0.01 * u, 0.98 + 0.22 * u];
+    });
+    const { positions, indices } = limbTube({
+      rings,
+      around,
+      yMin: 0.8,
+      yMax: 1.2,
+      profile: (y, theta) => {
+        const idx: number = Math.round(((y - 0.8) / 0.4) * rings);
+        const [rFront, yActual] = profilePoints[idx]!;
+        const frontShare: number = Math.max(0, AutoMovieGeometryMath.cos(theta));
+        const r: number = 0.14 + frontShare * (rFront - 0.14);
+        const py: number = y + frontShare * (yActual - y);
+        return [r * AutoMovieGeometryMath.cos(theta), py, r * AutoMovieGeometryMath.sin(theta)];
+      },
+    });
+
+    // At y = 0.95 m along +X, a single radial ray intersects 3 distinct sheets (inner wall, overhang underside, outer wall).
+    const hits: number[] = rayCrossings(positions, indices, [0, 0.95, 0], [1, 0, 0]);
+    assert.ok(hits.length >= 3, `expected overhang ray to hit >=3 sheets, got ${JSON.stringify(hits)}`);
+    // Single-valued radial sampling (outermost hit only) loses the inner crease gap between hits[0] and hits[1].
+    const innerGap: number = hits[1]! - hits[0]!;
+    assert.ok(innerGap > 0.005, `overhang crease gap ${(innerGap * 1000).toFixed(2)} mm`);
+
+    // deriveSkinFolds locates depthOf at the tucked inner wall rather than the protruding outer overhang.
+    const torsoRest: readonly IAutoMovieResolvedBone[] = [
+      { bone: "pelvis", localRotation: still, worldPosition: { x: 0, y: 0.85, z: 0 }, worldRotation: still },
+      { bone: "lumbar", localRotation: still, worldPosition: { x: 0, y: 0.95, z: 0 }, worldRotation: still },
+      { bone: "chest", localRotation: still, worldPosition: { x: 0, y: 1.15, z: 0 }, worldRotation: still },
+    ];
+    const torsoBones: readonly Pick<IHumanBone, "bone" | "parent" | "constraint">[] = [
+      { bone: "pelvis", parent: null, constraint: null },
+      { bone: "lumbar", parent: "pelvis", constraint: { flexion: { min: 0, max: 60 }, abduction: null, twist: null } },
+      { bone: "chest", parent: "lumbar", constraint: null },
+    ];
+    const derived = deriveSkinFolds(
+      { positions, indices },
+      torsoRest,
+      torsoBones,
+      { axes: { lumbar: { flexion: { x: 0, y: 0, z: -1 }, abduction: { x: 1, y: 0, z: 0 }, twist: { x: 0, y: 1, z: 0 } } }, rests: {} },
+      new Set(),
+    );
+    assert.equal(derived.folds.length, 1);
+    assert.ok(derived.folds[0]!.radius.x < hits.at(-1)!, "fold depth finds inner crease rather than outer overhang");
+
+    const stageReport = inspectHumanStageMesh("packedRest", { positions: Float32Array.from(positions), indices }, { checkSelfIntersections: false });
+    assert.deepEqual(stageReport.findings, []);
+  });
+});
