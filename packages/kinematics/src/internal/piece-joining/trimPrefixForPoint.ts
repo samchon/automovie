@@ -29,13 +29,13 @@ export function trimPrefixForPoint(
   readonly schedule: IAutoMovieResolvedSchedule;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
   readonly events: readonly IAutoMovieStagedEvent[];
+  readonly starts: readonly AutoMovieKinematicsMotionWriting.IStart[];
 } | null {
   const { schedule, staging } = timed;
   const first: number = schedule.seconds[0]!;
   if (
     !(end > first) ||
     opened.length > 0 ||
-    starts.length > 0 ||
     ties !== undefined ||
     loose.some(({ parts }) => parts.length > 0) ||
     pieces.some(({ parted }) => parted !== undefined && parted.length > 0)
@@ -73,6 +73,9 @@ export function trimPrefixForPoint(
     schedule: { ...schedule, seconds },
     pieces: kept,
     events: events.filter(({ second }) => second >= seam && second <= end),
+    starts: starts.filter(
+      ({ body }) => schedule.seconds[staging.bodies[body]!.from]! >= seam,
+    ),
   };
 }
 

@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { admitLinkWindow } from "../internal/path-laying/admitLinkWindow";
 import { layWay } from "../internal/path-laying/layWay";
 
 /** Lay a way in space before time runs along it. */
@@ -241,5 +242,15 @@ export namespace AutoMovieKinematicsPathLaying {
     props: IProps,
   ): IAutoMovieStagingResult<ILaid, ILaid | null> {
     return layWay(props);
+  }
+
+  /**
+   * Compute maximal half-open crossing windows inside a domain after intersecting
+   * admissible reach/control spans and complementing clearance breaches (#8813).
+   */
+  export function admitLink(
+    props: admitLinkWindow.IProps,
+  ): admitLinkWindow.IResult {
+    return admitLinkWindow(props);
   }
 }

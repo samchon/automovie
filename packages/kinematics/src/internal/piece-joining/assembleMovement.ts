@@ -93,6 +93,7 @@ export function assembleMovement(
   const cut = cutAtImpacts(whole, events);
   const starts: ReturnType<typeof listLeftStarts> = listLeftStarts(timed, cut);
   if (!starts.success) return { ...starts, value: null };
+  const defaultEnd: number = schedule.seconds[1]!;
   const trimmed =
     props.point === undefined
       ? null
@@ -105,8 +106,9 @@ export function assembleMovement(
           starts.value,
           props.ties,
           props.point,
-          props.end ?? schedule.seconds[1]!,
+          props.end ?? defaultEnd,
         );
+  const finalStarts = trimmed?.starts ?? starts.value;
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
     schedule: trimmed?.schedule ?? schedule,
@@ -115,7 +117,7 @@ export function assembleMovement(
     loose,
     events: trimmed?.events ?? events,
     ...(opened.length === 0 ? {} : { opened }),
-    ...(starts.value.length === 0 ? {} : { starts: starts.value }),
+    ...(finalStarts.length === 0 ? {} : { starts: finalStarts }),
     ...(props.end === undefined ? {} : { end: props.end }),
   };
   return locateFindings(

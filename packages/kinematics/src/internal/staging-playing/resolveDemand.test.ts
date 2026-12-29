@@ -231,35 +231,96 @@ describe("What a consumer asks of a staging", (): void => {
     assert.ok(Math.abs(fullLeftBody.velocities![0]!) < 1e-6);
     assert.ok(Math.abs(fullRightBody.velocities![0]! - 2) < 1e-3);
 
-    // 1. Right-sided point demand at t = 2: preserves post-choice velocity (+2 m/s) AND trims prefix before 2.0!
-    const rightPoint = compileStagingMotion({
-      passes,
-      staging,
-      rig,
-      continues: null,
-      demand: { point: { second: 2, side: "right" } },
-    });
-    assert.ok(rightPoint.success);
-    assert.equal(rightPoint.value.motion.interval.start, 2);
-    assert.ok(rightPoint.value.motion.interval.end > 2 && rightPoint.value.motion.interval.end <= 2 + staging.tolerance.time + 1e-12);
-    const rightSample = AutoMovieKinematicsMotionPlaying.prepare({ motion: rightPoint.value.motion })
+    // 1. Right-sided point demand at t = 2: preserves post-choice velocity (+2 m/s),
+    // trims prefix before 2.0, and writes strictly fewer curve pieces than full compilation.
+    const countWritten = (demand?: IAutoMovieStagingDemand) => {
+      let writePieces: number = 0;
+      let writeSegments: number = 0;
+      const compiled = compileStagingMotion({
+        passes: {
+          ...passes,
+          writeMotion(unit, props) {
+            writePieces += props.pieces.length;
+            for (const p of props.pieces)
+              if (p.place) writeSegments += p.place.times.length - 1;
+            return passes.writeMotion(unit, props);
+          },
+        },
+        staging,
+        rig,
+        continues: null,
+        ...(demand === undefined ? {} : { demand }),
+      });
+      assert.ok(compiled.success, compiled.success ? "" : JSON.stringify(compiled.errors));
+      const motionSegments: number = compiled.value.motion.curves.reduce(
+        (sum, c) => sum + (c.times.length - 1),
+        0,
+      );
+      return { compiled: compiled.value, writePieces, writeSegments, motionSegments };
+    };
+    const fullCounted = countWritten();
+    const rightCounted = countWritten({ point: { second: 2, side: "right" } });
+    const rightPoint = rightCounted.compiled;
+    assert.equal(rightPoint.motion.interval.start, 2);
+    assert.ok(rightPoint.motion.interval.end > 2 && rightPoint.motion.interval.end <= 2 + staging.tolerance.time + 1e-12);
+    assert.ok(
+      rightCounted.writeSegments < fullCounted.writeSegments,
+      `right point demand must write fewer curve segments to writeMotion than full (${rightCounted.writeSegments} vs ${fullCounted.writeSegments})`,
+    );
+    assert.ok(
+      rightCounted.motionSegments < fullCounted.motionSegments,
+      `right point demand must write fewer motion curve segments than full (${rightCounted.motionSegments} vs ${fullCounted.motionSegments})`,
+    );
+    const rightSample = AutoMovieKinematicsMotionPlaying.prepare({ motion: rightPoint.motion })
       .value.read({ second: 2, side: "right", rates: true });
     assert.deepEqual(rightSample.bodies[boxIndex], fullRightBody);
 
     // 2. Left-sided point demand at t = 2: preserves pre-choice velocity (0 m/s), trims prefix before 2 - tol, and skips post-choice leg!
-    const leftPoint = compileStagingMotion({
-      passes,
-      staging,
-      rig,
-      continues: null,
-      demand: { point: { second: 2, side: "left" } },
-    });
-    assert.ok(leftPoint.success);
-    assert.ok(leftPoint.value.motion.interval.start > 0 && leftPoint.value.motion.interval.start < 2);
-    assert.equal(leftPoint.value.motion.interval.end, 2);
-    const leftSample = AutoMovieKinematicsMotionPlaying.prepare({ motion: leftPoint.value.motion })
+    const leftCounted = countWritten({ point: { second: 2, side: "left" } });
+    const leftPoint = leftCounted.compiled;
+    assert.ok(leftPoint.motion.interval.start > 0 && leftPoint.motion.interval.start < 2);
+    assert.equal(leftPoint.motion.interval.end, 2);
+    assert.ok(
+      leftCounted.writeSegments < fullCounted.writeSegments,
+      `left point demand must write fewer curve segments to writeMotion than full (${leftCounted.writeSegments} vs ${fullCounted.writeSegments})`,
+    );
+    assert.ok(
+      leftCounted.motionSegments < fullCounted.motionSegments,
+      `left point demand must write fewer motion curve segments than full (${leftCounted.motionSegments} vs ${fullCounted.motionSegments})`,
+    );
+    const leftSample = AutoMovieKinematicsMotionPlaying.prepare({ motion: leftPoint.motion })
       .value.read({ second: 2, side: "left", rates: true });
     assert.deepEqual(leftSample.bodies[boxIndex], fullLeftBody);
+
+    // 3. Moving-reference / constrained-end control: requesting only the carried `crate` at a sided point
+    // expands dependencies to include its moving carrier `cart` while trimming prefix segments and preserving parity.
+    const carriedStaging = createDrive([
+      {
+        type: "relation",
+        id: "rides",
+        during: spanOf(atMoment("begin"), atMoment("end")),
+        meet: "frames",
+        a: { type: "body", body: "cart", frame: "top" },
+        b: { type: "body", body: "crate", frame: "under" },
+      },
+    ]);
+    const carriedFull = compileStagingMotion({ passes, staging: carriedStaging, rig, continues: null });
+    assert.ok(carriedFull.success, carriedFull.success ? "" : JSON.stringify(carriedFull.errors));
+    const carriedPoint = compileStagingMotion({
+      passes,
+      staging: carriedStaging,
+      rig,
+      continues: null,
+      demand: { outputs: [{ body: "crate" }], point: { second: 2, side: "right" } },
+    });
+    assert.ok(carriedPoint.success, carriedPoint.success ? "" : JSON.stringify(carriedPoint.errors));
+    assert.equal(carriedPoint.value.motion.interval.start, 2);
+    const crateIdx = carriedFull.value.motion.bodies.findIndex(({ id }) => id === "crate");
+    const fullCrate = AutoMovieKinematicsMotionPlaying.prepare({ motion: carriedFull.value.motion })
+      .value.read({ second: 2, side: "right", rates: true }).bodies[crateIdx]!;
+    const pointCrate = AutoMovieKinematicsMotionPlaying.prepare({ motion: carriedPoint.value.motion })
+      .value.read({ second: 2, side: "right", rates: true }).bodies[crateIdx]!;
+    assert.deepEqual(pointCrate, fullCrate);
   });
 
   test("demand attributes work to a required goal on an unrequested body and omits it when optional (#8561)", (): void => {

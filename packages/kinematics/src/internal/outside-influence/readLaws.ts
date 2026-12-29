@@ -271,7 +271,24 @@ export function readLaws(props: {
         case "fluid": {
           const surface: IFrame | null = place(frames[0]!);
           if (surface === null) continue;
-          const { bounded, waves, density, viscosity, flow, shear, gusts } = law;
+          const { bounded, waves, density, viscosity, flow, shear, gusts, water } = law;
+          let level: IAutoMovieStagedCurve | null | undefined;
+          if (water?.level !== undefined) {
+            level = writeSize(seconds, resolved, water.level, written);
+            if (level === null) {
+              tell(
+                stagingFinding({
+                  kind: "missing",
+                  segments: ["law", "water", "level"],
+                  value: null,
+                  expected: "A key at a moment that comes",
+                  reason: "No key of the water level has a second, so nothing states it. The influence is left out.",
+                  fix: "State a key at a moment that happens, or a plain number.",
+                }),
+              );
+              continue;
+            }
+          }
           for (const span of spansIn(during))
             result.push({
               ...base,
@@ -285,6 +302,7 @@ export function readLaws(props: {
               ...(waves === undefined ? {} : { waves }),
               ...(shear === undefined ? {} : { shear }),
               ...(gusts === undefined ? {} : { gusts }),
+              ...(level === undefined ? {} : { level }),
             });
           break;
         }
