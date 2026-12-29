@@ -1007,9 +1007,11 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     ],
   });
   assert.ok(exactSpinPrep.success);
+  // Capsule at (2^54, 2^54, 0) with halfLength 1, radius 0.1 must preserve its full reach >= 1.1.
+  assert.ok(exactSpinPrep.value.balls[4 * 1 + 3]! >= 1.1);
   // Both link 0 (rounded cross tie) and link 1 (vertical capsule at 2^54 on diagonal) must retain spin
   // under genuine rotation about diag with representable geometry, clearing cleanly with finite least > gap
-  // and poses > 2 (proving turnsInItself did not falsely omit spin).
+  // and poses > 2 (proving turnsInItself did not falsely omit spin and far capsule kept its half-length).
   for (const [linkIdx, obsPos, gap] of [
     [0, [1.5 + 0.25, 1.5, 0], 0.02] as const,
     [1, [2 ** 54 + 4, 2 ** 54, 0], 3.5] as const,
@@ -1025,7 +1027,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
       most: 64,
       place: ([t], out) => {
         ++spinPoses;
-        const half: number = 0.25 * t!; // theta(t) = 0.5 * t about diag
+        const half: number = 0.5 * t!; // theta(t) = 1 * t about diag so half(travel) > excess on [0, 1]
         const s: number = Math.sin(half);
         const c: number = Math.cos(half);
         const qx: number = diag.x * s;
@@ -1038,7 +1040,7 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
       },
       vary: ([a], [b], out) => {
         out.fill(0);
-        out[3 * linkIdx + 1] = 0.5 * (b! - a!);
+        out[3 * linkIdx + 1] = b! - a!;
       },
     });
     assert.ok(spinRes.success);
@@ -1046,6 +1048,81 @@ test("rejects infinite bend rates across rate jumps, keeps world-fixed terrain o
     assert.ok(Number.isFinite(spinRes.value[0]!.least) && spinRes.value[0]!.least > gap);
     assert.ok(spinPoses > 2, `exact dyadic spin control link=${linkIdx} must retain spin (poses=${spinPoses})`);
   }
+
+  // 8b. Upright capsule centred locally at Y = 2^54 (halfLength 1, radius 1/8) over level ground
+  //     at Y = 2^54 - 2: preserves local extent through preparation, pruning, and proof (0.875 m).
+  const highCapPrep = Preparing.prepare({
+    links: [
+      {
+        parent: -1,
+        line: null,
+        solids: [
+          {
+            kind: "terrain",
+            id: "high-cap-plane",
+            material: "wood",
+            ground: {
+              boundary: [{ x: -4, z: -4 }, { x: 4, z: -4 }, { x: 4, z: 4 }, { x: -4, z: 4 }],
+              holes: [],
+              rule: { kind: "plane", originHeight: 2 ** 54 - 2, slopeX: 0, slopeZ: 0 },
+            },
+          },
+        ],
+      },
+      {
+        parent: -1,
+        line: null,
+        solids: [
+          {
+            kind: "capsule",
+            id: "high-cap-rod",
+            material: "wood",
+            radius: 0.125,
+            halfLength: 1,
+            transform: { position: { x: 0, y: 2 ** 54, z: 0 }, rotation: still },
+          },
+        ],
+      },
+    ],
+  });
+  assert.ok(highCapPrep.success);
+  assert.ok(highCapPrep.value.balls[4 * 1 + 3]! >= 1.125);
+  const highCapBreach = Proof.prove({
+    bodies: highCapPrep.value,
+    pairs: [{ type: "apart", a: 1, b: 0, gap: 1.0 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 64,
+    place: (_at, out) => {
+      out.set([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+    },
+    vary: (_a, _b, out) => {
+      out.fill(0);
+    },
+  });
+  assert.ok(highCapBreach.success);
+  assert.equal(highCapBreach.value[0]!.type, "breach");
+  assert.ok(Math.abs(highCapBreach.value[0]!.least - 0.875) < 1e-11);
+  const highCapClear = Proof.prove({
+    bodies: highCapPrep.value,
+    pairs: [{ type: "apart", a: 1, b: 0, gap: 0.5 }],
+    domain: [{ from: 0, to: 1 }],
+    slack: SLACK,
+    resolution: Float64Array.of(RESOLUTION),
+    until: "each",
+    most: 64,
+    place: (_at, out) => {
+      out.set([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+    },
+    vary: (_a, _b, out) => {
+      out.fill(0);
+    },
+  });
+  assert.ok(highCapClear.success);
+  assert.equal(highCapClear.value[0]!.type, "clear");
+  assert.ok(highCapClear.value[0]!.least > 0.5 && highCapClear.value[0]!.least <= 0.875 + 1e-11);
 
   // 9. Finding 3: Relative plane offset AND finite rim at Y = 2^54 (local Y = -1, ground h = Y - 2,
   //    radius = 1/8 -> interior gap 0.875 m, rim at x = 0 from origin x = 1 -> sqrt(2) - 1/8 ≈ 1.2892 m).

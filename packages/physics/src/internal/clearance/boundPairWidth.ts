@@ -61,7 +61,7 @@ export function boundPairWidth(
       slopeZ: ground.slopeZ,
       steep: ground.steep,
     };
-    const bounds: Float64Array = new Float64Array(2);
+    const bounds: Float64Array = new Float64Array(3);
     const first: number = groundGap(solidPart, plane, from, scratch, bounds);
     const last: number = groundGap(solidPart, plane, to, scratch, bounds);
     if (widths) {
@@ -263,10 +263,41 @@ function groundGap(
     return lowerSum(centerLo, -radiusDistHi);
   }
   let least: number = Infinity;
-  for (let at: number = 0; at < hull.length; at += 4) {
-    planeOffset(plane, places, atLink, hull[at]!, hull[at + 1]!, hull[at + 2]!, scratch, bounds);
-    const gap: number = lowerSum(bounds[0]!, -hull[at + 3]!);
-    if (gap < least) least = gap;
+  for (const solid of part.solids) {
+    if (solid.type === "convex" && solid.corners.offsets !== undefined) {
+      const { centre, offsets, radius } = solid.corners;
+      for (let at: number = 0; at < offsets.length; at += 3) {
+        planeOffset(
+          plane,
+          places,
+          atLink,
+          centre[0]!,
+          centre[1]!,
+          centre[2]!,
+          scratch,
+          bounds,
+          offsets[at]!,
+          offsets[at + 1]!,
+          offsets[at + 2]!,
+        );
+        const gap: number = lowerSum(bounds[0]!, -radius);
+        if (gap < least) least = gap;
+      }
+    } else if (solid.type === "convex") {
+      const { vertices, radius } = solid.corners;
+      for (let at: number = 0; at < vertices.length; at += 3) {
+        planeOffset(plane, places, atLink, vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, scratch, bounds);
+        const gap: number = lowerSum(bounds[0]!, -radius);
+        if (gap < least) least = gap;
+      }
+    } else if (solid.type === "surface") {
+      for (let at: number = 0; at < hull.length; at += 4) {
+        planeOffset(plane, places, atLink, hull[at]!, hull[at + 1]!, hull[at + 2]!, scratch, bounds);
+        const gap: number = lowerSum(bounds[0]!, -hull[at + 3]!);
+        if (gap < least) least = gap;
+      }
+      return least;
+    }
   }
   return least;
 }

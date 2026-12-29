@@ -13,14 +13,14 @@ import { lowerProduct } from "./lowerProduct";
  */
 export function encloseTrigError(
   angle: number,
-  storedSine: number,
+  storedSine: number | null,
   storedCosine: number | null,
   out: Float64Array,
 ): boolean {
-  if (!(Math.abs(storedSine) <= 1)) return false;
+  if (storedSine !== null && !(Math.abs(storedSine) <= 1)) return false;
   if (storedCosine !== null && !(Math.abs(storedCosine) <= 1)) return false;
   if (angle === 0) {
-    out[0] = Math.abs(storedSine);
+    if (storedSine !== null) out[0] = Math.abs(storedSine);
     if (storedCosine !== null) out[1] = Math.abs(storedCosine - 1);
     return true;
   }
@@ -62,8 +62,12 @@ export function encloseTrigError(
   const r2Hi: number = upperProduct(rAbs, rAbs);
 
   const q: number = ((n % 4) + 4) % 4;
-  const needSinPoly: boolean = storedCosine !== null || q === 0 || q === 2;
-  const needCosPoly: boolean = storedCosine !== null || q === 1 || q === 3;
+  const needSinPoly: boolean =
+    (storedSine !== null && (q === 0 || q === 2)) ||
+    (storedCosine !== null && (q === 1 || q === 3));
+  const needCosPoly: boolean =
+    (storedSine !== null && (q === 1 || q === 3)) ||
+    (storedCosine !== null && (q === 0 || q === 2));
 
   let sinLo: number = 0;
   let sinHi: number = 0;
@@ -116,7 +120,9 @@ export function encloseTrigError(
     aSinLo = -cosHi; aSinHi = -cosLo;
     aCosLo = sinLo; aCosHi = sinHi;
   }
-  out[0] = Math.max(upperSum(storedSine, -aSinLo), upperSum(aSinHi, -storedSine));
+  if (storedSine !== null) {
+    out[0] = Math.max(upperSum(storedSine, -aSinLo), upperSum(aSinHi, -storedSine));
+  }
   if (storedCosine !== null) {
     out[1] = Math.max(
       upperSum(storedCosine, -aCosLo),

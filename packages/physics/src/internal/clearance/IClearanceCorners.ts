@@ -3,6 +3,8 @@ export interface IClearanceCorners {
   readonly count: number;
   /** Three coordinates for each point, metres. */
   readonly vertices: Float64Array;
+  /** Three coordinates per vertex relative to {@link centre}, preserving extent under large centres. */
+  readonly offsets?: Float64Array;
   /** Metres by which the hull of the points is grown. */
   readonly radius: number;
   /** Centre of a ball around the grown solid. */

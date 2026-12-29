@@ -2,7 +2,12 @@ import {
   AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
-import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+
+const FRACTION_MASK: bigint = (1n << 52n) - 1n;
+const IMPLICIT_BIT: bigint = 1n << 52n;
+// Synchronous 8-byte word scratch for zero-allocation IEEE-754 binary64 decomposition
+// (no callbacks; completely overwritten on every call).
+const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));
 
 /**
  * Exactly sum `2^shiftExp * (initial + Σ_k (sign * a_k * (b_k ?? 1) * c_k))` in dyadic
@@ -10,7 +15,8 @@ import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
  *
  * Applies `shiftExp` after forming the exact dyadic product so tiny amplitudes paired with
  * large wavenumbers (e.g. `2^-100 * 2^100` under `2^-1001` gradient scaling) never underflow
- * before multiplication. Returns `false` if any factor is non-finite.
+ * before multiplication. Allocates zero typed buffers per call. Returns `false` if any factor
+ * is non-finite.
  */
 export function exactDyadicSum(
   initial: number,
@@ -42,8 +48,7 @@ export function exactDyadicSum(
   };
 
   if (initial !== 0) {
-    const d: IAutoMovieBinary64Dyadic =
-      AutoMovieGeometryMath.decomposeFiniteBinary64(initial);
+    const d = decompose(initial);
     addDyadic(d.significand, d.exponent);
   }
   for (let i: number = 0; i < count; ++i) {
@@ -51,10 +56,8 @@ export function exactDyadicSum(
     const vc: number = c[i]!;
     if (va === 0 || vc === 0) continue;
     if (!Number.isFinite(va) || !Number.isFinite(vc)) return false;
-    const da: IAutoMovieBinary64Dyadic =
-      AutoMovieGeometryMath.decomposeFiniteBinary64(va);
-    const dc: IAutoMovieBinary64Dyadic =
-      AutoMovieGeometryMath.decomposeFiniteBinary64(vc);
+    const da = decompose(va);
+    const dc = decompose(vc);
     if (b === null) {
       const prodM: bigint =
         (sign === -1 ? -1n : 1n) * da.significand * dc.significand;
@@ -63,8 +66,7 @@ export function exactDyadicSum(
       const vb: number = b[i]!;
       if (vb === 0) continue;
       if (!Number.isFinite(vb)) return false;
-      const db: IAutoMovieBinary64Dyadic =
-        AutoMovieGeometryMath.decomposeFiniteBinary64(vb);
+      const db = decompose(vb);
       const prodM: bigint =
         (sign === -1 ? -1n : 1n) * da.significand * db.significand * dc.significand;
       addDyadic(prodM, da.exponent + db.exponent + dc.exponent);
@@ -104,8 +106,7 @@ export function exactDyadicSum(
     return true;
   }
   // Compare `mag` against exact `absM * 2^scaledE` to get exact directed [lo, hi].
-  const dm: IAutoMovieBinary64Dyadic =
-    AutoMovieGeometryMath.decomposeFiniteBinary64(mag);
+  const dm = decompose(mag);
   const cmp: number =
     dm.exponent >= scaledE
       ? (dm.significand << BigInt(dm.exponent - scaledE)) < absM
@@ -130,4 +131,17 @@ export function exactDyadicSum(
     out[1] = magHi;
   }
   return true;
+}
+
+function decompose(value: number): { readonly significand: bigint; readonly exponent: number } {
+  if (value === 0) return { significand: 0n, exponent: -1074 };
+  WORD_VIEW.setFloat64(0, value);
+  const bits: bigint = WORD_VIEW.getBigUint64(0);
+  const biased: number = Number((bits >> 52n) & 0x7ffn);
+  const fraction: bigint = bits & FRACTION_MASK;
+  const significand: bigint = biased === 0 ? fraction : fraction | IMPLICIT_BIT;
+  return {
+    significand: bits >> 63n === 0n ? significand : -significand,
+    exponent: biased === 0 ? -1074 : biased - 1075,
+  };
 }

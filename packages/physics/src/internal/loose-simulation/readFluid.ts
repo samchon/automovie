@@ -18,6 +18,7 @@ export function readFluid(
   frame: Float64Array,
   second: number,
   place: readonly number[],
+  surface?: Float64Array,
 ): [number, number, number] {
   const [x, y, z]: readonly number[] = place.map(
     (one, axis) => one - frame[axis],
@@ -33,7 +34,7 @@ export function readFluid(
   }
   const [vx, vy, vz] = turnVector(frame, flow, share);
   const [sx, sy, sz] = readSpeed(
-    readSurface(wave, frame, second, place),
+    surface ?? readSurface(wave, frame, second, place),
     place,
   );
   return [vx + sx, vy + sy, vz + sz];

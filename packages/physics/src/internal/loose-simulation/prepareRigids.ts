@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { findChannel } from "../contents-weighing/findChannel";
 import type { IFindingReport } from "../findings/IFindingReport";
@@ -14,6 +14,8 @@ import { prepareFlightBody } from "../free-flight/prepareFlightBody";
 import { FRAME } from "../influence/FRAME";
 import { assumeMass } from "../influence/assumeMass";
 import { carryFrame } from "../influence/carryFrame";
+import type { createWaveFrameCache } from "../influence/createWaveFrameCache";
+import { prepareInfluence } from "../influence/prepareInfluence";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { IBodyMass } from "./IBodyMass";
@@ -67,6 +69,7 @@ export function prepareRigids(
   parts: { readonly matters: readonly ILooseMatter[]; readonly carried: readonly ILooseMatter[] },
   movers: ILooseMover[],
   rest: Float64Array,
+  waveCache?: ReturnType<typeof createWaveFrameCache>,
 ): IPreparedRigids {
   const { bodies, laws, gravity, interval, tolerance } = props;
   let initial: Float64Array | undefined;
@@ -217,24 +220,27 @@ export function prepareRigids(
       );
       if (acting.length === 0) return { outside: null };
       const outside: AutoMoviePhysicsInfluencePreparing.IReader | null = report.take(
-        AutoMoviePhysicsInfluencePreparing.prepare({
-          body: {
-            body,
-            links: members.map((one, place) => ({
-              mass: members.length === 1 ? mass : one.mass,
-              centre: one.centre,
-              solids: one.declared.solids,
-              flow: one.declared.flow ?? null,
-              moves: place === 0
-                ? null
-                : (one.move ?? createStillMove(one.frame, interval.start)),
-            })),
+        prepareInfluence(
+          {
+            body: {
+              body,
+              links: members.map((one, place) => ({
+                mass: members.length === 1 ? mass : one.mass,
+                centre: one.centre,
+                solids: one.declared.solids,
+                flow: one.declared.flow ?? null,
+                moves: place === 0
+                  ? null
+                  : (one.move ?? createStillMove(one.frame, interval.start)),
+              })),
+            },
+            laws: acting,
+            gravity,
+            interval,
+            tolerance: tolerance.distance,
           },
-          laws: acting,
-          gravity,
-          interval,
-          tolerance: tolerance.distance,
-        }),
+          waveCache,
+        ),
       );
       if (!watches) return { outside };
       return {

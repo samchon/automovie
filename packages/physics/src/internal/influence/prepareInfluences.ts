@@ -30,6 +30,7 @@ import { prepareFrameLoad } from "./prepareFrameLoad";
 import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareTieLaw } from "./prepareTieLaw";
 import { prepareWaveFrame } from "./prepareWaveFrame";
+import type { createWaveFrameCache } from "./createWaveFrameCache";
 import { reachLink } from "./reachLink";
 import { readAcceleration } from "./readAcceleration";
 import { shiftSurfaceLevel } from "./shiftSurfaceLevel";
@@ -56,6 +57,7 @@ export function prepareInfluences(
   },
   told: IFinding[],
   width: number,
+  waveCache?: ReturnType<typeof createWaveFrameCache>,
 ): {
   readonly influences: readonly IPreparedInfluence[]; readonly pushes: readonly IPreparedPush[];
   readonly weigh: (body: number) => readonly number[]; readonly fill: (
@@ -206,20 +208,25 @@ export function prepareInfluences(
             };
           })()
         : baseRead;
+    const onWaveWarnings = (
+      warnings: readonly { readonly value: number; readonly reason: string; readonly fix: string }[],
+    ): void => {
+      for (const warning of warnings) {
+        told.push(createFinding(
+          producer,
+          "range",
+          [law.statement, warning.value],
+          "a choppiness whose waves do not fold over",
+          `Statement ${law.statement}: ${warning.reason}`,
+          warning.fix,
+          "warning",
+        ));
+      }
+    };
     const wave: ReturnType<typeof prepareWaveFrame> | null = read && law.waves
-      ? prepareWaveFrame(law.waves, gravity, (warnings) => {
-          for (const warning of warnings) {
-            told.push(createFinding(
-              producer,
-              "range",
-              [law.statement, warning.value],
-              "a choppiness whose waves do not fold over",
-              `Statement ${law.statement}: ${warning.reason}`,
-              warning.fix,
-              "warning",
-            ));
-          }
-        })
+      ? waveCache !== undefined
+        ? waveCache.read(law.statement, law.waves, gravity, onWaveWarnings)
+        : prepareWaveFrame(law.waves, gravity, onWaveWarnings)
       : null;
     if (wave && typeof wave !== "function")
       told.push(createFinding(

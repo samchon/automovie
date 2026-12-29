@@ -8,12 +8,14 @@ import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import { createFinding } from "../findings/createFinding";
 import { createReader } from "./createReader";
+import type { createWaveFrameCache } from "./createWaveFrameCache";
 import { orderInterval } from "./orderInterval";
 import { prepareInfluences } from "./prepareInfluences";
 
 /** Prepare what acts on one body as functions of its state. */
 export function prepareInfluence(
   { body, laws, gravity, interval: asked, tolerance }: AutoMoviePhysicsInfluencePreparing.IProps,
+  waveCache?: ReturnType<typeof createWaveFrameCache>,
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluencePreparing.IReader, AutoMoviePhysicsInfluencePreparing.IReader> {
   const producer: string = "AutoMoviePhysicsInfluencePreparing.prepare";
   const told: IFinding[] = [];
@@ -30,6 +32,7 @@ export function prepareInfluence(
     { bodies: [body], laws, gravity, interval },
     told,
     width,
+    waveCache,
   );
   return answerWith(
     createReader(body, laws, interval, influences, pushes),

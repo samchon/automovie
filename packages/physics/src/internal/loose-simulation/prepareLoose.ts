@@ -4,8 +4,8 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
+import { createWaveFrameCache } from "../influence/createWaveFrameCache";
 import { prepareStream } from "../influence/prepareStream";
-import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
@@ -83,12 +83,14 @@ export function prepareLoose(
   const masses = new Float64Array(matters.reduce((sum, { count }) => sum + count, 0));
   const rest = new Float64Array(3 * masses.length);
   for (const matter of matters) rest.set(matter.rest, 3 * matter.first);
+  const waveCache = createWaveFrameCache();
   const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, readEnd, solids: carried } = prepareRigids(
     report,
     read,
     listed,
     movers,
     rest,
+    waveCache,
   );
   const props: AutoMoviePhysicsLooseSimulation.IProps = {
     ...read,
@@ -196,7 +198,7 @@ export function prepareLoose(
       for (const number of reached)
         if (matters[number].declared.type !== "cord") displaced[number] = listed.masses[number];
     const wave = law.type === "fluid" && law.waves
-      ? prepareWaveFrame(law.waves, props.gravity, (warnings) => {
+      ? waveCache.read(law.statement, law.waves, props.gravity, (warnings) => {
           for (const warning of warnings) {
             const reason: string = `Statement ${law.statement}: ${warning.reason}`;
             if (

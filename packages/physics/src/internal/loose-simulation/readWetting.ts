@@ -81,7 +81,7 @@ export function readWetting(
             law: number,
             piece,
             share,
-            stream: readFluid(law, own, frame, second, middle),
+            stream: readFluid(law, own, frame, second, middle, surface),
           });
         }
     }

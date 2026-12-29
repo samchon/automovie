@@ -141,14 +141,14 @@ test("throws on an unrepresentable phase, particle, normal or inverse", () => {
 
 test("writes a point that its buffer can hold and nothing of any other", () => {
   // 1e40 metres lie within binary64 and beyond the 3.4e38 of binary32, along either plan axis and in height.
-  const constant = wave({ amplitude: 1 });
+  const stillWater = wave({ amplitude: 0 });
   const cases: [number, number, number][] = [[1e40, 0, 0], [0, 1e40, 0], [0, 0, 1e40]];
   for (const [x, level, z] of cases) {
-    const { sampleInto } = prepareWaveSum(level, 1, 0, 1, [constant]).lagrangian([x, z])(0);
+    const { sampleInto } = prepareWaveSum(level, 0, 0, 1, [stillWater]).lagrangian([x, z])(0);
     for (const normals of [false, true]) {
       const wide = new Float64Array(3);
       sampleInto(0, wide, 0, normals ? new Float64Array(3) : null);
-      assert.deepEqual([...wide], [x, level + 1, z]);
+      assert.deepEqual([...wide], [x, level, z]);
       const narrow = new Float32Array(3).fill(7);
       const normal = new Float32Array(3).fill(7);
       assert.throws(() => sampleInto(0, narrow, 0, normals ? normal : null), {
@@ -157,6 +157,14 @@ test("writes a point that its buffer can hold and nothing of any other", () => {
       assert.deepEqual([...narrow, ...normal], [7, 7, 7, 7, 7, 7]);
     }
   }
+  // When level = 1e40 erases a 1 m wave amplitude (loss 1 m >> 0.005 m), binary64 also refuses atomically.
+  const unitWave = wave({ amplitude: 1 });
+  const { sampleInto: lostHeight } = prepareWaveSum(1e40, 1, 0, 1, [unitWave]).lagrangian([0, 0])(0);
+  const wideSentinel = new Float64Array(3).fill(7);
+  assert.throws(() => lostHeight(0, wideSentinel, 0, null), {
+    message: "The fluid particle position is unrepresentable.",
+  });
+  assert.deepEqual([...wideSentinel], [7, 7, 7]);
 });
 
 test("lagrangian(plan)(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
@@ -683,6 +691,35 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   const farSentinel32 = Float32Array.of(3, 4, 5);
   assert.throws(() => farLag.sampleInto(0, farSentinel32, 0, null), RangeError);
   assert.deepEqual([...farSentinel32], [3, 4, 5]);
+  // World-coordinate binary64 addition rounding control (f7e97954): +X wave with amplitude 1,
+  // k = 2^-54, steepness = 2^-55, zero phase at x = 2^54 loses its 0.421 m displacement in
+  // binary64 addition (>> 0.005 m allowance); both particle() and lagrangian() refuse atomically.
+  const worldRoundPrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [{ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI * 2 ** 54, steepness: 2 ** -55, phaseDeg: 0 }]),
+    G,
+  );
+  assert.equal(worldRoundPrep.success, true);
+  assert.throws(() => worldRoundPrep.value.particle(2 ** 54, 0, 0), RangeError);
+  const worldRoundLag = worldRoundPrep.value.lagrangian([2 ** 54, 0])(0);
+  const worldSentinel = Float64Array.of(7, 8, 9);
+  assert.throws(() => worldRoundLag.sampleInto(0, worldSentinel, 0, null), RangeError);
+  assert.deepEqual([...worldSentinel], [7, 8, 9]);
+
+  // 5b2. Finding 4b (f7e97954): Eulerian height certification rejects rounded phase cancellation
+  //      (flat +X wave: amplitude 1, k = 2^-10, g = 2^10, phase 60°, x = 2^64, t = 2^54 -> assembled
+  //      angle rounds to 2 rad giving -0.416 m instead of +0.5 m) across all Eulerian height readers.
+  const eulerHeightPrep = AutoMoviePhysicsFluidWaves.prepare(
+    toGerstner(0, [{ dx: 1, dz: 0, amplitude: 1, length: 2 * Math.PI * 2 ** 10, steepness: 0, phaseDeg: 60 }]),
+    2 ** 10,
+  );
+  assert.equal(eulerHeightPrep.success, true);
+  const bigX: number = 2 ** 64;
+  const bigT: number = 2 ** 54;
+  assert.throws(() => eulerHeightPrep.value.at(bigX, 0, bigT), RangeError);
+  assert.throws(() => eulerHeightPrep.value.frame(bigT)(bigX, 0), RangeError);
+  const gEuler = eulerHeightPrep.value.ground(bigT);
+  assert.throws(() => gEuler.height(bigX, 0), RangeError);
+  assert.throws(() => gEuler.sample!(bigX, 0), RangeError);
 
   // 5c. Finding 4a: Rounded phase (k=3, amplitude=2^52, phase=-90°, x=π/6, t=0 -> computed angle 0
   //     while exact packed phase is -2^-53, true normal ~56.3°) must NEVER certify vertical (0, 1, 0).
@@ -1069,29 +1106,32 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
       `M=${count}: mixed height-only (${observedPairs.length}) must skip flat trig pairs vs full (${mixedFullPairs})`,
     );
 
-    // 7g. Peak storage & Lagrangian allocation limits (P = 2 rest points):
+    // 7g. Peak live storage & Lagrangian allocation limits (P = 2 rest points):
     //     plan allocates <= 3 buffers (<= 16*P*(M+1) bytes), frame <= 2 buffers (<= 16*M bytes),
-    //     position-only sampleInto allocates 0 buffers (skipping lazy normal caches),
-    //     first normal sampleInto initializes lazy caches once (<= 7 buffers), second allocates 0.
+    //     BOTH position-only AND normal-requested sampleInto allocate 0 typed buffers (reusing
+    //     synchronous scratch and pre-certified scalar trig bounds with zero duplicate prep).
     const placesCount: number = 2;
     const planBind = observeTypedBuffers(() => btSurface.lagrangian([0, 0, 0.25, 0]));
     assert.ok(planBind.stats.count <= 3 && planBind.stats.bytes <= 16 * placesCount * (count + 1));
     const frameBind = observeTypedBuffers(() => planBind.value(0));
     assert.ok(frameBind.stats.count <= 2 && frameBind.stats.bytes <= 16 * count);
+    const peakLiveBytes: number = prepStats.bytes + planBind.stats.bytes + frameBind.stats.bytes;
+    assert.ok(
+      peakLiveBytes <= maxPrepBytes + 16 * placesCount * (count + 1) + 16 * count,
+      `M=${count}: peak live bytes ${peakLiveBytes} exceeded packed+plan+frame ceiling`,
+    );
     const lagPosBuf = new Float64Array(3);
     const lagNormBuf = new Float64Array(3);
     const posOnly0 = observeTypedBuffers(() => frameBind.value.sampleInto(0, lagPosBuf, 0, null));
     const posOnly1 = observeTypedBuffers(() => frameBind.value.sampleInto(1, lagPosBuf, 0, null));
     assert.equal(posOnly0.stats.count, 0);
     assert.equal(posOnly1.stats.count, 0);
-    const normInit = observeTypedBuffers(() => frameBind.value.sampleInto(0, lagPosBuf, 0, lagNormBuf, 0));
-    assert.ok(
-      normInit.stats.count <= 7 &&
-        normInit.stats.bytes <= 8 * (2 * placesCount * count + 5 * count),
-    );
-    const normReuse = observeTypedBuffers(() => frameBind.value.sampleInto(1, lagPosBuf, 0, lagNormBuf, 0));
-    assert.equal(normReuse.stats.count, 0);
-    assert.equal(normReuse.stats.bytes, 0);
+    const norm0 = observeTypedBuffers(() => frameBind.value.sampleInto(0, lagPosBuf, 0, lagNormBuf, 0));
+    const norm1 = observeTypedBuffers(() => frameBind.value.sampleInto(1, lagPosBuf, 0, lagNormBuf, 0));
+    assert.equal(norm0.stats.count, 0);
+    assert.equal(norm0.stats.bytes, 0);
+    assert.equal(norm1.stats.count, 0);
+    assert.equal(norm1.stats.bytes, 0);
   }
 
   // 7h. Exact dyadic replay cost control: 31° cancelled-derivative sea certifies normal with

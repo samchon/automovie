@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { centreDifference } from "./centreDifference";
@@ -8,6 +11,8 @@ import { upperDiv } from "./upperDiv";
 import { upperHypot3 } from "./upperHypot3";
 import { upperProduct } from "./upperProduct";
 import { upperSum } from "./upperSum";
+
+const { binary64SumProductsSign } = AutoMovieGeometryBinary64Operations;
 
 /**
  * Outward-rounded lever from a link's turning axis (or origin) to a point attached to
@@ -49,6 +54,15 @@ export function readLever(
     const cx: number = localY * az - localZ * ay;
     const cy: number = localZ * ax - localX * az;
     const cz: number = localX * ay - localY * ax;
+    if (
+      cx === 0 &&
+      cy === 0 &&
+      cz === 0 &&
+      binary64SumProductsSign([[localY, az], [-localZ, ay]]) === 0 &&
+      binary64SumProductsSign([[localZ, ax], [-localX, az]]) === 0 &&
+      binary64SumProductsSign([[localX, ay], [-localY, ax]]) === 0
+    )
+      return 0;
     const crossScale: number =
       Math.abs(localY * az) + Math.abs(localZ * ay) +
       Math.abs(localZ * ax) + Math.abs(localX * az) +

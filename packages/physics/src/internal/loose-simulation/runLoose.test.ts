@@ -9,6 +9,7 @@ import type { ILooseFrame } from "./ILooseFrame";
 import { collectEvents } from "./collectEvents";
 import { prepareLoose } from "./prepareLoose";
 import { readLooseRule } from "./readLooseRule";
+import { readWetting } from "./readWetting";
 import { runLoose } from "./runLoose";
 import { settleLoose } from "./settleLoose";
 
@@ -843,13 +844,44 @@ describe("what was found at rest before the play", (): void => {
     );
     assert.equal(rRefused.left.has(9), true);
 
-    // 5. Mixed-body control (free rigid body 0 + moving point-matter cord body 1 under the same
-    //    fluid statement): deduplicates warnings and refused errors across prepareInfluences and prepareLoose.
+    // 5. Mixed-body control (two free rigid bodies + moving point-matter cord under the same
+    //    fluid statement): prepares the sea strictly once across all bodies and emits one finding.
+    let singleSeaReads: number = 0;
+    const countedSea = (
+      statement: number,
+      choppiness: number,
+      on: readonly number[],
+      onCountRead: () => void,
+    ) => {
+      const base = seaLaw(statement, choppiness, on);
+      return {
+        ...base,
+        waves: {
+          ...base.waves,
+          get count(): number {
+            onCountRead();
+            return 16;
+          },
+        },
+      };
+    };
+    prepareLoose(
+      createFindingReport("prepareLoose"),
+      makeProps([cordBody(0)], [countedSea(7, 1, [0], () => { ++singleSeaReads; })]),
+    );
+    let mixedSeaReads: number = 0;
     const rMixed = createFindingReport("prepareLoose");
-    const cMixed = prepareLoose(rMixed, makeProps([rigidBody(0), cordBody(1)], [seaLaw(7, 1, [0, 1])]));
-    assert.equal(cMixed.rigids.length, 1);
+    const cMixed = prepareLoose(
+      rMixed,
+      makeProps(
+        [rigidBody(0), rigidBody(1), cordBody(2)],
+        [countedSea(7, 1, [0, 1, 2], () => { ++mixedSeaReads; })],
+      ),
+    );
+    assert.equal(cMixed.rigids.length, 2);
     assert.equal(cMixed.laws.length, 1);
     assert.ok(cMixed.laws[0]!.wave !== null);
+    assert.equal(mixedSeaReads, singleSeaReads, "mixed-body sea must be prepared strictly once");
     assert.equal(
       rMixed.findings.filter((f) => f.severity === "warning" && f.kind === "range" && f.reason.includes("Statement 7")).length,
       1,
@@ -865,5 +897,26 @@ describe("what was found at rest before the play", (): void => {
       1,
     );
     assert.equal(rMixedRefused.left.has(9), true);
+
+    // 6. Wet-cord midpoint surface reuse control: readWetting evaluates the wave surface
+    //    strictly once per submerged cord piece (reusing it in readFluid instead of evaluating twice).
+    const cWetBase = prepareLoose(createFindingReport("prepareLoose"), makeProps([cordBody(0)], [seaLaw(7, 0.01)]));
+    const origWave = cWetBase.laws[0]!.wave!;
+    let waveCalls: number = 0;
+    const countedCase = {
+      ...cWetBase,
+      laws: [{
+        ...cWetBase.laws[0]!,
+        wave: (second: number, place: readonly number[], frame: Float64Array): void => {
+          ++waveCalls;
+          origWave(second, place, frame);
+        },
+      }],
+    };
+    const submergedPlaces = Float64Array.of(0, -1, 0, 0, -1.5, 0);
+    const wetted = readWetting(countedCase, submergedPlaces, new Float64Array(0), 0);
+    assert.equal(wetted.length, 1);
+    assert.equal(wetted[0]!.share, 1);
+    assert.equal(waveCalls, 1, "readWetting + readFluid must evaluate the cord midpoint surface once");
   });
 });

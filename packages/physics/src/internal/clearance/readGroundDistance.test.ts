@@ -109,13 +109,23 @@ test("a box has the distance of its nearest corner over the face, over a rim, ov
       }
   assert.ok(tightFace > 0);
 
-  // Level ground with identity orientation keeps exact dyadic near === far.
+  // Level ground with identity orientation keeps 1-ulp enclosure on non-dyadic 0.65
+  // and exact near === far === 0.625 on dyadic half-extent 0.125.
   const levelGround = gather({
     kind: "terrain", id: "level", material: "soil",
     ground: { boundary: square(2), holes: [], rule: { kind: "plane", originHeight: 0.25, slopeX: 0, slopeZ: 0 } },
   } as unknown as IAutoMovieRigSolid) as IClearanceGround;
   assert.ok(readGroundDistance(corners, 0, 0, levelGround, Float64Array.of(0, 1, 0, 0, 0, 0, 1), Infinity, work, work.trial));
-  assert.equal(work.trial.near, work.trial.far);
+  assert.ok(work.trial.near <= 0.65 && work.trial.far >= 0.65 && work.trial.far - work.trial.near <= Number.EPSILON);
+  const dyadicBox = gather({
+    kind: "box", id: "dyadic", material: "wood",
+    halfExtents: { x: 0.25, y: 0.125, z: 0.25 }, transform: UPRIGHT,
+  });
+  assert.ok(dyadicBox.type === "convex");
+  const dyadicWork = createClearanceWorkspace([dyadicBox]);
+  assert.ok(readGroundDistance(dyadicBox.corners, 0, 0, levelGround, Float64Array.of(0, 1, 0, 0, 0, 0, 1), Infinity, dyadicWork, dyadicWork.trial));
+  assert.equal(dyadicWork.trial.near, 0.625);
+  assert.equal(dyadicWork.trial.far, 0.625);
 
   // Finite terrain rim at Y = 2^54: sphere radius 1/8, link origin (1, 2^54, 0), local centre (0, -1, 0),
   // horizontal patch ending at x = 0 with height 2^54 - 2 -> true rim clearance sqrt(2) - 1/8 ≈ 1.2892 m
@@ -145,6 +155,70 @@ test("a box has the distance of its nearest corner over the face, over a rim, ov
   assert.ok(rimWork.trial.far - rimWork.trial.near < 1e-11);
   assert.equal(
     readGroundDistance(offsetBall.corners, 0, 0, highPatch, rimPlaces, 1.0, rimWork, rimWork.trial),
+    false,
+  );
+
+  // Long finite terrain edge (0327f46a): level patch X in [-4, 0], Z in [0, 2^512], radius-1/8
+  // sphere at (1, 1, 2^511) has true clearance sqrt(2) - 1/8 ≈ 1.2892 m; scaled wall projection
+  // never overflows squared edge lengths and never falsely clears a 1.5 m requirement.
+  const longPatch = gather({
+    kind: "terrain", id: "long-edge", material: "soil",
+    ground: {
+      boundary: [
+        { x: -4, z: 0 },
+        { x: 0, z: 0 },
+        { x: 0, z: 2 ** 512 },
+        { x: -4, z: 2 ** 512 },
+      ],
+      holes: [],
+      rule: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+    },
+  } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+  const unitBall = gather({
+    kind: "sphere", id: "long-ball", material: "wood", radius: 0.125,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  assert.ok(unitBall.type === "convex");
+  const longWork = createClearanceWorkspace([unitBall]);
+  const longPlaces = Float64Array.of(1, 1, 2 ** 511, 0, 0, 0, 1);
+  assert.equal(
+    readGroundDistance(unitBall.corners, 0, 0, longPatch, longPlaces, 1.5, longWork, longWork.trial),
+    true,
+  );
+  assert.ok(longWork.trial.near <= trueRimDist && longWork.trial.far >= trueRimDist);
+  assert.ok(longWork.trial.far - longWork.trial.near < 1e-11);
+  assert.equal(
+    readGroundDistance(unitBall.corners, 0, 0, longPatch, longPlaces, 1.0, longWork, longWork.trial),
+    false,
+  );
+
+  // Upright capsule centred locally at Y = 2^54 with halfLength = 1, radius = 1/8 over ground
+  // at Y = 2^54 - 2 (0327f46a): preserves local extent through preparation and planeOffset
+  // (clearance 0.875 m, never collapsed to 1.875 m).
+  const highCapsule = gather({
+    kind: "capsule", id: "high-cap", material: "wood", radius: 0.125, halfLength: 1,
+    transform: { position: { x: 0, y: baseY, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  assert.ok(highCapsule.type === "convex");
+  assert.ok(highCapsule.corners.reach >= 1.125);
+  const highFace = gather({
+    kind: "terrain", id: "high-face", material: "soil",
+    ground: {
+      boundary: square(2),
+      holes: [],
+      rule: { kind: "plane", originHeight: baseY - 2, slopeX: 0, slopeZ: 0 },
+    },
+  } as unknown as IAutoMovieRigSolid) as IClearanceGround;
+  const capWork = createClearanceWorkspace([highCapsule]);
+  const capPlaces = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+  assert.equal(
+    readGroundDistance(highCapsule.corners, 0, 0, highFace, capPlaces, 1.0, capWork, capWork.trial),
+    true,
+  );
+  assert.ok(capWork.trial.near <= 0.875 && capWork.trial.far >= 0.875);
+  assert.ok(capWork.trial.far - capWork.trial.near <= 1e-12);
+  assert.equal(
+    readGroundDistance(highCapsule.corners, 0, 0, highFace, capPlaces, 0.5, capWork, capWork.trial),
     false,
   );
 });

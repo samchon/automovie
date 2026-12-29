@@ -4,6 +4,7 @@ import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMovi
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { centreDifference } from "./centreDifference";
 import { findOwnAxes } from "./findOwnAxes";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { upperHypot3 } from "./upperHypot3";
@@ -32,6 +33,10 @@ export function prepareClearancePart(
   const ball: Float64Array = bodies.balls.slice(4 * link, 4 * link + 4);
   const hull: number[] = [];
   let projectionError: number = 0;
+  let preservedSpan: number = 0;
+  const bx: number = ball[0]!;
+  const by: number = ball[1]!;
+  const bz: number = ball[2]!;
   for (const solid of solids) {
     if (
       solid.type === "ground" ||
@@ -47,7 +52,7 @@ export function prepareClearancePart(
         hull.push(0);
       }
     } else {
-      const { vertices, radius } = solid.corners;
+      const { vertices, offsets, centre, radius, reach } = solid.corners;
       // Only a rigid core with known feature tolerance can certify
       // a negative endpoint query. Keep the other hulls for bending.
       const error: number = solid.corners.tolerance + solid.spread;
@@ -55,10 +60,28 @@ export function prepareClearancePart(
         ? Infinity : Math.max(projectionError, AutoMovieGeometryMath.adjacentFloat64(error, true));
       for (let at: number = 0; at < vertices.length; at += 3)
         hull.push(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, radius);
+      // Preserve local extent relative to the link ball centre even under large local centres (e.g. Y = 2^54).
+      let solidSpan: number = 0;
+      if (offsets !== undefined) {
+        for (let at: number = 0; at < offsets.length; at += 3) {
+          const dx: number = centreDifference(centre[0]!, bx, offsets[at]!, 0);
+          const dy: number = centreDifference(centre[1]!, by, offsets[at + 1]!, 0);
+          const dz: number = centreDifference(centre[2]!, bz, offsets[at + 2]!, 0);
+          const d: number = upperHypot3(dx, dy, dz);
+          if (d > solidSpan) solidSpan = d;
+        }
+      } else {
+        const centreDist: number = upperHypot3(centre[0]! - bx, centre[1]! - by, centre[2]! - bz);
+        solidSpan = upperSum(centreDist, Math.max(0, reach - radius));
+      }
+      if (solidSpan > preservedSpan) preservedSpan = solidSpan;
       // The prism of the proof may stand out a little more than the prepared one.
       if (solid.spread > 0)
-        ball[3] =
-          Math.max(ball[3]!, furthest(hull.length - (4 * vertices.length) / 3));
+        ball[3] = Math.max(
+          ball[3]!,
+          upperSum(solidSpan, radius),
+          furthest(hull.length - (4 * vertices.length) / 3),
+        );
     }
   }
   return {
@@ -67,16 +90,13 @@ export function prepareClearancePart(
     ball,
     hull: Float64Array.from(hull),
     ...(projectionError < Infinity && { projectionError }),
-    span: furthest(0),
+    span: Math.max(preservedSpan, furthest(0)),
     axes: findOwnAxes(solids),
   };
 
   /** Outward-rounded greatest distance of the hull points from the ball centre. */
   function furthest(from: number): number {
     let most: number = 0;
-    const bx: number = ball[0]!;
-    const by: number = ball[1]!;
-    const bz: number = ball[2]!;
     const absBx: number = Math.abs(bx);
     const absBy: number = Math.abs(by);
     const absBz: number = Math.abs(bz);

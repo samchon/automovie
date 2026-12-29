@@ -744,7 +744,11 @@ describe("impact optimization guards (W16, R9)", (): void => {
     });
     assert.equal(exhaustedRes.success, false, "exhausted near-jamming solve must report undecided error");
     const capFinding = exhaustedRes.errors.find(
-      (f) => f.kind === "undecided" && /reached its step cap with relative impulse change/.test(f.reason),
+      (f) =>
+        f.kind === "undecided" &&
+        /reached its step cap with (?:touch-bracket impulse residual|compression-input contact residual|post-projection contact residual)/.test(
+          f.reason,
+        ),
     );
     assert.ok(
       capFinding !== undefined,

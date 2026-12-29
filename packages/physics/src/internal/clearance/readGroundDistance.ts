@@ -29,7 +29,7 @@ export function readGroundDistance(
   { point, spot, way }: IClearanceWorkspace,
   out: IClearanceReadout,
 ): boolean {
-  const { count, vertices, radius, reach, centre } = corners;
+  const { count, vertices, offsets, radius, reach, centre } = corners;
   const origX: number = places[atA]!;
   const origY: number = places[atA + 1]!;
   const origZ: number = places[atA + 2]!;
@@ -46,6 +46,7 @@ export function readGroundDistance(
     out.near = ballHeightLo;
     return false;
   }
+  const hasOffsets: boolean = offsets !== undefined;
   let lowLo: number = Infinity;
   let lowHi: number = Infinity;
   let lowRotErr: number = 0;
@@ -54,24 +55,41 @@ export function readGroundDistance(
   let lowOffZ: number = 0;
   let lowest: number = 0;
   for (let at: number = 0; at < 3 * count; at += 3) {
-    planeOffset(
-      ground,
-      places,
-      atA,
-      vertices[at]!,
-      vertices[at + 1]!,
-      vertices[at + 2]!,
-      point,
-      bounds,
-    );
+    if (hasOffsets) {
+      planeOffset(
+        ground,
+        places,
+        atA,
+        centre[0]!,
+        centre[1]!,
+        centre[2]!,
+        point,
+        bounds,
+        offsets![at]!,
+        offsets![at + 1]!,
+        offsets![at + 2]!,
+        spot,
+      );
+    } else {
+      planeOffset(
+        ground,
+        places,
+        atA,
+        vertices[at]!,
+        vertices[at + 1]!,
+        vertices[at + 2]!,
+        point,
+        bounds,
+      );
+    }
     const hLo: number = bounds[0]!;
     if (hLo >= lowLo) continue;
     lowLo = hLo;
     lowHi = bounds[1]!;
     lowRotErr = bounds[2]!;
-    lowOffX = point[0]!;
-    lowOffY = point[1]!;
-    lowOffZ = point[2]!;
+    lowOffX = hasOffsets ? spot[0]! : point[0]!;
+    lowOffY = hasOffsets ? spot[1]! : point[1]!;
+    lowOffZ = hasOffsets ? spot[2]! : point[2]!;
     lowest = at;
   }
   const planeLo: number = lowerSum(lowLo, -radius);
@@ -93,11 +111,20 @@ export function readGroundDistance(
     origZ,
     lowRotErr,
     bounds,
+    hasOffsets ? ballOffX : undefined,
+    hasOffsets ? ballOffY : undefined,
+    hasOffsets ? ballOffZ : undefined,
   );
   const lowestLo: number = bounds[0]!;
   const lowestHi: number = bounds[1]!;
   if (lowLo >= 0 && lowestLo === lowLo && lowestHi === lowHi) {
-    placePoint(places, atA, vertices, lowest, point);
+    if (hasOffsets) {
+      point[0] = origX + ballOffX + lowOffX;
+      point[1] = origY + ballOffY + lowOffY;
+      point[2] = origZ + ballOffZ + lowOffZ;
+    } else {
+      placePoint(places, atA, vertices, lowest, point);
+    }
     const farDist: number = upperSum(lowHi, -radius);
     take(farDist);
     out.near = planeLo;
@@ -124,24 +151,44 @@ export function readGroundDistance(
   }
   let minCornerLo: number = Infinity;
   for (let at: number = 0; at < 3 * count; at += 3) {
-    planeOffset(
-      ground,
-      places,
-      atA,
-      vertices[at]!,
-      vertices[at + 1]!,
-      vertices[at + 2]!,
-      point,
-      bounds,
-    );
+    if (hasOffsets) {
+      planeOffset(
+        ground,
+        places,
+        atA,
+        centre[0]!,
+        centre[1]!,
+        centre[2]!,
+        point,
+        bounds,
+        offsets![at]!,
+        offsets![at + 1]!,
+        offsets![at + 2]!,
+        spot,
+      );
+    } else {
+      planeOffset(
+        ground,
+        places,
+        atA,
+        vertices[at]!,
+        vertices[at + 1]!,
+        vertices[at + 2]!,
+        point,
+        bounds,
+      );
+    }
     const cornerLo: number = bounds[0]!;
     const cornerHi: number = bounds[1]!;
     const cornerRotErr: number = bounds[2]!;
+    const vOffX: number = hasOffsets ? spot[0]! : point[0]!;
+    const vOffY: number = hasOffsets ? spot[1]! : point[1]!;
+    const vOffZ: number = hasOffsets ? spot[2]! : point[2]!;
     readGroundSpot(
       ground,
-      point[0]!,
-      point[1]!,
-      point[2]!,
+      vOffX,
+      vOffY,
+      vOffZ,
       spot,
       cornerLo,
       cornerHi,
@@ -150,12 +197,21 @@ export function readGroundDistance(
       origZ,
       cornerRotErr,
       bounds,
+      hasOffsets ? ballOffX : undefined,
+      hasOffsets ? ballOffY : undefined,
+      hasOffsets ? ballOffZ : undefined,
     );
     const distLo: number = lowerSum(bounds[0]!, -radius);
     const distHi: number = upperSum(bounds[1]!, -radius);
     if (distLo < minCornerLo) minCornerLo = distLo;
     if (upperSum(distHi, spread) < out.far) {
-      placePoint(places, atA, vertices, at, point);
+      if (hasOffsets) {
+        point[0] = origX + ballOffX + vOffX;
+        point[1] = origY + ballOffY + vOffY;
+        point[2] = origZ + ballOffZ + vOffZ;
+      } else {
+        placePoint(places, atA, vertices, at, point);
+      }
       take(distHi);
     }
   }
