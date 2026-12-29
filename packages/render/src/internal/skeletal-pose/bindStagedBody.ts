@@ -37,6 +37,7 @@ import { bindRigidGroups } from "./bindRigidGroups";
 import { prepareRigOutputs } from "./prepareRigOutputs";
 import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
 import { prepareStagedNodes } from "./prepareStagedNodes";
+import { prepareStagedWebs } from "./prepareStagedWebs";
 import { readModelSkins } from "./readModelSkins";
 import { stagedLinkFrames } from "./stagedLinkFrames";
 
@@ -72,7 +73,7 @@ export function bindStagedBody(
       readonly plain?: boolean;
       readonly linksOnly?: boolean;
     },
-  { rig: staged, joints = [] }: IAutoMovieRenderBody,
+  { rig: staged, joints = [], webs }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
   const { object }: typeof target = target;
@@ -151,6 +152,9 @@ export function bindStagedBody(
         write: (): void => undefined,
       }
     : prepareLooseParts(target, rig, root, own);
+  const stagedWebs: ((frames: Float64Array) => void) | null = target.linksOnly
+    ? null
+    : prepareStagedWebs(target, rig, still, webs, own);
   const invalidate: () => void = prepareSkinInvalidation(object);
 
   /** @param play Draws the skins from solved tracks. Without it they are solved for the sample. */
@@ -176,6 +180,7 @@ export function bindStagedBody(
       place(frames, join(home, shown.frames));
     } else place(frames, frames);
     stand(frames);
+    stagedWebs?.(frames);
     drawLoose(sample, second, side);
     // A skin is solved once for equal values, wherever the body is in the world.
     if (drawn && !play && skins?.solves) shown = drawn.pose(values);

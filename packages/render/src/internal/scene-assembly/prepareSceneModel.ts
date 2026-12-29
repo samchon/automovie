@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModel,
+  IAutoMoviePartReader,
   IAutoMovieRigPose,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -20,6 +21,7 @@ import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
+import { applyPartReaderWebs } from "../skeletal-pose/applyPartReaderWebs";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
 import type { IModelTemplate } from "./IModelTemplate";
@@ -247,6 +249,22 @@ export function prepareSceneModel(
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           shapeFn(shape);
+        },
+        applyWebs(
+          reader: Pick<IAutoMoviePartReader, "webs">,
+          values: Readonly<Record<string, number>>,
+          onDiagnostics?: IAutoMovieRenderShapeUpdate["onDiagnostics"],
+        ) {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          return applyPartReaderWebs(
+            model.id,
+            built,
+            shapeFn,
+            reader,
+            values,
+            onDiagnostics,
+          );
         },
         windBend(wind: IAutoMovieWind): IAutoMovieRenderWindBendObject {
           if (instanceDisposed)

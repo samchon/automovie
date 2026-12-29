@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompiledModel,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieResolvedRig,
@@ -17,6 +18,15 @@ export interface IAutoMovieRenderBody {
    * without a node of its own.
    */
   readonly joints?: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "parts">[];
+
+  /**
+   * Compiled drawn-only webs spanning moving links, as published by
+   * `compiler.model.product(source, { type: "webs" })` (#8841).
+   *
+   * Each web part is marked collision-intangible and updated in place on each
+   * pose write for only the strips whose anchor links changed transform.
+   */
+  readonly webs?: readonly IAutoMovieCompiledModel.IWeb[];
 }
 
 /** What stands in for a drawn model. */

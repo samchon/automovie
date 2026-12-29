@@ -1,5 +1,12 @@
 import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
-import type { IAutoMovieRigPose, IAutoMovieWind } from "@automovie/interface";
+import type {
+  IAutoMovieError,
+  IAutoMovieMesh,
+  IAutoMoviePartReader,
+  IAutoMovieResult,
+  IAutoMovieRigPose,
+  IAutoMovieWind,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
@@ -107,6 +114,29 @@ export interface IAutoMovieRenderModelInstance {
    *   optional rig of that shape. An empty update does nothing.
    */
   applyShape(shape: IAutoMovieRenderShapeUpdate): void;
+
+  /**
+   * Evaluate compiled drawn-only webs from a prepared part-model reader at the
+   * supplied control values and update the matching parts of this instance in
+   * place without rebuilding geometry or materials (#8841).
+   *
+   * Each updated web mesh is marked collision-intangible so collision
+   * collectors treat drawn-only webs as non-solid. Only changed vertex ranges
+   * are uploaded to the GPU, sibling instances keep their shared buffers
+   * untouched, and errors or warnings returned by `reader.webs(values)` are
+   * preserved verbatim.
+   *
+   * @throws {Error} If this model instance has been disposed.
+   */
+  applyWebs(
+    reader: Pick<IAutoMoviePartReader, "webs">,
+    values: Readonly<Record<string, number>>,
+    onDiagnostics?: IAutoMovieRenderShapeUpdate["onDiagnostics"],
+  ): IAutoMovieResult<
+    Readonly<Record<string, IAutoMovieMesh>>,
+    IAutoMovieError,
+    Readonly<Record<string, IAutoMovieMesh>> | null
+  >;
 
   /**
    * Bind flexible wind-bending parts of this instance from the beam declarations
