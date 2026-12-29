@@ -126,7 +126,7 @@ export function buildPreparedPoseMatrix(
       throw new AggregateError(faults, faults.map((fault: Error): string => fault.message).join("; "));
     }
     const figure: IHumanCaptureFigure = {
-      person, prepared, instance, root, scene, camera, centre, size, light, dispose,
+      person, prepared, instance, root, scene, camera, centre, size, light, dispose, phase,
       raster: RASTER, touch: prepareHumanCaptureTouch(author),
       relaxed: prepareHumanCaptureStand(measures, prepared.restBones),
       ...(studio && { studio }),

@@ -18,6 +18,9 @@ export interface IHumanCaptureFigure {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
 
+  /** Report the operation starting on the capture page, including work before the first seek. */
+  readonly phase?: (stage: string) => void;
+
   /** Fixed comparison frame when several people must share the same camera and lights. */
   readonly studio?: IHumanCaptureStudio;
 

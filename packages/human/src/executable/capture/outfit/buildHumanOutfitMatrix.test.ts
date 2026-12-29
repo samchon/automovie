@@ -51,9 +51,17 @@ for (const count of [16, 32])
     let updates: number = 0;
     let released: number = 0;
     let failed: boolean = true;
-    const matrix = guardHumanOutfitMatrix(figure, "hoodie", {
+    const stages: string[] = [];
+    const matrix = guardHumanOutfitMatrix({
+      ...figure,
+      phase(stage: string): void {
+        assert.equal(root.visible, false);
+        stages.push(stage);
+      },
+    }, "hoodie", {
       update(): IAutoMovieGarmentStretchFit.IReport {
         assert.equal(root.visible, false);
+        stages.push("update");
         ++updates;
         return {
           success: true,
@@ -89,9 +97,11 @@ for (const count of [16, 32])
       assert.equal(shots.length, 2 * count);
       assert.throws(inspect, /unplaced outfit/u);
       for (let i: number = 0; i < count; ++i) {
+        const placement = `check hoodie coverage at placement ${i}`;
         failed = true;
         await assert.rejects(matrix.seek(2 * i), /right leg/u);
         assert.equal(root.visible, false);
+        assert.deepEqual(stages.splice(0), [placement, "update"]);
         failed = false;
         await matrix.seek(2 * i);
         inspect();
@@ -103,6 +113,7 @@ for (const count of [16, 32])
         await matrix.seek(2 * i + 1);
         inspect();
         assert.equal(root.visible, true);
+        assert.deepEqual(stages.splice(0), [placement, "update"]);
       }
       assert.equal(updates, 2 * count);
     } finally {

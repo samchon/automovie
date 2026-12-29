@@ -37,14 +37,16 @@ for (const pose of ["head", "mannequin", "survey"] as const)
     // A tube cannot provide the cut. No scene may escape to the draw host.
     const { params } = HUMAN_TEST_PEOPLE.averageWoman;
     const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+    const stages: string[] = [];
     assert.throws((): void => {
       const matrix: IAutoMovieRenderDrawScene = buildPreparedPoseMatrix(
-        "tube", pose, prepared, (): void => undefined,
+        "tube", pose, prepared, (stage): void => { stages.push(stage); },
         { ...params, body: { ...params.body, ageYears: 17 } },
         { survey: [{ poses: ["neutral"], of: ["face"], from: ["front"] }] },
       );
       matrix.dispose();
     }, /wearer|girths/u);
+    assert.deepEqual(stages.slice(stages.indexOf("matrix")), ["matrix", "measure for hoodie"]);
   });
 
 for (const count of [16, 32])

@@ -15,7 +15,6 @@ import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
 import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
-import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanUnderwearMount } from "../underwear/IHumanUnderwearMount";
 import { mountHumanDressingFit } from "../underwear/mountHumanDressingFit";
 import { type HumanOutfit, declareHumanOutfit } from "./declareHumanOutfit";
@@ -40,8 +39,9 @@ export function buildHumanOutfitMatrix(
   fps?: number,
   attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
 ): IHumanCaptureActionScene {
-  const { person, prepared, instance, root }: IHumanCaptureFigure = figure;
+  const { phase, prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
+  phase?.(`measure for ${outfit}`);
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(prepared);
   if (!binding.success) throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
   const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
@@ -55,8 +55,18 @@ export function buildHumanOutfitMatrix(
   const wearer: IAutoMovieDressingSurface = { type: "surface", ...surface, ...(accepts ? { vertices } : {}) };
   const dressing: IAutoMovieDressing = declareHumanOutfit(wearer, taken.value, anatomy, outfit, headCircumference);
   if (!dressing.coverage?.regions.length) throw new Error(`Missing coverage for the ${outfit}.`);
-  tellHumanSkinStage(person, `wear the ${outfit}`);
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  phase?.(`compile ${outfit} layers`);
+  // Each layer can start a separate solve. A cached query starts no work.
+  let cuts: number = 0;
+  let solves: number = 0;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    observe({ type, name }): void {
+      if (type !== "execute") return;
+      if (name === "garment.cut") phase?.(`cut ${outfit} layer ${++cuts}`);
+      if (name === "human.bearing") phase?.(`prepare ${outfit} bearing surface`);
+      if (name === "human.worn") phase?.(`solve ${outfit} layer ${++solves}`);
+    },
+  });
   let finish: ReturnType<typeof prepareHumanOutfitFinish>;
   try {
     const layers: IAutoMovieModelProducts["layers"] = takeHumanProduct(
@@ -65,9 +75,11 @@ export function buildHumanOutfitMatrix(
     if (!layers.length || layers.length !== dressing.layers.length ||
       layers.some(({ id }: IAutoMovieModelProducts.ILayer, i: number): boolean => id !== dressing.layers[i]!.id))
       throw new Error(`The worn ${outfit} needs every declared layer in order.`);
+    phase?.(`fit ${outfit}`);
     const fit: IAutoMovieGarmentStretchFit = takeHumanProduct(
       `the fitted ${outfit}`, compiler.model.product(dressing, { type: "fit" }), true,
     );
+    phase?.(`finish ${outfit} surfaces`);
     finish = prepareHumanOutfitFinish(wearer, dressing.coverage,
       layers.map(({ id, cut, support }: IAutoMovieModelProducts.ILayer): Parameters<typeof prepareHumanOutfitFinish>[2][number] => ({
         id, topology: cut.topology!, thickness: support.fabric.thickness,
@@ -77,6 +89,7 @@ export function buildHumanOutfitMatrix(
     compiler.close();
   }
   const names: string[] = finish.layers.map(({ name }: IAutoMovieGarmentStretchFit.ILayer): string => `${outfit}.${name}`);
+  phase?.(`mount ${outfit}`);
   const garment: IHumanUnderwearMount = mountHumanDressingFit(
     prepared, instance, (): IAutoMovieGarmentStretchFit => finish, readSource, true, { prefix: outfit, shade: finish.shade },
   );

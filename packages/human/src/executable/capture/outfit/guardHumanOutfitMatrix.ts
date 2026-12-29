@@ -42,6 +42,7 @@ export function guardHumanOutfitMatrix(
       checkPlacement(action: IHumanCaptureAction, faults: ReturnType<typeof instance.applyPose>): void {
         if (faults.length)
           throw new Error(`Unresolved pose for ${person} in the ${outfit}.`, { cause: faults });
+        figure.phase?.(`check ${outfit} coverage at ${action.name}`);
         guard.cover(garment.update(), action.name);
       },
     };
