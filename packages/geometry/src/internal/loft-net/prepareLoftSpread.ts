@@ -267,7 +267,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       }
       prepare(block);
       let reach: number = 0;
-      for (let i: number = 0; i < moved.length; ++i) {
+      if (buffers) for (let i: number = 0; i < moved.length; ++i) {
         const v: number = greatest.get(owners[moved[i]!]!) ?? 0;
         if (v > reach) reach = v;
       }
@@ -373,56 +373,57 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       };
       const apply = (value: Float64Array, out: Float64Array, ids: Uint32Array): void => {
         observe?.("apply", ids.length);
-        for (const id of ids) {
-          const u: number = value[2 * id]!;
-          const v: number = value[2 * id + 1]!;
-          let along: number = own[3 * id]! * u + own[3 * id + 1]! * v;
-          let round: number = own[3 * id + 1]! * u + own[3 * id + 2]! * v;
-          for (let entry: number = rows[id]!; entry < rows[id + 1]!; ++entry) {
-            if (columns[entry] === id) continue;
-            const other: number = 2 * columns[entry]!;
-            along -= pulls[entry]! * value[other]!;
-            round -= pulls[entry]! * flips[entry]! * value[other + 1]!;
+        for (let idx: number = 0, len: number = ids.length; idx < len; ++idx) {
+          const id: number = ids[idx]!;
+          const o2: number = 2 * id;
+          const o3: number = 3 * id;
+          const u: number = value[o2]!;
+          const v: number = value[o2 + 1]!;
+          const own1: number = own[o3 + 1]!;
+          let along: number = own[o3]! * u + own1 * v;
+          let round: number = own1 * u + own[o3 + 2]! * v;
+          const end: number = rows[id + 1]!;
+          for (let entry: number = rows[id]!; entry < end; ++entry) {
+            const col: number = columns[entry]!;
+            if (col === id) continue;
+            const other: number = 2 * col;
+            const pVal: number = pulls[entry]!;
+            along -= pVal * value[other]!;
+            round -= pVal * flips[entry]! * value[other + 1]!;
           }
-          out[2 * id] = along;
-          out[2 * id + 1] = round;
+          out[o2] = along;
+          out[o2 + 1] = round;
         }
-      };
-      /** Block Jacobi. A vertex that no wish reaches stays at zero. */
-      const ease = (value: Float64Array, out: Float64Array, ids: Uint32Array): number => {
-        let sum: number = 0;
-        for (const id of ids) {
-          const u: number = value[2 * id]!;
-          const v: number = value[2 * id + 1]!;
-          const along: number = inverse[3 * id]! * u + inverse[3 * id + 1]! * v;
-          const round: number = inverse[3 * id +
-            1]! * u +
-            inverse[3 * id +
-            2]! * v;
-          out[2 * id] = along;
-          out[2 * id + 1] = round;
-          sum += u * along + v * round;
-        }
-        return sum;
       };
       /** Solve again after the rows of some vertices have changed. The first time that is all of them. */
       const solve = (changed: Uint32Array, first: boolean): void => {
         if (changed.length > 0) settle(changed);
-        const tell = (from: Float64Array, ids: Uint32Array): number => {
-          apply(from, met, ids);
-          for (const id of ids)
-            for (
-            let i: number = 2 *
-            id;
-            i < 2 * id + 2;
-            ++i
-          )
-            residual[i] = asked[i]! - met[i]!;
-          return ease(residual, eased, ids);
+        const tell = (from: Float64Array, target: Uint32Array): number => {
+          apply(from, met, target);
+          let sum: number = 0;
+          for (let idx: number = 0, len: number = target.length; idx < len; ++idx) {
+            const id: number = target[idx]!;
+            const o2: number = 2 * id;
+            const o3: number = 3 * id;
+            const u: number = asked[o2]! - met[o2]!;
+            const v: number = asked[o2 + 1]! - met[o2 + 1]!;
+            residual[o2] = u;
+            residual[o2 + 1] = v;
+            const inv1: number = inverse[o3 + 1]!;
+            const along: number = inverse[o3]! * u + inv1 * v;
+            const round: number = inv1 * u + inverse[o3 + 2]! * v;
+            eased[o2] = along;
+            eased[o2 + 1] = round;
+            sum += u * along + v * round;
+          }
+          return sum;
         };
-        const part = (ids: Uint32Array): void => {
-          for (const id of ids)
-            parted[id] = residual[2 * id]! * eased[2 * id]! + residual[2 * id + 1]! * eased[2 * id + 1]!;
+        const part = (target: Uint32Array): void => {
+          for (let idx: number = 0, len: number = target.length; idx < len; ++idx) {
+            const id: number = target[idx]!;
+            const o2: number = 2 * id;
+            parted[id] = residual[o2]! * eased[o2]! + residual[o2 + 1]! * eased[o2 + 1]!;
+          }
         };
         // Without a start the shifts are the firm ones alone, and one reading tells both.
         const bare: boolean = first && !start;
@@ -433,44 +434,49 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         let size: number = tell(shifts, ids);
         if (bare) part(ids);
         let enough: number = 0;
-        for (const id of ids) enough += parted[id]!;
-        enough *= LEFT * LEFT;
-        for (const id of ids) {
-          way[2 * id] = eased[2 * id]!;
-          way[2 * id + 1] = eased[2 * id + 1]!;
+        const idLen: number = ids.length;
+        for (let idx: number = 0; idx < idLen; ++idx) {
+          const id: number = ids[idx]!;
+          enough += parted[id]!;
+          const o2: number = 2 * id;
+          way[o2] = eased[o2]!;
+          way[o2 + 1] = eased[o2 + 1]!;
         }
+        enough *= LEFT * LEFT;
         for (let step: number = 0; step < STEPS && size > enough; ++step) {
           apply(way, met, ids);
           let inner: number = 0;
-          for (const id of ids)
-            inner +=
-            way[2 *
-            id]! * met[2 *
-            id]! + way[2 * id +
-            1]! * met[2 * id +
-            1]!;
+          for (let idx: number = 0; idx < idLen; ++idx) {
+            const o2: number = 2 * ids[idx]!;
+            inner += way[o2]! * met[o2]! + way[o2 + 1]! * met[o2 + 1]!;
+          }
           if (!(inner > 0)) break;
           const share: number = size / inner;
-          for (const id of ids) for (
-            let i: number = 2 *
-            id;
-            i < 2 * id + 2;
-            ++i
-          ) {
-            shifts[i]! += share * way[i]!;
-            residual[i]! -= share * met[i]!;
+          let next: number = 0;
+          for (let idx: number = 0; idx < idLen; ++idx) {
+            const id: number = ids[idx]!;
+            const o2: number = 2 * id;
+            const o3: number = 3 * id;
+            shifts[o2]! += share * way[o2]!;
+            shifts[o2 + 1]! += share * way[o2 + 1]!;
+            const u: number = residual[o2]! - share * met[o2]!;
+            const v: number = residual[o2 + 1]! - share * met[o2 + 1]!;
+            residual[o2] = u;
+            residual[o2 + 1] = v;
+            const inv1: number = inverse[o3 + 1]!;
+            const along: number = inverse[o3]! * u + inv1 * v;
+            const round: number = inv1 * u + inverse[o3 + 2]! * v;
+            eased[o2] = along;
+            eased[o2 + 1] = round;
+            next += u * along + v * round;
           }
-          const next: number = ease(residual, eased, ids);
           const turn: number = next / size;
           size = next;
-          for (const id of ids)
-            for (
-            let i: number = 2 *
-            id;
-            i < 2 * id + 2;
-            ++i
-          )
-            way[i] = eased[i]! + turn * way[i]!;
+          for (let idx: number = 0; idx < idLen; ++idx) {
+            const o2: number = 2 * ids[idx]!;
+            way[o2] = eased[o2]! + turn * way[o2]!;
+            way[o2 + 1] = eased[o2 + 1]! + turn * way[o2 + 1]!;
+          }
         }
       };
       const fixed = (f: number): boolean => isFirm(corners[3 * f]!) && isFirm(corners[3 * f + 1]! % count)

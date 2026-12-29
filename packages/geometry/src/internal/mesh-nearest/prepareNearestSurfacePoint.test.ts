@@ -60,6 +60,19 @@ const POINTS: readonly AutoMovieVector3Tuple[] = Array.from(
 );
 
 describe("prepareNearestSurfacePoint", (): void => {
+  test("keeps a hard radius inclusive when squared distances lose the decision", () => {
+    const find = prepareNearestSurfacePoint([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
+    for (const within of [1e-200, 1e200, 1]) {
+      for (const [x, y] of [[0, 0], [0.5, 0], [0.25, 0.25]] as const) {
+        assert.equal(find([x, y, 2 * within], { within }), null);
+        assert.equal(find([x, y, within], { within })?.distance, within);
+        assert.equal(find([x, y, within / 2], { within })?.distance, within / 2);
+      }
+    }
+    assert.equal(find([-1, -1 / 134217728, 0], { within: 1 }), null);
+    assert.equal(find([0.5, -1, 1 / 134217728], { within: 1 }), null);
+  });
+
   test.each(Object.entries(SURFACES))("finds on a %s the point that a look at every triangle finds", (_: string, { positions, indices }: ISurface): void => {
     const find: ReturnType<typeof prepareNearestSurfacePoint> =
       prepareNearestSurfacePoint(positions, indices);
@@ -141,6 +154,10 @@ test("the previous witness yields to an earlier tie, a new facing limit and a ch
   const vertices = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 1, 2, 1, 0, 2];
   const indices = [0, 1, 2, 3, 4, 5];
   const read = prepareNearestSurfacePoint(vertices, indices);
+  assert.equal(read([0.25, 0.25, 2])?.triangle, 1);
+  const target = [0.25, 0.25, 0.5];
+  const cold = prepareNearestSurfacePoint(vertices, indices);
+  assert.deepEqual(read(target, { enough: 1.5 }), cold(target, { enough: 1.5 }));
   assert.equal(read([0.25, 0.25, 2])?.triangle, 1);
   assert.equal(read([0.25, 0.25, 1])?.triangle, 0);
   assert.equal(read([0.25, 0.25, 0], { facing: { normal: [0, 0, -1], cosine: 1 } })?.triangle, 1);

@@ -20,6 +20,7 @@ export function* loftNetSource(
   function* visit(node: ILoftNode): Generator<number> {
     if (node.type !== "part") {
       yield node.radius;
+      yield node.detail ?? 0;
       for (const child of node.children) yield* visit(child);
       return;
     }

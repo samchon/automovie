@@ -57,13 +57,32 @@ export function searchLoftSubtree(
         const uy: number = slabs[s + 1]!;
         const uz: number = slabs[s + 2]!;
         if (ux !== 0 || uy !== 0 || uz !== 0) {
-          const dot: number = ux * x + uy * y + uz * z;
+          const qx: number = ux * x;
+          const qy: number = uy * y;
+          const qz: number = uz * z;
+          const dot: number = qx + qy + qz;
           const lo: number = slabs[s + 3]!;
           const raw: number = dot < lo ? lo - dot : dot - slabs[s + 4]!;
           if (raw > 0 && raw * raw > one) {
-            one =
-              refineLoftBoxDistance(slabs, s, bounds, first, x, y, z, one, ceiling);
-            hitOne = one <= ceiling;
+            const gap: number =
+              raw -
+              (8 * Number.EPSILON *
+                ((qx < 0 ? -qx : qx) + (qy < 0 ? -qy : qy) + (qz < 0 ? -qz : qz) + raw) +
+                8 * Number.MIN_VALUE);
+            if (gap > 0) {
+              const square: number = gap * gap;
+              if (square < Infinity) {
+                const slab: number = square * (1 - 4 * Number.EPSILON);
+                if (slab > ceiling) {
+                  one = slab;
+                  hitOne = false;
+                } else {
+                  one =
+                    refineLoftBoxDistance(slabs, s, bounds, first, x, y, z, one, ceiling);
+                  hitOne = one <= ceiling;
+                }
+              }
+            }
           }
         }
       }
@@ -85,13 +104,32 @@ export function searchLoftSubtree(
         const uy: number = slabs[s + 1]!;
         const uz: number = slabs[s + 2]!;
         if (ux !== 0 || uy !== 0 || uz !== 0) {
-          const dot: number = ux * x + uy * y + uz * z;
+          const qx: number = ux * x;
+          const qy: number = uy * y;
+          const qz: number = uz * z;
+          const dot: number = qx + qy + qz;
           const lo: number = slabs[s + 3]!;
           const raw: number = dot < lo ? lo - dot : dot - slabs[s + 4]!;
           if (raw > 0 && raw * raw > two) {
-            two =
-              refineLoftBoxDistance(slabs, s, bounds, second, x, y, z, two, ceiling);
-            hitTwo = two <= ceiling;
+            const gap: number =
+              raw -
+              (8 * Number.EPSILON *
+                ((qx < 0 ? -qx : qx) + (qy < 0 ? -qy : qy) + (qz < 0 ? -qz : qz) + raw) +
+                8 * Number.MIN_VALUE);
+            if (gap > 0) {
+              const square: number = gap * gap;
+              if (square < Infinity) {
+                const slab: number = square * (1 - 4 * Number.EPSILON);
+                if (slab > ceiling) {
+                  two = slab;
+                  hitTwo = false;
+                } else {
+                  two =
+                    refineLoftBoxDistance(slabs, s, bounds, second, x, y, z, two, ceiling);
+                  hitTwo = two <= ceiling;
+                }
+              }
+            }
           }
         }
       }
@@ -132,33 +170,47 @@ export function searchLoftSubtree(
             ceiling,
             shared,
           );
-          if (
-            d < Infinity &&
-            compareLoftWitness(
-              vertices,
-              k,
-              x,
-              y,
-              z,
-              reach,
-              d,
-              best,
-              ceiling,
-              nearest,
-              s1,
-              s2,
-              shared,
-              winners,
-              lane,
-            )
-          ) {
-            best = d;
-            ceiling =
-              best + (8 * Number.EPSILON * best +
-              8 * Number.MIN_VALUE) + shared[0]!;
-            nearest = k;
-            s1 = shared[1]!;
-            s2 = shared[2]!;
+          if (d < Infinity) {
+            let take: boolean;
+            if (best === Infinity || reach <= 0) {
+              take = d < best;
+            } else {
+              const err: number =
+                shared[0]! + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE);
+              if (d + err < best - (ceiling - best)) {
+                if (winners[lane] !== undefined) winners[lane] = undefined;
+                take = true;
+              } else if (d - err > ceiling) {
+                take = false;
+              } else {
+                take = compareLoftWitness(
+                  vertices,
+                  k,
+                  x,
+                  y,
+                  z,
+                  reach,
+                  d,
+                  best,
+                  ceiling,
+                  nearest,
+                  s1,
+                  s2,
+                  shared,
+                  winners,
+                  lane,
+                );
+              }
+            }
+            if (take) {
+              best = d;
+              ceiling =
+                best + (8 * Number.EPSILON * best +
+                8 * Number.MIN_VALUE) + shared[0]!;
+              nearest = k;
+              s1 = shared[1]!;
+              s2 = shared[2]!;
+            }
           }
         }
       } else {

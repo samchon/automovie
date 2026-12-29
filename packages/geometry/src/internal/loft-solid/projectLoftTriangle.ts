@@ -150,7 +150,15 @@ export function projectLoftTriangle(
   const qz: number = pz - s * uz - t * vz;
   const d: number = qx * qx + qy * qy + qz * qz;
   if (d < Infinity) {
-    shared[0] = loftProjectionError(scale, uu, uv, vv, pu, pv, s, t);
+    const err: number = loftProjectionError(scale, uu, uv, vv, pu, pv, s, t);
+    if (
+      best < Infinity &&
+      d > best &&
+      d - (err + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE)) > best
+    ) {
+      return Infinity;
+    }
+    shared[0] = err;
     shared[1] = s;
     shared[2] = t;
   }

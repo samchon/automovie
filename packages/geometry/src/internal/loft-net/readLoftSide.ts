@@ -18,7 +18,8 @@ const NONE: number = 8 * Number.EPSILON;
  * @param beside Triangles among which are all that touch it, asked for on an edge or a corner only. Minus one for none.
  * @param way From the closest place to the point.
  */
-export function readLoftSide({ positions, triangles }: Pick<ILoftSolid, "positions" | "triangles">, { nearest, shares, beside, way }: {
+export function readLoftSide(solid: ILoftSolid, { nearest, shares, beside, way, coeffs }: {
+  readonly coeffs: Float64Array;
   readonly nearest: number;
   readonly shares: readonly [number, number, number];
   readonly beside: () => readonly number[];
@@ -27,19 +28,13 @@ export function readLoftSide({ positions, triangles }: Pick<ILoftSolid, "positio
   // Fast path: interior of the nearest triangle needs no neighbor scan or temporary arrays.
   if (shares[0] > NONE && shares[1] > NONE && shares[2] > NONE) {
     if (nearest < 0) return true;
-    const t: number = 3 * nearest;
-    const o0: number = 3 * triangles[t]!;
-    const o1: number = 3 * triangles[t + 1]!;
-    const o2: number = 3 * triangles[t + 2]!;
-    const x0: number = positions[o0]!;
-    const y0: number = positions[o0 + 1]!;
-    const z0: number = positions[o0 + 2]!;
-    const ux: number = positions[o1]! - x0;
-    const uy: number = positions[o1 + 1]! - y0;
-    const uz: number = positions[o1 + 2]! - z0;
-    const vx: number = positions[o2]! - x0;
-    const vy: number = positions[o2 + 1]! - y0;
-    const vz: number = positions[o2 + 2]! - z0;
+    const offset: number = 16 * nearest;
+    const ux: number = coeffs[offset + 3]!;
+    const uy: number = coeffs[offset + 4]!;
+    const uz: number = coeffs[offset + 5]!;
+    const vx: number = coeffs[offset + 6]!;
+    const vy: number = coeffs[offset + 7]!;
+    const vz: number = coeffs[offset + 8]!;
     const nx: number = uy * vz - uz * vy;
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
@@ -47,6 +42,7 @@ export function readLoftSide({ positions, triangles }: Pick<ILoftSolid, "positio
     if (size === 0) return true;
     return (nx * way[0] + ny * way[1] + nz * way[2]) / size >= 0;
   }
+  const { positions, triangles } = solid;
   const corner = (face: number, i: number): Vector => {
     const at: number = 3 * triangles[3 * face + i % 3]!;
     return [positions[at]!, positions[at + 1]!, positions[at + 2]!];

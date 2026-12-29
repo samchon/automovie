@@ -198,10 +198,27 @@ export function nearestLoftTrianglePacket(
   ): number {
     if (box > best || nodeSlabs === undefined) return box;
     const s: number = 5 * node;
-    if (nodeSlabs[s] === 0 && nodeSlabs[s +
-      1] === 0 && nodeSlabs[s +
-      2] === 0)
-      return box;
+    const ux: number = nodeSlabs[s]!;
+    const uy: number = nodeSlabs[s + 1]!;
+    const uz: number = nodeSlabs[s + 2]!;
+    if (ux === 0 && uy === 0 && uz === 0) return box;
+    const qx: number = ux * x;
+    const qy: number = uy * y;
+    const qz: number = uz * z;
+    const dot: number = qx + qy + qz;
+    const lo: number = nodeSlabs[s + 3]!;
+    const raw: number = dot < lo ? lo - dot : dot - nodeSlabs[s + 4]!;
+    if (raw <= 0 || raw * raw <= box) return box;
+    const gap: number =
+      raw -
+      (8 * Number.EPSILON *
+        ((qx < 0 ? -qx : qx) + (qy < 0 ? -qy : qy) + (qz < 0 ? -qz : qz) + raw) +
+        8 * Number.MIN_VALUE);
+    if (gap <= 0) return box;
+    const square: number = gap * gap;
+    if (square === Infinity) return box;
+    const slab: number = square * (1 - 4 * Number.EPSILON);
+    if (slab > best) return slab;
     return refineLoftBoxDistance(
       nodeSlabs,
       s,
@@ -239,30 +256,48 @@ export function nearestLoftTrianglePacket(
             ceiling,
             shared,
           );
-          if (d < Infinity && compareLoftWitness(
-            solid,
-            k,
-            px[i]!,
-            py[i]!,
-            pz[i]!,
-            reaches[i]!,
-            d,
-            best,
-            ceiling,
-            nearest,
-            outS1[q]!,
-            outS2[q]!,
-            shared,
-            winners,
-            i,
-          )) {
-            best = d;
-            ceiling =
-              best + (8 * Number.EPSILON * best +
-              8 * Number.MIN_VALUE) + shared[0]!;
-            nearest = k;
-            outS1[q] = shared[1]!;
-            outS2[q] = shared[2]!;
+          if (d < Infinity) {
+            const reachI: number = reaches[i]!;
+            let take: boolean;
+            if (best === Infinity || reachI <= 0) {
+              take = d < best;
+            } else {
+              const err: number =
+                shared[0]! + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE);
+              if (d + err < best - (ceiling - best)) {
+                if (winners[i] !== undefined) winners[i] = undefined;
+                take = true;
+              } else if (d - err > ceiling) {
+                take = false;
+              } else {
+                take = compareLoftWitness(
+                  solid,
+                  k,
+                  px[i]!,
+                  py[i]!,
+                  pz[i]!,
+                  reachI,
+                  d,
+                  best,
+                  ceiling,
+                  nearest,
+                  outS1[q]!,
+                  outS2[q]!,
+                  shared,
+                  winners,
+                  i,
+                );
+              }
+            }
+            if (take) {
+              best = d;
+              ceiling =
+                best + (8 * Number.EPSILON * best +
+                8 * Number.MIN_VALUE) + shared[0]!;
+              nearest = k;
+              outS1[q] = shared[1]!;
+              outS2[q] = shared[2]!;
+            }
           }
         }
         outNearest[q] = nearest;

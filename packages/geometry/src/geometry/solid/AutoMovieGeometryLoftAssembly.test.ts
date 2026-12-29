@@ -764,3 +764,183 @@ it("builds one distance loft per shared sketch across placements and retained pr
     expect(original()).toEqual(make(1)());
   }
 });
+
+it("uses grid fast path for single-part mesh and prepareNet, transforms mirrored meshes in place, and matches fresh across edit and undo", () => {
+  const makeBall = (radius: number): Assembly.ISketch => {
+    const places = [0.25, 0.5, 0.75];
+    return {
+      detail: 1.5,
+      places,
+      start: [0, -radius, 0],
+      end: [0, radius, 0],
+      rows: places.map((share) =>
+        Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+          const wide = radius * Math.sin(Math.PI * share);
+          const a = (2 * Math.PI * j) / 12;
+          return [wide * Math.cos(a), -radius * Math.cos(Math.PI * share), wide * Math.sin(a)];
+        }),
+      ),
+    };
+  };
+
+  // Single unmirrored part skips contouring via meshLoftGrid in both mesh() and prepareNet().
+  const singleTree: Assembly.INode = { type: "part", name: "solo", sketch: makeBall(6) };
+  const soloMesh = Assembly.mesh(singleTree);
+  const { mesh: netMesh, net } = Assembly.prepareNet(singleTree);
+  expect(soloMesh.contour?.clearRunsFound).toBe(0);
+  expect(soloMesh.contour?.cellsSkipped).toBe(0);
+  expect(netMesh.contour?.clearRunsFound).toBe(0);
+  expect(netMesh.contour?.cellsSkipped).toBe(0);
+  expect(netMesh.positions).toEqual(soloMesh.positions);
+  expect(netMesh.indices).toEqual(soloMesh.indices);
+
+  // Carry the single-part net to a resized sketch, then restore and check fresh parity.
+  const resized = Assembly.carry(net, { type: "part", name: "solo", sketch: makeBall(7.5) });
+  expect(resized.incompatible).toBeNull();
+  if (resized.incompatible === null) {
+    expect(resized.lost).toEqual([]);
+    expect(resized.turned.count).toBe(0);
+    expect(resized.positions).not.toEqual(netMesh.positions);
+  }
+  const restored = Assembly.carry(net, singleTree);
+  expect(restored.incompatible).toBeNull();
+  if (restored.incompatible === null) {
+    expect(restored.lost).toEqual([]);
+    for (let i = 0; i < netMesh.positions.length; ++i) {
+      expect(Math.abs(restored.positions[i]! - netMesh.positions[i]!)).toBeLessThan(1e-6);
+    }
+  }
+
+  // Mirrored assembly across a tilted plane exercises in-place turnBack and edit/undo parity.
+  const tiltedPlane: Assembly.IPlane = { point: [2, 1, 0], normal: [0, 0, 1] };
+  const makePair = (offsetZ: number): Assembly.IBlend => {
+    const sk = makeBall(5);
+    const shifted: Assembly.ISketch = {
+      ...sk,
+      start: [0, -5, offsetZ],
+      end: [0, 5, offsetZ],
+      rows: sk.rows.map((r) => r.map(([x, y, z]): AutoMovieVector3Tuple => [x, y, z + offsetZ])),
+    };
+    return {
+      type: "union",
+      radius: 1,
+      children: [
+        { type: "part", name: "a", sketch: shifted },
+        { type: "part", name: "b", sketch: shifted, places: [Assembly.reflection(tiltedPlane)] },
+      ],
+    };
+  };
+  let builds = 0;
+  const pairBase = makePair(3);
+  const countedPair: Assembly.IBlend = {
+    ...pairBase,
+    children: pairBase.children.map((ch) =>
+      ch.type === "part"
+        ? {
+            ...ch,
+            sketch: {
+              ...ch.sketch,
+              get start() {
+                ++builds;
+                return ch.sketch.start!;
+              },
+            },
+          }
+        : ch,
+    ),
+  };
+  const mirrored = Assembly.mesh(countedPair, tiltedPlane);
+  expect(mirrored.turned.count).toBe(0);
+  expect(builds).toBe(2);
+  const mirroredEdit = Assembly.mesh(makePair(4), tiltedPlane);
+  expect(mirroredEdit.positions).not.toEqual(mirrored.positions);
+  const mirroredUndo = Assembly.mesh(makePair(3), tiltedPlane);
+  expect(mirroredUndo.positions).toEqual(mirrored.positions);
+  expect(mirroredUndo.indices).toEqual(mirrored.indices);
+});
+
+it("verifies reflection, turns, reduce, carry reuse and prepareDistance pruning boundaries with edit/undo parity", () => {
+  // reflection: refuses zero normal, normalizes arbitrary-scale normals, stays involutive across extreme scales.
+  expect(() => Assembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
+  for (const s of [1e-6, 1, 1e6]) {
+    const unit = Assembly.reflection({ point: [0, 0, 3 * s], normal: [0, 0, 1] });
+    const scaled = Assembly.reflection({ point: [0, 0, 3 * s], normal: [0, 0, 7 * s] });
+    expect(scaled.origin[2]).toBeCloseTo(unit.origin[2], 6);
+    expect(scaled.axes).toEqual(unit.axes);
+    // Applying reflection twice returns the original point.
+    const apply = (place: Assembly.IPlace, p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+      place.origin[0] + place.axes[0][0] * p[0] + place.axes[1][0] * p[1] + place.axes[2][0] * p[2],
+      place.origin[1] + place.axes[0][1] * p[0] + place.axes[1][1] * p[1] + place.axes[2][1] * p[2],
+      place.origin[2] + place.axes[0][2] * p[0] + place.axes[1][2] * p[1] + place.axes[2][2] * p[2],
+    ];
+    const probe: AutoMovieVector3Tuple = [2 * s, -s, 5 * s];
+    const twice = apply(unit, apply(unit, probe));
+    expect(Math.abs(twice[0] - probe[0])).toBeLessThanOrEqual(1e-10 * s);
+    expect(Math.abs(twice[1] - probe[1])).toBeLessThanOrEqual(1e-10 * s);
+    expect(Math.abs(twice[2] - probe[2])).toBeLessThanOrEqual(1e-10 * s);
+  }
+
+  // turns: refuses count <= 0, non-integer count, and zero-length axis; emits exact count frames.
+  expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
+  expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, -2)).toThrow(RangeError);
+  expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 1.5)).toThrow(RangeError);
+  expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
+  for (const count of [4, 8]) {
+    const turnsA = Assembly.turns({ point: [1, 2, 3], direction: [0, 1, 0] }, count);
+    const turnsB = Assembly.turns({ point: [1, 2, 3], direction: [0, 1, 0] }, count);
+    expect(turnsA.length).toBe(count);
+    expect(turnsA).toEqual(turnsB);
+  }
+
+  // reduce: drops redundant rows on a straight cylinder, refuses negative/NaN tolerance, preserves input immutability & edit/undo parity.
+  const makeTube = (radius: number): Assembly.ISketch => ({
+    detail: 0.5,
+    start: [0, -1, 0],
+    end: [0, 11, 0],
+    rows: Array.from({ length: 11 }, (_, r) =>
+      Array.from({ length: 16 }, (__, j): AutoMovieVector3Tuple => {
+        const a = (2 * Math.PI * j) / 16;
+        return [radius * Math.cos(a), r, radius * Math.sin(a)];
+      }),
+    ),
+  });
+  const tube = makeTube(4);
+  const snapshot = JSON.stringify(tube);
+  expect(() => Assembly.reduce(tube, -0.1)).toThrow(RangeError);
+  expect(() => Assembly.reduce(tube, Number.NaN)).toThrow(RangeError);
+  const reduced = Assembly.reduce(tube, 0.25);
+  expect(reduced.rows.length).toBeLessThan(tube.rows.length);
+  expect(JSON.stringify(tube)).toBe(snapshot);
+  const reducedEdited = Assembly.reduce(makeTube(6), 0.25);
+  expect(reducedEdited.places).not.toEqual(reduced.places);
+  expect(Assembly.reduce(makeTube(4), 0.25)).toEqual(reduced);
+
+  // prepareDistance: single preparation reused across near and distant queries with bounded part pruning.
+  for (const count of [4, 8]) {
+    const sk = makeTube(2);
+    let builds = 0;
+    const tree: Assembly.INode = {
+      type: "union",
+      radius: 0.2,
+      children: Array.from({ length: count }, (_, i): Assembly.IPart => ({
+        type: "part",
+        name: `p${i}`,
+        sketch: {
+          ...sk,
+          get start() {
+            ++builds;
+            return sk.start!;
+          },
+        },
+        places: [{ origin: [i * 30, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }],
+      })),
+    };
+    const dist = Assembly.prepareDistance(tree);
+    expect(builds).toBe(count);
+    const farDist = dist([1000, 5, 0]);
+    const nearDist = dist([0, 5, 2]);
+    expect(builds).toBe(count);
+    expect(farDist).toBeGreaterThan(700);
+    expect(Math.abs(nearDist)).toBeLessThan(0.2);
+  }
+});

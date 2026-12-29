@@ -51,3 +51,42 @@ test("a closed loft through corners continues across its last station", () => {
   assert.deepEqual(Loft.sample(sketch, Float64Array.of(4, 0.125, 0, 0.125, 3, 0.25)),
     Float64Array.of(4, 0.5, 0, 4, 0.5, 0, 0, 1, -4));
 });
+
+test("sample prepares sketch curves once per batch across N and 2N chart pairs with edit/undo parity", () => {
+  const makeSketch = (radius: number): Loft.ISketch => ({
+    rows: [0, 2, 4].map((y) => [
+      [radius, y, 0], [0, y, radius], [-radius, y, 0], [0, y, -radius],
+    ]),
+    start: [0, -1, 0],
+    end: [0, 5, 0],
+    detail: 0.5,
+  });
+
+  const rowReadsByCount: number[] = [];
+  for (const pairs of [16, 32] as const) {
+    const base = makeSketch(2);
+    let rowGets: number = 0;
+    const counted: Loft.ISketch = {
+      ...base,
+      get rows() {
+        ++rowGets;
+        return base.rows;
+      },
+    };
+    const charts = new Float64Array(2 * pairs);
+    for (let i: number = 0; i < pairs; ++i) {
+      charts[2 * i] = (i % 4) * 0.5;
+      charts[2 * i + 1] = ((i >> 2) % 4) / 4;
+    }
+    const sampled = Loft.sample(counted, charts);
+    assert.equal(sampled.length, 3 * pairs);
+    rowReadsByCount.push(rowGets);
+
+    // Edit -> undo parity against fresh sampling.
+    const edited = Loft.sample(makeSketch(3), charts);
+    assert.notDeepEqual(edited, sampled);
+    assert.deepEqual(Loft.sample(makeSketch(2), charts), sampled);
+  }
+  // Curve preparation reads sketch.rows the exact same constant number of times for N and 2N pairs.
+  assert.equal(rowReadsByCount[0], rowReadsByCount[1]);
+});

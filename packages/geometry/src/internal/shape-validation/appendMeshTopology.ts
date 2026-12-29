@@ -20,6 +20,7 @@ export function appendMeshTopology(
   path: string,
   collector: IAutoMovieViolationAppendSink,
   expectClosed: boolean,
+  eligible?: boolean,
 ): void {
   let physical: IAutoMovieResolvedPhysicalVertices | undefined;
   if (mesh.physicalVertices !== undefined) {
@@ -36,15 +37,15 @@ export function appendMeshTopology(
     }
   }
   const vertexCount: number = mesh.positions.length / 3;
-  if (vertexCount === 0) return;
+  if (eligible === false || vertexCount === 0 || !Number.isInteger(vertexCount)) return;
   const rawIndices: ArrayLike<number> | null = mesh.indices;
   const indexCount: number =
     rawIndices === null ? vertexCount : rawIndices.length;
   if (indexCount % 3 !== 0) return;
-  if (rawIndices !== null) {
+  if (rawIndices !== null && eligible === undefined) {
     for (let i: number = 0; i < indexCount; ++i) {
       const idx: number = rawIndices[i]!;
-      if (idx < 0 || idx >= vertexCount) return;
+      if (!Number.isInteger(idx) || idx < 0 || idx >= vertexCount) return;
     }
   }
 
@@ -164,6 +165,8 @@ export function appendMeshTopology(
     const ga: number = coordVerts[i0]!;
     const gb: number = coordVerts[i1]!;
     const gc: number = coordVerts[i2]!;
+    // A mutable index buffer may have changed since validation.
+    if (ga === undefined || gb === undefined || gc === undefined) return;
     if (ga === gb || gb === gc || gc === ga) continue;
     const a: number = vertices[i0]!;
     const b: number = vertices[i1]!;

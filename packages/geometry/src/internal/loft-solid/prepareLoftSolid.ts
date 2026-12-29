@@ -18,7 +18,10 @@ import { sumTriangleDipoles } from "./sumTriangleDipoles";
  * Without ends the sketches close into a ring. The sketches of a ring may share
  * points, about which it then turns.
  */
-export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
+export function prepareLoftSolid(
+  sketch: ILoftSolidSketch,
+  lightweight: boolean = false,
+): ILoftSolid {
   const { rows, corners = [] } = sketch;
   const n: number = rows.length;
   const m: number = rows[0]!.length;
@@ -190,24 +193,33 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
 
   const triangles: number[] = [];
-  /** Points that meet span no triangle. */
+  let volume: number = 0;
+  // Both mesh paths accumulate one term per surviving triangle in grid order.
   const span = (i0: number, i1: number, i2: number): void => {
     const a: number = 3 * i0;
     const b: number = 3 * i1;
     const c: number = 3 * i2;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const bx: number = positions[b]!;
+    const by: number = positions[b + 1]!;
+    const bz: number = positions[b + 2]!;
+    const cx: number = positions[c]!;
+    const cy: number = positions[c + 1]!;
+    const cz: number = positions[c + 2]!;
     if (
-      (positions[a] === positions[b] &&
-        positions[a + 1] === positions[b + 1] &&
-        positions[a + 2] === positions[b + 2]) ||
-      (positions[b] === positions[c] &&
-        positions[b + 1] === positions[c + 1] &&
-        positions[b + 2] === positions[c + 2]) ||
-      (positions[c] === positions[a] &&
-        positions[c + 1] === positions[a + 1] &&
-        positions[c + 2] === positions[a + 2])
-    )
+      (ax === bx && ay === by && az === bz) ||
+      (bx === cx && by === cy && bz === cz) ||
+      (cx === ax && cy === ay && cz === az)
+    ) {
       return;
-    triangles.push(i0, i1, i2);
+    }
+    if (!lightweight) triangles.push(i0, i1, i2);
+    volume +=
+      ax * (by * cz - bz * cy) -
+      ay * (bx * cz - bz * cx) +
+      az * (bx * cy - by * cx);
   };
   /** Vertex on a line of the grid. A tip is a line of one point before the first or behind the last. */
   const at = (r: number, c: number): number => {
@@ -240,38 +252,60 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     strips.push(r);
   const columns: number[] = [];
   for (let c = 0; c < wide; ++c) if (vs[c]![1] !== 1) columns.push(c);
-  const starts: Int32Array = new Int32Array(strips.length * columns.length + 1);
+  const starts: Int32Array | undefined = lightweight
+    ? undefined
+    : new Int32Array(strips.length * columns.length + 1);
   let quads: number = 0;
-  for (const c of columns) for (const r of strips) {
-    span(at(r, c), at(r, c + 1), at(r + 1, c + 1));
-    span(at(r, c), at(r + 1, c + 1), at(r + 1, c));
-    starts[++quads] = triangles.length / 3;
-  }
-  // Sketches may turn either way about their line. Normals point outwards.
-  let volume: number = 0;
-  for (let k = 0; k < triangles.length; k += 3) {
-    const a: number = 3 * triangles[k]!;
-    const b: number = 3 * triangles[k + 1]!;
-    const c: number = 3 * triangles[k + 2]!;
-    volume += positions[a]! * (positions[b +
-      1]! * positions[c +
-      2]! -
-      positions[b +
-      2]! * positions[c +
-      1]!)
-      - positions[a +
-        1]! * (positions[b]! * positions[c +
-        2]! -
-        positions[b +
-        2]! * positions[c]!)
-      + positions[a +
-        2]! * (positions[b]! * positions[c +
-        1]! -
-        positions[b +
-        1]! * positions[c]!);
+  for (let ci: number = 0; ci < columns.length; ++ci) {
+    const c: number = columns[ci]!;
+    for (let ri: number = 0; ri < strips.length; ++ri) {
+      const r: number = strips[ri]!;
+      const v00: number = at(r, c);
+      const v01: number = at(r, c + 1);
+      const v11: number = at(r + 1, c + 1);
+      const v10: number = at(r + 1, c);
+      span(v00, v01, v11);
+      span(v00, v11, v10);
+      if (starts) starts[++quads] = triangles.length / 3;
+    }
   }
   if (volume < 0) {
     for (let i = 0; i < normals.length; ++i) normals[i]! *= -1;
+  }
+  if (!starts) {
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    for (let i: number = 0; i < positions.length; i += 3) {
+      const px: number = positions[i]!;
+      const py: number = positions[i + 1]!;
+      const pz: number = positions[i + 2]!;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+      if (pz < minZ) minZ = pz;
+      if (pz > maxZ) maxZ = pz;
+    }
+    return {
+      detail: sketch.detail,
+      reversed: volume < 0,
+      positions,
+      normals,
+      charts,
+      ...(sketch.places && { places: sketch.places }),
+      period: tips ? 0 : n,
+      rise: 0,
+      triangles: new Int32Array(0),
+      nodes: new Int32Array(0),
+      bounds: Float64Array.of(minX, minY, minZ, maxX, maxY, maxZ),
+      dipoles: new Float64Array(0),
+    };
+  }
+  if (volume < 0) {
     for (let k = 0; k < triangles.length; k += 3) {
       const tmp: number = triangles[k + 1]!;
       triangles[k + 1] = triangles[k + 2]!;

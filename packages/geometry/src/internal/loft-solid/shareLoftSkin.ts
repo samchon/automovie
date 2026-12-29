@@ -12,8 +12,7 @@ import { leaveLoftFrame } from "./leaveLoftFrame";
 import { createFoldScratch } from "./createFoldScratch";
 import { measureLoftFold } from "./measureLoftFold";
 import { measureLoftWays } from "./measureLoftWays";
-import { createPacketScratch } from "./createPacketScratch";
-import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
+import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { placeBeyondLoft } from "./placeBeyondLoft";
 import { readLoftBeside } from "./readLoftBeside";
 import { reflectLoftFrame } from "./reflectLoftFrame";
@@ -348,7 +347,7 @@ function settleSkin(
   if (anyFold) {
     // Map each vertex once to an incident triangle of `solid`. On convex/flat vertices,
     // `c = p + lim * n` lies at distance `<= lim` from any triangle containing `p`,
-    // collapsing `nearestLoftTrianglePacket`'s initial ceiling from `(lim + rise)^2`
+    // collapsing `nearestLoftTriangle`'s initial ceiling from `(lim + rise)^2`
     // straight down to `lim^2` before descending the BVH (bit-exact witness & ties).
     const { triangles } = solid;
     const vertexTri: Int32Array = new Int32Array(count).fill(-1);
@@ -363,78 +362,55 @@ function settleSkin(
       if (vertexTri[c] === -1) vertexTri[c] = t;
     }
     const foldHint: Int32Array = new Int32Array(1).fill(-1);
-    let prevShrunk: boolean = false;
-    const FOLD_PACKET: number = 8;
-    const packetScratch = createPacketScratch(FOLD_PACKET);
     const foldScratch = createFoldScratch();
-    const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
-    const fX: Float64Array = new Float64Array(FOLD_PACKET);
-    const fY: Float64Array = new Float64Array(FOLD_PACKET);
-    const fZ: Float64Array = new Float64Array(FOLD_PACKET);
-    const fLimit: Float64Array = new Float64Array(FOLD_PACKET);
-    const fHints: Int32Array = new Int32Array(FOLD_PACKET);
-    const fNearest: Int32Array = new Int32Array(FOLD_PACKET);
-    const fBest: Float64Array = new Float64Array(FOLD_PACKET);
-    const fS1: Float64Array = new Float64Array(FOLD_PACKET);
-    const fS2: Float64Array = new Float64Array(FOLD_PACKET);
+    const foldHit: Float64Array = foldScratch.hitScratch;
     const foldPart: { readonly solid: ILoftSolid; readonly root: number; hint?: number } = {
       solid,
       root: 0,
     };
-    let fCount: number = 0;
-    const flushFoldPacket = (): void => {
-      if (fCount === 0) return;
-      const oppositeHint: number = prevShrunk ? foldHint[0]! : -1;
-      for (let i: number = 0; i < fCount; ++i) {
-        fHints[i] = oppositeHint >= 0 ? oppositeHint : vertexTri[fVerts[i]!]!;
-      }
-      nearestLoftTrianglePacket(
-        foldPart,
-        fX,
-        fY,
-        fZ,
-        fLimit,
-        fCount,
-        fNearest,
-        fBest,
-        fS1,
-        fS2,
-        fHints,
-        packetScratch,
-      );
-      let anyShrunk: boolean = false;
-      for (let i: number = 0; i < fCount; ++i) {
-        const v: number = fVerts[i]!;
-        const lim: number = fLimit[i]!;
-        const r: number = measureLoftFold(solid, v, lim, foldHint, {
-          nearest: fNearest[i]!,
-          best: fBest[i]!,
-          s1: fS1[i]!,
-          s2: fS2[i]!,
-        }, foldScratch);
-        if (r < lim) {
-          foldRadii ??= new Float64Array(count).fill(Infinity);
-          foldRadii[v] = r;
-          anyShrunk = true;
-        }
-      }
-      prevShrunk = anyShrunk;
-      fCount = 0;
+    const step0: { nearest: number; best: number; s1: number; s2: number } = {
+      nearest: -1,
+      best: 0,
+      s1: 0,
+      s2: 0,
     };
     for (let v: number = 0; v < count; ++v) {
       const { fold } = others[v]!;
       if (closing[v] !== 0 || !(fold > 0)) continue;
       const lim: number = 2 * fold;
       const o: number = 3 * v;
-      fVerts[fCount] = v;
-      fX[fCount] = positions[o]! + lim * normals[o]!;
-      fY[fCount] = positions[o + 1]! + lim * normals[o + 1]!;
-      fZ[fCount] = positions[o + 2]! + lim * normals[o + 2]!;
-      fLimit[fCount] = lim;
-      ++fCount;
-      if (fCount === FOLD_PACKET) flushFoldPacket();
+      const px: number = positions[o]!;
+      const py: number = positions[o + 1]!;
+      const pz: number = positions[o + 2]!;
+      const nx: number = normals[o]!;
+      const ny: number = normals[o + 1]!;
+      const nz: number = normals[o + 2]!;
+      const cx: number = px + lim * nx;
+      const cy: number = py + lim * ny;
+      const cz: number = pz + lim * nz;
+      const incident: number = vertexTri[v]!;
+      foldPart.hint = incident >= 0 ? incident : undefined;
+      const nearest: number = nearestLoftTriangle(
+        foldPart,
+        cx,
+        cy,
+        cz,
+        lim,
+        foldHit,
+        solid,
+        foldScratch.nearest,
+        foldHint[0]!,
+      );
+      step0.nearest = nearest;
+      step0.best = foldHit[0]!;
+      step0.s1 = foldHit[1]!;
+      step0.s2 = foldHit[2]!;
+      const r: number = measureLoftFold(solid, v, lim, foldHint, step0, foldScratch);
+      if (r < lim) {
+        foldRadii ??= new Float64Array(count).fill(Infinity);
+        foldRadii[v] = r;
+      }
     }
-    flushFoldPacket();
   }
 
   // Only run the Dijkstra waves whose results can influence `holds` or `folds`.

@@ -29,6 +29,37 @@ function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }, 
 
 const NONE = { faces: new Uint32Array(), forms: new Float64Array() };
 
+test("a constrained strip can open against a face that was already thin at the cut", () => {
+  // The horizontal freedom of the centre cannot open both tall sides to the same bound.
+  // Only the left face had a narrow opening in the cut. With no such allowance both stay pressed.
+  const indices = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const rim = Float64Array.of(0, 0, 0, 0.25, -1, 0, 0.25, 1, 0, -0.25, 1, 0, -0.25, -1, 0);
+  const graph = prepareLoftGraph(indices, new Int32Array(5), 5);
+  for (const allowed of [false, true]) {
+    const positions = rim.slice();
+    const normals = Float64Array.from(rim, (_, i) => Number(i % 3 === 2));
+    let accepted: number = 0;
+    const pressed = openLoftFaces({
+      graph, indices, positions, normals, count: 5,
+      thin: allowed ? { faces: Uint32Array.of(2), forms: Float64Array.of(0.2) } : NONE,
+      land: (id, point) => ({
+        landed: true,
+        point: id === 0 ? point : [rim[3 * id]!, rim[3 * id + 1]!, 0],
+        normal: [0, 0, 1],
+        accept: () => { if (!id) accepted = point[0]; },
+      }),
+    });
+    assert.equal(accepted, positions[0]);
+    assert.deepEqual(positions.subarray(3), rim.subarray(3));
+    assert.deepEqual(pressed, allowed ? [] : [0, 0]);
+    if (!allowed) assert.deepEqual(positions, rim);
+    else {
+      assert.ok(rateLoftFace(indices, positions, normals, 0) >= 0.35);
+      assert.ok(rateLoftFace(indices, positions, normals, 6) >= 2 * 0.2 / 3);
+    }
+  }
+});
+
 test("unfolding cannot trade a turned face for its outward neighbour or publish that landing", () => {
   // The centre starts beyond the right edge. The other landing just past
   // the left edge costs less in total but turns the left face over.

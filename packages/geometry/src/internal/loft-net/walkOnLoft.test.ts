@@ -7,11 +7,23 @@ import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
 import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftChart } from "./ILoftChart";
 import { cellOnLoft } from "./cellOnLoft";
+import { loftNetSource } from "./loftNetSource";
 import { placeOnLoft } from "./placeOnLoft";
 import { prepareLoftChart } from "./prepareLoftChart";
 import { walkOnLoft } from "./walkOnLoft";
 
 const { cos, sin } = AutoMovieGeometryMath;
+
+test("a blend detail belongs to its own operation in the retained source", () => {
+  const source = (outer: boolean): number[] => Array.from(loftNetSource({
+    type: "union", radius: 1, ...(outer && { detail: 1 }),
+    children: [{
+      type: "difference", radius: 1, ...(!outer && { detail: 1 }),
+      children: [],
+    }],
+  }, null));
+  assert.notDeepEqual(source(true), source(false));
+});
 
 /** A ball of radius 10 with its tips on the y axis. */
 const BALL: ILoftChart = prepareLoftChart(prepareLoftSolid({
@@ -43,6 +55,13 @@ test("a point beside a rim lies outside, whichever way the normal of the rim lea
   assert.ok(leaning > 0, "no normal of the rim leans away from its point, so the case tells nothing");
   // Within the wall.
   assert.ok(walkOnLoft(CUP, start, 4.9, 8, 0).distance < 0);
+});
+
+test("a flat coordinate keeps the positive zero of the interpolation sum", () => {
+  const normals: Float64Array = BALL.solid.normals.slice();
+  for (let i: number = 0; i < normals.length; i += 3) normals[i] = -0;
+  const chart: ILoftChart = { ...BALL, solid: { ...BALL.solid, normals } };
+  assert.equal(placeOnLoft(chart, 1.3, 0.13).normal[0], 0);
 });
 
 test("a walk over a tip and round a ball ends at the place that a search finds", () => {
@@ -166,10 +185,20 @@ test("walkOnLoft crosses partial and concave turn rows without trapping or flipp
 
   // Minimum-work control: on a smooth interior cell away from any turn seam, walkOnLoft exits without scanning neighbors.
   let faceAccesses: number = 0;
+  let positionReads: number = 0;
   const smoothPlace = placeOnLoft(convexTurn, 0.37, 0.513);
   const smoothStart: number = smoothPlace.cell;
   const countedChart: ILoftChart = {
     ...convexTurn,
+    solid: {
+      ...convexTurn.solid,
+      positions: new Proxy(convexTurn.solid.positions, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++positionReads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    },
     faces: new Proxy(convexTurn.faces, {
       get(target, prop, receiver) {
         if (typeof prop === "string" && /^\d+$/u.test(prop)) ++faceAccesses;
@@ -186,4 +215,7 @@ test("walkOnLoft crosses partial and concave turn rows without trapping or flipp
   assert.ok(smoothWalked.shares.every((w) => w > 1e-3), `expected interior hit, got ${smoothWalked.shares.join(", ")}`);
   assert.ok(Math.abs(smoothWalked.distance - 0.1) < 1e-2);
   assert.equal(faceAccesses, 2, `expected 2 face lookups on smooth interior cell, got ${faceAccesses}`);
+  assert.deepEqual(smoothWalked, walkOnLoft(convexTurn, smoothStart, ...smoothPoint));
+  // Each of the three corners contributes its three coordinates once.
+  assert.ok(positionReads <= 9, `${positionReads} position reads`);
 });

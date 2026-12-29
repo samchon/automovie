@@ -2,6 +2,7 @@ import { findWidestLoftStep } from "../loft-solid/findWidestLoftStep";
 import { THIN_FACE } from "./THIN_FACE";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
 import { rateLoftFace } from "./rateLoftFace";
+import { relieveLoftFaces } from "./relieveLoftFaces";
 import { untangleLoftFaces } from "./untangleLoftFaces";
 
 type Vector = readonly [number, number, number];
@@ -258,6 +259,15 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
     });
     gather(left());
     open();
+    for (let round = 0; round < ROUNDS; ++round) {
+      const faces = left();
+      if (!faces.length || !relieveLoftFaces({
+        indices, count, total, faces, around, formOf, land, put,
+        point: (id) => read(positions, id),
+        normal: (id) => read(normals, id),
+        minimum: (face) => Math.min(THIN_FACE, KEPT * (own.get(face) ?? Infinity)),
+      })) break;
+    }
   }
   return left().map((face) => indices[face]! % count);
 }

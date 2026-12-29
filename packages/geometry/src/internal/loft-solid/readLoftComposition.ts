@@ -31,7 +31,7 @@ export function readLoftComposition(
 ): ILoftComposition.IReading | null {
   const windSlot: Float64Array | undefined =
     windingEvidence !== undefined || pointCache !== undefined
-      ? new Float64Array(3)
+      ? (pointCache?.windSlot ?? new Float64Array(3))
       : undefined;
   const activeCache: ILoftSolidReadCache | undefined =
     pointCache !== undefined
@@ -93,10 +93,12 @@ function readNode(
     // `difference(0, earHollow, ear)`), reuse its exact solid reading while still applying
     // this occurrence's own `holds` and `folds`.
     let cacheIndex: number = -1;
+    let cachedSolid: ILoftComposition.IPart["solid"] | undefined;
     if (pointCache !== undefined && tree.root !== null && !skipDeepInside) {
+      cachedSolid = tree.solid;
       const { count, solids, frames, limits, readings, turns, nearests, clears } = pointCache;
       for (let i: number = 0; i < count; ++i) {
-        if (solids[i] === tree.solid && isSameLoftFrame(frames[i]!, frame)) {
+        if (solids[i] === cachedSolid && isSameLoftFrame(frames[i]!, frame)) {
           cacheIndex = i;
           const cached: ILoftSolidReading | null = readings[i]!;
           if (cached !== null) {
@@ -106,7 +108,7 @@ function readNode(
               Number.isInteger(turns[i])
             ) {
               windingEvidence.set(tree, {
-                solid: tree.solid,
+                solid: cachedSolid,
                 root: tree.root,
                 middle: tree.middle,
                 leaves: tree.leaves,
@@ -134,7 +136,7 @@ function readNode(
               Number.isInteger(turns[i])
             ) {
               windingEvidence.set(tree, {
-                solid: tree.solid,
+                solid: cachedSolid,
                 root: tree.root,
                 middle: tree.middle,
                 leaves: tree.leaves,
@@ -170,12 +172,16 @@ function readNode(
       skipDeepInside,
       scratch,
     );
+    // Snapshot winding scalars before any further getter reads (`tree.solid`) so nested calls cannot overwrite them.
+    const wTurns: number = windSlot !== undefined ? windSlot[0]! : 0;
+    const wNearest: number = windSlot !== undefined ? windSlot[1]! : -2;
+    const wClear: number = windSlot !== undefined ? windSlot[2]! : 0;
     if (
       windingEvidence !== undefined && windSlot !== undefined &&
-      windSlot[1]! >= -1 && Number.isInteger(windSlot[0])
+      wNearest >= -1 && Number.isInteger(wTurns)
     ) {
       windingEvidence.set(tree, {
-        solid: tree.solid,
+        solid: cachedSolid ?? tree.solid,
         root: tree.root,
         middle: tree.middle,
         leaves: tree.leaves,
@@ -183,9 +189,9 @@ function readNode(
         x: px,
         y: py,
         z: pz,
-        turns: windSlot[0]!,
-        nearest: windSlot[1]!,
-        clear: windSlot[2]!,
+        turns: wTurns,
+        nearest: wNearest,
+        clear: wClear,
       });
     }
     const within: boolean = reading !== null && reading.distance < limit;
@@ -194,13 +200,13 @@ function readNode(
     }
     if (pointCache !== undefined && tree.root !== null && !skipDeepInside) {
       const slot: number = cacheIndex >= 0 ? cacheIndex : pointCache.count++;
-      pointCache.solids[slot] = tree.solid;
+      pointCache.solids[slot] = cachedSolid!;
       pointCache.frames[slot] = frame;
       pointCache.limits[slot] = limit;
       pointCache.readings[slot] = within ? reading : null;
-      pointCache.turns[slot] = windSlot !== undefined ? windSlot[0]! : 0;
-      pointCache.nearests[slot] = windSlot !== undefined ? windSlot[1]! : -2;
-      pointCache.clears[slot] = windSlot !== undefined ? windSlot[2]! : 0;
+      pointCache.turns[slot] = wTurns;
+      pointCache.nearests[slot] = wNearest;
+      pointCache.clears[slot] = wClear;
     }
     if (!within) return null;
     return {

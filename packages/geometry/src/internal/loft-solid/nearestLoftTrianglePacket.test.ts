@@ -12,6 +12,7 @@ import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
+import { projectLoftTriangle } from "./projectLoftTriangle";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
@@ -734,6 +735,34 @@ describe("nearestLoftTrianglePacket", (): void => {
     assert.ok(hint >= 0);
     assert.equal(nearestLoftTriangle({ solid, root: 0, hint }, 10, 0, 0, Infinity, next), hint);
     assert.deepEqual(next, first);
+  });
+
+  test("a winning fold hint supplies both the projection and its shares once", () => {
+    const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
+    const expected: Float64Array = new Float64Array(3);
+    const winner: number = nearestLoftTriangle({ solid, root: 0 }, 10, 0, 0, 2, expected);
+    assert.ok(winner >= 0);
+    let reads: number = 0;
+    const counted: ILoftSolid = {
+      ...solid,
+      triangleCoeffs: new Proxy(solid.triangleCoeffs!, {
+        get(target, key) {
+          if (key === String(16 * winner)) ++reads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const actual: Float64Array = new Float64Array(3);
+    const part = { solid: counted, root: 0, hint: winner === 0 ? 1 : 0 };
+    assert.equal(nearestLoftTriangle(part, 10, 0, 0, 2, actual, counted, undefined, winner), winner);
+    assert.deepEqual(actual, expected);
+    assert.equal(reads, 1);
+    // A separate probe followed by the seeded search reads the winning face twice.
+    reads = 0;
+    assert.ok(projectLoftTriangle(counted, counted.triangleCoeffs!, winner, 10, 0, 0, 4, 4, actual) < 4);
+    assert.equal(nearestLoftTriangle({ ...part, hint: winner }, 10, 0, 0, 2, actual), winner);
+    assert.deepEqual(actual, expected);
+    assert.equal(reads, 2);
   });
 
   test("subtracts original coordinates before rounding a translated edge", (): void => {

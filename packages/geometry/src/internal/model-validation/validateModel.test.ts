@@ -40,6 +40,28 @@ const VALID_MODEL: IAutoMovieModel = {
 };
 
 describe("validateModel", (): void => {
+  test("returns malformed mesh references in order and accepts the repaired mesh", () => {
+    const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const indices = [0, 1, 2];
+    const part: IAutoMovieModel["parts"][number] = {
+      ...VALID_MODEL.parts[0]!,
+      geometry: { type: "mesh", mesh: { positions, indices, normals: null, uvs: null, skin: null } },
+    };
+    const model = { ...VALID_MODEL, parts: [part] };
+    for (const bad of [0.5, NaN, 3]) {
+      indices[1] = bad;
+      const result = validateModel({ model });
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map((error) => error.path), ["$input.parts[0].geometry.mesh.indices[1]"]);
+      indices[1] = 1;
+      assert.ok(validateModel({ model }).success);
+    }
+    positions.push(0);
+    const result = validateModel({ model });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error) => error.path), ["$input.parts[0].geometry.mesh.positions"]);
+  });
+
   test("admits a valid primitive model with resolved material references", (): void => {
     assert.deepEqual(validateModel({ model: VALID_MODEL }), { success: true, value: null });
   });

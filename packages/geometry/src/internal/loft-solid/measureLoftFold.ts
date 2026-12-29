@@ -157,7 +157,16 @@ export function measureLoftFold(
         leafQuery.hint = query.hint;
       }
       nearest =
-        nearestLoftTriangle(hasLeafQuery ? leafQuery! : query, cx, cy, cz, radius, foldHitScratch, query, scratch.nearest);
+        nearestLoftTriangle(
+          hasLeafQuery ? leafQuery! : query,
+          cx,
+          cy,
+          cz,
+          radius,
+          foldHitScratch,
+          query,
+          scratch.nearest,
+        );
       best = foldHitScratch[0]!;
       s1 = foldHitScratch[1]!;
       s2 = foldHitScratch[2]!;

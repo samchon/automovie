@@ -21,4 +21,5 @@ export interface ILoftSolidReadCache {
   readonly turns: number[];
   readonly nearests: number[];
   readonly clears: number[];
+  readonly windSlot?: Float64Array;
 }

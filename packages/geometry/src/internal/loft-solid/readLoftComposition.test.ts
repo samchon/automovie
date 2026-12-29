@@ -6,6 +6,7 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { cutLoftReading } from "./cutLoftReading";
 import { findActiveBlendDetail } from "./findActiveBlendDetail";
@@ -51,6 +52,29 @@ const round = ([, cy, cz]: AutoMovieVector3Tuple, [, y, z]: AutoMovieVector3Tupl
 /** The place on the skin of the lid that lies this way from its middle. */
 const onLid = (turn: number): AutoMovieVector3Tuple =>
   [0, LID![1] - ROUND * cosBinary64(turn), LID![2] - ROUND * sinBinary64(turn)];
+
+test("a nested solid getter cannot replace the outer winding evidence", () => {
+  const source = ball("body", BODY!);
+  const expected = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+  const nested = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+  const actual = new Map<ILoftComposition.IPart, ILoftWindingEvidence>();
+  const part: ILoftComposition.IPart = {
+    ...source,
+    get solid(): ILoftComposition.IPart["solid"] {
+      readLoftComposition(source, -12, 1, 2, Infinity, nested);
+      return source.solid;
+    },
+  };
+  const control = readLoftComposition(source, 7, 1, 2, Infinity, expected);
+  const reading = readLoftComposition(part, 7, 1, 2, Infinity, actual);
+  assert.ok(control && control.distance < 0);
+  assert.equal(reading?.distance, control.distance);
+  const inside = expected.get(source);
+  const outside = nested.get(source);
+  assert.ok(inside && outside);
+  assert.notEqual(inside.nearest, outside.nearest);
+  assert.deepEqual(actual.get(part), inside);
+});
 
 test("a part that is laid over the hollow of a cut without a round stays where it is over the wall", () => {
   // Skin of the lid that hangs in the hollow, as near to its wall as the join is wide.

@@ -14,7 +14,6 @@ import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { needsLoftLength } from "./needsLoftLength";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
-import { turnLoftFrame } from "./turnLoftFrame";
 import { windLoftSolid } from "./windLoftSolid";
 
 /**
@@ -93,19 +92,28 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
     if (seen[v] && !exact) return;
     seen[v] = 1;
     const o: number = 3 * v;
-    const [x, y, z] = leaveLoftFrame(
-      frame,
-      positions[o]!,
-      positions[o + 1]!,
-      positions[o + 2]!,
-    );
-    const [nx, ny, nz] = turnLoftFrame(
-      frame,
-      normals[o]!,
-      normals[o + 1]!,
-      normals[o + 2]!,
-    );
-    const bare: boolean = isWithin(taken, x, y, z);
+    const px0: number = positions[o]!;
+    const py0: number = positions[o + 1]!;
+    const pz0: number = positions[o + 2]!;
+    const nx0: number = normals[o]!;
+    const ny0: number = normals[o + 1]!;
+    const nz0: number = normals[o + 2]!;
+    let x: number = px0;
+    let y: number = py0;
+    let z: number = pz0;
+    let nx: number = nx0;
+    let ny: number = ny0;
+    let nz: number = nz0;
+    if (frame !== null) {
+      const { axes: [fp, fq, fr], origin: fo } = frame;
+      x = fo[0] + px0 * fp[0] + py0 * fq[0] + pz0 * fr[0];
+      y = fo[1] + px0 * fp[1] + py0 * fq[1] + pz0 * fr[1];
+      z = fo[2] + px0 * fp[2] + py0 * fq[2] + pz0 * fr[2];
+      nx = nx0 * fp[0] + ny0 * fq[0] + nz0 * fr[0];
+      ny = nx0 * fp[1] + ny0 * fq[1] + nz0 * fr[1];
+      nz = nx0 * fp[2] + ny0 * fq[2] + nz0 * fr[2];
+    }
+    const bare: boolean = taken.length > 0 && isWithin(taken, x, y, z);
     let best: ILoftBeside | null = null;
     let fold: number = 0;
     for (const { order, part: other, width, cell, cuts } of near) {
@@ -120,7 +128,19 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
       if (!exact && other.root === null) {
         reading = { distance: -Infinity, normal: [0, 0, 0] };
       } else {
-        const [a, b, c] = enterLoftFrame(other.frame, x, y, z);
+        let a: number = x;
+        let b: number = y;
+        let c: number = z;
+        const otherFrame = other.frame;
+        if (otherFrame !== null) {
+          const { axes: [op, oq, or], origin: oo } = otherFrame;
+          const dx: number = x - oo[0];
+          const dy: number = y - oo[1];
+          const dz: number = z - oo[2];
+          a = op[0] * dx + op[1] * dy + op[2] * dz;
+          b = oq[0] * dx + oq[1] * dy + oq[2] * dz;
+          c = or[0] * dx + or[1] * dy + or[2] * dz;
+        }
         const hint: number = hints[order]!;
         // A point inside is deeper than the known depth where no skin lies within that depth.
         const around: number = exact || skin === -Infinity
@@ -195,6 +215,8 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
               hit[2]!,
               knownTurns,
               windOut,
+              false,
+              scratch,
             );
             const turns: number =
               knownTurns !== undefined ? knownTurns : windOut[0]!;
@@ -223,6 +245,9 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
               hit[1]!,
               hit[2]!,
               dualCertified ? lastTurns[order]! : undefined,
+              undefined,
+              false,
+              scratch,
             );
           } else if (nearest === -2) {
             reading = null;
@@ -250,7 +275,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
         }
       }
       if (!reading || !(reading.distance <
-        limit) || isWithin(cuts, x, y, z))
+        limit) || (cuts.length > 0 && isWithin(cuts, x, y, z)))
         continue;
       const joined: number = bare ? 0 : width;
       if (Math.abs(reading.distance) < joined && joined > fold) fold = joined;
@@ -261,7 +286,19 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
           : { far: -Infinity, cell, width: joined, fold, order };
         continue;
       }
-      const [ox, oy, oz] = turnLoftFrame(other.frame, ...reading.normal);
+      const rnx: number = reading.normal[0]!;
+      const rny: number = reading.normal[1]!;
+      const rnz: number = reading.normal[2]!;
+      let ox: number = rnx;
+      let oy: number = rny;
+      let oz: number = rnz;
+      const oFrame = other.frame;
+      if (oFrame !== null) {
+        const { axes: [op, oq, or] } = oFrame;
+        ox = rnx * op[0] + rny * oq[0] + rnz * or[0];
+        oy = rnx * op[1] + rny * oq[1] + rnz * or[1];
+        oz = rnx * op[2] + rny * oq[2] + rnz * or[2];
+      }
       const cosine: number = nx * ox + ny * oy + nz * oz;
       if (reading.distance < -1e-6 * cell || cosine > 0)
         best = bare

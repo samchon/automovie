@@ -1,6 +1,7 @@
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import type { createNearestScratch } from "./createNearestScratch";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 import { windLoftSolid } from "./windLoftSolid";
@@ -22,6 +23,7 @@ export function finishLoftSolidReading(
   knownTurns?: number,
   windingOut?: Float64Array,
   skipDeepInside: boolean = false,
+  scratch?: ReturnType<typeof createNearestScratch>,
 ): ILoftSolidReading | null {
   if (nearestInput === -2) return null;
   // With no hit and no inside retry, only a caller collecting winding
@@ -74,13 +76,21 @@ export function finishLoftSolidReading(
   if (nearest < 0) {
     const inside: boolean = turns > 0;
     if (!inside || skipDeepInside) return null;
-    const retryHitScratch = new Float64Array(3);
-    nearest =
-      nearestLoftTriangle({ solid, root: 0, middle }, x, y, z, Infinity, retryHitScratch);
+    const retryHit: Float64Array = new Float64Array(3);
+    nearest = nearestLoftTriangle(
+      { solid, root: 0, middle },
+      x,
+      y,
+      z,
+      Infinity,
+      retryHit,
+      solid,
+      scratch,
+    );
     if (nearest < 0) return null;
-    best = retryHitScratch[0]!;
-    s1 = retryHitScratch[1]!;
-    s2 = retryHitScratch[2]!;
+    best = retryHit[0]!;
+    s1 = retryHit[1]!;
+    s2 = retryHit[2]!;
   }
   const { positions, normals, triangles } = solid;
   const v0: number = triangles[3 * nearest]!;

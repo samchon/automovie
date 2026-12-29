@@ -138,6 +138,7 @@ function contourLoftTree(
     turns: [],
     nearests: [],
     clears: [],
+    windSlot: new Float64Array(3),
   });
   const pointCache: ILoftSolidReadCache = makeReadCache();
   const centreCache: ILoftSolidReadCache = makeReadCache();
@@ -313,8 +314,48 @@ function contourLoftTree(
   ): number => {
     const key: number | string = gridKey(x, y, z);
     let value: number | undefined = corners.get(key);
-    if (value === undefined)
-      corners.set(key, (value = read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity));
+    if (value === undefined) {
+      const limit: number = 2 * size * unit;
+      if (near.type === "part") {
+        if (near.root === null) {
+          value = -Infinity;
+        } else {
+          const wx: number = ox + x * unit;
+          const wy: number = oy + y * unit;
+          const wz: number = oz + z * unit;
+          let lx: number = wx;
+          let ly: number = wy;
+          let lz: number = wz;
+          const frame = near.frame;
+          if (frame !== null) {
+            const { axes: [p, q, r], origin: fo } = frame;
+            const a: number = wx - fo[0];
+            const b: number = wy - fo[1];
+            const c: number = wz - fo[2];
+            lx = p[0] * a + p[1] * b + p[2] * c;
+            ly = q[0] * a + q[1] * b + q[2] * c;
+            lz = r[0] * a + r[1] * b + r[2] * c;
+          }
+          const solidReading: ILoftSolidReading | null = readLoftSolid(
+            near,
+            lx,
+            ly,
+            lz,
+            limit,
+            undefined,
+            false,
+            scratch,
+          );
+          value =
+            solidReading !== null && solidReading.distance < limit
+              ? solidReading.distance
+              : Infinity;
+        }
+      } else {
+        value = read(near, x, y, z, limit)?.distance ?? Infinity;
+      }
+      corners.set(key, value);
+    }
     return value;
   };
   const placeOf: (part: ILoftComposition.IPart) => number = prepareLoftOwners(
@@ -325,8 +366,9 @@ function contourLoftTree(
     { length: 3 * (maxOctave + 1) },
     () => new Map(),
   );
-  // Call-local scratch for single-part crossing hint reuse.
+  // Call-local scratch for single-part crossing hint & empty-ball winding reuse.
   const crossingHit: Float64Array = new Float64Array(3);
+  const crossingWind: Float64Array = new Float64Array(3);
   const crossingCursor: {
     solid: ILoftSolid;
     root: number | null;
@@ -388,6 +430,11 @@ function contourLoftTree(
         crossingCursor.hint = near.hint;
         const frame = near.frame;
         let solidReading: ILoftSolidReading | null = null;
+        let prevWx: number = 0;
+        let prevWy: number = 0;
+        let prevWz: number = 0;
+        let prevClear: number = 0;
+        let prevTurns: number = 0;
         for (let step = 0;; ++step) {
           const share: number = step < 2 && Math.abs(above - below) < Infinity
             ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
@@ -423,16 +470,54 @@ function contourLoftTree(
             scratch.nearest,
           );
           if (nearest >= 0) crossingCursor.hint = nearest;
+          // Certify winding across consecutive secant steps via dual empty-ball overlap
+          // while preserving `crossingCursor.middle = near.middle` for pruned `leaves` soundness.
+          let knownTurns: number | undefined;
+          const bestSq: number = crossingHit[0]!;
+          if (prevClear > 0) {
+            const dx: number = lx - prevWx;
+            const dy: number = ly - prevWy;
+            const dz: number = lz - prevWz;
+            const d2: number = dx * dx + dy * dy + dz * dz;
+            const pc2: number = prevClear * prevClear;
+            if (pc2 < Infinity && d2 < pc2 * (1 - 1e-12)) {
+              knownTurns = prevTurns;
+            } else if (bestSq > 0 && bestSq < Infinity) {
+              const rSum: number = prevClear + Math.sqrt(bestSq);
+              const rSum2: number = rSum * rSum;
+              if (rSum2 < Infinity && d2 < rSum2 * (1 - 1e-11)) {
+                knownTurns = prevTurns;
+              }
+            }
+          }
+          crossingWind[1] = -2;
+          crossingWind[2] = 0;
           const nextReading: ILoftSolidReading | null = finishLoftSolidReading(
             crossingCursor,
             lx,
             ly,
             lz,
             nearest,
-            crossingHit[0]!,
+            bestSq,
             crossingHit[1]!,
             crossingHit[2]!,
+            knownTurns,
+            knownTurns === undefined ? crossingWind : undefined,
+            false,
+            scratch.nearest,
           );
+          if (
+            knownTurns === undefined &&
+            crossingWind[1]! >= -1 &&
+            Number.isInteger(crossingWind[0]) &&
+            crossingWind[2]! > 0
+          ) {
+            prevWx = lx;
+            prevWy = ly;
+            prevWz = lz;
+            prevTurns = crossingWind[0]!;
+            prevClear = crossingWind[2]!;
+          }
           if (nextReading === null || nextReading.distance >= limit) {
             solidReading = null;
             break;
@@ -873,6 +958,26 @@ function contourLoftTree(
   /** Skins that cross in the cell of a vertex on a crease, and the widest round between them. */
   const skinsOf: Map<number, ReturnType<typeof listLoftCellSkins>> = new Map();
   const maxLookLimit: number = span * unit;
+  const landHit: Float64Array = new Float64Array(3);
+  const landWind: Float64Array = new Float64Array(3);
+  let landHints: Int32Array | null = null;
+  const landCursor: {
+    solid: ILoftSolid;
+    root: number | null;
+    middle: ILoftComposition.IPart["middle"];
+    middleClear: number | undefined;
+    leaves: Int32Array | undefined;
+    reach: number | undefined;
+    hint: number | undefined;
+  } = {
+    solid: placedSolids[0]!,
+    root: null,
+    middle: undefined,
+    middleClear: undefined,
+    leaves: undefined,
+    reach: undefined,
+    hint: undefined,
+  };
   /** Read the composition at a vertex. */
   const look = (id: number): ILoftComposition.IReading => {
     const o: number = 3 * id;
@@ -924,7 +1029,202 @@ function contourLoftTree(
   ): ILoftComposition.IReading => {
     const o: number = 3 * id;
     // Cells reach two sizes far.
-    const landed: number = (LANDED * reaches[id]!) / 2;
+    const reach: number = reaches[id]!;
+    const landed: number = (LANDED * reach) / 2;
+    const home = homes[id]!;
+    const homeNode: ILoftComposition = home[3];
+    if (homeNode.type === "part" && homeNode.root !== null) {
+      const homePart: ILoftComposition.IPart = homeNode;
+      const frame = homePart.frame;
+      const maxDist: number = (BESIDE / 2) * reach;
+      const maxD2: number = maxDist * maxDist;
+      const directTol: number = landed * (DIRECT / LANDED);
+      let prevWx: number = 0;
+      let prevWy: number = 0;
+      let prevWz: number = 0;
+      let prevClear: number = 0;
+      let prevTurns: number = 0;
+      const readLocalSingle = (ax: number, ay: number, az: number): ILoftSolidReading | null => {
+        const dx: number = ax - home[0];
+        const dy: number = ay - home[1];
+        const dz: number = az - home[2];
+        const d2: number = dx * dx + dy * dy + dz * dz;
+        const beside: boolean = d2 < Infinity && maxD2 > 0 && maxD2 < Infinity
+          ? d2 < maxD2
+          : hypotBinary64(dx, dy, dz) < maxDist;
+        if (!beside) return null;
+        let lx: number = ax;
+        let ly: number = ay;
+        let lz: number = az;
+        if (frame !== null) {
+          const { axes: [p, q, r], origin: fo } = frame;
+          const a: number = ax - fo[0];
+          const b: number = ay - fo[1];
+          const c: number = az - fo[2];
+          lx = p[0] * a + p[1] * b + p[2] * c;
+          ly = q[0] * a + q[1] * b + q[2] * c;
+          lz = r[0] * a + r[1] * b + r[2] * c;
+        }
+        landCursor.solid = homePart.solid;
+        landCursor.root = homePart.root;
+        landCursor.middle = homePart.middle;
+        landCursor.middleClear = homePart.middleClear;
+        landCursor.leaves = homePart.leaves;
+        landCursor.reach = homePart.reach;
+        const savedHint: number = landHints !== null ? landHints[id]! : -1;
+        landCursor.hint = savedHint >= 0 ? savedHint : homePart.hint;
+        const nearest: number = nearestLoftTriangle(
+          landCursor,
+          lx,
+          ly,
+          lz,
+          reach,
+          landHit,
+          homePart.solid,
+          scratch.nearest,
+        );
+        if (nearest >= 0 && landHints !== null) landHints[id] = nearest;
+        let knownTurns: number | undefined;
+        const bestSq: number = landHit[0]!;
+        if (prevClear > 0) {
+          const wdx: number = lx - prevWx;
+          const wdy: number = ly - prevWy;
+          const wdz: number = lz - prevWz;
+          const wd2: number = wdx * wdx + wdy * wdy + wdz * wdz;
+          const pc2: number = prevClear * prevClear;
+          if (pc2 < Infinity && wd2 < pc2 * (1 - 1e-12)) {
+            knownTurns = prevTurns;
+          } else if (bestSq > 0 && bestSq < Infinity) {
+            const rSum: number = prevClear + Math.sqrt(bestSq);
+            const rSum2: number = rSum * rSum;
+            if (rSum2 < Infinity && wd2 < rSum2 * (1 - 1e-11)) {
+              knownTurns = prevTurns;
+            }
+          }
+        }
+        landWind[1] = -2;
+        landWind[2] = 0;
+        const sr: ILoftSolidReading | null = finishLoftSolidReading(
+          landCursor,
+          lx,
+          ly,
+          lz,
+          nearest,
+          bestSq,
+          landHit[1]!,
+          landHit[2]!,
+          knownTurns,
+          knownTurns === undefined ? landWind : undefined,
+          false,
+          scratch.nearest,
+        );
+        if (
+          knownTurns === undefined &&
+          landWind[1]! >= -1 &&
+          Number.isInteger(landWind[0]) &&
+          landWind[2]! > 0
+        ) {
+          prevWx = lx;
+          prevWy = ly;
+          prevWz = lz;
+          prevTurns = landWind[0]!;
+          prevClear = landWind[2]!;
+        }
+        if (sr === null || !(sr.distance < reach)) return null;
+        if (frame !== null) sr.normal = turnLoftFrame(frame, ...sr.normal);
+        return sr;
+      };
+      let fastStep: number = 1;
+      for (; ; ++fastStep) {
+        const sr: ILoftSolidReading | null = readLocalSingle(
+          positions[o]!,
+          positions[o + 1]!,
+          positions[o + 2]!,
+        );
+        if (sr === null) break;
+        const rn0: number = sr.normal[0];
+        const rn1: number = sr.normal[1];
+        const rn2: number = sr.normal[2];
+        const rLen: number = hypotBinary64(rn0, rn1, rn2) || 1;
+        const nx: number = rn0 / rLen;
+        const ny: number = rn1 / rLen;
+        const nz: number = rn2 / rLen;
+        if (fastStep === 1 && !creased[id]) {
+          const ox0: number = normals[o]!;
+          const oy0: number = normals[o + 1]!;
+          const oz0: number = normals[o + 2]!;
+          if (nx * ox0 + ny * oy0 + nz * oz0 < 0) {
+            // Fall back to the full general path if a fold flips the normal.
+            break;
+          }
+        }
+        positions[o] = positions[o]! - sr.distance * nx;
+        positions[o + 1] = positions[o + 1]! - sr.distance * ny;
+        positions[o + 2] = positions[o + 2]! - sr.distance * nz;
+        normals[o] = nx;
+        normals[o + 1] = ny;
+        normals[o + 2] = nz;
+        if (fastStep === steps || Math.abs(sr.distance) < directTol) {
+          return {
+            distance: sr.distance,
+            hold: 1,
+            fold: 0,
+            parts: [{ part: homePart, weight: 1, reading: sr }],
+          };
+        }
+      }
+      for (let step: number = fastStep; ; ++step) {
+        let reading: ILoftComposition.IReading = look(id);
+        slopeInto(reading, slopeScratch);
+        let nx: number = slopeScratch[0]!;
+        let ny: number = slopeScratch[1]!;
+        let nz: number = slopeScratch[2]!;
+        if (step === 1 && !creased[id]) {
+          const ox0: number = normals[o]!;
+          const oy0: number = normals[o + 1]!;
+          const oz0: number = normals[o + 2]!;
+          if (nx * ox0 + ny * oy0 + nz * oz0 < 0) {
+            const sx: number = positions[o]!;
+            const sy: number = positions[o + 1]!;
+            const sz: number = positions[o + 2]!;
+            const dseedx: number = seeds[o]! - sx;
+            const dseedy: number = seeds[o + 1]! - sy;
+            const dseedz: number = seeds[o + 2]! - sz;
+            for (const shift of [0.5, 1]) {
+              positions[o] = sx + shift * dseedx;
+              positions[o + 1] = sy + shift * dseedy;
+              positions[o + 2] = sz + shift * dseedz;
+              const trial = look(id);
+              slopeInto(trial, slopeScratch);
+              const tx: number = slopeScratch[0]!;
+              const ty: number = slopeScratch[1]!;
+              const tz: number = slopeScratch[2]!;
+              if (tx * ox0 + ty * oy0 + tz * oz0 > 0) {
+                reading = trial;
+                nx = tx;
+                ny = ty;
+                nz = tz;
+                break;
+              }
+              positions[o] = sx;
+              positions[o + 1] = sy;
+              positions[o + 2] = sz;
+            }
+          }
+        }
+        positions[o] = positions[o]! - reading.distance * nx;
+        positions[o + 1] = positions[o + 1]! - reading.distance * ny;
+        positions[o + 2] = positions[o + 2]! - reading.distance * nz;
+        normals[o] = nx;
+        normals[o + 1] = ny;
+        normals[o + 2] = nz;
+        if (
+          step === steps ||
+          Math.abs(reading.distance) < (reading.parts.length > 1 ? landed : directTol)
+        )
+          return reading;
+      }
+    }
     for (let step = 1;; ++step) {
       let reading: ILoftComposition.IReading = look(id);
       slopeInto(reading, slopeScratch);
@@ -1240,6 +1540,7 @@ function contourLoftTree(
     z,
   ) =>
     (read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity) < 0);
+  landHints = new Int32Array(count).fill(-1);
   const marks: number[][][] = Array.from({ length: count }, () => []);
   const { seeds, choose, thin } = prepareLoftReturns(marks, origin, unit);
   const owns: ILoftCell[] = [];

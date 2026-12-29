@@ -1,7 +1,6 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { containsLoftReach } from "./containsLoftReach";
-import { loftBoxDistance } from "./loftBoxDistance";
 import { loftBoxInReach } from "./loftBoxInReach";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { needsLoftLength } from "./needsLoftLength";
@@ -28,17 +27,23 @@ function nodeInReach(
   pz: number,
   reach: number,
   reach2: number,
+  loReach2: number,
+  hiReach2: number,
 ): boolean {
-  return loftBoxInReach(
-    bounds,
-    node,
-    px,
-    py,
-    pz,
-    reach,
-    reach2,
-    loftBoxDistance(bounds, node, px, py, pz),
-  );
+  const k: number = 6 * node;
+  const lx: number = bounds[k]!;
+  const hx: number = bounds[k + 3]!;
+  const dx: number = px < lx ? lx - px : px > hx ? px - hx : 0;
+  const ly: number = bounds[k + 1]!;
+  const hy: number = bounds[k + 4]!;
+  const dy: number = py < ly ? ly - py : py > hy ? py - hy : 0;
+  const lz: number = bounds[k + 2]!;
+  const hz: number = bounds[k + 5]!;
+  const dz: number = pz < lz ? lz - pz : pz > hz ? pz - hz : 0;
+  const d2: number = dx * dx + dy * dy + dz * dz;
+  if (d2 < loReach2) return true;
+  if (d2 > hiReach2) return false;
+  return loftBoxInReach(bounds, node, px, py, pz, reach, reach2, d2);
 }
 
 /**
@@ -83,6 +88,12 @@ export function pruneLoftComposition(
     const reach2: number = reach * reach;
     // Leave boxes with indistinguishable squares for the search by length.
     if (needsLoftLength(solid.bounds, px, py, pz, reach, reach2)) return tree;
+    const reachErr: number =
+      reach2 === Infinity || reach2 === 0
+        ? 0
+        : 8 * Number.EPSILON * reach2 + 8 * Number.MIN_VALUE;
+    const loReach2: number = reach2 === Infinity ? Infinity : reach2 - reachErr;
+    const hiReach2: number = reach2 === Infinity ? Infinity : reach2 + reachErr;
     const bounds: Float64Array = solid.bounds;
     let canFilterLeaves: boolean = false;
     if (
@@ -101,13 +112,16 @@ export function pruneLoftComposition(
       let keptCount: number = 0;
       for (let i: number = 0; i < parentLeaves.length; ++i) {
         const leaf: number = parentLeaves[i]!;
-        if (nodeInReach(bounds, leaf, px, py, pz, reach, reach2)) {
+        if (nodeInReach(bounds, leaf, px, py, pz, reach, reach2, loReach2, hiReach2)) {
           PRUNE_GATHER_KEPT[keptCount++] = leaf;
         }
       }
       if (keptCount > 0) {
         root = keptCount === 1 ? PRUNE_GATHER_KEPT[0]! : tree.root;
-        leaves = PRUNE_GATHER_KEPT.slice(0, keptCount);
+        leaves =
+          keptCount === parentLeaves.length
+            ? parentLeaves
+            : PRUNE_GATHER_KEPT.slice(0, keptCount);
       }
     } else {
       const { nodes } = solid;
@@ -116,7 +130,7 @@ export function pruneLoftComposition(
       let node: number = tree.root;
       let forkFirst: number = -1;
       let forkSecond: number = -1;
-      if (nodeInReach(bounds, node, px, py, pz, reach, reach2)) {
+      if (nodeInReach(bounds, node, px, py, pz, reach, reach2, loReach2, hiReach2)) {
         for (;;) {
           const first: number = nodes[2 * node]!;
           const second: number = nodes[2 * node + 1]!;
@@ -124,8 +138,12 @@ export function pruneLoftComposition(
             root = node;
             break;
           }
-          const hitFirst: boolean = nodeInReach(bounds, first, px, py, pz, reach, reach2);
-          const hitSecond: boolean = nodeInReach(bounds, second, px, py, pz, reach, reach2);
+          const hitFirst: boolean = nodeInReach(
+            bounds, first, px, py, pz, reach, reach2, loReach2, hiReach2,
+          );
+          const hitSecond: boolean = nodeInReach(
+            bounds, second, px, py, pz, reach, reach2, loReach2, hiReach2,
+          );
           if (hitFirst && hitSecond) {
             root = node;
             forkFirst = first;
@@ -139,7 +157,12 @@ export function pruneLoftComposition(
       }
       if (root !== null) {
         if (forkSecond < 0) {
-          leaves = Int32Array.of(root);
+          leaves =
+            tree.leaves !== undefined &&
+            tree.leaves.length === 1 &&
+            tree.leaves[0] === root
+              ? tree.leaves
+              : Int32Array.of(root);
         } else {
           // Bounded leaf gather: abort immediately if > LEAF_LIST_CAP leaves
           // overlap, avoiding large allocations and linear scans on upper cells.
@@ -160,7 +183,11 @@ export function pruneLoftComposition(
             }
             const cur: number = PRUNE_GATHER_STACK[--stackTop]!;
             const proven: number = PRUNE_GATHER_PROVEN[stackTop]!;
-            if (proven === 0 && !nodeInReach(bounds, cur, px, py, pz, reach, reach2)) continue;
+            if (
+              proven === 0 &&
+              !nodeInReach(bounds, cur, px, py, pz, reach, reach2, loReach2, hiReach2)
+            )
+              continue;
             const first: number = nodes[2 * cur]!;
             const second: number = nodes[2 * cur + 1]!;
             if (second < 0) {

@@ -31,6 +31,7 @@ export function nearestLoftTriangle(
   out: Float64Array,
   vertices: Pick<ILoftSolid, "positions" | "triangles"> = part.solid,
   scratch?: ReturnType<typeof createNearestScratch>,
+  previousHint: number = -1,
 ): number {
   const { solid, root, middle, leaves, reach: prunedReach, hint } = part;
   if (root === null) return -1;
@@ -64,22 +65,23 @@ export function nearestLoftTriangle(
 
     // Seed the upper bound from the parent cell's nearest triangle (exact, bit-identical tie order),
     // and record it so the leaf scan never re-evaluates it a second time.
-    const evaluatedHint: number = hint !== undefined && hint >= 0 ? hint : -1;
+    let evaluatedHint: number = hint !== undefined && hint >= 0 ? hint : -1;
+    // A previous fold can point straight to the opposite wall. Keep its
+    // projection and shares together when it improves on the incident face.
+    let projected: number | undefined;
+    if (previousHint >= 0 && previousHint !== evaluatedHint && triangleCoeffs !== undefined) {
+      const previous: number = projectLoftTriangle(
+        solid, triangleCoeffs, previousHint, x, y, z, limit2, ceiling, shared,
+      );
+      if (previous < limit * limit) {
+        projected = previous;
+        evaluatedHint = previousHint;
+      }
+    }
     if (evaluatedHint >= 0) {
-      const d: number =
-        triangleCoeffs !== undefined
-          ? projectLoftTriangle(
-              solid,
-              triangleCoeffs,
-              evaluatedHint,
-              x,
-              y,
-              z,
-              limit2,
-              ceiling,
-              shared,
-            )
-          : measureLoftTriangle(solid, evaluatedHint, x, y, z, shared, limit2);
+      const d: number = projected ?? (triangleCoeffs !== undefined
+        ? projectLoftTriangle(solid, triangleCoeffs, evaluatedHint, x, y, z, limit2, ceiling, shared)
+        : measureLoftTriangle(solid, evaluatedHint, x, y, z, shared, limit2));
       if (
         compareLoftWitness(
           vertices,
@@ -126,10 +128,32 @@ export function nearestLoftTriangle(
         if (leafDist > ceiling) continue;
         if (slabs !== undefined) {
           const s: number = 5 * leaf;
-          if (slabs[s] !== 0 || slabs[s + 1] !== 0 || slabs[s + 2] !== 0) {
-            leafDist =
-              refineLoftBoxDistance(slabs, s, bounds, leaf, x, y, z, leafDist, ceiling);
-            if (leafDist > ceiling) continue;
+          const ux: number = slabs[s]!;
+          const uy: number = slabs[s + 1]!;
+          const uz: number = slabs[s + 2]!;
+          if (ux !== 0 || uy !== 0 || uz !== 0) {
+            const qx: number = ux * x;
+            const qy: number = uy * y;
+            const qz: number = uz * z;
+            const dot: number = qx + qy + qz;
+            const lo: number = slabs[s + 3]!;
+            const raw: number = dot < lo ? lo - dot : dot - slabs[s + 4]!;
+            if (raw > 0 && raw * raw > leafDist) {
+              const gap: number =
+                raw -
+                (8 * Number.EPSILON *
+                  ((qx < 0 ? -qx : qx) + (qy < 0 ? -qy : qy) + (qz < 0 ? -qz : qz) + raw) +
+                  8 * Number.MIN_VALUE);
+              if (gap > 0) {
+                const square: number = gap * gap;
+                if (square < Infinity) {
+                  if (square * (1 - 4 * Number.EPSILON) > ceiling) continue;
+                  leafDist =
+                    refineLoftBoxDistance(slabs, s, bounds, leaf, x, y, z, leafDist, ceiling);
+                  if (leafDist > ceiling) continue;
+                }
+              }
+            }
           }
         }
         const first: number = nodes[2 * leaf]!;
@@ -148,33 +172,47 @@ export function nearestLoftTriangle(
               ceiling,
               shared,
             );
-            if (
-              d < Infinity &&
-              compareLoftWitness(
-                vertices,
-                k,
-                x,
-                y,
-                z,
-                reach,
-                d,
-                best,
-                ceiling,
-                nearest,
-                s1,
-                s2,
-                shared,
-                winners,
-                0,
-              )
-            ) {
-              best = d;
-              ceiling =
-                best + (8 * Number.EPSILON * best +
-                8 * Number.MIN_VALUE) + shared[0]!;
-              nearest = k;
-              s1 = shared[1]!;
-              s2 = shared[2]!;
+            if (d < Infinity) {
+              let take: boolean;
+              if (best === Infinity || reach <= 0) {
+                take = d < best;
+              } else {
+                const err: number =
+                  shared[0]! + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE);
+                if (d + err < best - (ceiling - best)) {
+                  if (winners[0] !== undefined) winners[0] = undefined;
+                  take = true;
+                } else if (d - err > ceiling) {
+                  take = false;
+                } else {
+                  take = compareLoftWitness(
+                    vertices,
+                    k,
+                    x,
+                    y,
+                    z,
+                    reach,
+                    d,
+                    best,
+                    ceiling,
+                    nearest,
+                    s1,
+                    s2,
+                    shared,
+                    winners,
+                    0,
+                  );
+                }
+              }
+              if (take) {
+                best = d;
+                ceiling =
+                  best + (8 * Number.EPSILON * best +
+                  8 * Number.MIN_VALUE) + shared[0]!;
+                nearest = k;
+                s1 = shared[1]!;
+                s2 = shared[2]!;
+              }
             }
           }
         } else {

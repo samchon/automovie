@@ -32,7 +32,6 @@ import { sampleLoftCharts } from "../../internal/loft-solid/sampleLoftCharts";
 import { shareLoftSkin } from "../../internal/loft-solid/shareLoftSkin";
 import { tellTurnedLoftTriangles } from "../../internal/loft-solid/tellTurnedLoftTriangles";
 import { turnAboutAxis } from "../../internal/loft-solid/turnAboutAxis";
-import { turnLoftFrame } from "../../internal/loft-solid/turnLoftFrame";
 
 /**
  * Closed bodies assembled from separately lofted parts.
@@ -124,9 +123,29 @@ export namespace AutoMovieGeometryLoftAssembly {
     // The mesh is cut with the mirror at x = 0, and all places are seen from there.
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
     const symmetric: boolean = mirror !== undefined;
+    // A single unreflected part tries `meshLoftGrid` first using only the sampled grid
+    // and root AABB, avoiding BVH/dipole/slab/coeff construction unless self-contact
+    // requires falling back to full dual contouring.
+    const singleUnreflected: boolean =
+      !symmetric &&
+      tree.type === "part" &&
+      (!tree.places || tree.places.length <= 1);
+    if (singleUnreflected) {
+      const partNode = tree as IPart;
+      const lightSolid: ILoftSolid = prepareLoftSolid(partNode.sketch, true);
+      const place: ILoftFrame | null = partNode.places?.[0] ?? null;
+      const alone: IMesh | null = meshLoftGrid({
+        type: "part",
+        name: partNode.name,
+        solid: lightSolid,
+        frame: place,
+        root: 0,
+      });
+      if (alone !== null) return alone;
+    }
     const body: ILoftComposition = composeLoftNodes(tree, view);
     // A part that joins nothing knows its surface already, unless it crosses itself.
-    const alone: IMesh | null = body.type === "part" && !symmetric
+    const alone: IMesh | null = !singleUnreflected && body.type === "part" && !symmetric
       ? meshLoftGrid(body)
       : null;
     return alone ??
@@ -157,11 +176,14 @@ export namespace AutoMovieGeometryLoftAssembly {
   ): { readonly mesh: IMesh; readonly net: INet } {
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
     const symmetric: boolean = mirror !== undefined;
-    const body: ILoftComposition = shareLoftSkin(
-      composeLoftNodes(tree, view),
-      symmetric,
-    );
-    const cut: IMesh = contourLoftComposition(body, symmetric);
+    const composed: ILoftComposition = composeLoftNodes(tree, view);
+    const alone: IMesh | null = composed.type === "part" && !symmetric
+      ? meshLoftGrid(composed)
+      : null;
+    const body: ILoftComposition = alone
+      ? composed
+      : shareLoftSkin(composed, symmetric);
+    const cut: IMesh = alone ?? contourLoftComposition(body, symmetric);
     const source: Float64Array = cut.parts.length > 1
       ? Float64Array.from(loftNetSource(tree, view))
       : new Float64Array();
@@ -308,20 +330,21 @@ export namespace AutoMovieGeometryLoftAssembly {
     normals: Float64Array,
   ): void {
     if (!view) return;
-    for (let i = 0; i < positions.length; i += 3) {
-      positions.set(
-        leaveLoftFrame(
-          view,
-          positions[i]!,
-          positions[i + 1]!,
-          positions[i + 2]!,
-        ),
-        i,
-      );
-      normals.set(
-        turnLoftFrame(view, normals[i]!, normals[i + 1]!, normals[i + 2]!),
-        i,
-      );
+    const [[p0, p1, p2], [q0, q1, q2], [r0, r1, r2]] = view.axes;
+    const [o0, o1, o2] = view.origin;
+    for (let i: number = 0; i < positions.length; i += 3) {
+      const px: number = positions[i]!;
+      const py: number = positions[i + 1]!;
+      const pz: number = positions[i + 2]!;
+      positions[i] = p0 * px + q0 * py + r0 * pz + o0;
+      positions[i + 1] = p1 * px + q1 * py + r1 * pz + o1;
+      positions[i + 2] = p2 * px + q2 * py + r2 * pz + o2;
+      const nx: number = normals[i]!;
+      const ny: number = normals[i + 1]!;
+      const nz: number = normals[i + 2]!;
+      normals[i] = p0 * nx + q0 * ny + r0 * nz;
+      normals[i + 1] = p1 * nx + q1 * ny + r1 * nz;
+      normals[i + 2] = p2 * nx + q2 * ny + r2 * nz;
     }
   }
 

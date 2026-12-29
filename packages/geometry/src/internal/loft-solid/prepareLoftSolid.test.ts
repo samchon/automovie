@@ -200,3 +200,36 @@ test("prepareLoftNodeSlabs reuses dipole node areas without recomputing triangle
     `expected >= ${9 * triCount} fewer position reads, got ${posReadsNoAreas} vs ${posReadsWithAreas}`,
   );
 });
+
+test("lightweight preparation matches full winding, normals, positions, charts, and root bounds on translated thin solids", () => {
+  for (const offset of [0, 1e6]) {
+    for (const flip of [false, true]) {
+      const baseRows: AutoMovieVector3Tuple[][] = [0, 0.25, 0.5].map((y) => {
+        const ring: AutoMovieVector3Tuple[] = Array.from({ length: 8 }, (_, j): AutoMovieVector3Tuple => {
+          const a: number = (Math.PI * j) / 4;
+          return [
+            offset + 0.05 * AutoMovieGeometryMath.cos(a),
+            offset + y,
+            offset + 0.02 * AutoMovieGeometryMath.sin(a),
+          ];
+        });
+        return flip ? ring.slice().reverse() : ring;
+      });
+      const sketch: ILoftSolidSketch = {
+        detail: 0.2,
+        rows: baseRows,
+        start: [offset, offset - 0.1, offset],
+        end: [offset, offset + 0.6, offset],
+      };
+      const full: ILoftSolid = prepareLoftSolid(sketch, false);
+      const light: ILoftSolid = prepareLoftSolid(sketch, true);
+      assert.equal(light.reversed, full.reversed);
+      assert.deepEqual(light.positions, full.positions);
+      assert.deepEqual(light.normals, full.normals);
+      assert.deepEqual(light.charts, full.charts);
+      assert.deepEqual(light.bounds, full.bounds.subarray(0, 6));
+      assert.equal(light.triangles.length, 0);
+      assert.equal(light.nodes.length, 0);
+    }
+  }
+});

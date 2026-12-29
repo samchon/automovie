@@ -38,5 +38,6 @@ export function readLoftSolid(
     undefined,
     windingOut,
     skipDeepInside,
+    scratch?.nearest,
   );
 }
