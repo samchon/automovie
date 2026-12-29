@@ -11,7 +11,7 @@ import type { IRatio } from "../edit-clock/IRatio";
 import { displayTime } from "../edit-clock/displayTime";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
-import type { ICompiledScene } from "./ICompiledScene";
+import type { ICompiledScene, IReportRead } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
 import { eachOwner } from "./eachOwner";
 import { resolveBound } from "./resolveBound";
@@ -36,92 +36,100 @@ export function compileScenes(
   shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before" | "chain"> | null)[],
   modes?: readonly ("full" | "clock")[],
 ): readonly (ICompiledScene | null)[] {
-  // Record which full scene-chain paths require an eager staging report.
-  const fullNodes: Set<IBinding.IEarlierNode> = new Set();
-  const fullPaths: Set<string> = new Set();
-  for (let s: number = 0; s < shots.length; ++s) {
-    const shot = shots[s];
-    if (!shot || (modes?.[s] ?? "full") !== "full") continue;
-    if (shot.chain !== undefined) {
-      fullNodes.add(shot.chain);
-      continue;
-    }
-    let chainKey: string = "";
-    for (let i: number = shot.before.length - 1; i >= 0; --i)
-      chainKey = `${chainKey}\0${JSON.stringify(eachOwner(shot.before[i]!.scene))}`;
-    chainKey = `${chainKey}\0${JSON.stringify(eachOwner(shot.scene))}`;
-    fullPaths.add(chainKey);
+  // The parent identifies the whole prefix. Collect all demand before choosing
+  // motion or full compilation, regardless of how a shot described that prefix.
+  const first = new Map<string, IPlan>();
+  const linked = new Map<IBinding.IEarlierNode, IPlan>();
+  const order: IPlan[] = [];
+  function admit(
+    earlier: IPlan | null,
+    scene: IBinding.IEarlier["scene"],
+    staging: IBinding.IEarlier["staging"],
+    at: IBinding.IEarlier["at"] | undefined,
+  ): IPlan {
+    const siblings = earlier?.later ?? first;
+    const key = JSON.stringify([eachOwner(scene), eachOwner(staging), at],
+      (_, value: unknown) => typeof value === "number" && !Number.isFinite(value)
+        ? String(value) : value);
+    const known = siblings.get(key);
+    if (known) return known;
+    const plan: IPlan = { earlier, later: new Map(), staging, at, full: false };
+    order.push(plan);
+    siblings.set(key, plan);
+    return plan;
   }
-  // The scenes that went before decide how a scene begins, so its place in the tree is known by the whole row.
-  const first: Map<string, INode> = new Map();
-  const compiledByNode: Map<IBinding.IEarlierNode, INode> = new Map();
-  function compileLinked(node: IBinding.IEarlierNode): INode {
-    const hit: INode | undefined = compiledByNode.get(node);
-    if (hit !== undefined) return hit;
-    const earlier: INode | null =
-      node.earlier === null ? null : compileLinked(node.earlier);
-    const known: Map<string, INode> = earlier ? earlier.later : first;
-    let compiled: INode | undefined = known.get(node.key);
-    if (!compiled) {
-      compiled = {
-        ...compileScene(
-          request,
-          node.staging,
-          earlier,
-          node.at,
-          fullNodes.has(node),
-        ),
-        later: new Map(),
-      };
-      known.set(node.key, compiled);
+  function visit(end: IBinding.IEarlierNode): IPlan {
+    const steps: IBinding.IEarlierNode[] = [];
+    let node: IBinding.IEarlierNode | null = end;
+    while (node && !linked.has(node)) {
+      steps.push(node);
+      node = node.earlier;
     }
-    compiledByNode.set(node, compiled);
-    return compiled;
+    let parent: IPlan | null = node && linked.get(node)!;
+    while (steps.length) {
+      const step = steps.pop()!;
+      parent = admit(parent, step.scene, step.staging, step.at);
+      linked.set(step, parent);
+    }
+    return parent!;
   }
-  return shots.map((shot): ICompiledScene | null => {
+  const selected = shots.map((shot, index): IPlan | null => {
     if (!shot) return null;
-    if (shot.chain !== undefined) return compileLinked(shot.chain);
-    const row: readonly Pick<IBinding.IEarlier, "scene" | "staging">[] = [
-      { scene: shot.scene, staging: shot.staging.selection },
-      ...shot.before,
-    ];
-    let chainKey: string = "";
-    return row.reduceRight<INode | null>((earlier, { scene, staging }, i) => {
-      const known: Map<string, INode> = earlier ? earlier.later : first;
-      const key: string = JSON.stringify(eachOwner(scene));
-      chainKey = `${chainKey}\0${key}`;
-      let node: INode | undefined = known.get(key);
-      if (!node) {
-        node = {
-          ...compileScene(
-            request,
-            staging,
-            earlier,
-            shot.before[i]?.at,
-            fullPaths.has(chainKey),
-          ),
-          later: new Map(),
-        };
-        known.set(key, node);
-      }
-      return node;
-    }, null);
+    let plan: IPlan;
+    if (shot.chain) plan = visit(shot.chain);
+    else {
+      let parent: IPlan | null = null;
+      const row = shot.before;
+      for (let i = row.length - 1; i >= 0; --i)
+        parent = admit(parent, row[i]!.scene, row[i]!.staging, row[i + 1]?.at);
+      plan = admit(parent, shot.scene, shot.staging.selection, row[0]?.at);
+    }
+    if (modes?.[index] !== "clock") plan.full = true;
+    return plan;
   });
+  for (const plan of order)
+    plan.value = compileScene(request, plan.staging, plan.earlier?.value ?? null, plan.at, plan.full);
+  return selected.map((plan) => plan?.value ?? null);
+}
+
+interface IPlan {
+  readonly earlier: IPlan | null;
+  readonly later: Map<string, IPlan>;
+  readonly staging: IBinding.IEarlier["staging"];
+  readonly at: IBinding.IEarlier["at"] | undefined;
+  full: boolean;
+  value?: INode;
 }
 
 interface INode extends ICompiledScene {
-  /** The scenes that go on from it, by their owners. */
-  readonly later: Map<string, INode>;
+  readonly earlier: INode | null;
+  readonly direct: readonly IAutoMovieCompilerDependency[];
+}
+
+/** Materialize just the requested chain, in the order of its reads. */
+function dependenciesOf(scene: INode): readonly IAutoMovieCompilerDependency[] {
+  const rows: IAutoMovieCompilerDependency[] = [];
+  for (let node: INode | null = scene; node; node = node.earlier)
+    for (let i = node.direct.length - 1; i >= 0; --i)
+      rows.push(node.direct[i]!);
+  return rows.reverse();
 }
 
 /** @param at The moment of the earlier scene at which this one begins. */
 function compileScene(
   request: Pick<IAutoMovieCompilerRequest, "staging" | "trace">,
   staging: IAutoMovieCompilerSelection<"staging">,
-  earlier: ICompiledScene | null,
+  earlier: INode | null,
   at: IBinding.IEarlier["at"] | undefined,
   needsReport: boolean,
-): ICompiledScene {
+): INode {
+  let handoffReport: IReportRead | undefined;
+  const direct: IAutoMovieCompilerDependency[] = [];
+  function onReport(): void {
+    if (!earlier?.reportRead) return;
+    handoffReport = earlier.reportRead;
+    direct.push(handoffReport.dependency);
+  }
   const faults: ICompiledScene["faults"][number][] = [];
   const before: IAutoMovieStagingCompilation | null = earlier &&
     earlier.result.value;
@@ -130,12 +138,11 @@ function compileScene(
     ...(earlier && before && at && {
       continues: {
         motion: before.motion,
-        second: secondOf(earlier, before, at, faults),
+        second: secondOf(earlier, before, at, faults, onReport),
       },
     }),
   };
-  const priorDeps: readonly IAutoMovieCompilerDependency[] =
-    earlier?.dependencies ?? [];
+
   if (!needsReport && typeof request.staging.motion === "function") {
     const traced = traceRequest(request, () => request.staging.motion(asked));
     const motionResult = traced.value;
@@ -152,45 +159,36 @@ function compileScene(
                 ? null
                 : { motion: motionResult.value, report: EMPTY_REPORT },
           };
-    let cachedReport: Pick<IAutoMovieStagingReport, "statements"> | null | undefined;
+    direct.push(traced.dependency);
+    let read: IReportRead | undefined;
     const readReport = (): Pick<IAutoMovieStagingReport, "statements"> | null => {
-      if (cachedReport !== undefined) return cachedReport;
-      if (typeof request.staging.report !== "function") {
-        cachedReport = null;
-        return cachedReport;
-      }
-      const reported = request.staging.report(asked);
-      for (const finding of [
-        ...(reported.success ? [] : reported.errors),
-        ...(reported.warnings ?? []),
-      ]) {
-        faults.push({
-          value: finding.value,
-          expected: finding.expected,
-          reason: finding.reason,
-          fix: finding.fix,
-        });
-      }
-      cachedReport = reported.value ?? null;
-      return cachedReport;
+      if (typeof request.staging.report !== "function") return null;
+      read ??= traceRequest(request, () => request.staging.report(asked));
+      return read.value.value;
     };
     return {
       staging,
       asked,
       result,
       readReport,
+      get reportRead() { return read; },
       earlier,
-      dependencies: [...priorDeps, traced.dependency],
+      direct,
+      handoffReport,
+      get dependencies() { return dependenciesOf(this); },
       faults,
     };
   }
   const traced = traceRequest(request, () => request.staging.compile(asked));
+  direct.push(traced.dependency);
   return {
     staging,
     asked,
     result: traced.value,
     earlier,
-    dependencies: [...priorDeps, traced.dependency],
+    direct,
+    handoffReport,
+    get dependencies() { return dependenciesOf(this); },
     faults,
   };
 }
@@ -200,6 +198,7 @@ function secondOf(
   compiled: IAutoMovieStagingCompilation,
   bound: IBinding.IEarlier["at"],
   faults: ICompiledScene["faults"][number][],
+  onReport: () => void,
 ): number {
   const { end } = compiled.motion.interval;
   function tell(expected: string, reason: string, fix: string): void {
@@ -212,7 +211,7 @@ function secondOf(
   }
   const time: IRatio | null = resolveBound(
     bound,
-    (moment): IFilmResult<number> => stagedBound(compiled, moment, earlier),
+    (moment): IFilmResult<number> => stagedBound(compiled, moment, earlier, onReport),
     (errors): void => {
       for (const { expected, reason, fix } of errors)
         tell(expected, reason, fix);

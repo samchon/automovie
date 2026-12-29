@@ -14,8 +14,9 @@ export function stagedBound(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>,
   scene: Pick<ICompiledScene, "instant" | "readReport">,
+  onReport?: () => void,
 ): IFilmResult<number> {
-  const found: IFilmResult<number> = stagedInstant(scene, motion, report, bound);
+  const found: IFilmResult<number> = stagedInstant(scene, motion, report, bound, onReport);
   if (!found.success) return found;
   const second: number = found.value + bound.offset;
   const { start, end } = motion.interval;

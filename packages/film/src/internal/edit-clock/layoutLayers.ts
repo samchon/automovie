@@ -36,13 +36,11 @@ export function layoutLayers(
   layers: NonNullable<IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>["layers"]>,
   sources: ReadonlyMap<string, ISourceRange | null>,
   edit: Omit<IEdit, "layers">,
+  ids: Set<string>,
 ): IFilmResult<ILayerSpan[], ILayerSpan[]> {
   const found: IFindings = { errors: [], warnings: [] };
   const spans: ILayerSpan[] = [];
   const names: Set<string> = new Set();
-  const ids: Set<string> = new Set(
-    edit.spans.map(({ entry }): string => entry.entryId),
-  );
   const film: IRatio = edit.spans.at(-1)!.end;
   function fault(
     segments: readonly (string | number)[],

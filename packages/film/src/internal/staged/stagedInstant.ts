@@ -22,7 +22,8 @@ export function stagedInstant(
   motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
   report: Pick<IAutoMovieStagingReport, "statements"> | null,
   moment: Pick<IAutoMovieShotMoment, "path" | "passes" | "side">,
+  onReport?: () => void,
 ): IFilmResult<number> {
   scene.instant ??= prepareStagedInstant(motion, scene.readReport ?? report);
-  return scene.instant(moment);
+  return scene.instant(moment, onReport);
 }
