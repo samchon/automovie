@@ -7,11 +7,14 @@
  * returned after the last question, which shows one that a later question wrote over.
  *
  * @param prepare Prepares a reader that has been asked nothing.
+ * @throws RangeError when no question exercises the reader.
  */
 export function readEveryOrder<Question, Answer>(
   prepare: () => (question: Question) => Answer,
   questions: readonly Question[],
 ): Record<"kept" | "fresh", Record<string, readonly (readonly Answer[])[]>> {
+  if (questions.length === 0)
+    throw new RangeError("At least one question must exercise the prepared reader");
   const forward: readonly number[] = questions.map((_, index) => index);
   const orders: Record<string, readonly number[]> = {
     forward,
