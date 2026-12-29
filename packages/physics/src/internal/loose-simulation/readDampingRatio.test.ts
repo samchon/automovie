@@ -104,3 +104,68 @@ test("damping ratio matches reference within derived restitution tolerance acros
   assert.ok(Object.is(readDampingRatio(1), 0));
   assert.ok(Object.is(readDampingRatio(1.5), 0));
 });
+
+test("verifies true forward floor/slope bounds and zero-iteration direct reversion across |ln(e)+2| <= 0.5 (#8663)", (): void => {
+  // Forward counterexamples confirming true floor location (between 2.5 and 2.6, not 1.48),
+  // upper bracket value at ζ = 4 (≈ 0.014091, not 0.0053), and zero-damping slope |de/dζ(0)| = π.
+  const forward = (z: number): number => Math3.exp(referenceLogShare(z));
+  assert.ok(Math.abs(forward(1.48) - 0.077158) < 1e-5);
+  assert.ok(Math.abs(forward(2.5) - 0.032744) < 1e-5);
+  assert.ok(Math.abs(forward(2.6) - 0.030589) < 1e-5);
+  assert.ok(Math.abs(forward(4) - 0.014091) < 1e-5);
+  const floorZ: number = readDampingRatio(1 / 32);
+  assert.ok(floorZ > 2.5 && floorZ < 2.6, `floor ratio ${floorZ} must lie in (2.5, 2.6)`);
+  const slopeAtZero: number = (1 - forward(1e-7)) / 1e-7;
+  assert.ok(Math.abs(slopeAtZero - Math.PI) < 1e-5, `|de/dζ(0)|=${slopeAtZero} vs π`);
+
+  // Seam neighbors and interior band accuracy against 55-step bisection oracle.
+  const lowEdge: number = Math3.exp(-2.5);
+  const highEdge: number = Math3.exp(-1.5);
+  const seams: readonly number[] = [
+    lowEdge - 1e-12,
+    lowEdge,
+    lowEdge + 1e-12,
+    Math3.exp(-2) - 1e-9,
+    Math3.exp(-2),
+    Math3.exp(-2) + 1e-9,
+    highEdge - 1e-12,
+    highEdge,
+    highEdge + 1e-12,
+  ];
+  let prev: number = Infinity;
+  for (const e of seams) {
+    const z: number = readDampingRatio(e);
+    const ref: number = referenceBisection(e);
+    assert.ok(Math.abs(z - ref) < 2e-6, `seam e=${e}: z=${z} vs ref=${ref}`);
+    assert.ok(z < prev, `monotonicity lost at seam e=${e}`);
+    prev = z;
+  }
+
+  // Count actual Newton iterations on N and 2N distinct interior inputs vs outside-band controls.
+  for (const count of [16, 32]) {
+    let interiorIters: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const d: number = -0.49 + (0.98 * i) / (count - 1);
+      const e: number = Math3.exp(d - 2);
+      const z: number = readDampingRatio(e, () => {
+        ++interiorIters;
+      });
+      const ref: number = referenceBisection(e);
+      assert.ok(Math.abs(z - ref) < 2e-6, `interior d=${d}: z=${z} vs ref=${ref}`);
+    }
+    assert.equal(interiorIters, 0, `N=${count} interior band must take 0 Newton iterations`);
+
+    let exteriorIters: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const e: number = i % 2 === 0
+        ? 0.035 + (0.04 * i) / count
+        : 0.3 + (0.65 * i) / count;
+      const z: number = readDampingRatio(e, () => {
+        ++exteriorIters;
+      });
+      const ref: number = referenceBisection(e);
+      assert.ok(Math.abs(z - ref) < 2e-6, `exterior e=${e}: z=${z} vs ref=${ref}`);
+    }
+    assert.ok(exteriorIters >= count, `N=${count} exterior controls must exercise Newton solver (got ${exteriorIters})`);
+  }
+});
