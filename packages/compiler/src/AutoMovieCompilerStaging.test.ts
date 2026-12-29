@@ -52,6 +52,63 @@ const falls = (id: string, line: number = 1): IAutoMovieStaging => ({
   statements: [{ type: "instant", id: "stop", location: { file: "falls.ts", line: line + 1, column: 1 }, at: { type: "second", second: 1 } }],
 });
 
+test("a motion edit changes the report identity and undo restores the original compile trace", () => {
+  const original = falls("right");
+  const changed = { ...original, gravity: { x: 0, y: -5, z: 0 } };
+  const request = { staging: original.id };
+  using cold = new AutoMovieCompiler({ capacity: 0 });
+  using live = new AutoMovieCompiler();
+  const trace = (compiler: AutoMovieCompiler) => compiler.trace(() => compiler.staging.compile(request));
+  assert.ok(live.replace([ball, original]).success);
+  const initial = trace(live);
+  assert.ok(cold.replace([ball, changed]).success);
+  const expected = trace(cold);
+  assert.ok(initial.value.success && expected.value.success);
+  assert.notEqual(initial.value.value.report.motion, expected.value.value.report.motion);
+  assert.notDeepEqual(initial.value.value.motion, expected.value.value.motion);
+  assert.ok(live.replace([ball, changed]).success);
+  const edited = trace(live);
+  assert.ok(live.replace([ball, original]).success);
+  const undo = trace(live);
+  assert.deepEqual(edited.value, expected.value);
+  assert.deepEqual(undo, initial);
+});
+
+test("report dependencies use the declared play, independent of local edition numbers", () => {
+  function capture(first: "other" | "motion" | "report", capacity: number) {
+    using compiler = new AutoMovieCompiler({ capacity });
+    assert.ok(compiler.replace([ball, falls("left"), falls("right")]).success);
+    const request = { staging: "right" };
+    if (first === "other") assert.ok(compiler.staging.report({ staging: "left" }).success);
+    if (first === "motion") assert.ok(compiler.staging.motion(request).success);
+    const trace = () => compiler.trace(() => compiler.staging.report(request));
+    const result = trace();
+    assert.ok(result.value.success && result.dependency.complete);
+    assert.deepEqual(trace(), result);
+    return result;
+  }
+  const first = capture("report", 2 ** 22);
+  const probes = [0, 1, 2 ** 22].flatMap((capacity) =>
+    (["other", "motion", "report"] as const).map((order) => capture(order, capacity)));
+  for (const result of probes) assert.deepEqual(result.value, first.value);
+  assert.deepEqual(probes.map((result) => result.dependency), probes.map(() => first.dependency));
+  for (const warm of [false, true]) {
+    using compiler = new AutoMovieCompiler();
+    const request = { staging: "right" };
+    const readReport = () => compiler.trace(() => compiler.staging.report(request));
+    const staging = falls("right");
+    assert.ok(compiler.replace([ball, staging]).success);
+    if (warm) assert.ok(compiler.staging.motion(request).success);
+    const before = readReport();
+    assert.ok(compiler.replace([ball, { ...staging, gravity: { x: 0, y: -5, z: 0 } }]).success);
+    const after = readReport();
+    assert.ok(before.dependency.complete && after.dependency.complete);
+    assert.notEqual(before.dependency.digest, after.dependency.digest);
+    assert.ok(compiler.replace([ball, staging]).success);
+    assert.deepEqual(readReport(), before);
+  }
+});
+
 function blockRig(id: string, size: number, massKg: number): IAutoMovieRig {
   return {
     type: "rig",
@@ -1620,8 +1677,40 @@ describe("What a staging wants to have reported", (): void => {
         return states;
       };
       const initial = run(nested(2), 2);
+      // At 1.75 the identical shot shows a different stall in each edition.
+      // Keep the readers live across the edit and undo, including shuffled seeks.
+      const readers: (() => void)[] = [];
+      const retain = (restore: number) => {
+        const prepared = compiler.film.prepare("film");
+        assert.ok(prepared.success);
+        using fresh = new AutoMovieCompiler({ capacity: 0 });
+        assert.ok(fresh.replace([marketDecl(), nested(restore), sequence]).success);
+        const expected = fresh.staging.compile({ staging: "stalls" });
+        assert.deepEqual(compiler.staging.compile({ staging: "stalls" }), expected);
+        const independent = fresh.film.prepare("film");
+        assert.ok(independent.success);
+        assert.deepEqual(prepared.warnings, independent.warnings);
+        const read = (reader: typeof prepared.value, second: number) => {
+          const frame = reader.read(second);
+          assert.ok(frame.success && frame.value.picture.type === "play");
+          const paths = frame.value.picture.view.environment!.placements.map((p) => p.path.join("/"));
+          const rubble = second >= 1 && second < restore;
+          assert.equal(paths.some((path) => path.split("/")[0] === "stall_rubble"), rubble);
+          assert.equal(paths.some((path) => path.split("/")[0] === "stall_open"), !rubble);
+          return { paths, warnings: frame.warnings };
+        };
+        const times = [2, 1.75, 1.5, 1, 0.5, 1.75];
+        const samples = times.map((second) => read(independent.value, second));
+        readers.push(() => assert.deepEqual(times.map((second) => read(prepared.value, second)), samples));
+        executed.length = 0;
+        for (const replay of readers) replay();
+        assert.deepEqual(executed, []);
+      };
+      retain(2);
       run(nested(1.5), 1.5);
+      retain(1.5);
       assert.deepEqual(run(nested(2), 2), initial);
+      retain(2);
       const flat = makeMarketStaging("stalls", 1, [
         switchAt("wrecked"), { ...switchAt("open", "restore"), id: "restoreStall" },
         { ...switchAt("rain"), id: "weather", axis: "weather" },

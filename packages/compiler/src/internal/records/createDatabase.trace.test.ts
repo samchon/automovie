@@ -6,6 +6,119 @@ import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
+import { createSharedStore } from "./createSharedStore";
+import { measureEdges } from "./measureEdges";
+import { releaseRecord } from "./releaseRecord";
+import { TRACE_PROJECTION } from "./traceProjection";
+
+test("only a repeated source read can disappear behind a report projection", () => {
+  function capture(mode: "direct" | "once" | "repeat" | "extra" | "loan", other: string) {
+    const db = createDatabase();
+    try {
+      assert.ok(db.submit("", [sequence("a", "A"), sequence("b", other)]).success);
+      const length = query(db, "length", (context, id) =>
+        String(context.member("sequence", id)?.field("name")?.value).length);
+      const fixed = query(db, "fixed", (_, id) => id.length);
+      const report = query(db, "report", (context, id) => length(context, id));
+      const wrapper = db.register<string, number, never>({
+        name: "bundle",
+        identity: Object.assign((id: string) => id, {
+          [TRACE_PROJECTION]: { reader: "consumer", source: "report" },
+        }),
+        execute(context, { input }) {
+          const value = report(context, input);
+          if (mode === "repeat") length(context, input);
+          if (mode === "extra") length(context, "b");
+          if (mode === "loan") fixed(context, input);
+          return { success: true, value };
+        },
+      });
+      const consumer = query(db, "consumer", (context, id) =>
+        mode === "direct" ? report(context, id) : wrapper(context, { input: id }).value);
+      const answer = db.bind("", []).trace(() => read(db, (context) => consumer(context, "a")));
+      assert.equal(answer.value, 1);
+      assert.ok(answer.dependency.complete);
+      return answer.dependency.digest;
+    } finally {
+      db.close();
+    }
+  }
+  const direct = capture("direct", "B");
+  assert.equal(capture("once", "B"), direct);
+  assert.equal(capture("repeat", "B"), direct);
+  assert.notEqual(capture("loan", "B"), direct);
+  assert.notEqual(capture("extra", "B"), direct);
+  assert.notEqual(capture("extra", "B"), capture("extra", "C"));
+});
+
+test.each([false, true])("shared invariants preserve loan coverage (traced first: %s)", (observed) => {
+  const shared = createSharedStore();
+  let runs = 0;
+  function take(trace: boolean) {
+    const db = createDatabase({ shared });
+    try {
+      assert.ok(db.submit("", []).success);
+      const size = query(db, "size", (_, id) => id.length);
+      const caller = query(db, "outer", (context, id) => {
+        ++runs;
+        return size(context, id);
+      });
+      const ask = () => read(db, (context) => caller(context, "xyz"));
+      return trace ? db.bind("", []).trace(ask) : { value: ask(), dependency: null };
+    } finally {
+      db.close();
+    }
+  }
+  try {
+    const first = take(observed);
+    const reused = take(true);
+    assert.equal(runs, 1);
+    assert.equal(reused.value, 3);
+    if (observed) {
+      assert.ok(first.dependency?.complete);
+      assert.deepEqual(reused, first);
+    } else assert.deepEqual(reused.dependency, { complete: false, digest: null });
+  } finally {
+    shared.close();
+  }
+});
+
+test.each([false, true])("an evicted invariant cannot disappear from a retained parent (observed first: %s)", (observed) => {
+  const db = createDatabase();
+  try {
+    const child = query(db, "constant", (_, id) => id.length);
+    const parent = query(db, "nameAndConstant", (context, id) =>
+      [context.member("sequence", id)?.field("name")?.value, child(context, "key")]);
+    const ask = () => read(db, (context) => parent(context, "x"));
+    const bind = db.bind("", []);
+    assert.ok(db.submit("", [sequence("x", "A")]).success);
+    const first = observed ? bind.trace(ask) : { value: ask(), dependency: null };
+    assert.deepEqual(first.value, ["A", 3]);
+    const loan = [...db.store.records.values()].find((row) => row.query.name === "constant")!;
+    assert.equal(loan.lenders?.size, 1);
+    assert.equal(!!loan.depCache, observed);
+    const parentRecord = [...loan.lenders!.keys()][0]!;
+    const base = measureEdges(parentRecord.edges, parentRecord.scope, 1);
+    const bytes = observed ? 2 * ("sha256:".length + 64) : 0;
+    assert.equal(parentRecord.owners.edges.get(parentRecord), base + bytes);
+    releaseRecord(db.store, loan);
+    assert.equal(parentRecord.owners.edges.get(parentRecord), base + bytes - 8);
+    assert.equal(loan.key.input, undefined);
+    assert.equal(loan.answer, null);
+    assert.ok(db.submit("", [sequence("x", "A"), sequence("other", "Z")]).success);
+    const again = bind.trace(ask);
+    assert.deepEqual(again.value, first.value);
+    if (observed) assert.deepEqual(again.dependency, first.dependency);
+    else assert.deepEqual(again.dependency, { complete: false, digest: null });
+    assert.ok(db.submit("", [sequence("x", "B")]).success);
+    const changed = bind.trace(ask);
+    assert.ok(changed.dependency.complete);
+    assert.deepEqual(changed.value, ["B", 3]);
+    assert.notDeepEqual(changed.dependency, first.dependency);
+  } finally {
+    db.close();
+  }
+});
 
 function labels(db: IDatabase) {
   const label = query(db, "label", (context, id) =>

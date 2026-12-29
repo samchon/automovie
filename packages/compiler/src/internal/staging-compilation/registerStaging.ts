@@ -24,7 +24,9 @@ import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../s
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
+import { withLocalEdition } from "../records/withLocalEdition";
 import { readStaging } from "../staging/readStaging";
+import { mapPlayback } from "./mapPlayback";
 import { registerPasses } from "./registerPasses";
 import { withReport } from "./withReport";
 
@@ -139,7 +141,48 @@ export function registerStaging(
     readonly demand: Compilation.IRequest["demand"];
     readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   }
-  type Played = AutoMovieKinematicsStagingPlaying.IPlayed;
+  // Passes close over the running query, its surface loans and solve caches.
+  // A later edition or report uses the services of its own request.
+  const save = (played: AutoMovieKinematicsStagingPlaying.IPlayed) =>
+    mapPlayback(played, ({ passes: _passes, replay: _replay, names: _names, ...plan }) => plan);
+  type Played = ReturnType<typeof save>;
+  const play = (
+    context: IAutoMovieCompilerQueryContext,
+    before: Played | null | undefined,
+    input: Omit<AutoMovieKinematicsStagingPlaying.IProps, "passes" | "before" | "rig" | "inspect">,
+  ): IAutoMovieStagingResult<Played, Played | null> => {
+    const services = passes(context);
+    const answer = AutoMovieKinematicsStagingPlaying.play({
+      ...input,
+      before: before && mapPlayback(before, (plan) => ({ ...plan, passes: services })),
+      passes: services,
+      rig: (reference, options) => props.rig(context, reference, options),
+      inspect: props.inspect ? (seen) => props.inspect!(context, seen) : undefined,
+    });
+    return answer.success
+      ? { ...answer, value: save(answer.value) }
+      : { ...answer, value: answer.value && save(answer.value) };
+  };
+  const reportPlayback = (
+    context: IAutoMovieCompilerQueryContext,
+    played: Played,
+    report: IAutoMovieStaging["report"],
+  ): AutoMovieKinematicsStagingPlaying.IReported => {
+    const services = passes(context);
+    const { reportBasis } = played;
+    const staging = withAuthoredReport(
+      reportBasis.type === "played" ? reportBasis.timed.staging : reportBasis.staging,
+      report,
+    );
+    // Reporting reads only the final plan. Never reconstruct edit histories here.
+    const { legs: _legs, ...rest } = played;
+    return AutoMovieKinematicsStagingPlaying.report(services, {
+      ...rest,
+      reportBasis: reportBasis.type === "played"
+        ? { ...reportBasis, timed: { ...reportBasis.timed, staging, passes: services } }
+        : { ...reportBasis, staging },
+    });
+  };
   interface IEdition {
     readonly number: number;
     readonly supports?: readonly IAutoMovieStagingRidingSupport[];
@@ -158,28 +201,22 @@ export function registerStaging(
 
   const playedContent = props.records.record<
     IPlayedContentInput,
-    AutoMovieKinematicsStagingPlaying.IPlayed,
+    Played,
     AutoMovieStagingFindingKind,
-    AutoMovieKinematicsStagingPlaying.IPlayed | null
+    Played | null
   >({
     name: "stagingCompilation.playedContent",
     opaque: true,
     borrowable: true,
     identity: ({ unit }) => unit,
     compute: (context, input, before) => {
-      const answered = AutoMovieKinematicsStagingPlaying.play({
-        before,
-        passes: passes(context),
+      const answered = play(context, before, {
         staging: input.staging,
         continues: input.continues,
         demand: input.demand,
         ...(input.ridingSupports !== undefined && input.ridingSupports.length > 0
           ? { ridingSupports: input.ridingSupports }
           : {}),
-        rig: (reference, options) => props.rig(context, reference, options),
-        inspect: props.inspect
-          ? (seen) => props.inspect!(context, seen)
-          : undefined,
       });
       if (answered.value !== null)
         editions.set(answered.value, {
@@ -215,19 +252,9 @@ export function registerStaging(
     // remains a frozen plain answer, but this lookup must never cross stores.
     opaque: true,
     identity: ({ unit }) => unit,
-    key: ({ edition, report }) => [edition.number, report],
+    key: withLocalEdition<ICheckedReportContentInput>(({ edition, report }) => [edition.number, report]),
     compute: (context, { played, edition, report: effectiveReport }) => {
-      const { reportBasis } = played;
-      const baseStaging = reportBasis.type === "played"
-        ? reportBasis.timed.staging
-        : reportBasis.staging;
-      const staging = withAuthoredReport(baseStaging, effectiveReport);
-      const reported = AutoMovieKinematicsStagingPlaying.report(passes(context), {
-        ...played,
-        reportBasis: reportBasis.type === "played"
-          ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
-          : { ...reportBasis, staging },
-      });
+      const reported = reportPlayback(context, played, effectiveReport);
       const report = stripRidingSupportStatements(
         reported.report,
         edition.supports,
@@ -243,9 +270,9 @@ export function registerStaging(
   // product needs to read and encode them again to ask for this play.
   const played = props.records.record<
     PlayedRequest,
-    AutoMovieKinematicsStagingPlaying.IPlayed,
+    Played,
     AutoMovieStagingFindingKind,
-    AutoMovieKinematicsStagingPlaying.IPlayed | null
+    Played | null
   >({
     name: "stagingCompilation.played",
     opaque: true,
@@ -326,16 +353,10 @@ export function registerStaging(
               demand,
               ...(ridingSupports !== undefined ? { ridingSupports } : {}),
             })
-          : AutoMovieKinematicsStagingPlaying.play({
-              before,
-              passes: passes(context),
+          : play(context, before, {
               staging: resolvedStaging,
               continues: normalizedContinues,
               demand,
-              rig: (reference, options) => props.rig(context, reference, options),
-              inspect: props.inspect
-                ? (seen) => props.inspect!(context, seen)
-                : undefined,
             });
 
         let finalValue = result.value;
@@ -553,13 +574,7 @@ export function registerStaging(
         };
       result = answered.value;
     } else {
-      const staging = withAuthoredReport(baseStaging, effectiveReport);
-      result = AutoMovieKinematicsStagingPlaying.report(passes(context), {
-        ...drawn.value,
-        reportBasis: reportBasis.type === "played"
-          ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
-          : { ...reportBasis, staging },
-      });
+      result = reportPlayback(context, drawn.value, effectiveReport);
     }
     const reported = bound ? bound.restore(result) : result;
     const all = AutoMovieKinematicsFindingPlacing.distinct([

@@ -54,6 +54,8 @@ export function runRecord(
       const owned = asked?.own();
       return keepAnswer(request, record, place, {
         ...saved,
+        // The archive records flattened declaration reads only.
+        loanTrace: null,
         ...(owned && { input: { version, ...owned } }),
       });
     }
@@ -67,7 +69,7 @@ export function runRecord(
   ) {
     const codeVersion: string = store.codeVersion?.(place.entry) ?? "";
     const installation: string = record.query.installation ?? store.installation;
-    const shared: IAnswer | undefined = store.shared[SHARED_STORE].read(
+    const shared = store.shared[SHARED_STORE].read(
       record.query.name,
       codeVersion,
       version,
@@ -80,7 +82,7 @@ export function runRecord(
         );
         const owned = asked?.own();
         return keepAnswer(request, record, place, {
-          answer: shared,
+          ...shared,
           edges: [],
           fromShared: true,
           ...(owned && { input: { version, ...owned } }),

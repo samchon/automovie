@@ -9,6 +9,7 @@ import type {
 import {
   AutoMovieKinematicsBaseChecking as Checking,
   AutoMovieKinematicsMotionPlaying,
+  type AutoMovieKinematicsStagingPlaying,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -17,6 +18,7 @@ import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { createDatabase } from "../records/createDatabase";
+import { versionOf } from "../records/versionOf";
 import { read } from "../test/read";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -356,6 +358,70 @@ test("both fresh and continued runs agree across compile, motion, report and loa
   }
 });
 
+test("a walk reuses the declaration proof for parts selected from its bodies and statements", () => {
+  const { compile, database } = watchStaging({});
+  const describe = Object.getOwnPropertyDescriptor;
+  try {
+    const walk = stageLimbWalk("flat", "walk");
+    assert.ok(database.submit("", [walk]).success);
+    const declared = [...database.snapshot("")!.roots.values()].find(({ node }) => node.id === walk.id)?.node.immutable;
+    assert.ok(declared && declared.size);
+    let reads = 0;
+    Object.getOwnPropertyDescriptor = (item: object, key: PropertyKey) => {
+      if (declared.has(item)) ++reads;
+      return describe(item, key);
+    };
+    const answer = read(database, (context) => compile(context, { id: walk.id, scope: [], continues: null }));
+    Object.getOwnPropertyDescriptor = describe;
+    assert.ok(answer.value);
+    assert.equal(reads, 0);
+  } finally {
+    Object.getOwnPropertyDescriptor = describe;
+    database.close();
+  }
+});
+
+test("the poses of a walk keep one detached staging per distinct solve scope", () => {
+  const db = createDatabase();
+  const operations = AutoMovieCompilerStagingCompilation.open({
+    records: AutoMovieCompilerRecording.create({ registry: db }),
+    rig: () => assert.fail("Every rig is stated in place."),
+  });
+  try {
+    const staging = stageLimbWalk("flat", "walk");
+    let copies = 0;
+    const descriptor = Object.getOwnPropertyDescriptor;
+    Object.getOwnPropertyDescriptor = (item: object, name: PropertyKey) => {
+      if (name === "moments" && Object.hasOwn(item, "staging")) ++copies;
+      return descriptor(item, name);
+    };
+    try {
+      assert.ok(read(db, (context) => operations.motion(context, { staging })).value);
+    } finally {
+      Object.getOwnPropertyDescriptor = descriptor;
+    }
+    const records = [...db.store.records.values(), ...[...db.store.beside.values()].flatMap((set) => [...set])];
+    const poses = records.filter((record) => record.query.name === "stagingCompilation.pose");
+    const scopes = poses.map((record) => (record.key.input as { props: { staging: object } }).props.staging);
+    const distinct = new Set(scopes.map((scope) => versionOf(scope, db.store))).size;
+    const held = new Set(scopes).size;
+    const played = records.find((record) => record.query.name === "stagingCompilation.played")!.answer!.value as AutoMovieKinematicsStagingPlaying.IPlayed;
+    assert.ok(poses.length > distinct);
+    assert.ok(copies < poses.length);
+    assert.ok(played.legs?.length);
+    assert.equal(played.reportBasis.type, "played");
+    for (const { timed } of [played.reportBasis, ...played.legs]) {
+      for (const key of ["passes", "replay", "names"])
+        assert.equal(Object.hasOwn(timed, key), false, key);
+    }
+    assert.equal(held, distinct);
+    assert.ok(db.memory().retained > 0);
+  } finally {
+    db.close();
+  }
+  assert.equal(db.memory().retained, 0);
+});
+
 test("owns and encodes the walk only once per change of its last step", () => {
   const walk = stageLimbWalk("flat", "walk");
   const group = walk.statements[2]!;
@@ -466,10 +532,19 @@ test("independent wanted edit in the last second of a ten second walk matches fr
       samples: sample(), sample,
     };
   };
-  const session = new AutoMovieCompiler();
+  const work: Record<string, number>[] = [];
+  const session = new AutoMovieCompiler({
+    observe({ name, type }) {
+      if (!name.startsWith("stagingCompilation.")) return;
+      const counts = work.at(-1)!;
+      const key = name.slice("stagingCompilation.".length) + "." + type;
+      counts[key] = (counts[key] ?? 0) + 1;
+    },
+  });
   const history: ReturnType<typeof capture>[] = [];
   try {
     for (const height of [0.14, 0.17, 0.14]) {
+      work.push({});
       const declaration = atHeight(height);
       const published = history.length ? session.update(declaration) : session.add(declaration);
       assert.ok(published.success);
@@ -489,6 +564,17 @@ test("independent wanted edit in the last second of a ten second walk matches fr
     }
     assert.notDeepEqual(history[0]!.samples, history[1]!.samples);
     assert.deepEqual(history[0]!.samples, history[2]!.samples);
+    const counts = (name: string) => work.map((row) => row[name] ?? 0);
+    // One changed approach needs nearby poses on both sides and their rates.
+    // The other seven approaches, both rigs and the clock stay the same.
+    const [cold, edit, undo] = counts("pose.execute");
+    assert.ok(edit! > 0 && edit! <= 9 && edit! < cold!);
+    assert.equal(undo, 0);
+    assert.ok(counts("pose.reuse")[1]! > 0);
+    assert.deepEqual(counts("approach.execute"), [8, 1, 0]);
+    assert.deepEqual(counts("times.execute"), [1, 0, 0]);
+    assert.deepEqual(counts("canonicalRig.execute"), [2, 0, 0]);
+    assert.deepEqual(counts("playedContent.execute"), [1, 1, 0]);
   } finally {
     session.close();
   }

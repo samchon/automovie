@@ -7,6 +7,7 @@ import type { IRequest } from "./IRequest";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { acceptAnswer } from "./acceptAnswer";
 import { charge } from "./charge";
+import { traceLoans } from "./dependencyOfRecord";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { hasNewlyKept } from "./hasNewlyKept";
 import { linkEdges } from "./linkEdges";
@@ -25,6 +26,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly lent?: ReadonlySet<IRecord>;
   readonly input?: Pick<IRecord, "version"> & IOwnedInput;
   readonly fromShared?: boolean;
+  readonly loanTrace?: string | null;
   readonly usedRequest?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
@@ -71,11 +73,19 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   // The frame already collected distinct children in read order. Reuse the
   // record's slots, updating reverse links only for new or moved children.
   let slot = 0;
+  record.loanTrace = props.loanTrace;
+  // A planned handoff may release a child before this frame returns. A shared
+  // entry cannot retain the session's graph. Capture only under trace demand.
+  if (lent?.size && store.traces.length && (request.plan || store.shared))
+    record.loanTrace = traceLoans(store, lent);
   for (const child of lent ?? []) {
     const childScope: string = child.installation;
     if (!mixedScope && childScope !== "" && childScope !== ownScope)
       mixedScope = true;
-    if (child.released) continue;
+    if (child.released) {
+      if (record.loanTrace === undefined) record.loanTrace = null;
+      continue;
+    }
     if (record.lent[slot] !== child || child.lenders?.get(record) !== slot) {
       record.lent[slot] = child;
       child.lenders ??= new Map();
@@ -106,6 +116,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       record.answer,
       record.owners.answer,
       ownScope,
+      slot > 0 ? record.loanTrace ?? null : record.loanTrace,
     );
   }
   return accepted;

@@ -2,6 +2,7 @@ import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { releaseAnswer } from "./releaseAnswer";
 import { releaseRecord } from "./releaseRecord";
 import { workOf } from "./workOf";
@@ -22,6 +23,8 @@ export function dropPlannedRecord(request: IRequest, record: IRecord): void {
   const hasEdgeReader: boolean =
     record.readers > 0 || (request.inFlightEdges?.has(record) ?? false);
   if (!hasEdgeReader) {
+    // Its caller can still be executing. Seal the loan before clearing its key.
+    if (store.traces.length && !record.edges.length) dependencyOfRecord(store, record);
     releaseRecord(store, record);
     return;
   }

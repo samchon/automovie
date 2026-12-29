@@ -18,7 +18,7 @@ export interface ISharedStore extends IAutoMovieCompilerSharedStore {
       codeVersion: string,
       inputVersion: string,
       installation?: string,
-    ): IAnswer | undefined;
+    ): { readonly answer: IAnswer; readonly loanTrace?: string | null } | undefined;
 
     /** `owners` are the objects that hold the bytes of the answer. One that several answers hold counts once. */
     write(
@@ -28,6 +28,7 @@ export interface ISharedStore extends IAutoMovieCompilerSharedStore {
       answer: IAnswer,
       owners: ReadonlyMap<object, number>,
       installation?: string,
+      loanTrace?: string | null,
     ): void;
   };
 }
