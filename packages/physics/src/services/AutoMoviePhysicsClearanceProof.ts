@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -7,6 +8,7 @@ import type {
 import type { IClearanceGrounds } from "../internal/clearance/IClearanceGrounds";
 import { prepareClearanceGrounds } from "../internal/clearance/prepareClearanceGrounds";
 import { proveClearance } from "../internal/clearance/proveClearance";
+import { proveOpeningPieces as runOpeningPieces } from "../internal/clearance/proveOpeningPieces";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 
 /** Prove how near solids come to each other over a time or over a range of joints. */
@@ -374,4 +376,84 @@ export namespace AutoMoviePhysicsClearanceProof {
   export type Prove = (
     asked: IAsked,
   ) => IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]>;
+
+  /** Reason an opening clearance span remained undecided. */
+  export type OpeningUndecidedReason = "unsupported" | "budget" | "unresolved";
+
+  /** Inputs for ordered continuous opening clearance pieces over one time interval (#8813). */
+  export interface IOpeningPiecesProps {
+    /** Prepared clearance proof over the opening and traveler solids. */
+    readonly ask: Prove;
+
+    /** Link pairs `(a, b)` checked against `gap`. */
+    readonly pairs: readonly Pick<IPair, "a" | "b">[];
+
+    /** Half-open time domain `{ from, to }` in seconds. */
+    readonly domain: IRange;
+
+    /** Required clearance in metres (`>= 0`). */
+    readonly gap: number;
+
+    /** Falling slacks in metres for coarse-to-fine refinement (e.g. `[1e-3, 1e-5]`). */
+    readonly slacks: readonly number[];
+
+    /** Time resolution in seconds below which breach endpoints are not refined. */
+    readonly resolution: number;
+
+    /** Link placement callback. */
+    readonly place: Place;
+
+    /** Motion variation bound callback. */
+    readonly vary: Vary;
+
+    /** Optional acceleration/rate bound callback. */
+    readonly bend?: Bend;
+
+    /** Optional time-varying solids callback. */
+    readonly shapes?: IShapes;
+
+    /** Optional pose budget per refined interval; defaults to `4 * ceil(span / resolution) + 1024`. */
+    readonly most?: (interval: IAutoMovieMotionInterval) => number;
+  }
+
+  /** One proven continuous breach span inside the opening domain. */
+  export interface IOpeningBlockedPiece extends IAutoMovieMotionInterval {
+    /** Index of the breaching pair in `props.pairs`. */
+    readonly pair: number;
+
+    /** Deepest witnessed breach on this span (`worst.distance < gap`). */
+    readonly worst: IWorst;
+
+    /** Upper bound on clearance at the witness (`worst.distance`), in metres. */
+    readonly gapUpperBound: number;
+  }
+
+  /** One undecided continuous clearance bracket inside the opening domain. */
+  export interface IOpeningUndecidedPiece extends IAutoMovieMotionInterval {
+    /** Index of the undecided pair in `props.pairs`. */
+    readonly pair: number;
+
+    /** Why this span remained undecided. */
+    readonly reason: OpeningUndecidedReason;
+  }
+
+  /** Ordered continuous opening clearance pieces before crossing-verdict reduction (#8813). */
+  export interface IOpeningPieces {
+    /** Proven least clearance in metres across all proven-clear spans (`Infinity` if none). */
+    readonly minimumLowerBound: number;
+
+    /** Proven continuous breach spans ordered by `(start, end, pair)`. */
+    readonly blocked: readonly IOpeningBlockedPiece[];
+
+    /** Unresolved continuous brackets ordered by `(start, end, pair)`. */
+    readonly undecided: readonly IOpeningUndecidedPiece[];
+  }
+
+  /**
+   * Prove ordered continuous opening clearance pieces over a 1D time domain before
+   * crossing-duration filtering or three-valued verdict reduction (#8813).
+   */
+  export function proveOpeningPieces(props: IOpeningPiecesProps): IOpeningPieces {
+    return runOpeningPieces(props);
+  }
 }
