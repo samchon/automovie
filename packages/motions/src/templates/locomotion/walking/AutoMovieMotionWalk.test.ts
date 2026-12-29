@@ -21,6 +21,7 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { stageMoments } from "../../../internal/test/staging/stageMoments";
+import { stageWork } from "../../../internal/test/staging/stageWork";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -31,6 +32,57 @@ import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovi
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 const executions = new Map<string, number>();
+test("Identify the last executed phase of each unfinished motion request", () => {
+  const rows: stageWork.IRecord[] = [];
+  const work = stageWork((row) => rows.push(row));
+  const previous = stageWork.current();
+  stageWork.bind(work);
+  try {
+    const played = withStageCompiler.fresh(() => playActs({ bodies: [GROUND], statements: [], seconds: 1 }));
+    assert.equal(played.second("close"), 1);
+    assert.equal(rows.at(-1)?.phase, "assertions");
+    assert.ok(rows.some(({ phase }) => phase === "stagingCompilation.played"));
+    assert.ok(!rows.some(({ phase }) => phase === "prepare reader"));
+    const before = work.totals();
+    for (let i = 0; i < 6; ++i) played.reader.read({ second: i / 6, side: "left", rates: true });
+    assert.deepEqual(work.totals(), { ...before, sample: 6 });
+    assert.equal(rows.filter(({ phase }) => phase === "prepare reader").length, 1);
+    work.mark("setup");
+    work.mark("compile");
+    work.observe({ type: "service", name: "stagingCompilation.check", entry: "acts", revision: 1 });
+    assert.equal(rows.at(-1)?.phase, "stagingCompilation.check");
+    assert.equal(rows.at(-1)?.request, 2);
+  } finally {
+    stageWork.bind(previous);
+  }
+});
+
+test.each([8, 16])("Compare changed motion failures by stable case diagnostic and side (%i reads)", (count) => {
+  const rows: stageWork.IRecord[] = [];
+  const work = stageWork((row) => rows.push(row));
+  const previous = stageWork.current();
+  stageWork.bind(work);
+  try {
+    const wish = measured("wish", STAGE_START, { type: "distance", from: onPart("ground", "top"), to: onPart("ground", "bottom") }, { least: 2 });
+    const input = { bodies: [GROUND], seconds: 1, statements: [{ ...wish, required: true }] };
+    const { played, errors } = drawActs(input);
+    assert.ok(errors.length > 0);
+    const result = rows.find(({ phase }) => phase === "compiled")!;
+    assert.deepEqual((result.detail as { errors: unknown }).errors,
+      errors.map(({ kind, path, reason }) => ({ kind, path, reason })));
+    for (let i = 0; i < count; ++i)
+      played.reader.read({ second: 0.5, side: i % 2 === 0 ? "left" : "right", rates: true });
+    assert.equal(work.totals().sample, count);
+    assert.deepEqual(rows.filter(({ phase }) => phase === "sample").slice(0, 2).map(({ detail }) => detail), [
+      { n: 1, second: 0.5, side: "left", rates: true }, { n: 2, second: 0.5, side: "right", rates: true },
+    ]);
+    assert.throws(() => playActs(input, () => { throw new Error("interrupted trace"); }), /interrupted trace/);
+    assert.equal(rows.at(-1)?.phase, "details");
+    assert.equal(rows.at(-1)?.request, 2);
+  } finally {
+    stageWork.bind(previous);
+  }
+});
 const { compiler } = useStageCompiler({
   observe({ name, type }) {
     if (type === "execute" && name.startsWith("stagingCompilation."))
@@ -390,6 +442,7 @@ test("a sole load survives reverse seeks, a neighbouring edit, failure and undo 
 function checkWalkReads(played: ReturnType<typeof playActs>, staging: IAutoMovieStaging, steps: number): void {
   const session = compiler().staging;
   assert.equal(executions.get("stagingCompilation.loadReader") ?? 0, 0);
+  stageWork.current()?.mark("prepare loads");
   const reader = session.prepareLoads({ staging });
   assert.ok(reader.success);
   const landings = played.motion.relations.filter(({ statement }) => statement.path.includes("pass"));
@@ -406,9 +459,12 @@ function checkWalkReads(played: ReturnType<typeof playActs>, staging: IAutoMovie
       assert.ok(motion.success);
       assert.deepEqual(motion.value, played.motion);
       const at = { second: interval.start, side };
+      stageWork.current()?.mark("loads", { i, ...at });
       const direct = session.loads({ ...request, ...at });
       assert.ok(direct.success);
+      stageWork.current()?.mark("read loads", { i, ...at });
       assert.deepEqual(direct.value, reader.value.read(at));
+      stageWork.current()?.mark("assertions");
       assert.deepEqual(direct.warnings, reader.warnings);
     }
     const result = session.report({ staging });
@@ -700,6 +756,32 @@ test("an absent support on one side does not pin that foot to the world before t
   const contacts = played.motion.relations.map(({ statement }) => statement.path.join("/"));
   assert.deepEqual(contacts, ["crossing/way/touch1", "crossing/way/touch2"]);
   assert.ok(errors.some(({ reason }) => reason.includes("absentPlatform")), JSON.stringify(errors));
+});
+
+test.each([8, 16])("Expose prior landing and departure dependencies across stepping declarations (%i steps)", (count) => {
+  for (const body of ["a", "b"]) for (const first of ["left", "right"] as const) {
+    const other = first === "left" ? "right" : "left";
+    const target = (i: number, height = 0) => worldAt({ x: body === "a" ? 0 : 2, y: height, z: i / 10 });
+    for (const adjacent of [false, true]) for (const height of [0, 0.1, 0]) {
+      const marks = [
+        { side: first, lift: 0.1, to: target(0, height) },
+        ...Array.from({ length: count - 1 }, (_, i) => ({
+          side: i === 0 && !adjacent ? other : first, lift: 0.1, to: target(i + 1),
+        })),
+      ] as const;
+      const group = AutoMovieMotionWalk.onMarks({
+        id: "across", body, from: STAGE_START, marks, seconds: 0.6, shared: 0.25, loads: 0.3,
+      });
+      for (const [i, mark] of marks.entries()) {
+        const next = marks.findIndex((one, j) => j > i && one.side === mark.side);
+        const relation = findStatement(group, `way/touch${i + 2}`, "relation");
+        assert.deepEqual(relation.a, target(i, i === 0 ? height : 0));
+        assert.deepEqual(relation.b, facing(onPart(body, mark.side + "Sole")));
+        assert.deepEqual(relation.during.from, { type: "instant", id: `@Passage/land${i + 1}` });
+        assert.deepEqual(relation.during.to, next < 0 ? null : { type: "instant", id: `@Passage/off${next + 1}` });
+      }
+    }
+  }
 });
 
 test.each([8, 16])("two walking declarations each read %i step sides once, including repeated steps and a cut", (count) => {

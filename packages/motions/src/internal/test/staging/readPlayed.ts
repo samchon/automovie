@@ -9,7 +9,10 @@ import { partFrames } from "./partFrames";
  * Read named parts and joint values of an immutable play. Adjacent frame and value
  * requests at the same instant use one sample. Never expose that sample through the public reader.
  */
-export function readPlayed({ motion, report, reader }: Required<Pick<IPlayedActs, "motion" | "report" | "reader">>): Required<IPlayedActs> {
+export function readPlayed(props: Required<Pick<IPlayedActs, "motion" | "report" | "reader">>): Required<IPlayedActs> {
+  const { motion, report } = props;
+  let reader: IPlayedActs["reader"];
+  const prepared = () => reader ??= props.reader;
   const bodies = indexNames(motion.bodies, ({ id }) => id);
   const instants = indexNames(motion.instants, ({ statement }) => statement.path.join("/"));
   const parts: ReturnType<typeof partFrames.prepare>[] = [];
@@ -17,7 +20,7 @@ export function readPlayed({ motion, report, reader }: Required<Pick<IPlayedActs
   let last: { second: number; side: AutoMovieCompilerSide; sample: IAutoMovieStagedSample } | undefined;
   const sampleAt = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSample => {
     if (last === undefined || !Object.is(second, last.second) || last.side !== side)
-      last = { second, side, sample: reader.read({ second, side }) };
+      last = { second, side, sample: prepared().read({ second, side }) };
     return last.sample;
   };
   const pose: Required<IPlayedActs>["pose"] = (id, at, side = "right") => {
@@ -31,7 +34,7 @@ export function readPlayed({ motion, report, reader }: Required<Pick<IPlayedActs
     return partFrames(rig, sample.frames, parts[index]);
   };
   return {
-    motion, report, reader, pose,
+    motion, report, get reader() { return prepared(); }, pose,
     frame: (id, part, second, side) => pose(id, second, side)(part),
     second: (name) => {
       const found = motion.instants[instants(name)]?.second;

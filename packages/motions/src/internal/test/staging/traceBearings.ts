@@ -1,5 +1,5 @@
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryRigidTransform, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieStagedSamplePresent } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
 
@@ -12,6 +12,7 @@ export function traceBearings(
   body: string,
   sites: readonly string[],
   follow: readonly string[] = [],
+  loads?: (second: number, side: AutoMovieCompilerSide) => unknown,
 ): string {
   const missed = [
     ...report.statements.flatMap(({ statement, answers, wish }) =>
@@ -68,15 +69,33 @@ export function traceBearings(
     return { total, y: height / total, vy: speed / total, links };
   };
   const weighed = new Map<number, ReturnType<typeof weigh>>();
+  // The free root is a translation curve. Read the actual one-sided cubic
+  // acceleration, without differencing a velocity across the transfer.
+  const acceleration = (second: number, side: AutoMovieCompilerSide) => {
+    const root = motion.bodies[index]?.placements.find(({ interval: { start, end } }) =>
+      side === "left" ? start < second && second <= end : start <= second && second < end);
+    if (root?.type !== "free") return undefined;
+    const { times, coefficients, width, repeats } = motion.curves[root.place]!;
+    const { piece, seconds, outside } = Cubic.locateCurvePiece(times, second, side, repeats?.count);
+    return Array.from({ length: width }, (_, axis) =>
+      outside ? 0 : Cubic.cubicAcceleration(coefficients, 4 * (piece * width + axis), seconds));
+  };
+  const midpoint = transfer && (transfer.start + transfer.end) / 2;
+  if (midpoint !== undefined) times.add(midpoint);
   const samples = Array.from(times, (second) => (["left", "right"] as const).map((side) => {
     const sample = reader.read({ second, side, rates: true });
     const found = sample.bodies[index];
     if (found?.type !== "present") return { second, side, absent: true };
-    if (transfer && ((second === transfer.start && side === "right") || (second === transfer.end && side === "left")))
+    if (transfer && (((second === transfer.start || second === midpoint) && side === "right") || (second === transfer.end && side === "left")))
       weighed.set(second, weigh(found));
     const at = pose(body, sample);
     return {
       second, side, root: at(null).position, velocity: found.velocities?.slice(0, 6),
+      ...(transfer && {
+        acceleration: acceleration(second, side),
+        present: Array.from(sample.relations, (i) => motion.relations[i]!.statement.path),
+        loads: loads?.(second, side),
+      }),
       values: Array.from(found.values),
       rates: found.rates && Array.from(found.rates),
       velocities: found.velocities && Array.from(found.velocities),
@@ -91,8 +110,7 @@ export function traceBearings(
     const { start, end } = transfer;
     const a = weighed.get(start), b = weighed.get(end);
     if (!a || !b) return undefined;
-    const middle = reader.read({ second: (start + end) / 2, side: "right", rates: true }).bodies[index];
-    const mid = middle?.type === "present" ? weigh(middle) : undefined;
+    const mid = weighed.get((start + end) / 2);
     const changes = a.links.map(({ id, mass, y, vy }, i) => {
       const last = b.links[i]!;
       return { id, mass, delta: mass * (last.vy - vy), residual: mass * ((last.y - y) / (end - start) - (vy + last.vy) / 2) };

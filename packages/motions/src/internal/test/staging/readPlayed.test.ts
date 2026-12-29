@@ -12,6 +12,24 @@ import { playActs } from "./playActs";
 import { readPlayed } from "./readPlayed";
 import { REACHER_HEIGHT } from "./REACHER_HEIGHT";
 
+test.each([8, 16])("Defer sample readers for checks that consume only played timing (%i reads)", (count) => {
+  const body = placeReacher({ id: "bar", at: ORIGIN, length: 0.25 });
+  const source = playActs({ seconds: 1, gravity: 0, bodies: [body], statements: [] });
+  const { motion, report } = source;
+  let builds = 0;
+  const played = readPlayed({ motion, report, get reader() { ++builds; return source.reader; } });
+  for (let i = 0; i < count; ++i)
+    for (const { statement, second } of motion.instants)
+      if (second !== null) assert.equal(played.second(statement.path.join("/")), second);
+  assert.equal(builds, 0);
+  const at = { second: 0.5, side: "left", rates: true } as const;
+  assert.deepEqual(played.reader.read(at), source.reader.read(at));
+  assert.deepEqual(played.frame("bar", "tip", 0.5), source.frame("bar", "tip", 0.5));
+  assert.equal(builds, 1);
+  const refused = readPlayed({ motion, report, get reader(): never { throw new Error("reader refused"); } });
+  assert.throws(() => refused.frame("bar", "tip", 0), /reader refused/);
+});
+
 test.each([8, 16])("a play resolves names once across %i samples and keeps unused channels cold", (count) => {
   const body = placeReacher({ id: "bar", at: ORIGIN, length: 0.25, values: { lift: 20 } });
   const source = playActs({ seconds: 1, gravity: 0, bodies: [body], statements: [] });

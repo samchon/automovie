@@ -55,6 +55,20 @@ const sitesOf = (props: IProps | IAutoMovieStagingGroup): ((moment: string) => r
 };
 
 describe("Exercises by their names", (): void => {
+  test.each([8, 16])("each of %i walking lunges releases only the next moving foot", (count) => {
+    for (const side of SIDES) for (const kind of ["walkingLunge", "unbrokenWalkingLunge"] as const) {
+      const { sites } = supportsOf({ ...START, kind, side, count });
+      for (let i = 1; i <= count; ++i) {
+        const lead = i % 2 ? side : otherOf(side);
+        const standing = [lead + "Heel", lead + "ToePads"];
+        assert.deepEqual(sites(`out${i}`), [otherOf(lead) + "ToePads"]);
+        assert.deepEqual(sites(`apart${i}`), [...standing, otherOf(lead) + "ToePads"].sort());
+        assert.deepEqual(sites(`high${i}`), standing);
+        assert.deepEqual(sites(`home${i}`), kind === "walkingLunge" || i === count ? FEET : standing);
+      }
+      assert.deepEqual(sites("end"), FEET);
+    }
+  });
   const repeat = (rests: readonly IExerciseCourse.IRest[], lifts: readonly IExerciseCourse.ILift[], count: number) => {
     const props = {
       who: { body: "a", stood: STAGE_START }, bodies: ["a"] as const, rests, seconds: undefined,

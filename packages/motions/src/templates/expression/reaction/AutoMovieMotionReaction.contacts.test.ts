@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingRelation, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { onPart } from "../../../internal/statement/onPart";
@@ -12,7 +12,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { initialFrames } from "../../../internal/test/staging/initialFrames";
+import { initialFrames as sweep } from "../../../internal/test/staging/initialFrames";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { reactionDetails } from "../../../internal/test/staging/reactionDetails";
@@ -27,6 +27,34 @@ const START = { body: "a", from: STAGE_START, ground: onPart("ground", "top"), n
 // The staging uses 1 mm per held axis and half a degree per turn.
 const DISTANCE = 0.001;
 const ANGLE = 0.5;
+
+// Only declarations and their support lookup survive construction. No
+// compiled play, sampled pose or compiler session is shared by these checks.
+let seatFixture: ReturnType<typeof buildSeat> | undefined;
+let feetFixture: ReturnType<typeof buildFeet> | undefined;
+let sweeps = 0;
+function initialFrames(body: IAutoMovieStagingBody) {
+  const frames = sweep(body);
+  ++sweeps;
+  return frames;
+}
+function roundedSeat() {
+  return seatFixture ??= buildSeat();
+}
+function shiftedFeet() {
+  return feetFixture ??= buildFeet();
+}
+afterAll(() => {
+  seatFixture = feetFixture = undefined;
+});
+
+test("Share immutable reaction fixtures across geometry and play checks", () => {
+  const feet = shiftedFeet();
+  const seat = roundedSeat();
+  assert.equal(roundedSeat(), seat);
+  assert.equal(shiftedFeet(), feet);
+  assert.equal(sweeps, 10);
+});
 
 /** Read the actual supports, including their simultaneous presence at the beat in question. */
 function supportsOf(act: IAutoMovieStagingGroup) {
@@ -84,7 +112,7 @@ test("the back needs a seat whose normal lets it roll to the lower back", () => 
   roundedSeat();
 });
 
-function roundedSeat() {
+function buildSeat() {
   const fall = AutoMovieMotionReaction.fall({
     ...START, id: "fallsBack", onto: "back", seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45,
   });
@@ -142,6 +170,7 @@ function roundedSeat() {
   const position = { x: 0, y: height, z };
   const rolled = pose(rounded, position, pitch, { ...legs, waist: -45 - pitch, UpperArm: 45 });
   onFloor(rolled("seat"), seat);
+  assert.throws(() => onFloor({ ...rolled("seat"), rotation: rotatedBy("x", 90) }, seat), /degrees/);
   onFloor(rolled("lowerBack"), back);
 
   // Keep both points and the feet in place while the chest settles flat.
@@ -165,7 +194,7 @@ test("a knee target counts from the ground origin while the toe pads stay where 
   shiftedFeet();
 });
 
-function shiftedFeet() {
+function buildFeet() {
   const fall = AutoMovieMotionReaction.fall({
     ...START, id: "fallsFront", onto: "front", kneels: 0.5, braced: 0.4, prone: 0.5,
     kneelLean: 30, kneelHip: 100, braceLean: 70, braceElbow: 30, kneeAhead: 0.2, palmOut: 0.22, palmAhead: 0.55,
@@ -220,7 +249,10 @@ function shiftedFeet() {
   const moved = initialFrames(shifted);
   for (const side of SIDES) {
     const pad = side + "ToePads";
-    assert.ok(distanceOf(down(pad).position, moved(pad).position) <= DISTANCE);
+    const held = (at: IAutoMovieVector3) => assert.ok(distanceOf(down(pad).position, at) <= DISTANCE, pad);
+    const toe = moved(pad).position;
+    held(toe);
+    assert.throws(() => held({ ...toe, z: toe.z + 3 * DISTANCE }), new RegExp(pad));
     const joint = down(side + "Knee");
     assert.ok(distanceOf(joint.position, target(side)) <= DISTANCE);
     onFloor(joint, support("kneels", side + "Knee"));

@@ -12,6 +12,7 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readPlayed } from "../../../internal/test/staging/readPlayed";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionRun } from "./AutoMovieMotionRun";
@@ -208,8 +209,9 @@ describe("What a body on two legs does of it", (): void => {
         if (stop) {
           const stands = secondOf(played, who, "stands");
           assertNear(stands - land, 1, "stop duration", 0.001);
+          const standing = played.pose(who, stands), rest = played.pose(who, 0);
           for (const part of PARTS)
-            assertNear(distanceOf(played.frame(who, part, stands).position, gone(played.frame(who, part, 0).position, STEPS[0].z)), 0, part);
+            assertNear(distanceOf(standing(part).position, gone(rest(part).position, STEPS[0].z)), 0, part);
         }
       },
     });
@@ -276,9 +278,43 @@ describe("What a body on two legs does of it", (): void => {
     const [land, stands] = [played.second(`halts/land${count}`), played.second("halts/stands")];
     assertNear(stands - land, 1, "stop duration", 0.05);
     assertNear(played.second("halts/end"), stands, "ends standing");
+    checkStop(played, land, stands, count);
+  });
+
+  function checkStop(source: ReturnType<typeof playActs>, land: number, stands: number, count: number): void {
+    const reads: [number, string][] = [];
+    const played = readPlayed({
+      motion: source.motion, report: source.report,
+      reader: {
+        read(at) {
+          reads.push([at.second, at.side ?? "right"]);
+          return source.reader.read(at);
+        },
+        batch: (at) => source.reader.batch(at),
+      },
+    });
     assertNear(distanceOf(played.frame("a", null, land, "left").position, played.frame("a", null, land).position), 0, "continuity from last landing into stop", 0.005);
+    const rest = played.pose("a", 0);
+    const standing = { left: played.pose("a", stands, "left"), right: played.pose("a", stands, "right") };
     for (const part of PARTS)
       for (const side of ["left", "right"] as const)
-        assertNear(distanceOf(played.frame("a", part, stands, side).position, gone(played.frame("a", part, 0).position, 0.9 * count)), 0, `${part} at rest on the ${side}`, 0.03);
+        assertNear(distanceOf(standing[side](part).position, gone(rest(part).position, 0.9 * count)), 0, `${part} at rest on the ${side}`, 0.03);
+    assert.deepEqual(reads, [[land, "left"], [land, "right"], [0, "right"], [stands, "left"], [stands, "right"]]);
+  }
+
+  test("Group kneeling and running assertions by exact sample time and side", () => {
+    const source = playActs({ seconds: 2, gravity: 0, bodies: [strider], statements: [] });
+    checkStop(source, 1, 2, 0);
+    const { reader } = source;
+    assert.throws(() => checkStop({ ...source, reader: {
+      batch: (at) => reader.batch(at),
+      read(at) {
+        const sample = reader.read(at);
+        const body = sample.bodies[0]!;
+        assert.ok(body.type === "present");
+        if (at.second === 1 && at.side === "left") body.frames[0] = body.frames[0]! + 0.02;
+        return sample;
+      },
+    } }, 1, 2, 0), /continuity/);
   });
 });

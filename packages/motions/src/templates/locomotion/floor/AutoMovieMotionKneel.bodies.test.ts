@@ -8,6 +8,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readPlayed } from "../../../internal/test/staging/readPlayed";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
@@ -29,13 +30,28 @@ describe("Crouching and kneeling of a person", (): void => {
         }),
       ],
     });
-    assertNear(played.frame("ground", "top", 0.9).position.y, 0.025, "deck rises");
+    const reads: number[] = [];
+    const grouped = readPlayed({
+      motion: played.motion, report: played.report,
+      reader: {
+        read(at) {
+          reads.push(at.second);
+          return played.reader.read(at);
+        },
+        batch: (at) => played.reader.batch(at),
+      },
+    });
+    const rest = grouped.pose("rider", 0);
+    const rises = [0.3, 0.6, 0.9, 1.1].map((second) => ({
+      y: grouped.frame("ground", "top", second).position.y,
+      rider: grouped.pose("rider", second),
+    }));
+    assert.deepEqual(reads, [0, 0.3, 0.6, 0.9, 1.1]);
+    assertNear(rises[2]!.y, 0.025, "deck rises");
     for (const site of ["leftHeel", "rightHeel", "leftToePads", "rightToePads"]) {
-      const start = played.frame("rider", site, 0).position;
-      for (const t of [0.3, 0.6, 0.9, 1.1]) {
-        const y = played.frame("ground", "top", t).position.y;
-        assertNear(distanceOf(played.frame("rider", site, t).position, { ...start, y }), 0, site, 0.001);
-      }
+      const start = rest(site).position;
+      for (const { y, rider } of rises)
+        assertNear(distanceOf(rider(site).position, { ...start, y }), 0, site, 0.001);
     }
   });
 

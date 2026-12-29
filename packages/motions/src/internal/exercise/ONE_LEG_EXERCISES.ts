@@ -162,19 +162,18 @@ function walkingLunge(p: IBody, rest: number, pause: number): IExerciseCourse {
       { ...RESTS, hips: p.legs({ z: strides(times.length) }) },
     ],
     contacts: SIDES.flatMap((foot) => {
-      let [since, done] = ["begin", 0];
+      const landing = (n: number): string => n === 0 ? "begin" : worked(n) === foot ? `apart${n}` : `home${n}`;
       return [
-        ...times.flatMap((n): readonly IContact[] => {
+        ...times.flatMap((n, done): readonly IContact[] => {
           const leads: boolean = worked(n) === foot;
+          const since = landing(done);
           const loaded: string = n > 1 && rest === 0 ? `home${n - 1}` : `load${n}`;
           const place: sized.IShift = p.legs({ z: strides(done) });
-          const left: readonly IContact[] = leads ? p.stands(foot, since, loaded, place)
+          return leads ? p.stands(foot, since, loaded, place)
             // The heel comes up as the hips go ahead, and the ball bears on.
             : [p.footing(`${foot}Heel`, place, { from: since, to: `out${n}`, sets: null }), p.footing(`${foot}ToePads`, place, { from: since, to: `high${n}`, sets: null })];
-          [since, done] = [leads ? `apart${n}` : `home${n}`, n];
-          return left;
         }),
-        ...p.stands(foot, since, null, p.legs({ z: strides(done) })),
+        ...p.stands(foot, landing(times.length), null, p.legs({ z: strides(times.length) })),
       ];
     }),
     balanced: [{ from: "begin", to: "load1" }, ...(pause === 0 ? [] : times.map((

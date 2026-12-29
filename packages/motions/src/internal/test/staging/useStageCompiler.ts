@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { afterAll, beforeAll } from "vitest";
 
 import { withStageCompiler } from "./withStageCompiler";
+import { stageWork } from "./stageWork";
 
 /**
  * Own one {@link AutoMovieCompiler} session for the enclosing Vitest suite (`beforeAll` through
@@ -14,7 +15,8 @@ export function useStageCompiler(props: AutoMovieCompiler.IProps = {}): { readon
   let leave: (() => void) | undefined;
 
   beforeAll((): void => {
-    session = new AutoMovieCompiler(props);
+    stageWork.current()?.mark("suite compiler");
+    session = new AutoMovieCompiler(stageWork.options(props));
     leave = withStageCompiler.enter(session);
   });
 

@@ -14,6 +14,7 @@ export default mergeConfig(
             // The merge appends to the base reporters, which only a run with a
             // ledger states.
             reporters: base.test?.reporters === undefined ? ["default", "json"] : ["json"],
+            ...(process.env.UNIT_LEDGER ? { setupFiles: ["./src/internal/test/staging/recordStageWork.ts"] } : {}),
             outputFile: { json: profile },
           }),
     },

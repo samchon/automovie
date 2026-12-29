@@ -1,5 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 
+import { stageWork } from "./stageWork";
+
 interface IStageCompilerEntry {
   readonly compiler: AutoMovieCompiler;
 }
@@ -22,7 +24,8 @@ export function withStageCompiler<T>(compiler: AutoMovieCompiler, run: () => T):
 export namespace withStageCompiler {
   /** Repeat a solve independently of any results held by the enclosing compiler. */
   export function fresh<T>(run: () => T): T {
-    const session = new AutoMovieCompiler();
+    stageWork.current()?.mark("fresh compiler");
+    const session = new AutoMovieCompiler(stageWork.options());
     try {
       return withStageCompiler(session, run);
     } finally {

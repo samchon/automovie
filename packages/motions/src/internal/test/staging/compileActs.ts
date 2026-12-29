@@ -4,6 +4,7 @@ import type { IAutoMovieDeclaration, IAutoMovieStaging, IAutoMovieStagingBody, I
 import { STAGE_GRAVITY } from "./STAGE_GRAVITY";
 import { assure } from "./assure";
 import { stageMoments } from "./stageMoments";
+import { stageWork } from "./stageWork";
 import { withStageCompiler } from "./withStageCompiler";
 
 /**
@@ -30,6 +31,8 @@ export function compileActs(props: {
   readonly onStaging?: (staging: IAutoMovieStaging) => void;
 }): ReturnType<AutoMovieCompilerStaging["compile"]> {
   const { bodies, declarations = [], statements, seconds, gravity = STAGE_GRAVITY, report = [], compiler } = props;
+  const work = stageWork.current();
+  work?.mark("setup", { bodies: bodies.map(({ id }) => id), seconds, statements: statements.length });
   assure(isPlain(statements), "a builder returned something that is no plain data");
   const staging: IAutoMovieStaging = {
     type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
@@ -37,12 +40,22 @@ export function compileActs(props: {
     statements: [...stageMoments(seconds), ...statements],
   };
   const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();
-  const session: AutoMovieCompilerStaging = owned === undefined ? new AutoMovieCompilerStaging() : owned.staging;
+  const session: AutoMovieCompilerStaging = owned === undefined ? new AutoMovieCompilerStaging(stageWork.options()) : owned.staging;
   try {
+    work?.mark("replace", { declarations: declarations.length });
     const declared = session.replace(declarations);
     assure(declared.success, () => JSON.stringify(declared));
+    work?.mark("compile");
     const result = session.compile({ staging });
+    work?.mark("compiled", {
+      errors: result.success ? [] : result.errors.map(({ kind, path, reason }) => ({ kind, path, reason })),
+      warnings: result.warnings?.map(({ kind, path, reason }) => ({ kind, path, reason })),
+      limits: result.value?.report.limits.flatMap(({ limit, answer }) => answer.outcome.type === "met"
+        ? [] : [{ body: limit.body, part: limit.part, field: limit.field, answer }]),
+      rounds: result.value?.report.rounds, counts: work.totals(),
+    });
     props.onStaging?.(staging);
+    work?.mark("assertions");
     return result;
   } finally {
     if (owned === undefined) session.close();

@@ -1,4 +1,4 @@
-import type { IAutoMovieDeclaration, IAutoMovieRigLink, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDeclaration, IAutoMovieRigLink, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
@@ -36,7 +36,7 @@ import type { IAutoMovieMotionWindupJoints } from "../act/IAutoMovieMotionWindup
 import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
 
-useStageCompiler();
+const { compiler: stageCompiler } = useStageCompiler();
 
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 const pad: IAutoMovieStagingBody = placeBox({ id: "pad", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 20, y: 1, z: 20 } });
@@ -382,8 +382,10 @@ describe("One blow on bodies of every kind", (): void => {
       frame: onPart("horse"), in: held(onPart("horse"), STAGE_START), facing: 0, leans: 0, tips: 0,
       place: { x: -0.04 * height, y: 0, z: 0.08 * height }, spread: { distance: 0.01, angle: 1 },
     };
+    let staging: IAutoMovieStaging;
     const played = playActs({
       seconds: 1.4 + shifts, bodies: [ground, body, pad], declarations, report: ["corrections"],
+      onStaging: (source) => { staging = source; },
       statements: [
         AutoMovieMotionPassage.course({
           id: "shifts", from: STAGE_START, balanced: [{ bodies: ["horse"], from: "begin", to: "over" }],
@@ -399,7 +401,15 @@ describe("One blow on bodies of every kind", (): void => {
           free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/turn" }), root)],
         }),
       ],
-    }, (one) => traceBearings(one, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"]));
+    }, (one) => {
+      const session = stageCompiler().staging;
+      let loads: ReturnType<typeof session.prepareLoads> | undefined;
+      return traceBearings(one, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"], (second, side) => {
+        loads ??= session.prepareLoads({ staging });
+        if (!loads.value) return { refused: loads.success ? [] : loads.errors.map(({ reason }) => reason) };
+        return loads.value.read({ second, side }).map((load, i) => ({ path: one.motion.relations[i]!.statement.path, load }));
+      });
+    });
     const contact = 0.8 + shifts;
     const start = played.pose("horse", 0);
     const hit = played.pose("horse", contact);
@@ -423,6 +433,7 @@ test.each([8, 16])("Isolate the four hoof support failure before the strike targ
   assert.equal(reads, 0);
   for (let i = 0; i < count; ++i) {
     const interval = { start: i / count, end: (i + 1) / count };
+    const samples: [number, string][] = [];
     const trace = traceBearings({
       ...played, motion, report: {
         ...played.report, limits: [{
@@ -433,7 +444,9 @@ test.each([8, 16])("Isolate the four hoof support failure before the strike targ
           },
         }],
       },
-    }, "walker", ["foot0", "foot1", "foot2", "foot3"]);
+    }, "walker", ["foot0", "foot1", "foot2", "foot3"], [], (second, side) => { samples.push([second, side]); });
+    for (const at of [interval.start, (interval.start + interval.end) / 2, interval.end])
+      assert.deepEqual(samples.filter(([t]) => t === at), [[at, "left"], [at, "right"]]);
     const { pressure } = JSON.parse(trace);
     assert.equal(pressure?.mass, 20);
     assert.deepEqual(pressure.samples, [[0.52, 0], [0.52, 0], [0.52, 0]]);
