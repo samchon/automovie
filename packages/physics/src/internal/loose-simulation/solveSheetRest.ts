@@ -24,7 +24,7 @@ import { pressFacets } from "./pressFacets";
 import { readEnd } from "./readEnd";
 import { readMover } from "./readMover";
 import { readWalls } from "./readWalls";
-import { searchMeshes } from "./searchMeshes";
+import { visitMeshPairs } from "./visitMeshPairs";
 
 /**
  * Seek where a sheet rests, in a few long steps.
@@ -265,17 +265,11 @@ export function solveSheetRest(
         Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
     if (look > 0) arrive();
     else meet();
-    const way: number = look > 0 ? goneFrom(looked) : Infinity;
-    if (look > 0) for (let node: number = 0; node < count; ++node) carry(node);
     spread();
-    // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
-    if (solved && took >= watched && way <= limit && shut()) {
-      const missed: number = missedLevel(places);
-      if (missed <= distance) return { places: now, moves: null };
-      // A free ply can still follow a held one. Give up only when the sheet stands still to
-      // the stated distance and the greatest error has stopped decreasing.
-      if (way <= distance && missed >= missedLevel(looked))
-        return { places: now, moves: fastest, missed };
+    if (look > 0) {
+      const rest: ISheetRest | null = checkStep();
+      if (rest) return rest;
+      for (let node: number = 0; node < count; ++node) carry(node);
     }
     looked.set(places);
     if (fallsOn && leans.length === 0 && fallsOn(places, speeds, boxes, roam))
@@ -346,15 +340,39 @@ export function solveSheetRest(
       const own: Map<number, number> = pushes.get(first) ?? new Map();
       pushes.set(first, own.set(second, push));
     }
-    for (const [k, { push }] of leaning.entries()) beside[k]!.push = push;
+    for (const [k, { push }] of leaning.entries()) {
+      const lean: ILooseRun.ILean = beside[k]!;
+      // A sliding facet can alternate between supporting edges. Average the old
+      // and trial reactions to suppress that oscillation in unloaded relaxation.
+      // Release inactive contacts immediately and keep the full load for friction.
+      lean.push = !weighs && lean.friction === 0 && push > 0
+        ? (lean.push ?? 0) / 2 + push / 2
+        : push;
+    }
   }
   return leave();
 
-  /** Give up, and take out of its contacts what the last step brought into them. */
+  /** Test the projected displacement over a full watched step. */
+  function checkStep(): ISheetRest | null {
+    if (solved && took >= watched) {
+      const way: number = goneFrom(looked);
+      if (way <= limit && shut()) {
+        const missed: number = missedLevel(places);
+        if (missed <= distance) return { places: now, moves: null };
+        // A free ply can still follow a held one until the greatest error stops decreasing.
+        if (way <= distance && missed >= missedLevel(looked))
+          return { places: now, moves: fastest, missed };
+      }
+    }
+    return null;
+  }
+
+  /** Project the final trial even when the work budget ran out before a complete step. */
   function leave(): ISheetRest {
     arrive();
     spread();
-    return { places: now, moves: fastest };
+    const rest: ISheetRest | null = budget.left >= 0 ? checkStep() : null;
+    return rest ?? { places: now, moves: fastest };
   }
 
   /**
@@ -714,10 +732,9 @@ export function solveSheetRest(
       },
       roam,
     );
-    const found = searchMeshes(one, span!, now, roam, collector);
+    const candidates: number = visitMeshPairs(one, span!, now, roam, collector);
     close = collector.close;
-    budget.left -=
-      meshSweepCost(corners, span!.pairCount, points, (found.corners.length + found.edges.length) / 2);
+    budget.left -= meshSweepCost(corners, span!.pairCount, points, candidates);
     part();
     pair();
   }

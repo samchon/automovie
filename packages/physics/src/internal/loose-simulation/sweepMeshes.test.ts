@@ -20,6 +20,7 @@ import { prepareSpan } from "./prepareSpan";
 import { searchMeshes } from "./searchMeshes";
 import { sweepMeshes } from "./sweepMeshes";
 import { thinMeshes } from "./thinMeshes";
+import { visitMeshPairs } from "./visitMeshPairs";
 
 describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -659,6 +660,8 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         const measured = watchDistances(pose);
         const report = one.report.open();
         const thinned = thinMeshes({ ...one, report }, own, { ...state, places: measured.seen }, swept, 0);
+        assert.equal(baseline.copied(), pose.byteLength);
+        assert.equal(measured.copied(), 0);
         actual += measured.total();
         const cold = one.report.open();
         assert.deepEqual(thinned.radii, thinMeshes({ ...one, report: cold }, own, { ...state, places: pose }, swept, 0).radii);
@@ -668,6 +671,43 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
       costs.push([actual, expected]);
     }
     assert.deepEqual(costs, costs.map(([, expected]) => [expected, expected]));
+  });
+
+  test("one-use searches charge rejected pairs and skip snapshots and drift bounds", (): void => {
+    for (const far of [0, 8, 16]) {
+      const { one, state, own, places } = foldedPair(far);
+      const slack: number = 0.02;
+      const given = {
+        one, meshes: own, radii: state.swept!.radii, glues: [],
+        sweep: { before: places }, from: state,
+      };
+      const boxes = watchDistances(own.searchCache.pointBoxes);
+      const span: ILooseMeshSpan = {
+        ...own, searchCache: { ...own.searchCache, pointBoxes: boxes.seen },
+      };
+      const full = watchDistances(places, one.meshes!);
+      const first = createCloseCollector(given, slack);
+      const watch = searchMeshes(one, span, full.seen, slack, first);
+      const reads: number = boxes.total();
+      const once = watchDistances(places, one.meshes!);
+      const next = createCloseCollector(given, slack);
+      const candidates: number = visitMeshPairs(one, span, once.seen, slack, next);
+      assert.equal(candidates, (watch.corners.length + watch.edges.length) / 2);
+      assert.ok(candidates > next.close.length && next.close.length > 0);
+      assert.deepEqual(next.close, first.close);
+      assert.deepEqual(next.close, listClose(given, watch, slack));
+      assert.deepEqual(once.count(), full.count());
+      assert.equal(full.copied(), places.byteLength);
+      assert.equal(once.copied(), 0);
+      // Each point has one partner tree. Reading its six bounds once suffices.
+      const limit: number = 6 * one.meshes!.points.length;
+      assert.ok(reads > limit);
+      assert.ok(boxes.total() - reads <= limit);
+      assert.equal(watch.cornerGaps!.length + watch.edgeGaps!.length, candidates);
+      assert.ok(watch.edgeGaps!.includes(-Infinity));
+      assert.deepEqual(watch.places, places);
+      assert.notEqual(watch.places, places);
+    }
   });
 
   test("Skip exact distances for cached mesh pairs outside the full drift bound", () => {
@@ -1078,13 +1118,18 @@ function watchThreads(meshes: ILooseMeshSpan) {
  * one xyz triple per point. Exclude its work before counting distances.
  */
 function watchDistances(places: Float64Array, boxes?: NonNullable<ILooseCase["meshes"]>) {
+  let copied: number = 0;
   let reads = 0;
   let triples = 0;
   let before = -1;
   let last = -1;
   const seen = new Proxy(places, {
     get(source, key) {
-      if (key === "slice") return source.slice.bind(source);
+      if (key === "slice") return (start?: number, end?: number): Float64Array => {
+        const copy: Float64Array = source.slice(start, end);
+        copied += copy.byteLength;
+        return copy;
+      };
       if (typeof key === "string" && Number.isInteger(Number(key))) {
         ++reads;
         const axis = Number(key) % 3;
@@ -1097,6 +1142,7 @@ function watchDistances(places: Float64Array, boxes?: NonNullable<ILooseCase["me
   });
   return {
     seen,
+    copied: (): number => copied,
     total: () => reads,
     count() {
       const points = boxes?.points.length ?? 0;

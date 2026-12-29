@@ -8,9 +8,11 @@ import type { IGarmentObstacle } from "../garment-wear/IGarmentObstacle";
 import { raiseObstacles } from "../garment-wear/raiseObstacles";
 import { readGarmentNear } from "../garment-wear/readGarmentNear";
 import { requestGarment } from "../garment-wear/requestGarment";
+import { createCloseCollector } from "./createCloseCollector";
 import { createState } from "./createState";
 import { divideMesh } from "./divideMesh";
 import { layStart } from "./layStart";
+import { listClose } from "./listClose";
 import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
 import { prepareEnds } from "./prepareEnds";
@@ -18,9 +20,11 @@ import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { readWalls } from "./readWalls";
 import { readYield } from "./readYield";
+import { searchMeshes } from "./searchMeshes";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
 import { solveSheetRest } from "./solveSheetRest";
+import { visitMeshPairs } from "./visitMeshPairs";
 
 describe("solveSheetRest", (): void => {
   const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -71,6 +75,99 @@ describe("solveSheetRest", (): void => {
     }).flat();
     return { positions, indices, clearance };
   }
+
+  test("streamed neighbours keep the flat separation and joined exclusions at the search limit", (): void => {
+    const side: number = 1 / 1024;
+    const thickness: number = 8 * side;
+    const slack: number = 2 * side;
+    const reach: number = thickness + readGarmentNear(thickness) + 2 * slack;
+    for (const joined of [false, true]) {
+      const cloth: IAutoMovieRigLooseSheet = grid(1, 1, [side, side], thickness, 0.2, (i, j) =>
+        i && j ? [0, 0, reach] : [i, j, 0]);
+      const props = requestGarment(cloth, thickness, [], [], joined ? [[0, 3]] : [], NONE, 0.5);
+      const one = prepareLoose(createFindingReport("fold"), props);
+      const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+      const meshes = prepareSpan(one, 0, props.interval.end, state).meshes!;
+      for (const height of [reach - Number.EPSILON, reach, reach + Number.EPSILON]) {
+        const before: Float64Array = state.places.slice();
+        before[11] = height;
+        const given = { one, meshes, sweep: { before }, from: state, radii: one.radii, glues: [] };
+        const watch = searchMeshes(one, meshes, before, slack);
+        const collector = createCloseCollector(given, slack);
+        const count: number = visitMeshPairs(one, meshes, before, slack, collector);
+        assert.equal(count, (watch.corners.length + watch.edges.length) / 2);
+        assert.deepEqual(collector.close, listClose(given, watch, slack));
+        const corner = collector.close.find(({ own, points }) => own === 1 && points[0] === 3);
+        assert.equal(corner?.need, joined || height > reach ? undefined : Math.SQRT2 * side);
+      }
+    }
+  });
+
+  test("a free seam must pass the displacement check even on the last draw", (): void => {
+    const side: number = 0.03;
+    const ply: IAutoMovieRigLooseSheet = grid(1, 1, [side, side], 0.001, 0.2, (i, j) => [i * side, j * side, 0]);
+    // Each square has four sides and one diagonal. A stitch draws at most a quarter of their mean per step.
+    const draw: number = side * (4 + Math.SQRT2) / 20;
+    for (const steps of [479.5, 480, 481]) {
+      const gap: number = draw * steps;
+      const cloth: IAutoMovieRigLooseSheet = {
+        ...ply,
+        triangles: Uint32Array.from([...ply.triangles, ...ply.triangles.map((p) => p + 4)]),
+        flat: Float64Array.from([...ply.flat!, ...ply.flat!]),
+        rest: Float64Array.from([...ply.rest, ...ply.rest.map((v, k) => k % 3 === 0 ? v + side + gap : v)]),
+      };
+      const props = requestGarment(cloth, cloth.thickness, [], [], [[1, 4], [3, 6]], NONE, 0.5);
+      const report = createFindingReport("draw");
+      const { rests, state } = settleLoose(prepareLoose(report, props), { left: props.most }, true);
+      // Both panels move half the remaining gap. Only the half draw is short enough.
+      assert.equal(rests, steps < 480, String(steps));
+      assert.deepEqual(report.findings.map(({ kind }) => kind), rests ? [] : ["undecided"]);
+      for (const corner of [1, 3])
+        assert.equal(measurePair(state.places, corner, corner + 3) <= cloth.thickness, steps <= 480);
+    }
+  });
+
+  test("an unloaded six-sided sleeve settles against the edges of an octagonal bar", (): void => {
+    const radius: number = 0.05;
+    const thickness: number = 0.001;
+    const solid: IGarmentObstacle = bar(radius, 8, 0.3, thickness);
+    const inner: number = radius * Math3.cos(Math.PI / 8) + thickness;
+    const side: number = 2 * inner * Math3.sin(Math.PI / 6) / Math3.cos(Math.PI / 6);
+    for (const fraction of [0.8, 0.9]) {
+      const cloth: IAutoMovieRigLooseSheet = grid(6, 1, [side * fraction, 0.03], thickness, 0.2, (i, j) => {
+        const turn: number = (i + 0.25) * Math.PI * 2 / 6;
+        return [j * 0.03, 1.6 * radius * Math3.cos(turn), 1.6 * radius * Math3.sin(turn) + (i === 6 ? 0.005 : 0)];
+      });
+      const stitches = [[0, 6], [7, 13]] as const;
+      const props = requestGarment(cloth, thickness, raiseObstacles([solid], thickness), [], stitches, NONE, 0.5);
+      const report = createFindingReport("sleeve");
+      // One frame of the request's half-second settling allowance and one playback frame.
+      const budget = { left: props.most / (1 + 0.5 / props.interval.end) };
+      const { rests, state: { places } } = settleLoose(prepareLoose(report, props), budget, true);
+      assert.deepEqual(report.findings, []);
+      assert.ok(rests && budget.left >= 0);
+      for (const [a, b] of stitches)
+        assert.ok(measurePair(places, a, b) <= thickness + readGarmentNear(thickness));
+      // Looking along the bar, a separating axis proves clearance for the whole triangle.
+      for (let i: number = 0; i < cloth.triangles.length; i += 3) {
+        const triangle: number[] = Array.from(cloth.triangles.subarray(i, i + 3), (p) => 3 * p);
+        let gap: number = -Infinity;
+        for (const [k, a] of triangle.entries()) {
+          const b: number = triangle[(k + 1) % 3]!;
+          const dy: number = places[b + 1]! - places[a + 1]!;
+          const dz: number = places[b + 2]! - places[a + 2]!;
+          const length: number = Math.sqrt(dy * dy + dz * dz);
+          if (length === 0) continue;
+          const project = (points: ArrayLike<number>, at: number): number =>
+            (points[at + 1]! * dz - points[at + 2]! * dy) / length;
+          const sheet: number[] = triangle.map((at) => project(places, at));
+          const rim: number[] = Array.from({ length: 8 }, (_, j) => project(solid.positions, 3 * j));
+          gap = Math.max(gap, Math.min(...sheet) - Math.max(...rim), Math.min(...rim) - Math.max(...sheet));
+        }
+        assert.ok(gap >= solid.clearance - readGarmentNear(thickness), String(gap));
+      }
+    }
+  });
 
   test("a heavy strip over a bar rests, though its contacts bear newtons", (): void => {
     const [cell, rows, radius, thickness]: [number, number, number, number] = [0.05, 8, 0.02, 0.001];
