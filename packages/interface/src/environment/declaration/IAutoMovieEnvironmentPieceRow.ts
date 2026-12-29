@@ -71,7 +71,7 @@ export namespace IAutoMovieEnvironmentPieceRow {
     count?: never;
   }
 
-  /** A repeated row whose groups are numbered from `0` to `count - 1`. */
+  /** A repeated row whose groups are numbered from `1` through `count`. */
   export interface ICounted extends ICommon {
     /**
      * How many groups stand.
