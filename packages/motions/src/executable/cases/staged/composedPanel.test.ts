@@ -3,10 +3,10 @@ import {
   AutoMovieArchetypeDoor,
   AutoMovieArchetypeMixer,
   AutoMovieArchetypePart as A,
-  AutoMovieArchetypeSpace,
   AutoMovieArchetypeWheelModule,
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieEnvironmentSpace } from "@automovie/environments";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieError,
@@ -389,7 +389,7 @@ test("plays both indicator roles through a registered model", (): void => {
     "instrument-custom",
     A.use(buildInstrumentPair(0.08)),
   );
-  const room = AutoMovieArchetypeSpace.compose({
+  const room = AutoMovieEnvironmentSpace.compose({
     id: "room",
     places: [
       {
@@ -399,7 +399,7 @@ test("plays both indicator roles through a registered model", (): void => {
       },
     ],
   });
-  const campus = AutoMovieArchetypeSpace.compose({
+  const campus = AutoMovieEnvironmentSpace.compose({
     id: "campus",
     places: [],
     children: [
@@ -658,7 +658,7 @@ test("keeps fixed and released occurrences distinct", (): void => {
     }
 
     // The tyre follows the rotating hub until the midpoint of the turn.
-    const bay = AutoMovieArchetypeSpace.compose({ id: "bay", places: [] });
+    const bay = AutoMovieEnvironmentSpace.compose({ id: "bay", places: [] });
     const hubBody: IAutoMovieStagingBody = {
       id: "hubBody",
       fixed: true,
@@ -928,7 +928,7 @@ test("uses the same fitting in independent installations", (): void => {
     "shared-door",
     A.use(AutoMovieArchetypeDoor.part({ kind: "hinged", hinge: "right", hardware: "plate" }), { seed: 7 }),
   );
-  const singleRoom = AutoMovieArchetypeSpace.compose({
+  const singleRoom = AutoMovieEnvironmentSpace.compose({
     id: "unit-room",
     places: [
       {
@@ -938,7 +938,7 @@ test("uses the same fitting in independent installations", (): void => {
       },
     ],
   });
-  const hall = AutoMovieArchetypeSpace.compose({
+  const hall = AutoMovieEnvironmentSpace.compose({
     id: "hall",
     places: [],
     children: [

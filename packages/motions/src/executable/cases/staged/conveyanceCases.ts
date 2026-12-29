@@ -1,7 +1,6 @@
 import {
   AutoMovieArchetypeCableCar,
   AutoMovieArchetypeElevator,
-  AutoMovieArchetypeEnvironment,
   AutoMovieArchetypeHammock,
   AutoMovieArchetypePogoStick,
   AutoMovieArchetypeRailCarriage,
@@ -10,6 +9,7 @@ import {
   AutoMovieArchetypeSwing,
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
+import { AutoMovieEnvironmentLift } from "@automovie/environments";
 import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -49,9 +49,14 @@ function landingsFollow(): IStagedCase {
   return {
     name: "conveyance-lift-landings",
     stage: () => {
-      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift({
+      const { cars, stops: landings, couplings = [] } = AutoMovieEnvironmentLift.lift({
         ...AutoMovieArchetypeElevator.lift({ mass: 750, wall, leaf: 0.03 }, 1),
-        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, build: { wall, slab: wall },
+        stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, unlocking: 0.35,
+        build: {
+          wall, slab: wall,
+          shaft: { color: "#9aa1a8", metallic: 0, roughness: 0.8 },
+          landing: { color: "#5d6166", metallic: 0, roughness: 0.8 },
+        },
       });
       const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
       assure(
