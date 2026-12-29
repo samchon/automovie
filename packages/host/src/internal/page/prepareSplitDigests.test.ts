@@ -36,6 +36,19 @@ describe("prepareSplitDigests", (): void => {
     return { digests: entries.map(digestOf), reads };
   }
 
+  test("Evaluate shared component digests and build configuration ownership", () => {
+    for (const n of [8, 16]) {
+      const entries = Array.from({ length: n }, (_, i) => "entry" + i);
+      const texts = Object.fromEntries(entries.map((entry) => [entry, "<a> " + entry]));
+      const files = { ...texts, a: "<b>", b: "<a>" };
+      const first = digest(files, entries);
+      assert.equal(first.reads, n + 2);
+      assert.deepEqual(first.digests, entries.map((entry) => digest(files, [entry]).digests[0]));
+      const changed = digest({ ...files, b: "<a> edit" }, entries);
+      for (const [index, value] of first.digests.entries()) assert.notEqual(value, changed.digests[index]);
+    }
+  });
+
   const FILES: IFiles = {
     "cut.js": "<a.js> <b.js> cut();",
     "sew.js": "<b.js> sew();",

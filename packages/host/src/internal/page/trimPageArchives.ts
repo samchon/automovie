@@ -29,7 +29,9 @@ export async function trimPageArchives(
   const { archives, leftovers }: IPageArchiveStore = await listPageArchives(
     root,
     now,
+    limit,
   );
+  const records: Parameters<typeof readHeldPageArchives>[1] = new Map();
   const { dropped, inUse }: IDropped<IStoredPageArchive> = await dropUnused(
     archives,
     limit,
@@ -37,7 +39,7 @@ export async function trimPageArchives(
     async (archive: IStoredPageArchive): Promise<boolean> => {
       // Read holds fresh right before each unlink candidate because in-place
       // appends to an existing hold record do not update the parent directory mtime.
-      const held: ReadonlySet<string> = await readHeldPageArchives(root);
+      const held: ReadonlySet<string> = await readHeldPageArchives(root, records, archive.file);
       return !held.has(archive.file) && (await drop(archive));
     },
   );

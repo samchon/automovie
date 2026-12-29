@@ -44,12 +44,6 @@ export async function renderProduction(
   const options: AutoMovieHostRender.IOptions = props.options;
 
   const { request, passes = [] }: AutoMovieHostRender.IOptions = options;
-  const delivery: AutoMovieHostRender.IDeliveryProfile = readDeliveryProfile(
-    root,
-    options.delivery ??
-      (options.background === "transparent" ? "layer" : "film"),
-    render.AutoMovieRenderVideo.DELIVERY_FORMATS,
-  );
   // Both are recorded beside the control channels. Without a channel the film is
   // rendered alone.
   const hasPasses: boolean = passes.length !== 0;
@@ -94,6 +88,12 @@ export async function renderProduction(
     });
     return { type: "draft", result: draft };
   }
+  const delivery: AutoMovieHostRender.IDeliveryProfile = readDeliveryProfile(
+    root,
+    options.delivery ??
+      (options.background === "transparent" ? "layer" : "film"),
+    render.AutoMovieRenderVideo.DELIVERY_FORMATS,
+  );
   const sdkIdentity = createCaptureSdkReader(root);
   const requested = options.checkpoint?.directory;
   const readIdentity: (() => Promise<string>) | undefined =

@@ -13,6 +13,7 @@ import { readProductionLayout } from "../production/layout/readProductionLayout"
 import { verifyPublicationGuard } from "../publication/verifyPublicationGuard";
 import { withPublication } from "../publication/withPublication";
 import { assertCandidateRecord } from "./assertCandidateRecord";
+import { assertCandidateAvailable } from "./assertCandidateAvailable";
 import { rateCandidates } from "./rateCandidates";
 import { readCandidateFile } from "./readCandidateFile";
 import { readCandidateOutcome } from "./readCandidateOutcome";
@@ -44,6 +45,8 @@ export async function applyCandidate(
     throw new Error(
       `Candidate output ${JSON.stringify(command.output)} must stay inside ${root}.`,
     );
+  if (command.type !== "change")
+    assertCandidateAvailable(command.output, await readRecord(file));
   const change: IAutoMovieHostCandidateChange =
     command.type === "change"
       ? command.change

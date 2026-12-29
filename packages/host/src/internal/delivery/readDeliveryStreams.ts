@@ -15,17 +15,15 @@ import { readFfmpegText } from "../ffmpeg/readFfmpegText";
  * @throws When the log lists no input stream or skips an index.
  */
 export function readDeliveryStreams(log: string): IDeliveryStream[] {
-  const lines: string[] = readFfmpegText(log).split(/\r?\n/u);
-  const first: number = lines.findIndex((line: string): boolean =>
-    line.startsWith("Input #0,"),
-  );
-  const rest: string[] = first === -1 ? [] : lines.slice(first);
-  const last: number = rest.findIndex(
-    (line: string): boolean =>
-      line === "Stream mapping:" || line.startsWith("Output #"),
-  );
   const streams: IDeliveryStream[] = [];
-  for (const line of last === -1 ? rest : rest.slice(0, last)) {
+  let input: boolean = false;
+  for (const [raw] of log.matchAll(/[^\r\n]+/gu)) {
+    const line: string = readFfmpegText(raw);
+    if (!input) {
+      input = line.startsWith("Input #0,");
+      continue;
+    }
+    if (line === "Stream mapping:" || line.startsWith("Output #")) break;
     const match: RegExpExecArray | null = STREAM.exec(line);
     if (match === null) continue;
     if (Number(match[1]) !== streams.length)
@@ -72,13 +70,15 @@ function readStream(kind: string, detail: string): IDeliveryStream {
     const picture: RegExpExecArray | null = /^([^\s(]+)(?:\(([^)]*)\))?/u.exec(
       facts[1] ?? "",
     );
-    const size: RegExpExecArray | undefined = facts
-      .map((fact: string): RegExpExecArray | null => /^(\d+)x(\d+)(?=\s|$)/u.exec(fact))
-      .find((found: RegExpExecArray | null): found is RegExpExecArray => found !== null);
+    let size: RegExpExecArray | null = null;
+    for (const fact of facts) {
+      size = /^(\d+)x(\d+)(?=\s|$)/u.exec(fact);
+      if (size !== null) break;
+    }
     return {
       ...stream,
       ...(picture === null ? {} : { pix_fmt: picture[1]! }),
-      ...(size === undefined
+      ...(size === null
         ? {}
         : { width: Number(size[1]), height: Number(size[2]) }),
       ...readColour(picture?.[2]?.split(", ") ?? []),

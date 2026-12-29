@@ -17,7 +17,9 @@ export const MEASURE_CHECK: AutoMovieHostProduction.ICheckKind<IAutoMovieProduct
         changed: "Inputs changed while the measurement ran. Run it again.",
       },
       inputs: (check, context) =>
-        context.hashInputs(check.inputs, { source: check.source }),
+        AutoMovieCompilerCheckJudging.criterion(check) === null
+          ? context.hashInputs(check.inputs, { source: check.source })
+          : Promise.resolve([]),
       execute: async (check, context) => {
         const refusal: AutoMovieCompilerCheckJudging.IVerdict | null =
           AutoMovieCompilerCheckJudging.criterion(check);

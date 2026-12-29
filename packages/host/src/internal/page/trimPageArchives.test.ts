@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import promises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
+import { describe, test, vi } from "vitest";
 
 import { runCacheCommand } from "../cache/runCacheCommand";
 import type { IStorageLimit } from "../production/IStorageLimit";
@@ -23,6 +25,52 @@ const UUID: string = "0b4e0f52-6f0e-4d5a-9c3b-1f2e3d4c5b6a";
 const DEAD: number = 2 ** 31 - 1;
 
 describe("trimPageArchives", () => {
+  test("Defer archive header reads and reuse compatible hold records during trimming", async () => {
+    for (const count of [8, 16]) await withStore(async (store) => {
+      const files = Array.from({ length: count }, (_, i) => store.skin(i.toString(16), i));
+      const opens = vi.spyOn(promises, "open");
+      syncBuiltinESMExports();
+      try {
+        const trim = await trimPageArchives(store.root, { maximumBytes: null, maximumDays: 30 }, NOW);
+        assert.equal(trim.kept, files.reduce((sum, file) => sum + fs.statSync(file).size, 0));
+        assert.equal(opens.mock.calls.length, 0);
+        assert.deepEqual(names(await trimPageArchives(store.root, EMPTY, NOW)), files.reverse());
+        assert.equal(opens.mock.calls.length, count);
+      } finally {
+        opens.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
+  test("reads each complete hold once and sees a line appended between removals", async () => {
+    for (const count of [8, 16]) await withStore(async (store) => {
+      const files = Array.from({ length: count }, (_, i) => store.skin(i.toString(16), count - i));
+      const folder = path.join(store.cache, "archive-use");
+      fs.mkdirSync(folder, { recursive: true });
+      const record = path.join(folder, `${process.pid}-${UUID}`);
+      const names = files.map((file) => JSON.stringify(path.relative(folder, file)));
+      fs.writeFileSync(record, names.slice(2).join("\n") + "\n" + names[1]!.slice(0, 5));
+      const remove = promises.rm;
+      const parse = vi.spyOn(JSON, "parse");
+      const drop = vi.spyOn(promises, "rm").mockImplementation(async (file, options) => {
+        await remove(file, options);
+        if (file === files[0]) fs.appendFileSync(record, names[1]!.slice(5) + "\n");
+      });
+      syncBuiltinESMExports();
+      try {
+        const trim = await trimPageArchives(store.root, EMPTY, NOW);
+        assert.deepEqual(trim.dropped.map(({ file }) => file), [files[0]]);
+        assert.deepEqual(trim.inUse.map(({ file }) => file), files.slice(1));
+        assert.equal(parse.mock.calls.filter(([line]) => names.includes(line)).length, count - 1);
+      } finally {
+        parse.mockRestore();
+        drop.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
   test("drops what is too old and then what was unused for longest", async () => {
     await withStore(async (store: IStore): Promise<void> => {
       const old: string = store.skin("a", 40);

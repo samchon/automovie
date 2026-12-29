@@ -9,6 +9,19 @@ import { hashText } from "../file/hashText";
 import { listRenderInputs } from "./listRenderInputs";
 
 describe("listRenderInputs", () => {
+  test("Classify render inputs before hashing and use one capture props snapshot", async () => {
+    for (const n of [8, 16]) await withProduction(async (root) => {
+      for (let i = 0; i < n; ++i) await fs.mkdir(path.join(root, "src", String(i)));
+      const probes: string[] = [];
+      const rows = await listRenderInputs(root, [path.join(root, "media", "automovie")], async (file) => {
+        probes.push(file);
+        return (await fs.stat(file)).isFile() ? hashText(await fs.readFile(file, "utf8")) : null;
+      });
+      assert.deepEqual(rows, [["media/sky.bin", hashText("sky")], ["src/film.ts", hashText("film")]]);
+      assert.equal(probes.length, 2);
+    });
+  });
+
   test("hashes code and assets, and no package or output", async () => {
     await withProduction(async (root: string): Promise<void> => {
       assert.deepEqual(

@@ -23,6 +23,20 @@ import { writeSourcePositions } from "./writeSourcePositions";
  * @param root The production's folder.
  */
 export function createSourcePositions(root: string): ISourcePositions {
+  let positions: ISourcePositions | undefined;
+  return (file: string, read: () => string): string | undefined => {
+    if (
+      !/\.[cm]?[jt]s$/u.test(file) ||
+      !path.isAbsolute(file) ||
+      path.relative(root, file).split(path.sep).includes("node_modules")
+    )
+      return undefined;
+    positions ??= preparePositions(root);
+    return positions(file, read);
+  };
+}
+
+function preparePositions(root: string): ISourcePositions {
   const parse: IParse | undefined = findParser(root);
   if (parse === undefined) return (): undefined => undefined;
 
@@ -41,8 +55,6 @@ export function createSourcePositions(root: string): ISourcePositions {
   // One text for each file, which its next text replaces.
   const texts: Map<string, IWritten> = new Map();
   return (file: string, read: () => string): string | undefined => {
-    if (!/\.[cm]?[jt]s$/u.test(file) || !path.isAbsolute(file))
-      return undefined;
     const folder: string | undefined = folders.find((folder) =>
       isProductionCheckPathWithin(folder, file),
     );

@@ -31,12 +31,12 @@ export async function readPageArchiveProgram(
   bundles: ReturnType<IBundleStore<IPageArchiveProgram>["open"]>,
   replace: boolean,
 ): Promise<IPageArchiveProgram> {
-  const resolved = await resolvePrepareEsbuild(root, entry);
-  if (!resolved.success) return { identity: sdk, bundle: resolved };
-  const { esbuild, buildRoot } = resolved;
-  const key: string = `${buildRoot}\0${entry}`;
   try {
-    return await bundles(key, async (): Promise<IPageArchiveProgram> => {
+    return await bundles(entry, async (): Promise<IPageArchiveProgram> => {
+      const resolved = await resolvePrepareEsbuild(root, entry);
+      if (!resolved.success) throw new Error(resolved.message);
+      const { esbuild, buildRoot } = resolved;
+      const key: string = `${buildRoot}\0${entry}`;
       const kept: string = path.join(
         readProductionLayout(root).cache("archive-programs"),
         `${hashText(`${key}\0${esbuild.version}`).slice(-64)}.json`,

@@ -16,6 +16,32 @@ const SILENCE: IAutoMovieDeliveryContentAudit.IThresholdsSilence = {
 };
 
 describe("createDeliveryAudioScan", () => {
+  test("Share compatible media reads while preserving silence decisions at every byte split", () => {
+    for (const frames of [8, 16]) {
+      const samples = new Float32Array(2 * frames);
+      samples[1] = 0.5;
+      samples[samples.length - 2] = -0.5;
+      const bytes = Buffer.from(samples.buffer);
+      for (let i = 0; i <= bytes.length; ++i) {
+        const heard: number[] = [];
+        const scan = createDeliveryAudioScan(
+          { channels: 2, sampleRate: 8, layout: "stereo" }, SILENCE, frames,
+          () => ({
+            push: (chunk) => { heard.push(...Array.from(chunk)); },
+            measure: () => ({ integratedLufs: -12, truePeakDbtp: -6, sampleFrames: frames }),
+          }),
+        );
+        scan.push(bytes.subarray(0, i));
+        scan.push(bytes.subarray(i));
+        assert.deepEqual(scan.finish(), {
+          sampleFrames: frames, valid: true, silent: [{ start: 1, end: frames - 1 }],
+          loudness: { integratedLufs: -12, truePeakDbtp: -6 },
+        });
+        assert.deepEqual(heard, [...samples]);
+      }
+    }
+  });
+
   test("reassembles split interleaved samples and measures only presented quiet frames", () => {
     const samples: number[] = [
       0, 0.25, 0.125, -0.125, 0, 0, 0.5, 0, 0, 0, 0, 0, 0.75, 0.75,

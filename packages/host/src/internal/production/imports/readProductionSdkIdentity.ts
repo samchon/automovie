@@ -37,11 +37,11 @@ export async function readProductionSdkIdentity(
     hash,
   );
   const checkouts: Map<string, string[]> = new Map();
-  const unversioned: string[] = [];
+  const unversioned: Set<string> = new Set();
   for (const { folder } of packages) {
     if (folder.split(path.sep).includes("node_modules")) continue;
     const checkout: string | null = findCheckout(folder);
-    if (checkout === null) unversioned.push(folder);
+    if (checkout === null) unversioned.add(folder);
     else {
       const folders: string[] = checkouts.get(checkout) ?? [];
       folders.push(
@@ -58,7 +58,7 @@ export async function readProductionSdkIdentity(
       ]),
       await Promise.all(
         packages.map(({ folder, runtimeEntries, signature }) =>
-          unversioned.includes(folder)
+          unversioned.has(folder)
             ? Promise.resolve([])
             : readRuntimeArtifacts(folder, runtimeEntries(), signature[2], hash),
         ),
@@ -69,7 +69,7 @@ export async function readProductionSdkIdentity(
         ),
       ),
       await Promise.all(
-        unversioned.map((folder: string) => hashPackageFiles(folder, "", hash)),
+        [...unversioned].map((folder: string) => hashPackageFiles(folder, "", hash)),
       ),
     ]),
   );

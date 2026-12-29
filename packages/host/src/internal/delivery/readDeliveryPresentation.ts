@@ -77,12 +77,8 @@ function readTimes(
   );
   // A picture reordered without an edit appears later than the track starts.
   let late: bigint = 0n;
-  if (video && shown !== undefined) {
-    let first: number = Infinity;
-    for (const { compositionTime } of track.samples)
-      first = Math.min(first, compositionTime);
-    if (first !== Infinity) late = BigInt(first) * clock - shown.mediaTime!;
-  }
+  if (video && shown !== undefined && track.samples.count > 0)
+    late = BigInt(track.samples.timing.firstCts) * clock - shown.mediaTime!;
   const start: bigint = (shown?.start ?? 0n) + (late > 0n ? late : 0n);
   return {
     time_base: `1/${track.timescale}`,

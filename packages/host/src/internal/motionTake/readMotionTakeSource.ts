@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
-import { hashFile } from "../file/hashFile";
+import { hashPresent } from "../file/hashPresent";
 import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "../production/imports/withProductionImports";
 import type { IMotionTakeDigests } from "./IMotionTakeDigests";
@@ -138,7 +138,10 @@ export async function readMotionTakeSource(
   ].sort(AutoMovieGeometryText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
-      (await hashFile(await resolveMotionTakePath(root, path, "read")));
+      (await hashPresent(
+        digests.file,
+        await resolveMotionTakePath(root, path, "read"),
+      ));
     files.push({ path, sha256 });
   }
   const source: IAutoMovieMotionTake["source"] = { module, export: name };

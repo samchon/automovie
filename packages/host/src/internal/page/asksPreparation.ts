@@ -7,12 +7,17 @@
  * and a `#!` line may come before it, and it does nothing where no host reads
  * it.
  */
-export function asksPreparation(source: string): boolean {
+export function asksPreparation(source: string): boolean;
+export function asksPreparation(source: string, partial: true): boolean | undefined;
+export function asksPreparation(source: string, partial = false): boolean | undefined {
   let rest: string = source.replace(/^\uFEFF?(?:#![^\r\n]*)?/u, "");
   for (;;) {
     rest = rest.replace(BLANK, "");
     const directive: RegExpExecArray | null = DIRECTIVE.exec(rest);
-    if (directive === null) return false;
+    if (directive === null)
+      return partial && /^(?:$|["'/#\uFFFD])/u.test(rest) ? undefined : false;
+    if (partial && directive[0].length === rest.length && !rest.endsWith(";"))
+      return undefined;
     if (directive[1]!.slice(1, -1) === "use prepared") return true;
     rest = rest.slice(directive[0].length);
   }

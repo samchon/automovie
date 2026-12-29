@@ -1,14 +1,10 @@
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
-import { isMainThread, workerData } from "node:worker_threads";
 
 import type { IStageKeeper } from "./IStageKeeper";
 import type { IWorkKinds } from "./IWorkKinds";
-import type { IWorkThreads } from "./IWorkThreads";
 import { keepStageResults } from "./keepStageResults";
-import { openWorkThreads } from "./openWorkThreads";
-import { serveWorkThread } from "./serveWorkThread";
+import { prepareWork } from "./prepareWork";
 
 /**
  * Prepare an archive in this process and report it after the write succeeds.
@@ -16,8 +12,7 @@ import { serveWorkThread } from "./serveWorkThread";
  * A failure is reported too, with the stage it happened in, and thrown on. Either
  * report says how many bytes of stage results this process kept.
  *
- * @param options.divided The entry's work that threads may divide. A thread of
- *   this process runs the same script and answers that work instead.
+ * @param options.divided Work prepared once per group and answered in order.
  * @param options.programs The digest of the program of each stage of the entry,
  *   whose results are kept when the input names a folder.
  */
@@ -29,7 +24,6 @@ export async function runPageArchiveChild(
     readonly programs?: Readonly<Record<string, string>>;
   } = {},
 ): Promise<void> {
-  if (!isMainThread) return serveWorkThread(divided ?? {}, workerData);
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   const input: { spec: unknown; output: string; stages?: string } = JSON.parse(
@@ -40,10 +34,6 @@ export async function runPageArchiveChild(
       "the preparation entry exports no function of that name",
     );
 
-  // The caller of the threads works too. Half of the machine stays free.
-  const threads: IWorkThreads | undefined =
-    divided &&
-      openWorkThreads(process.argv[1]!, divided, Math.min(LANES, availableParallelism() >> 1) - 1);
   let kept: number = 0;
   const keep: IStageKeeper | undefined =
     input.stages === undefined
@@ -76,11 +66,16 @@ export async function runPageArchiveChild(
             process.send!({ type: "stage", invocation: input.output, stage });
           },
         }),
-        ...(threads && { divide: threads.divide }),
+        ...(divided && {
+          divide(kind: string, shared: unknown) {
+            const answer = prepareWork(divided, kind, shared);
+            return (items: readonly unknown[]): unknown[] =>
+              items.map((item: unknown): unknown => answer(item));
+          },
+        }),
         ...(keep && { keep: keepNamed }),
       },
     );
-    threads?.close();
     writeFileSync(input.output, prepared.archive);
   } catch (error) {
     const message: string = error instanceof Error
@@ -103,16 +98,13 @@ export async function runPageArchiveChild(
   );
 }
 
-/** The most threads that one preparation uses, its own included. */
-const LANES: number = 4;
-
 interface IPageArchiveEntry {
   (
     spec: unknown,
     host: {
       readonly digest: (payload: Uint8Array) => Uint8Array;
       readonly onStage?: (stage: string) => void;
-      readonly divide?: IWorkThreads["divide"];
+      readonly divide?: (kind: string, shared: unknown) => (items: readonly unknown[]) => unknown[];
       readonly keep?: IStageKeeper;
     },
   ):

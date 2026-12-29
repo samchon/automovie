@@ -78,6 +78,7 @@ describe("serveInspectorPage", () => {
       });
       const [config] = configs;
       assert.ok(config !== undefined);
+      assert.ok(config.plugins.some((plugin) => plugin.name === "automovie-footage"));
       assert.deepEqual(config.server, {
         host: "127.0.0.1",
         port: 5174,

@@ -39,7 +39,7 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
   readonly bundle: string;
 
   /** The page files that are still served, by their keys. A staging that is one of them is not written again. */
-  readonly staged?: Map<string, string>;
+  readonly staged?: Map<string, IStaged>;
   readonly held?: ReadonlyMap<string, IMotionArchive>;
   readonly write?: (line: string) => void;
 }): Promise<IMotionArchive> {
@@ -47,7 +47,15 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
   const address: string = "prepared-value:" +
     hashText(JSON.stringify([digest, program]));
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
-  let isRead: boolean = staged?.get(entry) !== address;
+  const previous: IStaged | undefined = staged?.get(entry);
+  let isRead: boolean = previous?.address !== address;
+  if (previous?.address === address) {
+    const archive: IMotionArchive | undefined = held?.get(previous.key);
+    if (archive?.identity === program) {
+      for (const line of previous.lines) write(line);
+      return { ...archive, cache: "hit" };
+    }
+  }
   try {
     if (isRead) stored = await storage.read(address);
   } catch (error) {
@@ -92,9 +100,11 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
       storage,
       source,
       held,
-      write,
+      write: report,
     });
-    staged?.set(entry, address);
+    if (compiler.program === program)
+      staged?.set(entry, { address, key: archive.key, lines });
+    else staged?.delete(entry);
     return archive;
   }
   staged?.delete(entry);
@@ -113,4 +123,10 @@ export async function loadMotionArchive({ load, program, storage, entry, bundle,
       write(`The result of ${entry} could not be stored: ${String(error)}`);
     }
   return archiveOf(form, { payload }, "miss");
+}
+
+interface IStaged {
+  readonly address: string;
+  readonly key: string;
+  readonly lines: readonly string[];
 }

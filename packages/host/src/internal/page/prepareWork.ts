@@ -14,6 +14,6 @@ export function prepareWork(
     item: unknown,
   ) => unknown) | undefined;
   if (prepare === undefined)
-    throw new Error(`No thread knows the work ${kind}.`);
+    throw new Error(`Unknown preparation work ${kind}.`);
   return prepare(shared);
 }

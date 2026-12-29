@@ -78,6 +78,25 @@ describe("runPageArchiveChild", (): void => {
     assert.ok(line.includes(file));
   });
 
+  test("reports a divided item failure once and stops before the next item", async () => {
+    const calls: number[] = [];
+    await assert.rejects(run((_spec, { divide }) => {
+      divide!("fail", null)([1, 2, 3]);
+      return { identity: "i", archive: Buffer.alloc(0) };
+    }, {}, {
+      divided: {
+        fail: () => (item: number) => {
+          calls.push(item);
+          if (item === 2) throw new Error("bad item");
+          return item;
+        },
+      },
+    }), /bad item/u);
+    assert.deepEqual(calls, [1, 2]);
+    assert.equal(written, 'report: {"failure":"bad item"}\n');
+    assert.equal(fs.existsSync(output), false);
+  });
+
   test("writes the archive of the spec and reports its identity and size", async (): Promise<void> => {
     let digest: string = "";
     await run((spec: unknown, host: Host) => {
@@ -178,7 +197,7 @@ describe("runPageArchiveChild", (): void => {
     assert.deepEqual(sent, [{ type: "stage", invocation: output, stage: "cut" }]);
   });
 
-  test("divides work among half of the machine, four lanes at most, and itself", async (): Promise<void> => {
+  test("Remove calculation thread startup and repeated work delivery", async (): Promise<void> => {
     const files: string[] = [];
     /** A thread that starts too late to take anything. */
     class LateThread extends EventEmitter {
@@ -192,16 +211,16 @@ describe("runPageArchiveChild", (): void => {
     const machine = vi.spyOn(os, "availableParallelism");
     try {
       Object.assign(workerThreads, { Worker: LateThread });
-      for (const [cores, threads] of [[1, 0], [2, 0], [3, 0], [4, 1], [6, 2], [8, 3], [64, 3]] as const) {
+      for (const cores of [8, 16]) {
         machine.mockReturnValue(cores);
         syncBuiltinESMExports();
         files.length = 0;
         await run((_spec: unknown, { divide }: Host) => ({
           identity: "i",
-          archive: Uint8Array.from(divide!("scale", 3)([1, 2, 3]) as number[]),
+          archive: Uint8Array.from(divide!("scale", 3)(Array.from({ length: cores }, (_, i) => i)) as number[]),
         }), {}, { divided: { scale: (factor: number) => (item: number): number => factor * item } });
-        assert.deepEqual([...fs.readFileSync(output)], [3, 6, 9]);
-        assert.deepEqual(files, Array.from({ length: threads }, (): string => process.argv[1]!));
+        assert.deepEqual([...fs.readFileSync(output)], Array.from({ length: cores }, (_, i) => i * 3));
+        assert.deepEqual(files, []);
       }
     } finally {
       Object.assign(workerThreads, { Worker });

@@ -85,6 +85,7 @@ export function createPageArchivePlugin(
   options?: IPageArchivePluginOptions,
 ): IPageArchivePlugin {
   const resolvedRoot: string = path.resolve(root);
+  let realRoot: string | undefined;
   const host: string = `127.0.0.1:${port}`;
   const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
     resolvedRoot,
@@ -254,27 +255,31 @@ export function createPageArchivePlugin(
     active.set(req, task);
   }
 
-  async function close(): Promise<void> {
+  let closing: Promise<void> | undefined;
+  function close(): Promise<void> {
+    return (closing ??= drain());
+  }
+
+  async function drain(): Promise<void> {
     // An interrupted client cannot cancel a shared run. Only the server owns it.
     shutdown.abort();
     compiler?.close();
     for (const response of writing) response.destroy();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
-    await Promise.all([
+    const results = await Promise.allSettled([
       trimmer.close(),
       stageTrimmer.close(),
+      holds.release(),
       ...[...writtenScripts].map(
         (file: string): Promise<void> => rm(file, { force: true }),
       ),
     ]);
     writtenScripts.clear();
     scriptFiles.clear();
-    try {
-      await holds.release();
-    } finally {
-      bundles.close();
-    }
+    bundles.close();
+    for (const result of results)
+      if (result.status === "rejected") throw result.reason;
   }
 
   /** Keep the backing bytes reserved until Node has flushed or lost this response. */
@@ -529,6 +534,7 @@ export function createPageArchivePlugin(
     const subject: string = record.subject || entry;
     const entryFile: string | null = await resolvePrepareEntry(
       resolvedRoot,
+      (realRoot ??= await realpath(resolvedRoot)),
       entry,
       modulePath,
     );
@@ -850,12 +856,10 @@ async function verifyContainedEntryPath(
  */
 async function resolvePrepareEntry(
   resolvedRoot: string,
+  realRoot: string,
   entry: string,
   modulePath: string | undefined,
 ): Promise<string | null> {
-  const realRoot: string = await realpath(resolvedRoot).catch(
-    (): string => resolvedRoot,
-  );
   const normalizedEntry: string = entry.replace(/\\/gu, "/");
   const fromRoot: string = path.resolve(resolvedRoot, normalizedEntry);
   if (

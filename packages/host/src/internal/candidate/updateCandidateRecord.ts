@@ -1,6 +1,8 @@
 import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHostCandidateChange";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 
+import { assertCandidateAvailable } from "./assertCandidateAvailable";
+
 /** Apply an ordered review transition to a first-candidate record. */
 export function updateCandidateRecord(
   output: string,
@@ -20,18 +22,13 @@ export function updateCandidateRecord(
       reviewedAt: null,
     };
   }
-  if (record === null)
-    throw new Error(`Open the candidate record of ${output} at intake first.`);
   if (change.type === "present") {
-    // Only the first presentation counts. A retake or replacement stays in
-    // the acceptance record and its review marks.
-    if (record.candidate !== null)
-      throw new Error(
-        `The first candidate of ${output} is already recorded; a later candidate does not replace it.`,
-      );
+    assertCandidateAvailable(output, record);
     follow(change.candidate.presentedAt, record.openedAt, "intake");
     return { ...record, candidate: change.candidate };
   }
+  if (record === null)
+    throw new Error(`Open the candidate record of ${output} at intake first.`);
   const candidate: IAutoMovieHostCandidateRecord.ICandidate | null =
     record.candidate;
   if (candidate === null)

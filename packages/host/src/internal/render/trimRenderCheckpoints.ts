@@ -40,11 +40,12 @@ export async function trimRenderCheckpoints(
     async (checkpoint: IStoredRenderCheckpoint): Promise<boolean> =>
       checkpoint.folder !== current && (await drop(checkpoint)),
   );
+  const removed: Set<IStoredRenderCheckpoint> = new Set(dropped);
   return {
     dropped,
     former: checkpoints.filter(
       (checkpoint: IStoredRenderCheckpoint): boolean =>
-        checkpoint.folder !== current && !dropped.includes(checkpoint),
+        checkpoint.folder !== current && !removed.has(checkpoint),
     ),
   };
 }

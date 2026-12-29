@@ -38,14 +38,18 @@ export async function listRenderInputs(
     const actual: string = await fs.realpath(folder);
     if (visited.has(actual)) return;
     visited.add(actual);
-    for (const name of await fs.readdir(folder)) {
+    for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
+      const name: string = entry.name;
       if (name === ".git" || name === "node_modules") continue;
       const place: string = within + name;
       if (skipped.has(foldCase(place))) continue;
       const file: string = path.join(folder, name);
-      const digest: string | null = await hash(file);
-      if (digest !== null) rows.push([place, digest]);
-      else if (await isFolder(file)) await walk(file, `${place}/`);
+      if (entry.isDirectory() || (entry.isSymbolicLink() && (await isFolder(file))))
+        await walk(file, `${place}/`);
+      else if (entry.isFile() || entry.isSymbolicLink()) {
+        const digest: string | null = await hash(file);
+        if (digest !== null) rows.push([place, digest]);
+      }
     }
   }
   await walk(root, "");

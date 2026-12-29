@@ -19,6 +19,18 @@ describe("readDeliveryStreams", () => {
     ].join("\r\n");
   }
 
+  test("Skip unused delivery log parsing and share stream and movie reads", () => {
+    for (const count of [8, 16]) {
+      const input = log("Video: png, rgb24, 16x12, 64x32");
+      for (const end of ["Stream mapping:", "Output #0,"]) {
+        const listing = input.replace("Stream mapping:", end) + "\n  Stream #0:9: bad".repeat(count);
+        assert.deepEqual(readDeliveryStreams(listing), [{
+          codec_type: "video", codec_name: "png", pix_fmt: "rgb24", width: 16, height: 12,
+        }]);
+      }
+    }
+  });
+
   test("reads codec, raster, pixel format and colour by FFprobe's names", () => {
     const base = { codec_type: "video", width: 64, height: 48 };
     assert.deepEqual(

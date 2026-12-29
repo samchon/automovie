@@ -67,20 +67,14 @@ export async function check(props: ICheckProps): Promise<number> {
   else if (report.items.length === 0)
     write(`No production checks selected. Edit ${options.module}.\n`);
   else {
-    const items: IAutoMovieProductionCheck.IResult[] = [...report.items];
-    const lines: string[] = items
-      .sort(
-        (
-          a: IAutoMovieProductionCheck.IResult,
-          b: IAutoMovieProductionCheck.IResult,
-        ): number =>
-          Number(a.state === "passed") - Number(b.state === "passed"),
-      )
-      .map(
-        (item: IAutoMovieProductionCheck.IResult): string =>
-          `${item.state} ${item.target}/${item.id}: ${item.title} (${item.scope})\n` +
-          `  ${item.message}${item.evidence === undefined ? "" : ` [${item.evidence}]`}`,
-      );
+    const lines: string[] = [];
+    for (const passed of [false, true])
+      for (const item of report.items)
+        if ((item.state === "passed") === passed)
+          lines.push(
+            `${item.state} ${item.target}/${item.id}: ${item.title} (${item.scope})\n` +
+              `  ${item.message}${item.evidence === undefined ? "" : ` [${item.evidence}]`}`,
+          );
     write(`${lines.join("\n")}\n`);
   }
   return report.blocked ? 1 : 0;

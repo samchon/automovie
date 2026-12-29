@@ -156,3 +156,18 @@ function makeRecord(
     reviewedAt: delay === null || fixture.pending === true ? null : REVIEWED,
   };
 }
+
+test("Group candidate records once and avoid signing ineligible changes", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const rows = Array.from({ length: count }, (_, i): IAutoMovieHostCandidateRecord => ({
+      output: "take-" + i, openedAt: "2026-03-01T09:00:00Z",
+      get production() { ++reads; return "independent" as const; },
+      commission: String(count - i), candidate: null, requests: [], reviewedAt: null,
+    }));
+    const result = rateCandidates([...rows, rows[0]!]);
+    assert.deepEqual(result.map((row) => row.commission), rows.map((row) => row.commission).sort());
+    assert.equal(result.find((row) => row.commission === String(count))!.records, 2);
+    assert.equal(reads, count + 1);
+  }
+});

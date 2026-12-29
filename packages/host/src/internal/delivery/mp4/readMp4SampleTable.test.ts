@@ -19,6 +19,23 @@ const PLACES: readonly Buffer[] = [
 ];
 
 describe("readMp4SampleTable", () => {
+  test("Derive composition bounds from runs and evaluate independent track decoding", () => {
+    for (const n of [8, 16]) {
+      const table = read(
+        box("stts", words(0, 2, 3, 2, n - 3, 5)),
+        box("ctts", words(1 << 24, 4, 1, 4, 0, 0, n - 2, -6, 1, -20)),
+        box("stsz", words(0, 4, n)),
+        box("stsc", words(0, 1, 1, n, 1)), PLACES[1]!,
+      );
+      const samples = [...table];
+      const times = samples.map((sample) => sample.compositionTime);
+      assert.deepEqual(table.timing, {
+        firstDts: 0, lastDts: samples.at(-1)!.decodeTime,
+        firstCts: Math.min(...times), lastCts: Math.max(...times),
+      });
+    }
+  });
+
   test("times each sample by its decode run and its signed composition offset", () => {
     const table: IMp4SampleTable = read(
       box("stts", words(0, 2, 2, 3, 1, 5)),

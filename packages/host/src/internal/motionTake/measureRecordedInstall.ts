@@ -17,17 +17,21 @@ export async function measureRecordedInstall(
   providers: readonly IAutoMovieMotionTakeProvenance.IProvider[],
 ): Promise<Map<string, string>> {
   const present: Map<string, string> = new Map();
+  const issuers: Map<string, Set<string>> = new Map();
+  for (const { name, issuer } of imports) {
+    const group: Set<string> = issuers.get(name) ?? new Set();
+    group.add(issuer);
+    issuers.set(name, group);
+  }
   for (const { id } of providers) {
     if (!id.startsWith("npm:")) {
       present.set(id, (await readMotionTakeInstalledLock(root)) ?? "absent");
       continue;
     }
     const name: string = id.slice("npm:".length);
-    const issuers: string[] = imports
-      .filter((imported): boolean => imported.name === name)
-      .map(({ issuer }): string => issuer);
+
     const versions: Set<string> = new Set();
-    for (const issuer of issuers.length === 0 ? ["package.json"] : issuers)
+    for (const issuer of issuers.get(name) ?? ["package.json"])
       versions.add(await readMotionTakePackageVersion(root, name, issuer));
     present.set(id, [...versions].join(", "));
   }

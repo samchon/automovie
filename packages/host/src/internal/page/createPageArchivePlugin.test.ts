@@ -177,6 +177,23 @@ describe("createPageArchivePlugin", () => {
     };
   }
 
+  /** A request negotiates progress records after joining its preparation. */
+  function observeQueue(queue: ReturnType<typeof barrier>[]) {
+    let index = 0;
+    return (response: http.ServerResponse): void => {
+      const arrived = queue[index++]!;
+      const headers = response.req.headers;
+      const accept = headers.accept;
+      Object.defineProperty(headers, "accept", {
+        configurable: true,
+        get() {
+          arrived.resolve();
+          return accept;
+        },
+      });
+    };
+  }
+
   function barrier(): { promise: Promise<void>; resolve: () => void } {
     let release!: () => void;
     const promise = new Promise<void>((resolve) => { release = resolve; });
@@ -578,7 +595,14 @@ describe("createPageArchivePlugin", () => {
 
     test("an interrupted upload leaves the previous complete archive available", async () => {
       await withRoot(async (root: string): Promise<void> => {
-        const server: IServer = await startServer(root);
+        const received = barrier();
+        const closed = barrier();
+        const server: IServer = await startServer(root, {}, (response) => {
+          if (response.req.headers["content-length"] === "100") {
+            response.req.once("data", received.resolve);
+            response.once("close", closed.resolve);
+          }
+        });
         try {
           const stored: IReply = await server.request("PUT", PATH, {
             headers: writeHeaders(server.port),
@@ -594,10 +618,9 @@ describe("createPageArchivePlugin", () => {
             `PUT ${PATH} HTTP/1.1\r\nhost: 127.0.0.1:${server.port}\r\nsec-fetch-site: same-origin\r\norigin: http://127.0.0.1:${server.port}\r\ncontent-length: 100\r\nconnection: close\r\n\r\n`,
           );
           socket.write(Buffer.alloc(10, 3));
+          await received.promise;
           socket.destroy();
-          await new Promise((resolve: (value: unknown) => void): void => {
-            setTimeout(resolve, 100);
-          });
+          await closed.promise;
           assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
           const hit: IReply = await server.request("GET", PATH);
           assert.equal(hit.status, 200);
@@ -1047,6 +1070,7 @@ describe("createPageArchivePlugin", () => {
           const active: Promise<IReply> = post();
           await started;
           const closing: Promise<void> = server.stop();
+          assert.equal(server.stop(), closing);
           release();
           await closing;
           assert.equal((await active).status, 503);
@@ -1060,21 +1084,50 @@ describe("createPageArchivePlugin", () => {
       });
     });
 
+    test("concurrent closes share the failure of a single hold release", async () => {
+      await withRoot(async (root) => {
+        const server = await startServer(root);
+        const remove = fsPromises.rm;
+        const failure = new Error("cannot release record");
+        let attempts = 0;
+        try {
+          const result = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port), body: ARCHIVE,
+          });
+          assert.equal(result.status, 204);
+          vi.spyOn(fsPromises, "rm").mockImplementation(async (file, options) => {
+            if (String(file).includes("archive-use")) {
+              ++attempts;
+              throw failure;
+            }
+            return remove(file, options);
+          });
+          syncBuiltinESMExports();
+          const results = await Promise.allSettled([server.stop(), server.stop()]);
+          assert.deepEqual(results, [failure, failure].map((reason) => ({ status: "rejected", reason })));
+          assert.equal(attempts, 1);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+        } finally {
+          vi.restoreAllMocks();
+          syncBuiltinESMExports();
+          await server.close();
+        }
+      });
+    });
+
     test("identical in-flight preparations share one run", async () => {
       await withRoot(async (root: string): Promise<void> => {
         fs.mkdirSync(path.join(root, "src"), { recursive: true });
         fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
         let calls: number = 0;
-        let open: (() => void) | undefined;
-        const gate: Promise<void> = new Promise<void>(
-          (resolve: () => void): void => {
-            open = resolve;
-          },
-        );
+        const gate = barrier();
+        const started = barrier();
+        const queued = [barrier(), barrier()];
         const server: IServer = await startServer(root, {
           prepare: async (request: IPageArchiveRequest) => {
             calls++;
-            await gate;
+            started.resolve();
+            await gate.promise;
             fs.writeFileSync(request.output, ARCHIVE);
             return {
               success: true as const,
@@ -1082,7 +1135,7 @@ describe("createPageArchivePlugin", () => {
               bytes: ARCHIVE.byteLength,
             };
           },
-        });
+        }, observeQueue(queued));
         try {
           const first: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
@@ -1092,14 +1145,20 @@ describe("createPageArchivePlugin", () => {
             headers: writeHeaders(server.port),
             body: prepareBody({}),
           });
-          // Both requests are in flight before the preparation completes.
-          while (calls === 0) await new Promise((resolve) => setTimeout(resolve, 5));
-          open!();
+          await Promise.all([started.promise, ...queued.map((item) => item.promise)]);
+          gate.resolve();
           const [a, b]: IReply[] = await Promise.all([first, second]);
           assert.equal(a.status, 200);
           assert.equal(b.status, 200);
+          for (const reply of [a, b])
+            assert.deepEqual(JSON.parse(reply.body.toString()), {
+              identity: IDENTITY, bytes: ARCHIVE.length, source: "prepared",
+            });
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
           assert.equal(calls, 1);
         } finally {
+          gate.resolve();
+          await server.stop();
           await server.close();
         }
       });
@@ -1118,18 +1177,16 @@ describe("createPageArchivePlugin", () => {
         const specB = { subject: "b" };
         let concurrent: number = 0;
         let concurrentMax: number = 0;
-        let open: (() => void) | undefined;
-        const gate: Promise<void> = new Promise<void>(
-          (resolve: () => void): void => {
-            open = resolve;
-          },
-        );
+        const gate = barrier();
+        const started = barrier();
+        const queued = [barrier(), barrier()];
         const server: IServer = await startServer(root, {
           prepare: async (request: IPageArchiveRequest) => {
             concurrent++;
             concurrentMax = Math.max(concurrentMax, concurrent);
             try {
-              await gate;
+              started.resolve();
+              await gate.promise;
               const identity: string = identityOf(request.spec);
               fs.writeFileSync(request.output, createSkinArchiveFixture(identity));
               return {
@@ -1141,26 +1198,34 @@ describe("createPageArchivePlugin", () => {
               concurrent--;
             }
           },
-        });
+        }, observeQueue(queued));
         try {
           const first: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ identity: identityOf(specA), spec: specA }),
           });
-          while (concurrentMax === 0)
-            await new Promise((resolve) => setTimeout(resolve, 5));
+          await started.promise;
           const second: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ identity: identityOf(specB), spec: specB }),
           });
-          // Give the second request its chance to race the first, then release.
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          open!();
+          await queued[1]!.promise;
+          gate.resolve();
           const [a, b]: IReply[] = await Promise.all([first, second]);
           assert.equal(a.status, 200);
           assert.equal(b.status, 200);
+          for (const [reply, spec] of [[a, specA], [b, specB]] as const) {
+            const identity = identityOf(spec);
+            const bytes = createSkinArchiveFixture(identity);
+            assert.deepEqual(JSON.parse(reply.body.toString()), {
+              identity, bytes: bytes.length, source: "prepared",
+            });
+            assert.deepEqual(fs.readFileSync(storeFile(root, identity.slice(7))), bytes);
+          }
           assert.equal(concurrentMax, 1);
         } finally {
+          gate.resolve();
+          await server.stop();
           await server.close();
         }
       });
@@ -1174,7 +1239,8 @@ describe("createPageArchivePlugin", () => {
         const otherIdentity: string = `sha256:${otherHash}`;
         const damaged: Buffer = Buffer.alloc(64, 3);
         const repaired: Buffer = createSkinArchiveFixture(IDENTITY, 9);
-        let blockerStarted: boolean = false;
+        const started = barrier();
+        const queued = [barrier(), barrier(), barrier()];
         let releaseBlocker: (() => void) | undefined;
         const blocker: Promise<void> = new Promise<void>(
           (resolve: () => void): void => {
@@ -1186,7 +1252,7 @@ describe("createPageArchivePlugin", () => {
           prepare: async (request: IPageArchiveRequest) => {
             const specRecord = request.spec as { kind?: string };
             if (specRecord.kind === "blocker") {
-              blockerStarted = true;
+              started.resolve();
               await blocker;
               fs.writeFileSync(
                 request.output,
@@ -1206,7 +1272,7 @@ describe("createPageArchivePlugin", () => {
               bytes: repaired.byteLength,
             };
           },
-        });
+        }, observeQueue(queued));
         try {
           // Hold the server's serial preparation queue with an unrelated key.
           const first: Promise<IReply> = server.request("POST", PREPARE, {
@@ -1216,14 +1282,13 @@ describe("createPageArchivePlugin", () => {
               spec: { kind: "blocker" },
             }),
           });
-          while (!blockerStarted)
-            await new Promise((resolve) => setTimeout(resolve, 5));
+          await started.promise;
           // Queue a non-replacing request for IDENTITY while no file exists yet.
           const nonReplacing: Promise<IReply> = server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ spec: { kind: "target" } }),
           });
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await queued[1]!.promise;
           // A corrupt file appears on disk before the queued non-replacing run starts;
           // a concurrent replace: true recovery request must NOT coalesce onto it.
           writeStoreFile(root, damaged);
@@ -1231,13 +1296,21 @@ describe("createPageArchivePlugin", () => {
             headers: writeHeaders(server.port),
             body: prepareBody({ spec: { kind: "target" }, replace: true }),
           });
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await queued[2]!.promise;
           releaseBlocker!();
           const [blockerReply, fillReply, replaceReply]: IReply[] =
             await Promise.all([first, nonReplacing, replacing]);
           assert.equal(blockerReply.status, 200);
           assert.equal(fillReply.status, 200);
           assert.equal(replaceReply.status, 200);
+          for (const [reply, identity, bytes] of [
+            [blockerReply, otherIdentity, ARCHIVE.length],
+            [fillReply, IDENTITY, damaged.length],
+            [replaceReply, IDENTITY, repaired.length],
+          ] as const)
+            assert.deepEqual(JSON.parse(reply.body.toString()), {
+              identity, bytes, source: "prepared",
+            });
           assert.equal(targetPrepareCalls, 1);
           assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
         } finally {

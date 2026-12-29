@@ -994,6 +994,19 @@ describe("runProductionCheck", () => {
     });
   });
 
+  test("Reject undecidable criteria before signing and preserve concurrent edit detection", async () => {
+    await withRoot(async (root, measured) => {
+      for (const n of [8, 16]) {
+        const checks = Array.from({ length: n }, (_, i) => ({
+          ...gap("chair", measured), id: "missing-" + i, inputs: ["absent.json"],
+        }));
+        const report = await check(root, measured, { checks, run: true });
+        assert.deepEqual(report.items.map((item) => item.state), checks.map(() => "failed"));
+        assert.deepEqual(measured, []);
+      }
+    });
+  });
+
   test("fails a criterion without a unit or an ordered bound without measuring it", async () => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
       const chair: IAutoMovieProductionCheckMeasurement = gap(

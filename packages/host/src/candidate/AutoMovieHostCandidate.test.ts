@@ -7,6 +7,22 @@ import { describe, test } from "vitest";
 import { AutoMovieHostCandidate } from "./AutoMovieHostCandidate";
 
 describe("AutoMovieHostCandidate.run", () => {
+  test("checks the record before opening an ineligible source", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-candidate-source-"));
+    try {
+      await assert.rejects(AutoMovieHostCandidate.run({
+        root,
+        operation: {
+          type: "present", output: "bridge", source: { type: "file", file: "missing.txt" },
+          at: "2026-03-01T09:00:00Z", observed: { mode: "reading", scope: "page" },
+          decision: "Reviewed", unresolved: [], cost: null,
+        },
+      }), /Open the candidate record of bridge at intake first/u);
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test("refuses path-escape and unsafe output names without writing outside records", async () => {
     const outer: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-candidate-escape-"),
