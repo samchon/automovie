@@ -39,7 +39,7 @@ export function replaySteps(
         const stop = stops[next]!;
         if (stop.file !== file || stop.id === undefined || stop.id !== step.id ||
           stop.name !== step.name || stop.at !== step.at) break;
-        stopped.add(stop.id);
+        stopped.add(JSON.stringify([stop.id, stop.name]));
         interrupted = true;
       }
       if (step.id === undefined) {
@@ -51,7 +51,7 @@ export function replaySteps(
     }
   }
   return (test, name) => {
-    if (stopped.has(test.id) || test.result !== undefined ||
+    if (!finished.size || stopped.has(JSON.stringify([test.id, name])) || test.result !== undefined ||
         (test.mode !== "run" && test.mode !== "queued")) return false;
     const prior = finished.get(test.id);
     if (!prior || prior.name !== name) return false;

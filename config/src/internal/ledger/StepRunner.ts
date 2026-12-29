@@ -31,7 +31,9 @@ const now: () => number = Date.now;
  */
 export default class StepRunner extends TestRunner {
   private readonly folder: string = unitFolder(this.config.root)!;
-  private stopped: ReadonlyMap<string, string> = new Map();
+  private attempt = 1;
+  private stopped: ReadonlySet<string> = new Set();
+  private readonly open = new WeakMap<RunnerTask, IUnitStep>();
   private replay?: ReturnType<typeof replaySteps>;
 
   override onCollectStart(file: RunnerTestFile): void {
@@ -39,20 +41,20 @@ export default class StepRunner extends TestRunner {
     const name: string = relativeFile(this.config.root, file.filepath);
     const stops = readJsonLines<IUnitStep>(path.join(this.folder, "stopped.jsonl"))
       .filter((step) => step.file === name);
-    const names = new Map<string, string>();
+    this.attempt = stops.length + 1;
+    const names = new Set<string>();
     for (const stop of stops)
-      if (stop.id !== undefined) names.set(stop.id, stop.name);
+      if (stop.id !== undefined) names.add(JSON.stringify([stop.id, stop.name]));
     this.stopped = names;
     this.replay = replaySteps(name, stops, readLastStep.all(path.join(this.folder, "steps.jsonl"), name));
-    this.begin(file, { name: "loading" });
+    this.begin(file, { name: "loading", phase: "loading" });
   }
 
   override async onBeforeRunSuite(suite: RunnerTestSuite): Promise<void> {
     await super.onBeforeRunSuite(suite);
-    this.beginHooks(suite);
-    const name = this.stopped.get(suite.id);
-    if (name !== undefined)
-      suite.result = { state: "fail", errors: [createStopTestError(name)] };
+    const step = this.beginHooks(suite);
+    if (this.stopped.size && this.stopped.has(JSON.stringify([suite.id, step.name])))
+      suite.result = { state: "fail", errors: [createStopTestError(step.name)] };
   }
 
   override async onAfterRunSuite(suite: RunnerTestSuite): Promise<void> {
@@ -62,15 +64,17 @@ export default class StepRunner extends TestRunner {
 
   override async onBeforeRunTask(test: RunnerTestCase): Promise<void> {
     const name = nameTask(test);
-    this.replay?.(test, name);
+    const restored = this.replay?.(test, name);
     await super.onBeforeRunTask(test);
-    if (test.mode === "run" || test.mode === "queued") {
+    if (restored) this.begin(test.file, { id: test.id, name, phase: "restored" });
+    else if (test.mode === "run" || test.mode === "queued") {
       const limitMs: number | undefined = finiteLimit(test.timeout);
-      this.begin(test.file, {
+      this.open.set(test, this.begin(test.file, {
         id: test.id,
         name,
+        phase: this.stopped.size && this.stopped.has(JSON.stringify([test.id, name])) ? "stopped" : "test",
         ...(limitMs === undefined ? {} : { limitMs }),
-      });
+      }));
     }
   }
 
@@ -78,34 +82,51 @@ export default class StepRunner extends TestRunner {
     ...props: Parameters<TestRunner["onBeforeTryTask"]>
   ): void {
     super.onBeforeTryTask(...props);
-    const name = this.stopped.get(props[0].id);
-    if (name !== undefined) {
-      const failure = createStopTestError(name);
+    const step = this.open.get(props[0]);
+    if (step?.phase === "stopped") {
+      const failure = createStopTestError(step.name);
       throw Object.assign(new Error(failure.message), { name: failure.name });
     }
   }
 
-  override onAfterRunTask(test: RunnerTestCase): void {
-    super.onAfterRunTask(test);
-    this.beginHooks(test.suite ?? test.file, this.stopped.has(test.id) ? undefined : replaySteps.finish(test, nameTask(test)));
+  /** Vitest calls this after beforeEach, once per actual callback, including retries. */
+  async runTask(test: RunnerTestCase): Promise<void> {
+    const callback = TestRunner.getTestFn(test);
+    if (!callback) throw new Error("Missing test callback for " + test.id);
+    const step = this.open.get(test)!;
+    appendJsonLine(path.join(this.folder, "steps.jsonl"), {
+      ...step, phase: "body", enteredAt: now(),
+    } satisfies IUnitStep);
+    await callback();
   }
 
-  private beginHooks(suite: RunnerTestSuite, finished?: IUnitStep["finished"]): void {
+  override onAfterRunTask(test: RunnerTestCase): void {
+    super.onAfterRunTask(test);
+    const step = this.open.get(test);
+    this.open.delete(test);
+    this.beginHooks(test.suite ?? test.file, step?.phase === "test" ? replaySteps.finish(test, step.name) : undefined);
+  }
+
+  private beginHooks(suite: RunnerTestSuite, finished?: IUnitStep["finished"]): IUnitStep {
     const limitMs: number | undefined = readHookLimit(suite, this.config.hookTimeout);
-    this.begin(suite.file, {
+    return this.begin(suite.file, {
       id: suite.id,
+      phase: "hooks",
       ...(finished && { finished }),
       ...(limitMs === undefined ? {} : { limitMs }),
       name: ["hooks", nameTask(suite)].filter((name: string): boolean => name !== "").join(" of "),
     });
   }
 
-  private begin(file: RunnerTestFile, step: Pick<IUnitStep, "id" | "name" | "finished" | "limitMs">): void {
-    appendJsonLine(path.join(this.folder, "steps.jsonl"), {
+  private begin(file: RunnerTestFile, step: Pick<IUnitStep, "id" | "name" | "phase" | "finished" | "limitMs">): IUnitStep {
+    const record: IUnitStep = {
       file: relativeFile(this.config.root, file.filepath),
       ...step,
+      attempt: this.attempt,
       at: now(),
-    } satisfies IUnitStep);
+    };
+    appendJsonLine(path.join(this.folder, "steps.jsonl"), record);
+    return record;
   }
 }
 

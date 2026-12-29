@@ -53,11 +53,12 @@ export function recordUnits(
               `not finished: ${file}\n${reason}`,
             );
             if (replayed)
-              appendJsonLine(path.join(folder, "stopped.jsonl"), step!);
+              appendJsonLine(path.join(folder, "stopped.jsonl"), { ...step, stop: limit });
             appendJsonLine(path.join(folder, "units.jsonl"), {
               file,
               ...(replayed ? { id: step!.id, test: step!.name } : {}),
               state: "not finished",
+              stop: { ...limit, phase: step?.phase ?? "loading", enteredAt: step?.enteredAt },
               reason,
             });
           },

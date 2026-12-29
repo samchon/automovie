@@ -1,4 +1,6 @@
 import type { IHeapUse } from "./IHeapUse";
+import type { ILimitedWorkerProps } from "./ILimitedWorkerProps";
+import type { IUnitStep } from "./IUnitStep";
 
 /**
  * One line of a unit ledger: a test, or a whole file when it names no test. A
@@ -28,6 +30,9 @@ export interface IUnitRow {
    * Error stacks or messages in report order, or why a worker stopped.
    */
   reason?: string;
+
+  /** Only an external worker stop has a deadline, distinct from a Vitest timeout. */
+  stop?: Parameters<ILimitedWorkerProps["onStop"]>[3] & Pick<IUnitStep, "phase" | "enteredAt">;
 
   /** Heap use, unknown where the worker died. */
   heap?: IHeapUse;

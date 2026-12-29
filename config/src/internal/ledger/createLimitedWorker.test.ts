@@ -11,6 +11,7 @@ import type {
 import type { ILimitedWorkerProps } from "./ILimitedWorkerProps";
 import type { IUnitStep } from "./IUnitStep";
 import { createLimitedWorker } from "./createLimitedWorker.ts";
+import { readUnitOutcome } from "./readUnitOutcome.ts";
 
 /** The limit of every file, in milliseconds. */
 const LIMIT: number = 40;
@@ -44,6 +45,7 @@ interface IScene {
   processes: IProcess[];
   stops: string[];
   limits: Parameters<ILimitedWorkerProps["onStop"]>[3][];
+  starts: number[];
 
   /** Every stop with the step that was open and whether the file is played again. */
   open: [string | undefined, boolean][];
@@ -111,11 +113,13 @@ async function play(
   const processes: IProcess[] = [];
   const stops: string[] = [];
   const limits: IScene["limits"] = [];
+  const starts: number[] = [];
   const open: IScene["open"] = [];
   let step: IUnitStep | undefined;
   /** Open the step again, and tell whether the file ends without it. */
   const onHang = (): boolean => {
     if (hold === undefined) return false;
+    starts.push(Date.now());
     const next = hold.nextId !== undefined && stops.length > 0;
     step = {
       file: HANGS,
@@ -175,6 +179,7 @@ async function play(
     processes,
     stops,
     limits,
+    starts,
     open,
     end,
     cancel: (): void =>
@@ -210,6 +215,42 @@ describe("a worker with a limit for each file", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
+  test("Record the effective worker deadline and distinguish restored steps from executions", async () => {
+    vi.setSystemTime(1000);
+    const blocked = await play([FIRST, HANGS, LAST], undefined, {
+      id: "blocked", nextId: "blocked", limitMs: LIMIT / 2, passes: true,
+    });
+    const capped = await play([HANGS], undefined, { id: "hook", limitMs: FAR * 2, passes: false });
+    try {
+      await vi.advanceTimersByTimeAsync(LIMIT - 1);
+      assert.deepEqual(blocked.stops, []);
+      const responses = await finish(Promise.all([blocked.end, capped.end]));
+      assert.deepEqual(blocked.limits, [
+        { kind: "step", attempt: 1, deadline: blocked.starts[0]! + 40, limitMs: 40, elapsedMs: 40 },
+        { kind: "step", attempt: 2, deadline: blocked.starts[1]! + 40, limitMs: 40, elapsedMs: 40 },
+      ]);
+      assert.deepEqual(blocked.open, [["a case", true], ["another case", true]]);
+      assert.deepEqual(messages(responses[0]), []);
+      assert.deepEqual(blocked.processes.map(played), [[FIRST, HANGS], [HANGS], [HANGS, LAST]]);
+      assert.deepEqual(capped.limits, [
+        { kind: "file", attempt: 1, deadline: 61000, limitMs: 60000, elapsedMs: 60000 },
+      ]);
+      assert.deepEqual(capped.open, [["a case", false]]);
+      assert.deepEqual(messages(responses[1]), [
+        `${HANGS} was stopped after its limit of 60000 ms in "a case" and counts as failed.`,
+      ]);
+      const timeout = { name: "TestTimeoutError", message: "timer" };
+      const failure = { name: "AssertionError", message: "late" };
+      assert.deepEqual(readUnitOutcome("failed", [timeout], 20, 20),
+        { state: "not finished", ms: 20, reason: "timer" });
+      assert.deepEqual(readUnitOutcome("failed", [failure, timeout], 41, 20),
+        { state: "failed", ms: 41, reason: "late\ntimer" });
+    } finally {
+      await blocked.worker.stop();
+      await capped.worker.stop();
+    }
+  });
+
   test("Keep fatal failures and unfinished tests visible across worker and setup failures", async () => {
     for (const size of [8, 16]) {
       const healthy = Array.from({ length: size }, (_, i) => `/package/src/ok-${i}.test.ts`);
@@ -224,7 +265,9 @@ describe("a worker with a limit for each file", () => {
           `${HANGS} was stopped after its limit of ${FAR} ms in "a case" and counts as failed.`,
         ]);
         assert.deepEqual(scene.open, [["a case", false]]);
-        assert.deepEqual(scene.limits, [{ kind: "file", limitMs: FAR, elapsedMs: FAR }]);
+        assert.deepEqual(scene.limits, [
+          { kind: "file", attempt: 1, deadline: scene.starts[0]! + FAR, limitMs: FAR, elapsedMs: FAR },
+        ]);
         assert.deepEqual(scene.processes.map(played), [[FIRST, HANGS], healthy]);
         assert.equal(vi.getTimerCount(), 0);
       } finally {
@@ -377,7 +420,9 @@ describe("a worker with a limit for each file", () => {
       });
       await vi.advanceTimersByTimeAsync(LIMIT + 1);
       assert.deepEqual(scene.stops, [HANGS], String(ignored));
-      assert.deepEqual(scene.limits, [{ kind: "step", limitMs: LIMIT, elapsedMs: LIMIT }]);
+      assert.deepEqual(scene.limits, [
+        { kind: "step", attempt: 1, deadline: scene.starts[0]! + LIMIT, limitMs: LIMIT, elapsedMs: LIMIT },
+      ]);
       assert.deepEqual(messages(await finish(scene.end)), [
         `${HANGS} was stopped after its limit of ${LIMIT} ms in "a case" and counts as failed.`,
       ]);

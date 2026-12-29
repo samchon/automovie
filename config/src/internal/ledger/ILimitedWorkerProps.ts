@@ -27,6 +27,13 @@ export interface ILimitedWorkerProps {
     file: string,
     step: IUnitStep | undefined,
     replayed: boolean,
-    limit: { kind: "file" | "step"; limitMs: number; elapsedMs: number },
+    limit: {
+      kind: "file" | "step";
+      attempt: number;
+      /** The effective expiry in epoch milliseconds, even if the timer fired late. */
+      deadline: number;
+      limitMs: number;
+      elapsedMs: number;
+    },
   ): void;
 }

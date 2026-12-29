@@ -18,7 +18,8 @@ lastStepIn.all = function* (file: string, blocks: Iterable<Buffer>): Generator<I
     const bytes = rest.length ? Buffer.concat([first, ...rest.reverse()]) : first;
     rest.length = 0;
     const step: IUnitStep = JSON.parse(bytes.toString("utf8"));
-    return step.file === file ? step : undefined;
+    // Restoring a result skips the callback and leaves the preceding hook clock running.
+    return step.file === file && step.phase !== "restored" ? step : undefined;
   }
   for (const block of blocks) {
     let end: number = block.length;

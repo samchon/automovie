@@ -12,6 +12,15 @@ export interface IUnitStep {
   /** When the step began, in milliseconds since the epoch. */
   at: number;
 
+  /** One-based file attempt. A replay starts a fresh attempt. */
+  attempt?: number;
+
+  /** A restored verdict opens no step. A body keeps the test's original clock. */
+  phase?: "loading" | "hooks" | "test" | "body" | "stopped" | "restored";
+
+  /** Time at which Vitest entered the callback after setup, in epoch milliseconds. */
+  enteredAt?: number;
+
   /**
    * Declared timeout of this test or suite hook in milliseconds, when greater
    * than zero. The limited worker honors it whenever it exceeds the shared step
