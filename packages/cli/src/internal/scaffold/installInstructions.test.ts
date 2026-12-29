@@ -37,6 +37,22 @@ const LATER: Readonly<Record<string, string>> = {
 };
 
 describe("installInstructions", () => {
+  test("Distinguish source packages and converted subsets in installed asset guidance", () => {
+    const pages = installedPages(AutoMovieCliScaffold.create({
+      kind: "production", name: "assets", title: "Assets",
+    }));
+    const sources = pages[".agents/skills/3d-modeling/sources.md"]!;
+    const conversion = pages[".agents/skills/3d-modeling/conditioning.md"]!;
+    assert.match(sources, /installed model/u);
+    assert.match(sources, /subset/u);
+    assert.match(sources, /missing GLB/u);
+    assert.match(sources, /recorded CodePawl revision/u);
+    assert.match(sources, /pinned command/u);
+    assert.match(sources, /file hashes/u);
+    for (const item of ["references", "payloads", "textures", "metersPerUnit", "upAxis", "transforms"])
+      assert.ok(conversion.includes(item), item);
+  });
+
   test("Validate every reachable installed guide and public command", async () => {
     const files = AutoMovieCliScaffold.create({
       kind: "production", name: "guides", title: "Guides",

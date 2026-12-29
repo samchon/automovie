@@ -9,6 +9,20 @@ import { createScaffold } from "./createScaffold";
 import { planScaffoldFiles } from "./planScaffoldFiles";
 
 describe("createScaffold", (): void => {
+  test("Verify emitted scaffold settings against independent workspace fixtures", () => {
+    const member = createScaffold({
+      kind: "workspace-production", member: "ads/spring/show", name: "spot", title: "Spot",
+    });
+    const config = JSON.parse(member["tsconfig.json"]!);
+    assert.deepEqual(config.include, ["evidence.config.ts", "lint.config.ts", "vite.config.ts", "src", "test"]);
+    assert.equal(config.compilerOptions.outDir, "lib");
+    assert.equal(config.compilerOptions.rewriteRelativeImportExtensions, true);
+    assert.match(member["evidence.config.ts"]!, /requireSatisfied: true/u);
+    assert.match(member["evidence.config.ts"]!, /"src\/composition\/scenes\/\*\*\/\*\.ts"/u);
+    assert.ok(Object.values(member).some((text) => text.includes("../../../.agents/skills")));
+    assert.equal(member["pnpm-workspace.yaml"], undefined);
+  });
+
   /**
    * A package root whose instructions hold a source note between blank lines
    * and two shared-skill placeholders, one for a file and one for a folder;
