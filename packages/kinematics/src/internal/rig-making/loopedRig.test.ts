@@ -306,6 +306,12 @@ describe("A machine with loops as a rig", (): void => {
     };
     const crankCoord: number = rig.coordinates.findIndex((c) => c.of === crankJoint);
     const valBuf = new Float64Array(1);
+    const observedCrank: number[] = [];
+    const expectedAt: ReadonlyMap<number, number> = new Map([
+      [0, 0],
+      [0.5, 45],
+      [1, 90],
+    ]);
     for (const second of [0, 0.25, 0.5, 0.75, 1]) {
       const side = second === 1 ? "left" : "right";
       const values = Float64Array.from(rig.coordinates, (_, c) => {
@@ -314,6 +320,15 @@ describe("A machine with loops as a rig", (): void => {
         Cubic.readStagedCurve(curve, second, side, valBuf);
         return valBuf[0]!;
       });
+      const crankDeg: number = values[crankCoord]!;
+      observedCrank.push(crankDeg);
+      const authoredDeg: number | undefined = expectedAt.get(second);
+      if (authoredDeg !== undefined) {
+        assert.ok(
+          nclose(crankDeg, authoredDeg, 0.1),
+          `crank at t = ${second} s was ${crankDeg} deg instead of authored ${authoredDeg} deg`,
+        );
+      }
       const swept = AutoMovieKinematicsTreeSweep.sweep({
         rig,
         pose: {
@@ -331,8 +346,9 @@ describe("A machine with loops as a rig", (): void => {
       // Loop closure across the entire crank travel.
       const closureGap: number = between(couplerTip, rockerTip);
       assert.ok(closureGap <= 0.001, `loop gap ${closureGap} m at t = ${second} s`);
-      // Independent four-bar link lengths from exact crank angle theta.
-      const thetaRad: number = (values[crankCoord]! * Math.PI) / 180;
+      // Independent four-bar link lengths against the authored crank angle (at 0/45/90) or driven pose.
+      const refDeg: number = authoredDeg ?? crankDeg;
+      const thetaRad: number = (refDeg * Math.PI) / 180;
       const pivotA: IAutoMovieVector3 = {
         x: crankLen * Math.cos(thetaRad),
         y: 0,
@@ -341,6 +357,18 @@ describe("A machine with loops as a rig", (): void => {
       const pivotB: IAutoMovieVector3 = { x: groundX, y: 0, z: 0 };
       assert.ok(nclose(between(pivotA, couplerTip), couplerLen, 0.001), `coupler length at ${second} s`);
       assert.ok(nclose(between(pivotB, rockerTip), rockerLen, 0.001), `rocker length at ${second} s`);
+      // Branch orientation stays on the open -Z half-plane (consistent with rest P_z < 0).
+      assert.ok(rockerTip.z < -0.05, `rocker branch left open -Z half-plane at ${second} s: z = ${rockerTip.z}`);
+      if (authoredDeg === 90) {
+        // At theta = 90 deg, d = sqrt(0.1^2 + 0.04^2) = sqrt(0.0116) m, open rocker angle is ~80.2569 deg.
+        const rockerDeg: number = (Math.atan2(-rockerTip.z, rockerTip.x - groundX) * 180) / Math.PI;
+        assert.ok(nclose(rockerDeg, 80.2569, 0.5), `rocker branch angle at 90 deg was ${rockerDeg}`);
+      }
     }
+    // Strictly increasing crank motion across the interior instants (0 < t=0.25 < 45 < t=0.75 < 90).
+    assert.ok(
+      observedCrank[1]! > 5 && observedCrank[1]! < 40 && observedCrank[3]! > 50 && observedCrank[3]! < 85,
+      `crank did not move smoothly between authored keys: ${JSON.stringify(observedCrank)}`,
+    );
   });
 });
