@@ -1904,4 +1904,109 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
       );
     }
   });
+
+  test("Exposes posed drawn-only web meshes via parts.prepare.webs and model.product(webs) (#8841)", (): void => {
+    const awning: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "t8841-awning",
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: {
+              part: block(0.1, 0.4, 0.1, {
+                hinge: port(0, 0.2, 0),
+                bottom: port(0, -0.2, 0),
+              }),
+            },
+            arm: {
+              part: block(0.1, 0.4, 0.1, {
+                pivot: port(0, -0.2, 0),
+                tip: port(0, 0.2, 0),
+              }),
+            },
+          },
+          joins: {
+            open: {
+              type: "hinge",
+              from: { use: "frame", name: "hinge" },
+              to: { use: "arm", name: "pivot" },
+              range: [0, 90],
+              home: 0,
+            },
+          },
+          controls: { open: { joint: "open" } },
+          ports: {
+            frameBottom: { use: "frame", name: "bottom" },
+            armTip: { use: "arm", name: "tip" },
+          },
+          webs: {
+            canopy: {
+              lines: [
+                [
+                  { at: { use: "frame", name: "bottom" }, offset: [-0.1, 0, 0] },
+                  { at: { use: "frame", name: "bottom" }, offset: [0.1, 0, 0] },
+                ],
+                [
+                  { at: { use: "arm", name: "tip" }, offset: [-0.1, 0, 0] },
+                  { at: { use: "arm", name: "tip" }, offset: [0.1, 0, 0] },
+                ],
+              ],
+              color: "#cc4422",
+              roughness: 0.7,
+            },
+          },
+        },
+      },
+    };
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([awning]).success);
+
+    // 1. Unified model product `webs` exposes compiled web specs with zero solids/mass added.
+    const webSpecs = compiler.model.product(
+      { type: "reference", target: "part-model", id: "t8841-awning" },
+      { type: "webs" },
+    );
+    assert.ok(webSpecs.success && webSpecs.value.length === 1);
+    const canopySpec = webSpecs.value[0]!;
+    assert.equal(canopySpec.rows, 2);
+    assert.equal(canopySpec.cols, 2);
+    assert.equal(canopySpec.anchors.length, 4);
+
+    // 2. Prepared part reader evaluates posed webs at rest (0 deg), midpoint (45 deg), and end (90 deg).
+    const prepared = compiler.parts.prepare("t8841-awning", {
+      ports: ["frameBottom", "armTip"],
+      controls: ["open"],
+    });
+    assert.ok(prepared.success && prepared.value !== null);
+    assert.ok(prepared.value.webs !== undefined);
+
+    const restWebs = prepared.value.webs!({ open: 0 });
+    const midWebs = prepared.value.webs!({ open: 45 });
+    const endWebs = prepared.value.webs!({ open: 90 });
+    assert.ok(restWebs.success && midWebs.success && endWebs.success);
+
+    const restMesh = restWebs.value[canopySpec.partId];
+    const midMesh = midWebs.value[canopySpec.partId];
+    const endMesh = endWebs.value[canopySpec.partId];
+    assert.ok(restMesh && midMesh && endMesh);
+    assert.ok(restMesh.positions.length > 0 && restMesh.indices.length > 0);
+
+    // Verify arm-tip vertices actually move between 0, 45, and 90 deg while frame-bottom stays fixed.
+    const maxDelta = (a: Float32Array, b: Float32Array): number => {
+      let best = 0;
+      for (let i = 0; i < a.length; ++i) best = Math.max(best, Math.abs(a[i]! - b[i]!));
+      return best;
+    };
+    assert.ok(maxDelta(restMesh.positions, midMesh.positions) > 0.05);
+    assert.ok(maxDelta(midMesh.positions, endMesh.positions) > 0.05);
+
+    // 3. Closed reader returns stale error.
+    prepared.value.close();
+    const afterClose = prepared.value.webs!({ open: 0 });
+    assert.equal(afterClose.success, false);
+    assert.equal(afterClose.errors[0]?.kind, "stale");
+  });
 });

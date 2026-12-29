@@ -42,6 +42,7 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   fills: () => [],
   features: (compiled) => compiled.features,
   lines: (compiled) => compiled.model.spans,
+  webs: (compiled) => (compiled.webs ? Object.values(compiled.webs) : []),
   beams: (compiled) => compiled.model.stems,
   yields: (compiled) => compiled.model.yields,
   drag: (compiled) => compiled.model.drag,

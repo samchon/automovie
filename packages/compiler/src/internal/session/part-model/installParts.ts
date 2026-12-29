@@ -350,6 +350,26 @@ export function installParts(
                 }
                 return active.pose(values, from);
               },
+              webs(values) {
+                if (active === null) {
+                  return {
+                    success: false,
+                    value: null,
+                    errors: [
+                      finding(
+                        "stale",
+                        [],
+                        [],
+                        id,
+                        "An open part-model pose reader",
+                        "This part-model reader was closed.",
+                        "Prepare a fresh reader from an open compiler session.",
+                      ),
+                    ],
+                  };
+                }
+                return active.webs(values);
+              },
               close(): void {
                 active = null;
               },

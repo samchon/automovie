@@ -141,6 +141,9 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Local endpoints. The reader resolves their spans at a pose. */
   readonly lines: IAutoMovieCompiledModel["spans"];
 
+  /** Compiled drawn-only webs anchored to moving links. The reader evaluates posed web meshes on demand (#8841). */
+  readonly webs: readonly IAutoMovieCompiledModel.IWeb[];
+
   /** Wind-loaded elastic beams by part. */
   readonly beams: IAutoMovieCompiledModel["stems"];
 
