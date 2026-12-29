@@ -1057,6 +1057,93 @@ test("solveSecond closes intrinsic rig loops when no statement is active while s
     needed: [],
   }));
   assert.equal(targeted.asked.length, 0);
-  near(targeted.pose.bodies[0]!.values[0]!, 30, 1e-12);
-  near(targeted.pose.bodies[0]!.values[1]!, 12, 1e-12);
+  near(targeted.pose.bodies[0]!.values[0]!, 30, 1e-12, "targeted solve leaves loop coord untouched");
+  near(targeted.pose.bodies[0]!.values[1]!, 12, 1e-12, "targeted solve leaves tail coord untouched");
+
+  // Two independent loops on one body must produce two separate minimal parts, and an active goal on one
+  // loop must not duplicate its coordinates into an extra zero-statement part.
+  const twoLoopRig: IAutoMovieRig = {
+    type: "rig",
+    id: "two-independent-loops",
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "armA", mass: null, solids: [] },
+      { id: "armB", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "jA", parent: "base", child: "armA", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+      {
+        id: "jB", parent: "base", child: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 2, y: 0, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+      },
+    ],
+    sites: [
+      { id: "anchorA", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+      { id: "tipA", surface: { type: "point" }, on: { type: "link", id: "armA", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+      { id: "anchorB", surface: { type: "point" }, on: { type: "link", id: "base", frame: { ...TRIAL_ORIGIN, position: { x: 2, y: 1, z: 0 } } } },
+      { id: "tipB", surface: { type: "point" }, on: { type: "link", id: "armB", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } } } },
+    ],
+    couplings: [
+      {
+        type: "loop", id: "pinA", a: "tipA", b: "anchorA",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+      {
+        type: "loop", id: "pinB", a: "tipB", b: "anchorB",
+        hold: { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+    ],
+  };
+  const twoTimed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "two-independent-loops-play",
+    end: atMoment("end"),
+    bodies: [placeBody("both", twoLoopRig, { place: TRIAL_ORIGIN }, true)],
+    statements: [
+      momentAt("begin", 0),
+      momentAt("end", 1),
+      goalOnValue({ id: "holdA", at: atMoment("end"), body: "both", of: "jA", axis: "turn", value: 0, spread: 0 }),
+    ],
+  });
+  const twoBase = acceptStaged(layBase(twoTimed));
+  const twoNear = {
+    bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(25, -20), velocity: null, rates: null }],
+  };
+  // At t = 0.5 (no active goal): two separate minimal parts ([0] and [1]).
+  const bothIntrinsic = acceptStaged(solveSecond(twoTimed, {
+    unit: "two-loops-interior",
+    second: 0.5,
+    pieces: twoBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    near: twoNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.deepEqual(
+    bothIntrinsic.asked.map((p) => [...p.unknowns[0]!.coordinates]),
+    [[0], [1]],
+  );
+  near(bothIntrinsic.pose.bodies[0]!.values[0]!, 0, 0.1, "independent loop A closes");
+  near(bothIntrinsic.pose.bodies[0]!.values[1]!, 0, 0.1, "independent loop B closes");
+
+  // At t = 1 (active goal owns loop A): only loop B is appended as an intrinsic part, no duplicate for loop A.
+  const mixedLoops = acceptStaged(solveSecond(twoTimed, {
+    unit: "two-loops-mixed",
+    second: 1,
+    pieces: twoBase.pieces,
+    open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+    near: twoNear,
+    stated: () => true,
+    solved: [],
+  }));
+  assert.equal(mixedLoops.asked.length, 2);
+  assert.equal(mixedLoops.asked[0]!.statements.length, 1);
+  assert.deepEqual([...mixedLoops.asked[0]!.unknowns[0]!.coordinates], [0]);
+  assert.equal(mixedLoops.asked[1]!.statements.length, 0);
+  assert.deepEqual([...mixedLoops.asked[1]!.unknowns[0]!.coordinates], [1]);
+  near(mixedLoops.pose.bodies[0]!.values[0]!, 0, 0.1, "goal-owned loop A closes");
+  near(mixedLoops.pose.bodies[0]!.values[1]!, 0, 0.1, "independent intrinsic loop B closes");
 });

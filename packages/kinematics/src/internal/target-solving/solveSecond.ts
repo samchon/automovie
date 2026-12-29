@@ -668,8 +668,11 @@ function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
 }
 
 /**
- * Emit zero-statement pose parts for open coordinates belonging to intrinsic rig loops
- * when no active statement already owns them in `existing`.
+ * Emit minimal zero-statement pose parts for open coordinates belonging to intrinsic rig loops
+ * when no active statement already owns any open coordinate of that loop in `existing`.
+ *
+ * Independent loops on the same body become separate parts; loops sharing an open coordinate
+ * are grouped together. Bodies without rig loops incur zero allocation.
  */
 function rigLoopParts(
   staging: ITimed["staging"],
@@ -677,12 +680,19 @@ function rigLoopParts(
   existing: readonly IAutoMovieResolvedPart[],
 ): readonly IAutoMovieResolvedPart[] {
   let owned: Map<number, Set<number>> | undefined;
-  const extra: IAutoMovieResolvedPart[] = [];
+  let extra: IAutoMovieResolvedPart[] | undefined;
   for (const { body, coordinates } of open) {
     if (coordinates.length === 0) continue;
     const { rig } = staging.bodies[body]!;
-    const loops = rig.couplings.filter((c) => c.type === "loop");
-    if (loops.length === 0) continue;
+    if (rig.couplings.length === 0) continue;
+    let hasLoop: boolean = false;
+    for (let i: number = 0; i < rig.couplings.length; ++i) {
+      if (rig.couplings[i]!.type === "loop") {
+        hasLoop = true;
+        break;
+      }
+    }
+    if (!hasLoop) continue;
     if (owned === undefined) {
       owned = new Map();
       for (const part of existing) {
@@ -699,24 +709,48 @@ function rigLoopParts(
       if (!taken?.has(coord)) openSet.add(coord);
     }
     if (openSet.size === 0) continue;
-    const loopCoords = new Set<number>();
-    for (const loop of loops) {
-      const members = couplingCoordinates(rig, loop);
-      if (!members.some((c) => openSet.has(c))) continue;
-      for (const c of members) if (openSet.has(c)) loopCoords.add(c);
+    const groups: Set<number>[] = [];
+    for (const coupling of rig.couplings) {
+      if (coupling.type !== "loop") continue;
+      const members = couplingCoordinates(rig, coupling);
+      // Any loop already touched by an existing statement part is owned there (with its open ties).
+      if (taken !== undefined && members.some((c) => taken.has(c))) continue;
+      const uncovered: number[] = [];
+      for (const c of members) if (openSet.has(c)) uncovered.push(c);
+      if (uncovered.length === 0) continue;
+      let target: Set<number> | undefined;
+      for (let g: number = groups.length - 1; g >= 0; --g) {
+        const group = groups[g]!;
+        if (!uncovered.some((c) => group.has(c))) continue;
+        if (target === undefined) {
+          target = group;
+        } else {
+          for (const c of group) target.add(c);
+          groups.splice(g, 1);
+        }
+      }
+      if (target === undefined) {
+        target = new Set(uncovered);
+        groups.push(target);
+      } else {
+        for (const c of uncovered) target.add(c);
+      }
     }
-    if (loopCoords.size === 0) continue;
-    extra.push({
-      statements: new Int32Array(0),
-      unknowns: [{
-        body,
-        root: false,
-        coordinates: Int32Array.from([...loopCoords].sort((a, b) => a - b)),
-      }],
-      after: new Int32Array(0),
-    });
+    if (groups.length === 0) continue;
+    extra ??= [];
+    for (const group of groups) {
+      extra.push({
+        statements: new Int32Array(0),
+        unknowns: [{
+          body,
+          root: false,
+          coordinates: Int32Array.from([...group].sort((a, b) => a - b)),
+        }],
+        after: new Int32Array(0),
+      });
+    }
   }
-  return extra.length === 0 ? existing : [...existing, ...extra];
+  return extra === undefined ? existing : [...existing, ...extra];
 }
 
 /** Moments whose poses some statements read, each once. */
