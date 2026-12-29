@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { bareHumanParameters } from "../../executable/capture/bareHumanParameters";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { createHumanConstructionLedger } from "../test/stage-accounting/createHumanConstructionLedger";
 import { humanParameterRig } from "./humanParameterRig";
 import { placeHumanRig } from "./placeHumanRig";
 
@@ -14,13 +15,15 @@ const person: IAutoMovieHumanInput = {
 
 function session() {
   const executed: string[] = [];
+  const ledger = createHumanConstructionLedger("registered", "cold");
   const compiler = new AutoMovieCompiler({
     observe(event) {
+      ledger.observeCompiler(event);
       if (event.type === "execute") executed.push(event.name);
     },
   });
   const calls = (name: string) => executed.filter((entry) => entry === name).length;
-  return { compiler, calls };
+  return { compiler, calls, ledger };
 }
 
 test("polygon products and publication share one model assembly per drawing", () => {
@@ -53,10 +56,12 @@ test("polygon products and publication share one model assembly per drawing", ()
 });
 
 test("draw skin, neutral appearance and scene share the same assembled rig and weights", () => {
-  const { compiler, calls } = session();
+  const { compiler, calls, ledger } = session();
   try {
     const input = { type: "skin", id: "bound", human: person, detail: "draw" } as const;
+    ledger.enter("skin", "host", "human.drawSkin");
     const skin = compiler.model.product(input, { type: "skin" });
+    ledger.complete("skin");
     if (!skin.success) assert.fail(JSON.stringify(skin.errors));
     assert.equal(calls("model.assembly"), 1);
     assert.ok(skin.value.model.rig);
@@ -64,14 +69,23 @@ test("draw skin, neutral appearance and scene share the same assembled rig and w
     assert.ok(body?.geometry.type === "mesh" && body.geometry.mesh.skin);
     assert.deepEqual(body.geometry.mesh.positions, skin.value.bodyMesh.positions);
     assert.deepEqual(body.geometry.mesh.skin.weights, skin.value.bodyMesh.skin!.weights);
+    ledger.enter("scene", "cache", "human.drawSkin");
     const scene = compiler.model.product(input, { type: "scene" });
+    ledger.complete("scene");
+    ledger.enter("appearance", "cache", "human.drawSkin");
     const appearance = compiler.model.product(input, { type: "appearance" });
+    ledger.complete("appearance");
     assert.deepEqual(scene.value, skin.value.model);
     assert.deepEqual(appearance.value?.model, skin.value.model);
     assert.equal(calls("human.skinSurface"), 1);
     assert.equal(calls("human.boundSkin"), 1);
     assert.equal(calls("human.drawSkin"), 1);
     assert.equal(calls("model.assembly"), 1);
+    assert.equal(ledger.lastBoundary()?.stage, "appearance");
+    assert.equal(ledger.lastBoundary()?.status, "completed");
+  } catch (error) {
+    const boundary = ledger.interrupt(error instanceof Error ? error.message : String(error));
+    throw new Error(`Interrupted at ${JSON.stringify(boundary)}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   } finally {
     compiler.close();
   }
