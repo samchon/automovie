@@ -1,7 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryRigidTransform, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IPlayedActs } from "./IPlayedActs";
+import { readMassHeight } from "./readMassHeight";
 import { stageWork } from "./stageWork";
 
 /**
@@ -44,33 +45,8 @@ export function traceBearings(
       times.add(end);
     }
   }
-  // A held root can be still while the individual links move the centre of mass.
   const rig = motion.bodies[index]?.rig;
-  const masses = transfer && rig ? new Map(rig.rig.links.map(({ id, mass }) => [id, mass])) : undefined;
-  const parts = masses && rig ? rig.links.flatMap(({ id }, link) => {
-    const mass = masses.get(id);
-    return mass && mass.mass > 0 ? [{ id, link, ...mass }] : [];
-  }) : [];
-  const weigh = (state: IAutoMovieStagedSamplePresent) => {
-    const { frames, velocities } = state;
-    if (!velocities || !parts.length) return undefined;
-    let total = 0, height = 0, speed = 0;
-    const links = parts.map(({ id, link, centre, mass }) => {
-      const at = 7 * link, rate = 6 * link;
-      const offset = AutoMovieGeometryRigidTransform.prepareDirection({
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: frames[at + 3]!, y: frames[at + 4]!, z: frames[at + 5]!, w: frames[at + 6]! },
-      })(centre);
-      const y = frames[at + 1]! + offset.y;
-      // The link origin moves, and the offset sweeps about it in world axes.
-      const vy = velocities[rate + 1]! + (velocities[rate + 5]! * offset.x - velocities[rate + 3]! * offset.z) / AutoMovieGeometryRotationOperations.RAD2DEG;
-      total += mass;
-      height += y * mass;
-      speed += vy * mass;
-      return { id, mass, y, vy };
-    });
-    return { total, y: height / total, vy: speed / total, links };
-  };
+  const weigh = transfer && rig ? readMassHeight(rig) : () => undefined;
   const weighed = new Map<number, ReturnType<typeof weigh>>();
   // The free root is a translation curve. Read the actual one-sided cubic
   // acceleration, without differencing a velocity across the transfer.
@@ -115,7 +91,7 @@ export function traceBearings(
     return { ...point, loads: forces };
   }));
   const pressure = () => {
-    if (!transfer || !parts.length) return undefined;
+    if (!transfer) return undefined;
     const { start, end } = transfer;
     const a = weighed.get(start), b = weighed.get(end);
     if (!a || !b) return undefined;

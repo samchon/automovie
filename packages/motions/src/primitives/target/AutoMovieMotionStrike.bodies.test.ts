@@ -11,6 +11,7 @@ import { onPart } from "../../internal/statement/onPart";
 import { settled } from "../../internal/statement/settled";
 import { shifted } from "../../internal/statement/shifted";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
+import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertInRange } from "../../internal/test/staging/assertInRange";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -27,7 +28,9 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeStrider } from "../../internal/test/staging/placeStrider";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
+import { readMassHeight } from "../../internal/test/staging/readMassHeight";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { stageWork } from "../../internal/test/staging/stageWork";
 import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { traceBearings } from "../../internal/test/staging/traceBearings";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -382,8 +385,8 @@ describe("One blow on bodies of every kind", (): void => {
       frame: onPart("horse"), in: held(onPart("horse"), STAGE_START), facing: 0, leans: 0, tips: 0,
       place: { x: -0.04 * height, y: 0, z: 0.08 * height }, spread: { distance: 0.01, angle: 1 },
     };
-    let staging: IAutoMovieStaging;
-    const played = playActs({
+    let staging!: IAutoMovieStaging;
+    const { played, errors } = drawActs({
       seconds: 1.4 + shifts, bodies: [ground, body, pad], declarations, report: ["corrections"],
       onStaging: (source) => { staging = source; },
       statements: [
@@ -401,21 +404,150 @@ describe("One blow on bodies of every kind", (): void => {
           free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/turn" }), root)],
         }),
       ],
-    }, (one) => {
-      const session = stageCompiler().staging;
-      let loads: ReturnType<typeof session.prepareLoads> | undefined;
-      return traceBearings(one, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"], (second, side) => {
-        loads ??= session.prepareLoads({ staging });
-        if (!loads.value) return { refused: loads.success ? [] : loads.errors.map(({ reason }) => reason) };
-        return loads.value.read({ second, side }).map((load, i) => ({ path: one.motion.relations[i]!.statement.path, load }));
-      });
     });
+    // A failed support check still returns the nearest play. Check its strike and
+    // planted sites before requesting any optional load diagnostics.
+    const reasons = errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`);
+    const check = (verify: () => void): void => {
+      try {
+        verify();
+      } catch (error) {
+        if (!(error instanceof assert.AssertionError)) throw error;
+        reasons.push(error.message);
+      }
+    };
     const contact = 0.8 + shifts;
     const start = played.pose("horse", 0);
     const hit = played.pose("horse", contact);
-    assertNear(distanceOf(hit("leftHind").position, target), 0, "target");
-    for (const end of stands) assertNear(distanceOf(hit(end).position, start(end).position), 0, `${end} stands`);
-    assertNear((played.frame("horse", "leftHind", contact - 0.0005).position.z - played.frame("horse", "leftHind", contact + 0.0005).position.z) / 0.001, 4, "speed", 0.3);
+    check(() => assert.equal(played.second("kick/begin"), shifts));
+    // The clock sums the shift, preparation and delivery. One binary64 step at 1.3 s is 2^-52 s.
+    check(() => assertNear(played.second("kick/contact"), 1.3, "contact time", Number.EPSILON));
+    check(() => assertNear(distanceOf(hit("leftHind").position, target), 0, "target"));
+    for (const end of stands)
+      check(() => assertNear(distanceOf(hit(end).position, start(end).position), 0, `${end} stands`));
+    check(() => assertNear((played.frame("horse", "leftHind", contact - 0.0005).position.z - played.frame("horse", "leftHind", contact + 0.0005).position.z) / 0.001, 4, "speed", 0.3));
+
+    const index = played.motion.bodies.findIndex(({ id }) => id === "horse");
+    const weigh = readMassHeight(played.motion.bodies[index]!.rig);
+    const read = (second: number, side: "left" | "right") => {
+      const sample = played.reader.read({ second, side, rates: true });
+      const state = sample.bodies[index];
+      assert(state?.type === "present");
+      const mass = weigh(state);
+      assert(mass);
+      const released = second === shifts && side === "right";
+      const paths = Array.from(sample.relations, (i) => played.motion.relations[i]!.statement.path.join("/"));
+      check(() => assert.deepEqual(paths.sort(), released
+        ? ["kick/bearing0", "kick/bearing1", "kick/bearing2"]
+        : ["shifts/way/touch0", "shifts/way/touch1", "shifts/way/touch2", "shifts/way/touch3"]));
+      const pose = played.pose("horse", sample);
+      for (const end of released ? stands : [...stands, "leftHind"])
+        check(() => assertNear(distanceOf(pose(end).position, start(end).position), 0, `${end} at ${second} ${side}`));
+      return { second, y: mass.y, vy: mass.vy };
+    };
+    const early = read(CLOSING_START, "right");
+    const mid = read((CLOSING_START + shifts) / 2, "right");
+    const late = read(shifts, "left");
+    const after = read(shifts, "right");
+    for (const span of [supportMargin(early, late, STAGE_GRAVITY), supportMargin(early, mid, STAGE_GRAVITY), supportMargin(mid, late, STAGE_GRAVITY)])
+      check(() => assert(span.height >= 0 && span.speed >= 0, JSON.stringify(span)));
+    if (reasons.length) {
+      stageWork.current()?.mark("hoof transfer", { early, mid, late, after, reasons });
+      const session = stageCompiler().staging;
+      let loads: ReturnType<typeof session.prepareLoads> | undefined;
+      reasons.push(traceActFailure(played), traceBearings(played, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"], (second, side) => {
+        loads ??= session.prepareLoads({ staging });
+        if (!loads.value) return { refused: loads.success ? [] : loads.errors.map(({ reason }) => reason) };
+        return loads.value.read({ second, side }).map((load, i) => ({ path: played.motion.relations[i]!.statement.path, load }));
+      }));
+    }
+    assert.deepEqual(reasons, []);
+  }
+});
+
+// First affected time in the original four-contact play (8de294a3d1c, #8517).
+const CLOSING_START = 0.49893674073275546;
+
+interface IHeight {
+  readonly second: number;
+  readonly y: number;
+  readonly vy: number;
+}
+
+/** Level supports can only push up. Neither height nor speed may drop below free fall. */
+function supportMargin(a: IHeight, b: IHeight, gravity: number) {
+  const h = b.second - a.second;
+  return {
+    from: a.second, to: b.second,
+    height: b.y - a.y - a.vy * h + gravity * h * h / 2,
+    speed: b.vy - a.vy + gravity * h,
+  };
+}
+
+test("the four-hoof descent before release violates support even without fitting a load curve", () => {
+  // Published centre and rate of the 640 kg rig, not the motion of its root.
+  const a = { second: CLOSING_START, y: 1.280368718, vy: 0.00171717 };
+  const mid = { second: 0.49946837036637773, y: 1.280364870, vy: -0.01179725 };
+  const b = { second: 0.5, y: 1.280360823, vy: 0.00092082 };
+  const whole = supportMargin(a, b, 9.81);
+  assert(whole.height < -0.00000417 && whole.speed > 0);
+  assert(supportMargin(a, mid, 9.81).speed < -0.008);
+  assert(supportMargin(mid, b, 9.81).speed > 0);
+
+  // Exact splits of a free fall and of uniform motion in zero gravity.
+  for (const [gravity, first, middle, last] of [
+    [8, { second: 0, y: 2, vy: 1 }, { second: 0.25, y: 2, vy: -1 }, { second: 0.5, y: 1.5, vy: -3 }],
+    [0, { second: 0, y: 2, vy: 1 }, { second: 0.25, y: 2.25, vy: 1 }, { second: 0.5, y: 2.5, vy: 1 }],
+  ] as const)
+    for (const span of [supportMargin(first, middle, gravity), supportMargin(middle, last, gravity), supportMargin(first, last, gravity)]) {
+      assert.equal(span.height, 0);
+      assert.equal(span.speed, 0);
+    }
+});
+
+test.each([0, STAGE_GRAVITY])("a moving heavy hind leg changes the centre below a fixed root at gravity %s", (gravity) => {
+  const body = placeWalker({ id: "carrier", legs: 4, height: 0.52, speed: 0 });
+  assert(body.rig.type === "rig");
+  const swing = body.start?.values?.find(({ of, axis }) => of === "hip2" && axis === "swing");
+  assert(swing);
+  const links = body.rig.links.map((link) => link.id === "thigh2" ? {
+    ...link,
+    mass: {
+      mass: 60, centre: { x: 0, y: -0.15, z: 0 },
+      products: ORIGIN, moments: { x: 0.45, y: 0.01, z: 0.45 },
+    },
+  } : link);
+  const close = { type: "instant", id: "close" } as const;
+  const played = playActs({
+    seconds: 1, gravity, bodies: [{ ...body, fixed: true, rig: { ...body.rig, links } }],
+    statements: [{
+      id: "lower", type: "base", body: body.id, during: during(STAGE_START, close),
+      pace: { type: "eased" },
+      keys: [{ at: STAGE_START, values: [swing] }, { at: close, values: [{ ...swing, value: 0 }] }],
+    }],
+  });
+  const { rig } = played.motion.bodies[0]!;
+  let reads = 0;
+  const counted = rig.rig.links.map((link) => ({ ...link, get mass() { ++reads; return link.mass; } }));
+  const weigh = readMassHeight({ ...rig, rig: { ...rig.rig, links: counted } });
+  assert.equal(reads, links.length);
+  const sample = (second: number) => {
+    const state = played.reader.read({ second, rates: true }).bodies[0];
+    assert(state?.type === "present");
+    assertNear(state.frames[1]!, 0.52, "fixed root", 1e-12);
+    const mass = weigh(state);
+    assert(mass && mass.total === 80);
+    return mass;
+  };
+  // One quarter of the mass stays at 0.52 m. Three quarters move from 0.39 m to 0.37 m.
+  assertNear(sample(0).y, 0.4225, "bent leg", 1e-12);
+  assertNear(sample(1).y, 0.4075, "vertical leg", 1e-12);
+  const middle = sample(0.5);
+  assert(middle.vy < 0 && middle.y > 0.4075 && middle.y < 0.4225);
+  for (const count of [8, 16]) {
+    for (let i = count; i >= 0; --i) sample(i / count);
+    assert.deepEqual(sample(0.5), middle);
+    assert.equal(reads, links.length, "each mass was resolved once, before reading");
   }
 });
 
