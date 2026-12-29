@@ -6,7 +6,7 @@ import type { ILooseSwept } from "./ILooseSwept";
 import { createCloseCollector } from "./createCloseCollector";
 import { listPierced } from "./listPierced";
 import { namePart } from "./namePart";
-import { searchMeshes } from "./searchMeshes";
+import { visitMeshPairs } from "./visitMeshPairs";
 
 /**
  * Let sheets, volumes and cords that begin nearer to each other than their thickness count as thinner there, so that
@@ -35,7 +35,7 @@ export function thinMeshes(
     },
     0,
   );
-  searchMeshes(one, meshes, places, 0, collector);
+  visitMeshPairs(one, meshes, places, 0, collector);
   const { close } = collector;
   const radii: Float64Array = swept.radii.slice();
   /** The deepest overlap of each two parts. */
