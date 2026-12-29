@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshRayQueryOperations as Rays } from "@automovie/geometry";
+import { AutoMovieGeometryModel, AutoMovieGeometryMeshRayQueryOperations as Rays } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePartAssembly,
@@ -260,3 +260,118 @@ for (const [name, make, draft, first, next, pieces, edits] of [
       fixture.close();
     }
   });
+
+// All dimensions in these two section integrals are millimetres.
+// A right half-width at z is linear between consecutive vertices of a 24-gon.
+function antlerOverlap(): number {
+  const radii = [5, 8, 10, 20];
+  const heights = (r: number) => Array.from({ length: 7 }, (_, i) => r * Math.sin(i * Math.PI / 12));
+  const levels = [...new Set([0, 10, ...radii.flatMap(heights).filter((z) => z < 10)])].sort((a, b) => a - b);
+  const half = (r: number, z: number) => {
+    if (z >= r) return 0;
+    const i = heights(r).findIndex((value) => value > z);
+    const mid = (i - 0.5) * Math.PI / 12;
+    return (r * Math.cos(Math.PI / 24) - z * Math.sin(mid)) / Math.cos(mid);
+  };
+  // One side of the stem, both sides of each tine, two hollow and two solid tines.
+  const area = (z: number) => (half(20, z) - half(8, z)) * 4 * (2 * half(10, z) - half(5, z));
+  let volume = 0;
+  for (let i = 1; i < levels.length; ++i) {
+    const a = levels[i - 1]!;
+    const b = levels[i]!;
+    // Simpson integrates the product of two linear widths exactly. Reflect in z.
+    volume += (b - a) * (area(a) + 4 * area((a + b) / 2) + area(b)) / 3;
+  }
+  return volume;
+}
+
+// The rim and crown take 15-degree chords. Each bridge takes 6-degree chords.
+// Split where the two chords cross. The area between them on either side is
+// the difference of two triangles with their apex at the axis.
+function capOverlap(neck: number): number {
+  const rad = Math.PI / 180;
+  const chord = (pitch: number, angle: number) => {
+    const mid = (Math.floor(angle / pitch) + 0.5) * pitch * rad;
+    return (at: number) => Math.cos(pitch * rad / 2) / Math.cos(at * rad - mid);
+  };
+  let volume = 0;
+  const knots = [0, 6, 12, 15, 18, 24];
+  for (let i = 1; i < knots.length; i++) {
+    const a = knots[i - 1]!;
+    const b = knots[i]!;
+    const sector = chord(6, (a + b) / 2);
+    const ring = chord(15, (a + b) / 2);
+    const difference = (t: number) => sector(t) - ring(t);
+    const add = (u: number, v: number) => {
+      const area = (sector(u) * sector(v) - ring(u) * ring(v)) * Math.sin((v - u) * rad) / 2;
+      // Bridges meet the rim for 3 mm of height, the crown for 5 mm.
+      volume += area > 0 ? area * (0.7 * neck) ** 2 * 3 : -area * (0.4 * neck) ** 2 * 5;
+    };
+    if (difference(a) * difference(b) < 0) {
+      let left = a, right = b;
+      for (let j = 0; j < 48; j++) {
+        const mid = (left + right) / 2;
+        if (difference(a) * difference(mid) > 0) left = mid;
+        else right = mid;
+      }
+      add(a, left);
+      add(left, b);
+    } else add(a, b);
+  }
+  return volume * 12;
+}
+
+// Compare corresponding triangles. On a triangle, the norm of a linear
+// displacement is bounded by the largest displacement of its three corners.
+function maximumDelta(a: Pick<IAutoMovieMesh, "positions" | "indices">, b: Pick<IAutoMovieMesh, "positions" | "indices">): number {
+  assert.deepEqual(a.indices, b.indices);
+  assert.equal(a.positions.length, b.positions.length);
+  let largest = 0;
+  for (let i = 0; i < a.positions.length; i += 3)
+    largest = Math.max(largest, Math.hypot(
+      a.positions[i]! - b.positions[i]!,
+      a.positions[i + 1]! - b.positions[i + 1]!,
+      a.positions[i + 2]! - b.positions[i + 2]!,
+    ));
+  return largest;
+}
+
+test("measures the solid against the drawing", () => {
+  // Local extents in metres, fixed before either model is built.
+  const features = {
+    antler: { boreWall: 0.005, stemWall: 0.012 },
+    shaker: { lip: 0.001, raisedBand: 0.002, capHole: 0.002 },
+  };
+  for (const [id, make, sizes] of [
+    ["antler", antler, [0.1, 0.15]],
+    ["shaker", shaker, [0.02, 0.025]],
+  ] as const) {
+    for (const size of sizes) {
+      const compiled = requireArchetypeFixture(AutoMovieGeometryModel.assemblePart({
+        id, root: { part: make(size) }, detail: "high",
+      }));
+      const drawing = requireArchetypeFixture(AutoMovieGeometryModel.realizePartAppearance(compiled));
+      const parts = new Map(drawing.parts.map((part) => [part.id, part]));
+      assert.equal(parts.size, compiled.scene.parts.length);
+      assert.ok(parts.size > 0);
+      let maximum = 0;
+      for (const solid of compiled.scene.parts) {
+        const drawn = parts.get(solid.id)!;
+        assert.deepEqual(drawn.transform, solid.transform);
+        assert.equal(solid.geometry.type, "mesh");
+        assert.equal(drawn.geometry.type, "mesh");
+        maximum = Math.max(maximum, maximumDelta(solid.geometry.mesh, drawn.geometry.mesh));
+      }
+      assert.equal(maximum, 0);
+      for (const extent of Object.values(features[id])) assert.ok(maximum <= 0.005 * extent);
+      // Matching drawings leave both the blocked bores and the counted overlap.
+      if (id === "antler") near(antlerOverlap(), 14804.74319016);
+      else near(capOverlap(size * 1000), size === 0.02 ? 14.780752745 : 23.094926164);
+    }
+  }
+  // The same comparison detects a 4 mm displacement against a 2 mm limit.
+  const triangle = { indices: null, positions: [0, 0, 0, 0.4, 0, 0, 0, 0.4, 0] };
+  const distance = maximumDelta(triangle, { indices: null, positions: [0, 0, 0, 0.4, 0, 0, 0, 0.4, 0.004] });
+  assert.equal(distance, 0.004);
+  assert.ok(distance > 0.005 * 0.4);
+});
