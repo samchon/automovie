@@ -356,6 +356,58 @@ test("both fresh and continued runs agree across compile, motion, report and loa
   }
 });
 
+test("owns and encodes the walk only once per change of its last step", () => {
+  const walk = stageLimbWalk("flat", "walk");
+  const group = walk.statements[2]!;
+  assert.equal(group.type, "group");
+  const changed: IAutoMovieStaging = {
+    ...walk,
+    statements: [walk.statements[0]!, walk.statements[1]!, {
+      ...group,
+      statements: group.statements.map((one) => one.type === "goal" && one.id === "swing3"
+        ? goalOnPlace("swing3", atMoment("high3"), onBody("a", "leftFoot"), { x: 2.1, y: 0.17, z: 0.45 })
+        : one),
+    }],
+  };
+  using session = new AutoMovieCompiler();
+  const played = (item: object) => Object.hasOwn(item, "unit") &&
+    Object.hasOwn(item, "continues") && Object.hasOwn(item, "staging");
+  const keys = Object.keys;
+  const describe = Object.getOwnPropertyDescriptor;
+  const measure = (declaration: IAutoMovieStaging) => {
+    let encoded = 0;
+    let owned = 0;
+    Object.keys = (item: object) => {
+      if (played(item)) ++encoded;
+      return keys(item);
+    };
+    Object.getOwnPropertyDescriptor = (item: object, key: PropertyKey) => {
+      if (key === "staging" && played(item)) ++owned;
+      return describe(item, key);
+    };
+    try {
+      const compiled = session.staging.compile({ staging: declaration.id });
+      assert.ok(compiled.value);
+      return { compiled, motion: compiled.value.motion, counts: [owned, encoded] };
+    } finally {
+      Object.keys = keys;
+      Object.getOwnPropertyDescriptor = describe;
+    }
+  };
+  assert.ok(session.add(walk).success);
+  const cold = measure(walk);
+  const repeat = measure(walk);
+  assert.ok(session.update(changed).success);
+  const edit = measure(changed);
+  assert.ok(session.update(walk).success);
+  const undo = measure(walk);
+  assert.deepEqual(repeat.compiled, cold.compiled);
+  assert.notDeepEqual(edit.motion, cold.motion);
+  assert.deepEqual(undo.compiled, cold.compiled);
+  const runs = [cold, repeat, edit, undo];
+  assert.deepEqual(runs.map((run) => run.counts), [[1, 1], [0, 0], [1, 1], [0, 1]]);
+});
+
 test("independent wanted edit in the last second of a ten second walk matches fresh sessions through undo", () => {
   const walk = stageLimbWalk("flat", "walk");
   const group = walk.statements[2]!;

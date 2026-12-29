@@ -139,27 +139,22 @@ export function registerStaging(
     readonly demand: Compilation.IRequest["demand"];
     readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];
   }
+  type Played = AutoMovieKinematicsStagingPlaying.IPlayed;
+  interface IEdition {
+    readonly number: number;
+    readonly supports?: readonly IAutoMovieStagingRidingSupport[];
+  }
+  // The outer report already reads the played record, including all rig and
+  // declaration dependencies. Name that exact answer for as long as it lives.
+  // An edit produces a new edition. An exact undo can recover the old one.
+  let edition = 0;
+  const editions = new WeakMap<Played, IEdition>();
   interface ICheckedReportContentInput {
     readonly unit: string;
-    readonly played: IPlayedContentInput;
+    readonly played: Played;
+    readonly edition: IEdition;
     readonly report: IAutoMovieStaging["report"];
   }
-  // Session-scoped WeakMap mapping retained `IPlayed` instances to their content key
-  // without attaching a symbol property that `inspectOpaque` would otherwise traverse.
-  const playedInputs = new WeakMap<
-    AutoMovieKinematicsStagingPlaying.IPlayed,
-    IPlayedContentInput
-  >();
-  const attachPlayedInput = (
-    playedValue: AutoMovieKinematicsStagingPlaying.IPlayed,
-    playedInput: IPlayedContentInput,
-  ): AutoMovieKinematicsStagingPlaying.IPlayed => {
-    playedInputs.set(playedValue, playedInput);
-    return playedValue;
-  };
-  const readPlayedInput = (
-    playedValue: AutoMovieKinematicsStagingPlaying.IPlayed,
-  ): IPlayedContentInput | undefined => playedInputs.get(playedValue);
 
   const playedContent = props.records.record<
     IPlayedContentInput,
@@ -186,7 +181,11 @@ export function registerStaging(
           ? (seen) => props.inspect!(context, seen)
           : undefined,
       });
-      if (answered.value !== null) attachPlayedInput(answered.value, input);
+      if (answered.value !== null)
+        editions.set(answered.value, {
+          number: ++edition,
+          ...(input.ridingSupports && { supports: input.ridingSupports }),
+        });
       return answered;
     },
   });
@@ -212,32 +211,26 @@ export function registerStaging(
     AutoMovieKinematicsStagingPlaying.IReported | null
   >({
     name: "stagingCompilation.checkedReportContent",
-    frozen: true,
-    settled: true,
+    // Edition numbers belong only to this session. The checked public report
+    // remains a frozen plain answer, but this lookup must never cross stores.
+    opaque: true,
     identity: ({ unit }) => unit,
-    compute: (context, { played: playedInput, report: effectiveReport }) => {
-      const drawn = playedContent(context, playedInput);
-      if (drawn.value === null)
-        return {
-          success: false,
-          value: null,
-          errors: drawn.success ? [] : drawn.errors,
-          ...(drawn.warnings ? { warnings: drawn.warnings } : {}),
-        };
-      const { reportBasis } = drawn.value;
+    key: ({ edition, report }) => [edition.number, report],
+    compute: (context, { played, edition, report: effectiveReport }) => {
+      const { reportBasis } = played;
       const baseStaging = reportBasis.type === "played"
         ? reportBasis.timed.staging
         : reportBasis.staging;
       const staging = withAuthoredReport(baseStaging, effectiveReport);
       const reported = AutoMovieKinematicsStagingPlaying.report(passes(context), {
-        ...drawn.value,
+        ...played,
         reportBasis: reportBasis.type === "played"
           ? { ...reportBasis, timed: { ...reportBasis.timed, staging } }
           : { ...reportBasis, staging },
       });
       const report = stripRidingSupportStatements(
         reported.report,
-        playedInput.ridingSupports,
+        edition.supports,
       );
       return {
         success: true,
@@ -360,10 +353,9 @@ export function registerStaging(
             const axes = resolveEnvironmentAxes(context, resolvedStaging, finalValue.motion, continues, timed);
             if (axes) {
               if (axes.motion !== finalValue.motion) {
-                const taggedInput = readPlayedInput(finalValue);
+                const prior = editions.get(finalValue);
                 finalValue = { ...finalValue, motion: axes.motion };
-                if (taggedInput !== undefined)
-                  attachPlayedInput(finalValue, taggedInput);
+                if (prior) editions.set(finalValue, { ...prior, number: ++edition });
               }
               axisFindings = axes.findings;
             }
@@ -534,7 +526,7 @@ export function registerStaging(
       const staging = withAuthoredReport(baseStaging, authoredReport);
       const report = stripRidingSupportStatements(
         AutoMovieKinematicsStepPlaying.untested(staging, motion),
-        readPlayedInput(drawn.value)?.ridingSupports,
+        editions.get(drawn.value)?.supports,
       );
       handoff.built = { report, motion };
       return drawn.success
@@ -543,12 +535,13 @@ export function registerStaging(
     }
     const bound = authoredReport && resolveReport?.(context, baseStaging.staging, authoredReport);
     const effectiveReport = bound?.requests ?? authoredReport;
-    const playedInput = readPlayedInput(drawn.value);
+    const current = editions.get(drawn.value);
     let result: AutoMovieKinematicsStagingPlaying.IReported;
-    if (playedInput !== undefined) {
+    if (current !== undefined) {
       const answered = checkedReportContent(context, {
         unit: identity(request),
-        played: playedInput,
+        played: drawn.value,
+        edition: current,
         report: effectiveReport,
       });
       if (answered.value === null)
