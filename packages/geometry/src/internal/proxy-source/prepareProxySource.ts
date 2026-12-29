@@ -73,31 +73,36 @@ export function prepareProxySource(
   }
   // Single-use or invalid minUses (< 2) is unconditionally unprofitable.
   if (
-    !Number.isFinite(rawMinUses) ||
-    rawMinUses < 2 ||
-    !Number.isFinite(expectedUses) ||
-    expectedUses < rawMinUses
+    rawMinUses >= 2 &&
+    rawMinUses < Infinity &&
+    expectedUses >= rawMinUses &&
+    expectedUses < Infinity
   ) {
+    // Profitable reuse budget.
+  } else {
     return reject("unprofitable", -totalProxyBytes);
   }
+  // Proxy byte sum can overflow to Infinity when any component is non-representable.
   if (
-    !Number.isFinite(estimatedBakeBytes) ||
-    !Number.isFinite(estimatedAtlasBytes) ||
-    !Number.isFinite(estimatedUploadBytes) ||
-    !Number.isFinite(totalProxyBytes) ||
-    estimatedBakeBytes < 0 ||
-    estimatedAtlasBytes < 0 ||
-    estimatedUploadBytes < 0 ||
-    totalProxyBytes <= 0
+    estimatedBakeBytes >= 0 &&
+    estimatedAtlasBytes >= 0 &&
+    estimatedUploadBytes >= 0 &&
+    totalProxyBytes > 0 &&
+    totalProxyBytes < Infinity
   ) {
+    // Admissible positive total proxy cost.
+  } else {
     return reject("cost_unprofitable", -Infinity);
   }
-  if (
-    request.referenceGeometryBytes !== undefined &&
-    (!Number.isFinite(request.referenceGeometryBytes) ||
-      request.referenceGeometryBytes < 0)
-  ) {
-    return reject("cost_unprofitable", -Infinity);
+  if (request.referenceGeometryBytes !== undefined) {
+    if (
+      request.referenceGeometryBytes >= 0 &&
+      request.referenceGeometryBytes < Infinity
+    ) {
+      // Admissible reference geometry byte size.
+    } else {
+      return reject("cost_unprofitable", -Infinity);
+    }
   }
 
   const refBytes: number =

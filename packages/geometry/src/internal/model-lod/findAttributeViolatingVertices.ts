@@ -1,6 +1,9 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieGeometryTolerance } from "../../math/algebra/AutoMovieGeometryTolerance";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 
 const COLOR_LIMIT: number = 1e-3;
@@ -177,15 +180,15 @@ export function findAttributeViolatingVertices(
         w0 * normals[3 * va + 1]! + w1 * normals[3 * vb + 1]! + w2 * normals[3 * vc + 1]!;
       const iz: number =
         w0 * normals[3 * va + 2]! + w1 * normals[3 * vb + 2]! + w2 * normals[3 * vc + 2]!;
-      const nLen: number = Math.hypot(nx, ny, nz);
-      const iLen: number = Math.hypot(ix, iy, iz);
+      const nLen: number = hypotBinary64(nx, ny, nz);
+      const iLen: number = hypotBinary64(ix, iy, iz);
       if (nLen <= 0 || iLen <= 0) {
         failed = true;
       } else {
         const ax: number = nx / nLen, ay: number = ny / nLen, az: number = nz / nLen;
         const bx: number = ix / iLen, by: number = iy / iLen, bz: number = iz / iLen;
         const dot: number = ax * bx + ay * by + az * bz;
-        const cross: number = Math.hypot(
+        const cross: number = hypotBinary64(
           ay * bz - az * by,
           az * bx - ax * bz,
           ax * by - ay * bx,
@@ -193,7 +196,7 @@ export function findAttributeViolatingVertices(
         const deg: number =
           ax === bx && ay === by && az === bz
             ? 0
-            : Math.atan2(cross, dot) * RAD2DEG * OUTWARD_SCALE;
+            : atan2Binary64(cross, dot) * RAD2DEG * OUTWARD_SCALE;
         if (deg > maxVertexNormalAngleDegrees) maxVertexNormalAngleDegrees = deg;
         if (deg > maxNormalDegLimit) failed = true;
       }
@@ -286,21 +289,21 @@ function uvToleranceForTri(
   ];
   for (let i: number = 0; i < 3; ++i) {
     const [p, q] = pairs[i]!;
-    const dp: number = Math.hypot(
+    const dp: number = hypotBinary64(
       pos[3 * q]! - pos[3 * p]!,
       pos[3 * q + 1]! - pos[3 * p + 1]!,
       pos[3 * q + 2]! - pos[3 * p + 2]!,
     );
     if (dp > maxEdge) maxEdge = dp;
     if (dp <= 1e-12) continue;
-    const duv: number = Math.hypot(
+    const duv: number = hypotBinary64(
       uvs[2 * q]! - uvs[2 * p]!,
       uvs[2 * q + 1]! - uvs[2 * p + 1]!,
     );
     const stretch: number = duv / dp;
     if (stretch > maxStretch) maxStretch = stretch;
   }
-  const cosBend: number = Math.cos(Math.min(90, geoNormalAngleDegrees) * DEG2RAD);
+  const cosBend: number = cosBinary64(Math.min(90, geoNormalAngleDegrees) * DEG2RAD);
   const effectiveMove: number =
     actualDist + localError + maxEdge * (1 - cosBend);
   return Math.max(UV_LIMIT, maxStretch * effectiveMove);

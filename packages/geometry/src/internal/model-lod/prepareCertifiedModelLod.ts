@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMeshReduction } from "../../geometry/mesh/AutoMovieGeometryMeshReduction";
+import { atanBinary64 } from "../binary64/binary64Operations/atanBinary64";
+import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
 import type { IReducedMeshCertificate } from "../mesh-reduction/IReducedMeshCertificate";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
@@ -42,7 +44,7 @@ export function prepareCertifiedModelLod(
   const originalCost = measureRenderModel(model, null);
   const bounds = measureModelLocalBounds(model);
   const sortedErrors: number[] = [...new Set(errors)]
-    .filter((e: number): boolean => Number.isFinite(e) && e > 0)
+    .filter((e: number): boolean => e > 0 && e < Infinity)
     .sort((a: number, b: number): number => a - b);
 
   // Snapshot iterable locks and face groups ONCE across all error tiers and include them in the digest.
@@ -101,11 +103,13 @@ export function prepareCertifiedModelLod(
   }
 
   if (
-    !Number.isFinite(minUses) ||
-    minUses < 2 ||
-    !Number.isFinite(expectedUses) ||
-    expectedUses < minUses
+    minUses >= 2 &&
+    minUses < Infinity &&
+    expectedUses >= minUses &&
+    expectedUses < Infinity
   ) {
+    // Profitable reuse count.
+  } else {
     return {
       eligible: false,
       reason: "unprofitable",
@@ -125,10 +129,10 @@ export function prepareCertifiedModelLod(
     const part: IAutoMovieModelPart = model.parts[groupRepresentatives[g]!]!;
     const { maxScale, minScale } = partScaleRange(part);
     if (
-      Number.isFinite(maxScale) &&
       maxScale > 0 &&
-      Number.isFinite(minScale) &&
+      maxScale < Infinity &&
       minScale >= 0 &&
+      minScale < Infinity &&
       isReducibleRigidMeshPart(part)
     ) {
       reducibleGroups.push(g);
@@ -447,7 +451,7 @@ function scaleNormalAngleDegrees(
   const ratio: number = maxScale / minScale;
   return Math.min(
     180,
-    Math.atan(ratio * Math.tan(localDeg * DEG2RAD)) * RAD2DEG * OUTWARD_SCALE,
+    atanBinary64(ratio * tanBinary64(localDeg * DEG2RAD)) * RAD2DEG * OUTWARD_SCALE,
   );
 }
 

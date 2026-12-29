@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IProjectedMeshErrorCertificate } from "./IProjectedMeshErrorCertificate";
 import type { IProjectedMeshErrorView } from "./IProjectedMeshErrorView";
 import type { IReducedMeshCertificate } from "./IReducedMeshCertificate";
@@ -32,29 +33,38 @@ export function certifyProjectedMeshError(
   if (!certificate.certified) return reject("geometry_uncertified");
   if (view.silhouetteOwnershipChanged) return reject("silhouette_change");
   if (
-    !Number.isFinite(view.maxPixelError) ||
-    view.maxPixelError < 0 ||
-    !Number.isFinite(view.focalLengthX) ||
-    !Number.isFinite(view.focalLengthY)
-  )
+    view.maxPixelError >= 0 &&
+    view.maxPixelError < Infinity &&
+    Math.abs(view.focalLengthX) < Infinity &&
+    Math.abs(view.focalLengthY) < Infinity
+  ) {
+    // Admissible pixel budget and camera focal lengths.
+  } else {
     return reject("invalid_view");
+  }
 
   const deformation: number = view.deformationMargin ?? 0;
   const lens: number = view.lensErrorPixels ?? 0;
   if (
-    !Number.isFinite(deformation) ||
-    deformation < 0 ||
-    !Number.isFinite(lens) ||
-    lens < 0
-  )
+    deformation >= 0 &&
+    deformation < Infinity &&
+    lens >= 0 &&
+    lens < Infinity
+  ) {
+    // Admissible deformation and lens margins.
+  } else {
     return reject("invalid_view");
+  }
 
   if (view.maxNormalAngleDegrees !== undefined) {
     if (
-      !Number.isFinite(view.maxNormalAngleDegrees) ||
-      view.maxNormalAngleDegrees < 0
-    )
+      view.maxNormalAngleDegrees >= 0 &&
+      view.maxNormalAngleDegrees < Infinity
+    ) {
+      // Admissible normal angle limit.
+    } else {
       return reject("invalid_view");
+    }
     if (certificate.maxNormalAngleDegrees > view.maxNormalAngleDegrees)
       return reject("shading_limit");
   }
@@ -66,12 +76,18 @@ export function certifyProjectedMeshError(
 
   if (view.projection === "perspective") {
     const z: number | undefined = view.minDepth;
-    if (z === undefined || !Number.isFinite(z) || z <= 0)
+    if (z !== undefined && z > 0 && z < Infinity) {
+      // Admissible positive minimum depth bound.
+    } else {
       return reject("no_depth_bound");
+    }
     const bx: number = view.maxExtentX ?? Infinity;
     const by: number = view.maxExtentY ?? Infinity;
-    if (!Number.isFinite(bx) || bx < 0 || !Number.isFinite(by) || by < 0)
+    if (bx >= 0 && bx < Infinity && by >= 0 && by < Infinity) {
+      // Admissible lateral view extent bounds.
+    } else {
       return reject("invalid_view");
+    }
     const invZ: number = 1 / z;
     const invZ2: number = invZ * invZ;
     pixelErrorX = Math.abs(view.focalLengthX) * totalGeoError * (invZ + bx * invZ2) * OUTWARD_SCALE;
@@ -81,15 +97,15 @@ export function certifyProjectedMeshError(
     pixelErrorY = Math.abs(view.focalLengthY) * totalGeoError * OUTWARD_SCALE;
   }
 
-  const pixelError: number = (Math.hypot(pixelErrorX, pixelErrorY) + lens) * OUTWARD_SCALE;
-  if (!Number.isFinite(pixelError) || pixelError > view.maxPixelError) {
-    return reject("pixel_error_exceeded", pixelError, pixelErrorX, pixelErrorY);
+  const pixelError: number = (hypotBinary64(pixelErrorX, pixelErrorY) + lens) * OUTWARD_SCALE;
+  if (pixelError <= view.maxPixelError) {
+    return {
+      certified: true,
+      reason: "certified",
+      pixelError,
+      pixelErrorX,
+      pixelErrorY,
+    };
   }
-  return {
-    certified: true,
-    reason: "certified",
-    pixelError,
-    pixelErrorX,
-    pixelErrorY,
-  };
+  return reject("pixel_error_exceeded", pixelError, pixelErrorX, pixelErrorY);
 }

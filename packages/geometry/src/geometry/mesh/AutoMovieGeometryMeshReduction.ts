@@ -122,7 +122,9 @@ export namespace AutoMovieGeometryMeshReduction {
         },
       };
     }
-    if (!Number.isFinite(error) || error < 0 || vertexCount === 0 || indices.length < 3) {
+    if (error >= 0 && error < Infinity && vertexCount > 0 && indices.length >= 3) {
+      // Admissible error tolerance and non-empty indexed mesh.
+    } else {
       return {
         reduced: null,
         certificate: certifyReducedMesh(

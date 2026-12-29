@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IReducedMeshCertificate } from "./IReducedMeshCertificate";
 
@@ -57,13 +59,11 @@ export function certifyReducedMesh(
     digest,
   });
 
-  if (
-    !Number.isFinite(error) ||
-    error < 0 ||
-    vertexCount === 0 ||
-    sourceTriangleCount === 0
-  )
+  if (error >= 0 && error < Infinity && vertexCount > 0 && sourceTriangleCount > 0) {
+    // Admissible non-negative tolerance and non-empty source surface.
+  } else {
     return fail("invalid_input");
+  }
 
   if (reducedTriangleCount === 0 || reducedIndices.length % 3 !== 0)
     return fail("invalid_topology");
@@ -214,7 +214,7 @@ export function certifyReducedMesh(
       const coplanarBound: number = measureCoplanarUnionBound(
         ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, toSurf,
       );
-      if (Number.isFinite(coplanarBound)) {
+      if (coplanarBound < Infinity) {
         const flatBound: number =
           Math.max(aHit.dist, bHit.dist, cHit.dist, coplanarBound) * OUTWARD_SCALE;
         if (flatBound <= error) return { certified: true, bound: flatBound };
@@ -222,9 +222,9 @@ export function certifyReducedMesh(
     }
 
     // Case 3: Universal exact triangle bound: every interior point is within (2/3)*L of a corner.
-    const lab: number = Math.hypot(bx - ax, by - ay, bz - az);
-    const lbc: number = Math.hypot(cx - bx, cy - by, cz - bz);
-    const lca: number = Math.hypot(ax - cx, ay - cy, az - cz);
+    const lab: number = hypotBinary64(bx - ax, by - ay, bz - az);
+    const lbc: number = hypotBinary64(cx - bx, cy - by, cz - bz);
+    const lca: number = hypotBinary64(ax - cx, ay - cy, az - cz);
     const maxEdge: number = Math.max(lab, lbc, lca);
     const cornerMax: number = Math.max(aHit.dist, bHit.dist, cHit.dist);
     const lipBound: number = (cornerMax + (2 / 3) * maxEdge) * OUTWARD_SCALE;
@@ -285,7 +285,7 @@ export function certifyReducedMesh(
       nz * toSurf.normals[t3 + 2]!;
     if (dot >= 1) return;
     const clamped: number = dot < -1 ? -1 : dot;
-    const deg: number = Math.acos(clamped) * RAD2DEG * OUTWARD_SCALE;
+    const deg: number = acosBinary64(clamped) * RAD2DEG * OUTWARD_SCALE;
     if (deg > maxNormalAngleDegrees) maxNormalAngleDegrees = deg;
   }
 
@@ -385,7 +385,7 @@ export function certifyReducedMesh(
     const vAxis: number = drop === 2 ? 1 : 2;
     const nu: number = uAxis === 0 ? nx : ny;
     const nv: number = vAxis === 1 ? ny : nz;
-    const planeSlope: number = Math.hypot(nu, nv) / maxN;
+    const planeSlope: number = hypotBinary64(nu, nv) / maxN;
     // Translate into triangle-local coordinates centered at A to avoid cancellation on offset meshes.
     const projLocal = (x: number, y: number, z: number): readonly [number, number] => {
       const dx: number = x - ax;
@@ -498,7 +498,7 @@ export function certifyReducedMesh(
           const maxVertDist2D: number = maxPolygonDistToTri2D(piece, triRing);
           if (maxVertDist2D <= sliverLimit) {
             const totalOffset: number =
-              Math.hypot(maxVertDist2D, maxVertDist2D * planeSlope + triOffset3D) * OUTWARD_SCALE;
+              hypotBinary64(maxVertDist2D, maxVertDist2D * planeSlope + triOffset3D) * OUTWARD_SCALE;
             if (totalOffset <= error) {
               if (totalOffset > maxEuclideanOffset) maxEuclideanOffset = totalOffset;
               continue;
@@ -642,11 +642,15 @@ function prepareSurface(
     const nx: number = e1y * e2z - e1z * e2y;
     const ny: number = e1z * e2x - e1x * e2z;
     const nz: number = e1x * e2y - e1y * e2x;
-    const len: number = Math.hypot(nx, ny, nz);
-    if (!Number.isFinite(len) || len === 0) return null;
-    normals[f3] = nx / len;
-    normals[f3 + 1] = ny / len;
-    normals[f3 + 2] = nz / len;
+    const len: number = hypotBinary64(nx, ny, nz);
+    // Cross-product norm can overflow to Infinity on huge coordinates.
+    if (len > 0 && len < Infinity) {
+      normals[f3] = nx / len;
+      normals[f3 + 1] = ny / len;
+      normals[f3 + 2] = nz / len;
+    } else {
+      return null;
+    }
   }
   return { count, verts, aabb, normals };
 }

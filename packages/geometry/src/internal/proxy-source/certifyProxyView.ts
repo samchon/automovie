@@ -1,6 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieGeometryTolerance } from "../../math/algebra/AutoMovieGeometryTolerance";
+import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { IProxySourceDescriptor } from "./IProxySourceDescriptor";
@@ -55,18 +58,19 @@ export function certifyProxyView(
     view.maxAngleDegrees ?? AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
   // Canonical policy cap: overrides may only tighten, never relax POLICY.maxRotationDegrees (0.5 deg).
   if (
-    !(
-      maxAngleDegrees >= 0 &&
-      maxAngleDegrees <= AutoMovieGeometryTolerance.POLICY.maxRotationDegrees
-    ) ||
-    !Number.isFinite(view.maxParallaxPixels) ||
-    view.maxParallaxPixels < 0 ||
-    !Number.isFinite(view.focalLengthX) ||
-    view.focalLengthX <= 0 ||
-    !Number.isFinite(view.focalLengthY) ||
-    view.focalLengthY <= 0
-  )
+    maxAngleDegrees >= 0 &&
+    maxAngleDegrees <= AutoMovieGeometryTolerance.POLICY.maxRotationDegrees &&
+    view.maxParallaxPixels >= 0 &&
+    view.maxParallaxPixels < Infinity &&
+    view.focalLengthX > 0 &&
+    view.focalLengthX < Infinity &&
+    view.focalLengthY > 0 &&
+    view.focalLengthY < Infinity
+  ) {
+    // Admissible rotation and parallax bounds.
+  } else {
     return reject("invalid_view");
+  }
 
   const bakedBasis: IBasis | null = buildBasis(view.bakedDirection, view.bakedUp);
   const viewBasis: IBasis | null = buildBasis(view.viewDirection, view.viewUp);
@@ -77,7 +81,7 @@ export function certifyProxyView(
     bakedBasis.dx * viewBasis.dx +
     bakedBasis.dy * viewBasis.dy +
     bakedBasis.dz * viewBasis.dz;
-  const dirCross: number = Math.hypot(
+  const dirCross: number = hypotBinary64(
     bakedBasis.dy * viewBasis.dz - bakedBasis.dz * viewBasis.dy,
     bakedBasis.dz * viewBasis.dx - bakedBasis.dx * viewBasis.dz,
     bakedBasis.dx * viewBasis.dy - bakedBasis.dy * viewBasis.dx,
@@ -85,8 +89,11 @@ export function certifyProxyView(
   const totalAngleRad: number = rotationAngleBetweenBases(bakedBasis, viewBasis);
   const angleDegrees: number = totalAngleRad === 0 ? 0 : totalAngleRad * RAD2DEG;
   // Inclusive canonical rotation check separated from conservative outward-rounded pixel bound.
-  if (!Number.isFinite(totalAngleRad) || totalAngleRad > maxAngleDegrees * DEG2RAD)
+  if (totalAngleRad <= maxAngleDegrees * DEG2RAD) {
+    // Within rotation limit.
+  } else {
     return reject("angle_exceeded", angleDegrees, Infinity);
+  }
 
   // Separate pure roll sin component by comparing up vectors after minimal alignment of view directions.
   const rollSin: number = rollSineBetweenBases(bakedBasis, viewBasis, dirDot, dirCross);
@@ -99,14 +106,17 @@ export function certifyProxyView(
     const zMinView: number | undefined = view.minDepth;
     const zMinBake: number | undefined = view.bakedDepth;
     if (
-      zMinView === undefined ||
-      zMinBake === undefined ||
-      !Number.isFinite(zMinView) ||
-      !Number.isFinite(zMinBake) ||
-      zMinView <= 0 ||
-      zMinBake <= 0
-    )
+      zMinView !== undefined &&
+      zMinBake !== undefined &&
+      zMinView > 0 &&
+      zMinView < Infinity &&
+      zMinBake > 0 &&
+      zMinBake < Infinity
+    ) {
+      // Admissible positive minimum depths for bake and query views.
+    } else {
       return reject("no_depth_bound", angleDegrees, Infinity);
+    }
 
     const zViewCenter: number = zMinView + radius;
     const zBakeCenter: number = zMinBake + radius;
@@ -125,28 +135,29 @@ export function certifyProxyView(
     parallaxPixels = (angularParallax + rollParallax) * OUTWARD_SCALE;
   }
 
-  if (!Number.isFinite(parallaxPixels) || parallaxPixels > view.maxParallaxPixels)
-    return reject("parallax_exceeded", angleDegrees, parallaxPixels);
-
-  return {
-    certified: true,
-    reason: "certified",
-    angleDegrees,
-    parallaxPixels,
-  };
+  if (parallaxPixels <= view.maxParallaxPixels) {
+    return {
+      certified: true,
+      reason: "certified",
+      angleDegrees,
+      parallaxPixels,
+    };
+  }
+  return reject("parallax_exceeded", angleDegrees, parallaxPixels);
 }
 
 function buildBasis(
   dir: IAutoMovieVector3,
   up: IAutoMovieVector3,
 ): IBasis | null {
-  if (
-    !Number.isFinite(dir.x) || !Number.isFinite(dir.y) || !Number.isFinite(dir.z) ||
-    !Number.isFinite(up.x) || !Number.isFinite(up.y) || !Number.isFinite(up.z)
-  )
+  const dLen: number = hypotBinary64(dir.x, dir.y, dir.z);
+  const uLen: number = hypotBinary64(up.x, up.y, up.z);
+  // Vector norm can overflow to Infinity on huge coordinates.
+  if (dLen > 0 && dLen < Infinity && uLen > 0 && uLen < Infinity) {
+    // Non-degenerate direction and up vectors.
+  } else {
     return null;
-  const dLen: number = Math.hypot(dir.x, dir.y, dir.z);
-  if (dLen <= 0) return null;
+  }
   const dx: number = dir.x / dLen;
   const dy: number = dir.y / dLen;
   const dz: number = dir.z / dLen;
@@ -155,8 +166,12 @@ function buildBasis(
   const ox: number = up.x - uDotD * dx;
   const oy: number = up.y - uDotD * dy;
   const oz: number = up.z - uDotD * dz;
-  const oLen: number = Math.hypot(ox, oy, oz);
-  if (oLen <= 1e-12) return null;
+  const oLen: number = hypotBinary64(ox, oy, oz);
+  if (oLen > 1e-12 && oLen < Infinity) {
+    // Non-parallel up vector.
+  } else {
+    return null;
+  }
   const ux: number = ox / oLen;
   const uy: number = oy / oLen;
   const uz: number = oz / oLen;
@@ -186,8 +201,8 @@ function rotationAngleBetweenBases(a: IBasis, b: IBasis): number {
   const trace: number = m00 + m11 + m22;
   const cosTheta: number = Math.max(-1, Math.min(1, 0.5 * (trace - 1)));
   // For angles near 0, 0.5 * ||skew(M)|| = |sin(theta)| avoids acos cancellation near 1.
-  const skewNorm: number = 0.5 * Math.hypot(m21 - m12, m02 - m20, m10 - m01);
-  return cosTheta >= 0 ? Math.atan2(skewNorm, cosTheta) : Math.acos(cosTheta);
+  const skewNorm: number = 0.5 * hypotBinary64(m21 - m12, m02 - m20, m10 - m01);
+  return cosTheta >= 0 ? atan2Binary64(skewNorm, cosTheta) : acosBinary64(cosTheta);
 }
 
 function rollSineBetweenBases(
@@ -209,12 +224,12 @@ function rollSineBetweenBases(
   const tx: number = a.ux - factor * (a.dx + b.dx);
   const ty: number = a.uy - factor * (a.dy + b.dy);
   const tz: number = a.uz - factor * (a.dz + b.dz);
-  const tLen: number = Math.hypot(tx, ty, tz);
+  const tLen: number = hypotBinary64(tx, ty, tz);
   if (tLen <= 1e-12) return Math.min(1, dirCross);
   const ntx: number = tx / tLen;
   const nty: number = ty / tLen;
   const ntz: number = tz / tLen;
-  const rollCross: number = Math.hypot(
+  const rollCross: number = hypotBinary64(
     nty * b.uz - ntz * b.uy,
     ntz * b.ux - ntx * b.uz,
     ntx * b.uy - nty * b.ux,

@@ -26,25 +26,53 @@ export namespace AutoMovieGeometrySkinKeys {
   export const SIZE_SHARE: number = DRAWN_SIZE_SHARE;
 
   /** Prepare all skins of a model whose surface changes with the pose of its rig. */
-  export const prepareModel: typeof prepareModelSkins = prepareModelSkins;
+  export function prepareModel(
+    ...args: Parameters<typeof prepareModelSkins>
+  ): ReturnType<typeof prepareModelSkins> {
+    return prepareModelSkins(...args);
+  }
 
   /** Add the garments that a model wears to its skins, so that each pose settles them on the skin. */
-  export const dressModel: typeof dressModelSkins = dressModelSkins;
+  export function dressModel(
+    ...args: Parameters<typeof dressModelSkins>
+  ): ReturnType<typeof dressModelSkins> {
+    return dressModelSkins(...args);
+  }
 
   /** Give a skinned part the targets by which the outputs of its model scale it. */
-  export const addScaleTargets: typeof addSkinScaleTargets = addSkinScaleTargets;
+  export function addScaleTargets(
+    ...args: Parameters<typeof addSkinScaleTargets>
+  ): ReturnType<typeof addSkinScaleTargets> {
+    return addSkinScaleTargets(...args);
+  }
 
   /** Name the target that scales a skinned part along one axis. */
-  export const scaleTarget: typeof skinScaleTarget = skinScaleTarget;
+  export function scaleTarget(
+    ...args: Parameters<typeof skinScaleTarget>
+  ): ReturnType<typeof skinScaleTarget> {
+    return skinScaleTarget(...args);
+  }
 
   /** List what each channel of a rig adds to the morph targets of a mesh. */
-  export const listShares: typeof listTargetShares = listTargetShares;
+  export function listShares(
+    ...args: Parameters<typeof listTargetShares>
+  ): ReturnType<typeof listTargetShares> {
+    return listTargetShares(...args);
+  }
 
   /** Prepare how far a surface lies from the line between two others. */
-  export const prepareMiss: typeof prepareSkinKeyMiss = prepareSkinKeyMiss;
+  export function prepareMiss(
+    ...args: Parameters<typeof prepareSkinKeyMiss>
+  ): ReturnType<typeof prepareSkinKeyMiss> {
+    return prepareSkinKeyMiss(...args);
+  }
 
   /** Write plain data to the bytes that a digest of it reads. */
-  export const describe: typeof writePlainBytes = writePlainBytes;
+  export function describe(
+    ...args: Parameters<typeof writePlainBytes>
+  ): ReturnType<typeof writePlainBytes> {
+    return writePlainBytes(...args);
+  }
 
   /** The skins of one model. */
   export type IModel = IModelSkins;

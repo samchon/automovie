@@ -666,11 +666,7 @@ function snapshotBatchState(
       const value: unknown = supplied[j];
       if (typeof value !== "number") return null;
       values[j] = value;
-      encoded[j] = Object.is(value, -0)
-        ? "-0"
-        : Number.isNaN(value)
-          ? "NaN"
-          : String(value);
+      encoded[j] = Object.is(value, -0) ? "-0" : String(value);
     }
     copy[name] = values;
     keyParts[i] = `${JSON.stringify(name)}:${values.length}:${encoded.join(",")}`;
