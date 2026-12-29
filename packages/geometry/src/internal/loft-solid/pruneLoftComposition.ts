@@ -13,9 +13,6 @@ import { windLoftSolid } from "./windLoftSolid";
  * lowest-common-ancestor `root` index and use O(log N) BVH traversal.
  */
 const LEAF_LIST_CAP: number = 16;
-const gatherStack: Int32Array = new Int32Array(128);
-const gatherProven: Uint8Array = new Uint8Array(128);
-const gatherKept: Int32Array = new Int32Array(LEAF_LIST_CAP);
 
 /**
  * Leave out of a composition what cannot shape it at one place. Null means that
@@ -86,6 +83,7 @@ export function pruneLoftComposition(
     let leaves: Int32Array | undefined;
     if (canFilterLeaves) {
       const parentLeaves: Int32Array = tree.leaves!;
+      const gatherKept: number[] = [];
       let keptCount: number = 0;
       for (let i: number = 0; i < parentLeaves.length; ++i) {
         const leaf: number = parentLeaves[i]!;
@@ -93,7 +91,7 @@ export function pruneLoftComposition(
       }
       if (keptCount > 0) {
         root = keptCount === 1 ? gatherKept[0]! : tree.root;
-        leaves = gatherKept.slice(0, keptCount);
+        leaves = Int32Array.from(gatherKept);
       }
     } else {
       const { nodes } = solid;
@@ -130,6 +128,9 @@ export function pruneLoftComposition(
           // Bounded leaf gather: abort immediately if > LEAF_LIST_CAP leaves
           // overlap, avoiding large allocations and linear scans on upper cells.
           // `root` was expanded above (1 step) and both direct children are already proven in reach.
+          const gatherStack: number[] = [];
+          const gatherProven: number[] = [];
+          const gatherKept: number[] = [];
           gatherStack[0] = forkSecond;
           gatherProven[0] = 1;
           gatherStack[1] = forkFirst;
@@ -168,7 +169,7 @@ export function pruneLoftComposition(
               root = null;
             } else {
               if (keptCount === 1) root = gatherKept[0]!;
-              leaves = gatherKept.slice(0, keptCount);
+              leaves = Int32Array.from(gatherKept);
             }
           }
         }

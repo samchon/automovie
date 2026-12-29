@@ -1,7 +1,5 @@
 import type { ILoftSolid } from "./ILoftSolid";
 
-const stack: Int32Array = new Int32Array(128);
-
 /**
  * How many more times a segment leaves a solid than it enters it, among the
  * triangles under one hierarchy node.
@@ -168,6 +166,7 @@ export function crossLoftSolid(
     return sum;
   }
 
+  const stack: number[] = [];
   let top: number = 0;
   stack[top++] = root;
   while (top > 0) {

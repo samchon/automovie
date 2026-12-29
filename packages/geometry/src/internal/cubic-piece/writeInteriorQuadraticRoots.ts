@@ -1,7 +1,5 @@
 import { writeQuadraticRoots } from "../polynomial-roots/writeQuadraticRoots";
 
-const ROOTS = new Float64Array(2);
-
 /**
  * Write the distinct real roots of `a t^2 + b t + c = 0` strictly inside
  * `(0, 1)` into `out[0..count-1]` in ascending order without heap allocations.
@@ -17,10 +15,10 @@ export function writeInteriorQuadraticRoots(
   c: number,
   out: Float64Array,
 ): 0 | 1 | 2 {
-  const count = writeQuadraticRoots(a, b, c, ROOTS);
+  const count = writeQuadraticRoots(a, b, c, out);
   if (count === 0) return 0;
-  const r0: number = ROOTS[0]!;
-  const r1: number = ROOTS[1]!;
+  const r0: number = out[0]!;
+  const r1: number = count === 2 ? out[1]! : 0;
   const keep0: boolean = r0 > 0 && r0 < 1;
   const keep1: boolean = count === 2 && r1 > 0 && r1 < 1;
   if (keep0 && keep1) {

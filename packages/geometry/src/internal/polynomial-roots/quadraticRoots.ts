@@ -1,7 +1,5 @@
 import { writeQuadraticRoots } from "./writeQuadraticRoots";
 
-const ROOTS = new Float64Array(2);
-
 /**
  * The real roots of `a t^2 + b t + c`, by the cancellation-free formula with
  * exact power-of-two coefficient scaling and compensated discriminant, each
@@ -21,6 +19,7 @@ const ROOTS = new Float64Array(2);
  * cancellation
  */
 export function quadraticRoots(a: number, b: number, c: number): number[] {
-  const count = writeQuadraticRoots(a, b, c, ROOTS);
-  return count === 2 ? [ROOTS[0]!, ROOTS[1]!] : count === 1 ? [ROOTS[0]!] : [];
+  const roots = new Float64Array(2);
+  const count = writeQuadraticRoots(a, b, c, roots);
+  return count === 2 ? [roots[0]!, roots[1]!] : count === 1 ? [roots[0]!] : [];
 }

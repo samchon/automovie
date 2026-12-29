@@ -3,9 +3,6 @@ import { writeInteriorQuadraticRoots } from "../../cubic-piece/writeInteriorQuad
 import { critical as criticalViewHermite } from "../engineViewHermite/critical";
 import { station as stationViewParameter } from "../engineViewParameter/station";
 
-// Synchronous scratch for up to 2 scalar roots per span (no callbacks).
-const ROOT_SCRATCH: Float64Array = new Float64Array(2);
-
 /**
  * Isolated interior zero-slope stations of source spans, with every named knot.
  *
@@ -21,6 +18,7 @@ export function criticalStations(
         stationViewParameter(outline.parameter, x),
     );
   const { xs, ys, curvatures } = outline.spline;
+  const roots = new Float64Array(2);
   const stations: number[] = [];
   const p = outline.parameter;
   for (let i: number = 0; i + 1 < xs.length; i++) {
@@ -32,12 +30,12 @@ export function criticalStations(
       (h * (c1 - c0)) / 2,
       h * c0,
       (ys[i + 1]! - ys[i]!) / h - (h * (2 * c0 + c1)) / 6,
-      ROOT_SCRATCH,
+      roots,
     );
     if (count === 0) continue;
     // Parameter getters can themselves inspect an outline.
-    const first: number = ROOT_SCRATCH[0]!;
-    const second: number = count === 2 ? ROOT_SCRATCH[1]! : 0;
+    const first: number = roots[0]!;
+    const second: number = count === 2 ? roots[1]! : 0;
     stations.push(stationViewParameter(p, x0 + first * h));
     if (count === 2) stations.push(stationViewParameter(p, x0 + second * h));
   }

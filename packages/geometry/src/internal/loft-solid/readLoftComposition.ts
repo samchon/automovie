@@ -10,8 +10,6 @@ import { prepareLoftGapSkin } from "./prepareLoftGapSkin";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
-const windScratch: Float64Array = new Float64Array(3);
-
 /**
  * Read the signed distance of a composition at a point. Null means that the
  * point is outside by at least the limit (or strictly deeper inside than the
@@ -25,9 +23,10 @@ export function readLoftComposition(
   limit: number = Infinity,
   windingEvidence?: Map<ILoftComposition.IPart, ILoftWindingEvidence>,
   skipDeepInside: boolean = false,
+  scratch?: Parameters<typeof readLoftSolid>[7],
 ): ILoftComposition.IReading | null {
   const windSlot: Float64Array | undefined =
-    windingEvidence !== undefined ? windScratch : undefined;
+    windingEvidence !== undefined ? new Float64Array(3) : undefined;
   return readNode(
     tree,
     x,
@@ -36,6 +35,7 @@ export function readLoftComposition(
     limit,
     windingEvidence,
     windSlot,
+    scratch,
     skipDeepInside,
   );
 }
@@ -48,6 +48,7 @@ function readNode(
   limit: number,
   windingEvidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> | undefined,
   windSlot: Float64Array | undefined,
+  scratch: Parameters<typeof readLoftSolid>[7],
   skipDeepInside: boolean,
 ): ILoftComposition.IReading | null {
   if (tree.type === "part") {
@@ -79,6 +80,7 @@ function readNode(
       limit,
       windSlot,
       skipDeepInside,
+      scratch,
     );
     if (
       windingEvidence !== undefined && windSlot !== undefined &&
@@ -134,6 +136,7 @@ function readNode(
         reach,
         windingEvidence,
         windSlot,
+        scratch,
         false,
       );
       if (!other) continue;
@@ -163,6 +166,7 @@ function readNode(
     limit,
     windingEvidence,
     windSlot,
+    scratch,
     false,
   );
   for (let i: number = 1; i < children.length; ++i) {
@@ -180,6 +184,7 @@ function readNode(
       reach,
       windingEvidence,
       windSlot,
+      scratch,
       false,
     );
     if (cut) result = cutLoftReading(result, cut, radius);

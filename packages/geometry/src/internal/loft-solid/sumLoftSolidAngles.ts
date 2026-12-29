@@ -1,8 +1,6 @@
 import { atan2Binary64 } from "../binary64/binary64Operations";
 import type { ILoftSolid } from "./ILoftSolid";
 
-const stack: Int32Array = new Int32Array(128);
-
 /**
  * Solid angle that a solid covers, seen from a point: four pi times the winding
  * number of its triangles.
@@ -18,6 +16,7 @@ export function sumLoftSolidAngles(
 ): number {
   const { positions, triangles, nodes, dipoles } = solid;
   let angle: number = 0;
+  const stack: number[] = [];
   let top: number = 0;
   stack[top++] = 0;
   while (top > 0) {

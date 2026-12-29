@@ -9,8 +9,10 @@ import type { ILoftWays } from "./ILoftWays";
 import { SAME_SKIN } from "./SAME_SKIN";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { createFoldScratch } from "./createFoldScratch";
 import { measureLoftFold } from "./measureLoftFold";
 import { measureLoftWays } from "./measureLoftWays";
+import { createPacketScratch } from "./createPacketScratch";
 import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { placeBeyondLoft } from "./placeBeyondLoft";
 import { readLoftBeside } from "./readLoftBeside";
@@ -341,6 +343,8 @@ function settleSkin(
   if (anyFold) {
     const foldHint: Int32Array = new Int32Array(1).fill(-1);
     const FOLD_PACKET: number = 8;
+    const packetScratch = createPacketScratch(FOLD_PACKET);
+    const foldScratch = createFoldScratch();
     const fVerts: Int32Array = new Int32Array(FOLD_PACKET);
     const fX: Float64Array = new Float64Array(FOLD_PACKET);
     const fY: Float64Array = new Float64Array(FOLD_PACKET);
@@ -369,6 +373,8 @@ function settleSkin(
         fBest,
         fS1,
         fS2,
+        undefined,
+        packetScratch,
       );
       for (let i: number = 0; i < fCount; ++i) {
         const v: number = fVerts[i]!;
@@ -378,7 +384,7 @@ function settleSkin(
           best: fBest[i]!,
           s1: fS1[i]!,
           s2: fS2[i]!,
-        });
+        }, foldScratch);
         if (r < lim) {
           foldRadii ??= new Float64Array(count).fill(Infinity);
           foldRadii[v] = r;

@@ -9,6 +9,7 @@ import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { loftBoxDistance } from "./loftBoxDistance";
 import { loftBoxInReach } from "./loftBoxInReach";
+import { createNearestScratch } from "./createNearestScratch";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { needsLoftLength } from "./needsLoftLength";
 import { pruneLoftComposition } from "./pruneLoftComposition";
@@ -53,6 +54,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
   const lastBound: Float64Array = new Float64Array(joins.length);
   const lastTurns: Int32Array = new Int32Array(joins.length);
   const hit: Float64Array = new Float64Array(3);
+  const scratch = createNearestScratch();
   const windOut: Float64Array = new Float64Array(1);
   const visitEvidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
   const searchCursor: {
@@ -165,6 +167,8 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
             c,
             around,
             hit,
+            searchCursor.solid,
+            scratch,
           );
           if (nearest >= 0) {
             hints[order] = nearest;

@@ -1,8 +1,5 @@
 import { writeInteriorQuadraticRoots } from "./writeInteriorQuadraticRoots";
 
-// Synchronous scratch for up to 2 scalar roots (no callbacks; overwritten on every call).
-const ROOT_SCRATCH: Float64Array = new Float64Array(2);
-
 /**
  * The whole way that a cubic goes between `from` and `to`, forth and back: the sum of
  * the differences between its ends and the places where it turns back (total variation
@@ -26,14 +23,15 @@ export function cubicTravel(
   let way: number = 0;
   const length: number = to - from;
   if (length > 0) {
+    const roots = new Float64Array(2);
     const count: 0 | 1 | 2 = writeInteriorQuadraticRoots(
       3 * c3 * length * length,
       (2 * c2 + 6 * c3 * from) * length,
       (3 * c3 * from + 2 * c2) * from + c1,
-      ROOT_SCRATCH,
+      roots,
     );
     for (let i: number = 0; i < count; ++i) {
-      const u: number = from + ROOT_SCRATCH[i]! * length;
+      const u: number = from + roots[i]! * length;
       const value: number = ((c3 * u + c2) * u + c1) * u + c0;
       way += Math.abs(value - before);
       before = value;

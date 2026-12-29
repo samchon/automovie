@@ -1,9 +1,8 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import { createNearestScratch } from "./createNearestScratch";
 import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
-
-const hitScratch: Float64Array = new Float64Array(3);
 
 /**
  * Signed distance to a part's own solid, in its own coordinates. The vertex
@@ -21,10 +20,12 @@ export function readLoftSolid(
   limit: number = Infinity,
   windingOut?: Float64Array,
   skipDeepInside: boolean = false,
+  scratch?: { readonly nearest: ReturnType<typeof createNearestScratch>; readonly hit: Float64Array },
 ): ILoftSolidReading | null {
   if (part.root === null)
     return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
-  const nearest: number = nearestLoftTriangle(part, x, y, z, limit, hitScratch);
+  const hitScratch = scratch?.hit ?? new Float64Array(3);
+  const nearest: number = nearestLoftTriangle(part, x, y, z, limit, hitScratch, part.solid, scratch?.nearest);
   return finishLoftSolidReading(
     part,
     x,

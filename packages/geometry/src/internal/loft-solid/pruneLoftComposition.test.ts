@@ -19,6 +19,7 @@ import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { sumLoftSolidAngles } from "./sumLoftSolidAngles";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -62,6 +63,28 @@ const figure = (): ILoftComposition => {
 };
 
 describe("pruneLoftComposition", () => {
+  for (const n of [8, 16])
+    it(`keeps pending winding nodes during nested traversals at resolution ${n}`, () => {
+      const solid = ball([0, 0, 0], 1, 1 / n);
+      const reference = sumLoftSolidAngles(solid, 0, 0, 0);
+      const read = (nested: boolean) => {
+        let reads = 0;
+        const nodes = new Proxy(solid.nodes, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/.test(key) && ++reads === 3 && nested)
+              assert.equal(sumLoftSolidAngles(solid, 0, 0, 0), reference);
+            return Reflect.get(target, key, target);
+          },
+        });
+        const angle = sumLoftSolidAngles({ ...solid, nodes }, 0, 0, 0);
+        assert.ok(reads > 3);
+        return { angle, reads };
+      };
+      const cold = read(false);
+      assert.deepEqual(read(true), cold);
+      assert.deepEqual(read(false), cold);
+    });
+
   it("keeps the curved surface beyond the triangle box in a limited reading", () => {
     const outline: readonly (readonly [number, number])[] = [
       [1, 0.4], [0.4, 1], [-0.4, 1], [-1, 0.4],

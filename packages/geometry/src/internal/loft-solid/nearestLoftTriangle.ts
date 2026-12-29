@@ -1,5 +1,5 @@
 import type { ILoftComposition } from "./ILoftComposition";
-import type { ILoftExactWitness } from "./ILoftExactWitness";
+import { createNearestScratch } from "./createNearestScratch";
 import type { ILoftSolid } from "./ILoftSolid";
 import { compareLoftWitness } from "./compareLoftWitness";
 import { containsLoftReach } from "./containsLoftReach";
@@ -11,17 +11,6 @@ import { needsLoftLength } from "./needsLoftLength";
 import { projectLoftTriangle } from "./projectLoftTriangle";
 import { refineLoftBoxDistance } from "./refineLoftBoxDistance";
 import { searchLoftSubtree } from "./searchLoftSubtree";
-
-interface INearestScratch {
-  readonly stack: Int32Array;
-  readonly least: Float64Array;
-  readonly shared: Float64Array;
-  readonly winners: (ILoftExactWitness | undefined)[];
-}
-
-// Depth-indexed scratch frames isolate reentrant callers cleanly.
-const nearestFrames: INearestScratch[] = [];
-let nearestDepth: number = 0;
 
 /**
  * Find the nearest triangle index of a lofted solid within `limit` (expanded by
@@ -41,6 +30,7 @@ export function nearestLoftTriangle(
   limit: number,
   out: Float64Array,
   vertices: Pick<ILoftSolid, "positions" | "triangles"> = part.solid,
+  scratch?: ReturnType<typeof createNearestScratch>,
 ): number {
   const { solid, root, middle, leaves, reach: prunedReach, hint } = part;
   if (root === null) return -1;
@@ -62,7 +52,7 @@ export function nearestLoftTriangle(
     return -2;
   const { nodes, triangleCoeffs } = solid;
   const slabs: Float64Array | undefined = solid.nodeSlabs;
-  const { stack, least, shared, winners } = acquireNearestFrame(nearestDepth++);
+  const { stack, least, shared, winners } = scratch ?? createNearestScratch();
   try {
     let best: number = limit2;
     let ceiling: number = best +
@@ -271,20 +261,5 @@ export function nearestLoftTriangle(
   } finally {
     // Never carry a quotient to another point, even across a failed read.
     if (winners.length) winners.length = 0;
-    --nearestDepth;
   }
-}
-
-function acquireNearestFrame(depth: number): INearestScratch {
-  let frame: INearestScratch | undefined = nearestFrames[depth];
-  if (frame === undefined) {
-    frame = {
-      stack: new Int32Array(128),
-      least: new Float64Array(128),
-      shared: new Float64Array(3),
-      winners: [],
-    };
-    nearestFrames[depth] = frame;
-  }
-  return frame;
 }

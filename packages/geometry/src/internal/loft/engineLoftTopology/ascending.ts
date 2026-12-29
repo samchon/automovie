@@ -2,31 +2,25 @@ import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiv
 import { FULL_TURN } from "./FULL_TURN";
 import type { IRingVertex } from "./IRingVertex";
 
-/**
- * Rotate a ring to start at its least phase in `[0, 2π)` and unwrap it.
- *
- * The phases then increase through one period.
- */
+/** Walk a nonempty ring from the first minimum through its closing vertex. */
 export function ascending(
   ring: readonly number[],
   phases: readonly number[],
-): IRingVertex[] {
-  const reduced: number[] = phases.map((phase: number): number =>
-    positiveModulo(phase, FULL_TURN),
-  );
-  const start: number = reduced.reduce(
-    (best: number, phase: number, i: number): number =>
-      phase < reduced[best]! ? i : best,
-    0,
-  );
-  const out: IRingVertex[] = [];
-  for (let k: number = 0; k < ring.length; k++) {
-    const i: number = (start + k) % ring.length;
-    const phase: number = reduced[i]!;
-    out.push({
-      index: ring[i]!,
-      phase: phase < reduced[start]! ? phase + FULL_TURN : phase,
-    });
+): IRingVertex & { advance(): void } {
+  const reduced = new Float64Array(ring.length);
+  let start = 0;
+  for (let i = 0; i < ring.length; ++i) {
+    reduced[i] = positiveModulo(phases[i]!, FULL_TURN);
+    if (reduced[i]! < reduced[start]!) start = i;
   }
-  return out;
+  let current = start;
+  return {
+    index: ring[start]!,
+    phase: reduced[start]!,
+    advance() {
+      if (++current === ring.length) current = 0;
+      this.index = ring[current]!;
+      this.phase = reduced[current]! + (current === start ? FULL_TURN : 0);
+    },
+  };
 }

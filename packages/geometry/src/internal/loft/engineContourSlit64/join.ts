@@ -1,18 +1,16 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { add } from "../../curve/engineCurveMath64/add";
-import { scale } from "../../curve/engineCurveMath64/scale";
-import { sub } from "../../curve/engineCurveMath64/sub";
-import { closest } from "./closest";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
+import { exactSlitInterior } from "./exactSlitInterior";
+import { slitCoordinate } from "./slitCoordinate";
+import { slitShare } from "./slitShare";
 
-/**
- * Open two oriented loops along their closest segment-to-segment slit.
- *
- * Each edge pair offers its four endpoint projections and, when both lie
- * inside, the interior pair of the two lines' common perpendicular. A slit
- * inside an edge inserts one point, reported through `inserted`.
- */
+const MIN_SQUARE = powerOfTwo(-400);
+const MAX_SQUARE = powerOfTwo(400);
+const MAX_OFFSET = powerOfTwo(200);
+
+/** Open two oriented loops along their closest segment-to-segment slit. */
 export function join(
   a: AutoMovieVector3Tuple[],
   b: AutoMovieVector3Tuple[],
@@ -28,47 +26,79 @@ export function join(
     ta: number = 0,
     tb: number = 0,
     best: number = Infinity;
+  if (!a.length || !b.length) return [];
+  const boxes = new Float64Array(6 * b.length);
+  function bounds(ring: AutoMovieVector3Tuple[], i: number, box: Float64Array, offset: number): void {
+    const p = ring[i]!, q = ring[(i + 1) % ring.length]!;
+    for (let k = 0; k < 3; ++k) {
+      const x = p[k]!, y = q[k]!;
+      box[offset + k] = Math.min(x, y);
+      box[offset + k + 3] = Math.max(x, y);
+    }
+  }
+  for (let j = 0; j < b.length; ++j) bounds(b, j, boxes, 6 * j);
+  const box = new Float64Array(6);
+  let reach = Infinity;
   function accept(i: number, j: number, u: number, v: number): void {
-    const p: AutoMovieVector3Tuple = add(
-      a[i],
-      scale(sub(a[(i + 1) % a.length], a[i]), u),
+    const p = a[i]!, q = a[(i + 1) % a.length]!;
+    const r = b[j]!, s = b[(j + 1) % b.length]!;
+    const d = hypotBinary64(
+      slitCoordinate(p[0], q[0], u) - slitCoordinate(r[0], s[0], v),
+      slitCoordinate(p[1], q[1], u) - slitCoordinate(r[1], s[1], v),
+      slitCoordinate(p[2], q[2], u) - slitCoordinate(r[2], s[2], v),
     );
-    const q: AutoMovieVector3Tuple = add(
-      b[j],
-      scale(sub(b[(j + 1) % b.length], b[j]), v),
-    );
-    const d: number = AutoMovieGeometrySolidVector.distance(p, q);
     if (d < best) {
       best = d;
+      // Allow the rounding of the interval gap, the witness difference
+      // and the three-ulp length bound, including subnormal differences.
+      reach = best * (1 + 8 * Number.EPSILON) + 8 * Number.MIN_VALUE;
       ai = i;
       bi = j;
       ta = u;
       tb = v;
     }
   }
-  for (let i: number = 0; i < a.length; i++)
-    for (let j: number = 0; j < b.length; j++) {
-      const an: AutoMovieVector3Tuple = a[(i + 1) % a.length],
-        bn: AutoMovieVector3Tuple = b[(j + 1) % b.length];
-      accept(i, j, 0, closest(a[i], b[j], bn).t);
-      accept(i, j, 1, closest(an, b[j], bn).t);
-      accept(i, j, closest(b[j], a[i], an).t, 0);
-      accept(i, j, closest(bn, a[i], an).t, 1);
-      const x: AutoMovieVector3Tuple = sub(an, a[i]),
-        y: AutoMovieVector3Tuple = sub(bn, b[j]),
-        z: AutoMovieVector3Tuple = sub(b[j], a[i]);
-      const xx: number = AutoMovieGeometrySolidVector.dot(x, x),
-        yy: number = AutoMovieGeometrySolidVector.dot(y, y),
-        xy: number = AutoMovieGeometrySolidVector.dot(x, y);
-      const xz: number = AutoMovieGeometrySolidVector.dot(x, z),
-        yz: number = AutoMovieGeometrySolidVector.dot(y, z),
-        den: number = xx * yy - xy * xy;
-      if (den > 0) {
-        const u: number = (xz * yy - yz * xy) / den,
-          v: number = (xz * xy - yz * xx) / den;
-        if (u >= 0 && u <= 1 && v >= 0 && v <= 1) accept(i, j, u, v);
+  for (let i = 0; i < a.length && best !== 0; ++i) {
+    bounds(a, i, box, 0);
+    const p = a[i]!, q = a[(i + 1) % a.length]!;
+    const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2];
+    const xx = x * x + y * y + z * z;
+    pairs: for (let j = 0; j < b.length && best !== 0; ++j) {
+      for (let k = 0; k < 3; ++k)
+        if (box[k]! - boxes[6 * j + k + 3]! > reach ||
+            boxes[6 * j + k]! - box[k + 3]! > reach) continue pairs;
+      const r = b[j]!, s = b[(j + 1) % b.length]!;
+      // Offer each vertex at its first incident edge in the original
+      // traversal. A rejected edge already excluded both endpoints.
+      if (i === 0) accept(i, j, 0, slitShare(p, r, s));
+      if (i + 1 < a.length) accept(i, j, 1, slitShare(q, r, s));
+      if (j === 0) accept(i, j, slitShare(r, p, q), 0);
+      if (j + 1 < b.length) accept(i, j, slitShare(s, p, q), 1);
+      const dx = s[0] - r[0], dy = s[1] - r[1], dz = s[2] - r[2];
+      const rx = r[0] - p[0], ry = r[1] - p[1], rz = r[2] - p[2];
+      if ((x === 0 && y === 0 && z === 0) || (dx === 0 && dy === 0 && dz === 0)) continue;
+      // Axis-parallel edges have no isolated interior minimum.
+      if (Number(x !== 0 || dx !== 0) + Number(y !== 0 || dy !== 0) + Number(z !== 0 || dz !== 0) === 1)
+        continue;
+      const yy = dx * dx + dy * dy + dz * dz;
+      const xy = x * dx + y * dy + z * dz;
+      const xz = x * rx + y * ry + z * rz;
+      const yz = dx * rx + dy * ry + dz * rz;
+      const den = xx * yy - xy * xy;
+      // Four factors enter each determinant. Keep guard bits for their
+      // sums and use exact products when cancellation can hide a crossing.
+      if (!(den > 32 * Number.EPSILON * xx * yy &&
+        xx >= MIN_SQUARE && yy >= MIN_SQUARE && xx <= MAX_SQUARE && yy <= MAX_SQUARE &&
+        Math.max(Math.abs(rx), Math.abs(ry), Math.abs(rz)) <= MAX_OFFSET)) {
+        const pair = exactSlitInterior(p, q, r, s);
+        if (pair) accept(i, j, pair[0], pair[1]);
+        continue;
       }
+      const u = (xz * yy - yz * xy) / den;
+      const v = (xz * xy - yz * xx) / den;
+      if (u > 0 && u < 1 && v > 0 && v < 1) accept(i, j, u, v);
     }
+  }
   function open(
     ring: AutoMovieVector3Tuple[],
     edge: number,
@@ -81,13 +111,15 @@ export function join(
         ...ring.slice(start),
         ...ring.slice(0, start),
       ];
-      return [...walk, walk[0]];
+      return [...walk, walk[0]!];
     }
-    const p: AutoMovieVector3Tuple = add(
-      ring[edge],
-      scale(sub(ring[next], ring[edge]), t),
-    );
-    inserted(p, ring[edge], ring[next], t);
+    const first = ring[edge]!, last = ring[next]!;
+    const p: AutoMovieVector3Tuple = [
+      slitCoordinate(first[0], last[0], t),
+      slitCoordinate(first[1], last[1], t),
+      slitCoordinate(first[2], last[2], t),
+    ];
+    inserted(p, first, last, t);
     return [p, ...ring.slice(edge + 1), ...ring.slice(0, edge + 1), p];
   }
   return [...open(a, ai, ta), ...open(b, bi, tb)];

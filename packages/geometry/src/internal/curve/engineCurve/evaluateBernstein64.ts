@@ -8,28 +8,6 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
-interface IWorkspace {
-  x: Float64Array;
-  y: Float64Array;
-  z: Float64Array;
-  work: Float64Array;
-  norm: Float64Array;
-}
-
-let idle: IWorkspace | undefined;
-
-function allocate(length: number): IWorkspace {
-  let capacity = 16;
-  while (capacity < length) capacity *= 2;
-  return {
-    x: new Float64Array(capacity),
-    y: new Float64Array(capacity),
-    z: new Float64Array(capacity),
-    work: new Float64Array(capacity),
-    norm: new Float64Array(capacity),
-  };
-}
-
 /**
  * Evaluate a Bernstein piece and its local derivative at `t` in `[0, 1]`.
  *
@@ -62,25 +40,11 @@ export function evaluateBernstein64(
   if (piece.qInterval !== undefined && piece.qInterval[1] <= piece.qInterval[0])
     throw new Error("Invalid physical path interval");
 
-  // Reading coefficients can invoke another evaluator through a getter.
-  const scratch = idle && idle.x.length >= count ? idle : allocate(count);
-  idle = undefined;
-  try {
-    return evaluate(piece, controls, count, t, scratch);
-  } finally {
-    idle = scratch;
-  }
-}
-
-function evaluate(
-  piece: IAutoMovieBernsteinCurvePiece64,
-  controls: readonly Readonly<AutoMovieVector3Tuple>[],
-  count: number,
-  t: number,
-  scratch: IWorkspace,
-): IAutoMovieEvaluateBernstein64.IResult {
-  const { x, y, z } = scratch;
-  let { work, norm } = scratch;
+  const x = new Float64Array(count);
+  const y = new Float64Array(count);
+  const z = new Float64Array(count);
+  let work: Float64Array | undefined;
+  let norm: Float64Array | undefined;
   for (let i: number = 0; i < count; ++i) {
     const c: Readonly<AutoMovieVector3Tuple> = controls[i]!;
     x[i] = c[0];
@@ -169,6 +133,7 @@ function evaluate(
         return undefined;
       return { point: aLast, derivative: deriv };
     }
+    if (!work || work.length < len) work = new Float64Array(len);
     for (let i: number = 0; i < len; ++i) work[i] = coefficients[i]!;
     for (let n: number = degree; n > 1; --n) {
       for (let i: number = 0; i < n; ++i) {
@@ -197,13 +162,6 @@ function evaluate(
     coefficients: ArrayLike<number>,
     len: number,
   ): IBernsteinSample {
-    // A hybrid's axis can have a higher degree than the numerator.
-    if (len > work.length) {
-      work = new Float64Array(len);
-      norm = new Float64Array(len);
-      scratch.work = work;
-      scratch.norm = norm;
-    }
     const direct: IBernsteinSample | undefined = singlePass(coefficients, len);
     if (direct !== undefined) return direct;
     // Both evaluation and differentiation are homogeneous in the
@@ -214,6 +172,7 @@ function evaluate(
       if (a > scale) scale = a;
     }
     if (scale === 0) return { point: 0, derivative: 0 };
+    if (!norm || norm.length < len) norm = new Float64Array(len);
     for (let i: number = 0; i < len; ++i)
       norm[i] = coefficients[i]! / scale;
     const scaled: IBernsteinSample = singlePass(norm, len) ?? {

@@ -2,25 +2,11 @@ import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
-let idle: Float64Array | undefined;
-
 /** Bound the second-derivative Taylor terms of a unit bicubic cell. */
 export function boundBicubicSecondDerivatives64(
   grid: AutoMovieBernsteinGrid64,
 ): [number, number, number] {
-  const flat = idle ?? new Float64Array(48);
-  idle = undefined;
-  try {
-    return bound(grid, flat);
-  } finally {
-    idle = flat;
-  }
-}
-
-function bound(
-  grid: AutoMovieBernsteinGrid64,
-  flat: Float64Array,
-): [number, number, number] {
+  const flat = new Float64Array(48);
   for (let row: number = 0; row < 4; ++row) {
     const r = grid[row]!;
     for (let col: number = 0; col < 4; ++col) {

@@ -5,8 +5,6 @@ import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 import { windLoftSolid } from "./windLoftSolid";
 
-const retryHitScratch: Float64Array = new Float64Array(3);
-
 /**
  * Finish a `readLoftSolid` reading given an already-evaluated nearest-triangle
  * witness `(nearest, best, s1, s2)`, handling winding, inside no-hit retry,
@@ -76,6 +74,7 @@ export function finishLoftSolidReading(
   if (nearest < 0) {
     const inside: boolean = turns > 0;
     if (!inside || skipDeepInside) return null;
+    const retryHitScratch = new Float64Array(3);
     nearest =
       nearestLoftTriangle({ solid, root: 0, middle }, x, y, z, Infinity, retryHitScratch);
     if (nearest < 0) return null;

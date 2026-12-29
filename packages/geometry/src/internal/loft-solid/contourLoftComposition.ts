@@ -27,6 +27,7 @@ import { listLoftCellSkins } from "./listLoftCellSkins";
 import { loftGridKey } from "./loftGridKey";
 import { meetLoftPlanesWithin } from "./meetLoftPlanesWithin";
 import { mendLoftFaces } from "./mendLoftFaces";
+import { createNearestScratch } from "./createNearestScratch";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { placeBeyondLoft } from "./placeBeyondLoft";
 import { prepareLoftOwners } from "./prepareLoftOwners";
@@ -118,6 +119,13 @@ function contourLoftTree(
   priorRestarts: readonly LoftContourRestartReason[],
   priorClearRunsFound: number,
 ): ILoftMesh {
+  const cellGatherStack: number[] = [];
+  const cellGatherKept = new Int32Array(CELL_LEAF_CAP);
+  const scratch = { nearest: createNearestScratch(), hit: new Float64Array(3) };
+  const readBatch = (
+    near: ILoftComposition, x: number, y: number, z: number, limit = Infinity,
+    winds?: Map<ILoftComposition.IPart, ILoftWindingEvidence>, skipDeepInside = false,
+  ) => readLoftComposition(near, x, y, z, limit, winds, skipDeepInside, scratch);
   const names: string[] = [];
   const placed: ILoftComposition.IPart[] = [];
   const placedSolids: ILoftSolid[] = [];
@@ -228,7 +236,7 @@ function contourLoftTree(
   const read = (
     near: ILoftComposition, x: number, y: number, z: number, limit: number,
   ): ILoftComposition.IReading | null =>
-    readLoftComposition(
+    readBatch(
       near,
       ox + x * unit,
       oy + y * unit,
@@ -351,6 +359,8 @@ function contourLoftTree(
             lz,
             limit,
             crossingHit,
+            crossingCursor.solid,
+            scratch.nearest,
           );
           if (nearest >= 0) crossingCursor.hint = nearest;
           const nextReading: ILoftSolidReading | null = finishLoftSolidReading(
@@ -606,7 +616,7 @@ function contourLoftTree(
     centerWinds.clear();
     // For a single part, no triangle within reach * (1 + 1e-12) + rise guarantees |distance| > reach
     // even inside, skipping the unbounded root-0 retry.
-    const centre: ILoftComposition.IReading | null = readLoftComposition(
+    const centre: ILoftComposition.IReading | null = readBatch(
       around,
       cx,
       cy,
@@ -681,6 +691,8 @@ function contourLoftTree(
             near.middle.y,
             near.middle.z,
             cellReach,
+            cellGatherStack,
+            cellGatherKept,
           );
           if (cellLeaves !== undefined)
             cellNear = { ...near, leaves: cellLeaves, reach: cellReach };
@@ -777,7 +789,7 @@ function contourLoftTree(
       ? d2 < maxD2
       : hypotBinary64(dx, dy, dz) < maxDist;
     // Evening out may carry a vertex on a crease farther than its cell reaches.
-    const local: ILoftComposition.IReading | null = readLoftComposition(
+    const local: ILoftComposition.IReading | null = readBatch(
       beside ? home[3] : rooted,
       ax,
       ay,
@@ -788,7 +800,7 @@ function contourLoftTree(
     // Widen the search limit progressively on `rooted` so distant parts stay AABB-culled.
     // A returned reading with `distance < limit` is mathematically identical to `limit = Infinity`.
     for (let limit: number = 2 * reach; limit < maxLookLimit; limit *= 4) {
-      const widened: ILoftComposition.IReading | null = readLoftComposition(
+      const widened: ILoftComposition.IReading | null = readBatch(
         rooted,
         ax,
         ay,
@@ -798,7 +810,7 @@ function contourLoftTree(
       if (widened !== null && widened.distance < limit) return widened;
     }
     // Without a limit nothing is too far for an answer.
-    return readLoftComposition(rooted, ax, ay, az) as ILoftComposition.IReading;
+    return readBatch(rooted, ax, ay, az) as ILoftComposition.IReading;
   };
   /**
    * Bring a vertex onto the surface along its gradient. A vertex that evens out
@@ -880,7 +892,7 @@ function contourLoftTree(
       skin: ILoftComposition,
       [x, y, z]: readonly number[],
     ): { readonly far: number; readonly plane: number[] } | null => {
-      const reading: ILoftComposition.IReading | null = readLoftComposition(
+      const reading: ILoftComposition.IReading | null = readBatch(
         skin,
         x!,
         y!,
@@ -953,7 +965,7 @@ function contourLoftTree(
       // sixth of its radius, and a third skin does it once more. The next landing follows it down.
       const drop: number = round / 6 * (met.length > 2 ? 2 : sine * sine);
       if (
-        Math.abs(readLoftComposition(homes[id]![3], x, y, z, reaches[id]!)?.distance ?? Infinity) <=
+        Math.abs(readBatch(homes[id]![3], x, y, z, reaches[id]!)?.distance ?? Infinity) <=
         LANDED * reaches[id]! + drop
       )
         return at.map((v, a) => v - here[a]!);
@@ -1500,8 +1512,8 @@ function contourLoftTree(
     // Landed vertices sit on the surface, so bounding the search to the source cell reach
     // finds the exact global nearest triangle while avoiding an unbounded root-0 scan.
     const localLimit: number = reaches[source]!;
-    let nearest: number = nearestLoftTriangle(part, x, y, z, localLimit, hit);
-    if (nearest < 0) nearest = nearestLoftTriangle(part, x, y, z, Infinity, hit);
+    let nearest: number = nearestLoftTriangle(part, x, y, z, localLimit, hit, part.solid, scratch.nearest);
+    if (nearest < 0) nearest = nearestLoftTriangle(part, x, y, z, Infinity, hit, part.solid, scratch.nearest);
     if (nearest < 0) {
       own(owner, readLoftSolid(part, x, y, z)!);
       continue;
@@ -1895,8 +1907,6 @@ function slopeInto(
 
 const CELL_LEAF_CAP: number = 48;
 const CELL_GATHER_STEPS: number = 192;
-const cellGatherStack: Int32Array = new Int32Array(128);
-const cellGatherKept: Int32Array = new Int32Array(CELL_LEAF_CAP);
 
 function minDetailOf(node: ILoftComposition): number {
   if (node.type === "part") return node.solid.detail;
@@ -1916,6 +1926,8 @@ function gatherCellLeaves(
   cy: number,
   cz: number,
   reach: number,
+  cellGatherStack: number[],
+  cellGatherKept: Int32Array,
 ): Int32Array | undefined {
   const reach2: number = reach * reach;
   let stackTop: number = 1;
