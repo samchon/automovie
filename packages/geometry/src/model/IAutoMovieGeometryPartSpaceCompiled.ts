@@ -2,11 +2,13 @@ import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCarrierSection,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieEnvironmentTrack,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePartFrame,
   IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -37,6 +39,18 @@ export interface IAutoMovieGeometryPartSpaceCompiled {
 
   /** Scoped routes and their fixed sections. Cars and waiting platforms remain occurrences. */
   readonly ways?: readonly IAutoMovieGeometryPartSpaceCompiled.IWay[];
+
+  /**
+   * Topologically ordered child places riding ports of moving parts (#8811).
+   * Parent riding places strictly precede their descendants; cycles are omitted with findings.
+   */
+  readonly ridingPlaces?: readonly IAutoMovieGeometryPartSpaceCompiled.IRidingPlace[];
+
+  /**
+   * Occurrence-scoped inter-space traversal links collected across the space hierarchy (#8813).
+   * Each occurrence qualifies its own paths so repeated spaces never share a link.
+   */
+  readonly links?: readonly IAutoMovieEnvironmentSpaceLink[];
 
   /**
    * World-placed static display/obstacle parts for all non-replaced occurrences and
@@ -167,6 +181,27 @@ export namespace IAutoMovieGeometryPartSpaceCompiled {
     readonly compiled: IAutoMovieGeometryPartCompiled;
 
     /** Whether an active staged body replaces this opening occurrence. */
+    readonly replaced: boolean;
+  }
+
+  /** One child place riding a moving part or port, in topological parent-before-child order (#8811). */
+  export interface IRidingPlace {
+    /** Full scoped path of the riding child space. */
+    readonly path: readonly [string, ...string[]];
+
+    /** Parent riding child space path, or `null` when riding directly in the root frame. */
+    readonly parentPath: readonly [string, ...string[]] | null;
+
+    /** Full scoped occurrence path of the carrying part. */
+    readonly part: readonly [string, ...string[]];
+
+    /** Optional public port name on the carrying part, or `null` for the part's root frame. */
+    readonly port: string | null;
+
+    /** Child space rest frame relative to the carrying part or port frame. */
+    readonly restOffset: IAutoMovieRigidTransform;
+
+    /** Whether a staged body currently replaces the carrying part occurrence. */
     readonly replaced: boolean;
   }
 }

@@ -5,10 +5,14 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { environmentFrame } from "../environment-runtime/environmentFrame";
+import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { assemblePartModel } from "./assemblePartModel";
@@ -1312,5 +1316,150 @@ describe("resolvePartSpace", () => {
     // Valid sibling placement still stands at x = 4!
     assert.deepEqual(unitAndUnknownRes.value.occurrences.map((o) => o.path), [["validPost"]]);
     near(unitAndUnknownRes.value.occurrences[0]!.worldFrame.translation.x, 4);
+  });
+
+  it("orders riding child spaces and scopes inter-space links per occurrence", () => {
+    const origin = {
+      xyz: [0, 0, 0] as readonly [number, number, number],
+      xyzw: [0, 0, 0, 1] as readonly [number, number, number, number],
+    };
+    const hullUse: IAutoMoviePartSpace["places"][number]["use"] = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 4, height: 0.5, depth: 8 },
+          weight: { type: "measured", kg: 500 },
+          color: "#606060",
+          roughness: 0.6,
+        },
+        ports: {
+          deck: { frame: { xyz: [2, 0.8, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        },
+      },
+    };
+    const carUse: IAutoMoviePartSpace["places"][number]["use"] = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 2, height: 0.4, depth: 4 },
+          weight: { type: "measured", kg: 200 },
+          color: "#808080",
+          roughness: 0.5,
+        },
+        ports: {
+          floor: { frame: { xyz: [1, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        },
+      },
+    };
+    const stationTemplate: IAutoMoviePartSpace = {
+      type: "space",
+      id: "station",
+      places: [{ name: "kiosk", frame: origin, use: carUse }],
+      links: [{ id: "gate", from: ["kiosk", "floor"], to: ["edge"], reach: 0.2, direction: "forward" }],
+    };
+    const cabinSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "cabin",
+      places: [{ name: "seat", frame: origin, use: carUse }],
+    };
+    const trainSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "train",
+      places: [{ name: "car", frame: origin, use: carUse }],
+      children: [
+        {
+          name: "cabin",
+          frame: { xyz: [1, 0.2, 0], xyzw: [0, 0, 0, 1] },
+          ride: { part: ["car"], port: "floor" },
+          space: cabinSpace,
+        },
+      ],
+    };
+    const rootSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "ferry-terminal",
+      places: [{ name: "ferryHull", frame: origin, use: hullUse }],
+      children: [
+        {
+          name: "train",
+          frame: { xyz: [2, 0.8, 0], xyzw: [0, 0, 0, 1] },
+          ride: { part: ["ferryHull"], port: "deck" },
+          space: trainSpace,
+        },
+        {
+          name: "stationA",
+          frame: { xyz: [10, 0, 0], xyzw: [0, 0, 0, 1] },
+          space: stationTemplate,
+        },
+        {
+          name: "stationB",
+          frame: { xyz: [30, 0, 0], xyzw: [0, 0, 0, 1] },
+          space: stationTemplate,
+        },
+      ],
+    };
+
+    const res = resolvePartSpace({
+      space: rootSpace,
+      replacedPaths: [["ferryHull"]],
+    });
+    assert.ok(res.success);
+    // 1. Riding places are emitted in topological parent-before-child order with replacement tracking (#8811).
+    assert.ok(res.value.ridingPlaces);
+    assert.deepEqual(
+      res.value.ridingPlaces!.map((r) => ({ path: r.path, parentPath: r.parentPath, part: r.part, port: r.port, replaced: r.replaced })),
+      [
+        { path: ["train"], parentPath: null, part: ["ferryHull"], port: "deck", replaced: true },
+        { path: ["train", "cabin"], parentPath: ["train"], part: ["train", "car"], port: "floor", replaced: false },
+      ],
+    );
+    // Posing the riding chain under a 5-degree ferry heel moves (3.0, 1.0, 0) to (2.9014, 1.2577, 0).
+    const heelRad = (5 * Math.PI) / 180;
+    const nodes = res.value.ridingPlaces!.map((r) => ({
+      id: r.path.join("/"),
+      parent: r.parentPath ? r.parentPath.join("/") : null,
+      part: r.part,
+      port: r.port,
+      restOffset: r.restOffset,
+    }));
+    const posed = AutoMovieGeometryEnvironment.poseRidingPlaces(nodes, (node) =>
+      node.id === "train"
+        ? {
+            position: { x: 2 * cosBinary64(heelRad) - 0.8 * sinBinary64(heelRad), y: 2 * sinBinary64(heelRad) + 0.8 * cosBinary64(heelRad), z: 0 },
+            rotation: { x: 0, y: 0, z: sinBinary64(heelRad / 2), w: cosBinary64(heelRad / 2) },
+          }
+        : environmentFrame({ x: 1, y: 0.2, z: 0 }),
+    );
+    const cabinOrigin = preparePoint(posed.get("train/cabin")!)({ x: 0, y: 0, z: 0 });
+    near(cabinOrigin.x, 2.9014283515275784);
+    near(cabinOrigin.y, 1.25766192633472);
+
+    // 2. Repeated station occurrences emit distinct scoped links and never share a link (#8813).
+    assert.deepEqual(
+      res.value.links?.map((l) => ({ id: l.id, from: l.from, to: l.to })),
+      [
+        { id: "stationA/gate", from: ["stationA", "kiosk", "floor"], to: ["stationA", "edge"] },
+        { id: "stationB/gate", from: ["stationB", "kiosk", "floor"], to: ["stationB", "edge"] },
+      ],
+    );
+
+    // 3. Missing carrying port emits a reference finding while keeping valid sibling riding places intact.
+    const badRide = resolvePartSpace({
+      space: {
+        ...rootSpace,
+        children: [
+          ...rootSpace.children!,
+          {
+            name: "brokenRider",
+            frame: origin,
+            ride: { part: ["ferryHull"], port: "missing-port" },
+            space: cabinSpace,
+          },
+        ],
+      },
+    });
+    assert.ok(!badRide.success && badRide.value);
+    assert.ok(badRide.errors.some((e) => e.kind === "reference" && e.reason.includes("missing-port")));
+    assert.equal(badRide.value.ridingPlaces?.length, 2);
   });
 });

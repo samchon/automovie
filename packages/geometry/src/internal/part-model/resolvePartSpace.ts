@@ -4,6 +4,7 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentPlace,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
   IAutoMoviePartDeclaredFrame,
@@ -28,6 +29,8 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { carrierCourse } from "../environment-runtime/carrierCourse";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
+import type { IRidingPlaceNode } from "../environment-runtime/IRidingPlaceNode";
+import { orderRidingPlaces } from "../environment-runtime/orderRidingPlaces";
 import { holdsChoice } from "../family/holdsChoice";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { ModelIssues } from "../model-runtime/ModelIssues";
@@ -136,8 +139,12 @@ interface IRootMemo {
   readonly assembleUse: IAutoMovieGeometryPartSpaceInput["assembleUse"];
 }
 
-/** Pure output-keyed memo used only when a caller explicitly supplies `input.previous`. */
-const SPACE_MEMOS: WeakMap<IAutoMovieGeometryPartSpaceCompiled, IRootMemo> = new WeakMap();
+/** Private non-enumerable symbol attaching an immutable snapshot solely to a newly compiled output. */
+const SPACE_SNAPSHOT: unique symbol = Symbol("partSpace.snapshot");
+
+interface ICompiledWithSnapshot extends IAutoMovieGeometryPartSpaceCompiled {
+  readonly [SPACE_SNAPSHOT]?: IRootMemo;
+}
 
 /** Internal sentinel aborting nested frame lookup after a cycle finding was already emitted. */
 class CycleAbort {
@@ -179,9 +186,9 @@ function resolve(
   input: IAutoMovieGeometryPartSpaceInput,
   issues: ModelIssues,
 ): IAutoMovieGeometryPartSpaceCompiled {
-  const prevRoot: IRootMemo | undefined = input.previous
-    ? SPACE_MEMOS.get(input.previous)
-    : undefined;
+  const prevRoot: IRootMemo | undefined = (
+    input.previous as ICompiledWithSnapshot | undefined
+  )?.[SPACE_SNAPSHOT];
   const sameAssemblers: boolean =
     prevRoot !== undefined &&
     prevRoot.bindings === input.bindings &&
@@ -204,6 +211,16 @@ function resolve(
   const staticParts: IAutoMovieModelPart[] = [];
   const occupied = new Set<string>();
   const ways: IAutoMovieGeometryPartSpaceCompiled.IWay[] = [];
+  const collectedLinks: IAutoMovieEnvironmentSpaceLink[] = [];
+  const pendingRides: {
+    readonly id: string;
+    readonly path: readonly [string, ...string[]];
+    readonly parentSpacePath: readonly string[];
+    readonly part: readonly [string, ...string[]];
+    readonly port: string | null;
+    readonly childWorld: IAutoMovieTransform;
+    readonly source: Path;
+  }[] = [];
   const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
   const owns: Map<IAutoMoviePartSpace, IOwn> = sameAssemblers && prevRoot
     ? new Map(prevRoot.owns)
@@ -240,6 +257,91 @@ function resolve(
 
   const rootMemo = visit(boundSpace.space, [], [], identity(), prevRoot?.root);
 
+  // Resolve and topologically order riding child spaces (#8811), reporting cycles while keeping outside places intact.
+  const ridingPlaces: IAutoMovieGeometryPartSpaceCompiled.IRidingPlace[] = [];
+  if (pendingRides.length > 0) {
+    const occurrenceByKey = new Map<string, IAutoMovieGeometryPartSpaceCompiled.IOccurrence>();
+    for (const occ of occurrences) occurrenceByKey.set(occ.path.join("/"), occ);
+    const rideIds = new Set<string>(pendingRides.map((r) => r.id));
+    const rideMeta = new Map<
+      string,
+      {
+        readonly path: readonly [string, ...string[]];
+        readonly parentPath: readonly [string, ...string[]] | null;
+        readonly part: readonly [string, ...string[]];
+        readonly port: string | null;
+        readonly replaced: boolean;
+      }
+    >();
+    const nodes: IRidingPlaceNode[] = [];
+    for (const ride of pendingRides) {
+      const carrier = occurrenceByKey.get(ride.part.join("/"));
+      if (!carrier) {
+        tell(
+          "reference",
+          [...ride.source, "part"],
+          `Riding place "${ride.id}" references missing carrying part "${ride.part.join("/")}".`,
+          ride.part.join("/"),
+        );
+        continue;
+      }
+      let carrierWorld: IAutoMovieTransform = carrier.worldFrame;
+      if (ride.port !== null) {
+        const portSpec = Object.hasOwn(carrier.compiled.ports, ride.port)
+          ? carrier.compiled.ports[ride.port]
+          : undefined;
+        if (!portSpec) {
+          tell(
+            "reference",
+            [...ride.source, "port"],
+            `Carrying part "${ride.part.join("/")}" has no public port "${ride.port}".`,
+            ride.port,
+          );
+          continue;
+        }
+        carrierWorld = compose(carrier.worldFrame, portSpec.restFrame);
+      }
+      const rel: IAutoMovieTransform = compose(invertFrame(carrierWorld), ride.childWorld);
+      const parentId: string | null =
+        ride.parentSpacePath.length > 0 && rideIds.has(ride.parentSpacePath.join("/"))
+          ? ride.parentSpacePath.join("/")
+          : null;
+      const parentPath =
+        parentId !== null
+          ? (ride.parentSpacePath as readonly [string, ...string[]])
+          : null;
+      rideMeta.set(ride.id, {
+        path: ride.path,
+        parentPath,
+        part: ride.part,
+        port: ride.port,
+        replaced: carrier.replaced,
+      });
+      nodes.push({
+        id: ride.id,
+        parent: parentId,
+        part: ride.part,
+        port: ride.port,
+        restOffset: { position: rel.translation, rotation: rel.rotation },
+      });
+    }
+    const ordered = orderRidingPlaces(nodes);
+    for (const fault of ordered.faults) {
+      tell("cycle", fault.segments, fault.message, fault.segments.join("/"));
+    }
+    for (const node of ordered.order) {
+      const meta = rideMeta.get(node.id)!;
+      ridingPlaces.push({
+        path: meta.path,
+        parentPath: meta.parentPath,
+        part: meta.part,
+        port: meta.port,
+        restOffset: node.restOffset,
+        replaced: meta.replaced,
+      });
+    }
+  }
+
   const compiled: IAutoMovieGeometryPartSpaceCompiled = {
     id: input.space.id,
     occurrences,
@@ -247,22 +349,29 @@ function resolve(
     openingsByPath,
     layouts,
     ...(ways.length > 0 && { ways }),
+    ...(ridingPlaces.length > 0 && { ridingPlaces }),
+    ...(collectedLinks.length > 0 && { links: collectedLinks }),
     staticParts,
     replacedPaths,
   };
   if (rootMemo) {
-    SPACE_MEMOS.set(compiled, {
-      root: rootMemo,
-      owns,
-      assemblies,
-      bindings: input.bindings,
-      units: input.units,
-      detail: input.detail,
-      resolve: input.resolve,
-      resolveCompiled: input.resolveCompiled,
-      resolveCopy: input.resolveCopy,
-      formsOf: input.formsOf,
-      assembleUse: input.assembleUse,
+    Object.defineProperty(compiled, SPACE_SNAPSHOT, {
+      enumerable: false,
+      configurable: false,
+      writable: false,
+      value: Object.freeze<IRootMemo>({
+        root: rootMemo,
+        owns,
+        assemblies,
+        bindings: input.bindings,
+        units: input.units,
+        detail: input.detail,
+        resolve: input.resolve,
+        resolveCompiled: input.resolveCompiled,
+        resolveCopy: input.resolveCopy,
+        formsOf: input.formsOf,
+        assembleUse: input.assembleUse,
+      }),
     });
   }
   return compiled;
@@ -288,6 +397,20 @@ function resolve(
     // Resolve placements and emit static/compiled occurrences in authored order.
     emitPlaces(ctx, world);
     install(space, spacePath, source, world);
+    // Collect occurrence-scoped inter-space links (#8813) so repeated spaces never share links.
+    for (const link of space.links ?? []) {
+      const scopeTuple = (tuple: readonly [string, ...string[]]): readonly [string, ...string[]] =>
+        spacePath.length > 0
+          ? [spacePath[0]!, ...spacePath.slice(1), ...tuple]
+          : tuple;
+      collectedLinks.push({
+        ...link,
+        id: spacePath.length > 0 ? `${spacePath.join("/")}/${link.id}` : link.id,
+        from: scopeTuple(link.from),
+        to: scopeTuple(link.to),
+        ...(link.control ? { control: scopeTuple(link.control) } : {}),
+      });
+    }
     // Resolve all children's local frames in dependency order (any authored order works).
     const childList = space.children ?? [];
     for (const [i, child] of childList.entries()) {
@@ -306,11 +429,31 @@ function resolve(
         const members = ctx.childRepeated.get(child.name);
         if (!members) continue;
         for (const member of members) {
+          const memberPath: readonly [string, ...string[]] =
+            spacePath.length > 0
+              ? [spacePath[0]!, ...spacePath.slice(1), child.name, member.key]
+              : [child.name, member.key];
+          const memberWorld: IAutoMovieTransform = compose(world, member.local);
+          if (child.ride) {
+            const partPath: readonly [string, ...string[]] =
+              spacePath.length > 0
+                ? [spacePath[0]!, ...spacePath.slice(1), ...child.ride.part]
+                : child.ride.part;
+            pendingRides.push({
+              id: memberPath.join("/"),
+              path: memberPath,
+              parentSpacePath: spacePath,
+              part: partPath,
+              port: child.ride.port ?? null,
+              childWorld: memberWorld,
+              source: [...member.source, "ride"],
+            });
+          }
           visit(
             member.space,
-            [...spacePath, child.name, member.key],
+            memberPath,
             member.source,
-            compose(world, member.local),
+            memberWorld,
             undefined,
           );
         }
@@ -318,12 +461,32 @@ function resolve(
       }
       const local = ctx.childLocal.get(child.name);
       if (!local) continue;
+      const childPath: readonly [string, ...string[]] =
+        spacePath.length > 0
+          ? [spacePath[0]!, ...spacePath.slice(1), child.name]
+          : [child.name];
+      const childWorld: IAutoMovieTransform = compose(world, local);
+      if (child.ride) {
+        const partPath: readonly [string, ...string[]] =
+          spacePath.length > 0
+            ? [spacePath[0]!, ...spacePath.slice(1), ...child.ride.part]
+            : child.ride.part;
+        pendingRides.push({
+          id: childPath.join("/"),
+          path: childPath,
+          parentSpacePath: spacePath,
+          part: partPath,
+          port: child.ride.port ?? null,
+          childWorld,
+          source: [...at, "ride"],
+        });
+      }
       const prevSubMemo = ctx.prevMemo?.children.get(child.name)?.subMemo;
       const subMemo = visit(
         child.space,
-        [...spacePath, child.name],
+        childPath,
         [...at, "space"],
-        compose(world, local),
+        childWorld,
         prevSubMemo,
       );
       const cached = ctx.nextMemo.children.get(child.name);
