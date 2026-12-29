@@ -1,5 +1,6 @@
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 import type { ITrueTypeOptions } from "./ITrueTypeOptions";
+import { MAX_KERNING_PAIRS } from "./MAX_KERNING_PAIRS";
 import { readTrueTypeClasses } from "./readTrueTypeClasses";
 import { readTrueTypeCoverage } from "./readTrueTypeCoverage";
 import { readTrueTypeInt16 } from "./readTrueTypeInt16";
@@ -24,19 +25,47 @@ import { readTrueTypeUint32 } from "./readTrueTypeUint32";
 export function readTrueTypePairAdjustments(
   reader: ITrueTypeBytes,
   glyphs: ReadonlySet<number>,
-  options: Pick<ITrueTypeOptions, "script" | "language"> = {},
+  options: Pick<
+    ITrueTypeOptions,
+    "script" | "language" | "maxKerningPairs"
+  > = {},
+  onTruncated?: () => void,
 ): Map<number, number> | null {
+  const maxPairs: number = options.maxKerningPairs ?? MAX_KERNING_PAIRS;
   const scripts: number = word(4);
   const features: number = word(6);
   const lookups: number = word(8);
   const systems: ReadonlyMap<string, readonly number[]> = selectLookups();
   if (systems.size === 0) return null;
+  const parsedLookups: Map<number, Map<number, number>> = new Map();
+  let truncated: boolean = false;
   const pairs: Map<number, number> = new Map();
   for (const list of systems.values()) {
     const own: Map<number, number> = new Map();
-    for (const index of list) addLookup(index, own);
-    for (const [key, value] of own) if (!pairs.has(key)) pairs.set(key, value);
+    for (const index of list) {
+      let cached: Map<number, number> | undefined = parsedLookups.get(index);
+      if (cached === undefined) {
+        cached = parseLookup(index);
+        parsedLookups.set(index, cached);
+      }
+      for (const [key, value] of cached) {
+        if (!own.has(key) && own.size >= maxPairs) {
+          truncated = true;
+          break;
+        }
+        own.set(key, (own.get(key) ?? 0) + value);
+      }
+    }
+    for (const [key, value] of own) {
+      if (pairs.has(key)) continue;
+      if (pairs.size >= maxPairs) {
+        truncated = true;
+        break;
+      }
+      pairs.set(key, value);
+    }
   }
+  if (truncated && onTruncated !== undefined) onTruncated();
   return pairs;
 
   function word(offset: number): number {
@@ -100,8 +129,9 @@ export function readTrueTypePairAdjustments(
     return result;
   }
 
-  function addLookup(index: number, own: Map<number, number>): void {
+  function parseLookup(index: number): Map<number, number> {
     const lookup: number = lookups + word(lookups + 2 + index * 2);
+    const own: Map<number, number> = new Map();
     const decided: Set<number> = new Set();
     const closed: Set<number> = new Set();
     const count: number = word(lookup + 4);
@@ -112,14 +142,16 @@ export function readTrueTypePairAdjustments(
         type = word(at + 2);
         at += readTrueTypeUint32(reader, at + 4, "GPOS table");
       }
-      if (type === 2) addSubtable(at);
+      if (type === 2 && !addSubtable(at)) break;
     }
+    return own;
 
-    function addSubtable(at: number): void {
+    function addSubtable(at: number): boolean {
       const format: number = word(at);
       const coverage: Map<number, number> = readTrueTypeCoverage(
         reader,
         at + word(at + 2),
+        glyphs,
       );
       const first: number = word(at + 4);
       const second: number = word(at + 6);
@@ -134,25 +166,28 @@ export function readTrueTypePairAdjustments(
           const length: number = word(set);
           for (let k: number = 0; k < length; ++k) {
             const record: number = set + 2 + k * (2 + size);
-            adjust(left, word(record), advance(record + 2, field));
+            if (!adjust(left, word(record), advance(record + 2, field)))
+              return false;
           }
         }
       else if (format === 2) {
         const classes: Map<number, number> = readTrueTypeClasses(
           reader,
           at + word(at + 8),
+          glyphs,
         );
         const rights: Map<number, number> = readTrueTypeClasses(
           reader,
           at + word(at + 10),
+          glyphs,
         );
         const rows: number = word(at + 12);
         const columns: number = word(at + 14);
         const members: Map<number, number[]> = new Map();
         for (const glyph of glyphs) {
-          const own: number = rights.get(glyph) ?? 0;
-          const list: number[] | undefined = members.get(own);
-          if (list === undefined) members.set(own, [glyph]);
+          const rightClass: number = rights.get(glyph) ?? 0;
+          const list: number[] | undefined = members.get(rightClass);
+          if (list === undefined) members.set(rightClass, [glyph]);
           else list.push(glyph);
         }
         for (const left of coverage.keys()) {
@@ -166,18 +201,25 @@ export function readTrueTypePairAdjustments(
               field,
             );
             if (value !== 0)
-              for (const right of list) adjust(left, right, value);
+              for (const right of list)
+                if (!adjust(left, right, value)) return false;
           }
           closed.add(left);
         }
       }
+      return true;
     }
 
-    function adjust(left: number, right: number, value: number): void {
+    function adjust(left: number, right: number, value: number): boolean {
       const key: number = left * 65536 + right;
-      if (!glyphs.has(right) || decided.has(key)) return;
+      if (!glyphs.has(right) || decided.has(key)) return true;
       decided.add(key);
+      if (!own.has(key) && own.size >= maxPairs) {
+        truncated = true;
+        return false;
+      }
       own.set(key, (own.get(key) ?? 0) + value);
+      return true;
     }
   }
 

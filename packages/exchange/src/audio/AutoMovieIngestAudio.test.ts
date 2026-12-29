@@ -1,6 +1,7 @@
 import { AutoMovieFilmSound } from "@automovie/film";
 import type { IAutoMovieProductionSoundPlan } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { createDialogueReceiptFixture } from "../internal/test/engine/createDialogueReceiptFixture";
@@ -75,5 +76,105 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
       )
         ++crossings;
     assert.ok(Math.abs(crossings - 880) <= 2, `${crossings} crossings`);
+  });
+
+  test("admits unrelated receipts and recordings through public admitReceipt and admitRecording", (): void => {
+    // Public admitReceipt on a 16 kHz mono line resampled to 48 kHz (3x length).
+    const speech16k: Float32Array = Float32Array.of(0.1, -0.25, 0.5, -0.125, 0.25, 0);
+    const fixture = createDialogueReceiptFixture({
+      line: "cue_1",
+      text: "Check one.",
+      samples: speech16k,
+      sampleRate: 16_000,
+    });
+    const ok: AutoMovieIngestAudio.IAdmission = AutoMovieIngestAudio.admitReceipt({
+      line: { id: "cue_1", text: "Check one." },
+      pcmPath: "lines/cue_1.wav",
+      pcm: fixture.pcm,
+      receiptPath: "lines/cue_1.json",
+      receipt: fixture.receiptBytes,
+      sampleRate: 48_000,
+    });
+    assert.equal(ok.findings, undefined);
+    assert.equal(ok.audio.sourceSampleRate, 16_000);
+    assert.equal(ok.audio.processing.kind, "resample");
+    assert.equal(ok.audio.samples.length, 18);
+    assert.equal(ok.receipt.sourceSamples, 6);
+
+    // Preserved sound + measured receipt with ordered findings on mismatched line, digest and invalid rate.
+    const preserved: AutoMovieIngestAudio.IAdmission =
+      AutoMovieIngestAudio.admitReceipt({
+        line: { id: "other_cue", text: "Check one." },
+        pcmPath: "lines/cue_1.wav",
+        pcm: fixture.pcm,
+        receiptPath: "lines/cue_1.json",
+        receipt: new TextEncoder().encode("{broken"),
+        sampleRate: 0,
+      });
+    assert.deepEqual(
+      (preserved.findings ?? []).map(({ path }): string => path),
+      ["sampleRate", "json"],
+    );
+    assert.equal(preserved.audio.samples.length, 6);
+    assert.equal(preserved.receipt.sourceSamples, 6);
+
+    // Refusal on malformed WAVE bytes before reading payload.
+    assert.throws(() =>
+      AutoMovieIngestAudio.admitReceipt({
+        line: { id: "cue_1", text: "Check one." },
+        pcmPath: "bad.wav",
+        pcm: new Uint8Array(16),
+        receiptPath: "bad.json",
+        receipt: fixture.receiptBytes,
+        sampleRate: 48_000,
+      }),
+    );
+
+    // Public admitRecording on an unrelated stereo 16-bit 44.1 kHz WAVE file.
+    const frames: number = 4;
+    const stereoPcm: Uint8Array = new Uint8Array(44 + frames * 4);
+    const v: DataView = new DataView(stereoPcm.buffer);
+    stereoPcm.set(new TextEncoder().encode("RIFF"), 0);
+    v.setUint32(4, stereoPcm.length - 8, true);
+    stereoPcm.set(new TextEncoder().encode("WAVEfmt "), 8);
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); // PCM
+    v.setUint16(22, 2, true); // stereo
+    v.setUint32(24, 44_100, true);
+    v.setUint32(28, 44_100 * 4, true);
+    v.setUint16(32, 4, true);
+    v.setUint16(34, 16, true);
+    stereoPcm.set(new TextEncoder().encode("data"), 36);
+    v.setUint32(40, frames * 4, true);
+    for (let f: number = 0; f < frames; ++f) {
+      v.setInt16(44 + f * 4, 16_384, true);
+      v.setInt16(44 + f * 4 + 2, -16_384, true);
+    }
+    const digest: string =
+      "sha256:" + createHash("sha256").update(stereoPcm).digest("hex");
+    const rec: AutoMovieIngestAudio.IRecording =
+      AutoMovieIngestAudio.admitRecording({
+        line: { id: "stereo_line", text: "Stereo test." },
+        soundPath: "lines/stereo.wav",
+        sound: stereoPcm,
+        receiptPath: "lines/stereo.json",
+        receipt: new TextEncoder().encode(
+          JSON.stringify({
+            line: "stereo_line",
+            text: "Stereo test.",
+            sourceSampleRate: 44_100,
+            sourceSamples: frames,
+            soundDigest: digest,
+          }),
+        ),
+      });
+    assert.equal(rec.findings, undefined);
+    assert.equal(rec.sound.channels.length, 2);
+    assert.equal(rec.sound.sampleRate, 44_100);
+    assert.deepEqual(rec.sound.channels[0], Float32Array.of(0.5, 0.5, 0.5, 0.5));
+    assert.deepEqual(
+      rec.sound.channels[1],
+      Float32Array.of(-0.5, -0.5, -0.5, -0.5),
+    );
   });
 });

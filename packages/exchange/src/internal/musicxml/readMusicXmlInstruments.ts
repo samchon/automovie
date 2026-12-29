@@ -18,12 +18,14 @@ export function readMusicXmlInstruments(
 ): Map<string, IAutoMovieScore.IInstrument> {
   const found: Map<string, IAutoMovieScore.IInstrument> = new Map();
   if (declaration === null) return found;
-  const midi: IXmlElement[] = xmlChildren(declaration, "midi-instrument");
+  const midiById: Map<string, IXmlElement> = new Map();
+  for (const element of xmlChildren(declaration, "midi-instrument")) {
+    const id: string | undefined = element.attributes.id;
+    if (id !== undefined && !midiById.has(id)) midiById.set(id, element);
+  }
   for (const instrument of xmlChildren(declaration, "score-instrument")) {
     const id: string = instrument.attributes.id ?? "";
-    const sound: IXmlElement | undefined = midi.find(
-      ({ attributes }: IXmlElement): boolean => attributes.id === id,
-    );
+    const sound: IXmlElement | undefined = midiById.get(id);
     const text: string | null =
       sound === undefined ? null : xmlText(sound, "midi-unpitched");
     const key: number | null = text === null ? null : finiteNumber(text);

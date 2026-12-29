@@ -45,11 +45,17 @@ export function claimJoints<Joint extends string>(
       (joint: Joint | undefined): Joint | undefined =>
         joint !== undefined && rig.main.has(joint) ? joint : undefined,
     );
-    if (
-      naming.complete === true &&
-      [...rig.main].some((joint: Joint): boolean => !main.includes(joint))
-    )
-      continue;
+    if (naming.complete === true) {
+      const presentMain: Set<Joint | undefined> = new Set(main);
+      let missing: boolean = false;
+      for (const joint of rig.main) {
+        if (!presentMain.has(joint)) {
+          missing = true;
+          break;
+        }
+      }
+      if (missing) continue;
+    }
     const mainScore: number = countPlaced(main, scored, parents, rig.parents);
     if (mainScore < bestMain) continue;
     const allScore: number = countPlaced(reading, scored, parents, rig.parents);
@@ -100,18 +106,32 @@ function countPlaced<Joint extends string>(
   rig: Readonly<Record<Joint, Joint | null>>,
 ): number {
   const present: Set<Joint | undefined> = new Set(reading);
+  const nearestAncestor: (number | null | undefined)[] = new Array(
+    reading.length,
+  );
+  function resolveAncestor(node: number): number | null {
+    const cached: number | null | undefined = nearestAncestor[node];
+    if (cached !== undefined) return cached;
+    const parent: number | undefined = parents[node];
+    const resolved: number | null =
+      parent === undefined
+        ? null
+        : reading[parent] !== undefined
+          ? parent
+          : resolveAncestor(parent);
+    nearestAncestor[node] = resolved;
+    return resolved;
+  }
   let count: number = 0;
   for (const [node, joint] of reading.entries()) {
     if (joint === undefined || !scored[node]) continue;
     let expected: Joint | null = rig[joint];
     while (expected !== null && !present.has(expected))
       expected = rig[expected];
-    let ancestor: number | undefined = parents[node];
-    while (ancestor !== undefined && reading[ancestor] === undefined)
-      ancestor = parents[ancestor];
+    const ancestor: number | null = resolveAncestor(node);
     if (
       expected === null ||
-      (ancestor !== undefined && reading[ancestor] === expected)
+      (ancestor !== null && reading[ancestor] === expected)
     )
       ++count;
   }

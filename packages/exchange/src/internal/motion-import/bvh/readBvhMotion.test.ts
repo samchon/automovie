@@ -298,7 +298,7 @@ Frame Time: 0.1
     assert.equal(zeroRows.nodes.length, 1);
     assert.deepEqual(zeroRows.takes, []);
     assert.ok(zeroRows.reading.findings.some(({ reason }) => /exceed maxValues \(4\)/u.test(reason)));
-    for (const metersPerUnit of [0, -1])
+    for (const metersPerUnit of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
       assert.throws((): unknown => read(good, { metersPerUnit }), /metersPerUnit must be positive/u);
     assert.throws((): unknown => read(good, { maxValues: 0 }), /BVH maxValues/u);
     assert.throws((): unknown => read(good.replace("OFFSET", "ORIGIN")), /BVH needs OFFSET here/u);

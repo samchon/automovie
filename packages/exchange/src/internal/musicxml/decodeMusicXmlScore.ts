@@ -302,7 +302,7 @@ export function decodeMusicXmlScore(
               held.onset + held.duration === at
             ) {
               held.duration += duration;
-              held.marks = [...held.marks, ...note.marks];
+              for (const mark of note.marks) held.marks.push(mark);
               if (!ties.includes("start")) tied.delete(key);
               continue;
             }
@@ -526,7 +526,9 @@ interface IReadMeasure {
 
 /** A note being read, which grows by the notes tied to it. */
 type IDraft = {
-  -readonly [K in keyof Omit<IAutoMovieScore.INote, "seconds">]: IAutoMovieScore.INote[K];
+  -readonly [K in keyof Omit<IAutoMovieScore.INote, "seconds" | "marks">]: IAutoMovieScore.INote[K];
+} & {
+  marks: IAutoMovieScore.IMark[];
 };
 
 /** The written height of a `pitch` in semitones, middle C 60, or null for none. */

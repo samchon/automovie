@@ -34,7 +34,12 @@ export function readPpmImage(
   from: number,
   left: number = options.maxPixels,
 ): IPpmReading {
-  if (options.maxPixels <= 0 || options.maxHeaderBytes <= 0)
+  if (
+    !Number.isSafeInteger(options.maxPixels) ||
+    options.maxPixels <= 0 ||
+    !Number.isSafeInteger(options.maxHeaderBytes) ||
+    options.maxHeaderBytes <= 0
+  )
     throw new Error("PPM decoding requires positive pixel and header budgets");
   function whitespace(byte: number | undefined): boolean {
     return byte === 32 || (byte !== undefined && byte >= 9 && byte <= 13);

@@ -29,17 +29,19 @@ export namespace AutoMovieIngestFont {
    *
    * A part that breaks the format is told in `findings` and the rest is read: a glyph
    * whose outline cannot be read is empty and keeps its advance, a component, character
-   * or name that leads nowhere is left out, and a faulty table of kerning, names or
+   * or name that leads nowhere is left out, kerning pairs beyond `maxKerningPairs`
+   * (default 65,536) are omitted with a finding, and a faulty table of kerning, names or
    * permissions counts as absent.
    *
    * @param bytes Complete font bytes, borrowed for the decode.
-   * @param options Wanted languages of the names. A name without one of them, or without
-   *   a choice, is the first of the file. With `characters`, only their glyphs and the
-   *   kerning among them are read.
+   * @param options Wanted languages of the names, character subset, script/language of
+   *   kerning and kerning pair budget. A name without one of the wanted languages, or
+   *   without a choice, is the first of the file. With `characters`, only their glyphs and
+   *   the kerning among them are read.
    * @returns Owned font metrics, glyphs, kerning and available names.
    * @throws On another container or outlines of another kind, a required table that is
-   *   missing or too short, 0 units per em, no horizontal metric, or no readable Unicode
-   *   character map of format 4 or 12.
+   *   missing or too short, 0 units per em, no horizontal metric, no readable Unicode
+   *   character map of format 4 or 12, or an invalid `maxKerningPairs` limit.
    */
   export function decode(
     bytes: Uint8Array,

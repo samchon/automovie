@@ -11,6 +11,7 @@ import type { IGlyphOutline } from "./IGlyphOutline";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 import type { ITrueTypeOptions } from "./ITrueTypeOptions";
 import type { ITrueTypeTables } from "./ITrueTypeTables";
+import { MAX_KERNING_PAIRS } from "./MAX_KERNING_PAIRS";
 import { REQUIRED } from "./REQUIRED";
 import { chooseTrueTypeName } from "./chooseTrueTypeName";
 import { findGlyphExcess } from "./findGlyphExcess";
@@ -33,6 +34,9 @@ export function decodeTrueTypeFont(
   bytes: Uint8Array,
   options: ITrueTypeOptions = {},
 ): IAutoMovieFont {
+  const maxKerningPairs: number = options.maxKerningPairs ?? MAX_KERNING_PAIRS;
+  if (!Number.isSafeInteger(maxKerningPairs) || maxKerningPairs <= 0)
+    throw new Error("TrueType maxKerningPairs must be a positive safe integer.");
   const findings: IAutoMovieFont.IFinding[] = [];
   const { reader, records: tables, open: table }: ITrueTypeTables =
     readTrueTypeTables(bytes, findings);
@@ -177,29 +181,45 @@ export function decodeTrueTypeFont(
   // that states it in both tables means the same pairs, and GPOS is the newer one. Its
   // classes are spelled out as pairs, so a layout looks up one table for either.
   const kerning: IAutoMovieFontKerning[] = [];
+  let kerningTruncated: boolean = false;
+  const gposPairs: Map<number, number> | null = optional(
+    "GPOS",
+    (): Map<number, number> | null =>
+      readTrueTypePairAdjustments(
+        table("GPOS", 10),
+        new Set(codePoints.keys()),
+        { ...options, maxKerningPairs },
+        (): void => {
+          kerningTruncated = true;
+        },
+      ),
+    "The kerning of this table was left out.",
+  );
+  const kerningSource: "GPOS" | "kern" = gposPairs !== null ? "GPOS" : "kern";
   const pairs: ReadonlyMap<number, number> =
-    optional(
-      "GPOS",
-      (): Map<number, number> | null =>
-        readTrueTypePairAdjustments(
-          table("GPOS", 10),
-          new Set(codePoints.keys()),
-          options,
-        ),
-      "The kerning of this table was left out.",
-    ) ??
+    gposPairs ??
     optional(
       "kern",
       (): Map<number, number> => readTrueTypeKerning(table("kern", 4), findings),
       "The kerning of this table was left out.",
     ) ??
     new Map<number, number>();
-  for (const [key, value] of pairs) {
+  expandKerning: for (const [key, value] of pairs) {
     if (value === 0) continue;
     for (const left of codePoints.get(Math.floor(key / 65536)) ?? [])
-      for (const right of codePoints.get(key % 65536) ?? [])
+      for (const right of codePoints.get(key % 65536) ?? []) {
+        if (kerning.length >= maxKerningPairs) {
+          kerningTruncated = true;
+          break expandKerning;
+        }
         kerning.push({ left, right, value });
+      }
   }
+  if (kerningTruncated)
+    findings.push({
+      path: kerningSource,
+      reason: `Kerning pairs exceeded the limit of ${maxKerningPairs}. Only the first ${formatCount(kerning.length, "pair")} were kept.`,
+    });
   kerning.sort(
     (a: IAutoMovieFontKerning, b: IAutoMovieFontKerning): number =>
       a.left - b.left || a.right - b.right,

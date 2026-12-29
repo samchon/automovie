@@ -31,6 +31,7 @@ export function readTrueTypeNames(
     findings,
   });
 
+  const decoders: Map<string, TextDecoder> = new Map();
   // Version 1 adds its own language tags, numbered from 0x8000.
   const tags: string[] = [];
   if (version === 1 && count === stated) {
@@ -94,8 +95,13 @@ export function readTrueTypeNames(
     const length: number = readTrueTypeUint16(reader, place, "record");
     const at: number = strings +
       readTrueTypeUint16(reader, place + 2, "record");
+    let decoder: TextDecoder | undefined = decoders.get(label);
+    if (decoder === undefined) {
+      decoder = new TextDecoder(label);
+      decoders.set(label, decoder);
+    }
     // Copied, since a decoder takes no view over shared memory.
-    return new TextDecoder(label).decode(
+    return decoder.decode(
       Uint8Array.from(sliceTrueTypeBytes(reader, at, length, "text").bytes),
     );
   }
