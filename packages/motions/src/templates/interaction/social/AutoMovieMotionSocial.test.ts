@@ -22,6 +22,8 @@ import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
+import { jumpMargins, readJumpSupport } from "../../../internal/test/staging/readJumpSupport";
+import { stageWork } from "../../../internal/test/staging/stageWork";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { traceContact } from "../../../internal/test/staging/traceContact";
@@ -234,6 +236,79 @@ function flightSides(played: Required<IPlayedActs>, group: string) {
   return traceContact(played, seconds, { one: ["flank0", ...feet], two: ["flank1", ...feet] });
 }
 
+/** Read the original support, contact, landing and release independently of compiler findings. */
+function jumpEvidence(played: Required<IPlayedActs>, group: string, apart: number | null) {
+  const time = (name: string) => played.second(group + "/" + name);
+  const leave = time("leave"), land = time("land"), end = time("end");
+  const contact = apart === null ? time("air") : time("contact");
+  const parts = apart === null ? contact : time("parts");
+  const actors = apart === null ? ["one"] : ["one", "two"];
+  const witness = 0.6387621313500691;
+  const failures: string[] = [];
+  const boundaries = [
+    time("low"), 0.6233333333333333, witness, 0.6467078189300411, leave,
+    contact, (contact + parts) / 2, parts, land, 1.5, end,
+    ...played.report.limits.flatMap(({ answer: { worst } }) => worst !== null && worst > 0 && worst <= end ? [worst] : []),
+  ];
+  const sides = [...new Set(boundaries)].sort((a, b) => a - b).flatMap((second) => (["left", "right"] as const).map((side) => {
+    const sample = played.reader.read({ second, side, rates: true });
+    const active = Array.from(sample.relations, (i) => played.motion.relations[i]!.statement.path.join("/"));
+    const holds = (start: number, stop: number) => side === "left"
+      ? start < second && second <= stop : start <= second && second < stop;
+    const stood = holds(0, leave) ? "leaves" : holds(land, end) ? "lands" : null;
+    const touching = apart !== null && holds(contact, parts);
+    const expected = actors.flatMap((_, index) => stood === null ? [] :
+      walkerHips(4).map((_, leg) => group + "/way/" + (apart === null ? "" : "jumps" + index + "/way/") + stood + leg));
+    if (touching) expected.push(group + "/way/meets0/way/holds");
+    const gap = apart === null ? undefined : distanceOf(
+      played.pose("one", sample)("flank0").position, played.pose("two", sample)("flank1").position,
+    );
+    const label = second + " " + side;
+    if (expected.length !== active.length || expected.some((name) => !active.includes(name))) failures.push(label + " active");
+    if (touching && !(gap! <= 0.001)) failures.push(label + " flank");
+    const bodies = actors.map((id, i) => {
+      const pose = played.pose(id, sample);
+      const x = i * (apart ?? 0);
+      const feet = walkerHips(4).map((hip, leg) => distanceOf(pose("foot" + leg).position, { ...hip, x: x + hip.x }));
+      if (stood && feet.some((distance) => !(distance <= 0.001))) failures.push(label + " " + id + " feet");
+      const support = stood && readJumpSupport(played, id, x, second, side);
+      if (stood && !support) failures.push(label + " " + id + " missing support curve");
+      if (support) {
+        const { lift, across, along, shear, yaw } = support.margins;
+        // Moments are in N m. A 1 mm contact tolerance applies at the measured normal load.
+        if (!(lift >= 0 && shear >= 0 && Math.min(across, along, yaw) >= -0.001 * lift))
+          failures.push(label + " " + id + " load");
+      }
+      return { id, feet, root: pose(null).position, support };
+    });
+    return { second, side, active, expected, gap, bodies };
+  }));
+  const seams = played.motion.bodies.flatMap(({ id, placements }, index) => {
+    if (!actors.includes(id)) return [];
+    const knots = new Set<number>();
+    for (const root of placements) if (root.type === "free")
+      for (const curve of [root.place, root.attitude])
+        for (const t of played.motion.curves[curve]!.times)
+          if (t > end && t > root.interval.start && t < root.interval.end) knots.add(t);
+    return [...knots].map((second) => {
+      const rate = (side: "left" | "right") => {
+        const sample = played.reader.read({ second, side, rates: true }).bodies[index];
+        assert(sample?.type === "present" && sample.velocities);
+        return Array.from(sample.velocities.subarray(0, 6));
+      };
+      const left = rate("left"), right = rate("right");
+      const diff = left.map((v, i) => v - right[i]!);
+      const events = played.motion.events.filter((event) => event.second === second && event.bodies.includes(index));
+      const linear = Math.hypot(...diff.slice(0, 3)), angularDegrees = Math.hypot(...diff.slice(3));
+      if (!events.length && !(linear <= 0.001 && angularDegrees <= 0.5))
+        failures.push(id + " rate jump without an event at " + second);
+      return { id, second, linear, angularDegrees, events };
+    });
+  });
+  stageWork.current()?.mark("jump contacts", { group, apart, failures, sides, seams });
+  return { failures, sides, seams };
+}
+
 describe("What bodies do with each other in company", (): void => {
   test("two ends stay hooked until the stamp upon them is over", (): void => {
     const played = playActs({
@@ -328,13 +403,14 @@ describe("What bodies do with each other in company", (): void => {
       t, root: played.frame("one", null, t, "left"), knees: [0, 1].map((leg) => played.value("one", `knee${leg}`, t, "bend", "left")),
       gap: kind === "single" ? null : distanceOf(played.frame("one", "flank0", t, "left").position, played.frame("two", "flank1", t, "left").position),
     }));
+    const controls = jumpEvidence(played, "starts", kind === "single" ? null : apart);
     const limits = played.report.limits.filter(({ limit }) => limit.part === "knee1");
     const duration = played.report.rounds.filter(({ work }) => work === "duration");
     const evidence = JSON.stringify({
-      kind, poses, limits, duration, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
+      kind, poses, limits, duration, controls, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
       sides: errors.length ? flightSides(played, "starts") : undefined,
     });
-    assert.deepEqual(errors, [], evidence);
+    assert.deepEqual({ errors, failures: controls.failures }, { errors: [], failures: [] }, evidence);
     if (kind !== "single") assertNear(poses[2]!.gap!, 0, evidence);
     for (const [i, second] of [0.4, 0.65, 0.85, 1.05].entries()) assertNear(times[i]!, second, evidence);
   });
@@ -346,7 +422,7 @@ describe("What bodies do with each other in company", (): void => {
       const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart(id, `foot${leg}`) }));
       return { leaves: feet, lands: feet, turns: null, air: UNSTATED, low: { ...UNSTATED, root: { frame: onPart(id), in: { type: "world" }, place: { x, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } } };
     };
-    const played = playActs({
+    const { played, errors } = drawActs({
       seconds: 1.8,
       bodies: [
         placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
@@ -360,7 +436,13 @@ describe("What bodies do with each other in company", (): void => {
         share: 0.5, dwell: 0.05, lasts: fixed ? { ...STAGE_START, offset: 1.55 } : 0.5,
         meets: [{ a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN }],
       })],
-    }, (read) => JSON.stringify(flightSides(read, "bumps")));
+    });
+    const controls = jumpEvidence(played, "bumps", apart);
+    const issues = errors.map(({ kind, path, reason }) => ({ kind, path, reason }));
+    assert.deepEqual({ issues, failures: controls.failures }, { issues: [], failures: [] }, JSON.stringify({
+      apart, fixed, issues, controls, trace: errors.length ? traceActFailure(played) : undefined,
+      sides: errors.length ? flightSides(played, "bumps") : undefined,
+    }));
     assertSeconds(played, "bumps", { low: 0.4, leave: 0.65, contact: 0.85, parts: 0.9, land: 1.05, end: 1.55 }, assertFlight(played, 0.5));
     for (const second of [0.85, 0.9]) {
       assertNear(distanceOf(played.frame("one", "flank0", second, "left").position, played.frame("two", "flank1", second, "left").position), 0, `flank at flank at ${second}`);
@@ -861,4 +943,20 @@ describe("What bodies do with each other in company", (): void => {
     assertSeconds(played, "peeks", { out: 0.7, leaves: 1.2, end: 1.2 });
     assertAt(played, "face", MEETS, [0.7, 1.2]);
   });
+  test("two bodies jumping from the closer marks by relative durations still meet in flight", () => {
+    meetInFlight(0.25, false);
+  });
+});
+
+test("four point support distinguishes unloaded feet, tipping and slip", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const centre = { ...zero, y: 0.5 };
+  const load = { ...zero, y: 200 };
+  assert.deepEqual(jumpMargins(centre, zero, zero, 0.8), { lift: 0, shear: 0, across: 0, along: 0, yaw: 0 });
+  assert.equal(jumpMargins(centre, load, { ...zero, z: 20 }, 0.8).across, 0);
+  assert.equal(jumpMargins(centre, load, { ...zero, x: 51 }, 0.8).along, -1);
+  assert.equal(jumpMargins(centre, { ...load, x: 161 }, zero, 0.8).shear, -1);
+  assert.equal(jumpMargins(centre, { ...load, x: 40 }, zero, 0.8).across, 0);
+  assert.equal(jumpMargins({ ...centre, x: 0.1 }, { ...load, x: 40 }, zero, 0.8).across, 20);
+  assert.ok(jumpMargins(centre, load, { ...zero, y: 50 }, 0.8).yaw < 0);
 });
