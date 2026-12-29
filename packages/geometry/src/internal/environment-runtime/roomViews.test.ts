@@ -138,6 +138,9 @@ describe("roomViews", () => {
       id,
       parts: [{
         id: "body",
+        name: null,
+        attachedBone: null,
+        transform: null,
         geometry: { type: "primitive", shape: { type: "box", width, height, depth } },
         material: "default",
       }],
@@ -306,6 +309,9 @@ describe("roomViews", () => {
         id: "concave-u",
         parts: [{
           id: "u-mesh",
+          name: null,
+          attachedBone: null,
+          transform: null,
           geometry: { type: "mesh", mesh: { positions: pos, indices: idx, normals: null, uvs: null, skin: null } },
           material: "default",
         }],
@@ -352,6 +358,9 @@ describe("roomViews", () => {
       id: "open-screen",
       parts: [{
         id: "open-shell",
+        name: null,
+        attachedBone: null,
+        transform: null,
         geometry: {
           type: "mesh",
           mesh: { positions: openBoxTess.positions, indices: openIndices, normals: null, uvs: null, skin: null },
