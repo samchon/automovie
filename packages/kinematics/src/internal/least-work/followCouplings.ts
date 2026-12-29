@@ -15,6 +15,7 @@ import { followLed } from "./followLed";
 import { followRange } from "./followRange";
 import { followRing } from "./followRing";
 import { followSum } from "./followSum";
+import { prepareTablePieces } from "./prepareTablePieces";
 import { readKnot } from "./readKnot";
 import { statedStart } from "./statedStart";
 
@@ -101,6 +102,8 @@ export function followCouplings(
       const leaders: readonly number[] = Room.leadersOf(coupling, follower);
       if (!leaders.every((leader: number): boolean => known.has(leader)))
         return null;
+      if (tablePiece === null && led.length > 1 && coupling.type === "table" && !coupling.repeats)
+        tablePiece = prepareTablePieces(led);
       const own: IAutoMovieStagedCurve | Float64Array | null = followLed(
         rig,
         { coupling, follower, leaders },
@@ -108,6 +111,7 @@ export function followCouplings(
         life,
         near(follower),
         tolerance.time,
+        tablePiece ?? undefined,
       );
       return own === null ? [] : [[follower, own]];
     }
@@ -167,6 +171,7 @@ export function followCouplings(
     })),
   );
   let waiting: number = 0;
+  let tablePiece: ReturnType<typeof prepareTablePieces> | null = null;
   const pushNext = (): boolean => {
     if (askedRanges.size === 0) return false;
     for (const index of ranges) {
