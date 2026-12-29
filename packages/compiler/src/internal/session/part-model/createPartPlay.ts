@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryEnvironment,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
@@ -14,6 +15,7 @@ import type {
   IAutoMoviePartUndecided,
   IAutoMoviePartWorld,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieTransform,
@@ -48,6 +50,30 @@ export function createPartPlay(
   const { attachmentMetadata } = props;
   const controls = [...new Set(props.request.controls)];
   const ports = [...new Set(props.request.ports)];
+
+  // Preindex riding place ancestor chains ONCE at play preparation so `world()` never
+  // rebuilds layouts or scans unrelated riding places per sampled instant (#8811).
+  const ridingChainsById: ReadonlyMap<
+    string,
+    readonly ICreatePartPlayProps.IRidingPlace[]
+  > = (() => {
+    const out = new Map<string, readonly ICreatePartPlayProps.IRidingPlace[]>();
+    const places = props.ridingPlaces;
+    if (!places || places.length === 0) return out;
+    const byId = new Map<string, ICreatePartPlayProps.IRidingPlace>();
+    for (const p of places) byId.set(p.id, p);
+    for (const p of places) {
+      const chain: ICreatePartPlayProps.IRidingPlace[] = [];
+      let cur: ICreatePartPlayProps.IRidingPlace | undefined = p;
+      while (cur !== undefined) {
+        chain.push(cur);
+        cur = cur.parent !== null ? byId.get(cur.parent) : undefined;
+      }
+      chain.reverse();
+      out.set(p.id, chain);
+    }
+    return out;
+  })();
 
   interface IActiveState {
     readonly readers: Map<number, MotionReader>;
@@ -251,7 +277,9 @@ export function createPartPlay(
         };
       }
       const bodyIdx: number | undefined = bodyIndexById.get(body);
-      if (bodyIdx === undefined) {
+      const ridingChain =
+        bodyIdx === undefined ? ridingChainsById.get(body) : undefined;
+      if (bodyIdx === undefined && ridingChain === undefined) {
         return {
           success: false,
           value: null,
@@ -261,9 +289,9 @@ export function createPartPlay(
               ["body"],
               [],
               body,
-              "A body present in this playback",
+              "A body or riding place present in this playback",
               `Unknown body "${body}" in playback handle.`,
-              "Query a body declared in the staged performance or scene.",
+              "Query a body or riding place declared in the staged performance or scene.",
             ),
           ],
         };
@@ -289,12 +317,151 @@ export function createPartPlay(
       }
 
       const resolvedSide: AutoMovieCompilerSide = effectiveSide(seconds, side);
-      const raw: IAutoMovieStagedSample = readerFor(active, bodyIdx).read({
+      if (ridingChain !== undefined) {
+        let missingCarrier: string | undefined;
+        let support: string | undefined;
+        let carrierOrigin: { readonly x: number; readonly y: number; readonly z: number } | undefined;
+        let carrierLinear: readonly [number, number, number] = [0, 0, 0];
+        let carrierAngular: readonly [number, number, number] = [0, 0, 0];
+        const composedById = new Map<string, IAutoMovieRigidTransform>();
+        const metaById = new Map<string, ICreatePartPlayProps.IRidingPlace>();
+        for (const item of ridingChain) metaById.set(item.id, item);
+
+        const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
+          ridingChain,
+          (node): IAutoMovieRigidTransform => {
+            const meta = metaById.get(node.id)!;
+            if (meta.carrierBody === null) {
+              return meta.staticCarrierFrame;
+            }
+            const cIdx = bodyIndexById.get(meta.carrierBody);
+            if (cIdx === undefined) {
+              missingCarrier = meta.carrierBody;
+              return meta.staticCarrierFrame;
+            }
+            const cSample = readerFor(active!, cIdx).read({
+              second: seconds,
+              side: resolvedSide,
+              rates: true,
+            }).bodies[cIdx];
+            if (cSample === undefined || cSample.type !== "present") {
+              missingCarrier = meta.carrierBody;
+              return meta.staticCarrierFrame;
+            }
+            const linkIdx = meta.carrierLinkIndex >= 0 ? meta.carrierLinkIndex : 0;
+            const linkWorld = frameAt(cSample.frames, linkIdx);
+            const carrierWorldTransform =
+              meta.carrierPortLocal !== null
+                ? AutoMovieGeometryTransform.compose(linkWorld, meta.carrierPortLocal)
+                : linkWorld;
+            const carrierWorld: IAutoMovieRigidTransform = {
+              position: carrierWorldTransform.translation,
+              rotation: carrierWorldTransform.rotation,
+            };
+            support = meta.carrierBody;
+            carrierOrigin = linkWorld.translation;
+            const cv = cSample.velocities;
+            if (cv !== null && linkIdx * 6 + 5 < cv.length) {
+              const vo = linkIdx * 6;
+              carrierLinear = [cv[vo]!, cv[vo + 1]!, cv[vo + 2]!];
+              carrierAngular = [
+                cv[vo + 3]! * DEG_TO_RAD,
+                cv[vo + 4]! * DEG_TO_RAD,
+                cv[vo + 5]! * DEG_TO_RAD,
+              ];
+            } else {
+              carrierLinear = [0, 0, 0];
+              carrierAngular = [0, 0, 0];
+            }
+            if (node.parent === null) {
+              composedById.set(
+                node.id,
+                toRigid(
+                  AutoMovieGeometryTransform.compose(
+                    carrierWorldTransform,
+                    fromRigid(node.restOffset),
+                  ),
+                ),
+              );
+              return carrierWorld;
+            }
+            const parentWorld = composedById.get(node.parent);
+            const carrierInParent =
+              parentWorld !== undefined
+                ? toRigid(
+                    AutoMovieGeometryTransform.compose(
+                      invertRigid(fromRigid(parentWorld)),
+                      carrierWorldTransform,
+                    ),
+                  )
+                : carrierWorld;
+            composedById.set(
+              node.id,
+              toRigid(
+                AutoMovieGeometryTransform.compose(
+                  carrierWorldTransform,
+                  fromRigid(node.restOffset),
+                ),
+              ),
+            );
+            return carrierInParent;
+          },
+        );
+        if (missingCarrier !== undefined) {
+          return {
+            success: false,
+            value: null,
+            errors: [
+              finding(
+                "missing",
+                ["body"],
+                [],
+                missingCarrier,
+                "A present carrying body at the requested instant",
+                `Carrying body "${missingCarrier}" for riding place "${body}" is absent at ${seconds} s.`,
+                "Query while the carrying body exists in the staging.",
+              ),
+            ],
+          };
+        }
+        const resolved = worldMap.get(body)!;
+        let metresPerSecond: readonly [number, number, number] = carrierLinear;
+        if (carrierOrigin !== undefined) {
+          const rx = resolved.position.x - carrierOrigin.x;
+          const ry = resolved.position.y - carrierOrigin.y;
+          const rz = resolved.position.z - carrierOrigin.z;
+          const [wx, wy, wz] = carrierAngular;
+          metresPerSecond = [
+            carrierLinear[0] + (wy * rz - wz * ry),
+            carrierLinear[1] + (wz * rx - wx * rz),
+            carrierLinear[2] + (wx * ry - wy * rx),
+          ];
+        }
+        return {
+          success: true,
+          value: {
+            frame: {
+              xyz: [resolved.position.x, resolved.position.y, resolved.position.z],
+              xyzw: [
+                resolved.rotation.x,
+                resolved.rotation.y,
+                resolved.rotation.z,
+                resolved.rotation.w,
+              ],
+            },
+            metresPerSecond,
+            radiansPerSecond: carrierAngular,
+            ...(support === undefined ? {} : { support }),
+          },
+        };
+      }
+
+      const raw: IAutoMovieStagedSample = readerFor(active, bodyIdx!).read({
         second: seconds,
         side: resolvedSide,
         rates: true,
       });
-      const state = raw.bodies[bodyIdx];
+      const state = raw.bodies[bodyIdx!];
       if (state === undefined || state.type !== "present") {
         return {
           success: false,
@@ -342,7 +509,7 @@ export function createPartPlay(
           }
         }
       if (support === undefined) {
-        const bodyMotion = active.motion.bodies[bodyIdx]!;
+        const bodyMotion = active.motion.bodies[bodyIdx!]!;
         for (const placement of bodyMotion.placements) {
           const inInterval: boolean =
             resolvedSide === "left"
@@ -440,5 +607,20 @@ function toPartFrame(frame: IAutoMovieTransform): IAutoMoviePartFrame {
       frame.rotation.z,
       frame.rotation.w,
     ],
+  };
+}
+
+function fromRigid(frame: IAutoMovieRigidTransform): IAutoMovieTransform {
+  return {
+    translation: frame.position,
+    rotation: frame.rotation,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function toRigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
+  return {
+    position: frame.translation,
+    rotation: frame.rotation,
   };
 }

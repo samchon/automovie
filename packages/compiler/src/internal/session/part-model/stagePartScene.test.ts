@@ -2016,4 +2016,206 @@ describe("stagePartScene request validation without discarded pose-reader builds
       JSON.stringify(coupledOne.errors),
     );
   });
+
+  test("poses riding child spaces on a nonzero moving port and carries replaced inner parts rigidly (#8811)", () => {
+    const portAt = (x: number, y: number = 0, z: number = 0) => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      accepts: "both" as const,
+    });
+    const boxLeaf = (
+      width: number,
+      height: number,
+      depth: number,
+      ports: Readonly<Record<string, ReturnType<typeof portAt>>>,
+    ): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width, height, depth },
+        weight: { type: "measured", kg: 1 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports,
+    });
+
+    // Hinged crane with a NONZERO port `tip` at local (1.5, 0.8, 0) on the moving `arm` link.
+    const crane: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "crane",
+      root: {
+        part: {
+          type: "assembly",
+          base: "base",
+          uses: {
+            base: { part: boxLeaf(0.4, 0.4, 0.4, { pivot: portAt(0, 0.2, 0) }) },
+            arm: { part: boxLeaf(1.5, 0.2, 0.2, { hub: portAt(0, 0, 0), tip: portAt(1.5, 0.6, 0) }) },
+          },
+          joins: {
+            swing: {
+              type: "hinge",
+              from: { use: "base", name: "pivot" },
+              to: { use: "arm", name: "hub" },
+              range: [-90, 90],
+            },
+          },
+          ports: { tip: { use: "arm", name: "tip" } },
+          controls: { swing: { joint: "swing" } },
+        },
+      },
+    };
+    const crate: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "crate",
+      root: { part: boxLeaf(0.2, 0.2, 0.2, { mount: portAt(0, 0, 0) }) },
+    };
+
+    const harbor: IAutoMoviePartScene["space"] = {
+      type: "space",
+      id: "harbor",
+      places: [
+        {
+          name: "crane",
+          use: { part: { type: "reference", target: "part-model", id: "crane" } },
+          frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        },
+      ],
+      children: [
+        {
+          name: "deck",
+          frame: { xyz: [1.5, 0.8, 0], xyzw: [0, 0, 0, 1] },
+          ride: { part: ["crane"], port: "tip" },
+          space: {
+            type: "space",
+            id: "deck-space",
+            places: [
+              {
+                name: "pedestal",
+                use: { part: { type: "reference", target: "part-model", id: "crate" } },
+                frame: { xyz: [0.5, 0, 0], xyzw: [0, 0, 0, 1] },
+              },
+              {
+                name: "cargo",
+                use: { part: { type: "reference", target: "part-model", id: "crate" } },
+                frame: { xyz: [0, 0.4, 0.3], xyzw: [0, 0, 0, 1] },
+              },
+            ],
+            children: [
+              {
+                name: "cabin",
+                frame: { xyz: [0.5, 0.6, 0], xyzw: [0, 0, 0, 1] },
+                ride: { part: ["pedestal"] },
+                space: { type: "space", id: "cabin-space", places: [] },
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.replace([crane, crate]).success);
+
+    const staged = compiler.parts.scene({
+      space: harbor,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: [
+        {
+          id: "craneBody",
+          rig: { type: "reference", target: "part-model", id: "crane" },
+          fixed: true,
+          replaces: { path: ["crane"], iterations: [] },
+        },
+        {
+          id: "cargoBody",
+          rig: { type: "reference", target: "part-model", id: "crate" },
+          replaces: { path: ["deck", "cargo"], iterations: [] },
+        },
+      ],
+      body: "craneBody",
+      seconds: 2,
+      bindings: [],
+      attachments: [],
+      statements: [
+        {
+          type: "group",
+          id: "swing-crane",
+          statements: [
+            { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+            { type: "instant", id: "t2", at: { type: "second", second: 2 } },
+            {
+              type: "keys",
+              id: "swingKeys",
+              body: "craneBody",
+              pace: { type: "keyed" },
+              keys: [
+                { at: { type: "instant", id: "t0" }, values: [{ of: "swing", value: 0, rate: 0 }] },
+                { at: { type: "instant", id: "t2" }, values: [{ of: "swing", value: 90, rate: 0 }] },
+              ],
+            },
+          ],
+        },
+      ],
+      request: { ports: ["tip"], controls: ["swing"] },
+    });
+    assert.ok(staged.success, JSON.stringify(staged.success ? null : staged.errors));
+    const play = staged.value;
+    const dist = (a: readonly [number, number, number], b: readonly [number, number, number]): number =>
+      Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const speed = (v: readonly [number, number, number]): number => Math.hypot(v[0], v[1], v[2]);
+
+    try {
+      const deck0 = play.world("deck", 0);
+      const cabin0 = play.world("deck/cabin", 0);
+      const cargo0 = play.world("cargoBody", 0);
+      assert.ok(deck0.success && cabin0.success && cargo0.success);
+      // Exact rest poses at t=0 with nonzero port offset (1.5, 0.8, 0).
+      assert.ok(dist(deck0.value.frame.xyz, [1.5, 0.8, 0]) < 1e-4, JSON.stringify(deck0.value.frame.xyz));
+      assert.ok(dist(cabin0.value.frame.xyz, [2.0, 1.4, 0]) < 1e-4, JSON.stringify(cabin0.value.frame.xyz));
+      assert.ok(dist(cargo0.value.frame.xyz, [1.5, 1.2, 0.3]) < 1e-4, JSON.stringify(cargo0.value.frame.xyz));
+      const restCabinDist = dist(cabin0.value.frame.xyz, deck0.value.frame.xyz);
+      const restCargoDist = dist(cargo0.value.frame.xyz, deck0.value.frame.xyz);
+      assert.ok(nclose(restCabinDist, Math.hypot(0.5, 0.6), 1e-4));
+      assert.ok(nclose(restCargoDist, Math.hypot(0.4, 0.3), 1e-4));
+
+      for (const sec of [1, 2] as const) {
+        const tipSample = play.sample(sec);
+        const deckAt = play.world("deck", sec);
+        const cabinAt = play.world("deck/cabin", sec);
+        const cargoAt = play.world("cargoBody", sec);
+        assert.ok(tipSample.success && deckAt.success && cabinAt.success && cargoAt.success);
+        // Riding place `deck` tracks crane's moving nonzero port `tip` exactly!
+        const tipXyz = tipSample.value.ports["tip"]!.xyz;
+        assert.ok(
+          dist(deckAt.value.frame.xyz, tipXyz) < 1e-3,
+          `t=${sec}: deck=${JSON.stringify(deckAt.value.frame.xyz)} tip=${JSON.stringify(tipXyz)}`,
+        );
+        assert.equal(deckAt.value.support, "craneBody");
+        assert.equal(cabinAt.value.support, "craneBody");
+        assert.equal(cargoAt.value.support, "craneBody");
+        // Verify rigid motion actually moved far from rest (positive control against static freeze).
+        assert.ok(dist(deckAt.value.frame.xyz, deck0.value.frame.xyz) > 0.5);
+        // 2-level nested riding place (`deck/cabin`) AND replaced inner body (`cargoBody`)
+        // preserve exact interior distances to `deck`!
+        assert.ok(
+          Math.abs(dist(cabinAt.value.frame.xyz, deckAt.value.frame.xyz) - restCabinDist) < 1e-3,
+          `t=${sec}: cabin interior distance drifted`,
+        );
+        assert.ok(
+          Math.abs(dist(cargoAt.value.frame.xyz, deckAt.value.frame.xyz) - restCargoDist) < 1e-3,
+          `t=${sec}: cargo interior distance drifted`,
+        );
+        if (sec === 1) {
+          assert.ok(speed(deckAt.value.metresPerSecond) > 0.5, `Expected moving deck velocity at t=1`);
+          assert.ok(speed(deckAt.value.radiansPerSecond) > 0.3, `Expected moving deck angular speed at t=1`);
+          assert.ok(speed(cargoAt.value.metresPerSecond) > 0.5, `Expected carried cargo velocity at t=1`);
+        }
+      }
+    } finally {
+      play.close();
+    }
+    // Closed handle refuses riding-place reads with `stale`.
+    const closedRead = play.world("deck", 1);
+    assert.equal(closedRead.success, false);
+    assert.equal(closedRead.errors[0]?.kind, "stale");
+  });
 });

@@ -1,6 +1,8 @@
-import type {
-  IAutoMovieGeometryPartCompiled,
-  IAutoMovieGeometryPartSpaceCompiled,
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  type IAutoMovieGeometryPartCompiled,
+  type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
@@ -10,10 +12,12 @@ import type {
   IAutoMovieError,
   IAutoMoviePartPlay,
   IAutoMoviePartScene,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
@@ -21,8 +25,10 @@ import type { IDatabase } from "../../records/IDatabase";
 import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IView } from "../IView";
 import type { IBuiltAttachments } from "./IBuiltAttachments";
+import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
+import { bindRidingRelations } from "./bindRidingRelations";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { compileOpeningWalls } from "./compileOpeningWalls";
@@ -84,6 +90,8 @@ export function stagePartScene(
     placed: null,
     attached: { relations: [], metadataById: new Map() },
     synthesizedCouplings: 0,
+    synthesizedRides: 0,
+    carrierLinksByBody: new Map(),
   };
   const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
   const rootLinkByBody: Map<string, string> = new Map();
@@ -279,6 +287,27 @@ export function stagePartScene(
         );
       }
       kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults, internalId);
+      const riding = bindRidingRelations({
+        bodies: standing,
+        placed: kept.placed,
+        standsFor,
+        compiledByBody,
+        statements: groups,
+        attachments: input.attachments,
+        startId: start,
+        endId: end,
+        internalId,
+      });
+      kept.synthesizedRides = riding.relations.length;
+      kept.carrierLinksByBody = riding.carrierLinksByBody;
+      if (riding.metadataById.size > 0) {
+        const mergedMeta = new Map(kept.attached.metadataById);
+        for (const [k, v] of riding.metadataById) mergedMeta.set(k, v);
+        kept.attached = {
+          relations: kept.attached.relations,
+          metadataById: mergedMeta,
+        };
+      }
       const structuralFaultCount: number = faults.length;
       if (kept.placed.staticParts.length > 0 || kept.placed.layouts.length > 0)
         for (const [i, { id, simulates = [] }] of bodies.entries())
@@ -335,7 +364,7 @@ export function stagePartScene(
         end: { type: "instant", id: end },
         bodies: standing,
         statements: [
-          ...(spaceCouplings.length > 0
+          ...(spaceCouplings.length > 0 || riding.relations.length > 0
             ? [{ type: "instant" as const, id: start, at: { type: "second" as const, second: 0 } }]
             : []),
           {
@@ -347,6 +376,7 @@ export function stagePartScene(
           ...bindings,
           ...spaceCouplings,
           ...kept.attached.relations,
+          ...riding.relations,
         ],
       };
       return errors.length > 0
@@ -370,12 +400,20 @@ export function stagePartScene(
     !input.statements.length &&
     !input.bindings.length &&
     kept.synthesizedCouplings === 0 &&
+    kept.synthesizedRides === 0 &&
     !kept.attached.relations.length &&
     noClearance;
   const bareOutputs =
     reportFree && placed.openings.length === 0 && controlLimits.length === 0
       ? stated.value.bodies.map((body) => {
           if (body.id === target) return { body: target };
+          const carrierLinks = kept.carrierLinksByBody.get(body.id);
+          if (carrierLinks !== undefined && carrierLinks.size > 0) {
+            const rootLink: string | undefined = rootLinkByBody.get(body.id);
+            const links = new Set(carrierLinks);
+            if (rootLink !== undefined) links.add(rootLink);
+            return { body: body.id, links: [...links], channels: [] as const };
+          }
           const rootLink: string | undefined = rootLinkByBody.get(body.id);
           return {
             body: body.id,
@@ -419,6 +457,7 @@ export function stagePartScene(
   // A missed demand or prior partial error still has drawable motion, but cannot certify a live play.
   if (!stated.success || !moved.success || errors.length > 0) return failed(errors, motion);
   let clearance: IAutoMoviePartPlay["clearance"] | undefined;
+  const ridingPlaces = prepareRidingPlaces(placed, standsFor, compiledByBody, motion);
   return {
     success: true,
     value: createPartPlay({
@@ -429,6 +468,7 @@ export function stagePartScene(
       targetCompiled: compiledByBody.get(target)!,
       request: input.request,
       attachmentMetadata: kept.attached.metadataById,
+      ...(ridingPlaces.length > 0 ? { ridingPlaces } : {}),
       checkClearance: (asked, bodyIndexById) =>
         (clearance ??= measurePartClearance(motion, playedOpenings(placed, standsFor, walls.fixed), bodyIndexById))(asked),
     }),
@@ -487,4 +527,101 @@ interface IKept {
   placed: IAutoMovieGeometryPartSpaceCompiled | null;
   attached: IBuiltAttachments;
   synthesizedCouplings: number;
+  synthesizedRides: number;
+  carrierLinksByBody: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+function prepareRidingPlaces(
+  placed: IAutoMovieGeometryPartSpaceCompiled,
+  standsFor: ReadonlyMap<string, string>,
+  compiledByBody: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>,
+  motion: IAutoMovieStagedMotion,
+): readonly ICreatePartPlayProps.IRidingPlace[] {
+  const rides = placed.ridingPlaces;
+  if (!rides || rides.length === 0) return [];
+  const occByKey = new Map<string, IAutoMovieGeometryPartSpaceCompiled.IOccurrence>();
+  for (const occ of placed.occurrences) occByKey.set(JSON.stringify(occ.path), occ);
+  const motionBodyById = new Map<string, IAutoMovieStagedMotion["bodies"][number]>();
+  for (const b of motion.bodies) motionBodyById.set(b.id, b);
+
+  const restWorldByPlaceId = new Map<string, IAutoMovieTransform>();
+  const out: ICreatePartPlayProps.IRidingPlace[] = [];
+  for (const ride of rides) {
+    const id = ride.path.join("/");
+    const parent = ride.parentPath !== null ? ride.parentPath.join("/") : null;
+    const carrierOcc = occByKey.get(JSON.stringify(ride.part));
+    const carrierPortSpec =
+      ride.port !== null && carrierOcc && Object.hasOwn(carrierOcc.compiled.ports, ride.port)
+        ? carrierOcc.compiled.ports[ride.port]!
+        : undefined;
+    const carrierRestWorld: IAutoMovieTransform = carrierOcc
+      ? carrierPortSpec !== undefined
+        ? AutoMovieGeometryTransform.compose(carrierOcc.worldFrame, carrierPortSpec.restFrame)
+        : carrierOcc.worldFrame
+      : { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+    const restOffsetTransform: IAutoMovieTransform = {
+      translation: ride.restOffset.position,
+      rotation: ride.restOffset.rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const placeRestWorld = AutoMovieGeometryTransform.compose(carrierRestWorld, restOffsetTransform);
+    restWorldByPlaceId.set(id, placeRestWorld);
+
+    const parentRestWorld = parent !== null ? restWorldByPlaceId.get(parent) : undefined;
+    const staticTransform =
+      parentRestWorld !== undefined
+        ? AutoMovieGeometryTransform.compose(invertRigidTransform(parentRestWorld), carrierRestWorld)
+        : carrierRestWorld;
+    const staticCarrierFrame: IAutoMovieRigidTransform = {
+      position: staticTransform.translation,
+      rotation: staticTransform.rotation,
+    };
+
+    const carrierBody = standsFor.get(JSON.stringify(ride.part)) ?? null;
+    let carrierLinkIndex = -1;
+    let carrierPortLocal: IAutoMovieTransform | null = null;
+    if (carrierBody !== null) {
+      const compiled = compiledByBody.get(carrierBody);
+      const stagedBody = motionBodyById.get(carrierBody);
+      const port =
+        ride.port !== null && compiled && Object.hasOwn(compiled.ports, ride.port)
+          ? compiled.ports[ride.port]!
+          : undefined;
+      if (port !== undefined) {
+        carrierPortLocal = port.frame;
+        if (stagedBody) {
+          const idx = stagedBody.rig.links.findIndex((l) => l.id === port.link);
+          carrierLinkIndex = idx >= 0 ? idx : 0;
+        } else {
+          carrierLinkIndex = 0;
+        }
+      } else {
+        carrierLinkIndex = 0;
+      }
+    }
+
+    out.push({
+      id,
+      parent,
+      part: ride.part,
+      port: ride.port,
+      restOffset: ride.restOffset,
+      carrierBody,
+      carrierLinkIndex,
+      carrierPortLocal,
+      staticCarrierFrame,
+    });
+  }
+  return out;
+}
+
+function invertRigidTransform(frame: IAutoMovieTransform): IAutoMovieTransform {
+  const r = frame.rotation;
+  const invRot = { x: -r.x, y: -r.y, z: -r.z, w: r.w };
+  const t = AutoMovieGeometryQuaternion.rotateVector(invRot, frame.translation);
+  return {
+    translation: { x: -t.x, y: -t.y, z: -t.z },
+    rotation: invRot,
+    scale: { x: 1, y: 1, z: 1 },
+  };
 }
