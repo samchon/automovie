@@ -231,14 +231,14 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
       let visits = 0;
       const wing = (width: number, tag: string): IEnvironmentInput => {
         const chair = { type: "reference", target: "model", id: "stool" } as const;
-        const source = saloonSpace("wing", {
+        const { layout: source } = saloonSpace("wing", {
           opening: { fill: { type: "void", width, height: 2 } },
           entries: [{ type: "place", id: "seats", content: {
             type: "furnishing", room: { type: "room", room: ["wing", "ground", "hall"] },
             rows: [{ id: "row", keys: ["a", "b"], wall: "-z", gap: 0.2,
               pieces: [{ id: "stool", model: chair, relation: { type: "at", at: { x: 0, z: 0 } } }] }],
           } }],
-        }).layout!;
+        });
         const models: IEnvironmentInput["models"] = { next: new Map() };
         const stool = makeObjectModel(0.5, tag);
         pathNode(models, placedModelPath("seats", chair)).value = {

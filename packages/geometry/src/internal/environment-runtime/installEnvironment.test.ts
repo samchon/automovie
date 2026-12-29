@@ -141,7 +141,8 @@ test("loads only the selected row and outline models through installEnvironment"
 
 test("rejects a building opening as a furnished room through installEnvironment", () => {
   const { environment, edit } = yard();
-  edit([...saloonSpace("wing").layout!.entries,
+  const { layout } = saloonSpace("wing");
+  edit([...layout.entries,
     { type: "place", id: "chairs", content: { type: "furnishing",
       room: { type: "room", room: ["wing", "ground", "saloon"] } } },
   ]);

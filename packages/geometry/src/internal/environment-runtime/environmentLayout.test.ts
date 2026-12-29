@@ -34,8 +34,9 @@ import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
 
 test("rejects a non-room anchor without publishing a furnishing", () => {
+  const { layout } = saloonSpace("wing");
   const { state, faults } = laid([
-    ...saloonSpace("wing").layout!.entries,
+    ...layout.entries,
     { type: "place", id: "chairs", content: { type: "furnishing",
       room: { type: "room", room: ["wing", "ground", "saloon"] } } },
     { type: "place", id: "tables", content: { type: "furnishing",
