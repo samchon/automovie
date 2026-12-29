@@ -18,6 +18,7 @@ import type { IHostMatter } from "./IHostMatter";
 import { carrierEdge } from "./carrierEdge";
 import { cutHostOpening } from "./cutHostOpening";
 import { environmentFrame } from "./environmentFrame";
+import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { measureSlabCuts } from "./measureSlabCuts";
 import { openingFill } from "./openingFill";
@@ -1025,11 +1026,127 @@ describe("openingFill", () => {
         envFaults.push(f);
       },
     );
-    assert.ok(envState.portals.some((p) => p.id === "vessel/hold/openings/region-skylight"));
+    assert.ok(!envState.portals.some((p) => p.id === "vessel/hold/openings/region-skylight"));
     assert.ok(envState.portals.some((p) => p.id === "vessel/openings/mass-hatch"));
     assert.ok(envState.portals.some((p) => p.id === "vessel/openings/wall-pass"));
     assert.equal(envFaults.length, 1);
     assert.ok(envFaults[0]!.message.includes("0.15 m"));
+  });
+
+  it("cuts the published host without a hollow", () => {
+    const read = (depth: number) => {
+      const faults: string[] = [];
+      const state = environmentLayout({
+        scope: [], models: { next: new Map() },
+        source: {
+          type: "environment", id: "set",
+          entries: ["deck", "other"].map((id) => ({
+            type: "place", id, content: {
+              type: "mass", height: 0.2, finish: { color: "#887766" },
+              outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+            },
+          })),
+          openings: [{ id: "h", kind: "hatch", hostId: "deck", from: null, to: null,
+            fill: { type: "void", width: 1, height: 1 }, cutDepth: depth }],
+        },
+      }, digestTestContent, (fault) => faults.push(fault.message));
+      return { state, faults };
+    };
+    const whole = read(0.05);
+    assert.match(whole.faults.join(), /0\.15 m/);
+    const { state, faults } = read(0.2);
+    assert.deepEqual(faults, []);
+    const solids = state.collisions.filter((s) => s.entryId === "set/deck/facade");
+    const volume = solids.reduce((sum, { geometry }) => {
+      assert.equal(geometry.kind, "box");
+      const { x, y, z } = geometry.halfExtents;
+      return sum + 8 * x * y * z;
+    }, 0);
+    near(7.2 - volume, 0.2);
+    const hit = (x: number) => solids.some(({ bounds: { min, max } }) =>
+      min.x < x && max.x > x && min.z < 0.5 && max.z > 0.5);
+    assert.equal(hit(0), false);
+    assert.equal(hit(2), true);
+    const ground = environmentGround(state.patches, new Set(["set/deck"]));
+    assert.equal(ground({ spaceId: "set/deck", x: 0, z: 0.5 }), null);
+    near(ground({ spaceId: "set/deck", x: 2, z: 0.5 })!.height, 0.2);
+    const sibling = (s: typeof state) => s.collisions.filter((c) => c.entryId === "set/other/facade");
+    assert.deepEqual(sibling(state), sibling(whole.state));
+    assert.deepEqual(read(0.05).state.collisions, whole.state.collisions);
+  });
+
+  it("distinguishes root door passage from sight only", () => {
+    for (const [leaf, sightOnly] of [[0, false], [90, true], [90, false]] as const) {
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      pathNode(models, placedModelPath("set", DOOR)).value = door(whole);
+      const state = environmentLayout({ scope: [], models, source: {
+        type: "environment", id: "set",
+        entries: ["a", "b"].map((id, i) => ({ type: "place", id, content: {
+          type: "enclosed", extrude: {
+            height: 3, outline: { type: "rectangle", x: -2, z: (i - 1) * 4, width: 4, depth: 4 },
+          },
+        } })),
+        openings: [{ id: "door", kind: "door", from: ["a"], to: ["b"], sightOnly,
+          host: { type: "wall", frame: environmentFrame(), thickness: 0.2 },
+          fill: { type: "model", model: DOOR, joints: ["leaf"], values: { leaf }, aperture: "way" } }],
+      } }, digestTestContent, (f) => assert.fail(f.message));
+      assert.ok(state.drawings.some((d) => d.placement === "set/openings/door"));
+      assert.deepEqual(state.portals.map((p) => p.spaceId), leaf && !sightOnly ? ["set/a", "set/b"] : []);
+      assert.equal(state.links.length, leaf && !sightOnly ? 2 : 0);
+      if (state.links.length) near(state.portals[0]!.width!, 0.86);
+    }
+  });
+
+  it("resolves each opening id once per owner", () => {
+    for (const ids of [["a", "b"], ["b", "a"]]) {
+      const faults: (readonly (string | number)[])[] = [];
+      const state = environmentLayout({ scope: [], models: { next: new Map() }, source: {
+        type: "environment", id: "set",
+        entries: ["a", "b", "c"].map((id, i) => ({ type: "place", id,
+          place: { offset: { x: 10 * i, y: 0, z: 0 } }, content: {
+            type: "mass", height: 1, finish: { color: "#111111" },
+            outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 },
+          } })),
+        openings: [...ids, "c"].map((hostId, i) => ({
+          id: i < 2 ? "h" : "other", kind: "hatch", hostId, from: null, to: null,
+          fill: { type: "void", width: 1, height: 1 },
+        })),
+      } }, digestTestContent, (f) => faults.push(f.segments));
+      assert.deepEqual(faults, [["openings", 1, "id"]]);
+      assert.deepEqual(state.anchors.filter((a) => a.path[0] === "openings").map((a) => a.frame.position.x),
+        [ids[0] === "a" ? 0 : 10, 20]);
+    }
+  });
+
+  it("keeps host lookup stable when a second building repeats the wall key", () => {
+    for (const order of [["A", "B"], ["B", "A"]]) {
+      const faults: string[] = [];
+      const state = environmentLayout({ scope: [], models: { next: new Map() }, source: {
+        type: "environment", id: "set",
+        entries: order.map((id) => ({ type: "place", id, place: { offset: { x: id === "A" ? 0 : 10, y: 0, z: 0 } },
+          content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#aaaaaa" },
+            levels: [{ id: "low", height: 3, rooms: [{ id: "r", outline: {
+              type: "rectangle", x: 0, z: 0, width: 4, depth: 4,
+            } }] }] } })),
+        openings: ["low/walls/0", "B/low/walls/0"].map((hostId) => ({
+          id: hostId, hostId, kind: "door", from: null, to: null, fill: { type: "void", width: 1, height: 2 },
+        })),
+      } }, digestTestContent, (f) => faults.push(f.message));
+      assert.equal(faults.length, 1);
+      assert.match(faults[0]!, /A\/low\/walls\/0.*B\/low\/walls\/0/);
+      assert.equal(state.anchors.filter((a) => a.path[0] === "openings").length, 1);
+    }
+    for (const n of [8, 16]) {
+      const hosts = Array.from({ length: n }, (_, i): IHostMatter => ({
+        id: String(i), type: "slab", frame: environmentFrame(), thickness: 1,
+        outline: [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 2 }, { x: -1, y: 2 }],
+      }));
+      const cut = cutHostOpening({ builder: placing(door(whole)), entryId: "set", hosts,
+        opening: { id: "h", kind: "hole", hostId: "0", from: null, to: null,
+          fill: { type: "void", width: 1, height: 1 } } });
+      assert.equal(cut.hostsTested, 1);
+      assert.ok(n > cut.hostsTested);
+    }
   });
 
   it("counts the handles of two cuts", () => {
@@ -1094,5 +1211,32 @@ describe("openingFill", () => {
     assert.equal(blind.removedVolume, 0);
     assert.equal(blind.faults.length, 1);
     assert.ok(blind.faults[0]!.message.includes("0.15 m"));
+  });
+
+  it("keeps literal host ids and rejects cuts outside the remaining material", () => {
+    const faults: string[] = [];
+    const state = environmentLayout({ scope: [], models: { next: new Map() }, source: {
+      type: "environment", id: "set",
+      entries: [{ type: "place", id: "house", content: {
+        type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#dddddd" },
+        levels: [{ id: "low", height: 3, rooms: [{ id: "r",
+          outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } }] }],
+      } }, { type: "place", id: "low/walls/0", place: { offset: { x: 10, y: 0, z: 0 } },
+        content: { type: "mass", height: 1, finish: { color: "#bbbbbb" },
+          outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 } } }],
+      openings: [0, 0.5, 4].map((x) => ({
+        id: String(x), hostId: "low/walls/0", kind: "hatch", from: null, to: null,
+        fill: { type: "void", width: 1, height: 1 }, outline: [
+          { x, y: 0 }, { x: x + 1, y: 0 }, { x: x + 1, y: 1 }, { x, y: 1 },
+        ],
+      })),
+    } }, digestTestContent, (f) => faults.push(f.message));
+    assert.ok(faults.some((f) => f.includes("misses")));
+    assert.deepEqual(state.anchors.filter((a) => a.path[0] === "openings").map((a) => a.frame.position.x), [10.5, 11]);
+    const ground = environmentGround(state.patches, new Set(["set/low%2Fwalls%2F0"]));
+    const sample = (x: number) => ground({ spaceId: "set/low%2Fwalls%2F0", x, z: 0.5 });
+    assert.equal(sample(10.75), null);
+    assert.equal(sample(11.25), null);
+    assert.equal(sample(11.75)?.height, 1);
   });
 });

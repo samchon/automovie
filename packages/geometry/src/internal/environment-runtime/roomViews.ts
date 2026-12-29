@@ -10,8 +10,8 @@ import type {
 
 import { placedExtent } from "../family/placedExtent";
 import { restExtent } from "../model-runtime/restExtent";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
-import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { inverse, prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
@@ -252,13 +252,38 @@ export function roomViews(
   const regionRecord = state.regions?.find((row) => row.spaceId === spaceId);
   const hasOpenSide: boolean = (regionRecord?.openSides.length ?? 0) > 0;
   const floor = room.faces.find((face) => face.kind === "floor");
-  const plan = (ring: readonly V[]): IAutoMovieVector2[] => ring.map(
-    ({ x, z }) => ({ x, y: z }),
-  );
-  const ground = floor
-    ? { outer: plan(floor.outline), holes: floor.holes.map(plan) }
-    : null;
   const { least, most } = extent[1]!;
+  const inside = floor && prepareInterior(floor);
+
+  function prepareInterior(base: IEnvironmentState["rooms"][number]["faces"][number]): (eye: V) => boolean {
+    const origin = base.outline[0]!;
+    const up = base.normal;
+    const right = normalize(subtract(base.outline[1]!, origin));
+    const forward = cross(right, up);
+    const plan = (p: V): IAutoMovieVector2 => {
+      const v = subtract(p, origin);
+      return { x: dot(v, right), y: dot(v, forward) };
+    };
+    const height = (p: V): number => dot(subtract(p, origin), up);
+    const top = Math.max(...corners.map(height));
+    const surfaces = room!.faces.flatMap((face) => {
+      if (face.kind === "wall") return [];
+      const outer = face.outline.map(plan);
+      const holes = [...face.holes, ...face.openings.map((opening) => opening.outline)].map((ring) => ring.map(plan));
+      return [{ face, contains: (p: IAutoMovieVector2, strict: boolean): boolean =>
+        placeInRing(p, outer) >= (strict ? 1 : 0) && holes.every((ring) => placeInRing(p, ring) < 0) }];
+    });
+    const floors = surfaces.filter(({ face }) => face.kind === "floor");
+    const ceilings = surfaces.filter(({ face }) => face.kind === "ceiling");
+    return (eye) => {
+      const h = height(eye);
+      if (h <= 0 || h >= top) return false;
+      const p = plan(eye);
+      if (!hasOpenSide && !floors.some((row) => row.contains(p, true))) return false;
+      return ceilings.every(({ face, contains }) => !contains(p, false) ||
+        dot(face.normal, subtract(eye, face.outline[0]!)) > 0);
+    };
+  }
   const chosen = chooseViewpoints({
     ...asked,
     mesh: { positions, indices },
@@ -266,12 +291,7 @@ export function roomViews(
     stands: (eye) => {
       if (stands && !stands(eye)) return false;
       if (occupied(eye)) return false;
-      if (hasOpenSide) {
-        return eye.y > least && eye.y < most;
-      }
-      if (ground) {
-        return eye.y > least && eye.y < most && inPlanarRegion({ x: eye.x, y: eye.z }, ground);
-      }
+      if (inside) return inside(eye);
       return (
         eye.x > extent[0]!.least && eye.x < extent[0]!.most &&
         eye.y > least && eye.y < most &&

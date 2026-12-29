@@ -12,7 +12,7 @@ export function layMass(
   builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentMass, { frame }: IEnvironmentKind.IPlaced,
 ): () => void {
   builder.footprints.set(id, [
-    environmentOutline(body.outline, frame).boundary,
+    environmentOutline(body.outline, frame),
   ]);
   return () => {
     if (body.height <= 0)

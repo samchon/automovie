@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePlanarRegion,
   IAutoMovieRigidTransform,
   IAutoMovieVector2,
   IAutoMovieWorldBounds,
@@ -8,6 +9,13 @@ import type {
 export interface IHostMatter {
   /** Stable identifier of this matter piece. */
   readonly id: string;
+  readonly aliases?: readonly string[];
+  readonly placements?: readonly string[];
+  readonly holes?: readonly (readonly IAutoMovieVector2[])[];
+  readonly owner?: string;
+  readonly faceId?: string;
+  readonly domains?: readonly IAutoMoviePlanarRegion[];
+  readonly roomId?: string;
   /** Geometric kind of host matter. */
   readonly type: "wall" | "slab" | "vault" | "tube" | "hillside";
   /** Local-to-world frame whose +Z axis is the outward cut-through normal. */

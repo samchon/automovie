@@ -51,7 +51,7 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
       support,
       ground: groundOf(rule),
       bounds: planBounds(support.boundary, eps),
-      probes: prepareSupportProbes(support.boundary, support.holes),
+      probes: prepareSupportProbes(support.boundary, support.holes, rule),
     })),
   );
   const scenes = new Map(
@@ -62,10 +62,14 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     const scene = scenes.get(id);
     if (!scene || !bounds) return [];
     const world = preparePoint(frame);
-    let faces: Face[] | undefined;
-    return [{ id, bounds, read: (): Face[] => {
-      faces ??= triangles(scene).map(([a, b, c]): Face => [world(a), world(b), world(c)]);
-      return faces;
+    type IndexedFace = { face: Face; bounds: IAutoMovieWorldBounds };
+    let faces: ReturnType<typeof collisionIndex<IndexedFace>> | undefined;
+    return [{ id, bounds, read: (column: IAutoMovieWorldBounds) => {
+      faces ??= collisionIndex(triangles(scene).map(([a, b, c]): IndexedFace => {
+        const face: Face = [world(a), world(b), world(c)];
+        return { face, bounds: planBounds(face, eps) };
+      }));
+      return faces(column);
     } }];
   });
   const nearby = collisionIndex(parts);
@@ -100,7 +104,7 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     }
     for (const other of nearby(column)) {
       if (other.id === id) continue;
-      for (const face of other.read()) {
+      for (const { face } of other.read(column)) {
         const [a, b, c] = face;
         const normal = cross(subtract(b, a), subtract(c, a));
         if (!normal.y) continue;

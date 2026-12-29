@@ -5,9 +5,11 @@ import type {
 
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { carrierAnchors } from "./carrierAnchors";
+import { carrierRestControls } from "./carrierRestControls";
 import { enclosedRegionKind } from "./enclosedRegionKind";
 import { environmentBuilding } from "./environmentBuilding";
 import { environmentCarrier } from "./environmentCarrier";
+import { environmentCopies } from "./environmentCopies";
 import { environmentFurnishing } from "./environmentFurnishing";
 import { environmentObject } from "./environmentObject";
 import { environmentTerrain } from "./environmentTerrain";
@@ -22,9 +24,11 @@ export const ENVIRONMENT_KINDS: {
 } = {
   object: {
     obstacle: true,
-    models: ({ model }) => [{ model }],
+    models: ({ model }) => environmentCopies(model)?.map(({ model: use, key, index }) => ({
+      model: use, stands: { name: key, direct: true, path: ["model", "copies", index] },
+    })) ?? [{ model }],
     anchors: (builder, id, { model, anchors = {} }) => new Map([
-      ...builder.modelSites(builder.lookup(id, model)),
+      ...("part" in model && model.copies !== undefined ? [] : builder.modelSites(builder.lookup(id, model))),
       ...Object.entries(anchors).map(([name, frame]) =>
         [name, builder.unit(frame, ["entries", id, "content", "anchors", name])] as const),
     ]),
@@ -49,15 +53,38 @@ export const ENVIRONMENT_KINDS: {
       { id, fill }
     ) =>
       fill.type === "model"
-        ? [{ model: fill.model, stands: { name: level + "/" + id, values: fill.values,
+        ? [{ model: fill.model, stands: { name: JSON.stringify([level, id]), values: fill.values,
             path: ["levels", level, "openings", id, "fill"] } }]
         : [])),
     lay: (builder, id, body, { frame }) => environmentBuilding(builder, id, body, frame),
   },
   furnishing: {
     obstacle: true,
-    models: ({ pieces = [], rows = [] }) =>
-      [...pieces, ...rows.flatMap((row) => row.pieces)].map(({ model }) => ({ model })),
+    models: ({ pieces = [], rows = [], overrides }) => [
+      ...pieces.flatMap(({ id, model, relation }) => {
+        const common = { model, stands: { name: "", path: ["pieces", id] } };
+        if ((overrides && Object.hasOwn(overrides, id)) || relation.type !== "outline") return [common];
+        const { keys, byKey } = relation;
+        if (!byKey) return keys.length ? [common] : [];
+        const uses = keys.flatMap((key) =>
+          Object.hasOwn(byKey, key) ? [{ model: byKey[key]!,
+            stands: { name: "", direct: true, path: ["pieces", id, "relation", "byKey", key] } }] : []);
+        return uses.length === keys.length ? uses : [common, ...uses];
+      }),
+      ...rows.flatMap((row) => row.keys?.length === 0 && row.count === undefined
+        ? []
+        : row.pieces.flatMap(({ id, model }) => {
+            const common = { model, stands: { name: "", path: ["rows", row.id, "pieces", id] } };
+            if (!row.byKey) return [common];
+            const uses = row.keys.flatMap((key) => {
+              const byName = Object.hasOwn(row.byKey!, key) ? row.byKey![key] : undefined;
+              if (!byName || !Object.hasOwn(byName, id)) return [];
+              return [{ model: byName[id]!,
+                stands: { name: "", direct: true, path: ["rows", row.id, "byKey", key, id] } }];
+            });
+            return uses.length === row.keys.length ? uses : [common, ...uses];
+          })),
+    ],
     rooms: furnishedRooms,
     lay: (builder, id, body, { frame, room }) =>
       environmentFurnishing(builder, id, body, frame, room && builder.rooms.get(builder.qualify(room))),
@@ -88,8 +115,13 @@ export const ENVIRONMENT_KINDS: {
       ...stops.map(({ id, landing }) => ({ finish: landing?.finish, path: ["stops", id, "landing", "finish"] })),
     ],
     models: ({ cars, stops = [] }) => [
-      ...cars.map(({ id, model, joints = [], values }) =>
-        ({ model, stands: { name: "cars/" + id, path: ["cars", id], open: joints, values } })),
+      ...cars.map((car) => ({
+        model: car.model,
+        stands: {
+          name: "cars/" + car.id, path: ["cars", car.id],
+          open: carrierRestControls(car, stops), values: car.values,
+        },
+      })),
       ...stops.flatMap(({ id, doors, fittings = [] }) => [
         ...(doors ? [{ model: doors.fill.model, stands: { name: "stops/" + id + "/doors", path: ["stops", id, "doors", "fill"],
           open: doors.fill.joints ?? [], values: doors.fill.values } }] : []),

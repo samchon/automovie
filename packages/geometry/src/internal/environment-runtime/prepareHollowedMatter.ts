@@ -7,11 +7,17 @@ import type {
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import { cross, dot, normalize, subtract } from "../vectors/vector3";
+import { segmentPiercesTriangle } from "../mesh-crossing/segmentPiercesTriangle";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
+import { triangulatePlanarParts } from "../planar-region/triangulatePlanarParts";
+import { addScaled, boxCorners, cross, dot, normalize, subtract, toTuple } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IHollowedMatter } from "./IHollowedMatter";
+import type { IRoomFace } from "./IRoomFace";
 import { collisionIndex } from "./collisionIndex";
+import { galleryRims } from "./galleryRims";
 
 const EPS: number = 1e-6;
 const MAX_ROUGH_SUBDIV: number = 128;
@@ -52,20 +58,15 @@ export function prepareHollowedMatter(props: {
   const floorLayers: IHollowedMatter.IFloorLayer[] = [];
   const surfaces: IHollowedMatter.ISurface[] = [];
   const mouthsOut: IHollowedMatter.IMouth[] = [];
-  const separations: IHollowedMatter.ISeparation[] = [];
-
+  const physical = new Map<IRoomFace, IHollowedMatter.ITriangle[]>();
+  const supports = new Map<string, IHollowedMatter.ITriangle[]>();
   const mouthList = props.mouths ?? [];
+  const rims = new Map<(typeof mouthList)[number], number>();
   const mouthsBySpace = new Map<string, (typeof mouthList)[number][]>();
   for (const m of mouthList) {
     let bucket = mouthsBySpace.get(m.spaceId);
     if (!bucket) mouthsBySpace.set(m.spaceId, (bucket = []));
     bucket.push(m);
-    mouthsOut.push({
-      id: m.id,
-      spaceId: m.spaceId,
-      openLoops: 1,
-      center: m.center,
-    });
   }
 
   let unexpectedOpenEdges: number = 0;
@@ -86,44 +87,22 @@ export function prepareHollowedMatter(props: {
     let floorCappedMax: number = 0;
     let wallCappedMax: number = 0;
     const floorTris: IHollowedMatter.ITriangle[] = [];
-    const wallSurfaceByFace = new Map<
-      IEnvironmentRegionRecord["faces"][number],
-      readonly IHollowedMatter.ITriangle[]
-    >();
-
+    const support: IHollowedMatter.ITriangle[] = [];
+    supports.set(region.spaceId, support);
     for (const face of region.faces) {
-      if (face.kind === "floor") {
-        const built = triangulateFaceWithRoughness(face.outline, face.normal, floorBand);
-        if (built.cappedRequired > floorCappedMax) floorCappedMax = built.cappedRequired;
-        floorTris.push(...built.triangles);
+      const floor = face.kind === "floor" || (face.id.includes("/sweep/") && face.normal.y > 0.5 &&
+        !face.id.endsWith("/start") && !face.id.endsWith("/end"));
+      const coarse = triangulateFace(face);
+      physical.set(face, coarse);
+      const band = floor ? floorBand : wallBand;
+      const built = triangulateFaceWithRoughness(face, coarse, band);
+      if (floor) {
+        floorCappedMax = Math.max(floorCappedMax, built.cappedRequired);
+        for (const tri of built.triangles) floorTris.push(tri);
+        support.push(...coarse);
       } else {
-        const built = triangulateFaceWithRoughness(face.outline, face.normal, wallBand);
-        if (built.cappedRequired > wallCappedMax) wallCappedMax = built.cappedRequired;
-        wallSurfaceByFace.set(face, built.triangles);
-        surfaces.push({
-          spaceId: region.spaceId,
-          face,
-          triangles: built.triangles,
-          roughness: wallBand,
-        });
-      }
-    }
-    // For swept regions where faces are labeled "wall" around the tube circumference,
-    // collect upward-facing bottom strips (normal.y > 0.5) as walkable floor triangles too,
-    // reusing already-built surface triangles whenever floor and wall roughness match.
-    if (floorTris.length === 0) {
-      const bandsMatch: boolean = sameRoughnessBand(floorBand, wallBand);
-      for (const face of region.faces) {
-        if (face.normal.y > 0.5) {
-          const cached = bandsMatch ? wallSurfaceByFace.get(face) : undefined;
-          if (cached) {
-            floorTris.push(...cached);
-          } else {
-            const built = triangulateFaceWithRoughness(face.outline, face.normal, floorBand);
-            if (built.cappedRequired > floorCappedMax) floorCappedMax = built.cappedRequired;
-            floorTris.push(...built.triangles);
-          }
-        }
+        wallCappedMax = Math.max(wallCappedMax, built.cappedRequired);
+        surfaces.push({ spaceId: region.spaceId, face, triangles: built.triangles, roughness: wallBand });
       }
     }
 
@@ -153,24 +132,27 @@ export function prepareHollowedMatter(props: {
       roughness: floorBand,
     });
 
-    // Check every open side against declared mouths: every open mouth matches 1 declared mouth;
-    // any open side without a mouth counts as an unexpected open edge.
     const declaredMouths = mouthsBySpace.get(region.spaceId) ?? [];
-    for (const side of region.openSides) {
-      const center = side.outline && side.outline.length > 0
-        ? centroidOf(side.outline)
-        : region.frame.position;
-      const matched = declaredMouths.some((m) => {
-        const reach: number = m.radius ?? Math.max(side.width, 1);
-        const dist: number = hypotBinary64(
-          hypotBinary64(center.x - m.center.x, center.y - m.center.y),
-          center.z - m.center.z,
-        );
-        return dist <= reach + EPS;
+    const boundary = galleryRims(region.faces.flatMap((face) => physical.get(face)!));
+    unexpectedOpenEdges += boundary.broken;
+    const candidates = declaredMouths.map((mouth) => {
+      const center = mouth.center;
+      const r = mouth.radius ?? 0;
+      return { mouth, center, bounds: {
+        min: { x: center.x - r, y: center.y - r, z: center.z - r },
+        max: { x: center.x + r, y: center.y + r, z: center.z + r },
+      } };
+    });
+    const nearby = candidates.length > 4 ? collisionIndex(candidates) : null;
+    for (const loop of boundary.loops) {
+      const middle = centroidOf(loop);
+      const found = (nearby ? nearby({ min: middle, max: middle }) : candidates).find(({ mouth, center }) => {
+        if (mouth.radius === undefined) return dist3(middle, center) <= EPS;
+        const reach = mouth.radius + weldDistance(mouth.radius);
+        return loop.every((point) => dist3(point, center) <= reach);
       });
-      if (!matched) {
-        ++unexpectedOpenEdges;
-      }
+      if (found) rims.set(found.mouth, (rims.get(found.mouth) ?? 0) + 1);
+      else unexpectedOpenEdges += loop.length;
     }
 
     // Check breakthrough against host outer boundary outside declared mouths.
@@ -188,81 +170,41 @@ export function prepareHollowedMatter(props: {
     }
   }
 
-  // Pairwise matter thickness between nearby hollowing regions using `collisionIndex` broadphase
-  // (preventing O(N^2) work across distant regions), lazy per-region coarse triangles,
-  // and exact vertex-triangle + edge-edge triangle separation when AABBs overlap.
-  const coarseCache = new Map<
-    string,
-    {
-      readonly tris: readonly IBoundedTriangle[];
-      readonly index: ((q: IAutoMovieWorldBounds) => readonly IBoundedTriangle[]) | null;
-    }
-  >();
-  const getCoarse = (region: IEnvironmentRegionRecord) => {
-    let entry = coarseCache.get(region.spaceId);
-    if (!entry) {
+  for (const mouth of mouthList) mouthsOut.push({ id: mouth.id, spaceId: mouth.spaceId,
+    center: mouth.center, openLoops: rims.get(mouth) ?? 0 });
+
+  // A local floor query has no pair output. A required minimum, unlike an optional
+  // table, can produce findings, so compute it before returning the result.
+  let measured: IHollowedMatter.ISeparation[] | undefined;
+  function separations(): IHollowedMatter.ISeparation[] {
+    if (measured) return measured;
+    const rows: IHollowedMatter.ISeparation[] = [];
+    const coarse = new Map<IEnvironmentRegionRecord, ReturnType<typeof build>>();
+    function build(region: IEnvironmentRegionRecord) {
       const tris: IBoundedTriangle[] = [];
-      for (const f of region.faces) {
-        for (const tri of triangulateFace(f.outline)) {
-          tris.push({ tri, bounds: triangleBounds3D(tri) });
-        }
-      }
-      entry = { tris, index: tris.length > 4 ? collisionIndex(tris) : null };
-      coarseCache.set(region.spaceId, entry);
+      for (const f of region.faces) for (const tri of physical.get(f)!)
+        tris.push({ tri, bounds: triangleBounds3D(tri) });
+      return { tris, index: tris.length > 4 ? collisionIndex(tris) : null };
     }
-    return entry;
-  };
-
-  const indexedRegions = props.regions.map((region, index) => ({
-    index,
-    region,
-    bounds: region.bounds,
-  }));
-  const regionSepIndex = indexedRegions.length > 2 ? collisionIndex(indexedRegions) : null;
-  const nearReach: number = Math.max(props.minThicknessMeters ?? 0, 5) + EPS;
-
-  for (let i: number = 0; i < indexedRegions.length; ++i) {
-    const a = indexedRegions[i]!.region;
-    const peers = regionSepIndex
-      ? regionSepIndex({
-          min: {
-            x: a.bounds.min.x - nearReach,
-            y: a.bounds.min.y - nearReach,
-            z: a.bounds.min.z - nearReach,
-          },
-          max: {
-            x: a.bounds.max.x + nearReach,
-            y: a.bounds.max.y + nearReach,
-            z: a.bounds.max.z + nearReach,
-          },
-        })
-      : indexedRegions;
-    for (const peer of peers) {
-      if (peer.index <= i) continue;
-      const b = peer.region;
-      const sep = measureRegionSeparation(a, b, getCoarse);
-      separations.push({
-        firstSpaceId: a.spaceId,
-        secondSpaceId: b.spaceId,
-        thicknessMeters: sep.distance,
-        at: sep.midpoint,
-      });
-      if (
-        props.minThicknessMeters !== undefined &&
-        sep.distance + EPS < props.minThicknessMeters
-      ) {
-        faults.push(
-          new EnvironmentFault(
-            ["hollows", a.spaceId, b.spaceId],
-            `Matter thickness between "${a.spaceId}" and "${b.spaceId}" is ${Number(sep.distance.toFixed(6))} m, below required ${props.minThicknessMeters} m`,
-            undefined,
-            undefined,
-            sep.distance,
-          ),
-        );
+    function read(region: IEnvironmentRegionRecord) {
+      let cached = coarse.get(region);
+      if (!cached) coarse.set(region, cached = build(region));
+      return cached;
+    }
+    for (const [i, a] of props.regions.entries()) {
+      for (let j = i + 1; j < props.regions.length; ++j) {
+        const b = props.regions[j]!;
+        const sep = measureRegionSeparation(a, b, read);
+        rows.push({ firstSpaceId: a.spaceId, secondSpaceId: b.spaceId, thicknessMeters: sep.distance, at: sep.midpoint });
+        if (props.minThicknessMeters !== undefined && sep.distance < props.minThicknessMeters)
+          faults.push(new EnvironmentFault(["hollows", a.spaceId, b.spaceId],
+            `Matter thickness between "${a.spaceId}" and "${b.spaceId}" is ${sep.distance} m, below required ${props.minThicknessMeters} m`,
+            undefined, undefined, sep.distance));
       }
     }
+    return measured = rows;
   }
+  if (props.minThicknessMeters !== undefined) separations();
 
   // Spatial AABB index over floor layers + per-layer 2D XZ triangle index so querying one
   // large rough gallery reads O(1) local triangles and zero triangles of distant galleries.
@@ -271,7 +213,7 @@ export function prepareHollowedMatter(props: {
   const indexedLayers = floorLayers.map((layer, index) => {
     if (layer.bounds.min.y < minFloorY) minFloorY = layer.bounds.min.y;
     if (layer.bounds.max.y > maxFloorY) maxFloorY = layer.bounds.max.y;
-    const xzTris = layer.triangles.map((tri) => ({
+    const xzTris = supports.get(layer.spaceId)!.map((tri) => ({
       tri,
       bounds: triangleBoundsXZ(tri),
     }));
@@ -362,20 +304,11 @@ export function prepareHollowedMatter(props: {
     floorLayers,
     surfaces,
     mouths: mouthsOut,
-    separations,
+    get separations() { return separations(); },
     unexpectedOpenEdges,
     faults,
     floorAt,
   };
-}
-
-function sameRoughnessBand(
-  a: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null,
-  b: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null,
-): boolean {
-  if (a === b) return true;
-  if (a === null || b === null) return false;
-  return a.amplitude === b.amplitude && a.wavelength === b.wavelength;
 }
 
 function validateRoughnessBand(
@@ -399,113 +332,171 @@ function validateRoughnessBand(
   return band;
 }
 
-function triangulateFace(
-  outline: readonly IAutoMovieVector3[],
-): IHollowedMatter.ITriangle[] {
-  if (outline.length < 3) return [];
-  const tris: IHollowedMatter.ITriangle[] = [];
-  const p0 = outline[0]!;
-  for (let i: number = 1; i + 1 < outline.length; ++i) {
-    tris.push({ a: p0, b: outline[i]!, c: outline[i + 1]! });
+function triangulateFace(face: IRoomFace): IHollowedMatter.ITriangle[] {
+  const ring = face.outline;
+  if (ring.length < 3) return [];
+  if (ring.length === 3 && !face.holes.length && !face.openings.length)
+    return [{ a: ring[0]!, b: ring[1]!, c: ring[2]! }];
+  const origin = ring[0]!;
+  const u = normalize(subtract(ring[1]!, origin));
+  const v = cross(face.normal, u);
+  const plan = (p: IAutoMovieVector3) => {
+    const d = subtract(p, origin);
+    return { x: dot(d, u), y: dot(d, v) };
+  };
+  const result: IHollowedMatter.ITriangle[] = [];
+  const domain = { outer: ring.map(plan), holes: face.holes.map((h) => h.map(plan)) };
+  const domains = face.openings.length ? combinePlanarRegions([domain],
+    face.openings.map((o) => ({ outer: o.outline.map(plan) })), "difference").value ?? [] : [domain];
+  const source = [ring, ...face.holes].flat();
+  for (const row of domains) {
+    const parts = triangulatePlanarParts(row.outer, row.holes ?? [], face.id);
+    for (const part of parts.value) {
+      const points = part.points.map(({ x, y }, i) => !face.openings.length && parts.success
+        ? source[part.sourceIndices[i]!]! : addScaled(addScaled(origin, u, x), v, y));
+      for (let i = 0; i < part.triangles.length; i += 3)
+        result.push({ a: points[part.triangles[i]!]!, b: points[part.triangles[i + 1]!]!,
+          c: points[part.triangles[i + 2]!]! });
+    }
   }
-  return tris;
+  return result;
 }
 
-/**
- * Triangulate a face and apply deterministic binary64 normal roughness when
- * `amplitude > 0`, keeping boundary loop vertices pinned at zero displacement so
- * adjacent faces and declared mouths remain watertight.
- */
+/** Material axes follow the first face edge and inward normal through rigid moves. */
 function triangulateFaceWithRoughness(
-  outline: readonly IAutoMovieVector3[],
-  normal: IAutoMovieVector3,
+  face: IRoomFace, coarse: IHollowedMatter.ITriangle[],
   roughness: IAutoMovieEnvironmentEnclosed.IRoughnessBand | null,
-): { readonly triangles: IHollowedMatter.ITriangle[]; readonly cappedRequired: number } {
-  if (outline.length < 3) return { triangles: [], cappedRequired: 0 };
-  if (roughness === null || !(roughness.amplitude > 0)) {
-    return { triangles: triangulateFace(outline), cappedRequired: 0 };
-  }
+): { triangles: IHollowedMatter.ITriangle[]; cappedRequired: number } {
+  if (!roughness?.amplitude || !coarse.length) return { triangles: coarse, cappedRequired: 0 };
   const { amplitude, wavelength } = roughness;
-  const k: number = (2 * Math.PI) / wavelength;
-  const nUnit: IAutoMovieVector3 = normalize(normal);
-  const upRef: IAutoMovieVector3 =
-    Math.abs(nUnit.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-  const tangentU: IAutoMovieVector3 = normalize(cross(upRef, nUnit));
-  const tangentV: IAutoMovieVector3 = cross(nUnit, tangentU);
-
-  const displaceInterior = (p: IAutoMovieVector3, weight: number): IAutoMovieVector3 => {
-    const u: number = dot(p, tangentU);
-    const v: number = dot(p, tangentV);
-    const offset: number = amplitude * weight * sinBinary64(k * u) * cosBinary64(k * v);
-    return {
-      x: p.x + nUnit.x * offset,
-      y: p.y + nUnit.y * offset,
-      z: p.z + nUnit.z * offset,
-    };
-  };
-
-  if (outline.length === 4) {
-    const p0 = outline[0]!;
-    const p1 = outline[1]!;
-    const p2 = outline[2]!;
-    const p3 = outline[3]!;
-    const lenU: number = Math.max(dist3(p0, p1), dist3(p3, p2));
-    const lenV: number = Math.max(dist3(p0, p3), dist3(p1, p2));
-    const rawCols: number = Math.ceil(lenU / (wavelength * 0.5));
-    const rawRows: number = Math.ceil(lenV / (wavelength * 0.5));
-    const requiredMax: number = Math.max(rawCols, rawRows);
-    const nextEven = (n: number): number => (n % 2 === 0 ? n : n + 1);
-    const cols: number = Math.max(2, Math.min(MAX_ROUGH_SUBDIV, nextEven(rawCols)));
-    const rows: number = Math.max(2, Math.min(MAX_ROUGH_SUBDIV, nextEven(rawRows)));
-    const grid: IAutoMovieVector3[][] = [];
-    for (let r: number = 0; r <= rows; ++r) {
-      const tv: number = r / rows;
-      const rowPts: IAutoMovieVector3[] = [];
-      for (let c: number = 0; c <= cols; ++c) {
-        const tu: number = c / cols;
-        const b00: number = (1 - tu) * (1 - tv);
-        const b10: number = tu * (1 - tv);
-        const b11: number = tu * tv;
-        const b01: number = (1 - tu) * tv;
-        const base: IAutoMovieVector3 = {
-          x: b00 * p0.x + b10 * p1.x + b11 * p2.x + b01 * p3.x,
-          y: b00 * p0.y + b10 * p1.y + b11 * p2.y + b01 * p3.y,
-          z: b00 * p0.z + b10 * p1.z + b11 * p2.z + b01 * p3.z,
-        };
-        const onBorder: boolean = r === 0 || r === rows || c === 0 || c === cols;
-        // Smoothly taper to 0 on boundary edges so seams and mouths stay closed.
-        const edgeWeight: number = onBorder
-          ? 0
-          : Math.min(1, 4 * Math.min(tu, 1 - tu) * Math.min(tv, 1 - tv) * 4);
-        rowPts.push(onBorder ? base : displaceInterior(base, edgeWeight));
-      }
-      grid.push(rowPts);
-    }
-    const tris: IHollowedMatter.ITriangle[] = [];
-    for (let r: number = 0; r < rows; ++r) {
-      for (let c: number = 0; c < cols; ++c) {
-        const a = grid[r]![c]!;
-        const b = grid[r]![c + 1]!;
-        const d = grid[r + 1]![c + 1]!;
-        const e = grid[r + 1]![c]!;
-        tris.push({ a, b, c: d }, { a, b: d, c: e });
-      }
-    }
-    return {
-      triangles: tris,
-      cappedRequired: requiredMax > MAX_ROUGH_SUBDIV ? requiredMax : 0,
-    };
+  const origin = face.outline[0]!;
+  const u = normalize(subtract(face.outline[1]!, origin));
+  const v = cross(face.normal, u);
+  const k = 2 * Math.PI / wavelength;
+  const triangles: IHollowedMatter.ITriangle[] = [];
+  let span = 0;
+  for (const p of face.outline) {
+    const d = subtract(p, origin);
+    span = Math.max(span, Math.abs(dot(d, u)), Math.abs(dot(d, v)));
   }
-
-  // General polygon face: pin boundary loop and displace a displaced centroid hub.
-  const center: IAutoMovieVector3 = displaceInterior(centroidOf(outline), 1);
-  const tris: IHollowedMatter.ITriangle[] = [];
-  for (let i: number = 0; i < outline.length; ++i) {
-    const a = outline[i]!;
-    const b = outline[(i + 1) % outline.length]!;
-    tris.push({ a: center, b: a, c: b });
+  // Four samples per cycle where possible. The Nyquist limit determines
+  // whether the requested wavelength can be represented at all.
+  const cycles = span / wavelength;
+  const required = Math.max(1, Math.ceil(cycles - weldDistance(cycles)));
+  const divisions = Math.min(4 * required, MAX_ROUGH_SUBDIV);
+  const boundary = new Map<IAutoMovieVector3, Set<IAutoMovieVector3>>();
+  function toggle(a: IAutoMovieVector3, b: IAutoMovieVector3): void {
+    let row = boundary.get(a);
+    if (!row) boundary.set(a, row = new Set());
+    if (!row.delete(b)) row.add(b);
   }
-  return { triangles: tris, cappedRequired: 0 };
+  for (const { a, b, c } of coarse) {
+    toggle(a, b);
+    toggle(b, a);
+    toggle(a, c);
+    toggle(c, a);
+    toggle(b, c);
+    toggle(c, b);
+  }
+  for (const { a, b, c } of coarse) {
+    const first = triangles.length;
+    const ab = subtract(b, a);
+    const ac = subtract(c, a);
+    const pinAB = boundary.get(a)?.has(b);
+    const pinAC = boundary.get(a)?.has(c);
+    const pinBC = boundary.get(b)?.has(c);
+    let previous: IAutoMovieVector3[] = [];
+    for (let i = 0; i <= divisions; ++i) {
+      const row: IAutoMovieVector3[] = [];
+      for (let j = 0; j <= divisions - i; ++j) {
+        const p = addScaled(addScaled(a, ab, i / divisions), ac, j / divisions);
+        const pinned = (i === 0 && pinAC) || (j === 0 && pinAB) || (i + j === divisions && pinBC) ||
+          (i === 0 && j === 0) || i === divisions || j === divisions;
+        const d = subtract(p, origin);
+        row.push(pinned ? p : addScaled(p, face.normal,
+          amplitude * sinBinary64(k * dot(d, u)) * cosBinary64(k * dot(d, v))));
+        if (i > 0) {
+          if (j > 0) triangles.push({ a: previous[j]!, b: row[j - 1]!, c: row[j]! });
+          triangles.push({ a: previous[j]!, b: row[j]!, c: previous[j + 1]! });
+        }
+      }
+      previous = row;
+    }
+    // A narrow triangle can miss every extremum near its centroid, and a
+    // regular grid can hit only nodes. At each corner and the centroid,
+    // intersect nearby cosine extrema with the triangle in material space.
+    // The number of slices stays bounded even for a sub-grid wavelength.
+    const uv = [a, b, c].map((point) => {
+      const d = subtract(point, origin);
+      return { x: dot(d, u) / wavelength, y: dot(d, v) / wavelength };
+    });
+    const rows = new Set<number>();
+    const ys = uv.map((p) => p.y);
+    for (const value of [(ys[0]! + ys[1]! + ys[2]!) / 3, ...ys]) {
+      rows.add(Math.floor(2 * value));
+      rows.add(Math.ceil(2 * value));
+    }
+    const det = dot(cross(ab, ac), face.normal);
+    const snap = (n: number) => Math.abs(n - Math.round(n)) <= weldDistance(divisions) ? Math.round(n) : n;
+    const visited = new Set<number>();
+    const found = new Set<number>();
+    const weight = Math.min(1e-5, 1e-5 * wavelength * divisions / (32 * span));
+    for (const line of rows) {
+      if (found.size === 2) break;
+      const y = line / 2;
+      const xs: number[] = [];
+      for (const [i, p] of uv.entries()) {
+        const q = uv[(i + 1) % 3]!;
+        if (snap(2 * p.y) === line) xs.push(p.x);
+        if (y > Math.min(p.y, q.y) && y < Math.max(p.y, q.y))
+          xs.push(p.x + (q.x - p.x) * ((y - p.y) / (q.y - p.y)));
+      }
+      if (xs.length < 2) continue;
+      const left = Math.min(...xs);
+      const right = Math.max(...xs);
+      for (const sign of [1, -1]) {
+        if (found.has(sign)) continue;
+        const phase = (line % 2 === 0 ? sign : -sign) / 4;
+        const firstPeak = Math.ceil(left - phase) + phase;
+        const lastPeak = Math.floor(right - phase) + phase;
+        if (firstPeak > lastPeak) continue;
+        if (insert(sign === 1 ? firstPeak : lastPeak, y)) found.add(sign);
+      }
+    }
+    function insert(x: number, y: number): boolean {
+      const d = addScaled(addScaled(origin, u, wavelength * x), v, wavelength * y);
+      const offset = subtract(d, a);
+      let r = snap(divisions * dot(cross(offset, ac), face.normal) / det);
+      let s = snap(divisions * dot(cross(ab, offset), face.normal) / det);
+      if (!(r >= -EPS && s >= -EPS && r + s <= divisions + EPS)) return false;
+      // An extremum on the rim is approached from inside, leaving the
+      // shared seam undisturbed. Bound the shift by a fraction of a cycle.
+      if (r <= EPS || s <= EPS || r + s >= divisions - EPS) {
+        r = Math.max(0, r) * (1 - weight / divisions) + weight / 3;
+        s = Math.max(0, s) * (1 - weight / divisions) + weight / 3;
+      }
+      if (Number.isInteger(r) && Number.isInteger(s)) return true;
+      if (!(r > 0 && s > 0 && r + s < divisions)) return false;
+      const i = Math.floor(r);
+      const j = Math.floor(s);
+      const second = i + j < divisions - 1 && snap((r - i) + (s - j)) > 1;
+      const index = first + i * (2 * divisions - i) + 2 * j + Number(second);
+      if (visited.has(index)) return false;
+      visited.add(index);
+      const old = triangles[index]!;
+      // Move an extremum on a shared grid edge just inside its cell. Limit
+      // the phase change to 1e-5 radians even for sub-grid wavelengths.
+      const third = second ? 2 / 3 : 1 / 3;
+      const p = addScaled(addScaled(a, ab, (r + weight * (i + third - r)) / divisions),
+        ac, (s + weight * (j + third - s)) / divisions);
+      const delta = subtract(p, origin);
+      const peak = addScaled(p, face.normal, amplitude * sinBinary64(k * dot(delta, u)) * cosBinary64(k * dot(delta, v)));
+      triangles[index] = { a: old.a, b: old.b, c: peak };
+      triangles.push({ a: old.b, b: old.c, c: peak }, { a: old.c, b: old.a, c: peak });
+      return true;
+    }
+  }
+  return { triangles, cappedRequired: 2 * required > MAX_ROUGH_SUBDIV ? 2 * required : 0 };
 }
 
 function triangleBounds3D(t: IHollowedMatter.ITriangle): IAutoMovieWorldBounds {
@@ -591,17 +582,19 @@ function detectBreakthroughs(
   ];
   for (const [face, excess, pt] of checks) {
     if (excess <= EPS) continue;
+    const corners = boxCornersOnFace(region, face, pt);
     const coveredByMouth = mouths.some((m) => {
-      const r: number = m.radius ?? 2;
-      const d: number = hypotBinary64(
-        hypotBinary64(pt.x - m.center.x, pt.y - m.center.y),
-        pt.z - m.center.z,
-      );
-      return d <= r + excess + EPS;
+      const r = m.radius ?? 0;
+      return corners.every((p) => dist3(p, m.center) <= r + weldDistance(r));
     });
     if (!coveredByMouth) out.push({ face, excess });
   }
   return out;
+}
+
+function boxCornersOnFace(region: IAutoMovieWorldBounds, face: string, pt: IAutoMovieVector3) {
+  const axis = face === "top" || face === "bottom" ? "y" : face.endsWith("X") ? "x" : "z";
+  return boxCorners(region.min, region.max).map((p) => ({ ...p, [axis]: pt[axis] }));
 }
 
 function measureRegionSeparation(
@@ -613,7 +606,7 @@ function measureRegionSeparation(
   },
 ): { readonly distance: number; readonly midpoint: IAutoMovieVector3 } {
   const boxSep = measureBoundsSeparation(a.bounds, b.bounds);
-  if (boxSep.distance > 0 || a.faces.length === 0 || b.faces.length === 0) {
+  if (a.faces.length === 0 || b.faces.length === 0) {
     return boxSep;
   }
   // When AABBs overlap (e.g. diagonal or stepped galleries), measure exact triangle-triangle
@@ -694,6 +687,15 @@ function triangleToTriangleClosest(
     [tb.b, tb.c],
     [tb.c, tb.a],
   ];
+  for (const [edges, face] of [[edgesA, tb], [edgesB, ta]] as const) {
+    const triangle = [toTuple(face.a), toTuple(face.b), toTuple(face.c)];
+    for (const [a, b] of edges) {
+      if (segmentPiercesTriangle(toTuple(a), toTuple(b), triangle, 0, (p) => {
+        bestMid = { x: p[0]!, y: p[1]!, z: p[2]! };
+        return true;
+      })) return { distance: 0, midpoint: bestMid };
+    }
+  }
   for (const [a0, a1] of edgesA) {
     for (const [b0, b1] of edgesB) {
       const [p, q] = closestPointsOnSegments(a0, a1, b0, b1);

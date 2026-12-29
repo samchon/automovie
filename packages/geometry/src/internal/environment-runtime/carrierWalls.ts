@@ -19,6 +19,8 @@ export function carrierWalls(
   holes: ReadonlyMap<string, readonly ICarrierHole[]>, start: number, end: number,
 ): { readonly outline: IAutoMovieVector2[]; readonly from: number; readonly to: number }[] {
   const runs: { outline: IAutoMovieVector2[]; from: number; to: number }[] = [];
+  // Match the axial tolerance used to admit a doorway at the end of the way.
+  const axial = weldDistance(end - start);
   const shut = (side: Side): boolean => !open.includes(side);
   for (const side of ["-x", "+x", "-y", "+y"] as const) {
     if (!shut(side)) continue;
@@ -73,7 +75,7 @@ export function carrierWalls(
       const low: number = cuts[i]!;
       let from: number = start;
       const run = (to: number): void => {
-        if (to <= from) return;
+        if (to - from <= axial) return;
         const [a, b] = [near, near + wall];
         const corners: readonly (readonly [number, number])[] = [
           [a, low],

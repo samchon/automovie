@@ -4,6 +4,8 @@ import { describe, it } from "vitest";
 
 import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { AutoMovieGeometryEnvironment as Environment } from "../../environment/AutoMovieGeometryEnvironment";
+import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLayout } from "./environmentLayout";
@@ -264,4 +266,57 @@ describe("environmentAir", () => {
     assert.equal(airOverlap.mediumAt({ x: 4.5, y: 1.5, z: 3 }).spaceId, "clash/first");
     assert.deepEqual(airOverlap.mediumAt({ x: 4.5, y: 1.5, z: 3 }).medium, HAZE);
   });
+});
+
+it("integrates extinction with height", () => {
+  const region = buildEnclosedRegion({
+    spaceId: "fog", path: ["fog"], declarationIndex: 0,
+    spec: {
+      extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 10, depth: 2 }, height: 4 },
+      air: { medium: { ...HAZE, layer: { baseHeight: 0, scaleHeight: 0.5 } } },
+    },
+  }).record;
+  const air = prepareEnvironmentAir({ regions: [region] });
+  const p = (x: number, y: number) => ({ x, y, z: 1 });
+  const ray = (a: ReturnType<typeof p>, b: ReturnType<typeof p>) => air.intervalsAlongRay(a,b).transmittance;
+  assert.ok(Math.abs(ray(p(-2,1), p(12,1)) - expBinary64(-expBinary64(-2))) < 1e-13);
+  const expected = expBinary64(-0.1 * Math.sqrt(101) * (1 - expBinary64(-2)) / 2);
+  assert.ok(Math.abs(ray(p(0,0), p(10,1)) - expected) < 1e-13);
+  assert.ok(Math.abs(ray(p(10,1), p(0,0)) - expected) < 1e-13);
+  assert.ok(Math.abs(ray(p(0,0), p(5,0.5)) * ray(p(5,0.5), p(10,1)) - expected) < 1e-13);
+});
+
+it("rejects a cyclic room parent before air selection", () => {
+  const make = (id: string, index: number, parent?: string) => buildEnclosedRegion({
+    spaceId: id, path: ["wing", id], declarationIndex: index,
+    spec: {
+      inside: parent ? ["wing", parent] : undefined,
+      extrude: index === 0
+        ? { outline: { type: "rectangle", x: 0, z: 0, width: 8, depth: 8 }, height: 4 }
+        : { outline: { type: "rectangle", x: 2, z: 2, width: 2, depth: 2 }, height: 3 },
+      air: { medium: index === 0 ? HAZE : null },
+    },
+  }).record;
+  for (const cycle of [false, true, false]) {
+    const regions = [make("A",0,cycle ? "B" : undefined), make("B",1,"A")];
+    const rooms = regions.map((r) => ({ ...r, faces: r.faces.map((f) => ({...f, openings: []})) }));
+    const air = prepareEnvironmentAir({ regions });
+    const overlap = checkRegionOverlaps(regions);
+    const point = { x: 3, y: 1, z: 3 };
+    const expected = cycle ? "A" : "B";
+    assert.equal(Environment.roomOfPoint(rooms, point)?.spaceId, expected);
+    assert.equal(Environment.prepareRoomLocator(rooms).at(point)?.spaceId, expected);
+    assert.equal(air.mediumAt(point).spaceId, expected);
+    assert.deepEqual(air.mediumAt(point).medium, cycle ? HAZE : null);
+    assert.deepEqual(air.mediumAt({ x: 1, y: 1, z: 1 }).medium, HAZE);
+    assert.equal(overlap.overlaps.length, cycle ? 1 : 0);
+    assert.deepEqual(air.faults.map((f) => f.segments), cycle
+      ? ["A","B"].map((id) => ["entries","wing",id,"content","inside"]) : []);
+    assert.deepEqual(overlap.faults.slice(0,air.faults.length).map((f) => f.message), air.faults.map((f) => f.message));
+  }
+  for (const parent of ["A","missing"]) {
+    const regions = [make("A",0,parent)];
+    assert.equal(checkRegionOverlaps(regions).faults.length, 1);
+    assert.equal(prepareEnvironmentAir({ regions }).faults.length, 1);
+  }
 });

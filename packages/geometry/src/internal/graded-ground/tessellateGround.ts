@@ -55,6 +55,24 @@ export function tessellateGround(
     ({ pieces }: IGroundFace, i: number): IBorder[] =>
       pieces.map((piece: readonly Corner[]): IBorder => createBorder(i, piece)),
   );
+  // Cut both sides separately so neither an off-lattice crest nor a shoulder
+  // is bridged by a facet. A segment endpoint cuts its target profile too.
+  const strips: IBorder[] = [];
+  for (const line of ground.lines ?? []) {
+    for (const [i, a] of line.points.entries()) {
+      const b = line.points[i + 1] ?? (line.closed ? line.points[0] : undefined);
+      if (!b) continue;
+      const length = hypotBinary64(b.x - a.x, b.z - a.z);
+      if (!length) continue;
+      const dx = (a.z - b.z) * line.falloffWidth / length;
+      const dz = (b.x - a.x) * line.falloffWidth / length;
+      strips.push(
+        createBorder(i, [a, b, { x: b.x + dx, z: b.z + dz }, { x: a.x + dx, z: a.z + dz }]),
+        createBorder(i, [b, a, { x: a.x - dx, z: a.z - dz }, { x: b.x - dx, z: b.z - dz }]),
+      );
+    }
+  }
+  const stripIndex = prepareBorderIndex(strips);
   const bedIndex = prepareBorderIndex(beds);
   const borderIndex = prepareBorderIndex(borders);
 
@@ -166,6 +184,10 @@ export function tessellateGround(
       parts = inside === null ? [] : [{ ring: inside, face: rest, bed: null }];
     }
     if (parts.length > 0) {
+      for (const strip of stripIndex(box)) {
+        cut = true;
+        parts = parts.flatMap((part) => divideDraft(part, strip, {}, clip));
+      }
       for (const bed of bedIndex(box)) {
         cut = true;
         parts = parts.flatMap((part: IDraft): readonly IDraft[] =>
@@ -242,7 +264,7 @@ export function tessellateGround(
     );
     const start: number = findFanCorner(corners, clip);
     const vertices: readonly number[] = ring.map((index: number): number =>
-      vertexOf(mesh, part.bed, part.bedIndex, index),
+      vertexOf(mesh, part.bed, part.bedIndex, index, corners),
     );
     if (start >= 0) {
       for (let i: number = 1; i + 1 < ring.length; ++i)
@@ -276,12 +298,27 @@ export function tessellateGround(
     bed: IGroundBed | null,
     bedOrdinal: number,
     index: number,
+    corners: readonly Corner[],
   ): number {
     const key: number = (bedOrdinal + 1) * stride + index;
     const known: number | undefined = mesh.vertices.get(key);
     if (known !== undefined) return known;
     const { x: px, z: pz }: Corner = weld.points[index]!;
-    const vertex: number = addVertex(mesh, bed, px, pz);
+    const slope = ground.at(px, pz, bed);
+    if (slope.across && slope.sides) {
+      // Each part is convex. Its centre lies strictly on the side it draws.
+      let offset = 0;
+      for (const p of corners)
+        offset += (p.x - px) * slope.across.x + (p.z - pz) * slope.across.z;
+      const side = offset > 0 ? 1 : 0;
+      const sideKey = -1 - 2 * key - side;
+      const existing = mesh.vertices.get(sideKey);
+      if (existing !== undefined) return existing;
+      const vertex = addVertex(mesh, bed, px, pz, { value: slope.value, ...slope.sides[side]! });
+      mesh.vertices.set(sideKey, vertex);
+      return vertex;
+    }
+    const vertex: number = addVertex(mesh, bed, px, pz, slope);
     mesh.vertices.set(key, vertex);
     return vertex;
   }
@@ -291,8 +328,8 @@ export function tessellateGround(
     bed: IGroundBed | null,
     px: number,
     pz: number,
+    slope: IGroundSlope = ground.at(px, pz, bed),
   ): number {
-    const slope: IGroundSlope = ground.at(px, pz, bed);
     const normal: IAutoMovieVector3 = upwardNormal(-slope.x, 1, -slope.z)!;
     mesh.positions.push(px, slope.value, pz);
     mesh.normals.push(normal.x, normal.y, normal.z);

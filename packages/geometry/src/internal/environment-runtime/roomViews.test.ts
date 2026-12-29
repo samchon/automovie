@@ -9,6 +9,7 @@ import { describe, it } from "vitest";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { box as tessellateBox } from "../primitive-meshing/box";
+import { inverse, preparePoint } from "../rigid-transforms/rigidTransform";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
@@ -45,6 +46,32 @@ const inside = ({ x, z }: IAutoMovieVector3): boolean =>
   x > 0.1 && z > 0.1 && ((x < 5.9 && z < 2.9) || (x < 2.9 && z < 5.9));
 
 describe("roomViews", () => {
+  it("keeps room view eyes inside a rolled cabin", () => {
+    for (const roll of [0, 30, 90]) {
+      const frame = { position: { x: 1, y: 3, z: -2 }, rotation: prepareAxisAngle({ x: 0, y: 0, z: 1 })(roll) };
+      const local = preparePoint(inverse(frame));
+      const state = environmentLayout({ scope: [], models: { next: new Map() },
+        source: { type: "environment", id: "yard", frame, entries: [
+          { type: "place", id: "house", place: {}, content: { type: "building", wallThickness: 0.2,
+            slabThickness: 0.1, finish: { color: "#ffffff" }, levels: [{ id: "low", height: 3,
+              rooms: [{ id: "loft", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }] } },
+        ] } }, digestTestContent, refuse);
+      const stands = (eye: IAutoMovieVector3): boolean => {
+        const { x, y, z } = local(eye);
+        return x > 1 && x < 5 && y > 0.5 && y < 2.5 && z > 1 && z < 3;
+      };
+      for (const limits of [LIMITS, { ...LIMITS, stands }]) {
+        const { views } = roomViews(state, ROOM, limits, refuse);
+        assert.ok(views.length > 0, String(roll));
+        for (const { position } of views) {
+          const { x, y, z } = local(position);
+          assert.ok(x > 0.1 && x < 5.9 && y > 0 && y < 3 && z > 0.1 && z < 3.9);
+          if (limits.stands) assert.ok(stands(position));
+        }
+      }
+    }
+  });
+
   it("reads both wings of a corner room from eyes that stand in it", () => {
     const { views, area, read, unread } = roomViews(corner(), ROOM, LIMITS, refuse);
     // Floor and ceiling of 5.8 by 2.8 and 2.8 by 3 m, and 23.2 m of wall 3 m high.

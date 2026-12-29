@@ -39,7 +39,7 @@ export namespace ICarrier {
     readonly stop: IAutoMovieEnvironmentCarrierStop;
 
     /** The cars that stop here, at least one. */
-    readonly served: readonly ICar[];
+    readonly served: ReadonlyMap<ICar, ICarrierEdge>;
     readonly edge: ICarrierEdge;
 
     /** The edge in the frame that runs on the way. */

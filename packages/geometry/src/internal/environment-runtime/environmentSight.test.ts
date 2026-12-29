@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
+  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentSight,
   IAutoMovieSpaceLayer,
   IAutoMovieVector3,
@@ -11,6 +12,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { digestTestContent } from "../test/model/digestTestContent";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { environmentFrame } from "./environmentFrame";
+import { environmentMass } from "./environmentMass";
+import { environmentLayout } from "./environmentLayout";
+import { evaluateDeclaredSights } from "./evaluateDeclaredSights";
 import { environmentSight } from "./environmentSight";
 
 const ID_ROT = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -565,4 +572,194 @@ describe("environmentSight D7", () => {
     assert.ok(splitAnswers[0]!.bounds.min < 1, `Expected bounds.min < 1 with central wall pillar, got ${splitAnswers[0]!.bounds.min}`);
     assert.notEqual(splitAnswers[0]!.verdict, "met");
   });
+});
+
+const view: IAutoMovieEnvironmentSight = {
+  id: "view", from: ["eye"], to: ["target"], bound: "at-least", share: 0.5,
+};
+function sightLayout() {
+  const input: IEnvironmentInput = {
+    scope: [], models: { next: new Map() },
+    source: { type: "environment", id: "set", entries: [], sights: [view] },
+  };
+  const state = environmentLayout(input, digestTestContent, (f) => assert.fail(f));
+  for (const [id, z] of [["eye",0],["target",10]] as const)
+    state.anchors.push({ path: [id], frame: environmentFrame({x:0,y:1,z}) });
+  return { input, state };
+}
+
+it("blocks sight through a ridge but admits a tunnel", () => {
+  const { input, state } = sightLayout();
+  function check(height: number, offset: number | null, count = 0) {
+    const ring = (left: number, right: number, start: number, end: number) =>
+      [{x:left,z:start},{x:right,z:start},{x:right,z:end},{x:left,z:end}];
+    let visits = 0;
+    const collisions = Array.from({ length: count + 1 }, (_, i): IAutoMovieEnvironmentCollisionShape => {
+      const x = 10 * i;
+      return {
+        id: String(i), entryId: String(i), partId: null, material: null, anchored: true, frame: environmentFrame(),
+        bounds: { min: { x: x - 2, y: 0, z: 0 }, max: { x: x + 2, y: height, z: 10 } },
+        get geometry(): IAutoMovieEnvironmentCollisionShape["geometry"] {
+          ++visits;
+          return {
+            kind: "ground", key: String(i), spaceId: "hill", surfaceId: "ridge",
+            boundary: ring(x - 2, x + 2, 0, 10),
+            holes: offset === null ? [] : [ring(x + offset - 0.2, x + offset + 0.2, 1, 9)],
+            rule: { kind: "heightfield", originX: x - 2, originZ: 0, columns: 2, rows: 3,
+              spacingX: 4, spacingZ: 5, samples: [0, 0, height, height, 0, 0] },
+          };
+        },
+      };
+    });
+    const [answer] = evaluateDeclaredSights(input, { ...state, collisions }, []);
+    assert.equal(visits, height >= 1 ? 1 : 0);
+    return answer!;
+  }
+  for (const count of [8,16]) assert.deepEqual(check(3,null,count).bounds, {min:0,max:0});
+  assert.equal(check(0.5,null).verdict,"met");
+  assert.equal(check(3,0).verdict,"met");
+  assert.equal(check(3,1).verdict,"broken");
+  const hull: IAutoMovieEnvironmentCollisionShape = {
+    id: "hull", entryId: "hull", partId: "body", material: null, anchored: true, frame: environmentFrame(),
+    bounds: { min: { x: -1, y: 0, z: 4 }, max: { x: 1, y: 2, z: 6 } },
+    geometry: { kind: "hull", points: [
+      { x: -1, y: 0, z: 4 }, { x: 1, y: 0, z: 4 }, { x: 0, y: 2, z: 4 }, { x: 0, y: 1, z: 6 },
+    ] },
+  };
+  const [answer] = evaluateDeclaredSights({
+    ...input, source: { ...input.source, sights: [{ ...view, share: 0 }] },
+  }, { ...state, collisions: [hull] }, []);
+  assert.deepEqual(answer!.bounds, { min: 0, max: 1 });
+  assert.equal(answer!.verdict, "met");
+});
+
+it("reads the booth choices for space sights", () => {
+  const { input, state } = sightLayout();
+  const demand = {...view, states:[{ time:"day" }]};
+  for (const time of ["day","night","day"]) {
+    const item = {demand,segments:["space","sights",0],activeState:{time}};
+    const answers = evaluateDeclaredSights({...input,
+      source:{...input.source,choices:{time:"night"},sights:[]},spaceSights:[item]}, state, []);
+    assert.deepEqual(answers.map((a) => a.verdict),time === "day" ? ["met"] : []);
+  }
+});
+
+it("counts obstacle visits for independent booths", () => {
+  for (const n of [8,16]) {
+    let reads: number = 0;
+    let visits: number = 0;
+    const obstacles = Array.from({length:n},(_,i) => {
+      const box = makeBoxObstacle(String(i),{x:10*i-1,y:0,z:4},{x:10*i+1,y:2,z:5});
+      return {...box,get bounds() { ++reads; return box.bounds; }};
+    });
+    const demands = obstacles.map(({id}) => ({
+      ...view, id, from:["eye",id] as const, to:["target",id] as const, states:[{time:"day"}],
+    }));
+    function run(time: string) {
+      return environmentSight({ demands, obstacles, activeState:{time},
+        resolveRegion: ([id,index]) => {
+          const p = {x:10*Number(index),y:1,z:id === "eye" ? 0 : 10};
+          return makeRegion(null,{min:p,max:p});
+        },onObstacleRead: () => { ++visits; } });
+    }
+    assert.ok(run("night").every((a) => a.skipped));
+    assert.equal(reads,0);
+    const answers = run("day");
+    assert.equal(visits,n);
+    assert.ok(reads <= 4*n);
+    assert.ok(answers.every((a) => a.verdict === "broken" && a.raysCast === 1));
+    assert.ok(n*n > 4*n);
+
+    const {input,state} = sightLayout();
+    let geometryReads = 0;
+    let copies = 0;
+    const collisions: IAutoMovieEnvironmentCollisionShape[] = obstacles.map((box) => ({
+      id:box.id,entryId:box.id,partId:"body",frame:box.frame,bounds:box.bounds,anchored:true,material:null,
+      get geometry() {
+        ++geometryReads;
+        return { kind: "box" as const, get halfExtents() { ++copies; return box.halfExtents!; } };
+      },
+    }));
+    for (const {id} of obstacles) {
+      for (const [end,z] of [["eye",0],["target",10]] as const)
+        state.anchors.push({path:[end,id],frame:environmentFrame({x:10*Number(id),y:1,z})});
+    }
+    const read = (time: string, sights = demands) => evaluateDeclaredSights({
+      ...input,source:{...input.source,choices:{time},sights},
+    },{...state,collisions},[]);
+    assert.deepEqual(read("night"),[]);
+    assert.deepEqual(read("day", []), []);
+    assert.equal(geometryReads,0);
+    assert.equal(copies,0);
+    const active = read("day");
+    assert.equal(geometryReads,n);
+    assert.equal(active.length,n);
+    assert.ok(active.every((a) => a.verdict === "broken" && a.raysCast === 1));
+    assert.deepEqual(read("night"),[]);
+    assert.deepEqual(read("day"),active);
+    assert.equal(geometryReads,2*n);
+    assert.deepEqual(read("day", [...demands, ...demands]), [...active, ...active]);
+    assert.equal(geometryReads,3*n);
+    assert.equal(copies,3*n);
+  }
+});
+
+it("excludes empty space between hidden signs", () => {
+  const { input, state } = sightLayout();
+  const signs = [-2,2].map((x) => ({
+    id:String(x), entryId:"target", path:["target",String(x)] as const, iterations:[],
+    frame:environmentFrame({x,y:1,z:10}), model:null, anchored:true, anchoredParts:[],
+    bounds:{min:{x:x-0.1,y:0.9,z:9.99},max:{x:x+0.1,y:1.1,z:10.01}},
+  }));
+  const collisions: IAutoMovieEnvironmentCollisionShape[] = [-1,1].map((x) => ({
+    id:String(x),entryId:"screen",partId:null,material:null,anchored:true,
+    frame:environmentFrame({x,y:1,z:5}),geometry:{kind:"box",halfExtents:{x:0.1,y:0.2,z:0.01}},
+    bounds:{min:{x:x-0.1,y:0.8,z:4.99},max:{x:x+0.1,y:1.2,z:5.01}},
+  }));
+  for (const placements of [signs,[...signs].reverse()]) {
+    const [answer] = evaluateDeclaredSights(input,{...state,collisions,layout:{...state.layout,placements}},[]);
+    assert.equal(answer!.verdict,"undecided");
+    assert.deepEqual(answer!.bounds,{min:0,max:1});
+    assert.equal(answer!.raysCast,0);
+  }
+});
+
+it("keeps a clear ray through a framed window", () => {
+  const { input, state } = sightLayout();
+  const opening = zWallOpening("window","near","far",5,0,1,2,2);
+  state.layers.push({ id:"house", units:[], spaces:[boxSpace("near",-2,2,0,2,0,5),boxSpace("far",-2,2,0,2,5,10)],
+    boundaries:[opening.boundary], openings:[{...opening.opening,kind:"window",fill:"rim"}],
+    elements:[],connectors:[] });
+  const spaces = ["near","far"].map((id,i) => ({id:"house/"+id,path:[i ? "target" : "eye"] as const,surfaces:[]}));
+  const layout = {...state.layout,spaces};
+  const { scene } = environmentMass("window", {
+    type: "mass", height: 2, finish: { color: "#ffffff" },
+    outline: { type: "rectangle", x: -1, z: 4.98, width: 2, depth: 0.04 },
+  });
+  const glass = { ...scene.materials[0]!, id: "glass", opacity: 0.2 };
+  const pane: IAutoMovieEnvironmentCollisionShape = {
+    id: "pane", entryId: "house/rim", partId: "pane", anchored: true, material: null,
+    frame: environmentFrame({ x: 0, y: 1, z: 5 }),
+    geometry: { kind: "box", halfExtents: { x: 1, y: 1, z: 0.02 } },
+    bounds: { min: { x: -1, y: 0, z: 4.98 }, max: { x: 1, y: 2, z: 5.02 } },
+  };
+  for (const spans of [[], [[-1,-0.8],[0.8,1]], [[-0.1,0.1]], [[-1,1]], [[-1,-0.001],[0.001,1]]] as const) {
+    const parts = [{ ...scene.parts[0]!, id: "pane", material: glass.id }];
+    const collisions: IAutoMovieEnvironmentCollisionShape[] = [pane];
+    for (const [left, right] of spans) {
+      const id = String(left);
+      parts.push({ ...scene.parts[0]!, id, material: scene.materials[0]!.id });
+      collisions.push({
+        ...pane, id, partId: id, frame: environmentFrame({ x: (left + right) / 2, y: 1, z: 5 }),
+        geometry: { kind: "box", halfExtents: { x: (right - left) / 2, y: 1, z: 0.02 } },
+        bounds: { min: { x: left, y: 0, z: 4.98 }, max: { x: right, y: 2, z: 5.02 } },
+      });
+    }
+    const model = { ...scene, parts, materials: [...scene.materials, glass] };
+    const drawings = [{ placement: "house/rim", model }];
+    const [answer] = evaluateDeclaredSights(input, { ...state, layout, collisions, drawings }, []);
+    assert.equal(answer!.verdict, spans.some(([a,b]) => a < 0 && b > 0) ? "broken" : "met");
+    assert.equal(answer!.raysCast, 1);
+    assert.equal(state.portals.length, 0);
+  }
 });

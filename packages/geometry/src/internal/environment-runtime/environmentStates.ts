@@ -14,10 +14,12 @@ import { pathValue } from "../path-tree/pathValue";
  * Of several states of one placement the latest that has come holds, and of equal
  * ones the last. A placement whose states are all still to come is left out.
  *
- * @throws {RangeError} When a path names no placement, or one without joints.
+ * @param report Receives invalid paths while preserving the other states.
+ * @throws {RangeError} For an invalid path when the caller supplies no reporter.
  */
 export function environmentStates<Placement extends IStated>(
   placements: readonly Placement[], states: readonly IAutoMovieCompilerEnvironment.IState[], at: number,
+  report?: (index: number, reason: string) => void,
 ): ReadonlyMap<Placement, IAutoMovieModelReader.IState> {
   const held: Map<Placement, IAutoMovieModelReader.IState> = new Map();
   const since: Map<Placement, number> = new Map();
@@ -25,12 +27,15 @@ export function environmentStates<Placement extends IStated>(
   if (states.length)
     for (const placement of placements)
       pathNode(named, placement.path).value ??= placement;
-  for (const { path, state, from = -Infinity } of states) {
+  for (const [index, { path, state, from = -Infinity }] of states.entries()) {
     const placement: Placement | undefined = pathValue(named, path);
-    if (placement === undefined)
-      throw new RangeError(`Unknown placement ${path.join("/")}`);
-    if (placement.model === null)
-      throw new RangeError(`Placement ${path.join("/")} has no joints`);
+    if (placement === undefined || placement.model === null) {
+      const reason = placement === undefined
+        ? `Unknown placement ${path.join("/")}` : `Placement ${path.join("/")} has no joints`;
+      if (!report) throw new RangeError(reason);
+      report(index, reason);
+      continue;
+    }
     if (from > at || from < (since.get(placement) ?? -Infinity)) continue;
     since.set(placement, from);
     held.set(placement, state);

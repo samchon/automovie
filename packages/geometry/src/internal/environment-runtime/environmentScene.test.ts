@@ -1,9 +1,12 @@
 import type {
+  IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieEnvironmentEntry,
   IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentRouteGraph, IAutoMovieModelPlace, IAutoMovieRoutePlan, IAutoMovieSurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { planRoute } from "../route-plan/planRoute";
@@ -138,6 +141,97 @@ test("a route goes over a passage only in the direction that its declaration all
   assert.ok(ahead!.success && !back!.success);
   assert.equal(back!.errors[0]!.kind, "blocked");
   assert.equal(back!.errors[0]!.limit, "direction");
+});
+
+test("selects the pool at the crossing elevation", () => {
+  const finish = { color: "#336699", roughness: 0.5 };
+  const pool = (id: string, height: number, depth: number): IAutoMovieEnvironmentEntry => ({
+    type: "place", id, content: {
+      type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish,
+      relief: { type: "plane", height },
+      water: [{
+        id: "pool", height, depth, grade: { cut: 1, fill: 1 }, finish,
+        outline: { type: "rectangle", x: 3, z: 1, width: 2, depth: 2 },
+      }],
+    },
+  });
+  const crossing = (y: number): IAutoMovieEnvironmentEntry => ({
+    type: "place", id: "mine", place: { offset: { x: 0, y, z: 0 } },
+    content: {
+      type: "building", wallThickness: 0.2, slabThickness: 0.2, finish,
+      levels: [{
+        id: "floor", height: 2.8,
+        rooms: [
+          { id: "west", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
+          { id: "east", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } },
+        ],
+        openings: [{ id: "gate", kind: "door", wall: { from: "west", to: "east" },
+          fill: { type: "void", width: 1, height: 2.1 } }],
+      }],
+    },
+  });
+  let entries: IAutoMovieEnvironmentEntry[] = [];
+  let waters: readonly ICompiledWaterBody[] = [];
+  const ctx = {
+    digest: digestTestContent,
+    member: () => ({ id: "shaft", field: (name: string) => name === "entries" ? { value: entries } : undefined }),
+  };
+  type Def = { name: string; execute: (context: unknown, asked: unknown) => { value: unknown } };
+  const registry = {
+    register: (def: Def) => (_: unknown, asked: unknown) => {
+      const result = def.execute(ctx, asked);
+      if (def.name === "environment.layout") waters = (result.value as IEnvironmentState).waters ?? [];
+      return result;
+    },
+  } as unknown as IAutoMovieCompilerRegistry;
+  const env = AutoMovieGeometryEnvironment.install(registry)({
+    run: (_: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+  } as unknown as IAutoMovieCompilerRequest);
+  for (const reverse of [false, true]) {
+    for (const y of [0, 2, 4]) {
+      let original: IAutoMovieCompiledEnvironment | undefined;
+      for (const upper of [5.1, 4.6, 5.1]) {
+        const lowerPool = pool("lower", 1, 1);
+        const upperPool = pool("upper", upper, upper === 5.1 ? 1.1 : 0.6);
+        entries = [crossing(y), ...(reverse ? [upperPool, lowerPool] : [lowerPool, upperPool])];
+        const compiled = env.compile("shaft");
+        assert.ok(compiled.success, JSON.stringify(compiled.success ? null : compiled.errors));
+        original ??= compiled.value;
+        const graph = env.routeGraph(compiled.value);
+        assert.ok(graph.success);
+        assert.equal(graph.value.links.length, 2);
+        const query = AutoMovieGeometryEnvironment.prepareWaterQuery({ waters });
+        assert.equal(query.wavesPreparedCount, 0);
+        assert.deepEqual(waters.map((w) => w.id), entries.slice(1).map((e) => "shaft/" + e.id + "/water/pool"));
+        // At y=4 the represented surface minus the floor is just below the decimal depth.
+        const expected = y === 0 ? 1 : y === 2 ? null : upper - 4;
+        for (const id of ["lower", "upper"]) {
+          const selected = query.surfaceAt(4, 2, 0, { waterId: "shaft/" + id + "/water/pool" });
+          assert.equal(selected?.level, id === "lower" ? 1 : upper);
+          assert.equal(selected?.depth, id === "lower" ? 1 : upper === 5.1 ? 1.1 : 0.6);
+        }
+        assert.equal(query.surfaceAt(4, 2, 0, { waterId: "unknown" }), null);
+        for (const link of graph.value.links) {
+          const section = link.sections[0]!;
+          assert.equal(section.points[0].y, y);
+          assert.equal(query.fluidDepth(section, link), expected);
+          const trip = { environment: compiled.value, from: link.from, to: link.to };
+          for (const limit of [undefined, 0, 0.8, ...(expected === null ? [] : [expected, adjacentFloat64(expected, false)])]) {
+            const body = { ...walker, ...(limit === undefined ? {} : { maxWaterDepth: limit }) };
+            const automatic = env.linkRoute({ ...trip, body });
+            const explicit = env.linkRoute({ ...trip, body, fluidDepth: query.fluidDepth });
+            assert.deepEqual(explicit, automatic);
+            assert.equal(automatic.success, expected === null || expected <= (limit ?? 0));
+            if (automatic.success) assert.deepEqual(automatic.value.pieces.map((p) => p.connectorId), [link.connectorId]);
+            else assert.deepEqual(automatic.errors.map((e) =>
+              e.domain === "route" ? [e.kind, e.measured, e.bound] : e.kind), [["depth", expected, limit ?? 0]]);
+          }
+          const kept = env.linkRoute({ ...trip, environment: original, body: { ...walker, maxWaterDepth: 0.8 } });
+          assert.equal(kept.success, y === 2);
+        }
+      }
+    }
+  }
 });
 
 test("reads one water level for ground and route", (): void => {
@@ -648,6 +742,9 @@ test("keeps two crossing galleries on their own floors", (): void => {
   assert.ok(missingFaults[0]!.message.includes("missing-region"));
   assert.equal(partialHollow.hollows?.length, 1);
   assert.equal(partialHollow.hollows![0]!.floorLayers.length, 1);
+  assert.equal(Object.hasOwn(partialHollow.hollows![0]!, "floorAt"), false);
+  assert.equal(Object.hasOwn(partialHollow.hollows![0]!, "faults"), false);
+  assert.deepEqual(structuredClone(partialHollow.hollows), partialHollow.hollows);
 
   // 5. Work bound (#8838): querying gallery 0 reads ZERO triangles of distant galleries at N and 2N!
   const readsAtScale: number[] = [];

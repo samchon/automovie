@@ -38,10 +38,10 @@ export function furnitureRelations(
       continue;
     }
     seen.add(id);
-    const path: string[] = ["pieces", id, "relation"];
     const override = body.overrides && Object.hasOwn(body.overrides, id)
       ? body.overrides[id]
       : undefined;
+    const path: string[] = override ? ["overrides", id] : ["pieces", id, "relation"];
     const rel: IAutoMovieEnvironmentRelation = override ?? piece.relation;
     const named: boolean = rel.type === "outline"
       ? (typeof rel.of === "string" ? [rel.of] : rel.of).every((target) => known.has(target))
@@ -148,10 +148,10 @@ export function furnitureRelations(
       members.length > 0 &&
       (validKeys !== undefined ? validKeys.length > 0 : (count ?? 0) > 0)
     ) {
-      const { keys: _k, count: _c, ...restRow } = row;
+      const { keys: _k, count: _c, byKey, ...restRow } = row;
       rows.push({
         ...restRow,
-        ...(validKeys !== undefined ? { keys: validKeys } : { count: count! }),
+        ...(validKeys !== undefined ? { keys: validKeys, byKey } : { count: count! }),
         ...(gap !== undefined ? { gap } : {}),
         aisle,
         lead,

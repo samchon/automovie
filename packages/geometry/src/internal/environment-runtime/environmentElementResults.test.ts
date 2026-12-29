@@ -182,6 +182,90 @@ function assertMatchesProductionLayout(
 }
 
 describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
+  it("retains nested placement ordinals across a reorder", () => {
+    const input = (index: number): IEnvironmentInput => ({
+      scope: [], models: { next: new Map() }, source: { type: "environment", id: "stack", entries: [] },
+      layouts: [{ path: ["floor", "east", "cell", "C"], iterations: [index, 2], input: makeHouseInput(1) }],
+    });
+    let previous: environmentElementResults.ISnapshot | undefined;
+    for (const index of [1, 0, 1]) {
+      const current = input(index);
+      const snapshot = environmentElementResults.evaluate(current, digestTestContent, previous);
+      assert.ok(snapshot.placements.length);
+      for (const p of snapshot.placements) {
+        assert.deepEqual(p.path.slice(0, 4), ["floor", "east", "cell", "C"]);
+        assert.deepEqual(p.iterations, [index, 2]);
+      }
+      if (previous) assert.equal(snapshot.counts.childSpacesLowered, 0);
+      assertMatchesProductionLayout(current, snapshot);
+      previous = snapshot;
+    }
+  });
+
+  it("repaints a moved parcel without rebuilding its supports", () => {
+    const land = (x: number, roughness: number): IEnvironmentInput => ({
+      scope: [], models: { next: new Map() }, source: { type: "environment", id: "grounds", entries: [{
+        id: "land", type: "place", place: { offset: { x, y: 3, z: 0 } }, content: {
+          type: "terrain", width: 10, depth: 10, tolerance: 0.01, relief: { type: "plane" },
+          finish: { color: "#778899", roughness },
+        },
+      }] },
+    });
+    let previous: environmentElementResults.ISnapshot | undefined;
+    for (const x of [20, 21, 20]) for (const roughness of [0.1, 0.9, 0.1]) {
+      const input = land(x, roughness);
+      const snapshot = environmentElementResults.evaluate(input, digestTestContent, previous);
+      assert.equal(snapshot.state.terrain[0]!.frame.position.x, x);
+      assert.equal(snapshot.state.terrain[0]!.finish.roughness, roughness);
+      if (previous?.state.terrain[0]?.frame.position.x === x)
+        assert.equal(snapshot.counts.supportsEvaluated, 0);
+      assertMatchesProductionLayout(input, snapshot);
+      previous = snapshot;
+    }
+  });
+
+  it("retains authored finishes under a building repaint", () => {
+    const building = (color: string, x: number): IEnvironmentInput => {
+      const input = makeHouseInput(1);
+      const entry = input.source.entries[0]!;
+      assert.ok(entry.type === "place" && entry.content.type === "building");
+      return { ...input, source: { ...input.source, entries: [{
+        ...entry, place: { offset: { x, y: 0, z: 0 } },
+        content: { ...entry.content, finish: { color }, floor: { color: "#918575", roughness: 1 } },
+      }] } };
+    };
+    const original = building("#918575", 0);
+    const red = environmentElementResults.evaluate(original, digestTestContent);
+    const green = building("#00ff00", 0);
+    const paint = environmentElementResults.evaluate(green, digestTestContent, red);
+    assert.equal(paint.counts.elementsLowered, 0);
+    assert.equal(paint.counts.collisionsEvaluated, 0);
+    assert.equal(paint.counts.supportsEvaluated, 0);
+    assert.equal(paint.counts.routesEvaluated, 0);
+    const palette = (snapshot: environmentElementResults.ISnapshot) =>
+      snapshot.state.drawings.map(({ model }) => [model.id, model.materials]);
+    assert.deepEqual(palette(paint), palette(environmentElementResults.evaluate(green, digestTestContent)));
+    const moved = building("#00ff00", 3);
+    const next = environmentElementResults.evaluate(moved, digestTestContent, paint);
+    assert.deepEqual(palette(next), palette(environmentElementResults.evaluate(moved, digestTestContent)));
+    assert.deepEqual(palette(environmentElementResults.evaluate(original, digestTestContent, paint)), palette(red));
+    assertMatchesProductionLayout(original, red);
+  });
+
+  it("invalidates a retained route when only the nested traversal declaration changes", () => {
+    const route = (direction: "forward" | "backward"): IEnvironmentInput => ({
+      scope: [], models: { next: new Map() },
+      source: { type: "environment", id: "yard", entries: [massEntry("a", 0, 0), massEntry("b", 1, 0)] },
+      spaceLinks: [{ id: "walk", from: ["a"], to: ["b"], direction }],
+    });
+    const before = environmentElementResults.evaluate(route("forward"), digestTestContent);
+    const fresh = environmentElementResults.evaluate(route("backward"), digestTestContent);
+    assert.notDeepEqual(fresh.state.links, before.state.links);
+    const edited = environmentElementResults.evaluate(route("backward"), digestTestContent, before);
+    assert.deepEqual(edited.state.links, fresh.state.links);
+    assert.deepEqual(environmentElementResults.evaluate(route("forward"), digestTestContent, edited).state.links, before.state.links);
+  });
+
   it("lowers one element after one edit", () => {
     // 1. GV32 baseline vs incremental element results at N = 20 and N = 40 masses.
     for (const count of [20, 40]) {

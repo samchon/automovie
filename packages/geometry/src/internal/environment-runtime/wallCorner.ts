@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IWallRun } from "./IWallRun";
 import { wallReach } from "./wallReach";
 
@@ -9,7 +9,8 @@ export function wallCorner(
   run: Pick<IWallRun, "a" | "b" | "ends" | "length">, { x, y, z }: IAutoMovieVector3,
 ): number {
   const [low, high]: [number, number] = wallReach(run, y, z);
-  const eps: number = placeWeldDistance([run.a, run.b]);
+  // x is measured from the wall's own end, independently of the plan origin.
+  const eps: number = weldDistance(run.length);
   if (x <= eps) return low;
   if (x >= run.length - eps) return high;
   return Math.min(Math.max(x, low), high);

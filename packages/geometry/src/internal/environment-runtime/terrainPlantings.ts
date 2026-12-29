@@ -32,7 +32,9 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { ITerrainExclusion } from "./ITerrainExclusion";
+import { collisionIndex } from "./collisionIndex";
 import { environmentDimension } from "./environmentDimension";
+import { planBounds } from "./planBounds";
 import { environmentShape } from "./environmentShape";
 import { plantingPoints } from "./plantingPoints";
 import { scalePhysicalShape } from "./scalePhysicalShape";
@@ -62,13 +64,16 @@ export function terrainPlantings(
   const { y } = frame.position;
   const world = preparePoint(frame);
   const composeWorld = prepareCompose(frame);
-  const zones = exclusions.map(({ ring, water }) => ({
+  const zones = collisionIndex(exclusions.map(({ ring, holes = [], water }) => ({
     water,
+    bounds: planBounds(ring, 0),
     contains: prepareSurfaceContainsPoint(ring),
-    edges: ring.map((p, i) =>
-      prepareClosestPointOnSegmentXZ(p, ring[(i + 1) % ring.length]!),
-    ),
-  }));
+    islands: holes.map((hole) => prepareSurfaceContainsPoint(hole)),
+    edges: collisionIndex([ring, ...holes].flatMap((loop) => loop.map((p, i) => {
+      const end = loop[(i + 1) % loop.length]!;
+      return { bounds: planBounds([p, end], 0), nearest: prepareClosestPointOnSegmentXZ(p, end) };
+    }))),
+  })));
   const seen = new Set<string>();
   const vertical = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   for (const row of rows) builder.attempt([...field, row.id], () => plant(row));
@@ -79,13 +84,10 @@ export function terrainPlantings(
     if (!id.trim() || seen.has(id))
       throw new EnvironmentFault(path, "Duplicate or blank planting name");
     seen.add(id);
-    const count: number | undefined = row.count === undefined
-      ? undefined
-      : Math.min(0xffffffff, Math.round(row.count));
-    if (count !== row.count)
-      report(new EnvironmentFault([...path, "count"], "A count must be a positive whole number"));
-    if (count !== undefined && count <= 0) throw new EnvironmentFault([...path, "count"], "No plant is asked for",
-      undefined, undefined, undefined, undefined, count !== row.count);
+    const count: number | undefined = row.count;
+    if (count !== undefined && (!Number.isInteger(count) || count <= 0 || count > 0xffffffff))
+      throw new EnvironmentFault([...path, "count"], "A count must be a positive whole number",
+        { kind: "range", minimum: 1, maximum: 0xffffffff, whole: true, unit: "" }, undefined, count);
     const variation: number = Math.min(1, Math.max(0, row.variation ?? 1));
     // Out of its limits a lean has no attitude to take, so the stems stand upright.
     const lean = row.lean && row.lean.most >= 0 && row.lean.most < 90 && (row.lean.spread ?? 0) >= 0 &&
@@ -205,7 +207,9 @@ export function terrainPlantings(
     const misfits = new Map<string, { path: string[]; worst: IPlantMisfit; places: number }>();
     /** Waters that were asked to bear a plant and state no bed. */
     const bottomless = new Set<NonNullable<ITerrainExclusion["water"]>>();
-    plantingPoints(row.area, row.spacing ?? widest, random, (point, i) => {
+    // The oblique section of the widest stem has its largest diameter at maximum lean.
+    const spacing = row.spacing ?? (lean ? widest / cosBinary64(lean.most * Math.PI / 180) : widest);
+    plantingPoints(row.area, spacing, random, (point, i) => {
       const ticket = choices.float(i) * total;
       const choice = (options.find((option) => ticket < option.end) ?? options.at(-1))!;
       const { s, width: band, height } = choice;
@@ -219,12 +223,13 @@ export function terrainPlantings(
         return false;
       const { footing } = s;
       const covers: NonNullable<ITerrainExclusion["water"]>[] = [];
-      for (const { water, contains, edges } of zones) {
-        if (edges.some((edge) => {
-          const p = edge(q);
+      const bounds = planBounds([q], radius);
+      for (const { water, contains, islands, edges } of zones(bounds)) {
+        if (edges(bounds).some(({ nearest }) => {
+          const p = nearest(q);
           return hypotBinary64(q.x - p.x, q.z - p.z) <= radius;
         })) return false;
-        if (!contains(q)) continue;
+        if (!contains(q) || islands.some((inside) => inside(q))) continue;
         if (!water || !footing?.depth) return false;
         covers.push(water);
       }

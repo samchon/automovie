@@ -111,6 +111,22 @@ function link(id: string, from: string, to: string): AutoMovieGeometryEnvironmen
   };
 }
 
+it("forwards the whole crossing duration on both directed edges", () => {
+  const state = { portFrame: (id: string) => frame(id === "a" ? 0 : 3), controlValue: () => 1 };
+  for (const duration of [undefined, 0, 2, 2.01, undefined]) {
+    const spec = { ...link("gate", "a", "b"), ...(duration !== undefined && { duration }) };
+    const props = { spaces: [], links: [spec] };
+    for (const graph of [prepare(props).at(state).graph, AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+      ...props, state,
+    }).graph]) {
+      assert.deepEqual(graph.links.map((edge) => [edge.from, edge.to, edge.length, edge.duration]), [
+        ["a/door", "b/door", 3, duration], ["b/door", "a/door", 3, duration],
+      ]);
+      assert.ok(graph.links.every((edge) => ("duration" in edge) === (duration !== undefined)));
+    }
+  }
+});
+
 it("counts independent route pairs beyond 64, reversed, repeated and joined", () => {
   for (const n of [65, 130]) {
     const links = Array.from({ length: n }, (_, i) => link(String(i), "a" + i, "b" + i));

@@ -43,6 +43,195 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  const frameAt = (x: number, z = 0) => ({ xyz: [x, 0, z], xyzw: [0, 0, 0, 1] } as const);
+  const unit = { type: "space", id: "unit", places: [
+    { name: "crate", use: saloonSpace("unit").places[0]!.use, frame: frameAt(0) },
+  ] } as const;
+  const sign = (name: string, to: readonly [string, ...string[]]) => ({
+    name, use: unit.places[0].use, frame: {
+      type: "facing", xyz: [0, 3, 0], out: { to }, along: [0, 1, 0],
+    },
+  } as const);
+
+  it("distributes four cells once around a closed path and detects an explicit seam duplicate", () => {
+    const run = (closed: boolean, keys: readonly string[], spacing?: number) =>
+      AutoMovieGeometryModel.resolvePartSpace({ space: {
+        type: "space", id: "lane", places: [], children: [{ name: "stall", space: unit,
+          repeat: { keys, relation: { type: "path", spacing, path: {
+            join: "straight", closed, points: [{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 },
+              { x: 4, y: 0, z: 4 }, { x: 0, y: 0, z: 4 }],
+          } } } }],
+      } });
+    const keys = ["a", "b", "c", "d"];
+    const points = (result: ReturnType<typeof run>) => result.value?.occurrences.map(
+      ({ path, worldFrame: { translation: { x, z } } }) => [path[1], x, z]);
+    const expected = [["a", 0, 0], ["b", 4, 0], ["c", 4, 4], ["d", 0, 4]];
+    for (const result of [run(true, keys), run(false, keys), run(true, keys, 4)]) {
+      assert.ok(result.success);
+      assert.deepEqual(points(result), expected);
+    }
+    assert.deepEqual(points(run(true, [])), []);
+    assert.deepEqual(points(run(true, ["a"])), [expected[0]]);
+    const overlap = run(true, [...keys, "e"], 4);
+    assert.ok(!overlap.success);
+    assert.deepEqual(overlap.errors.map(({ segments }) => segments), [["children", 0, "repeat", "relation", "spacing"]]);
+    assert.match(overlap.errors[0]!.reason, /"e"/);
+    assert.deepEqual(points(overlap)?.slice(0, 4), expected);
+  });
+
+  it("keeps ring closure findings through aimed sign lookups and undo", () => {
+    const ring = (count: number, signs: number): IAutoMoviePartSpace => ({
+      type: "space", id: "square", places: Array.from({ length: signs }, (_, i) => sign("sign" + i, ["stalls", "a"])),
+      children: [{ name: "stalls", space: unit, repeat: { keys: ["a", "b", "c", "d"].slice(0, count),
+        relation: { type: "ring", radius: 5, stepAngle: 90 } } }],
+    });
+    for (const n of [0, 1, 2]) {
+      const space = ring(3, n);
+      const gap = AutoMovieGeometryModel.resolvePartSpace({ space });
+      assert.ok(!gap.success && gap.value);
+      assert.equal(gap.value.occurrences.length, n + 3);
+      assert.deepEqual(gap.errors.map(({ segments }) => segments), [["children", 0, "repeat", "relation"]]);
+      near(Number(gap.errors[0]!.value), 5 * Math.SQRT2);
+      const fixed = AutoMovieGeometryModel.resolvePartSpace({ space: ring(4, n), previous: gap.value });
+      assert.ok(fixed.success);
+      assert.deepEqual(AutoMovieGeometryModel.resolvePartSpace({ space, previous: fixed.value }), gap);
+    }
+  });
+
+  it("aims relative chain and copy frames from their common space and keeps unaffected siblings", () => {
+    const aim = { type: "facing", xyz: [0, 0, 1], out: { to: "beacon" } } as const;
+    const scene = (x: number, z: number): IAutoMoviePartSpace => ({
+      type: "space", id: "signs", places: [
+        sign("look", ["copy", "east", "base"]),
+        { name: "copy", frame: frameAt(10), use: { ...unit.places[0].use, copies: [
+          { key: "east", frame: aim }, { key: "other", frame: frameAt(2) },
+        ] } },
+        { name: "beacon", frame: frameAt(x, z), use: unit.places[0].use },
+      ],
+      children: [{ name: "chain", space: unit, repeat: { keys: ["one", "two"],
+        relation: { type: "chain", first: frameAt(10), step: aim } } }],
+    });
+    const initial = AutoMovieGeometryModel.resolvePartSpace({ space: scene(10, 5) });
+    assert.ok(initial.success, initial.success ? "" : JSON.stringify(initial.errors));
+    for (const x of [10, 13]) {
+      const space = scene(x, 5);
+      const edited = AutoMovieGeometryModel.resolvePartSpace({ space, previous: initial.value });
+      assert.ok(edited.success);
+      assert.deepEqual(edited, AutoMovieGeometryModel.resolvePartSpace({ space }));
+      const frames = edited.value.occurrences.filter(({ path }) => path[1] === "east" || path[1] === "two");
+      assert.equal(frames.length, 2);
+      for (const { worldFrame: { translation: position, rotation } } of frames) {
+        const p = preparePoint({ position, rotation })({ x: 0, y: 1, z: 0 });
+        near(p.x, x === 10 ? 10 : 10.6);
+        near(p.z, x === 10 ? 2 : 1.8);
+      }
+    }
+    const bad = AutoMovieGeometryModel.resolvePartSpace({ space: scene(10, 1) });
+    assert.ok(!bad.success && bad.value);
+    assert.deepEqual(bad.value.occurrences.map(({ path }) => path),
+      [["copy", "other"], ["beacon"], ["chain", "one", "crate"]]);
+    assert.equal(bad.errors.filter(({ reason }) => reason.includes("coincides")).length, 2);
+  });
+
+  it("indexes literal copy targets once for reverse-ordered signs", () => {
+    for (const count of [16, 32]) {
+      let reads = 0;
+      const keys = Array.from({ length: count }, (_, i) => "slot/" + i);
+      const copies = keys.map((key, i) => ({ get key() { ++reads; return key; }, frame: frameAt(i + 1) }));
+      const result = AutoMovieGeometryModel.resolvePartSpace({ space: {
+        type: "space", id: "market", places: [
+          ...keys.slice().reverse().map((key, i) => sign("arrow" + i, ["bank", key])),
+          { name: "bank", frame: frameAt(0), use: { ...unit.places[0].use, copies } },
+        ],
+      } });
+      assert.ok(result.success);
+      assert.deepEqual(result.value.occurrences.slice(count).map(({ path }) => path[1]), keys);
+      // One read for indexing, plus key validation, field, frame, path and publication reads.
+      assert.ok(reads <= 6 * count, `${reads} copy key reads for ${count} signs`);
+      const linearSearch = count * (count + 1) / 2;
+      assert.ok(linearSearch > 6 * count);
+    }
+  });
+
+  it("uses the installed cut for exported room ports after an opening-only edit", () => {
+    const plan = saloonSpace("host", { opening: { along: { align: "start", offset: 1 }, fill: { type: "void", width: 0.6, height: 2 } } });
+    const space: IAutoMoviePartSpace = { ...plan, ports: {
+      door: { anchor: ["wing", "ground", "saloon"], accepts: "support" },
+    }, children: [{ name: "marker", space: unit, place: { on: ["wing", "ground", "saloon"] } }] };
+    const built = AutoMovieGeometryModel.resolvePartSpace({ space });
+    assert.ok(built.success, built.success ? "" : JSON.stringify(built.errors));
+    const placed = built.value.occurrences.find(({ path }) => path[0] === "marker")!;
+    assert.deepEqual(placed.worldFrame.translation, built.value.openings[0]!.mountWorldFrame.translation);
+    const changed: IAutoMoviePartSpace = { ...space, openings: [
+      { ...plan.openings![0]!, cut: { type: "rectangle", width: 1, height: 2 } },
+    ] };
+    const warm = AutoMovieGeometryModel.resolvePartSpace({ space: changed, previous: built.value });
+    assert.deepEqual(warm, AutoMovieGeometryModel.resolvePartSpace({ space: changed }));
+    assert.ok(warm.value);
+    near(warm.value.occurrences.find(({ path }) => path[0] === "marker")!.worldFrame.translation.z, 2.5);
+  });
+
+  it("prefixes a placed use before nested diagnostic hops and keeps the iteration", () => {
+    const place = saloonSpace("box").places[0]!;
+    const space: IAutoMoviePartSpace = { type: "space", id: "room", places: [place] };
+    const use = assemblePartModel({ id: "box", root: place.use });
+    assert.ok(use.success && use.warnings?.length);
+    const via = [{ segments: ["part", "uses", "pane"], iteration: 2 }];
+    const warning = { ...use.warnings[0]!, segments: ["element", "color"], via };
+    const result = AutoMovieGeometryModel.resolvePartSpace({
+      space: row([space, space]),
+      assembleUse: () => ({ success: false, value: use.value, errors: [{ ...warning, severity: "error" }], warnings: [warning] }),
+    });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.value.occurrences.map(({ path }) => path), [["r0", "crate"], ["r1", "crate"]]);
+    for (const findings of [result.errors, result.warnings!]) {
+      assert.equal(findings.length, 2);
+      for (const [i, finding] of findings.entries()) {
+        assert.deepEqual(finding.segments, ["element", "color"]);
+        assert.deepEqual(Reflect.get(finding, "via"), [
+          { segments: ["children", i, "space", "places", 0, "use"] }, ...via,
+        ]);
+      }
+    }
+  });
+
+  it("reports signed doorway dimensions before cutting and closes only the rejected void", () => {
+    const { resolvePartSpace } = AutoMovieGeometryModel;
+    const room = (width: number, height: number): IAutoMoviePartSpace =>
+      saloonSpace("room", { fills: { cut: { type: "rectangle", width, height } } });
+    const neighbor = saloonSpace("other", { fills: { cut: [[-0.45, 0], [-0.45, 2], [0.45, 2], [0.45, 0]] } });
+    const valid = row([room(0.9, 2), neighbor]);
+    const cold = resolvePartSpace({ space: valid });
+    assert.ok(cold.success);
+    const [door, other] = cold.value.openings;
+    assert.equal(cold.value.openings.length, 2);
+    assert.deepEqual(door!.cut, [[-0.45, 0], [0.45, 0], [0.45, 2], [-0.45, 2]]);
+    const doubled = resolvePartSpace({ space: {
+      type: "space", id: "hall", places: [], children: [{
+        name: "floor", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, scale: 2,
+        space: room(0.9, 2),
+      }],
+    } });
+    assert.ok(doubled.success);
+    assert.deepEqual(doubled.value.openings[0]!.cut, [[-0.9, 0], [0.9, 0], [0.9, 4], [-0.9, 4]]);
+    for (const [width, height] of [[-0.9, 2], [0, 2], [0.9, -2], [0.9, 0], [-0.9, -2], [0, 0]] as const) {
+      const space = row([room(width, height), neighbor]);
+      const result = resolvePartSpace({ space, previous: cold.value });
+      assert.deepEqual(result, resolvePartSpace({ space }));
+      assert.ok(!result.success && result.value);
+      const path = ["children", 0, "space", "openings", 0, "cut"];
+      assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [
+        ...(width <= 0 ? [["range", ...path, "width"]] : []),
+        ...(height <= 0 ? [["range", ...path, "height"]] : []),
+      ]);
+      assert.deepEqual(result.value.openings, [other]);
+      const wall = result.value.layouts[0]!.layout.entries[0]!;
+      assert.ok(wall.type === "place" && wall.content.type === "building");
+      assert.deepEqual(wall.content.levels[0]!.openings, []);
+      assert.deepEqual(resolvePartSpace({ space: valid, previous: result.value }), cold);
+    }
+  });
+
   it("rejects ambiguous copy identities and missing mounts without dropping siblings", () => {
     const base = saloonSpace("one").places[0]!;
     const frame = base.frame as IAutoMoviePartDeclaredFrame;

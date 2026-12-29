@@ -309,6 +309,22 @@ describe("layPartSpace", () => {
       [["c1", 2], ["c3", 6.5], ["c4", 12], ["c5", 16.5], ["c6", 22]],
     );
 
+    for (const failed of ["c6", "c3"]) {
+      const prior = carSpaces[failed]!;
+      carSpaces[failed] = { space: { ...prior.space, ports: {
+        ...prior.space.ports, front: { anchor: ["body", "front"], accepts: "support" },
+      } } };
+      const partial = runTrain(Object.keys(carLengths));
+      assert.ok(!partial.success && partial.value);
+      assert.deepEqual(partial.value.occurrences.map((o) => [o.path[1], o.worldFrame.translation.x]),
+        [["c1", 2], ["c2", 7.5], ["c3", 13.5], ["c4", 19], ["c5", 23.5]].slice(0, failed === "c6" ? 5 : 2));
+      assert.equal(partial.errors[0]!.kind, "conflict");
+      assert.match(partial.errors[0]!.reason, /front/);
+      if (failed === "c3") assert.match(partial.errors[1]!.reason, /c4.*c6/);
+      carSpaces[failed] = prior;
+      assert.deepEqual(runTrain(Object.keys(carLengths)), fullTrain);
+    }
+
     // 3. Length + spacing span floors to fitting members, and zero members produce zero findings.
     const spanned = resolvePartSpace({
       space: {

@@ -10,6 +10,7 @@ import { materialSound } from "../physical-material/materialSound";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
+import { planeHeight } from "../surface-ground/planeHeight";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { isUprightFrame } from "./isUprightFrame";
@@ -67,14 +68,14 @@ export function environmentPatch(
     const local: number = flat.kind === "plane"
       ? flat.originHeight
       : flat.value;
-    own = (x, z) => local + sx * x + sz * z;
+    own = (x, z) => planeHeight(local, sx, sz, x, z);
     const up = rotateVector(rotation, { x: -sx, y: 1, z: -sz });
     if (up.y <= 0)
       throw new RangeError(`Surface ${surface.id} of ${spaceId} leans past the upright and bears nothing`);
     const [slopeX, slopeZ]: [number, number] = [-up.x / up.y, -up.z / up.y];
     const foot = localToSpace({ x: 0, y: local, z: 0 });
     rule =
-      { kind: "plane", originHeight: foot.y - slopeX * foot.x - slopeZ * foot.z, slopeX, slopeZ };
+      { kind: "plane", originHeight: planeHeight(foot.y, -slopeX, -slopeZ, foot.x, foot.z), slopeX, slopeZ };
   }
   const ground = prepared ?? prepareGroundRule(rule);
   function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
@@ -95,5 +96,5 @@ export function environmentPatch(
     boundary: surface.polygon.map(lift),
     holes: (surface.holes ?? []).map((ring) => ring.map(lift)),
   };
-  return { rule, support, walkable, finish };
+  return { rule, support, walkable, finish, ...(turned ? { layerFrame: turned } : {}) };
 }

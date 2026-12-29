@@ -4,6 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 export interface ITerrainExclusion {
   /** Its outline in the world. */
   ring: IAutoMovieVector3[];
+  /** Interior islands on which the exclusion does not apply. */
+  holes?: IAutoMovieVector3[][];
 
   /** The water that covers it, in which a plant may stand that asks for it. */
   water?: {

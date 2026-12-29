@@ -24,6 +24,7 @@ export function resolvePartWays(
   space: IAutoMoviePartSpace,
   frames: ReadonlyMap<string, IAutoMovieTransform>,
   siteFrames?: ReadonlyMap<string, IAutoMovieTransform>,
+  prepared?: ReadonlyMap<string, ICarrierCourse | null>,
 ): { ways: Way[]; faults: Fault[] } {
   const faults: Fault[] = [];
   const ways: Way[] = [];
@@ -43,7 +44,7 @@ export function resolvePartWays(
       tell(id.trim() ? "duplicate" : "range", ["ways", index, "id"], "Expected a unique way name.", id);
       continue;
     }
-    const course = carrierCourse(source);
+    const course = prepared?.has(id) ? prepared.get(id) : carrierCourse(source);
     // Course length must be positive and bounded when finite.
     if (course && (course.length === null || (course.length > 0 && course.length < Infinity))) {
       // Valid course.
@@ -87,10 +88,10 @@ export function resolvePartWays(
       const where = ["ways", index, "stops", j];
       if (!stop.id.trim() || stops.has(stop.id))
         tell(stop.id.trim() ? "duplicate" : "range", [...where, "id"], "Expected a unique stop name.", stop.id);
-      else if (!platforms.has(stop.place))
-        tell("reference", [...where, "place"], "A stop needs an independent waiting platform.", stop.place);
       else if (!onWay(course, stop.at))
         tell("range", [...where, "at"], "This stop is outside the way.", stop.at);
+      else if (!platforms.has(stop.place))
+        tell("reference", [...where, "place"], "A stop needs an independent waiting platform.", stop.place);
       else stops.set(stop.id, stop.at);
     }
     let min = 0;

@@ -17,7 +17,8 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentAirQuery } from "./IEnvironmentAirQuery";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import { collisionIndex } from "./collisionIndex";
-import { regionAtPoint } from "./regionAtPoint";
+import { prepareRegionParents } from "./prepareRegionParents";
+import { prepareRegionContains } from "./prepareRegionContains";
 
 const EPS: number = 1e-9;
 
@@ -25,6 +26,7 @@ interface IPreparedAirRegion {
   readonly index: number;
   readonly record: IEnvironmentRegionRecord;
   readonly bounds: IAutoMovieWorldBounds;
+  readonly contains: ReturnType<typeof prepareRegionContains>;
   readonly toLocal: (p: IAutoMovieVector3) => IAutoMovieVector3;
   readonly toLocalDir: (v: IAutoMovieVector3) => IAutoMovieVector3;
   readonly resolvedMedium: IAutoMovieMedium | null;
@@ -73,86 +75,14 @@ export function prepareEnvironmentAir(props: {
   readonly ambientMedium?: IAutoMovieMedium | null;
   readonly ambientPrecipitation?: IAutoMovieEnvironmentEnclosed.IAir["precipitation"] | null;
 }): IEnvironmentAirQuery {
-  const faults: EnvironmentFault[] = [];
+  const { faults, treeParent, tin, tout } = prepareRegionParents(props.regions);
   const count: number = props.regions.length;
-  const byPath = new Map<string, number>();
-  const bySpaceId = new Map<string, number>();
-  for (let i: number = 0; i < count; ++i) {
-    const r = props.regions[i]!;
-    byPath.set(r.path.join("/"), i);
-    bySpaceId.set(r.spaceId, i);
-  }
-
-  // Build parent pointers in O(N) and break cycles so the remaining links form a valid forest.
-  const rawParent: number[] = new Array<number>(count).fill(-1);
-  for (let i: number = 0; i < count; ++i) {
-    const r = props.regions[i]!;
-    if (!r.inside) continue;
-    const key: string = r.inside.join("/");
-    const p: number | undefined = byPath.get(key) ?? bySpaceId.get(key);
-    if (p !== undefined && p !== i) rawParent[i] = p;
-  }
-
-  const color: number[] = new Array<number>(count).fill(0); // 0=unvisited, 1=visiting, 2=done
-  const treeParent: number[] = new Array<number>(count).fill(-1);
-  for (let i: number = 0; i < count; ++i) {
-    if (color[i] !== 0) continue;
-    const path: number[] = [];
-    let cur: number = i;
-    while (cur !== -1 && color[cur] === 0) {
-      color[cur] = 1;
-      path.push(cur);
-      cur = rawParent[cur]!;
-    }
-    if (cur !== -1 && color[cur] === 1) {
-      // Break cycle edge cleanly at the back-edge node so forest Euler tour stays exact.
-      const last: number = path[path.length - 1]!;
-      treeParent[last] = -1;
-      for (let k: number = 0; k < path.length - 1; ++k) {
-        treeParent[path[k]!] = rawParent[path[k]!]!;
-      }
-    } else {
-      for (const node of path) treeParent[node] = rawParent[node]!;
-    }
-    for (const node of path) color[node] = 2;
-  }
-
-  // Build forest adjacency and assign Euler-tour DFS timestamps (O(N) memory, O(1) ancestor test).
-  const children: number[][] = Array.from({ length: count }, () => []);
-  const roots: number[] = [];
-  for (let i: number = 0; i < count; ++i) {
-    const p: number = treeParent[i]!;
-    if (p === -1) roots.push(i);
-    else children[p]!.push(i);
-  }
-  const tin: number[] = new Array<number>(count).fill(0);
-  const tout: number[] = new Array<number>(count).fill(0);
-  let timer: number = 0;
-  for (const root of roots) {
-    const stack: { readonly node: number; childIdx: number }[] = [{ node: root, childIdx: 0 }];
-    tin[root] = ++timer;
-    while (stack.length > 0) {
-      const top = stack[stack.length - 1]!;
-      const kids = children[top.node]!;
-      if (top.childIdx < kids.length) {
-        const next: number = kids[top.childIdx++]!;
-        tin[next] = ++timer;
-        stack.push({ node: next, childIdx: 0 });
-      } else {
-        tout[top.node] = timer;
-        stack.pop();
-      }
-    }
-  }
-
-  // Memoize inherited air medium once per region in O(N) total with cycle guard.
   const ambient: IAutoMovieMedium | null = props.ambientMedium ?? null;
   const mediumMemo: (IAutoMovieMedium | null | undefined)[] = new Array(count).fill(undefined);
   const resolveMediumAt = (startIdx: number): IAutoMovieMedium | null => {
     const cached = mediumMemo[startIdx];
     if (cached !== undefined) return cached;
     const chain: number[] = [];
-    const seen = new Set<number>();
     let cur: number = startIdx;
     let resolved: IAutoMovieMedium | null = ambient;
     while (cur !== -1) {
@@ -161,11 +91,6 @@ export function prepareEnvironmentAir(props: {
         resolved = memo;
         break;
       }
-      if (seen.has(cur)) {
-        resolved = ambient;
-        break;
-      }
-      seen.add(cur);
       const r = props.regions[cur]!;
       if (r.air && r.air.medium !== undefined) {
         resolved = r.air.medium;
@@ -173,7 +98,7 @@ export function prepareEnvironmentAir(props: {
         break;
       }
       chain.push(cur);
-      cur = rawParent[cur]!;
+      cur = treeParent[cur]!;
     }
     for (const idx of chain) mediumMemo[idx] = resolved;
     return resolved;
@@ -219,6 +144,7 @@ export function prepareEnvironmentAir(props: {
       index: i,
       record,
       bounds: record.bounds,
+      contains: prepareRegionContains(record),
       toLocal,
       toLocalDir,
       resolvedMedium,
@@ -299,7 +225,7 @@ export function prepareEnvironmentAir(props: {
     const hits: IPreparedAirRegion[] = [];
     for (const c of candidates) {
       onRegionVisited?.(c.record.spaceId);
-      if (pointInBounds(point, c.bounds) && regionAtPoint([c.record], point) !== null) {
+      if (pointInBounds(point, c.bounds) && c.contains(point)) {
         hits.push(c);
       }
     }
@@ -383,16 +309,8 @@ export function prepareEnvironmentAir(props: {
       for (const above of regionIndex(column)) {
         if (!above.covered) continue;
         if (above.record.bounds.max.y < point.y - EPS) continue;
-        const local = above.toLocal(point);
-        if (
-          above.record.planOuter &&
-          inPlanarRegion(
-            { x: local.x, y: local.z },
-            { outer: above.record.planOuter, holes: above.record.planHoles },
-          )
-        ) {
-          return null;
-        }
+        if (collectRegionRaySpans(above, point, { x: 0, y: 1, z: 0 },
+          Math.max(0, above.bounds.min.y - point.y), above.bounds.max.y - point.y, 0).length) return null;
       }
     }
     return props.ambientPrecipitation ?? null;
@@ -526,7 +444,20 @@ export function prepareEnvironmentAir(props: {
       if (seg.medium === null) continue;
       const coeff: number = seg.medium.scattering + seg.medium.absorption;
       if (coeff > 0) {
-        opticalDepth += coeff * (seg.end - seg.start);
+        const length: number = seg.end - seg.start;
+        const layer = seg.medium.layer;
+        if (!layer) opticalDepth += coeff * length;
+        else {
+          // Integrate from the denser end so the exponential ratio never grows.
+          const y: number = from.y + dir.y * (dir.y < 0 ? seg.end : seg.start);
+          const density: number = expBinary64((layer.baseHeight - y) / layer.scaleHeight);
+          const rise: number = Math.abs(dir.y) * length / layer.scaleHeight;
+          // The first omitted term is rise³ / 24, below one binary64 ulp.
+          const average: number = rise < 1e-5
+            ? 1 - rise / 2 + rise * rise / 6
+            : (1 - expBinary64(-rise)) / rise;
+          opticalDepth += coeff * length * density * average;
+        }
       }
     }
     const transmittance: number = opticalDepth > 0 ? expBinary64(-opticalDepth) : 1;
@@ -737,7 +668,7 @@ function collectRegionRaySpans(
       y: worldOrigin.y + worldDir.y * midT,
       z: worldOrigin.z + worldDir.z * midT,
     };
-    if (regionAtPoint([candidate.record], mid) !== null) {
+    if (candidate.contains(mid)) {
       const prev = spans[spans.length - 1];
       if (prev && a - prev[1] <= spanEps) prev[1] = b;
       else spans.push([a, b]);

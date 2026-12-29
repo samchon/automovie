@@ -15,6 +15,12 @@ export interface IGradedGround {
   /** The ground before grading. */
   readonly relief: IGroundRelief;
 
+  /** Strips whose centre and shoulders divide the drawn mesh. */
+  readonly lines?: readonly IAutoMovieHeightRule.IShapedLine[];
+
+  /** Additional interpolation error in a triangle from blending after grading. */
+  readonly borderError?: (corners: readonly number[], radius: number, rate: number, height: number) => number;
+
   /** Its beds in declared order. */
   readonly beds: readonly IGroundBed[];
 

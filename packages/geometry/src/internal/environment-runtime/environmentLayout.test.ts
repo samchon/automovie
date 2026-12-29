@@ -15,6 +15,7 @@ import { createRandom } from "../counter-random/createRandom";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { saloonSpace } from "../test/part-model/saloonSpace";
 import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
 import { environmentFinding } from "./environmentFinding";
@@ -31,6 +32,19 @@ import { prepareSupportProbes } from "./prepareSupportProbes";
 import { stepCount } from "./stepCount";
 import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
+
+test("rejects a non-room anchor without publishing a furnishing", () => {
+  const { state, faults } = laid([
+    ...saloonSpace("wing").layout!.entries,
+    { type: "place", id: "chairs", content: { type: "furnishing",
+      room: { type: "room", room: ["wing", "ground", "saloon"] } } },
+    { type: "place", id: "tables", content: { type: "furnishing",
+      room: { type: "room", room: ["wing", "ground", "bar"] } } },
+  ]);
+  assert.deepEqual(faults.map((fault) => fault.segments.slice(-2)), [["content", "room"]]);
+  assert.ok(state.anchors.some(({ path }) => path[0] === "tables"));
+  assert.ok(!state.anchors.some(({ path }) => path[0] === "chairs"));
+});
 
 /** Lay entries out with what is told of them. */
 function laid(entries: IEnvironmentInput["source"]["entries"], models: IEnvironmentInput["models"] = { next: new Map() }): {
@@ -158,6 +172,33 @@ test("a ground and its finish share one preparation and one graded evaluation pe
   assert.equal(result.value?.surfaceId, "yard/land/regions/green");
   assert.equal(reads, cost);
   assert.equal(reader.read({ spaceId, x: 6, z: 3 }).value?.height, 3);
+});
+
+test("resolves the level before grading a pond and leaves ground under a missing level", () => {
+  const finish = { color: "#778899" };
+  const spaceId = "yard/land";
+  for (const active of [true, false, true]) {
+    const { state, faults } = laid([
+      { id: "land", type: "place", place: { offset: { x: 10, y: 1, z: -2 } }, content: {
+        type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+        water: [{ id: "pond", height: 0, depth: 0.7, grade: { cut: 1, fill: 1 }, finish,
+          levelAnchor: [active ? "gauge" : "missing"],
+          outline: { type: "rectangle", x: 7, z: 7, width: 1, depth: 1 } }],
+      } },
+      { id: "gauge", type: "place", place: { offset: { x: 0, y: 1.25, z: 0 } },
+        content: { type: "mass", finish, height: 1,
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } },
+    ]);
+    assert.deepEqual(faults.map((f) => f.segments.at(-1)), active ? [] : ["levelAnchor"]);
+    const sample = environmentGround(state.patches, new Set([spaceId]));
+    assert.equal(sample({ spaceId, x: 17.5, z: 5.5 }) === null, active);
+    assert.equal(state.waters?.length, active ? 1 : 0);
+    if (!active) continue;
+    const water = state.waters![0]!;
+    assert.equal(water.restLevel, 1.25);
+    assert.equal(water.bounds.max.y, 1.25);
+    assert.equal(water.bounds.min.y, 1.25 - 0.7);
+  }
 });
 
 test("a shifted terrain uses one grade for the road, route, ground and display", (): void => {
@@ -318,6 +359,34 @@ function crates(...owners: readonly string[]): {
       scene: { id: "crate", name: null, parts, materials: [], affordances }, fixed: [], joints: [], laws: [], solids: {} } as unknown as IEnvironmentInput.IModel;
   return { model, models };
 }
+
+test("distinguishes a lift entrance from a deck site and retains the sound landing", (): void => {
+  const { model, models } = crates("lift");
+  const landing = { depth: 1, thickness: 0.1, finish: { color: "#888888" } };
+  const { state, faults } = laid([{
+    type: "place", id: "lift", content: {
+      type: "carrier", way: { direction: { x: 0, y: 1, z: 0 } },
+      cars: [{ id: "cab", model, rest: "upper", entrances: {
+        front: { site: "deck" }, back: { site: "missing" },
+      } }],
+      stops: [
+        { id: "lower", at: 0, type: "entrance", entrance: "side", landing, gap: 0.2 },
+        { id: "middle", at: 4, type: "entrance", entrance: "back", landing, gap: 0.2 },
+        { id: "upper", at: 8, type: "entrance", entrance: "front", landing, gap: 0.2 },
+      ],
+    },
+  }], models);
+  assert.deepEqual(faults.map((fault) => [fault.segments.slice(3), fault.feasible]), [
+    [["stops", "lower", "entrance"], { kind: "alternatives", values: ["front", "back"] }],
+    [["cars", "cab", "entrances", "back", "site"], { kind: "alternatives", values: ["deck", "side"] }],
+  ]);
+  assert.match(faults[0]!.message, /side/);
+  assert.deepEqual(state.layout.placements.map(({ path }) => path), [
+    ["lift", "stops", "upper", "landing"], ["lift", "cab"],
+  ]);
+  assert.deepEqual(state.fixtures.next.get("lift")!.value!.stops?.map(({ id, occupied }) => [id, occupied]),
+    [["upper", true]]);
+});
 
 test("what is wrong with a carrier is told place by place, and the rest of it stands", (): void => {
   const { model, models } = crates("lift", "ride");

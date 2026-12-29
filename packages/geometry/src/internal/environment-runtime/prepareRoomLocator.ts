@@ -11,6 +11,8 @@ import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
 import { measureRegionVolume } from "./measureRegionVolume";
+import { prepareRegionContains } from "./prepareRegionContains";
+import { prepareRegionParents } from "./prepareRegionParents";
 import { regionAtPoint } from "./regionAtPoint";
 
 interface IAcousticsSummary {
@@ -23,7 +25,7 @@ interface IAcousticsSummary {
 
 interface ILazyRegionEntry {
   readonly record: IEnvironmentRegionRecord;
-  readonly rawFaces: readonly (IRoomFace | IAutoMovieEnvironmentRoomFace)[];
+  contains?: ReturnType<typeof prepareRegionContains>;
   summary: IAcousticsSummary | null;
   enclosedKnown: boolean;
   enclosedValue: boolean;
@@ -67,6 +69,7 @@ export function prepareRoomLocator(
     onRegionPrepared?.(region.spaceId);
     const openSides: readonly IRoomOpenSide[] = region.openSides ?? [];
     const hasOpenSides: boolean = openSides.length > 0;
+    let loaded: typeof region.faces | undefined;
     const record: IEnvironmentRegionRecord = {
       spaceId: region.spaceId,
       path: region.path,
@@ -74,7 +77,7 @@ export function prepareRoomLocator(
       declarationIndex: index,
       bounds: region.bounds ?? facesBounds(region.faces),
       frame: region.frame ?? environmentFrame(),
-      faces: region.faces,
+      get faces() { return loaded ??= region.faces; },
       openSides,
       enclosed: false,
       volumeCubicMeters: 0,
@@ -85,7 +88,6 @@ export function prepareRoomLocator(
     };
     const entry: ILazyRegionEntry = {
       record,
-      rawFaces: region.faces,
       summary: null,
       enclosedKnown: hasOpenSides,
       enclosedValue: false,
@@ -95,6 +97,12 @@ export function prepareRoomLocator(
     bySpaceId.set(region.spaceId, entry);
   }
 
+  const parents = prepareRegionParents(records);
+  const contains = (record: IEnvironmentRegionRecord, point: IAutoMovieVector3): boolean => {
+    const entry = byIndex[record.declarationIndex]!;
+    entry.contains ??= prepareRegionContains(record);
+    return entry.contains(point);
+  };
   const spatial = records.length > 0 ? collisionIndex(records) : null;
 
   const ensureSummary = (entry: ILazyRegionEntry): IAcousticsSummary => {
@@ -110,7 +118,7 @@ export function prepareRoomLocator(
       enclosed,
       volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,
       surfaceSquareMeters: measured.surfaceSquareMeters,
-      faces: entry.rawFaces,
+      faces: entry.record.faces,
       openSides: entry.record.openSides,
     });
     return entry.summary;
@@ -131,7 +139,7 @@ export function prepareRoomLocator(
         max: { x: point.x + eps, y: point.y + eps, z: point.z + eps },
       });
       if (nearby.length === 0) return null;
-      const hit: IEnvironmentRegionRecord | null = regionAtPoint(nearby, point);
+      const hit: IEnvironmentRegionRecord | null = regionAtPoint(nearby, point, parents, contains);
       if (!hit) return null;
       const entry = byIndex[hit.declarationIndex]!;
       const enclosed: boolean = entry.enclosedKnown

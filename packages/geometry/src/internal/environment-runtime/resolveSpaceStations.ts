@@ -15,6 +15,11 @@ import type { ISpaceStationResult } from "./ISpaceStationResult";
 import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
 
+/** Preserve the segment boundaries in names used by the station index. */
+export function stationPathKey(path: readonly string[]): string {
+  return path.map((name) => name.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+}
+
 const EPS: number = 1e-12;
 
 /**
@@ -61,7 +66,7 @@ export function resolveSpaceStations(props: {
     }
     seenIds.add(station.id);
 
-    const anchorKey: string = station.anchor.join("/");
+    const anchorKey = stationPathKey(station.anchor);
     const anchorFrame: IAutoMovieRigidTransform | undefined =
       props.anchors.get(anchorKey);
     if (!anchorFrame) {
@@ -82,7 +87,7 @@ export function resolveSpaceStations(props: {
     if (station.focus !== undefined) {
       let focusPos: IAutoMovieVector3 | undefined;
       if (Array.isArray(station.focus)) {
-        const focusKey: string = station.focus.join("/");
+        const focusKey = stationPathKey(station.focus);
         const target = props.anchors.get(focusKey);
         if (target) {
           focusPos = target.position;

@@ -384,6 +384,54 @@ describe("planRoute", () => {
     assert.deepEqual(back.pieces.map(({ course, turn }) => [Math.round(Math.abs(course)), turn]), [[180, 0]]);
   });
 
+  it("bounds affine capsule clearance on both sides of a route pair", () => {
+    const h = 0.125;
+    const point = { x: 0, y: 0, z: 0 };
+    const points = [-h, h].flatMap((x) => [-h, h].flatMap((y) => [-h, h].map((z) => ({ x, y, z }))));
+    // A sphere of radius h in its enclosing cube. The corners exceed it by (sqrt(3) - 1) h < 0.1.
+    const hull = (approximate: boolean) => ({
+      kind: "hull" as const, points,
+      ...(approximate && { affineCapsule: { a: point, b: point, radii: { x: h, y: h, z: h }, excess: 0.1 } }),
+    });
+    for (const n of [0, 24]) {
+      const far = Array.from({ length: n }, (_, i) => solid(String(i), [10 + i, 11 + i], [0, 2], [0, 1]));
+      function query(x: number, moving: boolean, fixed: boolean, extra: Shape[] = []) {
+        const crown = shape("crown", [x - h, x + h], [1 - h, 1 + h], [-h, h],
+          { x, y: 1, z: 0 }, hull(fixed));
+        return planRoute({
+          scene: [floor("ground", [-2, 2], [-2, 2]), ...far, crown, ...extra],
+          body: { ...walker, shapes: [{
+            ...hull(moving), id: "load", material: "",
+            transform: { position: { x: 0, y: 1, z: 0 }, rotation: STILL },
+          }] },
+          spacing: h, clearance: 0.1875, most: 1000,
+          from: { position: point, heading: 0 }, to: { position: { ...point, x: -0.5 }, heading: 0 },
+        });
+      }
+      for (const [moving, fixed] of [[false, true], [true, false], [true, true]] as const) {
+        assert.ok(query(0.5, moving, fixed).success);
+        const close = query(0.375, moving, fixed);
+        assert.ok(!close.success);
+        const error = close.errors[0]!;
+        assert.equal(error.kind, "start");
+        assert.equal(error.solid, "crown");
+        assert.equal(error.limit, "room");
+        assert.match(error.reason, /uncertain/);
+        assert.doesNotMatch(error.reason, /cannot stand/);
+        const narrow = query(0.3125, moving, fixed);
+        assert.ok(!narrow.success);
+        assert.equal(/uncertain/.test(narrow.errors[0]!.reason), moving && fixed);
+        assert.ok(query(0.5, moving, fixed).success);
+      }
+      const exact = query(0.375, false, false);
+      assert.ok(!exact.success);
+      near(exact.errors[0]!.measured, 0.375);
+      const other = query(0.375, false, true, [solid("wall", [0.28125, 0.4], [0, 2], [-h, h])]);
+      assert.ok(!other.success);
+      assert.equal(other.errors[0]!.solid, "wall");
+    }
+  });
+
   it("refuses a placement that the body cannot take", () => {
     const outside = refused({ ...through(0.7), to: { position: { x: 5, y: 0, z: 0 } } });
     assert.equal(outside.kind, "goal");

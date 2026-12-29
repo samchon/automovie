@@ -120,12 +120,12 @@ export function environmentInput(
     };
     for (const { model, stands } of entry.uses)
       if (stands)
-        note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
+        note(model, entry.rootOpening ? stands : { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
       else refs.push(model);
     const owners = [
       ...scope,
       { type: "environment", id: source.id },
-      { type: entry.type, id: entry.id },
+      ...(entry.rootOpening ? [] : [{ type: entry.type, id: entry.id }]),
     ];
     for (const ref of refs) {
       const node: Use = use(ref);
@@ -185,6 +185,10 @@ export function environmentInput(
       const toldWarnings: IAutoMovieCompilerFinding[] = [];
       const collectedWarnings: IAutoMovieCompilerFinding[] = [];
       const fallbackPath: IEnvironmentKind.Path = ["entries", entry.id, "content", "model"];
+      const modelPath = (row: IEnvironmentKind.IStand): IEnvironmentKind.Path =>
+        row.direct ? row.path : [...row.path, "model"];
+      const modelPaths = (): readonly IEnvironmentKind.Path[] =>
+        drawn.get(node)?.map(modelPath) ?? [["entries", entry.id, "content"]];
       function hand(
         found: readonly IAutoMovieCompilerFinding[],
         targetRows?: readonly IEnvironmentKind.IStand[],
@@ -199,7 +203,7 @@ export function environmentInput(
         if (!fresh.length) return;
         if (rows) {
           for (const row of rows)
-            for (const e of fresh) dependency(e, [...row.path, "model"]);
+            for (const e of fresh) dependency(e, modelPath(row));
         } else if ("part" in ref) {
           for (const e of fresh) dependency(e, fallbackPath);
         } else {
@@ -223,7 +227,7 @@ export function environmentInput(
         if (!found?.length) return;
         if (targetRows) {
           for (const row of targetRows)
-            for (const w of found) dependency(w, [...row.path, "model"], true);
+            for (const w of found) dependency(w, modelPath(row), true);
         } else {
           for (const w of found) dependency(w, fallbackPath, true);
         }
@@ -250,16 +254,16 @@ export function environmentInput(
               return {
                 success: false,
                 value: null,
-                errors: [
+                errors: modelPaths().map((segments) =>
                   familyFinding(
                     "environment.model",
                     "reference",
-                    ["entries", entry.id, "content"],
+                    segments,
                     refPart.id,
                     "Missing placed model.",
                     "Select a part-model in lexical scope.",
                   ),
-                ],
+                ),
               };
             },
           );
@@ -335,16 +339,16 @@ export function environmentInput(
             return {
               success: false,
               value: null,
-              errors: [
+              errors: modelPaths().map((segments) =>
                 familyFinding(
                   "environment.model",
                   "reference",
-                  ["entries", entry.id, "content"],
+                  segments,
                   ref.id,
                   "Missing placed model.",
                   "Select a model in lexical scope.",
                 ),
-              ],
+              ),
             };
           },
         );
@@ -537,10 +541,10 @@ export function environmentInput(
   const space = root.value.space && readEnvironmentSpace(
     request, selection, root.value.space, resolveSpace,
     (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read, resolveSpace, resolvePartUse, kinds),
-    errors, warnings,
+    errors, warnings, source.links,
   );
   const spaceSights: readonly IEnvironmentInput.ISpaceSight[] = root.value.space
-    ? collectSpaceSights(root.value.space, [], ["space"], new Set())
+    ? collectSpaceSights(root.value.space, [], ["space"], new Set(), source.choices)
     : [];
   const value: IEnvironmentInput = {
     key,
@@ -567,9 +571,11 @@ function collectSpaceSights(
   prefix: readonly string[],
   sourceSegments: readonly (string | number)[],
   active: Set<IAutoMoviePartSpace>,
+  inherited?: Readonly<Record<string, string>>,
 ): readonly IEnvironmentInput.ISpaceSight[] {
   if (active.has(space)) return [];
   active.add(space);
+  const activeState = space.layout?.choices ?? inherited;
   const out: IEnvironmentInput.ISpaceSight[] = [];
   for (let i: number = 0; i < (space.sights?.length ?? 0); ++i) {
     const sight: IAutoMovieEnvironmentSight = space.sights![i]!;
@@ -583,6 +589,7 @@ function collectSpaceSights(
               to: [prefix[0]!, ...prefix.slice(1), ...sight.to],
             },
       segments: [...sourceSegments, "sights", i],
+      ...(activeState && { activeState }),
     });
   }
   for (let i: number = 0; i < (space.children?.length ?? 0); ++i) {
@@ -602,6 +609,7 @@ function collectSpaceSights(
             [...prefix, child.name, key],
             memberSource,
             active,
+            activeState,
           ),
         );
       }
@@ -613,6 +621,7 @@ function collectSpaceSights(
         [...prefix, child.name],
         [...sourceSegments, "children", i, "space"],
         active,
+        activeState,
       ),
     );
   }

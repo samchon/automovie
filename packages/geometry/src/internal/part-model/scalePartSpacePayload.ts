@@ -174,6 +174,16 @@ function scalePlacement(
   scale: number,
 ): IAutoMoviePartPlacement {
   const nextUse = scalePartUse(placement.use, scale);
+  if (placement.atStop !== undefined) {
+    const { atStop } = placement;
+    return {
+      ...placement,
+      use: nextUse,
+      atStop: typeof atStop.gap === "number"
+        ? { ...atStop, gap: atStop.gap * scale }
+        : atStop,
+    };
+  }
   const raw = placement as {
     readonly frame?: IAutoMoviePartDeclaredFrame;
     readonly along?: {
@@ -209,6 +219,18 @@ function scaleOpening(
   opening: IAutoMoviePartOpening,
   scale: number,
 ): IAutoMoviePartOpening {
+  if ("type" in opening.cut) {
+    const { width, height } = opening.cut;
+    return {
+      ...opening,
+      use: scalePartUse(opening.use, scale),
+      cut: {
+        type: "rectangle",
+        width: typeof width === "number" ? width * scale : width,
+        height: typeof height === "number" ? height * scale : height,
+      },
+    };
+  }
   const rawCut = opening.cut as readonly (readonly [number, number])[];
   const nextCut: readonly (readonly [number, number])[] = Array.isArray(rawCut)
     ? rawCut.map((pt) =>
@@ -554,7 +576,18 @@ function scaleLayoutNode(
     typeof record.part === "object" &&
     "type" in (record.part as Readonly<Record<string, unknown>>)
   ) {
-    return scalePartUse(record as unknown as IAutoMoviePartUse, scale);
+    const use = scalePartUse(record as unknown as IAutoMoviePartUse, scale);
+    // The receiver is measured in layout units, independent of the filling's own scale.
+    const demand = use.slot?.demand;
+    const max = demand?.maxSize;
+    if (!max) return use;
+    const maxSize = {
+      ...max,
+      ...(typeof max.x === "number" && { x: max.x * scale }),
+      ...(typeof max.y === "number" && { y: max.y * scale }),
+      ...(typeof max.z === "number" && { z: max.z * scale }),
+    };
+    return { ...use, slot: { ...use.slot, demand: { ...demand, maxSize } } };
   }
   // Skip quaternions, compiler references, raw meshes and nested spaces.
   if (
@@ -577,12 +610,19 @@ function scaleLayoutNode(
     );
     return nextLight === emitter.light ? node : { ...emitter, light: nextLight };
   }
-  // Species `scale` is a model-size multiplier that composes with the space's uniform scale.
-  const isSpecies: boolean = "trunk" in record && "species" in record === false && ("stature" in record || "canopy" in record);
+  // Supplied parts already inherit the space scale. Their instance factor stays dimensionless.
+  const isSpecies: boolean = "trunk" in record && "model" in record;
   let out: Record<string, unknown> | undefined;
   const entries = Object.entries(record);
   for (let i: number = 0; i < entries.length; ++i) {
     const [key, value] = entries[i]!;
+    if (isSpecies && (key === "trunks" || key === "heights") &&
+      value && typeof value === "object" && "least" in value && "most" in value &&
+      typeof value.least === "number" && typeof value.most === "number") {
+      out ??= copyPrefix(entries, i);
+      out[key] = { ...value, least: value.least * scale, most: value.most * scale };
+      continue;
+    }
     if (LAYOUT_OPAQUE_KEYS.has(key)) {
       if (out !== undefined) out[key] = value;
       continue;
@@ -629,7 +669,7 @@ function scaleLayoutNode(
         ? true
         : undefined;
     } else if (key === "scale" && isSpecies && typeof value === "number") {
-      childMetre = true;
+      childMetre = false;
     } else if (key === "from" || key === "to") {
       childMetre = value !== null && typeof value === "object" && !Array.isArray(value)
         ? true

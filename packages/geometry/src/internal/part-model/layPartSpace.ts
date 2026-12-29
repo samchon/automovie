@@ -33,10 +33,10 @@ export function layPartSpace(
   cuts: ReadonlyMap<number, readonly IAutoMovieVector2[]>,
 ): ILaidPartSpace {
   const faults: ILaidPartSpace.IFault[] = [];
-  if (cuts.size === 0) return { layout, openings: new Map(), faults };
+  if (openings.length === 0) return { layout, openings: new Map(), faults };
   const asked: IPathTree<string, number> = { next: new Map() };
-  for (const index of cuts.keys())
-    pathNode(asked, openings[index]!.path).value = index;
+  for (const [index, opening] of openings.entries())
+    pathNode(asked, opening.path).value ??= index;
 
   // Entries that never stand together may share an id, so choose before cutting.
   const standing: Map<string, IAutoMovieEnvironmentEntry> = new Map();
@@ -76,7 +76,7 @@ export function layPartSpace(
     });
   }
   if (walls.size === 0)
-    return { layout, openings: new Map(), faults };
+    return { layout: { ...layout, entries }, openings: new Map(), faults };
 
   // A set visits what is added while it is read, so this follows every support to its end.
   for (const id of needed) {
@@ -136,8 +136,10 @@ export function layPartSpace(
     const levels = entry.content.levels.map((level) => {
       const named: IPathTree<string, number> | undefined = storeys.next.get(level.id);
       if (!named || !level.openings) return level;
-      const filled = level.openings.map((bare) => {
+      const filled = level.openings.flatMap((bare) => {
         const index: number | undefined = named.next.get(bare.id)?.value;
+        // A rejected installation must not leave a passable void in its wall.
+        if (index !== undefined && !cuts.has(index)) return [];
         return index === undefined || walls.has(index)
           ? bare
           : cut(bare, index, entry.id);

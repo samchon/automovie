@@ -92,9 +92,9 @@ export function measureSlabCuts(
         [throughCuts[j]!.region],
         "intersection",
       );
-      const interArea: number = inter.success && inter.value
-        ? regionsArea(inter.value)
-        : 0;
+      const common = inter.value?.length
+        ? combinePlanarRegions(inter.value, [baseRegion], "intersection").value : [];
+      const interArea = regionsArea(common ?? []);
       if (interArea > AREA_EPS) {
         faults.push(
           new EnvironmentFault(

@@ -6,6 +6,7 @@ import type {
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { stationPathKey } from "./resolveSpaceStations";
 
 /**
  * Include a layout that has already been resolved in the world frame and
@@ -17,13 +18,15 @@ export function appendSpaceLayout(
   spaces: IAutoMovieEnvironment.ISpace[],
   prefix: readonly string[],
   child: IEnvironmentState,
+  iterations: readonly number[] = [],
 ): void {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   const at = (path: Path): Path => prefix.length
     ? [prefix[0]!, ...prefix.slice(1), ...path]
     : path;
   for (const row of child.layout.placements)
-    placements.push({ ...row, path: at(row.path) });
+    placements.push({ ...row, path: at(row.path),
+      iterations: iterations.length ? [...iterations, ...row.iterations] : row.iterations });
   for (const row of child.layout.spaces)
     spaces.push({ ...row, path: at(row.path) });
   for (const anchor of child.anchors)
@@ -50,6 +53,7 @@ export function appendSpaceLayout(
   for (const shape of child.collisions) state.collisions.push(shape);
   state.drawings.push(...child.drawings);
   state.terrain.push(...child.terrain);
+  for (const water of child.waters ?? []) state.waters?.push({ ...water, path: at(water.path) });
   state.lights.push(...child.lights);
   state.sets.push(...child.sets);
   state.props.push(...child.props);
@@ -70,13 +74,17 @@ export function appendSpaceLayout(
   }
   state.layers.push(...child.layers);
   state.rooms.push(...child.rooms);
-  if (child.regions?.length && state.regions)
-    state.regions.push(...child.regions);
+  if (child.hollows?.length) state.hollows?.push(...child.hollows);
+  if (state.regions) for (const region of child.regions ?? [])
+    state.regions.push({
+      ...region, path: at(region.path), inside: region.inside ? at(region.inside) : null,
+      declarationIndex: state.regions.length,
+    });
   if (child.spaceLinks?.length && state.spaceLinks) {
     for (const link of child.spaceLinks) {
       state.spaceLinks.push({
         ...link,
-        id: prefix.length ? `${prefix.join("/")}/${link.id}` : link.id,
+        id: prefix.length ? stationPathKey([...prefix, link.id]) : link.id,
         from: at(link.from),
         to: at(link.to),
         ...(link.control ? { control: at(link.control) } : {}),

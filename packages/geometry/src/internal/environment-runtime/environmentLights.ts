@@ -24,6 +24,7 @@ export function environmentLights(
   ) => void,
   name: (id: string) => string = (id) => id,
   scale: number = 1,
+  fixedInModel?: (placement: string, part: string) => boolean,
 ): void {
   const entries: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> = new Map();
   const anchors: IPathTree<string, IAutoMovieEnvironmentAnchor["frame"]> = {
@@ -69,7 +70,7 @@ export function environmentLights(
         !part ||
         !mount ||
         part.material !== socket.materialId ||
-        !placed.anchoredParts.includes(part.id)
+        (!placed.anchoredParts.includes(part.id) && !fixedInModel?.(placed.id, part.id))
       )
         report(new EnvironmentFault(["entries", entry.id, "content", "practical"], `Unresolved practical light ${entry.id}`));
       else practical = { ...socket, entryId: placed.id, frame: mount };

@@ -26,6 +26,22 @@ test("a deck that heels bears where its corners are", (): void => {
   }
 });
 
+test("preserves the plane height when opposing slopes cancel at a translated or tilted deck", (): void => {
+  const slope: number = 9007199254740992;
+  const position = { x: 1, y: 1, z: 1 };
+  const translated = environmentPatch("ship", "ship", {
+    ...deck, height: { kind: "plane", originHeight: 0, slopeX: -slope, slopeZ: slope },
+  }, { position, rotation: { x: 0, y: 0, z: 0, w: 1 } }, true);
+  assert.ok(translated.rule.kind === "plane");
+  assert.equal(translated.rule.originHeight, 1);
+  // A third of a turn about (1, 1, 1) sends local (x, y, z) to (z, x, y).
+  const tilted = environmentPatch("ship", "ship", {
+    ...deck, polygon: [position, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 0 }],
+    height: { kind: "plane", originHeight: 1, slopeX: -2 * slope, slopeZ: 2 * slope },
+  }, { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } }, true);
+  assert.deepEqual(tilted.support.boundary[0], position);
+});
+
 test("a deck that has turned over bears nothing", (): void => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: prepareAxisAngle({ x: 1, y: 0, z: 0 })(120) };
   assert.throws(() => environmentPatch("ship", "ship", deck, frame, true), /bears nothing/);

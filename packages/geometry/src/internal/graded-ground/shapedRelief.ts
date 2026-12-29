@@ -6,13 +6,16 @@ import type {
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { collisionIndex } from "../environment-runtime/collisionIndex";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { planeHeight } from "../surface-ground/planeHeight";
 import type { IGroundRelief } from "./IGroundRelief";
 import type { IGroundSlope } from "./IGroundSlope";
+import { groundHeightRange } from "./groundHeightRange";
 import { prepareGroundAxes } from "./prepareGroundAxes";
 
 interface IIndexedLine {
   readonly index: number;
   readonly line: IAutoMovieHeightRule.IShapedLine;
+  readonly segments: (bounds: IAutoMovieWorldBounds) => readonly { index: number }[];
   readonly bounds: IAutoMovieWorldBounds;
 }
 
@@ -36,12 +39,27 @@ export namespace shapedRelief {
     relief: IAutoMovieHeightRule.IShaped,
     noiseRelief: IGroundRelief | null,
     onLineRead?: (lineIndex: number) => void,
-  ): IGroundRelief {
+  ): IGroundRelief & {
+    blend: (x: number, z: number, under: IGroundSlope) => IGroundSlope;
+    borderError: (corners: readonly number[], radius: number, rate: number, height: number) => number;
+  } {
     const { base, lines = [], grid, order } = relief;
+    const { originHeight, slopeX, slopeZ } = base;
     const indexedLines: IIndexedLine[] = lines.map((line, index) => ({
       index,
       line,
       bounds: lineInfluenceBounds(line),
+      segments: collisionIndex(Array.from({
+        length: line.closed ? line.points.length : Math.max(0, line.points.length - 1),
+      }, (_, i) => {
+        const a = line.points[i]!;
+        const b = line.points[(i + 1) % line.points.length]!;
+        const w = line.falloffWidth + weldDistance(Math.max(Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z)));
+        return { index: i, bounds: {
+          min: { x: Math.min(a.x, b.x) - w, y: 0, z: Math.min(a.z, b.z) - w },
+          max: { x: Math.max(a.x, b.x) + w, y: 0, z: Math.max(a.z, b.z) + w },
+        } };
+      })),
     }));
     const nearLines = indexedLines.length > 0 ? collisionIndex(indexedLines) : null;
     const gridAxes = grid
@@ -50,16 +68,6 @@ export namespace shapedRelief {
 
     // Conservative curvature bound for tessellation refinement.
     let curvature: number = noiseRelief ? noiseRelief.curvature : 0;
-    for (const line of lines) {
-      if (line.falloffWidth > 0) {
-        let maxDelta: number = 0;
-        for (const h of line.heights) {
-          const ref: number = base.originHeight;
-          maxDelta = Math.max(maxDelta, Math.abs(h - ref));
-        }
-        curvature += maxDelta / (line.falloffWidth * line.falloffWidth);
-      }
-    }
     if (grid && grid.cols >= 2 && grid.rows >= 2) {
       const dx: number = (grid.maxX - grid.minX) / (grid.cols - 1);
       const dz: number = (grid.maxZ - grid.minZ) / (grid.rows - 1);
@@ -78,9 +86,9 @@ export namespace shapedRelief {
     }
 
     const sampleBase = (x: number, z: number): IGroundSlope => ({
-      value: base.originHeight + base.slopeX * x + base.slopeZ * z,
-      x: base.slopeX,
-      z: base.slopeZ,
+      value: planeHeight(originHeight, slopeX, slopeZ, x, z),
+      x: slopeX,
+      z: slopeZ,
     });
 
     const sampleNoiseDelta = (x: number, z: number): IGroundSlope => {
@@ -111,86 +119,98 @@ export namespace shapedRelief {
       });
       if (candidates.length === 0) return current;
 
-      let sumW: number = 0;
-      let sumWH: number = 0;
-      let maxW: number = 0;
-      let bestSingle: {
-        readonly w: number;
-        readonly target: number;
-        readonly dWdx: number;
-        readonly dWdz: number;
-        readonly dHdx: number;
-        readonly dHdz: number;
-      } | null = null;
-      let hitCount: number = 0;
-
+      const hits = [];
+      let exact;
+      let closest;
+      let sum = 0;
+      let total = 0;
       for (const entry of candidates) {
         onLineRead?.(entry.index);
-        const hit = nearestOnLine(entry.line, x, z);
-        if (hit === null || hit.distance >= entry.line.falloffWidth) continue;
-        const w: number = 1 - hit.distance / entry.line.falloffWidth;
-        if (w <= 0) continue;
-        ++hitCount;
-        sumW += w;
-        sumWH += w * hit.height;
-        if (w > maxW) maxW = w;
-        if (hitCount === 1) {
-          const invF: number = 1 / entry.line.falloffWidth;
-          bestSingle = {
-            w,
-            target: hit.height,
-            dWdx: hit.distance > 0 ? -hit.ux * invF : 0,
-            dWdz: hit.distance > 0 ? -hit.uz * invF : 0,
-            dHdx: hit.dHdx,
-            dHdz: hit.dHdz,
-          };
+        const hit = nearestOnLine(entry, x, z);
+        const width = entry.line.falloffWidth;
+        if (!hit || hit.distance >= width) continue;
+        if (hit.distance === 0) {
+          exact ??= { hit, width };
+          continue;
         }
+        const w = 1 - hit.distance / width;
+        const weight = w * width / hit.distance;
+        sum += weight;
+        total += weight * hit.height;
+        if (!closest || w > closest.w) closest = { hit, width, w };
+        hits.push({ hit, width, weight });
       }
-
-      if (hitCount === 0 || sumW <= 0) return current;
-      if (hitCount === 1 && bestSingle !== null) {
-        const delta: number = bestSingle.target - current.value;
-        const value: number = current.value + bestSingle.w * delta;
-        const sx: number =
-          current.x +
-          bestSingle.dWdx * delta +
-          bestSingle.w * (bestSingle.dHdx - current.x);
-        const sz: number =
-          current.z +
-          bestSingle.dWdz * delta +
-          bestSingle.w * (bestSingle.dHdz - current.z);
-        return { value, x: sx, z: sz };
+      if (exact) {
+        // At a line the competing weights remain finite. Their first-order
+        // correction to its target has opposite signs on its two sides.
+        const { hit, width } = exact;
+        const { height: value, dHdx: sx, dHdz: sz, ux, uz } = hit;
+        const delta = (value - current.value + sum * value - total) / width;
+        if (delta === 0 || (!ux && !uz)) return { value, x: sx, z: sz };
+        const dx = delta * ux;
+        const dz = delta * uz;
+        return { value, x: sx, z: sz, across: { x: ux, z: uz },
+          sides: [{ x: sx + dx, z: sz + dz }, { x: sx - dx, z: sz - dz }] };
       }
-
-      const blendTarget: number = sumWH / sumW;
-      const value: number = current.value + maxW * (blendTarget - current.value);
-      // Central finite difference over tiny binary64-safe step for multi-line overlap slope.
-      const step: number = Math.max(1e-5, weldDistance(1 + Math.abs(x) + Math.abs(z)) * 1e4);
-      const evalMulti = (qx: number, qz: number): number => {
-        let sW: number = 0;
-        let sWH: number = 0;
-        let mW: number = 0;
-        for (const entry of candidates) {
-          const hit = nearestOnLine(entry.line, qx, qz);
-          if (hit === null || hit.distance >= entry.line.falloffWidth) continue;
-          const w: number = 1 - hit.distance / entry.line.falloffWidth;
-          if (w <= 0) continue;
-          sW += w;
-          sWH += w * hit.height;
-          if (w > mW) mW = w;
-        }
-        const underVal: number = current.value + current.x * (qx - x) + current.z * (qz - z);
-        if (sW <= 0) return underVal;
-        return underVal + mW * (sWH / sW - underVal);
-      };
+      if (!closest || !sum) return current;
+      const { hit: nearest, w, width } = closest;
+      const target = hits.length === 1 ? nearest.height : total / sum;
+      let tx = 0;
+      let tz = 0;
+      for (const { hit, weight, width: span } of hits) {
+        // Differentiate the normalized weights, including their denominator.
+        const change = (target - hit.height) * span / (hit.distance * hit.distance);
+        tx += (weight * hit.dHdx + change * hit.ux) / sum;
+        tz += (weight * hit.dHdz + change * hit.uz) / sum;
+      }
+      const delta = target - current.value;
       return {
-        value,
-        x: (evalMulti(x + step, z) - evalMulti(x - step, z)) / (2 * step),
-        z: (evalMulti(x, z + step) - evalMulti(x, z - step)) / (2 * step),
+        value: current.value + w * delta,
+        x: current.x + w * (tx - current.x) - nearest.ux * delta / width,
+        z: current.z + w * (tz - current.z) - nearest.uz * delta / width,
       };
     };
 
     return {
+      blend: sampleShapesOn,
+      borderError: (corners, radius, rate, height) => {
+        if (!nearLines) return 0;
+        const xs = [corners[0]!, corners[2]!, corners[4]!];
+        const zs = [corners[1]!, corners[3]!, corners[5]!];
+        const box = {
+          min: { x: Math.min(...xs), y: 0, z: Math.min(...zs) },
+          max: { x: Math.max(...xs), y: 0, z: Math.max(...zs) },
+        };
+        const nearby = nearLines(box);
+        let error = 0;
+        for (const entry of nearby) {
+          const { points, heights, falloffWidth: width } = entry.line;
+          const a = points[0]!;
+          const b = points[points.length - 1]!;
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const square = dx * dx + dz * dz;
+          const cap = xs.some((x, k) => {
+            const t = (x - a.x) * dx + (zs[k]! - a.z) * dz;
+            return t < 0 || t > square;
+          });
+          let rise = 0;
+          let gap = 0;
+          for (const { index: i } of entry.segments(box)) {
+            const p = points[i]!;
+            const q = points[i + 1]!;
+            const span = hypotBinary64(q.x - p.x, q.z - p.z);
+            if (span) rise = Math.max(rise, Math.abs(heights[i + 1]! - heights[i]!) / span);
+            gap = Math.max(gap, Math.abs(heights[i]! - height), Math.abs(heights[i + 1]! - height));
+          }
+          // The mesh cuts at stations and shoulders. Between them the extra
+          // interpolation error is the product of two changes along an edge.
+          error += cap || nearby.length > 1
+            ? (rise + rate + (gap + rate * radius) / width) * radius
+            : (rise + rate) * radius * radius / width;
+        }
+        return error;
+      },
       at: (x: number, z: number): IGroundSlope => {
         const b = sampleBase(x, z);
         if (order === "noise-then-shapes") {
@@ -207,9 +227,53 @@ export namespace shapedRelief {
           value: shaped.value + n.value,
           x: shaped.x + n.x,
           z: shaped.z + n.z,
+          ...(shaped.across ? { across: shaped.across } : {}),
+          ...(shaped.sides ? { sides: shaped.sides.map((side) => ({ x: side.x + n.x, z: side.z + n.z })) } : {}),
         };
       },
       curvature,
+      ...(nearLines ? { bend: (corners: readonly number[], radius: number): number => {
+        const xs = [corners[0]!, corners[2]!, corners[4]!];
+        const zs = [corners[1]!, corners[3]!, corners[5]!];
+        const box = {
+          min: { x: Math.min(...xs), y: 0, z: Math.min(...zs) },
+          max: { x: Math.max(...xs), y: 0, z: Math.max(...zs) },
+        };
+        let bend = curvature * radius;
+        for (const entry of nearLines(box)) {
+          const { points, heights, falloffWidth: width } = entry.line;
+          let spread = 0;
+          for (const { index: i } of entry.segments(box)) {
+            const j = (i + 1) % points.length;
+            const a = points[i]!;
+            const b = points[j]!;
+            const dx = b.x - a.x;
+            const dz = b.z - a.z;
+            const length = hypotBinary64(dx, dz);
+            const rate = length ? Math.abs(heights[j]! - heights[i]!) / length : 0;
+            const baseRate = hypotBinary64(slopeX, slopeZ);
+            const delta = Math.max(Math.abs(heights[i]! - sampleBase(a.x, a.z).value),
+              Math.abs(heights[j]! - sampleBase(b.x, b.z).value)) + baseRate * width;
+            if (length > 0 && !grid && !noiseRelief && points.length === 2 && lines.length === 1) {
+              const along = xs.map((x, k) => ((x - a.x) * dx + (zs[k]! - a.z) * dz) / length);
+              const offsets = xs.map((x, k) => ((x - a.x) * dz - (zs[k]! - a.z) * dx) / length);
+              const lo = Math.min(...offsets);
+              const hi = Math.max(...offsets);
+              if (lo >= width || hi <= -width) continue;
+              // The mesh cuts each side strip. Its blend is a product of
+              // two affine functions, with Hessian norm at most 2 |g| / width.
+              if (Math.min(...along) >= 0 && Math.max(...along) <= length &&
+                  (lo < width && hi > -width)) {
+                spread = Math.max(spread, 2 * (rate + baseRate) * radius / width);
+                continue;
+              }
+            }
+            spread = Math.max(spread, 2 * (rate + baseRate + delta / width));
+          }
+          bend += spread;
+        }
+        return bend;
+      } } : {}),
     };
   }
 
@@ -218,6 +282,7 @@ export namespace shapedRelief {
     lines: readonly IAutoMovieHeightRule.IShapedLine[],
   ): readonly ICrossingConflict[] {
     interface ISeg {
+      readonly ordinal: number;
       readonly lineIndex: number;
       readonly ax: number;
       readonly az: number;
@@ -237,6 +302,7 @@ export namespace shapedRelief {
         const ah: number = line.heights[i]!;
         const bh: number = line.heights[(i + 1) % line.heights.length]!;
         segs.push({
+          ordinal: segs.length,
           lineIndex: li,
           ax: a.x,
           az: a.z,
@@ -258,24 +324,24 @@ export namespace shapedRelief {
 
     for (const s1 of segs) {
       for (const s2 of index(s1.bounds)) {
-        if (s2.lineIndex <= s1.lineIndex) continue;
-        const hit = segmentIntersection(s1.ax, s1.az, s1.bx, s1.bz, s2.ax, s2.az, s2.bx, s2.bz);
-        if (!hit) continue;
-        const h1: number = s1.ah + hit.t * (s1.bh - s1.ah);
-        const h2: number = s2.ah + hit.u * (s2.bh - s2.ah);
-        const tol: number = weldDistance(1 + Math.abs(h1) + Math.abs(h2));
-        if (Math.abs(h1 - h2) <= tol) continue;
-        const pairKey: string = `${s1.lineIndex}:${s2.lineIndex}:${hit.x.toFixed(6)}:${hit.z.toFixed(6)}`;
-        if (seenPairs.has(pairKey)) continue;
-        seenPairs.add(pairKey);
-        conflicts.push({
-          firstLine: s1.lineIndex,
-          secondLine: s2.lineIndex,
-          x: hit.x,
-          z: hit.z,
-          firstHeight: h1,
-          secondHeight: h2,
-        });
+        if (s2.ordinal <= s1.ordinal) continue;
+        for (const hit of segmentIntersections(s1.ax, s1.az, s1.bx, s1.bz, s2.ax, s2.az, s2.bx, s2.bz)) {
+          const h1: number = s1.ah + hit.t * (s1.bh - s1.ah);
+          const h2: number = s2.ah + hit.u * (s2.bh - s2.ah);
+          const tol: number = weldDistance(1 + Math.abs(h1) + Math.abs(h2));
+          if (Math.abs(h1 - h2) <= tol) continue;
+          const pairKey: string = `${s1.lineIndex}:${s2.lineIndex}:${hit.x.toFixed(6)}:${hit.z.toFixed(6)}`;
+          if (seenPairs.has(pairKey)) continue;
+          seenPairs.add(pairKey);
+          conflicts.push({
+            firstLine: s1.lineIndex,
+            secondLine: s2.lineIndex,
+            x: hit.x,
+            z: hit.z,
+            firstHeight: h1,
+            secondHeight: h2,
+          });
+        }
       }
     }
     return conflicts;
@@ -286,31 +352,7 @@ export namespace shapedRelief {
     relief: IAutoMovieHeightRule.IShaped,
     corners: readonly { readonly x: number; readonly z: number }[],
   ): { readonly min: number; readonly max: number } {
-    let min: number = Infinity;
-    let max: number = -Infinity;
-    for (const p of corners) {
-      const y: number = relief.base.originHeight + p.x * relief.base.slopeX + p.z * relief.base.slopeZ;
-      if (y < min) min = y;
-      if (y > max) max = y;
-    }
-    for (const line of relief.lines ?? []) {
-      for (const h of line.heights) {
-        if (h < min) min = h;
-        if (h > max) max = h;
-      }
-    }
-    if (relief.grid) {
-      for (const h of relief.grid.heights) {
-        if (h < min) min = h;
-        if (h > max) max = h;
-      }
-    }
-    if (relief.noise) {
-      const amp: number = Math.SQRT2 * Math.abs(relief.noise.amplitude);
-      min -= amp;
-      max += amp;
-    }
-    return min <= max ? { min, max } : { min: 0, max: 0 };
+    return groundHeightRange(relief, corners);
   }
 }
 
@@ -333,7 +375,7 @@ function lineInfluenceBounds(line: IAutoMovieHeightRule.IShapedLine): IAutoMovie
 }
 
 function nearestOnLine(
-  line: IAutoMovieHeightRule.IShapedLine,
+  entry: IIndexedLine,
   qx: number,
   qz: number,
 ): {
@@ -344,9 +386,9 @@ function nearestOnLine(
   readonly dHdx: number;
   readonly dHdz: number;
 } | null {
-  const n: number = line.points.length;
-  if (n === 0) return null;
-  const segCount: number = line.closed ? n : Math.max(1, n - 1);
+  const { line } = entry;
+  const n = line.points.length;
+  const point = { x: qx, y: 0, z: qz };
   let bestDist: number = Infinity;
   let bestHeight: number = 0;
   let bestUx: number = 0;
@@ -354,7 +396,7 @@ function nearestOnLine(
   let bestDHdx: number = 0;
   let bestDHdz: number = 0;
 
-  for (let i: number = 0; i < segCount; ++i) {
+  for (const { index: i } of entry.segments({ min: point, max: point })) {
     const a = line.points[i]!;
     const b = line.points[(i + 1) % n]!;
     const ah: number = line.heights[i]!;
@@ -370,13 +412,19 @@ function nearestOnLine(
     const cz: number = a.z + t * abz;
     const dx: number = qx - cx;
     const dz: number = qz - cz;
-    const dist: number = hypotBinary64(dx, dz);
+    const gap = hypotBinary64(dx, dz);
+    const dist = gap <= weldDistance(Math.max(Math.abs(qx), Math.abs(qz),
+      Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z))) ? 0 : gap;
     if (dist < bestDist) {
       bestDist = dist;
-      bestHeight = ah + t * (bh - ah);
+      bestHeight = t === 1 ? bh : ah + t * (bh - ah);
       bestUx = dist > 0 ? dx / dist : 0;
       bestUz = dist > 0 ? dz / dist : 0;
-      if (abLenSq > 0 && t > 0 && t < 1) {
+      if (abLenSq > 0 && (dist === 0 || (t > 0 && t < 1))) {
+        if (dist === 0) {
+          bestUx = -abz / Math.sqrt(abLenSq);
+          bestUz = abx / Math.sqrt(abLenSq);
+        }
         const rate: number = (bh - ah) / abLenSq;
         bestDHdx = rate * abx;
         bestDHdz = rate * abz;
@@ -426,7 +474,7 @@ function sampleGrid(
   };
 }
 
-function segmentIntersection(
+function segmentIntersections(
   ax: number,
   az: number,
   bx: number,
@@ -435,20 +483,28 @@ function segmentIntersection(
   cz: number,
   dx: number,
   dz: number,
-): { readonly t: number; readonly u: number; readonly x: number; readonly z: number } | null {
+): readonly { readonly t: number; readonly u: number; readonly x: number; readonly z: number }[] {
   const rX: number = bx - ax;
   const rZ: number = bz - az;
   const sX: number = dx - cx;
   const sZ: number = dz - cz;
   const denom: number = rX * sZ - rZ * sX;
-  const tol: number = weldDistance(1 + hypotBinary64(rX, rZ) + hypotBinary64(sX, sZ));
-  if (Math.abs(denom) <= tol) return null;
-  const qpX: number = cx - ax;
-  const qpZ: number = cz - az;
-  const t: number = (qpX * sZ - qpZ * sX) / denom;
-  const u: number = (qpX * rZ - qpZ * rX) / denom;
-  if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
-  const tc: number = Math.max(0, Math.min(1, t));
-  const uc: number = Math.max(0, Math.min(1, u));
-  return { t: tc, u: uc, x: ax + tc * rX, z: az + tc * rZ };
+  const qpX = cx - ax;
+  const qpZ = cz - az;
+  if (denom === 0) {
+    // On a collinear overlap the difference in target height is affine.
+    // Its extrema occur at the two ends of that interval.
+    if (qpX * rZ !== qpZ * rX || qpX * sZ !== qpZ * sX) return [];
+    const fraction = (x: number, z: number, vx: number, vz: number): number =>
+      Math.abs(vx) > Math.abs(vz) ? x / vx : vz ? z / vz : x || z ? Infinity : 0;
+    return [[ax, az], [bx, bz], [cx, cz], [dx, dz]].flatMap(([x, z]) => {
+      const t = fraction(x! - ax, z! - az, rX, rZ);
+      const u = fraction(x! - cx, z! - cz, sX, sZ);
+      return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [{ t, u, x: x!, z: z! }] : [];
+    });
+  }
+  const t = (qpX * sZ - qpZ * sX) / denom;
+  const u = (qpX * rZ - qpZ * rX) / denom;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return [];
+  return [{ t, u, x: ax + t * rX, z: az + t * rZ }];
 }

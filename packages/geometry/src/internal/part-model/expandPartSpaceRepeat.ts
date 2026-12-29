@@ -4,6 +4,7 @@ import type {
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { shewchukTwoProduct } from "../binary64/shewchuk/shewchukTwoProduct";
 import { familyFinding } from "../family/familyFinding";
 
@@ -157,7 +158,7 @@ function exactFloorQuotient(len: number, spacing: number): number {
 
   const maxMag: number = Math.max(len, spacing);
   const exp: number = Math.max(-900, Math.min(900, Math.floor(Math.log2(maxMag))));
-  const scale: number = exp === 0 ? 1 : Math.pow(2, -exp);
+  const scale: number = exp === 0 ? 1 : powBinary64(2, -exp);
   const sLen: number = len * scale;
   const sSpacing: number = spacing * scale;
   if (!(sSpacing > 0 && sLen < Infinity && sSpacing < Infinity)) return q;

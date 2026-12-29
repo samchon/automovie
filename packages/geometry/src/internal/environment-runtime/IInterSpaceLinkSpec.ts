@@ -4,6 +4,8 @@ import type { IAutoMovieRouteManner } from "@automovie/interface";
 export interface IInterSpaceLinkSpec {
   /** Stable link identifier reported in routes and refusals. */
   readonly id: string;
+  /** Time to traverse the entire directed link, in seconds. */
+  readonly duration?: number;
   readonly support?: IAutoMovieRouteManner.Support;
   /** Local bindings when the two ports belong to the same environment layout. */
   readonly sites?: readonly IAutoMovieRouteManner.ISiteRef[];

@@ -1,22 +1,22 @@
 import type {
   IAutoMovieEnvironmentEnclosed,
-  IAutoMovieModel,
   IAutoMovieVector3,
-  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { materialSound } from "../physical-material/materialSound";
-import { cross, normalize, subtract } from "../vectors/vector3";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { planarCentroid } from "../planar-area/planarCentroid";
+import { prepareCompose, prepareLocalPoint } from "../rigid-transforms/rigidTransform";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
+import { planeHeight } from "../surface-ground/planeHeight";
+import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
-import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildEnclosedRegion } from "./buildEnclosedRegion";
-import { collectRegionHosts } from "./collectRegionHosts";
-import { cutHostOpening } from "./cutHostOpening";
 import { environmentFrame } from "./environmentFrame";
-import { environmentMaterial } from "./environmentMaterial";
 import { environmentPatch } from "./environmentPatch";
-import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
+import { openingSections } from "./openingSections";
 
 /**
  * Environment content kind for standalone enclosed or partially open regions (#8812).
@@ -52,18 +52,27 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
         : [],
     ),
   lay: (builder, id, body, { frame }) => {
-    const { state, qualify, space, report } = builder;
+    const { state, qualify, space } = builder;
     const path = [id] as const;
     const spaceId: string = qualify(path);
     const owner: string = spaceId;
 
-    const { record } = buildEnclosedRegion({
+    const { record, faults } = buildEnclosedRegion({
       spaceId,
       path,
       declarationIndex: 0,
-      frame,
+      frame: body.frame ?? frame,
       spec: body,
+      resolvePart: (part) => {
+        try {
+          return builder.anchor(part);
+        } catch (error) {
+          if (error instanceof EnvironmentFault) return undefined;
+          throw error;
+        }
+      },
     });
+    for (const fault of faults) builder.report(fault);
 
     const patches: IEnvironmentState.IPatch[] = [];
     if (body.extrude && record.planOuter) {
@@ -81,14 +90,14 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
           owner,
           spaceId,
           {
-            id: `${id}/floor`,
+            id: "floor",
             kind: "floor",
             height: { kind: "constant", value: baseY },
             polygon,
             holes,
             material: body.extrude.floor?.material,
           },
-          frame,
+          record.frame,
           true,
           false,
           undefined,
@@ -98,132 +107,73 @@ export const enclosedRegionKind: IEnvironmentKind<IAutoMovieEnvironmentEnclosed>
       });
     }
     if (body.sweep) {
-      // Swept regions (underground galleries or free-standing ducts) publish upward-facing
-      // bottom strips as walkable floor patches in world coordinates (#8838).
-      const identityFrame = environmentFrame();
-      const floorFaces = record.faces.filter((f) => f.normal.y > 0.5 && f.outline.length >= 3);
-      for (let i: number = 0; i < floorFaces.length; ++i) {
-        const face = floorFaces[i]!;
-        const yAvg: number =
-          face.outline.reduce((sum, p) => sum + p.y, 0) / face.outline.length;
+      const sweep = body.sweep;
+      const floorFaces = record.faces.filter((face) => face.id.includes("/sweep/") &&
+        face.normal.y > 0.5 && face.outline.length >= 3 &&
+        !face.id.endsWith("/start") && !face.id.endsWith("/end"));
+      const top = Math.max(...sweep.section.map((p) => p.y));
+      const bottom = Math.min(...sweep.section.map((p) => p.y));
+      for (const [i, face] of floorFaces.entries()) {
+        const p = face.outline[0]!;
+        const n = face.normal;
+        const slopeX = -n.x / n.y;
+        const slopeZ = -n.z / n.y;
         patches.push({
-          ...environmentPatch(
-            owner,
-            spaceId,
-            {
-              id: `${id}/sweep-floor/${i}`,
-              kind: "floor",
-              height: { kind: "constant", value: yAvg },
-              polygon: [...face.outline],
-              holes: [],
-              material: body.sweep.finish?.material,
-            },
-            identityFrame,
-            true,
-            false,
-            undefined,
-            builder.layerFrame,
-          ),
-          headroom: Math.max(0.5, record.bounds.max.y - yAvg),
+          ...environmentPatch(owner, spaceId, {
+            id: "sweep-floor/" + i, kind: "floor",
+            height: { kind: "plane", slopeX, slopeZ, originHeight: planeHeight(p.y, -slopeX, -slopeZ, p.x, p.z) },
+            polygon: [...face.outline], holes: face.holes.map((ring) => [...ring]), material: sweep.finish?.material,
+          }, environmentFrame(), true, false, undefined, builder.layerFrame),
+          headroom: (top - bottom) / n.y,
         });
       }
     }
 
+    const world = prepareCompose(record.frame);
     for (const site of body.sites ?? []) {
-      const siteFrame = environmentFrame({
-        x: site.outline.type === "rectangle"
-          ? site.outline.x + site.outline.width * 0.5
-          : 0,
-        y: site.height ?? body.extrude?.base ?? 0,
-        z: site.outline.type === "rectangle"
-          ? site.outline.z + site.outline.depth * 0.5
-          : 0,
-      });
-      builder.publish([id, "sites", site.id], siteFrame);
+      const outline = site.outline;
+      const [x, z] = outline.type === "rectangle"
+        ? [outline.x + outline.width / 2, outline.z + outline.depth / 2] as const
+        : planarCentroid(outline.vertices, "x", "z");
+      const y = site.height ?? body.extrude?.base ?? 0;
+      const key = [id, "sites", site.id] as const;
+      builder.publish(key, world(environmentFrame({ x, y, z })));
+      builder.landings.set(qualify(key), spaceId);
     }
-
-    const bounds: IAutoMovieWorldBounds = record.bounds;
-    const regionRecord: IEnvironmentRegionRecord = { ...record, bounds };
 
     return () => {
       space(spaceId, path, patches);
-      state.rooms.push({ spaceId, faces: regionRecord.faces });
-      if (body.sweep && regionRecord.faces.length > 0) {
-        const positions: number[] = [];
-        const normals: number[] = [];
-        const indices: number[] = [];
-        let vIdx: number = 0;
-        for (const face of regionRecord.faces) {
-          if (face.outline.length < 3) continue;
-          const p0 = face.outline[0]!;
-          for (let i: number = 1; i + 1 < face.outline.length; ++i) {
-            const p1 = face.outline[i]!;
-            const p2 = face.outline[i + 1]!;
-            const n = normalize(cross(subtract(p1, p0), subtract(p2, p0)));
-            for (const p of [p0, p1, p2]) {
-              positions.push(p.x, p.y, p.z);
-              normals.push(n.x, n.y, n.z);
-            }
-            indices.push(vIdx, vIdx + 1, vIdx + 2);
-            vIdx += 3;
-          }
-        }
-        if (indices.length > 0) {
-          const finish = body.sweep.finish ?? { color: "#888888" };
-          const model: IAutoMovieModel = {
-            id: spaceId,
-            name: spaceId,
-            origin: "generated",
-            parts: [{
-              id: "shell",
-              name: "shell",
-              material: spaceId,
-              geometry: {
-                type: "mesh",
-                mesh: { positions, normals, uvs: null, indices, skin: null },
-              },
-              transform: null,
-              attachedBone: null,
-            }],
-            materials: [environmentMaterial(spaceId, finish)],
-            acoustic: materialSound(finish.material),
-            asset: null,
-            body: null,
-          };
-          state.drawings.push({ placement: spaceId, model });
-        }
-      }
-      if (state.regions) {
-        state.regions.push({
-          ...regionRecord,
-          declarationIndex: state.regions.length,
-        });
-      }
-      if (body.openings?.length) {
-        const regionHosts = collectRegionHosts(regionRecord);
-        const regionHostIndex = prepareHostMatterIndex(regionHosts);
-        for (const opening of body.openings) {
-          const res = cutHostOpening({
-            builder,
-            entryId: id,
-            opening,
-            hosts: regionHosts,
-            hostIndex: regionHostIndex,
-            basePath: ["entries", id, "content", "openings", opening.id],
+      state.rooms.push({ spaceId, faces: record.faces, openSides: record.openSides });
+      const local = prepareLocalPoint(record.frame);
+      for (const side of record.openSides) {
+        if (!side.outline || !body.extrude ||
+            !body.sides?.some((s) => side.id === s.id || side.id.startsWith(s.id + "/"))) continue;
+        const ring = side.outline.map(local);
+        const a = ring[0]!;
+        const b = ring.find((p) => hypotBinary64(p.x - a.x, p.z - a.z) > weldDistance(side.width));
+        if (!b) continue;
+        const span = hypotBinary64(b.x - a.x, b.z - a.z);
+        const ux = (b.x - a.x) / span, uz = (b.z - a.z) / span;
+        const base = body.extrude.base ?? 0;
+        const cut = ring.map((p) => ({
+          x: (p.x - a.x) * ux + (p.z - a.z) * uz,
+          y: Math.abs(p.y - base) <= weldDistance(body.extrude!.height) ? base : p.y,
+        }));
+        const top = Math.max(...cut.map((p) => p.y));
+        if (top <= base) continue;
+        const sections = openingSections(cut, Math.min(...cut.map((p) => p.x)),
+          Math.max(...cut.map((p) => p.x)), base, top - base);
+        for (const [i, size] of sections.entries()) {
+          const threshold = environmentFrame({
+            x: a.x + ux * size.z, y: base, z: a.z + uz * size.z,
+          }, atan2Binary64(-uz, ux) * RAD2DEG);
+          state.portals.push({
+            id: qualify([id, "sides", side.id, ...(i ? [String(i)] : [])]), spaceId, kind: "opening",
+            width: size.x, height: size.y, frame: world(threshold),
           });
-          for (const fault of res.faults) report(fault);
-          if (res.applied && res.frame) {
-            state.portals.push({
-              id: `${spaceId}/openings/${opening.id}`,
-              spaceId,
-              kind: "opening",
-              frame: res.frame,
-              width: res.width,
-              height: res.height,
-            });
-          }
         }
       }
+      state.regions?.push({ ...record, declarationIndex: state.regions.length });
     };
   },
 };

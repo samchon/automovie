@@ -34,7 +34,7 @@ import { carrierCourse } from "../environment-runtime/carrierCourse";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
 import type { IRidingPlaceNode } from "../environment-runtime/IRidingPlaceNode";
 import { orderRidingPlaces } from "../environment-runtime/orderRidingPlaces";
-import { resolveSpaceStations } from "../environment-runtime/resolveSpaceStations";
+import { resolveSpaceStations, stationPathKey } from "../environment-runtime/resolveSpaceStations";
 import { holdsChoice } from "../family/holdsChoice";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { ModelIssues } from "../model-runtime/ModelIssues";
@@ -175,14 +175,10 @@ interface ILocalSpaceContext {
   readonly childState: Map<string, "visiting" | "resolved" | "failed">;
   readonly placeLocal: Map<string, IAutoMovieTransform>;
   readonly childLocal: Map<string, IAutoMovieTransform>;
-  readonly childRepeated: Map<string, readonly IResolvedRepeatedMember[]>;
-  readonly placeCompiled: Map<string, IAutoMovieGeometryPartCompiled>;
-  readonly placeCopyMap: Map<string, Map<string, {
-    readonly offset: IAutoMovieTransform;
-    readonly root: IAutoMoviePartUse;
-    readonly field: Path;
-    readonly compiled?: IAutoMovieGeometryPartCompiled;
-  }>>;
+  readonly childRepeated: Map<string, ReadonlyMap<string, IResolvedRepeatedMember>>;
+  readonly placeCompiled: Map<string, IAutoMovieGeometryPartCompiled | null>;
+  readonly placeCopyMap: Map<string, Map<string, number>>;
+  readonly copyFrames: Map<string, Map<number, IAutoMovieTransform | null>>;
   readonly reusedChildren: Set<string>;
   readonly reusedPlaces: Set<string>;
   readonly visiting: string[];
@@ -444,7 +440,7 @@ function resolve(
           : tuple;
       collectedLinks.push({
         ...link,
-        id: spacePath.length > 0 ? `${spacePath.join("/")}/${link.id}` : link.id,
+        id: spacePath.length > 0 ? stationPathKey([...spacePath, link.id]) : link.id,
         from: scopeTuple(link.from),
         to: scopeTuple(link.to),
         ...(link.control ? { control: scopeTuple(link.control) } : {}),
@@ -467,7 +463,7 @@ function resolve(
       if ("repeat" in child && child.repeat !== undefined) {
         const members = ctx.childRepeated.get(child.name);
         if (!members) continue;
-        for (const member of members) {
+        for (const member of members.values()) {
           const memberPath: readonly [string, ...string[]] =
             spacePath.length > 0
               ? [spacePath[0]!, ...spacePath.slice(1), child.name, member.key]
@@ -567,24 +563,25 @@ function resolve(
         const stationAnchorsMap: Map<string, IAutoMovieRigidTransform> = new Map();
         for (const [name, local] of ctx.placeLocal) {
           const w: IAutoMovieTransform = compose(world, local);
-          stationAnchorsMap.set(name, { position: w.translation, rotation: w.rotation });
+          stationAnchorsMap.set(stationPathKey([name]), { position: w.translation, rotation: w.rotation });
         }
         for (let oi: number = occStart; oi < occurrences.length; ++oi) {
           const occ = occurrences[oi]!;
           if (occ.path.length <= spacePath.length) continue;
-          const relName: string = occ.path.slice(spacePath.length).join("/");
+          const localPath = occ.path.slice(spacePath.length);
+          const relName = stationPathKey(localPath);
           const w: IAutoMovieTransform = occ.worldFrame;
           stationAnchorsMap.set(relName, { position: w.translation, rotation: w.rotation });
           for (const [portName, portSpec] of Object.entries(occ.compiled.ports)) {
             const pw: IAutoMovieTransform = compose(w, portSpec.restFrame);
-            stationAnchorsMap.set(`${relName}/${portName}`, {
+            stationAnchorsMap.set(stationPathKey([...localPath, portName]), {
               position: pw.translation,
               rotation: pw.rotation,
             });
           }
           for (const [siteName, siteSpec] of Object.entries(occ.compiled.sites)) {
             const sw: IAutoMovieTransform = compose(w, siteSpec.restFrame);
-            stationAnchorsMap.set(`${relName}/${siteName}`, {
+            stationAnchorsMap.set(stationPathKey([...localPath, siteName]), {
               position: sw.translation,
               rotation: sw.rotation,
             });
@@ -592,7 +589,7 @@ function resolve(
         }
         for (const [childName, local] of ctx.childLocal) {
           const cw: IAutoMovieTransform = compose(world, local);
-          stationAnchorsMap.set(childName, { position: cw.translation, rotation: cw.rotation });
+          stationAnchorsMap.set(stationPathKey([childName]), { position: cw.translation, rotation: cw.rotation });
         }
         const stationSolids: { readonly id: string; readonly bounds: IAutoMovieWorldBounds }[] = [];
         for (let oi: number = occStart; oi < occurrences.length; ++oi) {
@@ -707,6 +704,7 @@ function resolve(
       childRepeated: new Map(),
       placeCompiled: new Map(),
       placeCopyMap: new Map(),
+      copyFrames: new Map(),
       reusedChildren: new Set(),
       reusedPlaces: new Set(),
       visiting: [],
@@ -742,7 +740,7 @@ function resolve(
     if (!ctx.prevMemo) return false;
     for (const dep of deps) {
       if (dep === "$layout") {
-        if (ctx.space.layout !== ctx.prevMemo.layout) return false;
+        if (ctx.space.layout !== ctx.prevMemo.layout || ctx.space.openings !== ctx.prevMemo.space.openings) return false;
       } else if (dep === "$assembler") {
         if (!sameAssemblers) return false;
       } else if (dep.startsWith("child:")) {
@@ -764,7 +762,8 @@ function resolve(
         if (!resolved || !ctx.reusedPlaces.has(name)) return false;
         const currPlace = ctx.space.places[idx]!;
         const prevPlace = ctx.prevMemo.places.get(name);
-        if (!prevPlace || currPlace !== prevPlace.place) return false;
+        // A copy can face a sibling independently of its parent's own placement.
+        if (!prevPlace || currPlace !== prevPlace.place || currPlace.use.copies) return false;
       } else {
         return false;
       }
@@ -805,7 +804,8 @@ function resolve(
     if (
       prevPlace &&
       prevPlace.place === entry &&
-      (rawEntry.along === undefined || ctx.space.ways === ctx.prevMemo?.space.ways)
+      ((rawEntry.along === undefined && entry.atStop === undefined) ||
+        ctx.space.ways === ctx.prevMemo?.space.ways)
     ) {
       ctx.placeState.set(name, "visiting");
       ctx.visiting.push(visitKey);
@@ -823,6 +823,13 @@ function resolve(
       }
       ctx.visiting.pop();
       if (reusable) {
+        // A retained frame still reads the same models in dependency order
+        // so that the occurrence findings match a fresh assembly.
+        if (entry.atStop !== undefined) {
+          const index = ctx.placeIndexByName.get(entry.atStop.car)!;
+          placedModel(ctx, ctx.space.places[index]!);
+          placedModel(ctx, entry);
+        } else if (rawEntry.along?.site !== undefined) placedModel(ctx, entry);
         ctx.placeState.set(name, "resolved");
         ctx.placeLocal.set(name, prevPlace.local);
         ctx.reusedPlaces.add(name);
@@ -884,20 +891,11 @@ function resolve(
         const pose = course.car(along.rest);
         const onTrack: IAutoMovieTransform = of(pose.position, pose.rotation);
         if (along.site !== undefined) {
-          let compiled = ctx.placeCompiled.get(name);
+          deps.add("$assembler");
+          const compiled = placedModel(ctx, entry);
           if (!compiled) {
-            const assembled = assemble(
-              entry.use,
-              [...ctx.spacePath, name],
-              [...at, "use"],
-              ctx.spacePath,
-            );
-            if (!assembled.value) {
-              ctx.placeState.set(name, "failed");
-              return undefined;
-            }
-            compiled = assembled.value;
-            ctx.placeCompiled.set(name, compiled);
+            ctx.placeState.set(name, "failed");
+            return undefined;
           }
           if (!Object.hasOwn(compiled.sites, along.site)) {
             if (reportErrors) {
@@ -917,12 +915,20 @@ function resolve(
         } else {
           local = onTrack;
         }
+      } else if (entry.atStop !== undefined) {
+        const binding = entry.atStop as IAutoMoviePartPlacement.IStopBinding;
+        const path: Path = [...at, "atStop"];
+        if (!boundSpace.failedPrefixes.has(JSON.stringify(path))) {
+          deps.add("$assembler");
+          deps.add(`place:${binding.car}`);
+          local = atStop(ctx, entry, binding, path, reportErrors);
+        }
       } else {
         if (reportErrors)
           tell(
             "missing",
             [...at, "frame"],
-            `Placement "${name}" needs either a frame or an along specification.`,
+            `Placement "${name}" needs a frame, a way or a stop.`,
             name,
           );
         ctx.placeState.set(name, "failed");
@@ -950,6 +956,74 @@ function resolve(
     } finally {
       ctx.visiting.pop();
     }
+  }
+
+  function placedModel(
+    ctx: ILocalSpaceContext,
+    entry: IAutoMoviePartPlacement,
+  ): IAutoMovieGeometryPartCompiled | undefined {
+    const { name, use } = entry;
+    const known = ctx.placeCompiled.get(name);
+    if (known !== undefined) return known ?? undefined;
+    const index: number = ctx.placeIndexByName.get(name)!;
+    const { value } = assemble(
+      use, [...ctx.spacePath, name], [...ctx.source, "places", index, "use"], ctx.spacePath,
+    );
+    ctx.placeCompiled.set(name, value);
+    return value ?? undefined;
+  }
+
+  function atStop(
+    ctx: ILocalSpaceContext,
+    entry: IAutoMoviePartPlacement,
+    binding: IAutoMoviePartPlacement.IStopBinding,
+    path: Path,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    const { way, stop, car, boarding, edge, side, gap = 0 } = binding;
+    const route = ctx.space.ways?.find((one) => one.id === way);
+    const station = route?.stops?.find((one) => one.id === stop);
+    const index = ctx.placeIndexByName.get(car);
+    const moving = index === undefined ? undefined : ctx.space.places[index];
+    let valid: boolean = true;
+    function reject(kind: IAutoMovieModelReader.Finding, field: string, reason: string, value: string | number): void {
+      valid = false;
+      if (reportErrors) tell(kind, [...path, field], reason, value);
+    }
+    if (entry.use.copies !== undefined)
+      reject("conflict", "edge", "One stop needs one fixed placement.", entry.name);
+    if (!route) reject("reference", "way", "No such way in this space.", way);
+    else if (!station) reject("reference", "stop", "No such stop on this way.", stop);
+    else if (station.place !== entry.name)
+      reject("conflict", "stop", `This stop names "${station.place}" as its platform.`, stop);
+    if (!moving || moving.along?.way !== way)
+      reject("reference", "car", "Name a car travelling along this way.", car);
+    if (gap < 0) reject("range", "gap", "The boarding gap cannot be negative.", gap);
+    if (!valid || !station || !moving?.along) return undefined;
+    const course = wayCourseOf(ctx.space, way);
+    const { at } = station;
+    if (!course || typeof at !== "number" || Math.abs(at) === Infinity ||
+      (course.length !== null && (at < 0 || at > course.length))) return undefined;
+    if (!resolvePlaceLocal(ctx, car, reportErrors)) return undefined;
+    const model = placedModel(ctx, moving);
+    if (!model) return undefined;
+    const site = Object.hasOwn(model.sites, boarding) ? model.sites[boarding] : undefined;
+    if (!site) reject("reference", "boarding", `Car "${car}" has no boarding site "${boarding}".`, boarding);
+    const port = resolvePlacedPartPort(ctx, entry, identity(), [edge], "base", [...path, "edge"], reportErrors);
+    if (!site || !port) return undefined;
+
+    // The running site follows the way. The boarding site sets the
+    // midpoint, and the selected side sets the axes.
+    const runs = moving.along.site;
+    const point = runs === undefined ? site.restFrame.translation
+      : compose(invertFrame(model.sites[runs]!.restFrame), site.restFrame).translation;
+    const sign: number = side === "+x" ? 1 : -1;
+    const pose = course.car(at);
+    const target = of(
+      { ...point, x: point.x + sign * gap },
+      prepareAxisAngle({ x: 0, y: 1, z: 0 })(sign * 90),
+    );
+    return compose(of(pose.position, pose.rotation), compose(target, invertFrame(port)));
   }
 
   function resolveChildLocal(
@@ -1280,7 +1354,7 @@ function resolve(
     child: IAutoMoviePartSpace.IChildRepeated,
     index: number,
     reportErrors: boolean,
-  ): readonly IResolvedRepeatedMember[] | undefined {
+  ): ReadonlyMap<string, IResolvedRepeatedMember> | undefined {
     const name: string = child.name;
     const existingState = ctx.childState.get(name);
     if (existingState === "resolved") return ctx.childRepeated.get(name);
@@ -1318,10 +1392,11 @@ function resolve(
         issues.errors.push(...expanded.errors);
       }
       const keys: readonly string[] = expanded.keys;
+      const members = new Map<string, IResolvedRepeatedMember>();
       if (keys.length === 0) {
         ctx.childState.set(name, "resolved");
-        ctx.childRepeated.set(name, []);
-        return [];
+        ctx.childRepeated.set(name, members);
+        return members;
       }
 
       const relation = repeat.relation as IAutoMoviePartSpace.IChildRepeatRelation;
@@ -1331,8 +1406,6 @@ function resolve(
           ? { space: ov.space, source: [...repeatAt, "byKey", key, "space"] }
           : { space: child.space, source: [...at, "space"] };
       };
-
-      const members: IResolvedRepeatedMember[] = [];
 
       if (relation.type === "ring") {
         const radius: number = relation.radius;
@@ -1397,7 +1470,7 @@ function resolve(
           const theta: number = idx * stepRad;
           const local: IAutoMovieTransform = of(pointAt(theta), turnAt(theta));
           const target = memberSpaceFor(key);
-          members.push({ key, local, space: target.space, source: target.source });
+          members.set(key, { key, local, space: target.space, source: target.source });
         }
 
         if (relation.closed !== false) {
@@ -1445,7 +1518,7 @@ function resolve(
             unitQ,
           );
           const target = memberSpaceFor(key);
-          members.push({ key, local, space: target.space, source: target.source });
+          members.set(key, { key, local, space: target.space, source: target.source });
         }
       } else if (relation.type === "path") {
         const course = carrierCourse({ way: relation.path, level: relation.level });
@@ -1472,8 +1545,13 @@ function resolve(
           const dist: number = explicitSpacing !== undefined
             ? idx * explicitSpacing
             : keys.length > 1
-              ? (idx * totalLength) / (keys.length - 1)
+              ? (idx * totalLength) / (course.closed ? keys.length : keys.length - 1)
               : 0;
+          if (course.closed && idx > 0 && Math.abs(dist - totalLength) <= eps && !reportedOverflow) {
+            reportedOverflow = true;
+            tell("range", [...repeatAt, "relation", "spacing"],
+              `Member "${key}" coincides with "${keys[0]}" at the closed path seam.`, dist);
+          }
           if (dist > totalLength + eps && !reportedOverflow) {
             reportedOverflow = true;
             if (reportErrors) {
@@ -1488,7 +1566,7 @@ function resolve(
           const rigid = course.car(Math.min(dist, totalLength));
           const local: IAutoMovieTransform = of(rigid.position, rigid.rotation);
           const target = memberSpaceFor(key);
-          members.push({ key, local, space: target.space, source: target.source });
+          members.set(key, { key, local, space: target.space, source: target.source });
         }
       } else {
         // relation.type === "chain": sequential placement where each member follows the previous surviving member.
@@ -1525,7 +1603,7 @@ function resolve(
                 : tryFramedSilent(firstSpec, key, aimResolver);
             }
           } else {
-            const prev = members[idx - 1]!;
+            const prev = members.get(keys[idx - 1]!)!;
             const prevOccPath: readonly string[] = [...ctx.spacePath, name, prev.key];
             const stepSpec = relation.step;
             if (isPlace(stepSpec)) {
@@ -1547,17 +1625,17 @@ function resolve(
                 },
               );
             } else {
-              const delta = reportErrors
-                ? framed(stepSpec, [...repeatAt, "relation"], key, aimResolver)
-                : tryFramedSilent(stepSpec, key, aimResolver);
+              const delta = framed(stepSpec, [...repeatAt, "relation"], key, relativeAim(ctx, prev.local, deps));
               if (delta) local = compose(prev.local, delta);
             }
           }
           if (!local) {
-            ctx.childState.set(name, "failed");
-            return undefined;
+            if (idx + 1 < keys.length)
+              tell("reference", [...repeatAt, "relation", "step"],
+                `Members "${keys[idx + 1]}" through "${keys[keys.length - 1]}" depend on missing predecessor "${key}".`, key);
+            break;
           }
-          members.push({ key, local, space: target.space, source: target.source });
+          members.set(key, { key, local, space: target.space, source: target.source });
         }
       }
 
@@ -1666,7 +1744,9 @@ function resolve(
       const siblingIndex = ctx.childIndexByName.get(head)!;
       const sibling = ctx.space.children![siblingIndex]!;
       if ("repeat" in sibling && sibling.repeat !== undefined) {
-        const members = resolveRepeatedChild(ctx, sibling, siblingIndex, reportErrors);
+        // An aim may suppress its own lookup error. The declaration it first
+        // resolves must still publish its findings before the result is cached.
+        const members = resolveRepeatedChild(ctx, sibling, siblingIndex, true);
         if (!members) return undefined;
         if (tail.length === 0) {
           if (reportErrors) {
@@ -1675,7 +1755,7 @@ function resolve(
           return undefined;
         }
         const memberKey = tail[0]!;
-        const member = members.find((m) => m.key === memberKey);
+        const member = members.get(memberKey);
         if (!member) {
           if (reportErrors) {
             tell("reference", errorAt, `Repeated child "${head}" has no member "${memberKey}".`, memberKey);
@@ -1696,7 +1776,7 @@ function resolve(
         if (!sub) return undefined;
         return compose(member.local, sub);
       }
-      const siblingLocal = resolveChildLocal(ctx, head, reportErrors);
+      const siblingLocal = resolveChildLocal(ctx, head, true);
       if (!siblingLocal) return undefined;
       if (tail.length === 0) return siblingLocal;
       const siblingOccurrencePath: readonly string[] = [...ctx.spacePath, sibling.name];
@@ -1719,7 +1799,7 @@ function resolve(
     if (ctx.placeIndexByName.has(head)) {
       deps?.add(`place:${head}`);
       deps?.add("$assembler");
-      const partLocal = resolvePlaceLocal(ctx, head, reportErrors);
+      const partLocal = resolvePlaceLocal(ctx, head, true);
       if (!partLocal) return undefined;
       if (tail.length === 0) return partLocal;
       const placeEntry = ctx.space.places[ctx.placeIndexByName.get(head)!]!;
@@ -1833,6 +1913,36 @@ function resolve(
     return scope;
   }
 
+  function relativeAim(ctx: ILocalSpaceContext, frame: IAutoMovieTransform, deps: Set<string>) {
+    const resolve = makeResolveAim(ctx, deps);
+    let local: ReturnType<typeof preparePoint> | undefined;
+    return (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
+      if (!local) {
+        const { translation: position, rotation } = invertFrame(frame);
+        local = preparePoint({ position, rotation });
+      }
+      return local(resolve(aim));
+    };
+  }
+
+  /** A copy has the same frame whether another placement asks first or the draw does. */
+  function copyFrameOf(
+    ctx: ILocalSpaceContext, entry: IAutoMoviePartPlacement, parent: IAutoMovieTransform, index: number,
+  ): IAutoMovieTransform | undefined {
+    let frames = ctx.copyFrames.get(entry.name);
+    if (!frames) ctx.copyFrames.set(entry.name, (frames = new Map()));
+    if (frames.has(index)) return frames.get(index) ?? undefined;
+    const copy = entry.use.copies![index]!;
+    if (!copy.frame) return undefined;
+    const at = [...ctx.source, "places", ctx.placeIndexByName.get(entry.name)!, "use", "copies", index];
+    frames.set(index, null);
+    const offset = framed(copy.frame as IAutoMoviePartDeclaredFrame, at, copy.key, relativeAim(ctx, parent, new Set()));
+    if (!offset) return undefined;
+    const frame = compose(parent, offset);
+    frames.set(index, frame);
+    return frame;
+  }
+
   function resolvePlacedPartPort(
     ctx: ILocalSpaceContext,
     placeEntry: IAutoMoviePartPlacement,
@@ -1853,13 +1963,8 @@ function resolve(
         return undefined;
       }
       const portName = tail[0]!;
-      let compiled = ctx.placeCompiled.get(name);
-      if (!compiled) {
-        const assembled = assemble(use, [...ctx.spacePath, name], [...at, "use"], ctx.spacePath);
-        if (!assembled.value) return undefined;
-        compiled = assembled.value;
-        ctx.placeCompiled.set(name, compiled);
-      }
+      const compiled = placedModel(ctx, placeEntry);
+      if (!compiled) return undefined;
       if (!Object.hasOwn(compiled.ports, portName)) {
         if (reportErrors) {
           const available = Object.keys(compiled.ports);
@@ -1889,18 +1994,23 @@ function resolve(
 
     // Keyed copies: tail[0] = copyKey, optional tail[1] = portName.
     const copyKey = tail[0]!;
-    const copyIndex = use.copies.findIndex((c) => c.key === copyKey);
-    if (copyIndex < 0) {
+    let indexByKey = ctx.placeCopyMap.get(name);
+    if (!indexByKey) {
+      indexByKey = new Map();
+      for (const [ordinal, { key }] of use.copies.entries())
+        if (!indexByKey.has(key)) indexByKey.set(key, ordinal);
+      ctx.placeCopyMap.set(name, indexByKey);
+    }
+    const copyIndex = indexByKey.get(copyKey);
+    if (copyIndex === undefined) {
       if (reportErrors) {
         tell("reference", errorAt, `Placed part "${name}" has no copy "${copyKey}".`, copyKey);
       }
       return undefined;
     }
     const copy = use.copies[copyIndex]!;
-    if (!copy.frame) return undefined;
-    const offset = tryFramedSilent(copy.frame as IAutoMoviePartDeclaredFrame, copy.key);
-    if (!offset) return undefined;
-    const copyFrame = compose(partLocal, offset);
+    const copyFrame = copyFrameOf(ctx, placeEntry, partLocal, copyIndex);
+    if (!copyFrame) return undefined;
     if (tail.length === 1) return copyFrame;
     if (tail.length !== 2) return undefined;
     const portName = tail[1]!;
@@ -1950,7 +2060,9 @@ function resolve(
     if (cached) return cached;
     const tree: IPathTree<string, IAutoMovieTransform> = { next: new Map() };
     const byEntry = new Map<string, string[]>();
-    const layout = space.layout as IAutoMovieEnvironmentDeclaration | undefined;
+    let own = owns.get(space);
+    if (!own) owns.set(space, (own = layOwn(space)));
+    const layout = own.laid?.layout;
     if (layout) {
       const standing = new Map<string, IAutoMovieEnvironmentEntry>();
       for (const entry of layout.entries) {
@@ -2018,28 +2130,20 @@ function resolve(
       if (along && use.copies)
         tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
       if (use.copies === undefined) {
+        const compiledForPut = placedModel(ctx, place);
+        if (!compiledForPut) continue;
         frames?.set(name, local);
-        let compiledForPut = ctx.placeCompiled.get(name);
         if (along?.site !== undefined && siteFrames) {
-          if (!compiledForPut) {
-            const assembled = assemble(use, [...spacePath, name], [...at, "use"], spacePath);
-            if (assembled.value) {
-              compiledForPut = assembled.value;
-              ctx.placeCompiled.set(name, compiledForPut);
-            }
-          }
-          if (compiledForPut) {
-            if (Object.hasOwn(compiledForPut.sites, along.site)) {
-              siteFrames.set(name, compiledForPut.sites[along.site]!.restFrame);
-            } else {
-              const available = Object.keys(compiledForPut.sites);
-              tell(
-                "reference",
-                [...at, "along", "site"],
-                `Placed part "${name}" has no site "${along.site}". Available sites: ${available.join(", ")}.`,
-                along.site,
-              );
-            }
+          if (Object.hasOwn(compiledForPut.sites, along.site)) {
+            siteFrames.set(name, compiledForPut.sites[along.site]!.restFrame);
+          } else {
+            const available = Object.keys(compiledForPut.sites);
+            tell(
+              "reference",
+              [...at, "along", "site"],
+              `Placed part "${name}" has no site "${along.site}". Available sites: ${available.join(", ")}.`,
+              along.site,
+            );
           }
         }
         put(use, [...spacePath, name], at, base, "name", compiledForPut);
@@ -2060,8 +2164,8 @@ function resolve(
           tell("missing", [...field, "frame"], "A placement copy has no join and needs its own frame.", copy.key);
           continue;
         }
-        const offset = framed(copy.frame as IAutoMoviePartDeclaredFrame, field, copy.key);
-        if (!offset) continue;
+        const frame = copyFrameOf(ctx, place, local, j);
+        if (!frame) continue;
         const path = [...spacePath, name, copy.key];
         const supplied = input.resolveCopy?.([path.join("/")], path);
         const root = supplied ?? (copy.seed === undefined && copy.detail === undefined && !copy.values
@@ -2072,11 +2176,11 @@ function resolve(
               ...(copy.detail !== undefined && { detail: copy.detail }),
               ...(copy.values && { values: { ...common.values, ...copy.values } }),
             });
-        put(root, path, field, compose(base, offset), "key");
+        put(root, path, field, compose(world, frame), "key");
       }
     }
 
-    const own = cached ?? (frames && resolvePartWays(space, frames, siteFrames));
+    const own = cached ?? (frames && resolvePartWays(space, frames, siteFrames, wayCourses.get(space)));
     if (own) {
       if (!cached) routes.set(space, own);
       for (const { kind, segments, reason, value } of own.faults)
@@ -2111,7 +2215,7 @@ function resolve(
       }
       if (!compiled) return;
       const replaced = stand(compiled, path, worldFrame, key);
-      const effectiveScale = effectiveScaleOf(root.scale ?? input.scaleOf?.(path));
+      const effectiveScale = effectiveScaleOf(input.scaleOf?.(path) ?? root.scale);
       occurrences.push({
         path,
         spacePath,
@@ -2170,7 +2274,7 @@ function resolve(
         ...room,
       ];
       const [from, to] = wall.endpoints;
-      const effectiveScale = effectiveScaleOf(opening.use.scale ?? input.scaleOf?.(path));
+      const effectiveScale = effectiveScaleOf(input.scaleOf?.(path) ?? opening.use.scale);
       const resolved: IAutoMovieGeometryPartSpaceCompiled.IOpening = {
         path,
         localPath: opening.path,
@@ -2247,10 +2351,9 @@ function resolve(
       ? { ...input.units, ...scopeVars!.units }
       : input.units;
     const id = path.join("/");
-    const from = (finding: Finding): Finding => ({
-      ...finding,
-      segments: [...at, ...finding.segments],
-    });
+    const from = (finding: Finding): Finding => finding.via?.length
+      ? { ...finding, via: [{ segments: at }, ...finding.via] }
+      : { ...finding, segments: [...at, ...finding.segments] };
     const supplied = input.assembleUse?.(root, path);
     if (supplied) {
       if (!supplied.success) issues.errors.push(...supplied.errors.map(from));
@@ -2472,8 +2575,28 @@ function layOwn(space: IAutoMoviePartSpace): IOwn {
       continue;
     }
     paths.add(key);
-    const rawCut = cut as readonly (readonly [number, number])[];
-    const outer: IAutoMovieVector2[] = rawCut.map(([x, y]) => ({ x, y }));
+    let outer: IAutoMovieVector2[];
+    if ("type" in cut) {
+      const { width, height } = cut;
+      for (const field of ["width", "height"] as const) {
+        const dimension = cut[field];
+        if (typeof dimension === "number" && dimension <= 0)
+          faults.push({
+            kind: "range",
+            segments: ["openings", i, "cut", field],
+            reason: `The opening's ${field} must be positive in metres.`,
+            value: dimension,
+          });
+      }
+      // A failed binding has already reported its expression.
+      if (typeof width !== "number" || typeof height !== "number" || width <= 0 || height <= 0)
+        continue;
+      const half: number = width / 2;
+      outer = [{ x: -half, y: 0 }, { x: half, y: 0 }, { x: half, y: height }, { x: -half, y: height }];
+    } else {
+      const rawCut = cut as readonly (readonly [number, number])[];
+      outer = rawCut.map(([x, y]) => ({ x, y }));
+    }
     const failure = planarRegionFailure({ outer }, "cut");
     if (failure) {
       faults.push({

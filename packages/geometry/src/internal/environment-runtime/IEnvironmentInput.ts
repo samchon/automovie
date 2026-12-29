@@ -44,17 +44,21 @@ export interface IEnvironmentInput {
 
 export namespace IEnvironmentInput {
   export interface ISpaceSight {
+    readonly activeState?: Readonly<Record<string, string>>;
     readonly demand: IAutoMovieEnvironmentSight;
     readonly segments: readonly (string | number)[];
   }
   export interface IPart {
+    readonly iterations?: readonly number[];
     readonly path: IAutoMovieEnvironmentAnchor["path"];
     readonly frame: IAutoMovieRigidTransform;
     readonly model: IModel;
     readonly opening: boolean;
+    readonly openingJoints?: readonly string[];
   }
 
   export interface ILayout {
+    readonly iterations?: readonly number[];
     readonly path: readonly string[];
     /** Already includes the layout's own frame. Changes no local entry selection. */
     readonly frame?: IAutoMovieRigidTransform;

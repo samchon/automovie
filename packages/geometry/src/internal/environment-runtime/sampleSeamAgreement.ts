@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { terrainBorderStations } from "./terrainBorderStations";
 
 /**
  * Sample height agreement between two ground rules across the ENTIRE shared border
@@ -46,8 +47,7 @@ export function sampleSeamAgreement(props: {
   let worstPoint: IAutoMovieVector3 = start;
   let samplesChecked: number = 0;
 
-  for (let i: number = 0; i <= steps; ++i) {
-    const t: number = i / steps;
+  for (const t of terrainBorderStations(start, end, ruleA, ruleB, steps)) {
     const x: number = start.x + (end.x - start.x) * t;
     const z: number = start.z + (end.z - start.z) * t;
     const ha: number = heightA(x, z);

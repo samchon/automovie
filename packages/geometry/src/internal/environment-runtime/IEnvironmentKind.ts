@@ -78,6 +78,8 @@ export namespace IEnvironmentKind {
     /** The name of its pose. */
     readonly name: string;
     readonly path: Path;
+    /** A replacement directly contains the model, without another model field. */
+    readonly direct?: boolean;
     /** How far its joints stand from their rest. */
     readonly values?: Readonly<Record<string, number>> | undefined;
     /** The joints that open it. */

@@ -45,8 +45,8 @@ export function joinRegionFaces(
   }));
   const queryB = collisionIndex(boundedB);
 
-  const cutsA: Map<number, IAutoMovieVector3[][]> = new Map();
-  const cutsB: Map<number, IAutoMovieVector3[][]> = new Map();
+  const cutsA: Map<number, IRoomFace[]> = new Map();
+  const cutsB: Map<number, IRoomFace[]> = new Map();
 
   for (let i = 0; i < groupA.length; ++i) {
     const faceA: IRoomFace = groupA[i]!;
@@ -65,26 +65,14 @@ export function joinRegionFaces(
       );
       if (planeDist > PLANE_EPS) continue;
 
-      const basis = planeBasis(faceA.outline[0]!, faceA.normal);
-      const regA: IAutoMoviePlanarRegion = toPlanarRegion(faceA, basis);
-      const regB: IAutoMoviePlanarRegion = toPlanarRegion(faceB, basis);
-
-      const inter = combinePlanarRegions([regA], [regB], "intersection");
-      if (!inter.success || !inter.value || inter.value.length === 0) continue;
-
-      for (const piece of inter.value) {
-        if (Math.abs(measurePlanarArea(piece.outer)) <= AREA_EPS) continue;
-        const ring3d: IAutoMovieVector3[] = piece.outer.map((p) =>
-          fromPlanar(p, basis),
-        );
-        const listA = cutsA.get(i) ?? [];
-        listA.push(ring3d);
-        cutsA.set(i, listA);
-
-        const listB = cutsB.get(cand.index) ?? [];
-        listB.push(ring3d);
-        cutsB.set(cand.index, listB);
-      }
+      // A minus (A intersect B) is A minus B. Keep the complete opposite face,
+      // including the islands left under holes in a shared junction.
+      const listA = cutsA.get(i) ?? [];
+      listA.push(faceB);
+      cutsA.set(i, listA);
+      const listB = cutsB.get(cand.index) ?? [];
+      listB.push(faceA);
+      cutsB.set(cand.index, listB);
     }
   }
 
@@ -106,16 +94,11 @@ export function joinRegionFaces(
 
 function subtractJunctions(
   face: IRoomFace,
-  junctions: readonly (readonly IAutoMovieVector3[])[],
+  junctions: readonly IRoomFace[],
 ): IRoomFace[] {
   const basis = planeBasis(face.outline[0]!, face.normal);
   const baseReg: IAutoMoviePlanarRegion = toPlanarRegion(face, basis);
-  const cutRegs: IAutoMoviePlanarRegion[] = junctions.map((ring) => {
-    const pts: IAutoMovieVector2[] = ring.map((p) => toPlanar(p, basis));
-    return {
-      outer: measurePlanarArea(pts) >= 0 ? pts : [...pts].reverse(),
-    };
-  });
+  const cutRegs = junctions.map((other) => toPlanarRegion(other, basis));
   const diff = combinePlanarRegions([baseReg], cutRegs, "difference");
   if (!diff.success || !diff.value) return [face];
 

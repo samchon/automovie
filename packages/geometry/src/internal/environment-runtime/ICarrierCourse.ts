@@ -18,7 +18,7 @@ export interface ICarrierCourse {
   frame(distance: number): IAutoMovieRigidTransform;
 
   /** How the site of a car that runs on the way stands at a distance. */
-  car(distance: number): IAutoMovieRigidTransform;
+  car(distance: number, coming?: boolean): IAutoMovieRigidTransform;
 
   /** The distance at which a point carried by a car comes nearest to a place. */
   nearest(place: IAutoMovieVector3, carried: IAutoMovieVector3): number;

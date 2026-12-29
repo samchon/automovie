@@ -333,26 +333,201 @@ describe("environmentFurnishing", (): void => {
     assert.ok(Math.abs(clearWall.state.layout.placements[0]!.frame.position.x - (-3)) < 1e-12);
   });
 
-  test("stands pieces along an outline", (): void => {
-    const cylinderModel = (id: string, radius: number, height: number): IEnvironmentInput.IModel => {
-      const parts = [{
-        id: "top",
-        name: null,
-        material: null,
-        attachedBone: null,
-        geometry: { type: "primitive", shape: { type: "cylinder", radius, height } },
-        transform: { translation: { x: 0, y: height / 2, z: 0 }, rotation: IDENTITY, scale: SCALE },
-      }];
-      return {
-        publication: { key: id, model: { id, name: id, surfaces: {}, material: "wood", affordances: [] } },
-        scene: { id, name: null, parts, materials: [], affordances: [] },
-        fixed: [],
-        joints: [],
-        laws: [],
-        solids: {},
-      } as unknown as IEnvironmentInput.IModel;
-    };
+  function cylinderModel(id: string, radius: number, height: number): IEnvironmentInput.IModel {
+    const parts = [{
+      id: "top",
+      name: null,
+      material: null,
+      attachedBone: null,
+      geometry: { type: "primitive", shape: { type: "cylinder", radius, height } },
+      transform: { translation: { x: 0, y: height / 2, z: 0 }, rotation: IDENTITY, scale: SCALE },
+    }];
+    return {
+      publication: { key: id, model: { id, name: id, surfaces: {}, material: "wood", affordances: [] } },
+      scene: { id, name: null, parts, materials: [], affordances: [] },
+      fixed: [],
+      joints: [],
+      laws: [],
+      solids: {},
+    } as unknown as IEnvironmentInput.IModel;
+  }
 
+  test("projects both flat ends onto the plan before placing markers", () => {
+    const original = cylinderModel("bar", 0.2, 2);
+    for (const sign of [1, -1]) {
+      const model = {
+        ...original,
+        scene: {
+          ...original.scene,
+          parts: original.scene.parts.map((part) => ({
+            ...part,
+            transform: {
+              translation: { x: 0, y: 0.2, z: 0 },
+              rotation: { x: 0, y: 0, z: sign * Math.SQRT1_2, w: Math.SQRT1_2 },
+              scale: SCALE,
+            },
+          })),
+        },
+      };
+      const pose = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY };
+      const curve = outlineStations.fromHosts([{ id: "bar", model, pose }], 0.1);
+      assert.ok(Math.abs(curve.length - (4.8 + 0.2 * Math.PI)) < 1e-9);
+    }
+  });
+
+  test("rejects ambiguous furniture overrides while preserving literal member paths", () => {
+    const model = { type: "reference", target: "model", id: "box" } as const;
+    const piece = (id: string, x: number) =>
+      ({ id, model, relation: { type: "at", at: { x, z: 0 } } } as const);
+    const models = { box: boxModel("box", [0.5, 1, 0.5]) };
+    const content: IAutoMovieEnvironmentFurnishing = {
+      type: "furnishing", room: { type: "size", width: 10, depth: 8 },
+      rows: [{ id: "bank", keys: ["A", "A/B"], lead: "L", wall: "-z", gap: 0.2,
+        pieces: [piece("L", 0), piece("B", 1)] }],
+    };
+    const ordinary = runFurnishing(content, models);
+    const result = runFurnishing({ ...content,
+      overrides: { "bank-A/B": { type: "at", at: { x: 2, z: 2 } } },
+    }, models);
+    assert.deepEqual(result.faults.map((f) => f.message), ["Ambiguous furniture override bank-A/B"]);
+    assert.deepEqual(result.state.layout.placements, ordinary.state.layout.placements);
+    assert.deepEqual(result.state.layout.placements.map((p) => p.path.slice(1)), [
+      ["bank-A"], ["bank-A", "B"], ["bank-A/B"], ["bank-A/B", "B"],
+    ]);
+    const duplicate = runFurnishing({ ...content, rows: [
+      { id: "a-b", keys: ["c"], lead: "L", wall: "-z", pieces: [piece("L", 0)] },
+      { id: "a", keys: ["b-c"], lead: "L", wall: "+z", pieces: [piece("L", 0)] },
+    ] }, models);
+    assert.ok(duplicate.faults.some((f) => f.message.includes("Duplicate furniture path")));
+    assert.equal(duplicate.state.layout.placements.length, 1);
+  });
+
+  test("indexes row members by declared order when every common model is replaced", () => {
+    const ref = (id: string) => ({ type: "reference", target: "model", id } as const);
+    const result = runFurnishing({
+      type: "furnishing", room: { type: "size", width: 10, depth: 8 },
+      rows: [{ id: "bank", keys: ["west", "east"], lead: "L", wall: "-z", gap: 0.2,
+        byKey: { east: { L: ref("wide") }, west: { L: ref("small") } },
+        pieces: [{ id: "L", model: ref("unused"), relation: { type: "at", at: { x: 0, z: 0 } } }],
+      }],
+    }, { wide: boxModel("wide", [2, 1, 1]), small: boxModel("small", [1, 1, 1]) });
+    assert.deepEqual(result.faults.map((f) => f.message), []);
+    assert.deepEqual(result.state.layout.placements.map((p) => p.path[1]), ["bank-west", "bank-east"]);
+  });
+
+  test("measures a replacement once at its literal row key and shifts only following groups", () => {
+    const ref = (id: string) => ({ type: "reference", target: "model", id } as const);
+    for (const key of ["a/b", "__proto__"]) {
+      const result = runFurnishing({
+        type: "furnishing", room: { type: "size", width: 10, depth: 8 },
+        rows: [{ id: "bank", keys: ["a", key, "z"], lead: "cabinet", wall: "-z", gap: 0.2,
+          byKey: { [key]: { cabinet: ref("wide") } },
+          pieces: [{ id: "cabinet", model: ref("regular"), relation: { type: "at", at: { x: 0, z: 0 } } }],
+        }],
+      }, { regular: boxModel("regular", [1, 1, 1]), wide: boxModel("wide", [2, 1, 1]) });
+      assert.deepEqual(result.faults.map((fault) => fault.message), []);
+      const groups = result.state.layout.placements;
+      assert.deepEqual(groups.map((p) => p.path[1]), ["bank-a", "bank-" + key, "bank-z"]);
+      assert.deepEqual(groups.map((p) => p.iterations), [[0], [1], [2]]);
+      for (const i of [1, 2]) assert.ok(Math.abs(Math.abs(groups[i]!.frame.position.x -
+        groups[i - 1]!.frame.position.x) - 1.7) < 1e-9);
+    }
+  });
+
+  test("moves the entire support chain with a keyed row override", () => {
+    const ref = (id: string) => ({ type: "reference", target: "model", id } as const);
+    for (const east of ["east", "A/B"]) {
+      const result = runFurnishing({
+        type: "furnishing", room: { type: "size", width: 10, depth: 8 },
+        rows: [{
+          id: "bank", keys: ["west", east], wall: "-z", lead: "table", gap: 0.2,
+          pieces: [
+            { id: "table", model: ref("table"), relation: { type: "at", at: { x: 0, z: 0 } } },
+            { id: "tray", model: ref("tray"), relation: { type: "on", piece: "table", site: "top" } },
+            { id: "cup", model: ref("cup"), relation: { type: "on", piece: "tray", site: "top" } },
+          ],
+        }],
+        overrides: { ["bank-" + east]: { type: "at", at: { x: 1, z: 1 }, heading: 90 } },
+      }, {
+        table: boxModel("table", [1, 1, 1], { affordances: [topSite("top", 1, 1, 1)] }),
+        tray: boxModel("tray", [0.5, 0.2, 0.5], { affordances: [topSite("top", 0.2, 0.5, 0.5)] }),
+        cup: boxModel("cup", [0.1, 0.2, 0.1]),
+      });
+      assert.deepEqual(result.faults.map((f) => f.message), []);
+      const moved = result.state.layout.placements.filter((p) => p.path[1] === "bank-" + east);
+      assert.deepEqual(moved.map((p) => p.frame.position), [0, 1, 1.2].map((y) => ({ x: 1, y, z: 1 })));
+      assert.ok(moved.every((p) => p.frame.rotation.y === moved[0]!.frame.rotation.y));
+      assert.equal(result.state.layout.placements.length, 6);
+    }
+  });
+
+  test("reports disconnected seating hosts", () => {
+    const table = { type: "reference", target: "model", id: "table" } as const;
+    const stool = { ...table, id: "stool" };
+    for (const ofHosts of [["left", "right"], ["right", "left"]] as const) {
+      for (const width of [0.8, 1]) {
+        for (const gap of [0, 1, 0]) {
+          const result = runFurnishing({
+            type: "furnishing",
+            room: { type: "size", width: 10, depth: 10 },
+            pieces: [
+              { id: "left", model: table, relation: { type: "at", at: { x: -0.4, z: 0 } } },
+              { id: "right", model: { ...table, id: "other" },
+                relation: { type: "at", at: { x: width / 2 + gap, z: 0 } } },
+              { id: "seats", model: stool, relation: { type: "outline", of: ofHosts,
+                keys: ["a", "b", "c", "d", "e", "f", "g"], gap: 0.1, facing: "toward" } },
+              { id: "neighbor", model: stool, relation: { type: "at", at: { x: -3, z: 0 } } },
+            ],
+          }, {
+            table: boxModel("table", [0.8, 0.75, 0.8]),
+            other: boxModel("other", [width, 0.75, 0.8]),
+            stool: boxModel("stool", [0.1, 0.45, 0.1]),
+          });
+          const ids = result.state.layout.placements.map((p) => p.path[1]);
+          assert.deepEqual(ids.filter((id) => id !== "seats"), ["left", "right", "neighbor"]);
+          assert.equal(ids.filter((id) => id === "seats").length, gap ? 0 : 7);
+          assert.equal(result.faults.length, gap ? 1 : 0);
+          if (gap) {
+            assert.deepEqual(result.faults[0]!.segments.slice(-3), ["seats", "relation", "of"]);
+            for (const host of ofHosts) assert.ok(result.faults[0]!.message.includes(host));
+          }
+        }
+      }
+    }
+  });
+
+  test("keeps an unfitted seat out of dependency reads", () => {
+    const stool = { type: "reference", target: "model", id: "stool" } as const;
+    for (const reverse of [false, true]) {
+      for (const spacing of [1, 5, 1]) {
+        const pieces: IAutoMovieEnvironmentPiece[] = [
+          { id: "table", model: { ...stool, id: "table" }, relation: { type: "at", at: { x: 3, z: 0 } } },
+          { id: "seat", model: stool, relation: { type: "outline", of: "table",
+            keys: ["a"], gap: 0.1, facing: "toward", spacing } },
+          { id: "bag", model: stool, relation: { type: "beside", piece: "seat", side: "back", gap: 0.2 } },
+          { id: "other", model: stool, relation: { type: "at", at: { x: -3, z: 0 } } },
+        ];
+        const result = runFurnishing({
+          type: "furnishing", room: { type: "size", width: 12, depth: 10 },
+          pieces: reverse ? pieces.reverse() : pieces,
+        }, { table: cylinderModel("table", 0.6, 0.75), stool: boxModel("stool", [0.1, 0.45, 0.1]) });
+        const byId = new Map(result.state.layout.placements.map((p) => [p.path[1], p.frame]));
+        assert.ok(byId.has("table") && byId.has("other"));
+        if (spacing === 5) {
+          assert.equal(byId.size, 2);
+          assert.ok(!result.state.anchors.some((a) => a.path[1] === "seat" || a.path[1] === "bag"));
+          assert.ok(result.faults.some((f) => f.message.includes("do not fit")));
+          assert.ok(result.faults.some((f) => f.origin && f.segments.at(-1) === "bag"));
+        } else {
+          assert.deepEqual(result.faults, []);
+          assert.ok(Math.abs(byId.get("seat")!.position.x - 3.7) < 1e-9);
+          assert.ok(Math.abs(byId.get("bag")!.position.x - 4) < 1e-9);
+        }
+      }
+    }
+  });
+
+  test("stands pieces along an outline", (): void => {
     const stool = boxModel("stool", [0.1, 0.45, 0.1]);
     const stoolRef = { type: "reference", target: "model", id: "stool" } as const;
     const tableRef = { type: "reference", target: "model", id: "table" } as const;
@@ -537,27 +712,44 @@ describe("environmentFurnishing", (): void => {
     }
   });
 
-  test("reports wall, first nonfitting piece and missing length for a wall+next kitchen run without overlapping pieces", (): void => {
-    const runKitchen = (wallWidth: number, fridgeWidth: number) => {
-      const fridge = boxModel("fridge", [fridgeWidth, 1.8, 0.7]);
-      const counter = boxModel("counter", [0.9, 0.9, 0.6]);
-      const range = boxModel("range", [0.76, 0.9, 0.6]);
-      const sink = boxModel("sink", [0.8, 0.9, 0.6]);
-      return runFurnishing(
-        {
-          type: "furnishing",
-          room: { type: "size", width: wallWidth, depth: 4 },
-          pieces: [
-            { id: "fridge", model: { type: "reference", target: "model", id: "fridge" }, relation: { type: "wall", wall: "-z", along: { align: "start" } } },
-            { id: "counter1", model: { type: "reference", target: "model", id: "counter" }, relation: { type: "next", piece: "fridge" } },
-            { id: "range", model: { type: "reference", target: "model", id: "range" }, relation: { type: "next", piece: "counter1" } },
-            { id: "counter2", model: { type: "reference", target: "model", id: "counter" }, relation: { type: "next", piece: "range" } },
-            { id: "sink", model: { type: "reference", target: "model", id: "sink" }, relation: { type: "next", piece: "counter2" } },
-          ],
-        },
-        { fridge, counter, range, sink },
+  function runKitchen(wallWidth: number, fridgeWidth: number, reverse = false) {
+    const fridge = boxModel("fridge", [fridgeWidth, 1.8, 0.7]);
+    const counter = boxModel("counter", [0.9, 0.9, 0.6]);
+    const range = boxModel("range", [0.76, 0.9, 0.6]);
+    const sink = boxModel("sink", [0.8, 0.9, 0.6]);
+    const pieces: IAutoMovieEnvironmentPiece[] = [
+      { id: "fridge", model: { type: "reference", target: "model", id: "fridge" }, relation: { type: "wall", wall: "-z", along: { align: "start" } } },
+      { id: "counter1", model: { type: "reference", target: "model", id: "counter" }, relation: { type: "next", piece: "fridge" } },
+      { id: "range", model: { type: "reference", target: "model", id: "range" }, relation: { type: "next", piece: "counter1" } },
+      { id: "counter2", model: { type: "reference", target: "model", id: "counter" }, relation: { type: "next", piece: "range" } },
+      { id: "sink", model: { type: "reference", target: "model", id: "sink" }, relation: { type: "next", piece: "counter2" } },
+    ];
+    return runFurnishing({
+      type: "furnishing",
+      room: { type: "size", width: wallWidth, depth: 4 },
+      pieces: reverse ? pieces.reverse() : pieces,
+    }, { fridge, counter, range, sink });
+  }
+
+  test("names the first overflow after shuffling cabinets", () => {
+    for (const [width, fridge] of [[4, 1.5], [4, 0.8], [5, 1.5], [4, 1.5]] as const) {
+      const ordered = runKitchen(width, fridge);
+      const reversed = runKitchen(width, fridge, true);
+      const frames = (result: typeof ordered) => new Map(
+        result.state.layout.placements.map((p) => [p.path[1], p.frame]),
       );
-    };
+      assert.equal(frames(reversed).size, 5);
+      assert.deepEqual(frames(reversed), frames(ordered));
+      assert.equal(reversed.faults.length, width === 5 ? 0 : 1);
+      if (width === 5) continue;
+      const first = fridge === 1.5 ? "counter2" : "sink";
+      assert.equal(reversed.faults[0]!.segments.at(-1), first);
+      assert.ok(reversed.faults[0]!.message.includes(first));
+      assert.ok(Math.abs(reversed.faults[0]!.measured! - (fridge === 1.5 ? 0.86 : 0.16)) < 1e-12);
+    }
+  });
+
+  test("reports wall, first nonfitting piece and missing length for a wall+next kitchen run without overlapping pieces", (): void => {
 
     // 1. 0.80 + 0.90 + 0.76 + 0.90 + 0.80 = 4.16 m on a 4 m wall -> missing 0.16 m, first nonfitting piece "sink", all 5 stand.
     const tight = runKitchen(4, 0.8);

@@ -3,6 +3,7 @@ import type { IAutoMovieHeightRule } from "@automovie/interface";
 import { GRADIENT_NOISE_2_CURVATURE } from "../gradient-noise/GRADIENT_NOISE_2_CURVATURE";
 import type { INoiseSlope2 } from "../gradient-noise/INoiseSlope2";
 import { createFractalNoise2Slope } from "../gradient-noise/createFractalNoise2Slope";
+import { planeHeight } from "../surface-ground/planeHeight";
 import type { IGroundRelief } from "./IGroundRelief";
 import type { IGroundSlope } from "./IGroundSlope";
 import { prepareGroundAxes } from "./prepareGroundAxes";
@@ -28,7 +29,7 @@ export function prepareGroundRelief(
     const { originHeight, slopeX, slopeZ }: IAutoMovieHeightRule.IPlane = relief;
     return {
       at: (x: number, z: number): IGroundSlope => ({
-        value: originHeight + slopeX * x + slopeZ * z,
+        value: planeHeight(originHeight, slopeX, slopeZ, x, z),
         x: slopeX,
         z: slopeZ,
       }),

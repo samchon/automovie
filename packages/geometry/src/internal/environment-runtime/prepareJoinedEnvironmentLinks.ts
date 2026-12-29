@@ -393,6 +393,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           from: fromId,
           to: toId,
           length: dist3,
+          ...(spec.duration !== undefined && { duration: spec.duration }),
           sections: [forwardSection],
           fixtureId: null,
         });
@@ -412,6 +413,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           from: toId,
           to: fromId,
           length: dist3,
+          ...(spec.duration !== undefined && { duration: spec.duration }),
           sections: [{ ...reverseRouteSection(forwardSection), spaceId: spec.toSpace ?? spec.toOccurrence }],
           fixtureId: null,
         });
@@ -432,10 +434,12 @@ export function prepareJoinedEnvironmentLinks(props: {
       graph: buildGraph
         ? {
             get portals() {
-              return portals ??= extraPortals.length ? basePortals.concat(extraPortals) : basePortals;
+              portals ??= extraPortals.length ? basePortals.concat(extraPortals) : basePortals;
+              return portals;
             },
             get links() {
-              return links ??= dynamicLinks.length ? baseLinks.concat(dynamicLinks) : baseLinks;
+              links ??= dynamicLinks.length ? baseLinks.concat(dynamicLinks) : baseLinks;
+              return links;
             },
           }
         : EMPTY_GRAPH,

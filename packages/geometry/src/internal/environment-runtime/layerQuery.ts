@@ -83,7 +83,7 @@ export namespace layerQuery {
       let reader = cache.get(spaceId);
       if (!reader) {
         const layerPatches = state.patches.filter((p) => p.support.spaceId === spaceId);
-        reader = environmentGround(layerPatches, new Set([spaceId]), spaceFrames);
+        reader = environmentGround(layerPatches, new Set([spaceId]), spaceFrames, true);
         cache.set(spaceId, reader);
       }
       const frame: IAutoMovieRigidTransform | undefined = spaceFrames.get(spaceId);
@@ -231,23 +231,27 @@ export namespace layerQuery {
     const toLocalFrame = prepareCompose(invFrame);
     const toWorldPoint = preparePoint(frame);
     const localScene: IAutoMovieRoutePlan.IStanding[] = [];
+    const localGrounds = new Set<string>();
 
     for (const patch of state.patches) {
       if (patch.support.spaceId !== spaceId || !patch.walkable) continue;
       if (patch.support.availableStart !== null && patch.support.availableStart > at) continue;
+      const { layerFrame: _frame, ...rest } = patch;
       const localPatch: IEnvironmentState.IPatch = {
-        ...patch,
+        ...rest,
         support: {
           ...patch.support,
           boundary: patch.support.boundary.map(toLocalPoint),
           holes: patch.support.holes.map((ring) => ring.map(toLocalPoint)),
         },
       };
-      localScene.push(groundShape(localPatch, digest));
+      const localShape = groundShape(localPatch, digest);
+      localScene.push(localShape);
+      localGrounds.add(localShape.id);
     }
 
     for (const shape of state.collisions) {
-      if (shape.geometry.kind === "ground") continue;
+      if (shape.geometry.kind === "ground" || localGrounds.has(shape.id)) continue;
       const localSolidFrame: IAutoMovieRigidTransform = toLocalFrame(shape.frame);
       localScene.push({
         ...shape,

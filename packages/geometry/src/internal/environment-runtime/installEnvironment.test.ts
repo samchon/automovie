@@ -18,6 +18,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { familyFinding } from "../family/familyFinding";
 import { modelForms } from "../model-form/modelForms";
@@ -36,6 +38,8 @@ import { multiply } from "../rotation/quaternion/multiply";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { digestTestContent } from "../test/model/digestTestContent";
+import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
+import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { environmentElementResults } from "./environmentElementResults";
@@ -59,7 +63,11 @@ const entries = [
  * A yard of a block on a slope whose layout is kept by its key, as a session keeps it. It counts how
  * often the placements of the kept layout and the borders of its patches are read.
  */
-function yard(space?: IAutoMoviePartSpace) {
+function yard(
+  space?: IAutoMoviePartSpace,
+  resolve?: Parameters<typeof installEnvironment>[1],
+  resolveUse?: Parameters<typeof installEnvironment>[2],
+) {
   let current = entries;
   const counts = { sources: 0, snapshots: 0, borders: 0, solids: 0 };
   const watched = (state: IEnvironmentState): IEnvironmentState => {
@@ -91,12 +99,360 @@ function yard(space?: IAutoMoviePartSpace) {
       return result;
     },
   } as unknown as IAutoMovieCompilerRegistry;
-  const request = { run: (_: unknown, ask: (context: unknown) => unknown) => ask(context) } as unknown as IAutoMovieCompilerRequest;
-  return { counts, environment: installEnvironment(registry)(request), edit(next: typeof entries) {
+  const request = {
+    ...((resolve || resolveUse) && { model: createCachedModelHarness().view }),
+    run: (_: unknown, ask: (context: unknown) => unknown) => ask(context),
+  } as unknown as IAutoMovieCompilerRequest;
+  return { counts, environment: AutoMovieGeometryEnvironment.install(registry, resolve, resolveUse)(request), edit(next: typeof entries) {
     current = next;
     for (const key of kept.keys()) if (key.startsWith("environment.source")) kept.delete(key);
   } };
 }
+
+test("loads only the selected row and outline models through installEnvironment", () => {
+  const box = (width: number) => ({ part: {
+    type: "leaf", ports: {}, element: { shape: { type: "box", width, height: 0.4, depth: 0.4 },
+      material: "wood", weight: { type: "measured", kg: 1 } },
+  } } as const);
+  const absent = { part: { type: "reference", target: "part-model", id: "unused" } } as const;
+  const { environment, edit } = yard(undefined, undefined, (_, { id, use }) =>
+    AutoMovieGeometryModel.assemblePart({ id, root: use }));
+  for (const keys of [["A/B", "C"], ["C", "A/B"], ["A/B", "C"]] as const) {
+    edit([{ type: "place", id: "room", content: {
+      type: "furnishing", room: { type: "size", width: 12, depth: 12 },
+      pieces: [
+        { id: "host", model: box(2), relation: { type: "at", at: { x: 0, z: 0 } } },
+        { id: "seat", model: absent, relation: { type: "outline", of: "host",
+          keys, gap: 1, facing: "toward", byKey: { C: box(0.3), "A/B": box(0.4) } } },
+      ],
+      rows: [{ id: "bank", keys, wall: "-z", gap: 0.2, lead: "drawer",
+        pieces: [{ id: "drawer", model: absent, relation: { type: "at", at: { x: 0, z: 0 } } }],
+        byKey: { C: { drawer: box(0.6) }, "A/B": { drawer: box(0.8) } },
+      }],
+    } }]);
+    const answer = environment.compile("yard");
+    assert.ok(answer.success, answer.success ? "" : JSON.stringify(answer.errors));
+    assert.deepEqual(answer.value.placements.map(({ path }) => path), [
+      ["room", "host"], ...keys.map((key) => ["room", "seat", key]),
+      ...keys.map((key) => ["room", "bank-" + key]),
+    ]);
+  }
+});
+
+test("rejects a building opening as a furnished room through installEnvironment", () => {
+  const { environment, edit } = yard();
+  edit([...saloonSpace("wing").layout!.entries,
+    { type: "place", id: "chairs", content: { type: "furnishing",
+      room: { type: "room", room: ["wing", "ground", "saloon"] } } },
+  ]);
+  const answer = environment.compile("yard");
+  assert.ok(!answer.success);
+  assert.ok(answer.errors.some(({ segments }) => segments.at(-1) === "room"));
+  assert.ok(answer.value?.spaces.some(({ path }) => path.at(-1) === "hall"));
+});
+
+test("keeps literal child port names on detours through repeated and rotated spaces", () => {
+  const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] } as const);
+  const cell: IAutoMoviePartSpace = {
+    type: "space", id: "unit",
+    places: [{ name: "pad", frame: frame(0), use: { part: {
+      type: "leaf", element: { shape: { type: "box", width: 1, height: 1, depth: 1 },
+        material: "wood", weight: { type: "measured", kg: 2 } },
+      ports: { top: { frame: frame(0.5), accepts: "support" } },
+    } } }],
+    ports: {
+      wait: { anchor: ["pad", "top"], accepts: "support" },
+      queue: { anchor: ["pad", "top"], accepts: "both" },
+    },
+  };
+  const space: IAutoMoviePartSpace = {
+    type: "space", id: "line", places: [],
+    children: [
+      { name: "west", space: cell, frame: { xyz: [-2, 0, 0], xyzw: [0, 1, 0, 0] } },
+      { name: "bay", space: cell, repeat: { keys: ["a", "b"],
+        byKey: { b: { space: { ...cell, ports: {
+          ...cell.ports, center: { anchor: ["pad"], accepts: "both" },
+        } } } },
+        relation: { type: "grid", columns: 2, stepX: 3, stepZ: 3 } } },
+    ],
+    links: [
+      { id: "first", from: ["west", "wait"], to: ["bay", "a", "queue"], direction: "forward", duration: 0 },
+      { id: "second", from: ["bay", "a", "queue"], to: ["bay", "b", "wait"], direction: "forward", duration: 2.01 },
+      { id: "shortcut", from: ["west", "queue"], to: ["bay", "b", "wait"], direction: "forward" },
+      { id: "step", from: ["bay", "b", "wait"], to: ["bay", "b", "center"], direction: "forward" },
+    ],
+  };
+  const { environment } = yard(space, (_, key) => {
+    const result = AutoMovieGeometryModel.resolvePartSpace({ space: key.space });
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    return { success: true, value: result.value };
+  });
+  const graph = environment.routeGraph("yard");
+  assert.ok(graph.success);
+  assert.deepEqual(graph.value.links.map(({ connectorId, from, to, length }) => [connectorId, from, to, length]), [
+    ["first", "yard/west/wait", "yard/bay/a/queue", 3],
+    ["second", "yard/bay/a/queue", "yard/bay/b/wait", 3],
+    ["shortcut", "yard/west/queue", "yard/bay/b/wait", 6],
+    ["step", "yard/bay/b/wait", "yard/bay/b/center", 0.5],
+  ]);
+  assert.deepEqual(graph.value.links.map((l) => l.duration), [0, 2.01, undefined, undefined]);
+  const anchors = environment.anchors("yard");
+  assert.ok(anchors.success);
+  assert.deepEqual(anchors.value.filter(({ path }) => path.at(-1) === "queue")
+    .map(({ path, frame }) => [path, frame.position.x]), [
+    [["bay", "a", "queue"], 0.5], [["west", "queue"], -2.5],
+  ]);
+});
+
+test("installed lift keeps its casing when the doors meet the ends of the shaft", () => {
+  const frame = (y: number) => ({ xyz: [0, y, 0], xyzw: [0, 0, 0, 1] } as const);
+  const model = { part: {
+    type: "assembly", base: "sill",
+    uses: {
+      sill: { part: { type: "frame", ports: { middle: { frame: frame(1), accepts: "both" } },
+        // A computed sill can differ from the cab floor by a few rounding units.
+        sites: { gate: { frame: frame(4 * Number.EPSILON), surface: { type: "rectangle", width: 0.9, depth: 0.04 },
+          width: 0.9, height: 2 } } } },
+      panel: { part: { type: "leaf", ports: { middle: { frame: frame(0), accepts: "both" } },
+        element: { shape: { type: "box", width: 1, height: 2, depth: 0.04 },
+          material: "wood", weight: { type: "measured", kg: 8 } } } },
+    },
+    joins: { mount: { type: "fixed", from: { use: "sill", name: "middle" },
+      to: { use: "panel", name: "middle" } } },
+    ports: {}, sites: { gate: { use: "sill", name: "gate" } },
+  } } as const;
+  const { environment, edit } = yard(undefined, undefined, (_, { id, use }) =>
+    AutoMovieGeometryModel.assemblePart({ id, root: use }));
+  for (const extra of [0, 0.001]) {
+    edit([{ type: "place", id: "lift", content: {
+      type: "carrier", way: { direction: { x: 0, y: 1, z: 0 }, before: extra, after: extra },
+      cars: [{ id: "cab", model, rest: "low", entrances: { front: { site: "gate" } } }],
+      casing: { clearance: 0.15, wall: 0.05, finish },
+      stops: ["low", "high"].map((id, i) => ({
+        id, at: i * 3, type: "entrance" as const, entrance: "front", gap: 0.15,
+        landing: { depth: 1.5, thickness: 0.05, finish },
+        doors: { wall: 0.05, fill: { type: "model" as const, model, aperture: "gate" } },
+      })),
+    } }]);
+    const result = environment.compile("yard");
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    assert.ok(result.value.placements.some(({ path }) => path.join("/") === "lift/walls"));
+  }
+});
+
+function shuttle() {
+  const { environment, edit } = yard(undefined, undefined, (_, { id, use }) =>
+    AutoMovieGeometryModel.assemblePart({ id, root: use }));
+  const side = (sign: number) => ({
+    frame: { xyz: [0, 0.5, 0], xyzw: [0, sign * Math.SQRT1_2, 0, Math.SQRT1_2] },
+    surface: { type: "rectangle", width: 1, depth: 2 },
+  } as const);
+  const model = { part: {
+    type: "leaf", ports: {},
+    element: { shape: { type: "box", width: 2, height: 1, depth: 1 },
+      material: "steel", weight: { type: "measured", kg: 120 } },
+    sites: { right: side(1), left: side(-1) },
+  } } as const;
+  const landing = { depth: 0.6, thickness: 0.1, finish };
+  const cart = (radius: number): IAutoMovieRoutePlan.IBody => ({
+    manners: [{ id: "ride", support: "carrier" }],
+    shapes: [{ id: "body", material: "", kind: "capsule", radius, halfLength: 0.4,
+      transform: { position: { x: 0, y: 0.55, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+    contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.7, step: 0.3, gap: 0.1,
+  });
+  return { environment, edit, model, landing, body: cart(0.15), cart };
+}
+
+test("keeps a threshold stop fixed before a new corner", () => {
+  const { environment, edit, model, landing, body } = shuttle();
+  for (const [x, z, numeric] of [[0, 10, false], [10, 10, true], [10, 10, false],
+    [0, 20, false], [0, 10, false]] as const) {
+    const points = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }];
+    if (x || z !== 10) points.push({ x, y: 0, z });
+    edit([{
+      id: "dock", type: "place",
+      place: { offset: { x: 1, y: 0.5, z: 5 }, turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } },
+      content: { type: "mass", height: 1, finish, outline: { type: "rectangle", x: 2, z: 2, width: 1, depth: 1 } },
+    }, {
+      id: "shuttle", type: "place", content: {
+        type: "carrier", way: { join: "straight", points }, level: true,
+        cars: [{ id: "car", model, rest: "dock" }],
+        stops: [{ id: "dock", at: numeric ? 5 : ["dock"], site: "right", landing },
+          { id: "next", at: 8, site: "right", landing }],
+      },
+    }]);
+    const compiled = environment.compile("yard");
+    assert.ok(compiled.value);
+    const key = { environment: compiled.value, path: ["shuttle"] } as const;
+    const track = environment.track(key);
+    assert.equal(track.value?.stops.dock, 5);
+    assert.ok(compiled.success, JSON.stringify(compiled.success ? [] : compiled.errors));
+    const stops = environment.fixture(key).value!.stops!;
+    assert.equal(stops[0]!.frame.position.z, 5);
+    assert.ok(environment.linkRoute({
+      environment: compiled.value, from: stops[0]!.portalId, to: stops[1]!.portalId, body,
+    }).success);
+  }
+});
+
+test("keeps coincident open stops on their own section", () => {
+  const { environment, edit, landing, model, body } = shuttle();
+  for (const [length, reverse] of [[20, false], [30, true], [20, false]] as const) {
+    const stops = [{ id: "left", at: 5, site: "left", landing },
+      { id: "right", at: 5, site: "right", landing }, { id: "far", at: 15, site: "right", landing }];
+    edit([{ id: "shuttle", type: "place", content: {
+      type: "carrier", way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: length }] },
+      cars: [{ id: "car", model, rest: "left" }], stops: reverse ? stops.reverse() : stops,
+    } }]);
+    const compiled = environment.compile("yard");
+    assert.ok(compiled.success, JSON.stringify(compiled.success ? [] : compiled.errors));
+    const fixture = environment.fixture({ environment: compiled.value, path: ["shuttle"] }).value!;
+    assert.equal(fixture.stops!.length, 3);
+    const graph = environment.routeGraph(compiled.value).value!;
+    const local = graph.links.filter((link) => !link.from.includes("/far/") && !link.to.includes("/far/"));
+    assert.equal(local.length, 2);
+    for (const { from, to, sections, length: distance } of local) {
+      assert.equal(sections[0]!.points.length, 2);
+      assert.ok(Math.abs(distance - 2) < 1e-9);
+      assert.ok(environment.linkRoute({ environment: compiled.value, from, to, body }).success);
+    }
+  }
+});
+
+test("boards through the effective landing door passage", () => {
+  const pin = (y: number) => ({
+    frame: { xyz: [0, y, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "both",
+  } as const);
+  const door = { part: {
+    type: "assembly", base: "post",
+    uses: {
+      post: { part: { type: "frame", ports: { track: pin(1) }, sites: {
+        gate: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+          surface: { type: "rectangle", width: 1, depth: 0.04 }, width: 1, height: 2 },
+      } } },
+      panel: { part: { type: "leaf", ports: { pin: pin(0) },
+        element: { shape: { type: "box", width: 1, height: 2, depth: 0.04 },
+          material: "wood", weight: { type: "measured", kg: 8 } } } },
+    },
+    joins: { move: { type: "slide", from: { use: "post", name: "track" },
+      to: { use: "panel", name: "pin" }, range: [-1, 1], home: 0 } },
+    sites: { gate: { use: "post", name: "gate" } }, controls: { travel: { joint: "move" } },
+  } } as const;
+  const read = ({ environment, edit, model, landing, cart }: ReturnType<typeof shuttle>, travel?: number) => {
+    const fill = { type: "model", model: door, aperture: "gate", joints: ["travel"],
+      ...(travel === undefined ? {} : { values: { travel } }) } as const;
+    edit([{ id: "shuttle", type: "place", content: {
+      type: "carrier", way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 20 }] },
+      cars: [{ id: "car", model, rest: "A", open: true }],
+      stops: [
+        { id: "A", at: 5, site: "right", landing, doors: { fill, wall: 0.05 }, gap: 0.2 },
+        { id: "B", at: 15, site: "right", landing, gap: 0.2 },
+      ],
+    } }]);
+    const compiled = environment.compile("yard");
+    assert.ok(compiled.success, JSON.stringify(compiled.success ? [] : compiled.errors));
+    const key = { environment: compiled.value, path: ["shuttle"] } as const;
+    const [a, b] = environment.fixture(key).value!.stops!;
+    const graph = environment.routeGraph(compiled.value).value!;
+    const canBoard = (radius: number) => environment.linkRoute({
+      environment: compiled.value, from: a!.portalId, to: b!.portalId,
+      body: cart(radius),
+    }).success;
+    const portal = graph.portals.find(({ id }) => id === a!.portalId);
+    return { stop: a!, portal, links: graph.links, narrow: canBoard(0.15), wide: canBoard(0.3) };
+  };
+  const kept = shuttle();
+  for (const travel of [1, 0.4, 0, -0.4, undefined, 1]) {
+    const answer = read(kept, travel);
+    assert.deepEqual(answer, read(shuttle(), travel));
+    const width = Math.abs(travel ?? 1);
+    assert.equal(answer.stop.open, width > 0);
+    assert.equal(answer.narrow, width >= 0.3);
+    assert.equal(answer.wide, width >= 0.6);
+    assert.equal(answer.links.length, width > 0 ? 2 : 0);
+    if (width > 0) {
+      assert.ok(Math.abs(answer.portal!.width - width) < 1e-9);
+      const offset = Math.sign(travel ?? 1) * (1 - width) / 2;
+      assert.ok(Math.abs(answer.portal!.frame.position.z - 5 - offset) < 1e-9);
+    }
+  }
+});
+
+test("installed lift selects the resting entrance controls across edits and undo", () => {
+  const model = saloonSpace("car").openings![0]!.use;
+  const landing = { depth: 1.2, thickness: 0.1, finish };
+  const lift = (rest: string): readonly IAutoMovieEnvironmentEntry[] => [{
+    type: "place", id: "lift", content: {
+      type: "carrier", way: { direction: { x: 0, y: 1, z: 0 } },
+      cars: [{ id: "cab", model, rest, open: true, entrances: {
+        rear: { site: "way", joints: ["right"] },
+        front: { site: "way", joints: ["left"] },
+      } }],
+      stops: [
+        { id: "low", at: 0, type: "entrance", entrance: "front", gap: 1, landing },
+        { id: "high", at: 4, type: "entrance", entrance: "rear", gap: 1, landing },
+      ],
+    },
+  }];
+  const session = () => yard(undefined, undefined, (_, { id, use }) =>
+    AutoMovieGeometryModel.assemblePart({ id, root: use }));
+  const kept = session();
+  const fixture = (current: ReturnType<typeof session>, rest: string) => {
+    current.edit(lift(rest));
+    return current.environment.fixture({ environment: "yard", path: ["lift", "cab"] });
+  };
+  const lower = fixture(kept, "low");
+  const upper = fixture(kept, "high");
+  assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
+  assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
+  assert.equal(lower.value.jointIds.length, 1);
+  assert.equal(upper.value.jointIds.length, 1);
+  assert.match(lower.value.jointIds[0]!, /leftSwing/);
+  assert.match(upper.value.jointIds[0]!, /rightSwing/);
+  assert.deepEqual(upper, fixture(session(), "high"));
+  assert.deepEqual(fixture(kept, "low"), lower);
+});
+
+test("installed readers keep the waiting deck and the second car when one car is staged", () => {
+  const { use } = saloonSpace("deck").places[0]!;
+  const space: IAutoMoviePartSpace = {
+    type: "space", id: "ride",
+    ways: [{ id: "rail", way: { join: "straight", points: [
+      { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }, { x: 8, y: 0, z: 8 },
+    ] }, stops: [{ id: "bend", place: "deck", at: 12 }] }],
+    places: [
+      { name: "first", use: { part: { type: "leaf",
+        element: { shape: { type: "box", width: 2, height: 1, depth: 2 },
+          material: "steel", weight: { type: "measured", kg: 50 } },
+        ports: {},
+        sites: { edge: { frame: { xyz: [-1, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+      } }, along: { way: "rail", rest: 2 } },
+      { name: "second", use, along: { way: "rail", rest: 5 } },
+      { name: "deck", use, atStop: { way: "rail", stop: "bend", car: "first",
+        boarding: "edge", edge: "base", side: "-x", gap: { dimension: "gap" } } },
+    ],
+  };
+  const { environment } = yard(space, (_, key) => {
+    const resolved = AutoMovieGeometryModel.resolvePartSpace({
+      space: key.space, replacedPaths: [["first"]], bindings: { gap: 0.25 }, units: { gap: "m" },
+    });
+    assert.ok(resolved.success, resolved.success ? "" : JSON.stringify(resolved.errors));
+    return { success: true, value: resolved.value };
+  });
+  const built = environment.compile("yard");
+  assert.ok(built.success, built.success ? "" : JSON.stringify(built.errors));
+  const parts = built.value.placements.filter((item) => item.model);
+  assert.deepEqual(parts.map((row) => row.path), [["second"], ["deck"]]);
+  const anchor = environment.anchor({ environment: built.value, path: ["deck"] });
+  assert.ok(anchor.success);
+  assert.deepEqual(anchor.value.frame, parts[1]!.frame);
+  const { x, z } = anchor.value.frame.position;
+  assert.ok(Math.abs(x - 4) < 1e-12 && Math.abs(z - 9.25) < 1e-12);
+  const route = environment.track({ environment: built.value, path: ["rail"] });
+  assert.ok(route.success);
+  assert.deepEqual(route.value.stops, { bend: 12 });
+  assert.deepEqual(route.value.rest, { first: 2, second: 5 });
+});
 
 test("an environment reports a missing space resolver and still lays its ordinary entries", () => {
   const { environment } = yard({ type: "space", id: "annex", places: [] });
@@ -104,6 +460,17 @@ test("an environment reports a missing space resolver and still lays its ordinar
   assert.ok(!result.success && result.value);
   assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, ...segments]), [["unsupported", "space"]]);
   assert.ok(result.value.placements.some(({ path }) => path[0] === "block"));
+  const retained = environment.anchors(result.value);
+  assert.ok(retained.success && retained.value.length);
+  const named = environment.anchors("yard");
+  assert.ok(!named.success);
+  assert.deepEqual(named.value, retained.value);
+  assert.deepEqual(named.errors, result.errors);
+  assert.deepEqual(named.warnings, result.warnings);
+  const missing = environment.anchor({ environment: result.value, path: ["absent"] });
+  assert.ok(!missing.success);
+  assert.equal(missing.errors.length, 1);
+  assert.match(missing.errors[0]!.reason, /absent/);
 });
 
 test("a question reads the kept layout, and only a compile copies it into a snapshot", (): void => {
@@ -199,7 +566,7 @@ test("carries placed-model warnings through shared unseeded environment entries"
             },
           ]
         : [];
-    const run = (withWarnings: boolean) => {
+    const run = (withWarnings: boolean, rows?: readonly string[]) => {
       compileCount = 0;
       const warnings = modelWarnings(withWarnings);
       const placedEntries: IAutoMovieEnvironmentEntry[] = Array.from({ length: count }, (_, i) => ({
@@ -211,6 +578,22 @@ test("carries placed-model warnings through shared unseeded environment entries"
           model: { type: "reference", target: "model", id: "box" },
         },
       })) as unknown as IAutoMovieEnvironmentEntry[];
+      if (rows !== undefined) {
+        const piece = (id: string, model = "box") => ({
+          id, model: { type: "reference", target: "model", id: model },
+          relation: { type: "at", at: { x: 0, z: 0 } },
+        } as const);
+        placedEntries.splice(0, count, {
+          id: "room", type: "place", content: {
+            type: "furnishing", room: { type: "size", width: 20, depth: 20 },
+            pieces: [piece("one"), piece("two")],
+            rows: [
+              { id: "chairs", count, aisle: 1, pieces: [piece("seat")] },
+              { id: "absent", keys: rows, aisle: 1, pieces: [piece("unit", "missing")] },
+            ],
+          },
+        });
+      }
       const modelService = {
         [ENVIRONMENT_MODEL]: () => {
           ++compileCount;
@@ -265,6 +648,16 @@ test("carries placed-model warnings through shared unseeded environment entries"
     const clean = run(false);
     assert.ok(clean.success);
     assert.equal(clean.warnings?.length ?? 0, 0);
+    const furniture = run(true, []);
+    assert.ok(furniture.success, JSON.stringify(furniture.success ? [] : furniture.errors));
+    assert.equal(compileCount, 1);
+    assert.deepEqual(furniture.warnings!.map((w) => w.segments.slice(3, -3)),
+      [["pieces", "one"], ["pieces", "two"], ["rows", "chairs", "pieces", "seat"]]
+        .flatMap((path) => [[...path, "model"], [...path, "model"]]));
+    const activated = run(false, ["A"]);
+    assert.ok(!activated.success);
+    assert.deepEqual(activated.errors.map((error) => error.segments),
+      [["entries", "room", "content", "rows", "absent", "pieces", "unit", "model"]]);
   }
 });
 
@@ -509,7 +902,7 @@ test("moved door routes resolve nonempty state once per distinct state with zero
     return record;
   }
 
-  function createDoorHarness(partCount: number, withGround: boolean) {
+  function createDoorHarness(partCount: number, withGround: boolean, warn = false) {
     const base = buildDoorRecord(partCount);
     let rangeReads: number = 0;
     let unitReads: number = 0;
@@ -602,7 +995,9 @@ test("moved door routes resolve nonempty state once per distinct state with zero
         return { success: true as const, value: val };
       },
       product: (_p: unknown, demand: { readonly type: string }) => {
-        if (demand.type === "solids") return { success: true as const, value: base.solids };
+        if (demand.type === "solids") return { success: true as const, value: base.solids,
+          ...(warn && { warnings: [{ ...familyFinding("model.solids", "range", ["door"], 1,
+            "Check the panel.", "Check its size."), severity: "warning" }] }) };
         return { success: true as const, value: null };
       },
       prepare: (_p: unknown, preparation: Parameters<typeof modelReader>[1]) => {
@@ -738,8 +1133,27 @@ test("moved door routes resolve nonempty state once per distinct state with zero
         ...routeBase,
         states: [{ path: ["door"], state: { hinge: [45] } }],
       });
-      assert.deepEqual(fresh45, moved45);
+      assert.ok(fresh45.success);
+      assert.deepEqual(fresh45.value, moved45.value);
+      assert.deepEqual(fresh45.warnings, compiled.warnings);
+      assert.equal(moved45.warnings, undefined);
       assert.deepEqual(fresh.scene(), scene45);
+
+      const preview = h.environment.route({ environment: compiled.value, ...routeBase, states: [
+        { path: ["absent"], state: {} }, { path: ["door"], state: { hinge: [45] } },
+      ] });
+      assert.ok(!preview.success && preview.value);
+      assert.deepEqual(preview.value, moved45.value);
+      assert.deepEqual(h.scene(), scene45);
+      assert.equal(preview.errors.length, 1);
+      assert.match(preview.errors[0]!.reason, /absent/);
+      const warned = createDoorHarness(partCount, withGround, true);
+      const named = warned.environment.route({ environment: "yard", ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [45] } }] });
+      assert.ok(named.success);
+      assert.deepEqual(named.warnings?.map(({ reason }) => reason),
+        [...(compiled.warnings ?? []).map(({ reason }) => reason), "Check the panel."]);
+      assert.deepEqual(named.value, moved45.value);
 
       // Changed state (60 deg) resolves once and updates door solids; undo (45 deg) matches cold bit-for-bit.
       h.reset();
@@ -2147,9 +2561,9 @@ test("reuses untouched environment elements through installEnvironment on move, 
   assert.equal(fh.snapshots[1]!.counts.elementsLowered, 0);
 });
 
-test("routes across compiled environment links via installEnvironment.linkRoute (#8784)", () => {
+function hall(): IAutoMovieEnvironmentDeclaration {
   const mat = { color: "#778899" };
-  const decl: IAutoMovieEnvironmentDeclaration = {
+  return {
     type: "environment",
     id: "hall",
     entries: [{
@@ -2177,6 +2591,10 @@ test("routes across compiled environment links via installEnvironment.linkRoute 
       },
     }],
   };
+}
+
+test("routes across compiled environment links via installEnvironment.linkRoute (#8784)", () => {
+  const decl = hall();
   const ctx = {
     digest: digestTestContent,
     member: (_t: string, id: string) =>
@@ -2220,4 +2638,177 @@ test("routes across compiled environment links via installEnvironment.linkRoute 
   assert.ok(res.success, JSON.stringify(res.success ? null : res.errors));
   assert.ok(res.value.pieces.length >= 1);
   assert.ok(opened.length >= 1);
+});
+
+test("public AutoMovieGeometryEnvironment.install reuses lazy indexes and linkRoute graph across repeated queries", (): void => {
+  let collisionReads: number = 0;
+  let patchReads: number = 0;
+  let anchorReads: number = 0;
+  let drawingReads: number = 0;
+  let portalReads: number = 0;
+  let linkReads: number = 0;
+  let waterReads: number = 0;
+  const kept = new Map<string, unknown>();
+
+  const wrapState = (state: IEnvironmentState): IEnvironmentState => ({
+    ...state,
+    get collisions() {
+      ++collisionReads;
+      return state.collisions;
+    },
+    get patches() {
+      ++patchReads;
+      return state.patches;
+    },
+    get anchors() {
+      ++anchorReads;
+      return state.anchors;
+    },
+    get drawings() {
+      ++drawingReads;
+      return state.drawings;
+    },
+    get portals() {
+      ++portalReads;
+      return state.portals;
+    },
+    get links() {
+      ++linkReads;
+      return state.links;
+    },
+    get waters() {
+      ++waterReads;
+      return state.waters;
+    },
+  });
+
+  const ctx = {
+    digest: digestTestContent,
+    member: () => ({
+      id: "yard",
+      field: (name: string) => (name === "entries" ? { value: entries } : undefined),
+    }),
+  };
+  type Def = {
+    name: string;
+    key?: (input: unknown) => unknown;
+    execute: (context: unknown, asked: { input: unknown }) => { value: unknown };
+  };
+  const registry = {
+    register: (def: Def) => (_: unknown, asked: { input: unknown }) => {
+      const key = def.name === "environment.source"
+        ? def.name + digestTestContent(asked.input)
+        : def.key && def.name + String(def.key(asked.input));
+      if (key !== undefined && kept.has(key)) return kept.get(key);
+      const answer = def.execute(ctx, asked);
+      const wrapped = def.name === "environment.layout" && answer.value !== null
+        ? { ...answer, value: wrapState(answer.value as IEnvironmentState) }
+        : answer;
+      if (key !== undefined) kept.set(key, wrapped);
+      return wrapped;
+    },
+  } as unknown as IAutoMovieCompilerRegistry;
+  const request = {
+    run: (_: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+  } as unknown as IAutoMovieCompilerRequest;
+
+  const env = AutoMovieGeometryEnvironment.install(registry)(request);
+  const compiled = env.compile("yard");
+  assert.ok(compiled.success);
+  const spaceId: string = compiled.value.spaces[0]!.id;
+
+  const cBefore: number = collisionReads;
+  const w0 = env.collisionWorld("yard");
+  const w1 = env.collisionWorld("yard");
+  assert.ok(w0.success && w1.success);
+  assert.equal(w0.value.key, w1.value.key);
+  assert.equal(collisionReads, cBefore + 1);
+
+  const pBefore: number = patchReads;
+  for (let i: number = 0; i < 10; ++i) {
+    assert.ok(env.supports({ environment: "yard", spaceId }).success);
+  }
+  assert.equal(patchReads, pBefore + 1);
+
+  const dBefore: number = drawingReads;
+  for (let i: number = 0; i < 10; ++i) {
+    assert.ok(env.display("yard").success);
+  }
+  assert.equal(drawingReads, dBefore + 1);
+
+  const aBefore: number = anchorReads;
+  for (let i: number = 0; i < 10; ++i) {
+    assert.equal(env.anchor({ environment: "yard", path: ["absent"] }).success, false);
+  }
+  assert.equal(anchorReads, aBefore + 1);
+
+  const body: IAutoMovieRoutePlan.IBody = {
+    shapes: [],
+    contacts: [{ x: 0, z: 0 }],
+    turning: { radius: 0, courses: [0] },
+    slope: 0.5,
+    step: 0.2,
+    gap: 0.1,
+  };
+  const prBefore: number = portalReads;
+  const linksBefore: number = linkReads;
+  const waterBefore: number = waterReads;
+  for (let i: number = 0; i < 5; ++i) {
+    assert.equal(env.linkRoute({ environment: "yard", from: "missing-a", to: "missing-b", body }).success, false);
+  }
+  assert.equal(portalReads, prBefore + 1);
+  assert.equal(linkReads, linksBefore);
+  assert.equal(waterReads, waterBefore);
+});
+
+test("installed door routes retain water depth across terrain edits and undo", () => {
+  const flooded = (height: number): readonly IAutoMovieEnvironmentEntry[] => [
+    ...hall().entries,
+    {
+      type: "place", id: "land",
+      place: { offset: { x: 8, y: 0, z: 4 }, turn: { x: 0, y: 1, z: 0, w: 0 } },
+      content: {
+        type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish,
+        relief: { type: "plane", height },
+        water: [{
+          id: "pond", height, depth: 2, grade: { cut: 1, fill: 1 }, finish,
+          outline: { type: "rectangle", x: 3, z: 1, width: 2, depth: 2 },
+        }],
+      },
+    },
+  ];
+  const { environment, edit } = yard();
+  const body: IAutoMovieRoutePlan.IBody = {
+    shapes: [], contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] },
+    slope: 0.5, step: 0.2, gap: 0.1,
+  };
+  const trip = { from: "yard/bldg/ground/a", to: "yard/bldg/ground/b", body };
+  const wade = { ...trip, body: { ...body, maxWaterDepth: 0.75 } };
+  const low = flooded(0.5);
+  edit(low);
+  const kept = environment.compile("yard");
+  assert.ok(kept.success);
+  const dryOnly = environment.linkRoute({ ...trip, environment: kept.value });
+  assert.equal(dryOnly.success, false);
+  assert.equal(dryOnly.errors[0]!.kind, "depth");
+  const shallow = environment.linkRoute({ ...wade, environment: kept.value });
+  assert.equal(shallow.success, true);
+  const named = environment.linkRoute({ ...wade, environment: "yard" });
+  assert.ok(named.success);
+  assert.deepEqual(named.value, shallow.value);
+  assert.ok(kept.warnings?.length);
+  assert.deepEqual(named.warnings, kept.warnings);
+  assert.equal(shallow.warnings, undefined);
+  const high = flooded(1.25);
+  edit(high);
+  const deep = environment.linkRoute({ ...wade, environment: "yard" });
+  assert.equal(deep.success, false);
+  assert.equal(deep.errors[0]!.kind, "depth");
+  assert.equal(environment.linkRoute({ ...trip, environment: "yard", fluidDepth: () => null }).success, true);
+  const fresh = yard();
+  fresh.edit(high);
+  assert.deepEqual(fresh.environment.linkRoute({ ...wade, environment: "yard" }), deep);
+  assert.deepEqual(environment.linkRoute({ ...wade, environment: kept.value }), shallow);
+  edit(low);
+  assert.deepEqual(environment.linkRoute({ ...wade, environment: "yard" }), named);
 });

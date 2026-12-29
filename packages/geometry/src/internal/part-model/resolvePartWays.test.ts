@@ -1,4 +1,4 @@
-import type { IAutoMoviePartSpace } from "@automovie/interface";
+import type { IAutoMoviePartPlacement, IAutoMoviePartSpace, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -130,6 +130,81 @@ describe("resolvePartWays", () => {
     const flat = resolvePartSpace({ space: ride(0, 0) });
     assert.ok(!flat.success);
     assert.deepEqual(flat.errors[0]!.segments, ["ways", 0, "way"]);
+  });
+
+  it("places a waiting deck at the boarding edge after track, gap and car edits", () => {
+    const frame = (x: number, y: number, z: number) => ({ xyz: [x, y, z], xyzw: [0, 0, 0, 1] } as const);
+    const car = (x: number): IAutoMoviePartPlacement => ({
+      name: "car", along: { way: "rail", site: "bogie", rest: 1 },
+      use: { part: {
+        type: "leaf",
+        element: { shape: { type: "box", width: 2, height: 1, depth: 2 }, material: "steel",
+          weight: { type: "measured", kg: 50 } },
+        ports: {},
+        sites: {
+          bogie: { frame: frame(0, -0.5, 0.25), surface: { type: "point" } },
+          door: { frame: frame(x, 0.5, 0.25), surface: { type: "point" } },
+        },
+      } },
+    });
+    const platform = (depth: number): IAutoMoviePartUse => ({ part: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 3, height: 0.2, depth }, material: "wood",
+        weight: { type: "measured", kg: 12 } },
+      ports: { edge: { frame: frame(0, 0.1, -depth / 2), accepts: "base" } },
+    } });
+    const seat = { way: "rail", stop: "near", car: "car", boarding: "door",
+      edge: "edge", side: "+x", gap: 0.1 } as const;
+    const deck: IAutoMoviePartPlacement = { name: "deck", use: platform(2), atStop: seat };
+    const fixed: IAutoMoviePartPlacement = { name: "fixed", use: deck.use, frame: frame(9, 0, 0) };
+    const first = car(1);
+    const initial: IAutoMoviePartSpace = {
+      type: "space", id: "ride", places: [deck, first, fixed],
+      ways: [{ id: "rail", way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 }] },
+        stops: [{ id: "near", at: 4, place: "deck" }, { id: "far", at: 8, place: "fixed" }] }],
+    };
+    const cold = resolvePartSpace({ space: initial });
+    assert.ok(cold.success, cold.success ? "" : JSON.stringify(cold.errors));
+    const check = (space: IAutoMoviePartSpace, x: number, z: number): void => {
+      const options = { space, replacedPaths: [["car"]] };
+      const edited = resolvePartSpace({ ...options, previous: cold.value });
+      assert.deepEqual(edited, resolvePartSpace(options));
+      assert.ok(edited.success);
+      const [waiting, moving, other] = edited.value.occurrences;
+      const p = waiting!.worldFrame.translation;
+      assert.ok(Math.abs(p.x - x) < 1e-12 && Math.abs(p.z - z) < 1e-12 && Math.abs(p.y - 0.9) < 1e-12,
+        JSON.stringify(p));
+      assert.equal(moving!.activeStatic, false);
+      assert.equal(waiting!.activeStatic, true);
+      assert.equal(edited.value.staticParts.length, 2);
+      assert.deepEqual(other!.worldFrame.translation, { x: 9, y: 0, z: 0 });
+      assert.deepEqual(edited.value.ways![0]!.track.rest, { car: 1 });
+      assert.deepEqual(edited.value.ways![0]!.track.stops, { near: 4, far: 8 });
+      assert.deepEqual(resolvePartSpace({ space: initial, previous: edited.value }), cold);
+    };
+    check(initial, 2.1, 4);
+    check({ ...initial, ways: [{ ...initial.ways![0]!,
+      way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 0 }] } }] }, 4, -2.1);
+    check({ ...initial, places: [{ ...deck, atStop: { ...seat, gap: 0.3 } }, first, fixed] }, 2.3, 4);
+    check({ ...initial, places: [deck, car(0.75), fixed] }, 1.85, 4);
+    check({ ...initial, places: [{ ...deck, use: platform(4) }, first, fixed] }, 3.1, 4);
+    const broken = resolvePartSpace({ space: { ...initial,
+      places: [{ ...deck, atStop: { ...seat, stop: "lost" } }, first, fixed] }, previous: cold.value });
+    assert.ok(!broken.success && broken.value);
+    assert.deepEqual(broken.errors.map(({ segments }) => segments), [
+      ["places", 0, "atStop", "stop"], ["ways", 0, "stops", 0, "place"],
+    ]);
+    assert.deepEqual(broken.value.occurrences.map(({ path }) => path), [["car"], ["fixed"]]);
+    assert.deepEqual(broken.value.ways![0]!.track.stops, { far: 8 });
+    const nested = resolvePartSpace({ space: {
+      type: "space", id: "park", places: [], children: [{
+        name: "ride/1", scale: 2, frame: { xyz: [10, 1, 1], xyzw: [0, 1, 0, 0] }, space: initial,
+      }],
+    } });
+    assert.ok(nested.success);
+    const point = nested.value.occurrences[0]!.worldFrame.translation;
+    assert.ok(Math.abs(point.x - 5.8) < 1e-12 && Math.abs(point.y - 2.8) < 1e-12 && Math.abs(point.z + 7) < 1e-12);
+    assert.deepEqual(nested.value.ways![0]!.track.stops, { near: 8, far: 16 });
   });
 
   it("stands a car on a way by its running site without an explicit frame (#8815)", () => {

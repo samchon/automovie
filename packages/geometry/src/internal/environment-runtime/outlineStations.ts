@@ -18,6 +18,7 @@ import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
@@ -25,6 +26,7 @@ import { createSeparation } from "../shape-separation/createSeparation";
 import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
 import { separateCores } from "../shape-separation/separateCores";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { EnvironmentFault } from "./EnvironmentFault";
 
 const TWO_PI: number = 2 * Math.PI;
 const hull2D = prepareVertices("x", "y");
@@ -68,6 +70,7 @@ export namespace outlineStations {
   export function fromHosts(
     hosts: readonly IHost[],
     gap: number,
+    location: readonly string[] = [],
   ): ICurve {
     const safeGap: number = Math.max(0, gap);
     if (hosts.length === 1) {
@@ -93,29 +96,25 @@ export namespace outlineStations {
 
     const regions: IAutoMoviePlanarRegion[] = [];
     for (const host of hosts) {
-      regions.push(...hostPlanRegions(host));
-    }
-    if (regions.length === 0) {
-      throw new RangeError("Host piece has no compiled plan geometry for outline relation");
+      const plan = hostPlanRegions(host);
+      if (!plan.length)
+        throw new EnvironmentFault(location, "No compiled plan geometry for outline host " + host.id);
+      regions.push(...plan);
     }
 
     const combined = combinePlanarRegions(regions, [], "union");
-    const merged: readonly IAutoMoviePlanarRegion[] = combined.value && combined.value.length > 0
-      ? combined.value
-      : regions;
-
-    // Pick the largest-area outer loop of the union as the common perimeter.
-    let bestLoop: readonly IAutoMovieVector2[] = merged[0]!.outer;
-    let bestArea: number = Math.abs(measurePlanarArea(bestLoop));
-    for (let i: number = 1; i < merged.length; ++i) {
-      const area: number = Math.abs(measurePlanarArea(merged[i]!.outer));
-      if (area > bestArea) {
-        bestArea = area;
-        bestLoop = merged[i]!.outer;
-      }
+    if (!combined.success || combined.value.length !== 1) {
+      const names = hosts.map((host) => host.id).join(", ");
+      const faults = combined.success ? "" : combined.errors.map((error) =>
+        " " + error.path + " " + error.reason).join("");
+      throw new EnvironmentFault(
+        location,
+        "Outline hosts need one common boundary: " + names + "." + faults,
+        undefined,
+        "Choose touching hosts that share one perimeter.",
+      );
     }
-
-    const ccw: readonly IAutoMovieVector2[] = simplifyCollinear(normalizeCcw(bestLoop));
+    const ccw = simplifyCollinear(normalizeCcw(combined.value[0]!.outer));
     return buildOffsetCurve(ccw, safeGap);
   }
 
@@ -383,6 +382,12 @@ function tryExactCircle(
       return null;
     }
     const transform = part.transform ?? IDENTITY_TRANSFORM;
+    if (shape.type === "cylinder") {
+      const axis = rotateVector(host.pose.rotation,
+        rotateVector(transform.rotation, { x: 0, y: 1, z: 0 }));
+      if (axis.x !== 0 || axis.z !== 0 || Math.abs(transform.scale.x) !== Math.abs(transform.scale.z))
+        return null;
+    }
     const scaleXZ: number = Math.max(Math.abs(transform.scale.x), Math.abs(transform.scale.z));
     const r: number = shape.radius * scaleXZ;
     const worldCenter: IAutoMovieVector3 = toRoom(transform.translation);
@@ -432,7 +437,25 @@ function hostPlanRegions(host: outlineStations.IHost): IAutoMoviePlanarRegion[] 
         if (hull.length >= 3) out.push({ outer: normalizeCcw(hull) });
         continue;
       }
-      if (shape.type === "cylinder" || shape.type === "sphere" || shape.type === "capsule" || shape.type === "cone") {
+      if (shape.type === "cylinder") {
+        // The projection is the convex hull of both end rims. With 64 chords
+        // the radial error is at most 1 - cos(pi / 64), under 0.121% per rim.
+        const pts: IAutoMovieVector2[] = [];
+        const half = shape.height * sy / 2;
+        for (let i = 0; i < 64; ++i) {
+          const angle = i * TWO_PI / 64;
+          const x = shape.radius * sx * cosBinary64(angle);
+          const z = shape.radius * sz * sinBinary64(angle);
+          for (const y of [-half, half]) {
+            const point = map({ x, y, z });
+            pts.push({ x: point.x, y: point.z });
+          }
+        }
+        const hull = hull2D(pts);
+        if (hull.length >= 3) out.push({ outer: normalizeCcw(hull) });
+        continue;
+      }
+      if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "cone") {
         const r: number = shape.radius * Math.max(Math.abs(sx), Math.abs(sz));
         const segments: number = 32;
         const ring: IAutoMovieVector2[] = [];

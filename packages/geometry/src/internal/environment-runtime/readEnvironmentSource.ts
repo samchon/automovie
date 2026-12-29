@@ -65,12 +65,21 @@ export function readEnvironmentSource(
     ...(links?.length ? { links } : {}),
   };
 
-  const placed: readEnvironmentSource.IPlan["placed"] = entries.flatMap(({ id, type, content }) => {
+  const placed: readEnvironmentSource.IPlan["placed"][number][] = entries.flatMap(({ id, type, content }) => {
     const kind = resolveEnvironmentKind(content.type, kinds);
     if (!kind) return [];
     const uses = kind.models?.(content) ?? [];
     return uses.length ? [{ id, type, still: kind.still, uses }] : [];
   });
+  const fills: IEnvironmentKind.IUse[] = [];
+  for (const { id, fill } of openings ?? []) {
+    if (fill.type !== "model") continue;
+    fills.push({
+      model: fill.model,
+      stands: { name: id, path: ["openings", id, "fill"], values: fill.values },
+    });
+  }
+  if (fills.length) placed.push({ id: source.id, type: "place", rootOpening: true, uses: fills });
   const space = node.field("space")?.value;
   const value: readEnvironmentSource.IPlan = {
     source,
@@ -94,6 +103,7 @@ export namespace readEnvironmentSource {
       readonly id: string;
       readonly type: IEnvironmentInput["source"]["entries"][number]["type"];
       readonly still?: boolean;
+      readonly rootOpening?: boolean;
       readonly uses: readonly IEnvironmentKind.IUse[];
     }[];
     readonly key?: string;

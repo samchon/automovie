@@ -5,7 +5,6 @@ import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentEntry,
-  IAutoMovieEnvironmentHostOpening,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentSpaceLink,
@@ -14,11 +13,10 @@ import type {
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
-  IAutoMovieVector2,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
-import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
 import { weldDistance } from "../mesh-topology/weldDistance";
@@ -36,28 +34,29 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
-import { applyHollowedHostCutouts } from "./applyHollowedHostCutouts";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
-import { collectLayoutHosts } from "./collectLayoutHosts";
-import { cutHostOpening } from "./cutHostOpening";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLights } from "./environmentLights";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
-import { groundShape } from "./groundShape";
+import { applyTerrainBorders } from "./applyTerrainBorders";
+import { prepareGroundShapes } from "./prepareGroundShapes";
 import { isUprightFrame } from "./isUprightFrame";
 import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
 import { layPassage } from "./layPassage";
+import { passageFrame } from "./passageFrame";
 import { placedModelPath } from "./placedModelPath";
-import { prepareHollowedMatter } from "./prepareHollowedMatter";
-import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
+import { lowerHostOpenings } from "./lowerHostOpenings";
 import { prepareModelBoxes } from "./prepareModelBoxes";
+import { prepareTerrainCuts } from "./prepareTerrainCuts";
 import { prepareWaterQuery } from "./prepareWaterQuery";
 import { reconcileTerrainBorders } from "./reconcileTerrainBorders";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
-import { resolveSpaceStations } from "./resolveSpaceStations";
+import { resolveModelControl } from "./resolveModelControl";
+import { resolveSpaceStations, stationPathKey } from "./resolveSpaceStations";
+import { routeSites } from "./routeSites";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -90,7 +89,12 @@ export function environmentLayout(
   ) => string,
   tell: (fault: EnvironmentFault) => void,
   framesOnly: boolean = false,
-  namespace?: { readonly id: string; readonly path: readonly string[] },
+  namespace?: {
+    readonly id: string;
+    readonly path: readonly string[];
+    readonly installations?: Map<string, readonly string[]>;
+    readonly actuators?: Map<string, { model: IEnvironmentInput.IModel; frame: IAutoMovieRigidTransform }>;
+  },
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -104,7 +108,10 @@ export function environmentLayout(
   const placements: IAutoMovieEnvironment.IPlacement[] = [];
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const spaceIds = new Set<string>();
+  const landings = new Map<string, string>();
+  const propPaths = new Map<string, readonly string[]>();
   const state: IEnvironmentState = {
+    landings,
     layout: { id: source.id, scope, placements, spaces, key: "" },
     anchors: [],
     patches: [],
@@ -144,6 +151,11 @@ export function environmentLayout(
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
   const fixedIds = new Map<IEnvironmentInput.IModel, ReadonlySet<string>>();
   const boxes: IModelBoxes = prepareModelBoxes();
+  const shapeOf = prepareGroundShapes(digest);
+  const actuators = namespace?.actuators ?? new Map<string, { model: IEnvironmentInput.IModel; frame: Frame }>();
+  const installations = namespace?.installations ?? new Map<string, readonly string[]>();
+  for (const part of parts ?? [])
+    if (part.openingJoints) installations.set(qualify(part.path), part.openingJoints);
   const builder: IEnvironmentBuilder = {
     ...boxes,
     state,
@@ -164,8 +176,10 @@ export function environmentLayout(
     sites,
     modelSites,
     rooms: new Map(),
-    landings: new Map(),
+    landings,
+    installations,
     footprints: new Map(),
+    terrainCuts: prepareTerrainCuts(source, root),
     couplings: [],
     report,
     attempt,
@@ -198,13 +212,22 @@ export function environmentLayout(
       anchors.push({ path, frame });
     };
     for (const { path, frame, input } of layouts ?? []) {
+      const accepted = input.source.entries.filter((entry) => {
+        const full: Path = path.length ? [path[0]!, ...path.slice(1), entry.id] : [entry.id];
+        if (!pathValue(frames, full) && (full.length !== 1 || !entries.has(full[0]))) return true;
+        duplicate(full);
+        return false;
+      });
       const child = environmentLayout({
-        ...input, source: { ...input.source, frame: frame ? world(frame) : root },
+        ...input, source: { ...input.source, entries: accepted, frame: frame ? world(frame) : root },
       }, digest, (fault) => report(new EnvironmentFault(
         ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
         fault.measured, fault.origin, fault.told,
-      )), false, { id: source.id, path });
+      )), false, { id: source.id, path, installations, actuators });
       children.push(child);
+      for (const prop of child.props)
+        propPaths.set(prop.node, ["space", ...path, "layout"]);
+      for (const [key, spaceId] of child.landings ?? []) landings.set(key, spaceId);
       for (const anchor of child.anchors) {
         const full: Path = path.length ? [path[0]!, ...path.slice(1), ...anchor.path] : anchor.path;
         const node = pathNode(frames, full);
@@ -213,7 +236,7 @@ export function environmentLayout(
       }
       for (const placement of child.layout.placements) located.add(placement.id);
     }
-    for (const { path, frame, model, opening } of parts ?? []) {
+    for (const { path, frame, model, opening, iterations } of parts ?? []) {
       if (located.has(qualify(path)) || (!opening && (pathValue(frames, path) ||
         (path.length === 1 && entries.has(path[0]))))) {
         duplicate(path);
@@ -225,7 +248,7 @@ export function environmentLayout(
       const compose = prepareCompose(placed);
       for (const [name, own] of modelSites(model)) expose([...path, name], compose(own));
       located.add(qualify(path));
-      place(path, placed, model, undefined, [], false, true);
+      place(path, placed, model, undefined, iterations, false, true);
     }
     const measured = ways && new Map<IAutoMovieModel, ReturnType<typeof restExtent>>();
     for (const { path, track, sections } of ways ?? []) {
@@ -262,10 +285,16 @@ export function environmentLayout(
   builder.couplings.push(...detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? [])
     .map((coupling, i) => ({ coupling, segments: ["couplings", i] })));
   environmentCouplings(builder, things);
-  environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined);
+  environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined, 1,
+    (id, part) => things.get(id)?.model.fixed.includes(part) ?? false);
+  const declaredSpaceLinks: IAutoMovieEnvironmentSpaceLink[] = state.spaceLinks!;
+  for (const link of source.links ?? [])
+    declaredSpaceLinks.push(detachModelData<IAutoMovieEnvironmentSpaceLink>(link));
+  if (spaceLinks) declaredSpaceLinks.push(...spaceLinks);
+  lowerHostOpenings(builder, source, root, entries, frames, spaces, digest, placements);
   if (namespace) return state;
   for (const [index, child] of children.entries())
-    appendSpaceLayout(state, placements, spaces, layouts![index]!.path, child);
+    appendSpaceLayout(state, placements, spaces, layouts![index]!.path, child, layouts![index]!.iterations);
   state.anchors.push(...anchors);
   const toRootFrame: (frame: Frame) => Frame = source.frame
     ? prepareCompose(source.frame)
@@ -277,7 +306,7 @@ export function environmentLayout(
   }
   if (spaceStations?.length) {
     const stationAnchorByKey = new Map<string, Frame>();
-    for (const a of state.anchors) stationAnchorByKey.set(a.path.join("/"), a.frame);
+    for (const a of state.anchors) stationAnchorByKey.set(stationPathKey(a.path), a.frame);
     const identityRot = { x: 0, y: 0, z: 0, w: 1 } as const;
     for (const group of spaceStations) {
       const worldGroupStations = group.stations.map((st) =>
@@ -308,81 +337,60 @@ export function environmentLayout(
     }
   }
   if (state.props.length)
-    attempt(["entries"], () => environmentProps(state, report));
-  if (state.regions && state.regions.length > 1) {
+    attempt(["entries"], () => environmentProps(state, report, propPaths));
+  if (state.regions && state.regions.length > 0) {
     const overlapCheck = checkRegionOverlaps(state.regions);
     for (const fault of overlapCheck.faults) report(fault);
   }
-  const appliedHostOpenings: {
-    readonly id: string;
-    readonly hostId: string;
-    readonly fromPath: Path | null;
-    readonly toPath: Path | null;
-    readonly frame: Frame;
-    readonly width: number;
-    readonly height: number;
-    readonly passage: boolean;
-    readonly outline?: readonly IAutoMovieVector2[];
-  }[] = [];
-  if (source.openings?.length) {
-    const layoutHosts = collectLayoutHosts(state, entries, frames);
-    const layoutHostIndex = prepareHostMatterIndex(layoutHosts);
-    for (const rawOpening of source.openings) {
-      const opening = detachModelData<IAutoMovieEnvironmentHostOpening>(rawOpening);
-      const cut = cutHostOpening({
-        builder,
-        entryId: source.id,
-        opening,
-        hosts: layoutHosts,
-        hostIndex: layoutHostIndex,
-        basePath: ["openings", opening.id],
-      });
-      for (const fault of cut.faults) report(fault);
-      if (cut.applied && cut.frame && cut.clear) {
-        appliedHostOpenings.push({
-          id: opening.id,
-          hostId: cut.hostId,
-          fromPath: opening.from,
-          toPath: opening.to,
-          frame: cut.frame,
-          width: cut.width,
-          height: cut.height,
-          passage: cut.passage !== null,
-          ...(opening.outline ? { outline: opening.outline } : {}),
-        });
-        const openPath: Path = ["openings", opening.id];
-        state.anchors.push({ path: openPath, frame: cut.frame });
-        if (cut.passage) {
-          state.portals.push({
-            id: qualify(openPath),
-            spaceId: opening.from ? qualify(opening.from) : qualify([source.id]),
-            kind: "opening",
-            frame: cut.frame,
-            width: cut.clear.x,
-            height: cut.clear.y,
-          });
+  if (declaredSpaceLinks.length > 0) {
+    const anchorByKey = new Map<string, Frame>();
+    const port = (path: Path): string => path.map((part) =>
+      part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+    for (const a of state.anchors) anchorByKey.set(port(a.path), a.frame);
+    const occurrence = port([source.id]);
+    const landing = (path: Path): string => builder.landings.get(qualify(path)) ?? qualify(path);
+    const gates = new Map<string, string>();
+    const accepted = declaredSpaceLinks.filter(({ id, control, duration }) => {
+      if (duration !== undefined && (!(duration >= 0) || !Number.isFinite(duration))) {
+        report(new EnvironmentFault(["links", id, "duration"], "A crossing needs a finite nonnegative duration."));
+        return false;
+      }
+      if (!control) return true;
+      const found = pathValue(state.fixtures, control);
+      if (found) {
+        gates.set(id, found.id);
+        return true;
+      }
+      if (control.length > 1) {
+        const entryId = qualify([control[0], ...control.slice(1, -1)]);
+        const owner = actuators.get(entryId);
+        const joint = owner && resolveModelControl(owner.model, control.at(-1)!);
+        if (owner && joint) {
+          const fixtureId = qualify(control);
+          pathNode(state.fixtures, control).value = {
+            id: fixtureId, entryId, frame: owner.frame, jointIds: [joint], stops: null,
+          };
+          gates.set(id, fixtureId);
+          return true;
         }
       }
-    }
-  }
-  const declaredSpaceLinks: IAutoMovieEnvironmentSpaceLink[] = [
-    ...(source.links ?? []).map((link) =>
-      detachModelData<IAutoMovieEnvironmentSpaceLink>(link),
-    ),
-    ...(spaceLinks ?? []),
-  ];
-  if (declaredSpaceLinks.length > 0) {
-    state.spaceLinks?.push(...declaredSpaceLinks);
-    const anchorByKey = new Map<string, Frame>();
-    for (const a of state.anchors) anchorByKey.set(a.path.join("/"), a.frame);
+      report(new EnvironmentFault(["links", id, "control"],
+        "Missing link control " + JSON.stringify(control)));
+      return false;
+    });
     const joined = joinEnvironmentLinks({
       spaces: [],
-      links: declaredSpaceLinks.map((link) => ({
+      links: accepted.map((link) => ({
         id: link.id,
-        fromOccurrence: source.id,
-        fromPortal: link.from.join("/"),
-        toOccurrence: source.id,
-        toPortal: link.to.join("/"),
+        ...(link.duration !== undefined && { duration: link.duration }),
+        fromOccurrence: occurrence,
+        fromPortal: port(link.from),
+        fromSpace: landing(link.from),
+        toOccurrence: occurrence,
+        toPortal: port(link.to),
+        toSpace: landing(link.to),
+        ...(link.support !== undefined && { support: link.support }),
+        ...(link.support === "holds" && { sites: routeSites(link.from, link.to) }),
         ...(link.reach !== undefined ? { reach: link.reach } : {}),
         ...(link.width !== undefined ? { width: link.width } : {}),
         ...(link.height !== undefined ? { height: link.height } : {}),
@@ -397,6 +405,14 @@ export function environmentLayout(
         portFrame: (_occ, portalKey) => anchorByKey.get(portalKey),
       },
     });
+    const missing = new Map(joined.refusals.filter((r) => r.kind === "missing-port")
+      .map((r) => [r.linkId, r.message]));
+    for (const link of declaredSpaceLinks) {
+      const reason = missing.get(link.id);
+      if (reason) for (const side of ["from", "to"] as const)
+        if (!anchorByKey.has(port(link[side])))
+          report(new EnvironmentFault(["links", link.id, side], reason));
+    }
     const existingPortals = new Set(state.portals.map((p) => p.id));
     for (const portal of joined.graph.portals) {
       if (!existingPortals.has(portal.id)) {
@@ -405,7 +421,8 @@ export function environmentLayout(
       }
     }
     for (const edge of joined.graph.links) {
-      state.links.push(edge);
+      const fixtureId = gates.get(edge.connectorId);
+      state.links.push(fixtureId === undefined ? edge : { ...edge, fixtureId });
     }
   }
   // Reconcile declared terrain borders (#8816).
@@ -421,150 +438,14 @@ export function environmentLayout(
       terrain: entry.content,
       frame: tr.frame,
       rule: tr.rule,
+      faces: tr.pathFaces ? [...tr.faces, ...tr.pathFaces] : tr.faces,
     });
   }
   if (hasDeclaredBorders && borderParcels.length > 0) {
     const borderRes = reconcileTerrainBorders({ parcels: borderParcels });
+    applyTerrainBorders(state, borderParcels, borderRes, qualify, digest);
     for (const fault of borderRes.faults) report(fault);
     state.borderContinuations?.push(...borderRes.continuations);
-  }
-  // Hollow ground or solid matter by named `#8812` regions (#8838).
-  const regionByKey = new Map<string, NonNullable<IEnvironmentState["regions"]>[number]>();
-  for (const r of state.regions ?? []) {
-    regionByKey.set(r.path.join("/"), r);
-    regionByKey.set(r.spaceId, r);
-  }
-  const roughnessBySpaceId = new Map<
-    string,
-    NonNullable<Extract<IAutoMovieEnvironmentEntry, { type: "place" }>["content"] extends infer C
-      ? C extends { readonly type: "enclosed"; readonly roughness?: infer R }
-        ? R
-        : never
-      : never>
-  >();
-  for (const [entryId, entry] of entries) {
-    if (entry.type === "place" && entry.content.type === "enclosed" && entry.content.roughness) {
-      const reg = regionByKey.get(entryId);
-      if (reg) roughnessBySpaceId.set(reg.spaceId, entry.content.roughness);
-    }
-  }
-  for (const [entryId, entry] of entries) {
-    if (entry.type !== "place") continue;
-    if (entry.content.type !== "terrain" && entry.content.type !== "mass") continue;
-    const hollowPaths = entry.content.hollows;
-    if (!hollowPaths?.length) continue;
-    const hostSpaceId: string = qualify([entryId]);
-    const matchedRegions: NonNullable<IEnvironmentState["regions"]>[number][] = [];
-    for (let idx: number = 0; idx < hollowPaths.length; ++idx) {
-      const key: string = hollowPaths[idx]!.join("/");
-      const found = regionByKey.get(key);
-      if (!found) {
-        report(
-          new EnvironmentFault(
-            ["entries", entryId, "content", "hollows", idx],
-            `Unknown hollowing region "${key}"`,
-            {
-              kind: "alternatives",
-              values: [...new Set((state.regions ?? []).map((r) => r.path.join("/")))],
-            },
-          ),
-        );
-        continue;
-      }
-      matchedRegions.push(found);
-    }
-    const hostPlacement = placements.find((p) => p.entryId === entryId);
-    const hostBounds = hostPlacement?.bounds;
-    if (!hostBounds || matchedRegions.length === 0) continue;
-
-    // Match declared `#8828` openings on this host to hollowing regions as real mouths.
-    const matchedByPath = new Map(matchedRegions.map((r) => [r.path.join("/"), r]));
-    const matchedBySpace = new Map(matchedRegions.map((r) => [r.spaceId, r]));
-    const mouthOpenings: {
-      readonly id: string;
-      readonly spaceId: string;
-      readonly frame: Frame;
-      readonly width: number;
-      readonly height: number;
-      readonly passage: boolean;
-      readonly outline?: readonly IAutoMovieVector2[];
-    }[] = [];
-    for (const op of appliedHostOpenings) {
-      const targetsHost: boolean =
-        op.hostId === entryId ||
-        op.hostId === hostSpaceId ||
-        op.hostId === `${entryId}/facade` ||
-        op.hostId === `${hostSpaceId}/facade`;
-      const fromRegion = op.fromPath
-        ? (matchedByPath.get(op.fromPath.join("/")) ?? matchedBySpace.get(qualify(op.fromPath)))
-        : undefined;
-      const toRegion = op.toPath
-        ? (matchedByPath.get(op.toPath.join("/")) ?? matchedBySpace.get(qualify(op.toPath)))
-        : undefined;
-      let targetRegion = fromRegion ?? toRegion;
-      if (!targetRegion && targetsHost) {
-        // Fallback when opening targets the host without naming a region: pick the nearest hollowing region.
-        let bestDist: number = Infinity;
-        for (const reg of matchedRegions) {
-          const cx: number = (reg.bounds.min.x + reg.bounds.max.x) * 0.5;
-          const cy: number = (reg.bounds.min.y + reg.bounds.max.y) * 0.5;
-          const cz: number = (reg.bounds.min.z + reg.bounds.max.z) * 0.5;
-          const d: number = hypotBinary64(
-            hypotBinary64(op.frame.position.x - cx, op.frame.position.y - cy),
-            op.frame.position.z - cz,
-          );
-          if (d < bestDist) {
-            bestDist = d;
-            targetRegion = reg;
-          }
-        }
-      }
-      if (!targetRegion || (!targetsHost && !fromRegion && !toRegion)) continue;
-      mouthOpenings.push({
-        id: op.id,
-        spaceId: targetRegion.spaceId,
-        frame: op.frame,
-        width: op.width,
-        height: op.height,
-        passage: op.passage,
-        ...(op.outline ? { outline: op.outline } : {}),
-      });
-    }
-
-    const effectiveHostBounds: IAutoMovieWorldBounds =
-      entry.content.type === "terrain"
-        ? {
-            min: { x: hostBounds.min.x, y: -Infinity, z: hostBounds.min.z },
-            max: hostBounds.max,
-          }
-        : hostBounds;
-    const hollowed = prepareHollowedMatter({
-      hostId: hostSpaceId,
-      hostBounds: effectiveHostBounds,
-      regions: matchedRegions,
-      roughnessBySpaceId,
-      mouths: mouthOpenings.map((m) => ({
-        id: m.id,
-        spaceId: m.spaceId,
-        center: m.frame.position,
-        radius: Math.max(m.width, m.height, 1) * 0.5,
-      })),
-    });
-    for (const fault of hollowed.faults) report(fault);
-    state.hollows?.push(hollowed);
-    applyHollowedHostCutouts({
-      hostEntryId: entryId,
-      hostKind: entry.content.type,
-      hostSpaceId,
-      hostBounds,
-      hostFinish: entry.content.finish,
-      regions: matchedRegions,
-      hollowed,
-      mouthOpenings,
-      state,
-      spaces,
-      digest,
-    });
   }
   // Check water level consistency across open connected regions (#8829).
   if (state.waters && state.waters.length > 1 && state.regions && state.regions.length > 0) {
@@ -756,13 +637,7 @@ export function environmentLayout(
       const stops = (body.over ?? []).map((stop, i) =>
         attempt([...at, "content", "over", i], () => anchor(stop.at).position),
       );
-      const next = stops.find((place) => place && (place.x !== start.position.x || place.z !== start.position.z)) ??
-        end.position;
-      const angle: number = atan2Binary64(
-        next.x - start.position.x,
-        next.z - start.position.z,
-      );
-      publish([id], environmentFrame(start.position, angle * 180 / Math.PI));
+      publish([id], passageFrame(start.position, end.position, stops, layerFrame));
       publish([id, "from"], start);
       publish([id, "to"], end);
       emitters.set(id, () => layPassage(builder, id, body, stops));
@@ -790,8 +665,8 @@ export function environmentLayout(
         [...at, "content", "room"],
         "Name one building room",
       );
-      if (!room) throw named;
-      if (rooms.length > 1) report(named);
+      if (!room || rooms.length > 1 || (body.type === "furnishing" &&
+        entries.get(room[0])?.content.type !== "building")) throw named;
     }
     const inside = room;
     const on = request?.on;
@@ -799,6 +674,8 @@ export function environmentLayout(
     const parent: Frame = inside
       ? required([...at, "content", "room"], () => anchor(inside))
       : on && attempt([...at, "place", "on"], () => anchor(on)) || root;
+    if (inside && body.type === "furnishing" && !builder.rooms.has(qualify(inside)))
+      throw new EnvironmentFault([...at, "content", "room"], "Name a room with an interior floor.");
     const offset: Frame = unit(
       {
         position: request?.offset ?? environmentFrame().position,
@@ -813,7 +690,7 @@ export function environmentLayout(
         report(new EnvironmentFault([...at, "place", "by"], `Missing local anchor on ${id}`));
       if (own) frame = prepareCompose(frame)(inverse(own));
     }
-    publish([id], frame);
+    publish([id], body.type === "enclosed" && body.frame ? body.frame : frame);
     const lay = kind.lay?.(builder, id, body, { frame, anchors: local, room });
     if (lay) emitters.set(id, lay);
   }
@@ -876,7 +753,7 @@ export function environmentLayout(
       ...(ownFrame ? { frame: ownFrame } : {}),
     });
     state.patches.push(...kept);
-    for (const patch of kept) state.collisions.push(groundShape(patch, digest));
+    for (const patch of kept) state.collisions.push(...shapeOf(patch));
   }
 
   function fixedParts(model: IEnvironmentInput.IModel): ReadonlySet<string> {
@@ -891,6 +768,7 @@ export function environmentLayout(
   ): void {
     const id: string = qualify(path);
     things.set(id, { path, model });
+    if (model.joints.length) actuators.set(id, { model, frame });
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
     const fixedSet: ReadonlySet<string> | undefined = anchored ? fixedParts(model) : undefined;
@@ -948,6 +826,18 @@ export function environmentLayout(
     state.drawings.push({ placement: id, model: scene });
     if (prop) {
       const spec: IAutoMoviePropSpec = { ...prop, node: id, model: scene };
+      if (prop.placement?.relations.some((r) => r.local)) {
+        spec.placement = {
+          ...prop.placement,
+          relations: prop.placement.relations.map((relation) => {
+            if (!relation.local) return relation;
+            const { local: _local, target, ...rest } = relation;
+            return { ...rest, target: target.kind === "prop-affordance"
+              ? { ...target, prop: qualify([target.prop]) }
+              : { ...target, environment: qualify([target.environment]) } };
+          }),
+        };
+      }
       state.props.push(spec);
     }
   }

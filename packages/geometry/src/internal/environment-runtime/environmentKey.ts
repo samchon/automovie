@@ -29,8 +29,8 @@ export function environmentKey(
       path, track, sections: sections.map((section) => section.source),
     })) }),
     ...(parts && { parts: parts.map(({ model, ...rest }) => ({ ...rest, model: nameModel(model) })) }),
-    ...(layouts && { layouts: layouts.map(({ path, frame, input }) => ({
-      path, frame, input: input.key ?? environmentKey(input),
+    ...(layouts && { layouts: layouts.map(({ path, frame, iterations, input }) => ({
+      path, frame, iterations, input: input.key ?? environmentKey(input),
     })) }),
     ...(spaceSights && { spaceSights }),
     ...(spaceLinks?.length && { spaceLinks }),
@@ -45,6 +45,7 @@ interface INamed {
   readonly id: string;
   readonly name: string;
   readonly joints: number;
+  readonly controls: IEnvironmentInput.IModel["controls"];
   readonly laws: number;
   readonly poses: ReadonlyMap<string, IAutoMovieModelReader.IState | undefined>;
 }
@@ -80,7 +81,7 @@ function nameTree(
 }
 
 function nameModel(
-  { publication: { key, model }, joints, laws, poses }: IEnvironmentInput.IModel,
+  { publication: { key, model }, joints, laws, poses, controls }: IEnvironmentInput.IModel,
 ): INamed {
   const namedPoses: Map<string, IAutoMovieModelReader.IState | undefined> = new Map();
   if (poses)
@@ -92,6 +93,7 @@ function nameModel(
     id: model.id,
     name: model.name,
     joints: joints.length,
+    controls,
     laws: laws.length,
     poses: namedPoses,
   };

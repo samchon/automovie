@@ -6,6 +6,9 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { highWord } from "../binary64/binary64Operations/highWord";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { scaleByPowerOfTwo } from "../binary64/scaleByPowerOfTwo";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { weldDistance } from "../mesh-topology/weldDistance";
@@ -13,6 +16,8 @@ import { inverse as rigidInverse, preparePoint } from "../rigid-transforms/rigid
 import { inverse as quatInverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { collisionIndex } from "./collisionIndex";
+import { judgeDemand } from "./judgeDemand";
+import { matchesAnyState } from "./matchesAnyState";
 import { sightCone } from "./sightCone";
 
 /**
@@ -28,6 +33,9 @@ import { sightCone } from "./sightCone";
  */
 export function environmentSight(
   props: environmentSight.IProps,
+  possibleAreaBlockers: readonly IAutoMovieWorldBounds[] = [],
+  // Share transforms only among demands from the same immutable layout.
+  preparedObstacleCache = new Map<environmentSight.IObstacle, IPreparedObstacle>(),
 ): readonly environmentSight.IAnswer[] {
   const {
     demands,
@@ -45,6 +53,7 @@ export function environmentSight(
   // Zero visibility work when no sight demand is declared.
   if (demands.length === 0) return [];
 
+  let nearby: ((bounds: IAutoMovieWorldBounds) => readonly environmentSight.IObstacle[]) | undefined;
   const closedOpaque = new Set<string>();
   if (openingStates) {
     for (const [id, status] of openingStates) {
@@ -63,7 +72,6 @@ export function environmentSight(
     string,
     Map<string | null, readonly (sightCone.ICone | null)[]>
   >();
-  const preparedObstacleCache = new Map<environmentSight.IObstacle, IPreparedObstacle>();
   const getPreparedObstacle = (obs: environmentSight.IObstacle): IPreparedObstacle => {
     let prep = preparedObstacleCache.get(obs);
     if (!prep) {
@@ -74,7 +82,7 @@ export function environmentSight(
   };
 
   return demands.map((demand): environmentSight.IAnswer => {
-    if (demand.states?.length && activeState && !matchesAnyState(demand.states, activeState)) {
+    if (demand.states?.length && !matchesAnyState(demand.states, activeState ?? {})) {
       return {
         id: demand.id,
         verdict: "undecided",
@@ -151,13 +159,15 @@ export function environmentSight(
     // Filter candidate opaque obstacles: skip transparent leaves and rooms behind closed doors.
     const queryBounds: IAutoMovieWorldBounds = expandBounds(toRegion.bounds, eye);
     const demandCandidates: IDemandObstacle[] = [];
-    for (const obs of obstacles) {
+    if (!nearby && demands.length > 1 && obstacles.length) nearby = collisionIndex(obstacles);
+    for (const obs of nearby ? nearby(queryBounds) : obstacles) {
       if (obs.transparent) continue;
       if (reachableCones && obs.spaceId !== undefined && obs.spaceId !== null && !reachableCones.has(obs.spaceId)) {
         continue;
       }
-      onObstacleRead?.(obs.id);
-      if (boundsOverlap(obs.bounds, queryBounds)) {
+      const bounds = obs.bounds;
+      if (nearby || boundsOverlap(bounds, queryBounds)) {
+        onObstacleRead?.(obs.id);
         const prep: IPreparedObstacle = getPreparedObstacle(obs);
         const localEye: IAutoMovieVector3 = obs.kind === "sphere"
           ? {
@@ -170,9 +180,38 @@ export function environmentSight(
           index: demandCandidates.length,
           prep,
           localEye,
-          bounds: obs.bounds,
+          bounds,
         });
       }
+    }
+
+    const { min, max } = toRegion.bounds;
+    if (!toRegion.face && min.x === max.x && min.y === max.y && min.z === max.z) {
+      // A point anchor has one ray and no area cells.
+      onRayCast?.();
+      const x = min.x - eye.x, y = min.y - eye.y, z = min.z - eye.z;
+      const length = hypotBinary64(x, y, z);
+      const eps = weldDistance(1 + length);
+      let blocker: string | null = null;
+      if (length > eps) {
+        const direction = { x: x / length, y: y / length, z: z / length };
+        if (targetCones && !targetCones.some((cone) => sightCone.containsDirection(cone, direction))) {
+          blocker = "portal-clip";
+        } else {
+          let distance = length - eps;
+          for (const { localEye, prep } of demandCandidates) {
+            const t = rayIntersectsPreparedObstacle(localEye, direction, distance, prep);
+            if (t !== null && t >= eps && t < distance) {
+              distance = t;
+              blocker = prep.obstacle.id;
+            }
+          }
+        }
+      }
+      const share = blocker === null ? 1 : 0;
+      const bounds = { min: share, max: share };
+      return { id: demand.id, verdict: judgeDemand(demand, bounds), share, bounds,
+        proven: true, primaryBlocker: blocker, raysCast: 1 };
     }
 
     const candidateIndex = demandCandidates.length > 4
@@ -311,7 +350,7 @@ export function environmentSight(
           targetCones.some((cone) => allVerticesInCone([v00, v10, v11, v01], cone));
         if (
           sameConeContainsCell &&
-          cellPyramidClearOfObstacles(eye, corners, demandCandidates, candidateIndex)
+          cellPyramidClearOfObstacles(eye, corners, demandCandidates, candidateIndex, possibleAreaBlockers)
         ) {
           ++provenClear;
         }
@@ -512,7 +551,7 @@ const EMPTY_SET: ReadonlySet<number> = new Set<number>();
 
 function pow2ShiftExponent(maxMag: number): number {
   if (!(maxMag > 0) || maxMag === Infinity) return 0;
-  const exp: number = Math.floor(Math.log2(maxMag));
+  const exp: number = ((highWord(maxMag) >>> 20) & 2047) - 1023;
   return Math.max(-960, Math.min(960, exp));
 }
 
@@ -564,7 +603,7 @@ function analyzeSegmentToBounds(
     rFinite,
   );
   const exp0: number = pow2ShiftExponent(maxCoord);
-  const invS0: number = exp0 === 0 ? 1 : Math.pow(2, -exp0);
+  const invS0: number = exp0 === 0 ? 1 : powerOfTwo(-exp0);
 
   const ax: number = a.x * invS0;
   const ay: number = a.y * invS0;
@@ -661,14 +700,13 @@ function analyzeSegmentToBounds(
       r0Scale < Infinity ? Math.abs(r0Scale) : 0,
     );
     const exp1: number = pow2ShiftExponent(localMag);
-    const invS1: number = exp1 === 0 ? 1 : Math.pow(2, -exp1);
+    const invS1: number = exp1 === 0 ? 1 : powerOfTwo(-exp1);
     const s0x: number = c0x * invS1;
     const s1x: number = c1x * invS1;
     const s0y: number = c0y * invS1;
     const s1y: number = c1y * invS1;
     const s0z: number = c0z * invS1;
     const s1z: number = c1z * invS1;
-    const totalScale: number = Math.pow(2, exp0 + exp1);
 
     const q2: number = s1x * s1x + s1y * s1y + s1z * s1z;
     const halfQ1: number = s0x * s1x + s0y * s1y + s0z * s1z;
@@ -682,7 +720,7 @@ function analyzeSegmentToBounds(
 
     const uStar: number = q2 > 0 ? Math.max(uA, Math.min(uB, -halfQ1 / q2)) : uA;
     const subMinSq: number = Math.min(evalSq(uA), evalSq(uB), evalSq(uStar));
-    const subMin: number = Math.sqrt(Math.max(0, subMinSq)) * totalScale;
+    const subMin: number = scaleByPowerOfTwo(Math.sqrt(Math.max(0, subMinSq)), exp0 + exp1);
     if (subMin < minDist) minDist = subMin;
 
     if (!checkBreach) continue;
@@ -743,29 +781,6 @@ function buildProvenZero(
     primaryBlocker: blocker,
     raysCast: 0,
   };
-}
-
-function judgeDemand(
-  demand: IAutoMovieEnvironmentSight,
-  bounds: { readonly min: number; readonly max: number },
-): environmentSight.Verdict {
-  if (demand.bound === "at-least") {
-    if (bounds.min >= demand.share) return "met";
-    if (bounds.max < demand.share) return "broken";
-    return "undecided";
-  }
-  if (bounds.max <= demand.share) return "met";
-  if (bounds.min > demand.share) return "broken";
-  return "undecided";
-}
-
-function matchesAnyState(
-  states: readonly Readonly<Record<string, string>>[],
-  active: Readonly<Record<string, string>>,
-): boolean {
-  return states.some((candidate) =>
-    Object.entries(candidate).every(([axis, val]) => active[axis] === val),
-  );
 }
 
 function collectLeafSpaces(layer: IAutoMovieSpaceLayer) {
@@ -953,9 +968,13 @@ function cellPyramidClearOfObstacles(
   corners: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
   candidates: readonly IDemandObstacle[],
   candidateIndex: ((query: IAutoMovieWorldBounds) => readonly IDemandObstacle[]) | null,
+  possibleAreaBlockers: readonly IAutoMovieWorldBounds[],
 ): boolean {
-  if (candidates.length === 0) return true;
+  if (candidates.length === 0 && possibleAreaBlockers.length === 0) return true;
   const pyrBounds: IAutoMovieWorldBounds = pointsBounds([eye, ...corners]);
+  // A hull touching the bottom row cannot invalidate the clear cells above it.
+  // Its bounding box alone can never certify a blocked cell.
+  if (possibleAreaBlockers.some((b) => boundsOverlap(b, pyrBounds))) return false;
   const near: readonly IDemandObstacle[] = candidateIndex
     ? candidateIndex(pyrBounds)
     : candidates;

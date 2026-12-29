@@ -10,6 +10,7 @@ import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { environmentFrame } from "./environmentFrame";
 import { measureRegionVolume } from "./measureRegionVolume";
 import type { prepareRoomLocator } from "./prepareRoomLocator";
+import { prepareRegionParents } from "./prepareRegionParents";
 import { regionAtPoint } from "./regionAtPoint";
 
 /**
@@ -66,7 +67,7 @@ export function roomOfPoint(
     });
   }
   if (candidates.length === 0) return null;
-  const hit: IEnvironmentRegionRecord | null = regionAtPoint(candidates, point);
+  const hit: IEnvironmentRegionRecord | null = regionAtPoint(candidates, point, candidates.length > 1 ? prepareRegionParents(regions) : undefined);
   if (!hit) return null;
   const enclosed: boolean =
     hit.openSides.length === 0 &&

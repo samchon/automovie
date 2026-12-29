@@ -3,11 +3,35 @@ import { describe, it } from "vitest";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
+import { spatialPathTable } from "../spatial-path/spatialPathTable";
 import { ENVIRONMENT_KINDS } from "./ENVIRONMENT_KINDS";
 import type { ICarrierHole } from "./ICarrierHole";
+import { carrierRun } from "./carrierRun";
 import { carrierWalls } from "./carrierWalls";
 
 describe("carrierWalls", () => {
+  it("welds doorway ends at both path and subdivision cuts without losing a solid band", () => {
+    const table = spatialPathTable({ join: "straight", points: [0, 2, 4].map((z) => ({ x: 0, y: 0, z })) })!;
+    const wall = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.05 }, { x: 0, y: 0.05 }];
+    const delta = 4 * Number.EPSILON;
+    assert.equal(carrierRun(table, wall, 1 - delta, 3 + delta, 2).length, 2);
+    assert.equal(carrierRun(table, wall, 2 - delta, 3, 2).length, 1);
+    assert.equal(carrierRun(table, wall, 1 - 0.001, 3 + 0.001, 2).length, 4);
+  });
+
+  it("drops only axial runs within weld distance at both ends and between doorways", () => {
+    const runs = (gap: number) => carrierWalls({
+      wall: 0.05, clearance: 0.15, open: ["-x", "+x", "-y"], finish: { color: "#cccccc" },
+    }, { min: { x: -1, y: -1, z: 0 }, max: { x: 1, y: 1, z: 0 } }, new Map([
+      ["+y", [
+        { stop: "low", low: -1, high: 1, from: gap, to: 2 },
+        { stop: "high", low: -1, high: 1, from: 2 + gap, to: 4 - gap },
+      ]],
+    ]), 0, 4).map(({ from, to }) => [from, to]);
+    assert.deepEqual(runs(4 * Number.EPSILON), []);
+    assert.deepEqual(runs(0.001), [[0, 0.001], [2, 2.001], [3.999, 4]]);
+  });
+
   it("merges cuts within weld distance while keeping doorways open across their full height", () => {
     const inner = {
       min: { x: -0.7, y: -0.7, z: 0 },

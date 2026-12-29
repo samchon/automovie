@@ -13,6 +13,12 @@ export interface IRouteBreach {
   readonly excess: number;
   /** In the unit of the limit, null for a gap without an end. */
   readonly measured: number | null;
+  /** Signed clearance interval for enclosing hulls, in metres. */
+  readonly clearance?: {
+    readonly lower: number;
+    readonly upper: number;
+    readonly required: number;
+  };
   readonly bound: number;
   readonly solid: string | null;
   readonly pose: IRoutePose;

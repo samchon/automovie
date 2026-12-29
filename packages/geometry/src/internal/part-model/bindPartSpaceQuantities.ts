@@ -577,6 +577,10 @@ export function bindPartSpaceQuantities(
       : undefined;
 
     const boundPlaces = current.places.map((place, i) => {
+      if (place.atStop !== undefined) {
+        const atStop = bindPayload(place.atStop, ["places", i, "atStop"]);
+        return atStop === place.atStop ? place : { ...place, atStop };
+      }
       const rawPlace = place as {
         readonly frame?: unknown;
         readonly along?: unknown;
@@ -772,6 +776,10 @@ export function bindPartSpaceQuantities(
       };
     }
 
+    const { keys } = expandPartSpaceRepeat(boundRepeatBase, [...at, "repeat"]);
+    const selected = (key: string) =>
+      rep.byKey && Object.hasOwn(rep.byKey, key) ? rep.byKey[key] : undefined;
+    const usesTemplate = keys.some((key) => selected(key)?.space === undefined);
     const childHasOwn =
       nextScale !== 1 ||
       child.scale !== undefined ||
@@ -779,8 +787,8 @@ export function bindPartSpaceQuantities(
       child.values !== undefined ||
       child.bindings !== undefined ||
       Object.keys(parentValues).length > 0 ||
-      spaceTreeHasQuantitiesOrScale(child.space, active, memoHasQuantitiesOrScale);
-    const hasPerKeyDraw = spaceTreeHasRandomDraw(child.space, active, memoHasRandomDraw);
+      (usesTemplate && spaceTreeHasQuantitiesOrScale(child.space, active, memoHasQuantitiesOrScale));
+    const hasPerKeyDraw = usesTemplate && spaceTreeHasRandomDraw(child.space, active, memoHasRandomDraw);
     const hasByKey = rep.byKey !== undefined && Object.keys(rep.byKey).length > 0;
     if (!repeatChanged && !childHasOwn && !hasPerKeyDraw && !hasByKey) {
       return { child, changed: false };
@@ -788,8 +796,13 @@ export function bindPartSpaceQuantities(
 
     const derivedBaseSeed: number | undefined =
       effectiveSeed !== undefined ? childStreamSeed(effectiveSeed, child.name) : undefined;
-    // Bind the shared template space ONCE so equal members share a single bound space identity.
-    const sharedSub = bindSpace(
+    // Bind a template only when a selected member consumes it.
+    const shared = !hasPerKeyDraw && keys.some((key) => {
+      const ov = selected(key);
+      return ov?.space === undefined && ov?.seed === undefined &&
+        ov?.values === undefined && ov?.bindings === undefined;
+    });
+    const sharedSub = shared ? bindSpace(
       child.space,
       [...spacePath, child.name],
       [...at, "space"],
@@ -801,20 +814,14 @@ export function bindPartSpaceQuantities(
       child.bindings,
       at,
       nextScale,
-    );
+    ) : { space: child.space, changed: false };
 
     const nextByKey: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> = {};
-    let byKeyChanged = false;
-    const keysToBind = new Set<string>();
-    if (hasPerKeyDraw) {
-      const expanded = expandPartSpaceRepeat(boundRepeatBase, [...at, "repeat"]);
-      for (const key of expanded.keys) keysToBind.add(key);
-    }
-    if (rep.byKey) {
-      for (const key of Object.keys(rep.byKey)) keysToBind.add(key);
-    }
-    for (const key of keysToBind) {
-      const ov = rep.byKey && Object.hasOwn(rep.byKey, key) ? rep.byKey[key] : undefined;
+    const live = new Set(keys);
+    let byKeyChanged = !!rep.byKey && Object.keys(rep.byKey).some((key) => !live.has(key));
+    for (const key of live) {
+      const ov = selected(key);
+      if (!hasPerKeyDraw && !ov) continue;
       const targetSpace = ov?.space ?? child.space;
       const ovHasWork =
         hasPerKeyDraw ||
@@ -1016,7 +1023,18 @@ export function bindPartSpaceQuantities(
         }
         return measured.value;
       }
-      // Keep part uses, compiler references, nested declarations, and raw mesh buffers opaque.
+      // The receiver belongs to this layout. The filling owns its other expressions.
+      if ("part" in record && record.slot && typeof record.slot === "object" &&
+        "demand" in record.slot && record.slot.demand && typeof record.slot.demand === "object" &&
+        "maxSize" in record.slot.demand) {
+        const demand = record.slot.demand;
+        path.push("slot", "demand", "maxSize");
+        const maxSize = visitNode(demand.maxSize, "m");
+        path.length -= 3;
+        if (maxSize !== demand.maxSize)
+          return { ...record, slot: { ...record.slot, demand: { ...demand, maxSize } } };
+      }
+      // Keep other part payloads, compiler references, nested declarations and raw meshes opaque.
       if (
         "part" in record ||
         (record.type === "reference" && typeof record.target === "string") ||

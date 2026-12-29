@@ -7,6 +7,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { prepareGroundRelief } from "../graded-ground/prepareGroundRelief";
+import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
+import { tessellateGround } from "../graded-ground/tessellateGround";
+import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { planRoute } from "../route-plan/planRoute";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
@@ -84,6 +87,101 @@ function layShapedTerrain(
 }
 
 describe("terrainRelief C1", () => {
+  it("keeps a named breakline on sloping ground", () => {
+    const { state } = layShapedTerrain({ type: "shaped", base: { type: "plane", risePerX: 1 },
+      lines: [{ points: [{ x: 4, y: 0 }, { x: 4, y: 8 }], height: 0, falloffWidth: 1 }],
+    }, { width: 8, depth: 8 });
+    const sample = environmentGround(state.patches, new Set(["ridge/land"]));
+    const ridge = sample({ spaceId: "ridge/land", x: 4, z: 4 })!;
+    assert.equal(ridge.height, 0);
+    assert.equal(ridge.risePerX, null);
+    assert.deepEqual(ridge.facets.map((f) => f.risePerX).sort((a, b) => a - b), [-4, 4]);
+    const { triangles } = prepareGroundTriangles({ ...state.terrain[0]!.rule, tolerance: 0.01 });
+    assert.equal(triangles.miss, null);
+    assert.ok(triangles.corners.some((x, i) => i % 2 === 0 && x * triangles.cell === 4 &&
+      triangles.corners[i + 1]! * triangles.cell === 4));
+  });
+
+  it("draws both sides of an off-lattice crest without refining distant ground", () => {
+    for (const width of [1, 0.01]) {
+      const { state } = layShapedTerrain({ type: "shaped", lines: [{
+        points: [{ x: 3.7, y: 0 }, { x: 3.7, y: 8 }], height: 2, falloffWidth: width,
+      }] }, { width: 8, depth: 8 });
+      const rule = { ...state.terrain[0]!.rule, tolerance: 0.01 };
+      const { triangles, ground } = prepareGroundTriangles(rule);
+      assert.equal(triangles.miss, null);
+      assert.equal(triangles.corners.length, 12);
+      const mesh = tessellateGround(ground, triangles, [])[0]!;
+      const normals = new Set<number>();
+      for (let i = 0; i < mesh.positions.length; i += 3) {
+        const x = mesh.positions[i]!;
+        const expected = Math.max(0, 2 - Math.abs(x - 3.7) * 2 / width);
+        assert.ok(Math.abs(mesh.positions[i + 1]! - expected) < 1e-10);
+        if (Math.abs(x - 3.7) < 1e-12) {
+          const climb = -mesh.normals![i]! / mesh.normals![i + 1]!;
+          assert.ok(Math.abs(Math.abs(climb) - 2 / width) < 1e-10);
+          normals.add(Math.sign(climb));
+        }
+      }
+      assert.equal(normals.size, 2);
+      for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = mesh.indices.slice(i, i + 3).map((index) => index * 3);
+        const x = (mesh.positions[a!]! + mesh.positions[b!]! + mesh.positions[c!]!) / 3;
+        const h = (mesh.positions[a! + 1]! + mesh.positions[b! + 1]! + mesh.positions[c! + 1]!) / 3;
+        assert.ok(Math.abs(h - Math.max(0, 2 - Math.abs(x - 3.7) * 2 / width)) < 1e-10);
+      }
+      assert.equal(prepareGroundRule(rule).sample(3.7, 4).normal, null);
+      const sample = environmentGround(state.patches, new Set(["ridge/land"]));
+      const crest = sample({ spaceId: "ridge/land", x: 3.7, z: 4 })!;
+      assert.equal(crest.risePerX, null);
+      assert.deepEqual(crest.facets.map((p) => p.risePerX).sort((a, b) => a - b),
+        [-2 / width, 2 / width]);
+    }
+  });
+
+  it("keeps competing targets and their analytic incident climbs", () => {
+    const relief = prepareGroundRelief({ kind: "shaped", order: "noise-then-shapes",
+      base: { kind: "plane", slopeX: 0, slopeZ: 0, originHeight: 0 },
+      lines: [0, 0.5].map((x) => ({
+        points: [{ x, z: 0 }, { x, z: 8 }], heights: [2 + x, 2 + x], falloffWidth: 1,
+      })) });
+    assert.equal(relief.at(0, 4).value, 2);
+    assert.equal(relief.at(0.5, 4).value, 2.5);
+    assert.equal(relief.at(0.25, 4).value, 0.75 * 2.25);
+    const sides = relief.at(0, 4).sides!;
+    assert.deepEqual(sides.map((s) => s.x).sort((a, b) => a - b), [-1.5, 1.5]);
+    const dx = 1e-7;
+    const actual = (relief.at(0.1 + dx, 4).value - relief.at(0.1 - dx, 4).value) / (2 * dx);
+    assert.ok(Math.abs(actual - relief.at(0.1, 4).x) < 1e-7);
+  });
+
+  it("reports contradictory overlapping and self-crossing ridges", () => {
+    const { faults } = layShapedTerrain({ type: "shaped", lines: [
+      { points: [{ x: 0, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }, { x: 4, y: 0 }],
+        height: [1, 1, 2, 2], falloffWidth: 1 },
+      { points: [{ x: 1, y: 1 }, { x: 3, y: 3 }], height: 3, falloffWidth: 0.01 },
+    ] });
+    assert.ok(faults.some((f) => f.message.includes("0 (1 m) and 0 (2 m)")));
+    assert.ok(faults.some((f) => f.message.includes("0 (1 m) and 1 (3 m)")));
+  });
+
+  it("counts remote segments inside one authored ridge", () => {
+    for (const n of [20, 40]) {
+      let reads = 0;
+      const points = Array.from({ length: n + 1 }, (_, i) => ({ get x() { ++reads; return i * 10; }, z: 0 }));
+      const relief = prepareGroundRelief({ kind: "shaped", order: "noise-then-shapes",
+        base: { kind: "plane", slopeX: 0, slopeZ: 0, originHeight: 0 },
+        lines: [{ points, heights: points.map(() => 2), falloffWidth: 1 }] });
+      reads = 0;
+      const slope = relief.at(5, 0.5);
+      assert.equal(slope.value, 1);
+      assert.equal(slope.z, -2);
+      assert.ok(reads <= 8, String(reads));
+      reads = 0;
+      for (const point of points) void point.x;
+      assert.ok(reads > 8);
+    }
+  });
   it("raises ground to authored lines", () => {
     // 1. Numerical acceptance: a cone 10 m high with base radius 20 m is exactly 7.5 m high at 5 m from its axis.
     const cone = layShapedTerrain({

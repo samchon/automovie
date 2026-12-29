@@ -30,7 +30,15 @@ export interface IEnvironmentBuilder extends IModelBoxes {
   record(placement: IAutoMovieEnvironment.IPlacement): void;
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
-  readonly footprints: Map<string, IAutoMovieVector3[][]>;
+  /** Qualified installed opening to its forwarded joints. The parent owns the one physical model. */
+  readonly installations?: ReadonlyMap<string, readonly string[]>;
+  readonly footprints: Map<string, {
+    boundary: IAutoMovieVector3[];
+    holes: IAutoMovieVector3[][];
+  }[]>;
+  readonly terrainCuts?: (
+    id: string, frame: IAutoMovieRigidTransform,
+  ) => readonly (readonly IAutoMovieVector3[])[];
   /** What the contents tie together, by paths from the entries, and where each states it. */
   readonly couplings: { readonly coupling: IAutoMovieEnvironmentCoupling; readonly segments: readonly (string | number)[] }[];
   /** Tell what is drawn otherwise than declared, and go on. */
@@ -69,5 +77,5 @@ export interface IEnvironmentBuilder extends IModelBoxes {
   built(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IAutoMovieModel,
     shapes: readonly IAutoMoviePhysicalShape[], material?: AutoMovieModelMaterial): void;
   place(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel,
-    prop?: IAutoMovieEnvironmentObject["prop"], iterations?: readonly number[], moving?: boolean): void;
+    prop?: IAutoMovieEnvironmentObject["prop"], iterations?: readonly number[], moving?: boolean, part?: boolean): void;
 }

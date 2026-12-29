@@ -10,4 +10,6 @@ export interface IGroundRelief {
    * metre; 0 for a plane.
    */
   readonly curvature: number;
+  /** Local climb spread for relief with creases. */
+  readonly bend?: (corners: readonly number[], radius: number) => number;
 }

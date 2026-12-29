@@ -16,6 +16,7 @@ import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { partSolids } from "../model-relation/partSolids";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import {
+  inverse,
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
@@ -34,6 +35,7 @@ import { environmentOutline } from "./environmentOutline";
 import { environmentSpan } from "./environmentSpan";
 import { furnitureOrigin } from "./furnitureOrigin";
 import { furnitureRelations } from "./furnitureRelations";
+import { stationPathKey } from "./resolveSpaceStations";
 import { outlineStations } from "./outlineStations";
 import { planOverlap } from "./planOverlap";
 import { planPieces } from "./planPieces";
@@ -88,6 +90,8 @@ export function environmentFurnishing(
   interface ISupportEntry {
     readonly area: NonNullable<ReturnType<typeof supportArea>>;
     readonly contains: ReturnType<typeof prepareSurfaceContainsPoint>;
+    readonly clips: ReturnType<typeof prepareClipConvexPlan>[];
+    readonly tolerance: number;
   }
   interface IGroupResult {
     readonly items: IItem[];
@@ -95,7 +99,7 @@ export function environmentFurnishing(
     readonly failed: ReadonlyMap<string, EnvironmentFault>;
   }
   const { room } = body;
-  const { relations, pieces, rows, overrides } = furnitureRelations(
+  const { relations, pieces, rows, overrides: declaredOverrides } = furnitureRelations(
     builder,
     entry,
     body,
@@ -133,6 +137,24 @@ export function environmentFurnishing(
     zones.push({ name: "flight or void", ring, bounds: bounds(ring) });
   for (const area of body.keepClear ??
     []) builder.attempt([...field, "keepClear", area.id], () => {
+    if ("threshold" in area) {
+      const target = [...field, "keepClear", area.id, "threshold"];
+      if (!(area.depth > 0) || !Number.isFinite(area.depth))
+        throw new EnvironmentFault([...field, "keepClear", area.id, "depth"], "Reserve a positive depth.");
+      const intoRoom = prepareCompose(inverse(frame));
+      const left = intoRoom(builder.anchor([...area.threshold, "clear", "left"]));
+      const right = intoRoom(builder.anchor([...area.threshold, "clear", "right"]));
+      const dx = right.position.x - left.position.x;
+      const dz = right.position.z - left.position.z;
+      const width = hypotBinary64(dx, dz);
+      if (!(width > 0)) throw new EnvironmentFault(target, "The opening has no clear width.");
+      const normal = (area.side === "to" ? 1 : -1) * area.depth / width;
+      const edge = [left.position, right.position];
+      const ring = [...edge, ...edge.reverse().map((p) =>
+        ({ x: p.x - dz * normal, y: p.y, z: p.z + dx * normal }))];
+      zones.push({ name: area.id, ring, bounds: bounds(ring) });
+      return;
+    }
     const { boundary, holes } = environmentOutline(area.outline, environmentFrame());
     for (const ring of planPieces(boundary, holes, area.id, (reason) =>
       tell(new EnvironmentFault([...field, "keepClear", area.id, "outline"], reason)))) {
@@ -144,6 +166,46 @@ export function environmentFurnishing(
   /** Pieces whose wall-run overflow has already been reported with wall, first nonfitting piece and missing length. */
   const wallOverflowReported = new Set<string>();
   const baseByName = new Map(pieces.map((p) => [p.id, p]));
+  const published = new Set<string>();
+  const overrides = new Map<string, IAutoMovieEnvironmentRelation>();
+  const spelling = new Map<string, string>();
+  const moves = new Map<string, Map<number, Set<string>>>();
+  const rowLabels = new Map(rows.map((row) => [row.id,
+    row.keys ? new Map(row.keys.map((key, index) => [key, index])) : undefined]));
+  // Resolve each authored spelling against every legal segment boundary before moving anything.
+  for (const [raw, relation] of declaredOverrides) {
+    const candidates: { row: string; index: number; member: string; name: string }[] = [];
+    for (const row of rows) {
+      const prefix = row.id + "-";
+      if (!raw.startsWith(prefix)) continue;
+      const rest = raw.slice(prefix.length);
+      for (const { id } of row.pieces) {
+        const lead = id === row.lead;
+        if (!lead && !rest.endsWith("/" + id)) continue;
+        const label = lead ? rest : rest.slice(0, -id.length - 1);
+        const index = row.keys ? rowLabels.get(row.id)?.get(label) : Number(label) - 1;
+        if (index === undefined || (!row.keys && (!Number.isSafeInteger(index) || index < 0 ||
+          index >= row.count! || String(index + 1) !== label))) continue;
+        candidates.push({ row: row.id, index, member: id, name: rowItemName(row.id, label, id, row.lead) });
+      }
+    }
+    const base = baseByName.get(raw);
+    if (candidates.length + (base ? 1 : 0) > 1) {
+      if (base) relations.set(raw, base.relation);
+      tell(new EnvironmentFault([...field, "overrides", raw], "Ambiguous furniture override " + raw));
+      continue;
+    }
+    const choice = candidates[0];
+    const name = choice?.name ?? stationPathKey([raw]);
+    overrides.set(name, relation);
+    spelling.set(name, raw);
+    if (!choice) continue;
+    let groups = moves.get(choice.row);
+    if (!groups) moves.set(choice.row, groups = new Map());
+    let members = groups.get(choice.index);
+    if (!members) groups.set(choice.index, members = new Set());
+    members.add(choice.member);
+  }
   const base = resolveGroup(pieces, baseByName, undefined, "", 0).items;
   reportWallRunOverflows(base);
   admit(base);
@@ -165,59 +227,32 @@ export function environmentFurnishing(
     if (totalGroups <= 0) return;
     const labelOf = (orderIndex: number): string =>
       rowKeys !== undefined ? rowKeys[orderIndex]! : String(orderIndex + 1);
-    const template: IGroupResult = resolveGroup(row.pieces, byName, row.id, labelOf(0), 0, row.lead, true);
-    const sample: IItem[] = template.items;
-    if (!sample.length) return;
-    let minX: number = Infinity;
-    let maxX: number = -Infinity;
-    let minZ: number = Infinity;
-    let maxZ: number = -Infinity;
-    for (const p of sample) {
-      for (const v of p.ring) {
-        minX = Math.min(minX, v.x);
-        maxX = Math.max(maxX, v.x);
-        minZ = Math.min(minZ, v.z);
-        maxZ = Math.max(maxZ, v.z);
-      }
-      for (const c of p.clear)
-        for (const v of c.ring) {
-          minX = Math.min(minX, v.x);
-          maxX = Math.max(maxX, v.x);
-          minZ = Math.min(minZ, v.z);
-          maxZ = Math.max(maxZ, v.z);
-        }
+    // Only an explicitly replaced group needs its own model lookup and measurements.
+    const keyed = new Map<number, { pieces: readonly Piece[]; byName: Map<string, Piece>; group: IGroupResult; box: Box }>();
+    if (row.byKey) for (const [i, label] of row.keys.entries()) {
+      if (!Object.hasOwn(row.byKey, label)) continue;
+      const models = row.byKey[label]!;
+      const pieces = row.pieces.map((piece) => Object.hasOwn(models, piece.id)
+        ? { ...piece, model: models[piece.id]! } : piece);
+      const names = new Map(pieces.map((p) => [p.id, p]));
+      const group = resolveGroup(pieces, names, row.id, label, i, row.lead, true);
+      keyed.set(i, { pieces, byName: names, group, box: groupBox(group.items) });
     }
-    const full: Box = { min: { x: minX, y: 0, z: minZ }, max: { x: maxX, y: 0, z: maxZ } };
-    const width = full.max.x - full.min.x;
+    const commonIndex = rowKeys && keyed.size ? rowKeys.findIndex((_, i) => !keyed.has(i)) : 0;
+    const template = commonIndex === -1 ? keyed.get(0)!.group :
+      resolveGroup(row.pieces, byName, row.id, labelOf(commonIndex), commonIndex, row.lead, true);
+    const sample: IItem[] = template.items;
+    if (!sample.length && !keyed.size) return;
+    const full = groupBox(sample);
+    function groupBox(items: IItem[]): Box {
+      if (!items.length) return bounds([{ x: 0, y: 0, z: 0 }]);
+      return bounds(items.flatMap((item) => [...item.ring, ...item.clear.flatMap((c) => c.ring)]));
+    }
+    const widthOf = (box: Box): number => box.max.x - box.min.x;
+    const width = widthOf(full);
     const depth = full.max.z - full.min.z;
     const first = placed.length;
-    const rowPrefix: string = row.id + "-";
-    const labelToIndex: ReadonlyMap<string, number> | undefined = rowKeys !== undefined
-      ? new Map<string, number>(rowKeys.map((lbl, idx) => [lbl, idx]))
-      : undefined;
-    const rowOverrides = new Map<number, Set<string>>();
-    for (const key of overrides.keys()) {
-      if (!key.startsWith(rowPrefix)) continue;
-      const rest: string = key.slice(rowPrefix.length);
-      const slash: number = rest.indexOf("/");
-      const labelText: string = slash < 0 ? rest : rest.slice(0, slash);
-      let orderIndex: number | undefined;
-      if (labelToIndex !== undefined) {
-        orderIndex = labelToIndex.get(labelText);
-      } else {
-        const ordinal: number = Number(labelText);
-        if (Number.isSafeInteger(ordinal) && ordinal >= 1 && ordinal <= totalGroups && labelText === String(ordinal)) {
-          orderIndex = ordinal - 1;
-        }
-      }
-      if (orderIndex === undefined) continue;
-      const localId: string | undefined = slash < 0 ? row.lead : rest.slice(slash + 1);
-      if (localId === undefined || !byName.has(localId)) continue;
-      if (slash >= 0 && localId === row.lead) continue;
-      let ids = rowOverrides.get(orderIndex);
-      if (!ids) rowOverrides.set(orderIndex, ids = new Set());
-      ids.add(localId);
-    }
+    const rowOverrides = moves.get(row.id) ?? new Map<number, Set<string>>();
     const remaining = new Map<number, IItem[]>();
     for (const [orderIndex, overriddenIds] of rowOverrides) {
       const label: string = labelOf(orderIndex);
@@ -231,14 +266,16 @@ export function environmentFurnishing(
             queue.push(dep);
           }
       }
-      const items: IItem[] = resolveGroup(row.pieces, byName, row.id, label, orderIndex, row.lead, false, {
-        template,
+      const variant = keyed.get(orderIndex);
+      const items: IItem[] = resolveGroup(variant?.pieces ?? row.pieces, variant?.byName ?? byName,
+        row.id, label, orderIndex, row.lead, false, {
+        template: variant?.group ?? template,
         affected,
       }).items;
       const fixed: IItem[] = [];
       const restItems: IItem[] = [];
       for (const p of items) {
-        if (overrides.has(p.name) || (p.piece.relation.type === "on" && p.exempt !== undefined && overrides.has(p.exempt)))
+        if (affected.has(p.piece.id))
           fixed.push(p);
         else
           restItems.push(p);
@@ -249,26 +286,31 @@ export function environmentFurnishing(
     if (row.wall !== undefined) {
       const { base: wallBase, span: wallSpan } = roomWall(row.wall);
       const between: number = row.gap ?? (row.aisle ?? 0);
-      const totalWidth: number = totalGroups * width + Math.max(0, totalGroups - 1) * between;
+      let totalWidth = totalGroups * width + Math.max(0, totalGroups - 1) * between;
+      for (const { box } of keyed.values()) totalWidth += widthOf(box) - width;
       const wallNote = (reason: string): void =>
         tell(new EnvironmentFault([...field, "rows", row.id, "along"], reason));
       const startPos: number = environmentSpan(wallSpan, totalWidth, row.along ?? { align: "start" }, wallNote) - totalWidth / 2;
       const wallRowItems: IItem[] = [];
+      let nextStart = startPos;
       for (let orderIndex: number = 0; orderIndex < totalGroups; ++orderIndex) {
         const label: string = labelOf(orderIndex);
+        const { box: footprint, group } = keyed.get(orderIndex) ?? { box: full, group: template };
+        const width = widthOf(footprint);
+        const cursor = nextStart;
+        nextStart += width + between;
         let items: IItem[];
         const precomputed = remaining.get(orderIndex);
         if (precomputed !== undefined) {
           items = precomputed;
         } else {
-          for (const failedId of template.failed.keys())
+          for (const failedId of group.failed.keys())
             omitted.add(rowItemName(row.id, label, failedId, row.lead));
-          items = sample.map((p) => carryItem(p, row.id, label, orderIndex, row.lead));
+          items = group.items.map((p) => carryItem(p, row.id, label, orderIndex, row.lead));
         }
         if (!items.length) continue;
-        const cursor: number = startPos + orderIndex * (width + between);
         const groupPose: Frame = prepareCompose(wallBase)(
-          environmentFrame({ x: cursor - wallSpan / 2 - full.min.x, y: 0, z: -full.min.z }),
+          environmentFrame({ x: cursor - wallSpan / 2 - footprint.min.x, y: 0, z: -footprint.min.z }),
         );
         const wallRunSpan: IWallRunSpan = {
           wall: row.wall,
@@ -277,15 +319,19 @@ export function environmentFurnishing(
           start: cursor,
           end: cursor + width,
         };
-        const placedGroup = items.map((p) => transformItem(p, groupPose, row.wall!, wallRunSpan));
+        const placedGroup = items.map((p) => transformItem(p, groupPose, row.wall!, wallRunSpan, footprint.min.z));
         wallRowItems.push(...placedGroup);
       }
       reportWallRunOverflows(wallRowItems);
       admit(wallRowItems);
     } else {
       const aisle: number = row.aisle ?? 0;
-      const dx = width + aisle;
-      const dz = depth + aisle;
+      let dx = width + aisle;
+      let dz = depth + aisle;
+      for (const { box } of keyed.values()) {
+        dx = Math.max(dx, widthOf(box) + aisle);
+        dz = Math.max(dz, box.max.z - box.min.z + aisle);
+      }
       const columns = Math.floor((limits.max.x - limits.min.x - aisle) / dx);
       const lines = Math.floor((limits.max.z - limits.min.z - aisle) / dz);
       // Row pitch sums dx + dz can overflow to Infinity.
@@ -297,23 +343,24 @@ export function environmentFurnishing(
       while (count < totalGroups) {
         const orderIndex: number = count;
         const label: string = labelOf(orderIndex);
+        const { box: footprint, group } = keyed.get(orderIndex) ?? { box: full, group: template };
         let items: IItem[];
         const precomputed = remaining.get(orderIndex);
         if (precomputed !== undefined) {
           items = precomputed;
         } else {
-          for (const failedId of template.failed.keys())
+          for (const failedId of group.failed.keys())
             omitted.add(rowItemName(row.id, label, failedId, row.lead));
-          items = sample.map((p) => carryItem(p, row.id, label, orderIndex, row.lead));
+          items = group.items.map((p) => carryItem(p, row.id, label, orderIndex, row.lead));
         }
         if (!items.length) { ++count; continue; }
         let found: boolean = false;
         while (columns > 0 && lines > 0 && slot < columns * lines) {
-          const x = limits.min.x + aisle + slot % columns * dx - full.min.x;
+          const x = limits.min.x + aisle + slot % columns * dx - footprint.min.x;
           const advance: number = Math.floor(slot / columns) * dz;
           const z = row.startWall === "+z"
-            ? limits.max.z - aisle - advance - full.max.z
-            : limits.min.z + aisle + advance - full.min.z;
+            ? limits.max.z - aisle - advance - footprint.max.z
+            : limits.min.z + aisle + advance - footprint.min.z;
           ++slot;
           const shift = prepareCompose(environmentFrame({ x, y: 0, z }));
           const candidate = items.map((p) => shiftItem(p, x, z, shift));
@@ -339,10 +386,10 @@ export function environmentFurnishing(
   });
   const names = new Set(placed.map((p) => p.name));
   // A piece that is left out has its own finding.
-  for (const { id } of body.pieces ?? []) omitted.add(id);
-  for (const key of overrides.keys()) if (!names.has(key) && !omitted.has(key))
-    tell(new EnvironmentFault([...field, "overrides", key], 'no piece is named "' + key + '"',
-      { kind: "alternatives", values: [...names] }));
+  for (const { id } of body.pieces ?? []) omitted.add(stationPathKey([id]));
+  for (const [key, raw] of spelling) if (!names.has(key) && !omitted.has(key))
+    tell(new EnvironmentFault([...field, "overrides", raw], 'no piece is named "' + raw + '"',
+      { kind: "alternatives", values: placed.map((p) => p.path.slice(1).join("/")) }));
   const ordered = placed.map((item) => {
     const stand = world(item.pose);
     builder.publish(item.path, stand);
@@ -442,7 +489,12 @@ export function environmentFurnishing(
     const site = sites.get(siteId);
     const area = site && supportArea(site);
     const found: ISupportEntry | null = area
-      ? { area, contains: prepareSurfaceContainsPoint(area.outline) }
+      ? {
+          area,
+          contains: prepareSurfaceContainsPoint(area.outline),
+          clips: planPieces([...area.outline]).map(prepareClipConvexPlan),
+          tolerance: placeWeldDistance(area.outline),
+        }
       : null;
     areas.set(siteId, found);
     return found;
@@ -454,13 +506,12 @@ export function environmentFurnishing(
   }
 
   function rowItemName(rowId: string, label: string, id: string, lead?: string): string {
-    const prefix: string = rowId + "-" + label;
-    return id === lead ? prefix : prefix + "/" + id;
+    return stationPathKey(rowItemPath(rowId, label, id, lead).slice(1));
   }
 
   function carryItem(base: IItem, rowId: string, label: string, orderIndex: number, lead?: string): IItem {
     const path: Path = rowItemPath(rowId, label, base.piece.id, lead);
-    const name: string = path.slice(1).join("/");
+    const name: string = stationPathKey(path.slice(1));
     places.set(name, [...field, "rows", rowId, "pieces", base.piece.id]);
     const exempt: string | undefined = base.exemptLocal !== undefined
       ? rowItemName(rowId, label, base.exemptLocal, lead)
@@ -478,7 +529,9 @@ export function environmentFurnishing(
     };
   }
 
-  function transformItem(base: IItem, groupPose: Frame, wallId: string, wallRunSpan: IWallRunSpan): IItem {
+  function transformItem(
+    base: IItem, groupPose: Frame, wallId: string, wallRunSpan: IWallRunSpan, back: number,
+  ): IItem {
     const nextPose: Frame = prepareCompose(groupPose)(base.pose);
     const mapPoint = preparePoint(groupPose);
     const ring: V[] = base.ring.map((v): V => mapPoint(v));
@@ -491,7 +544,7 @@ export function environmentFurnishing(
     return {
       ...base,
       pose: nextPose,
-      wall: wallId,
+      wall: Math.abs(base.bounds.min.z - back) <= eps ? wallId : undefined,
       wallRun: wallRunSpan,
       ring,
       clear,
@@ -587,7 +640,8 @@ export function environmentFurnishing(
         const span = member.wallRun!;
         if (span.start < minStart) minStart = span.start;
         if (span.end > maxEnd) maxEnd = span.end;
-        if (!firstOverflow && (span.start < -eps || span.end > span.span + eps)) {
+        if ((span.start < -eps || span.end > span.span + eps) &&
+          (!firstOverflow || span.start < firstOverflow.wallRun!.start)) {
           firstOverflow = member;
         }
       }
@@ -626,7 +680,7 @@ export function environmentFurnishing(
     exemptLocal?: string,
     wallRun?: IWallRunSpan,
   ): IItem {
-    const name = path.slice(1).join("/");
+    const name = stationPathKey(path.slice(1));
     const model = builder.lookup(entry, piece.model);
     const box = builder.extent(model);
     const width = box.max.x - box.min.x;
@@ -742,10 +796,10 @@ export function environmentFurnishing(
             ? [entry, prefix]
             : [entry, prefix, id]
           : [entry, id];
-        const key = path.slice(1).join("/");
-        const own: boolean = !sample && row !== undefined && overrides.has(key);
+        const key = stationPathKey(path.slice(1));
+        const own: boolean = !sample && overrides.has(key);
         const at = own
-          ? [...field, "overrides", key]
+          ? [...field, "overrides", spelling.get(key)!]
           : [...field, ...(row ? ["rows", row] : []), "pieces", id];
         places.set(key, at);
         active.add(id);
@@ -795,9 +849,6 @@ export function environmentFurnishing(
       const rel: IAutoMovieEnvironmentRelation = (!sample &&
         overrides.get(key)) ||
         (row ? piece.relation : relations.get(id)!);
-      const box = extent(piece);
-      const bottom = "elevation" in rel ? rel.elevation : undefined;
-      const y = (bottom ?? Math.max(0, box.min.y)) - box.min.y;
       let pose: Frame;
       let wall: string | undefined;
       let wallRun: IWallRunSpan | undefined;
@@ -806,10 +857,12 @@ export function environmentFurnishing(
       if (rel.type === "outline") {
         const hostIds: readonly string[] = typeof rel.of === "string" ? [rel.of] : rel.of;
         const hosts: IItem[] = hostIds.map((hostId) => resolve(hostId));
+        const relationPath = at[field.length] === "overrides" ? at : [...at, "relation"];
         // Compile the common host outline once regardless of key count N or 2N.
         const curve = outlineStations.fromHosts(
           hosts.map((host) => ({ id: host.name, model: host.model, pose: host.pose })),
           rel.gap,
+          [...relationPath, "of"],
         );
         const { stations, unfitted } = outlineStations.placeKeys({
           curve,
@@ -817,34 +870,40 @@ export function environmentFurnishing(
           facing: rel.facing,
           spacing: rel.spacing,
         });
-        if (unfitted.length > 0) {
-          tell(
-            new EnvironmentFault(
-              [...at, "relation", "keys"],
-              `Outline keys [${unfitted.join(", ")}] do not fit along length ${curve.length.toFixed(4)} m at spacing ${rel.spacing} m`,
-              { kind: "range", minimum: 0, maximum: stations.length, whole: true, unit: "" },
-              "Reduce the number of keys or decrease spacing.",
-              rel.keys.length,
-            ),
+        if (!stations.length || unfitted.length) {
+          const fault = new EnvironmentFault(
+            [...relationPath, "keys"],
+            `Outline keys [${unfitted.join(", ")}] do not fit along length ${curve.length.toFixed(4)} m at spacing ${rel.spacing} m`,
+            { kind: "range", minimum: 0, maximum: stations.length, whole: true, unit: "" },
+            "Reduce the number of keys or decrease spacing.",
+            rel.keys.length,
           );
+          if (!stations.length) throw fault;
+          tell(fault);
         }
-        const memberModel = builder.lookup(entry, piece.model);
-        const memberCores = solidsOf(memberModel);
         const hostSolids = hosts.map((host) => ({
           cores: solidsOf(host.model),
           pose: host.pose,
         }));
         const requiredClearance: number = rel.clearance ?? 0;
         const members: IItem[] = [];
-        for (const station of stations) {
+        for (const [ordinal, station] of stations.entries()) {
+          const selected = rel.byKey && Object.hasOwn(rel.byKey, station.key)
+            ? { ...piece, model: rel.byKey[station.key]! } : piece;
+          const model = builder.attempt([...relationPath, "byKey", station.key],
+            () => builder.lookup(entry, selected.model));
+          if (!model) continue;
+          const minimum = builder.extent(model).min.y;
+          const y = Math.max(0, minimum) - minimum;
+          const memberCores = solidsOf(model);
           const stationPath: Path = [...path, station.key];
-          const stationName: string = stationPath.slice(1).join("/");
+          const stationName: string = stationPathKey(stationPath.slice(1));
           places.set(stationName, at);
           const stationPose: Frame = environmentFrame(
             { x: station.position.x, y, z: station.position.z },
             station.heading,
           );
-          const member = make(piece, stationPath, stationPose, []);
+          const member = make(selected, stationPath, stationPose, row ? [orderIndex, ordinal] : [ordinal]);
           const separation: number = outlineStations.solidSeparation(
             memberCores,
             stationPose,
@@ -856,7 +915,7 @@ export function environmentFurnishing(
               : `solid clearance ${separation.toFixed(4)} m is below required ${requiredClearance} m`;
             tell(
               new EnvironmentFault(
-                [...at, "relation", "gap"],
+                [...relationPath, "gap"],
                 `${stationName} at outline gap ${rel.gap} m: ${detail}`,
                 undefined,
                 "Increase the outline gap or use a shallower piece.",
@@ -867,10 +926,15 @@ export function environmentFurnishing(
           members.push(member);
         }
         expanded.set(id, members);
-        const representative = members[0] ?? make(piece, path, environmentFrame({ x: 0, y, z: 0 }), []);
+        if (!members.length) throw new EnvironmentFault(at, "No outline member has a model.",
+          undefined, undefined, undefined, undefined, true);
+        const representative = members[0]!;
         resolved.set(id, representative);
         return representative;
       }
+      const box = extent(piece);
+      const bottom = "elevation" in rel ? rel.elevation : undefined;
+      const y = (bottom ?? Math.max(0, box.min.y)) - box.min.y;
       if (rel.type === "at")
         pose = environmentFrame({ ...rel.at, y }, rel.heading);
       else if (rel.type === "wall") {
@@ -903,7 +967,7 @@ export function environmentFurnishing(
         const target = extent(other.piece);
         const at = prepareCompose(other.pose);
         if (rel.type === "next") {
-          if (!other.wall) note("A next relation needs a piece on a wall");
+          if (!other.wallRun) note("A next relation needs a piece on a wall");
           wall = other.wall;
           pose = at(environmentFrame({ x: target.max.x + (rel.gap ?? 0) - box.min.x, y: y - other.pose.position.y,
             z: target.min.z - box.min.z }));
@@ -933,7 +997,7 @@ export function environmentFurnishing(
             box.max.z - box.min.z,
             offset,
           );
-          if (!foot.every(contains))
+          if (!contained(foot, contains, support.clips, support.tolerance))
             note("Outside support " + rel.site);
           pose = prepareCompose(at(area.frame))(offset);
           exempt = other.name;
@@ -978,9 +1042,9 @@ export function environmentFurnishing(
     }
   }
 
-  function contained(ring: V[]): boolean {
-    if (!ring.every(inside)) return false;
-    if (clips.length === 1) return true;
+  function contained(ring: V[], test = inside, pieces = clips, tolerance = eps): boolean {
+    if (!ring.every(test)) return false;
+    if (pieces.length === 1) return true;
     const area = (points: V[]): number => Math.abs(points.reduce((
       sum,
       p,
@@ -994,8 +1058,8 @@ export function environmentFurnishing(
       const q = ring[(i + 1) % ring.length]!;
       return sum + hypotBinary64(p.x - q.x, p.z - q.z);
     }, 0);
-    return area(ring) - clips.reduce((sum, clip) => sum + area(clip(ring)), 0) <=
-      eps * perimeter;
+    return area(ring) - pieces.reduce((sum, clip) => sum + area(clip(ring)), 0) <=
+      tolerance * perimeter;
   }
 
   function conflict(
@@ -1006,8 +1070,8 @@ export function environmentFurnishing(
   ): EnvironmentFault | null {
     const { name, ring, bounds: box } = item;
     const path = overrides.has(name)
-      ? [...field, "overrides", name]
-      : [...field, "pieces", name];
+      ? [...field, "overrides", spelling.get(name)!]
+      : [...field, "pieces", item.path.slice(1).join("/")];
     if (checkedCount === 0 && !wallOverflowReported.has(name) && !contained(ring)) {
       for (const axis of ["x", "z"] as const) {
         const lo = limits.min[axis] - box.min[axis];
@@ -1074,6 +1138,12 @@ export function environmentFurnishing(
 
   function admit(items: IItem[], checkedCount: number = 0): void {
     for (const item of items) {
+      if (published.has(item.name)) {
+        tell(new EnvironmentFault(places.get(item.name) ?? field,
+          "Duplicate furniture path " + JSON.stringify(item.path)));
+        continue;
+      }
+      published.add(item.name);
       const fault = builder.attempt(places.get(item.name)!, () =>
         conflict(item, placed, false, checkedCount),
       );

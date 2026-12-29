@@ -20,6 +20,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { isUprightFrame } from "./isUprightFrame";
 import { planBounds } from "./planBounds";
+import { worldDeckPatch } from "./worldDeckPatch";
 
 /**
  * Prepare the ground under a point of the given layers.
@@ -37,10 +38,13 @@ import { planBounds } from "./planBounds";
 export function environmentGround(
   patches: readonly IEnvironmentState.IPatch[], spaces: ReadonlySet<string>,
   spaceFrames?: ReadonlyMap<string, IAutoMovieRigidTransform>,
+  localHeight: boolean = false,
 ): (
   point: IAutoMovieEnvironmentGround.IPoint,
   tell?: (fault: EnvironmentFault) => void,
 ) => IAutoMovieEnvironmentGround | null {
+  if (spaces.size === 0)
+    return () => { throw new RangeError("Select a prepared space and a finite world point"); };
   const grades = new Map<IAutoMovieHeightRule.IGraded, ReturnType<typeof prepareGradedGround>>();
   type Row = ReturnType<typeof prepare>;
   interface ILayer {
@@ -52,7 +56,7 @@ export function environmentGround(
     readonly frame?: IAutoMovieRigidTransform;
   }
   const turned = new Map<string, { readonly frame: IAutoMovieRigidTransform; readonly toLocal: (p: IAutoMovieVector3) => IAutoMovieVector3 }>();
-  if (spaceFrames) {
+  if (spaceFrames && localHeight) {
     for (const id of spaces) {
       const frame = spaceFrames.get(id);
       if (frame && !isUprightFrame(frame)) {
@@ -61,14 +65,22 @@ export function environmentGround(
     }
   }
   const rows: Map<string, Row[]> = new Map([...spaces].map((id) => [id, []]));
-  for (const patch of patches) {
-    const bucket = rows.get(patch.support.spaceId);
-    if (bucket) bucket.push(prepare(patch, turned.get(patch.support.spaceId)?.toLocal));
+  const surfaces = new Map([...spaces].map((id) => [id, new Set<string>()]));
+  for (const source of patches) {
+    const bucket = rows.get(source.support.spaceId);
+    if (!bucket) continue;
+    const patch = localHeight ? source : worldDeckPatch(source);
+    const id = patch.support.spaceId;
+    surfaces.get(id)!.add(patch.support.surfaceId);
+    if (!localHeight && patch.layerFrame) continue;
+    if (patch.layerFrame && !turned.has(id))
+      turned.set(id, { frame: patch.layerFrame, toLocal: preparePoint(inverse(patch.layerFrame)) });
+    bucket.push(prepare(patch, turned.get(id)?.toLocal));
   }
   const layers: ReadonlyMap<string, ILayer> = new Map([...rows].map(([id, own]) => {
     const info = turned.get(id);
     return [id, {
-      surfaces: new Set(own.map(({ support }) => support.surfaceId)),
+      surfaces: surfaces.get(id)!,
       near: collisionIndex(own),
       ...(info ? { toLocal: info.toLocal, frame: info.frame } : {}),
     }];
@@ -199,7 +211,8 @@ export function environmentGround(
         // Graded ground surface slope can overflow to Infinity on vertical faces.
         if (Math.abs(slope.x) === Infinity || Math.abs(slope.z) === Infinity)
           throw new RangeError("Ground has no upward normal");
-        facets.push({ surfaceId: id, risePerX: slope.x, risePerZ: slope.z });
+        for (const side of slope.sides ?? [slope])
+          facets.push({ surfaceId: id, risePerX: side.x, risePerZ: side.z });
       }
     }
     const first = facets[0];

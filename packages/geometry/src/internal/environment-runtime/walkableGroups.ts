@@ -51,11 +51,11 @@ export function walkableGroups(
     const ground = groundOf(patch.rule);
     const seams: Seam[] = [];
     const adjacent = new Set<number>();
-    const overlays = patches.filter((p) => p.finish && p.support.entryId === support.entryId);
-    for (const row of overlays) {
-      const ring = row.support.boundary;
+    // Each clipped finish is connected. Its outer rim belongs to one floor component.
+    const overlays = patches.filter((p) => p.finish && p.support.entryId === support.entryId &&
+      p.support.boundary.every((point) => contains(point) && !holes.some((hole) => hole(point))));
+    for (const row of overlays) for (const ring of [row.support.boundary, ...row.support.holes])
       seams.push({ surfaces: [support.surfaceId, row.support.surfaceId], points: [...ring, ring[0]!] });
-    }
     return { index, patch, edges, seams, adjacent, overlays, ground, contains, holes, bounds: planBounds(boundary, eps) };
   });
   type Edge = typeof floors[number]["edges"][number];

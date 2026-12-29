@@ -11,6 +11,8 @@ import type { IGroundRule } from "./IGroundRule";
 import type { ILatticeCellResult } from "./ILatticeCellResult";
 import { bilinearHeight } from "./bilinearHeight";
 import { heightfieldNormal } from "./heightfieldNormal";
+import { mixGroundHeight } from "./mixGroundHeight";
+import { planeHeight } from "./planeHeight";
 import { prepareHeightfieldSample } from "./prepareHeightfieldSample";
 import { prepareLatticeCell } from "./prepareLatticeCell";
 import { prepareLatticeWidth } from "./prepareLatticeWidth";
@@ -31,7 +33,7 @@ export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
   if (rule.kind === "plane") {
     const { originHeight, slopeX, slopeZ } = rule;
     function height(x: number, z: number): number {
-      return originHeight + slopeX * x + slopeZ * z;
+      return planeHeight(originHeight, slopeX, slopeZ, x, z);
     }
     const normal: IAutoMovieVector3 | null = upwardNormal(-slopeX, 1, -slopeZ);
     return {
@@ -50,7 +52,7 @@ export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
         const slope: IGroundSlope = at(x, z);
         return {
           height: slope.value,
-          normal: upwardNormal(-slope.x, 1, -slope.z),
+          normal: slope.sides ? null : upwardNormal(-slope.x, 1, -slope.z),
         };
       },
     };
@@ -89,11 +91,18 @@ export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
       stored(column.index + 1, row.index + 1),
     ];
   }
+  function rowHeight(column: ILatticeCellResult, row: number): number {
+    if (column.fraction === 0) return stored(column.index, row);
+    if (column.fraction === 1) return stored(column.index + 1, row);
+    return mixGroundHeight(stored(column.index, row), stored(column.index + 1, row), column.fraction);
+  }
   return {
     height: (x: number, z: number): number => {
       const column: ILatticeCellResult = columnAt(x);
       const row: ILatticeCellResult = rowAt(z);
-      return bilinearHeight(cornersOf(column, row), column, row);
+      if (row.fraction === 0) return rowHeight(column, row.index);
+      if (row.fraction === 1) return rowHeight(column, row.index + 1);
+      return mixGroundHeight(rowHeight(column, row.index), rowHeight(column, row.index + 1), row.fraction);
     },
     sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
       const column: ILatticeCellResult = columnAt(x);

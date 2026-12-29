@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { sumDoubledArea } from "../planar-area/sumDoubledArea";
 import { dot } from "../vectors/vector3";
 
 /**
@@ -13,15 +14,9 @@ export function measureFaceArea3d(
   normal: IAutoMovieVector3,
 ): number {
   if (ring.length < 3) return 0;
-  let sx: number = 0;
-  let sy: number = 0;
-  let sz: number = 0;
-  for (let i = 0; i < ring.length; ++i) {
-    const a: IAutoMovieVector3 = ring[i]!;
-    const b: IAutoMovieVector3 = ring[(i + 1) % ring.length]!;
-    sx += (a.y * b.z - a.z * b.y) * 0.5;
-    sy += (a.z * b.x - a.x * b.z) * 0.5;
-    sz += (a.x * b.y - a.y * b.x) * 0.5;
-  }
-  return dot({ x: sx, y: sy, z: sz }, normal);
+  return dot({
+    x: normal.x && sumDoubledArea(ring, "y", "z"),
+    y: normal.y && sumDoubledArea(ring, "z", "x"),
+    z: normal.z && sumDoubledArea(ring, "x", "y"),
+  }, normal) / 2;
 }
