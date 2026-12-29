@@ -968,7 +968,8 @@ export function findTouches(timed: ITimed, props: {
   }
 
   function momentNames(): ReturnType<typeof prepareTouchMoments> {
-    return names ??= prepareTouchMoments(staging);
+    names ??= prepareTouchMoments(staging);
+    return names;
   }
 
   /** The number of the meeting that has an address. */

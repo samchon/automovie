@@ -136,18 +136,22 @@ export function installEnvironment(
     readonly input: IEnvironmentInput;
     readonly key: string;
   }
-  /** Per-install private brand base returning the stamped target object unchanged. */
-  class SnapshotBrandBase {
-    public constructor(target: object) {
-      return target;
-    }
-  }
   /** Private slot bound only to snapshots exposed by this install; uncopyable by descriptors. */
-  class RetainedSnapshot extends SnapshotBrandBase {
+  class RetainedSnapshot implements IAutoMovieCompiledEnvironment {
     readonly #entry: IRetained;
-    public constructor(target: IAutoMovieCompiledEnvironment, value: IRetained) {
-      super(target);
+    public readonly id: IAutoMovieCompiledEnvironment["id"];
+    public readonly scope: IAutoMovieCompiledEnvironment["scope"];
+    public readonly spaces: IAutoMovieCompiledEnvironment["spaces"];
+    public readonly key: IAutoMovieCompiledEnvironment["key"];
+    public readonly placements: IAutoMovieCompiledEnvironment["placements"];
+    public constructor(source: IAutoMovieCompiledEnvironment, value: IRetained) {
       this.#entry = value;
+      this.id = source.id;
+      this.scope = source.scope;
+      this.spaces = source.spaces;
+      this.key = source.key;
+      this.placements = source.placements;
+      Object.setPrototypeOf(this, Object.prototype);
     }
     public static read(source: object): IRetained | undefined {
       return #entry in source ? (source as RetainedSnapshot).#entry : undefined;
@@ -725,19 +729,21 @@ export function installEnvironment(
     function snapshotOf(kept: Result<IRetained>): Result<IAutoMovieCompiledEnvironment> {
       if (kept.value === null) return unanswered(kept);
       const { state: { layout }, modelOf } = kept.value;
-      const snapshot: IAutoMovieCompiledEnvironment = {
-        id: layout.id,
-        scope: copyPlainContent(layout.scope),
-        spaces: copyPlainContent(layout.spaces),
-        key: layout.key,
-        placements: layout.placements.map(({ model, ...rest }) => ({
-          ...copyPlainContent(rest),
-          model: model && modelOf(model),
-        })),
-      };
       // A snapshot answers only for the requested operation. The caller already
       // received the layout findings from compile, unlike a lookup by name.
-      new RetainedSnapshot(snapshot, kept.value);
+      const snapshot: IAutoMovieCompiledEnvironment = new RetainedSnapshot(
+        {
+          id: layout.id,
+          scope: copyPlainContent(layout.scope),
+          spaces: copyPlainContent(layout.spaces),
+          key: layout.key,
+          placements: layout.placements.map(({ model, ...rest }) => ({
+            ...copyPlainContent(rest),
+            model: model && modelOf(model),
+          })),
+        },
+        kept.value,
+      );
       return { ...kept, value: snapshot };
     }
 

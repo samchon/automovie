@@ -45,9 +45,16 @@ export function archHumanAxilla(
   // Read a section once, before any of its columns move. In particular
   // the last column must see the original first column across the wrap.
   const heights: number[][] = [];
-  const above = (i: number): number[] => heights[i] ??= rows[i]!.map(
-    (point) => V.dot(V.sub(pit.point, point), pit.normal),
-  );
+  const above = (i: number): number[] => {
+    let row = heights[i];
+    if (!row) {
+      row = rows[i]!.map(
+        (point) => V.dot(V.sub(pit.point, point), pit.normal),
+      );
+      heights[i] = row;
+    }
+    return row;
+  };
   // The trunk can hide a high inner crest, leaving only a shelf between
   // the chest wall and the tape. Lifting that crest deepens the notch.
   // Compare the lower silhouettes on two cuts parallel to the tape.

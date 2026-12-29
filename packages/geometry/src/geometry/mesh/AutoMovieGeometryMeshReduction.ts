@@ -2,7 +2,10 @@ import type { IProjectedMeshErrorCertificate } from "../../internal/mesh-reducti
 import type { IProjectedMeshErrorView } from "../../internal/mesh-reduction/IProjectedMeshErrorView";
 import type { IReducedMeshCertificate } from "../../internal/mesh-reduction/IReducedMeshCertificate";
 import { certifyProjectedMeshError } from "../../internal/mesh-reduction/certifyProjectedMeshError";
-import { certifyReducedMesh } from "../../internal/mesh-reduction/certifyReducedMesh";
+import {
+  certifyReducedMesh,
+  prepareReductionSource,
+} from "../../internal/mesh-reduction/certifyReducedMesh";
 import { collectLockedVertices } from "../../internal/mesh-reduction/collectLockedVertices";
 import { measureReductionBounds } from "../../internal/mesh-reduction/measureReductionBounds";
 import { reduceMesh } from "../../internal/mesh-reduction/reduceMesh";
@@ -139,6 +142,7 @@ export namespace AutoMovieGeometryMeshReduction {
         ),
       };
     }
+    const preparedSource = prepareReductionSource(positions, indices);
     let reduced: IReduced = compactReduced(
       vertexCount,
       reduceMesh(positions, indices, error, locked),
@@ -152,6 +156,7 @@ export namespace AutoMovieGeometryMeshReduction {
       locked,
       lockedCount,
       digest,
+      preparedSource,
     );
     // Vertex/midpoint checks in reduceMesh can leave interior chord sag slightly above `error`
     // on curved surfaces; retry once at half tolerance before falling back to full geometry.
@@ -169,6 +174,7 @@ export namespace AutoMovieGeometryMeshReduction {
         locked,
         lockedCount,
         digest,
+        preparedSource,
       );
       if (tighterCert.certified) {
         reduced = tighter;
@@ -201,8 +207,8 @@ export namespace AutoMovieGeometryMeshReduction {
     );
     const digest: string = digestSha256Bytes(
       encodePlainContent({
-        positions: Array.from(positions),
-        indices: Array.from(indices),
+        positions: Array.isArray(positions) ? positions : Array.from(positions),
+        indices: Array.isArray(indices) ? indices : Array.from(indices),
         locked: Array.from(locked),
         error,
       }).bytes,
@@ -237,9 +243,15 @@ function compactReduced(
   faces: readonly number[],
 ): AutoMovieGeometryMeshReduction.IReduced {
   const slots: Int32Array = new Int32Array(vertexCount);
-  for (const vertex of faces) slots[vertex] = 1;
+  for (let i: number = 0; i < faces.length; ++i) slots[faces[i]!] = 1;
   const vertices: number[] = [];
-  for (const [vertex, stays] of slots.entries())
-    if (stays) slots[vertex] = vertices.push(vertex) - 1;
-  return { vertices, indices: faces.map((vertex) => slots[vertex]!) };
+  for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
+    if (slots[vertex]) {
+      slots[vertex] = vertices.length;
+      vertices.push(vertex);
+    }
+  }
+  const indices: number[] = new Array<number>(faces.length);
+  for (let i: number = 0; i < faces.length; ++i) indices[i] = slots[faces[i]!]!;
+  return { vertices, indices };
 }

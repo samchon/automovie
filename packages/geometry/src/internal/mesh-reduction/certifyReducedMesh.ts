@@ -11,7 +11,23 @@ const COPLANAR_DOT: number = 1 - 1e-12;
 const MAX_SUBDIV_DEPTH: number = 5;
 const RAD2DEG: number = 180 / Math.PI;
 
+export interface ICertifyReducedMeshObserver {
+  readonly onTreeBuild?: (
+    side: "source" | "reduced",
+    triCount: number,
+    nodeCount: number,
+  ) => void;
+  readonly onNodeVisit?: (side: "source" | "reduced") => void;
+  readonly onPrimitiveTest?: (side: "source" | "reduced") => void;
+}
+
+export interface IPreparedReductionSource {
+  readonly bounds: IReducedMeshCertificate["bounds"];
+  readonly surface: IPreparedSurface | null;
+}
+
 interface IPreparedSurface {
+  readonly side: "source" | "reduced";
   readonly count: number;
   readonly verts: Int32Array;
   readonly aabb: Float64Array;
@@ -19,15 +35,47 @@ interface IPreparedSurface {
   index?: ReturnType<typeof buildIndex>;
 }
 
-/** A hint can certify a point on its own. Only a miss needs the target hierarchy. */
-function searchIndex(surface: IPreparedSurface) {
-  return surface.index ??= buildIndex(surface);
+/**
+ * Prepare source surface bounds, per-triangle AABBs, normals, and lazy BVH slot
+ * once so repeated or retry certifications against the same source reuse them.
+ */
+export function prepareReductionSource(
+  positions: ArrayLike<number>,
+  sourceIndices: ArrayLike<number>,
+): IPreparedReductionSource {
+  const vertexCount: number = Math.floor(positions.length / 3);
+  const bounds = measureReductionBounds(positions, vertexCount);
+  const sourceTriangleCount: number = Math.floor(sourceIndices.length / 3);
+  if (vertexCount <= 0 || sourceTriangleCount <= 0) {
+    return { bounds, surface: null };
+  }
+  const verts: Int32Array =
+    sourceIndices instanceof Int32Array
+      ? sourceIndices
+      : Int32Array.from(sourceIndices);
+  return { bounds, surface: prepareSurface(positions, verts, "source") };
 }
 
-function buildIndex({ count, aabb }: IPreparedSurface) {
+/** A hint can certify a point on its own. Only a miss needs the target hierarchy. */
+function searchIndex(
+  surface: IPreparedSurface,
+  observe?: ICertifyReducedMeshObserver,
+) {
+  const cached = surface.index;
+  if (cached) return cached;
+  const index = buildIndex(surface, observe);
+  surface.index = index;
+  return index;
+}
+
+function buildIndex(
+  { side, count, aabb }: IPreparedSurface,
+  observe?: ICertifyReducedMeshObserver,
+) {
   const tree = buildFastWindingBvh(count, aabb);
   const bounds = new Float64Array(6 * tree.nodeCount);
   fillFastWindingBounds(tree, aabb, bounds);
+  observe?.onTreeBuild?.(side, count, tree.nodeCount);
   // The shared builder caps midpoint levels and halves the remaining ranges.
   return { tree, bounds, pending: new Int32Array(64) };
 }
@@ -56,11 +104,14 @@ export function certifyReducedMesh(
   locked: Uint8Array,
   lockedVertexCount: number,
   digest: string,
+  preparedSource?: IPreparedReductionSource,
+  observe?: ICertifyReducedMeshObserver,
 ): IReducedMeshCertificate {
   const vertexCount: number = Math.floor(positions.length / 3);
   const sourceTriangleCount: number = Math.floor(sourceIndices.length / 3);
   const reducedTriangleCount: number = Math.floor(reducedIndices.length / 3);
-  const bounds = measureReductionBounds(positions, vertexCount);
+  const bounds =
+    preparedSource?.bounds ?? measureReductionBounds(positions, vertexCount);
 
   const fail = (
     reason: IReducedMeshCertificate["reason"],
@@ -112,13 +163,20 @@ export function certifyReducedMesh(
     reducedWorld[i] = reducedVertices[slot]!;
   }
 
-  const sourceSurf: IPreparedSurface | null = prepareSurface(
-    positions,
-    Int32Array.from(sourceIndices),
-  );
+  const sourceSurf: IPreparedSurface | null =
+    preparedSource !== undefined
+      ? preparedSource.surface
+      : prepareSurface(
+          positions,
+          sourceIndices instanceof Int32Array
+            ? sourceIndices
+            : Int32Array.from(sourceIndices),
+          "source",
+        );
   const reducedSurf: IPreparedSurface | null = prepareSurface(
     positions,
     reducedWorld,
+    "reduced",
   );
   if (sourceSurf === null || reducedSurf === null)
     return fail("invalid_topology");
@@ -344,13 +402,24 @@ export function certifyReducedMesh(
     let bestTri: number = hintTarget < surf.count ? hintTarget : 0;
     let bestSq: number = distSqPointToTri(px, py, pz, surf, bestTri);
     if (bestSq === 0) return { tri: bestTri, dist: 0 };
+    if (surf.index === undefined && bestTri + 1 < surf.count) {
+      const nextTri: number = bestTri + 1;
+      if (distSqPointToTri(px, py, pz, surf, nextTri) === 0) {
+        hintTarget = nextTri;
+        return { tri: nextTri, dist: 0 };
+      }
+    }
     const hint = bestTri;
-    const index = searchIndex(surf);
+    const index = searchIndex(surf, observe);
     const { tree, bounds, pending } = index;
+    const onNodeVisit = observe?.onNodeVisit;
+    const onPrimitiveTest = observe?.onPrimitiveTest;
+    const side = surf.side;
     let size = 1;
     pending[0] = 0;
     while (size) {
       const node = pending[--size]!;
+      if (onNodeVisit !== undefined) onNodeVisit(side);
       // Min/max select existing endpoints. The same monotone squared box bound
       // is used at leaves and branches. Keep ties for original ordinal order.
       if (boxDistanceSquared(bounds, node, px, py, pz) > bestSq * OUTWARD_SCALE) continue;
@@ -375,6 +444,7 @@ export function certifyReducedMesh(
         const earlier = bestTri !== hint && t < bestTri;
         const bound = boxDistanceSquared(surf.aabb, t, px, py, pz);
         if (bound > bestSq || (bound === bestSq && !earlier)) continue;
+        if (onPrimitiveTest !== undefined) onPrimitiveTest(side);
         const sq = distSqPointToTri(px, py, pz, surf, t);
         if (sq < bestSq || (sq === bestSq && earlier)) {
           bestSq = sq;
@@ -467,12 +537,16 @@ export function certifyReducedMesh(
     ];
     let maxEuclideanOffset: number = 0;
 
-    const { tree, bounds, pending } = searchIndex(surf);
+    const { tree, bounds, pending } = searchIndex(surf, observe);
+    const onNodeVisit = observe?.onNodeVisit;
+    const onPrimitiveTest = observe?.onPrimitiveTest;
+    const side = surf.side;
     const candidates: number[] = [];
     let size = 1;
     pending[0] = 0;
     while (size) {
       const node = pending[--size]!;
+      if (onNodeVisit !== undefined) onNodeVisit(side);
       const offset = 6 * node;
       if (bounds[offset + 3]! < minX || bounds[offset]! > maxX ||
           bounds[offset + 4]! < minY || bounds[offset + 1]! > maxY ||
@@ -490,6 +564,7 @@ export function certifyReducedMesh(
         if (aabb[b6 + 3]! < minX || aabb[b6]! > maxX ||
             aabb[b6 + 4]! < minY || aabb[b6 + 1]! > maxY ||
             aabb[b6 + 5]! < minZ || aabb[b6 + 2]! > maxZ) continue;
+        if (onPrimitiveTest !== undefined) onPrimitiveTest(side);
         candidates.push(t);
       }
     }
@@ -685,6 +760,7 @@ function clipPolygonHalfPlane(
 function prepareSurface(
   positions: ArrayLike<number>,
   verts: Int32Array,
+  side: "source" | "reduced",
 ): IPreparedSurface | null {
   const count: number = Math.floor(verts.length / 3);
   const aabb: Float64Array = new Float64Array(6 * count);
@@ -719,5 +795,5 @@ function prepareSurface(
       return null;
     }
   }
-  return { count, verts, aabb, normals };
+  return { side, count, verts, aabb, normals };
 }

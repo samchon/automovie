@@ -63,7 +63,7 @@ export function layApproach(
     let firstTargetBody: IAutoMovieResolvedPose.IBody | undefined;
     for (let k: number = 0; k < kept.length; ++k) {
       const target: INumberedTarget = kept[k]!;
-      let found = targetBodies?.[k]!.get(unknown.body);
+      let found = targetBodies ? targetBodies[k]!.get(unknown.body) : undefined;
       if (!targetBodies)
         for (let i = target.pose.bodies.length - 1; i >= 0; --i) {
           const one = target.pose.bodies[i]!;

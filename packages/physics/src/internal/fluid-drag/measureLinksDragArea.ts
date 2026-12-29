@@ -16,6 +16,8 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { DRAG } from "../influence/DRAG";
 import { prepareFlowSolid } from "../influence/prepareFlowSolid";
 
+const MIN_NORMAL: number = Number.MIN_VALUE / Number.EPSILON;
+
 /**
  * Measure the effective drag area `C_D · A` (m²) of links at rest under an
  * inviscid stream approaching from direction `out`, using the same solid-area
@@ -48,7 +50,7 @@ export function measureLinksDragArea(
     return answerWith(0, report.findings);
   }
   // A subnormal length loses direction precision and its reciprocal can overflow.
-  const unitOut: IAutoMovieVector3 = outLength < 2 ** -1022
+  const unitOut: IAutoMovieVector3 = outLength < MIN_NORMAL
     ? normalizeSmallDirection(out)
     : AutoMovieGeometryVector3.scale(out, 1 / outLength);
   const drag: number = flow?.drag ?? DRAG;

@@ -678,3 +678,107 @@ test("prunes reduction witnesses in both directions despite opposing face order"
   }
   assert.ok(work.every((passes) => passes <= 3 + 2 * (2 + 3 + 4)), JSON.stringify(work));
 });
+
+test("certifyProjectedError refuses extreme focal lengths and NaN view inputs", () => {
+  const sphere = ball(10, 8, 16);
+  const { certificate } = AutoMovieGeometryMeshReduction.reduceCertified({
+    positions: sphere.positions,
+    indices: sphere.indices,
+    error: 0.25,
+    expectedUses: 4,
+  });
+  assert.equal(certificate.certified, true);
+
+  // Extreme focal length overflows pixelError to Infinity and must reject.
+  const hugeFocal = AutoMovieGeometryMeshReduction.certifyProjectedError(certificate, {
+    projection: "orthographic",
+    focalLengthX: 1e308,
+    focalLengthY: 1e308,
+    maxPixelError: 10,
+  });
+  assert.equal(hugeFocal.certified, false);
+  assert.equal(hugeFocal.reason, "pixel_error_exceeded");
+
+  // Non-finite focal lengths, pixel budgets, extents, and margins must refuse as invalid_view.
+  for (const badView of [
+    { projection: "orthographic", focalLengthX: NaN, focalLengthY: 1, maxPixelError: 1 },
+    { projection: "orthographic", focalLengthX: Infinity, focalLengthY: 1, maxPixelError: 1 },
+    { projection: "orthographic", focalLengthX: 1, focalLengthY: 1, maxPixelError: NaN },
+    { projection: "orthographic", focalLengthX: 1, focalLengthY: 1, maxPixelError: 1, deformationMargin: NaN },
+    { projection: "orthographic", focalLengthX: 1, focalLengthY: 1, maxPixelError: 1, lensErrorPixels: NaN },
+    { projection: "orthographic", focalLengthX: 1, focalLengthY: 1, maxPixelError: 1, maxNormalAngleDegrees: NaN },
+    { projection: "perspective", focalLengthX: 1000, focalLengthY: 1000, minDepth: 10, maxExtentX: NaN, maxExtentY: 1, maxPixelError: 1 },
+  ] as const) {
+    const verdict = AutoMovieGeometryMeshReduction.certifyProjectedError(certificate, badView);
+    assert.equal(verdict.certified, false);
+    assert.equal(verdict.reason, "invalid_view");
+  }
+
+  const nanDepth = AutoMovieGeometryMeshReduction.certifyProjectedError(certificate, {
+    projection: "perspective",
+    focalLengthX: 1000,
+    focalLengthY: 1000,
+    minDepth: NaN,
+    maxExtentX: 1,
+    maxExtentY: 1,
+    maxPixelError: 1,
+  });
+  assert.equal(nanDepth.certified, false);
+  assert.equal(nanDepth.reason, "no_depth_bound");
+});
+
+test("reduce bounds collapse coordinate reads across N and 2N sheets and matches fresh across edit and undo", () => {
+  const readsPerFace: number[] = [];
+  for (const side of [4, 8] as const) {
+    const { positions, indices } = sheet(side);
+    const faceCount: number = indices.length / 3;
+    let reads: number = 0;
+    const counted = new Proxy(positions, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const reduced = AutoMovieGeometryMeshReduction.reduce(counted, indices, 1e-3);
+    assert.equal(reduced.vertices.length, 4 * side);
+    readsPerFace.push(reads / faceCount);
+
+    // Edit interior vertex above error threshold, then undo and compare with fresh.
+    const editedPositions: number[] = positions.slice();
+    const midVertex: number = Math.floor(side / 2) * (side + 1) + Math.floor(side / 2);
+    editedPositions[3 * midVertex + 1] = 1;
+    const edited = AutoMovieGeometryMeshReduction.reduce(editedPositions, indices, 1e-3);
+    assert.ok(edited.vertices.includes(midVertex));
+    editedPositions[3 * midVertex + 1] = 0;
+    const undone = AutoMovieGeometryMeshReduction.reduce(editedPositions, indices, 1e-3);
+    assert.deepEqual(undone, AutoMovieGeometryMeshReduction.reduce(positions, indices, 1e-3));
+  }
+  // Local half-edge collapses keep reads per face bounded across N and 2N (subquadratic).
+  assert.ok(readsPerFace[1]! <= readsPerFace[0]! * 2.5, JSON.stringify(readsPerFace));
+});
+
+test("certify keeps plain-array and Float64Array digests identical and avoids plain Array.from copies", () => {
+  const { positions, indices } = sheet(4);
+  const reduced = AutoMovieGeometryMeshReduction.reduce(positions, indices, 1e-3);
+  const origFrom = Array.from;
+  let fromCalls: number = 0;
+  Array.from = ((...args: Parameters<typeof Array.from>) => {
+    ++fromCalls;
+    return origFrom(...args);
+  }) as typeof Array.from;
+  let plainCert: AutoMovieGeometryMeshReduction.ICertificate;
+  try {
+    plainCert = AutoMovieGeometryMeshReduction.certify(positions, indices, reduced, 1e-3);
+  } finally {
+    Array.from = origFrom;
+  }
+  // Only `locked` (Uint8Array) is converted via Array.from; plain `positions` and `indices` avoid copies.
+  assert.equal(fromCalls, 1);
+  const typedCert = AutoMovieGeometryMeshReduction.certify(
+    Float64Array.from(positions),
+    Uint32Array.from(indices),
+    reduced,
+    1e-3,
+  );
+  assert.deepEqual(typedCert, plainCert);
+});

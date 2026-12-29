@@ -82,7 +82,8 @@ export function prepareCheck(
       return distances;
     },
     get parts() {
-      return parts ??= prepareParts({ staging, schedule, reads });
+      parts ??= prepareParts({ staging, schedule, reads });
+      return parts;
     },
     graph: () => {
       graph ??= prepareGraph({ staging, schedule, reads }, holders);

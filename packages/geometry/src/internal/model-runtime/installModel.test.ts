@@ -530,6 +530,22 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.deepEqual(copied.errors.map(({ producer, kind }) => [producer, kind]), [["model.publication", "reference"]]);
   });
 
+  test("a descriptor copy cannot impersonate a retained model publication", () => {
+    const harness = createCachedModelHarness();
+    harness.set(widgetModel());
+    const first = harness.view.compile("widget");
+    assert.ok(first.success);
+    const clone = Object.create(Object.getPrototypeOf(first.value), Object.getOwnPropertyDescriptors(first.value));
+    const ask = (source: typeof first.value) => harness.view.product(source, { type: "dimensions" });
+    assert.deepEqual(ask(first.value).value, { width: 1 });
+    const copy = ask(clone);
+    assert.ok(!copy.success);
+    assert.deepEqual(copy.errors.map(({ producer, kind }) => [producer, kind]), [["model.publication", "reference"]]);
+    const other = createCachedModelHarness();
+    assert.equal(other.view.product(first.value, { type: "dimensions" }).success, false);
+    assert.deepEqual(ask(first.value).value, { width: 1 });
+  });
+
   test("shares model.form cache across drawn and physical non-mesh shapes and across sweeps", () => {
     const harness = createCachedModelHarness();
     const { view, executions } = harness;

@@ -64,7 +64,10 @@ export namespace orderTied {
     // Cache only complete paths once the tree is final. Shortening an intermediate
     // path would regroup additions for its descendants and change rounded ties.
     const placesByMoment: (ITie | undefined)[] = [];
-    const placeOf = (moment: number): ITie => placesByMoment[moment] ??= trace(moment);
+    const placeOf = (moment: number): ITie => {
+      placesByMoment[moment] ??= trace(moment);
+      return placesByMoment[moment];
+    };
     return {
       order(listed: readonly number[]): readonly number[] {
         const ties: readonly ITie[] = listed.map(placeOf);

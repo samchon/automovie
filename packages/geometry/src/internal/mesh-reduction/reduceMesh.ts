@@ -95,7 +95,12 @@ export function reduceMesh(
     if (fresh !== null && holds(from, fresh)) replace(from, to, fresh);
     else if (to >= 0) wait(from, key, to);
   }
-  return Array.from(faces).filter((_, i) => faces[i - i % 3]! >= 0);
+  const kept: number[] = [];
+  for (let i: number = 0; i < faces.length; i += 3) {
+    const a: number = faces[i]!;
+    if (a >= 0) kept.push(a, faces[i + 1]!, faces[i + 2]!);
+  }
+  return kept;
 
   /** Queue a vertex with its cheapest neighbour past a refused one, or with its hole once all are refused. */
   function wait(v: number, past: number, refused: number): void {

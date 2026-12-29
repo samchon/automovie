@@ -52,6 +52,7 @@ import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { assembledModelInput } from "./assembledModelInput";
 import { bindModel } from "./bindModel";
+import { bindProviders } from "./bindProviders";
 import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
 import { detachParts } from "./detachParts";
@@ -102,7 +103,25 @@ export function installModel(
     /** The content key of the record, made at its first read and kept with the publication. */
     readonly key: () => string;
   };
-  const publicationSlot: symbol = Symbol("model.publication");
+  /** Private slot bound only to publications exposed by this install; uncopyable by descriptors. */
+  class RetainedPublication implements IAutoMovieModelPublication {
+    readonly #published: Published;
+    public declare readonly key: string;
+    public readonly model: IAutoMovieCompiledModel;
+    public constructor(model: IAutoMovieCompiledModel, value: Published) {
+      this.#published = value;
+      Object.defineProperty(this, "key", {
+        enumerable: true,
+        configurable: true,
+        get: (): string => value.key(),
+      });
+      this.model = model;
+      Object.setPrototypeOf(this, Object.prototype);
+    }
+    public static read(source: object): Published | undefined {
+      return #published in source ? (source as RetainedPublication).#published : undefined;
+    }
+  }
   const providerHost: IAutoMovieCompilerModelProvider.IHost = {
     assemble(context, input) {
       const result: Relative<IModelRecord> = assembly(context, {
@@ -580,18 +599,14 @@ export function installModel(
     return before.record === after.record;
   }
   function expose(published: Published): IAutoMovieModelPublication {
-    const { record, frozen, key, properties } = published;
+    const { record, frozen, properties } = published;
     const source: IAutoMovieCompiledModel = record.deferredProperties
       ? { ...record.model, properties: properties() }
       : record.model;
-    const publication: IAutoMovieModelPublication = {
-      get key(): string { return key(); },
-      model: detachParts(source, frozen()),
-    };
-    Object.defineProperty(publication, publicationSlot, { value: published });
-    return publication;
+    return new RetainedPublication(detachParts(source, frozen()), published);
   }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
+    const providerFor = bindProviders(request);
     const view: IAutoMovieCompilerModel & {
       [PUBLISH_PART]: (record: IModelRecord) => IAutoMovieModelPublication;
       [ENVIRONMENT_MODEL]: (
@@ -639,7 +654,8 @@ export function installModel(
       },
       tangents: (input) => request.run({}, (context) => tangents(context, { input })),
       archive(kind, preparation) {
-        const writer: IAutoMovieCompilerModelProvider.IView["archive"] = archives.get(kind)?.(request).archive;
+        const writerOf = archives.get(kind);
+        const writer = writerOf && providerFor(writerOf).archive;
         return writer ? writer(kind, preparation) : request.run({}, () => ({ success: false, value: null, errors: [
           familyFinding("model.archive", "unsupported", [], kind, `Nobody writes an archive of a ${kind} here.`,
             "Give the session a provider that lists this archive."),
@@ -675,7 +691,7 @@ export function installModel(
         ? kinds.get("target" in source ? source.target : source.type)
         : undefined;
       if (slot?.products.includes(demand.type))
-        return slot.view(request).product(...args);
+        return providerFor(slot.view).product(...args);
       const offers: readonly string[] = [
         ...(slot?.products ?? []),
         ...DRAWN_PRODUCTS,
@@ -741,12 +757,7 @@ export function installModel(
           : { ...answer, value: output };
       }
       if (typeof source !== "string" && "key" in source) {
-        const published: Published | undefined = Object.hasOwn(
-          source,
-          publicationSlot,
-        )
-          ? (Reflect.get(source, publicationSlot) as Published)
-          : undefined;
+        const published: Published | undefined = RetainedPublication.read(source);
         // A copy does not carry the slot, so nothing but the publication itself is read here.
         if (!published) return { success: false, value: null, errors: [
           familyFinding("model.publication", "reference", [], source.key,
@@ -770,7 +781,7 @@ export function installModel(
           familyFinding("model.source", "unsupported", [], id, `A ${tag} has no drawing of its own.`,
             `Ask it for ${slot.products.join(" or ")}.`),
         ] }));
-        const provider = slot.view(request);
+        const provider = providerFor(slot.view);
         const scene = provider.product(source as Source, {
           type: "scene",
         });
@@ -843,9 +854,8 @@ export function installModel(
       function resolveMount(plan: IModelMount.IPlan): Result<IModelMount> {
         const { wearer, names } = plan;
         const asked: string | null = plan.target === "site" ? plan.id : null;
-        const carry: IAutoMovieCompilerModelProvider.IView["carry"] = kinds.get(wearer.target)?.view(
-          request,
-        ).carry;
+        const wearerSlot = kinds.get(wearer.target);
+        const carry = wearerSlot && providerFor(wearerSlot.view).carry;
         if (carry) {
           const carried = carry(wearer, {
             names,
