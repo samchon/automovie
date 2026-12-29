@@ -484,11 +484,11 @@ test("openLoftFaces bounds setup bytes, incident visits, landings and cascading 
     const indices: Uint32Array = Uint32Array.from(tris);
     const rawGraph = prepareLoftGraph(indices, new Int32Array(total), total);
     let incidentVisits: number = 0;
-    const countedIncident: Uint32Array = new Proxy(rawGraph.incident, {
+    const countedIncident: typeof rawGraph.incident = new Proxy(rawGraph.incident, {
       get(target, prop): unknown {
         if (prop === "subarray") {
-          return (start?: number, end?: number): Uint32Array => {
-            const sub: Uint32Array = target.subarray(start, end);
+          return (start?: number, end?: number): ReturnType<typeof target.subarray> => {
+            const sub: ReturnType<typeof target.subarray> = target.subarray(start, end);
             incidentVisits += sub.length;
             return sub;
           };
