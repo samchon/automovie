@@ -14,13 +14,14 @@ import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
+import { inverse, prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { cross, dot, normalize, subtract } from "../vectors/vector3";
 import { chooseViewpoints } from "../viewpoint-choice/chooseViewpoints";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { sceneTriangles } from "./sceneTriangles";
+import { collisionIndex } from "./collisionIndex";
+import { prepareRoomScene } from "./prepareRoomScene";
 
 /**
  * Choose the views that read the faces of one room, whatever its plan.
@@ -129,18 +130,41 @@ export function roomViews(
     const own: string = path.slice(building.length).join("/");
     return room.faces.some(({ id }) => own === id || own.startsWith(id + "/"));
   };
+  interface IOccupancyEntry {
+    readonly bounds: IAutoMovieWorldBounds;
+    readonly containsWorld: (eye: V) => boolean;
+  }
+  const occupancyEntries: IOccupancyEntry[] = [];
+  const preparedScenes = new Map<IAutoMovieModel, prepareRoomScene.IPrepared>();
+  const prepareOnce = (
+    scene: IAutoMovieModel,
+    ownerId: string,
+  ): prepareRoomScene.IPrepared => {
+    let prepared = preparedScenes.get(scene);
+    if (prepared === undefined) {
+      prepared = prepareRoomScene(scene, (part) =>
+        tell(new EnvironmentFault([], `No faces of ${part} in ${ownerId} can be read, so it hides nothing here`)));
+      preparedScenes.set(scene, prepared);
+    }
+    return prepared;
+  };
+
   for (const { id, path, frame, bounds } of state.layout.placements) {
     const scene = drawn.get(id);
     if (!scene || !bounds || isFace(path) ||
       extent.some(({ axis, least, most }) => bounds.min[axis] >= most || bounds.max[axis] <= least))
       continue;
+    const prepared = prepareOnce(scene, id);
     const point = preparePoint(frame);
-    for (
-      const triangle of
-      sceneTriangles(scene, (part) =>
-        tell(new EnvironmentFault([], `No faces of ${part} in ${id} can be read, so it hides nothing here`)))
-    )
+    for (const triangle of prepared.triangles)
       add(triangle.map(point));
+    if (prepared.hasSolids) {
+      const toModel = preparePoint(inverse(frame));
+      occupancyEntries.push({
+        bounds,
+        containsWorld: (eye: V): boolean => prepared.contains(toModel(eye)),
+      });
+    }
   }
   const instanceSets = state.instances ?? [];
   const instanceModels = state.instanceModels ?? [];
@@ -151,10 +175,6 @@ export function roomViews(
     for (const placement of state.layout.placements)
       placementBounds.set(placement.id, placement.bounds);
     const prototypeExtents = new Map<IAutoMovieModel, IAutoMovieWorldBounds | null>();
-    const prototypeTriangles = new Map<
-      IAutoMovieModel,
-      readonly [V, V, V][]
-    >();
     const missesRoom = (box: IAutoMovieWorldBounds): boolean =>
       extent.some(({ axis, least, most }) => box.min[axis] >= most || box.max[axis] <= least);
     for (const set of instanceSets) {
@@ -193,23 +213,42 @@ export function roomViews(
             : null;
         }
         if (!bounds || missesRoom(bounds)) continue;
-        let triangles = prototypeTriangles.get(scene);
-        if (triangles === undefined) {
-          triangles = sceneTriangles(scene, (part) =>
-            tell(new EnvironmentFault([], `No faces of ${part} in ${fullPath} can be read, so it hides nothing here`)));
-          prototypeTriangles.set(scene, triangles);
-        }
+        const prepared = prepareOnce(scene, fullPath);
         const point = preparePoint(worldFrame);
-        for (const [a, b, c] of triangles) {
+        for (const [a, b, c] of prepared.triangles) {
           add([
             point({ x: a.x * sx, y: a.y * sy, z: a.z * sz }),
             point({ x: b.x * sx, y: b.y * sy, z: b.z * sz }),
             point({ x: c.x * sx, y: c.y * sy, z: c.z * sz }),
           ]);
         }
+        if (prepared.hasSolids && sx !== 0 && sy !== 0 && sz !== 0) {
+          const toOccurrence = preparePoint(inverse(worldFrame));
+          occupancyEntries.push({
+            bounds,
+            containsWorld: (eye: V): boolean => {
+              const pOcc: V = toOccurrence(eye);
+              return prepared.contains({
+                x: pOcc.x / sx,
+                y: pOcc.y / sy,
+                z: pOcc.z / sz,
+              });
+            },
+          });
+        }
       }
     }
   }
+  const queryOccupancy =
+    occupancyEntries.length > 0 ? collisionIndex(occupancyEntries) : null;
+  const occupied = (eye: V): boolean => {
+    if (queryOccupancy === null) return false;
+    const probe: IAutoMovieWorldBounds = { min: eye, max: eye };
+    for (const entry of queryOccupancy(probe)) {
+      if (entry.containsWorld(eye)) return true;
+    }
+    return false;
+  };
   const regionRecord = state.regions?.find((row) => row.spaceId === spaceId);
   const hasOpenSide: boolean = (regionRecord?.openSides.length ?? 0) > 0;
   const floor = room.faces.find((face) => face.kind === "floor");
@@ -226,6 +265,7 @@ export function roomViews(
     triangles: [...owners.keys()],
     stands: (eye) => {
       if (stands && !stands(eye)) return false;
+      if (occupied(eye)) return false;
       if (hasOpenSide) {
         return eye.y > least && eye.y < most;
       }
