@@ -39,6 +39,9 @@ export function readPartLaw(
         slack: oneWay.toward === "greater"
           ? ([0, null] as const)
           : ([null, 0] as const),
+        ...(oneWay.pitch !== undefined && oneWay.pitch > 0
+          ? { pitch: oneWay.pitch }
+          : {}),
       }),
     };
   }

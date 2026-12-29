@@ -7,6 +7,7 @@ export interface IStatedPoseCoupling {
   readonly reversible: false;
   readonly repeats?: true;
   readonly oneWay?: "greater" | "smaller";
+  readonly pitch?: number;
   readonly push?: true;
   readonly rows?: readonly IJointLaw.IRow[];
   readonly ratio?: number;

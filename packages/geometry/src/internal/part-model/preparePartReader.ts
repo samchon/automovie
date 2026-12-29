@@ -720,7 +720,7 @@ export function preparePartReader(
       if (commanded.has(latch.locked) && !isRounding(asked, present))
         tellLocked(latch, writtenTargets.get(latch.locked)!, asked, present);
     }
-    followLaws(coords, commanded, writtenTargets, told, activeLaws);
+    followLaws(coords, commanded, writtenTargets, told, activeLaws, before);
     for (const { latch, present } of locks) {
       const value: number = readCoord(coords, latch.locked);
       if (!isRounding(value, present))
@@ -823,14 +823,18 @@ export function preparePartReader(
     writtenTargets: ReadonlyMap<string, string>,
     told: ModelIssues,
     activeLaws: readonly number[],
+    before?: ReadonlyMap<string, number>,
   ): void {
     /** The coordinates that a law has set, and leaves no room. */
     const held: Set<string> = new Set();
     const read = (id: string): number => readCoord(coords, id);
+    const readBefore = before
+      ? (id: string): number => readCoord(before, id)
+      : undefined;
     for (const idx of activeLaws) {
       const law: IPreparedLaw = (compiledLaws[idx] ??= prepareLaw(compiled.laws[idx]!));
       const asked: number = readCoord(coords, law.id);
-      const [least, most] = law.evaluate(read);
+      const [least, most] = law.evaluate(read, readBefore);
       const value: number = Math.max(least, Math.min(most, asked));
       if (
         (held.has(law.id) || commanded.has(law.id)) &&
@@ -912,6 +916,7 @@ interface IPreparedLaw {
   /** Least and greatest value that the law leaves its coordinate. */
   readonly evaluate: (
     read: (id: string) => number,
+    readBefore?: (id: string) => number,
   ) => readonly [least: number, most: number];
 }
 
@@ -942,13 +947,33 @@ function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
     });
   const [least, most]: readonly [number | null, number | null] = law.slack ??
     [0, 0];
+  const pitch: number | undefined =
+    law.pitch !== undefined && law.pitch > 0 ? law.pitch : undefined;
   return {
     id: law.id,
     evaluate: (
       read: (id: string) => number,
+      readBefore?: (id: string) => number,
     ): readonly [number, number] => {
       let sum: number = 0;
       for (const readTerm of readers) sum += readTerm(read);
+      if (pitch !== undefined && readBefore !== undefined) {
+        let prevSum: number = 0;
+        for (const readTerm of readers) prevSum += readTerm(readBefore);
+        const prevVal: number = readBefore(law.id);
+        if (least !== null && most === null) {
+          const prevFloor: number = prevSum + least;
+          const eps: number = ROUNDING * Math.max(1, Math.abs(prevVal), Math.abs(prevFloor));
+          const teeth: number = Math.floor((prevVal - prevFloor + eps) / pitch);
+          return [Math.max(prevVal, sum + least + teeth * pitch), Infinity];
+        }
+        if (least === null && most !== null) {
+          const prevCeil: number = prevSum + most;
+          const eps: number = ROUNDING * Math.max(1, Math.abs(prevVal), Math.abs(prevCeil));
+          const teeth: number = Math.floor((prevCeil - prevVal + eps) / pitch);
+          return [-Infinity, Math.min(prevVal, sum + most - teeth * pitch)];
+        }
+      }
       return [
         least === null ? -Infinity : sum + least,
         most === null ? Infinity : sum + most,

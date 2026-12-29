@@ -338,3 +338,76 @@ test("resolvePartCouplings preserves shared-chain bounds, repeated bounds, cycle
   assert.equal(targetLaws.length, 2);
   assert.deepEqual(targetLaws.map(({ slack }) => slack), [[-5, 5], [-2, 2]]);
 });
+
+test("pitched oneWay table couplings advance from the engaged tooth across repeated strokes (#7988)", (): void => {
+  const greater = doors([
+    {
+      type: "table",
+      id: "cylinderHand",
+      leader: key,
+      follower: wheel,
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 1, follower: 60 },
+      ],
+      oneWay: { toward: "greater", pitch: 60 },
+    },
+  ]);
+  const madeGreater = make(greater);
+  assert.ok(madeGreater.success, JSON.stringify(madeGreater));
+  const readerGreater = AutoMovieGeometryModel.preparePart(madeGreater.value, {
+    ports: [],
+    controls: ["key", "wheel"],
+  });
+  assert.ok(readerGreater.success);
+
+  // Without a prior pose, a single stroke advances by one tooth.
+  const single = readerGreater.value.pose({ key: 1 });
+  assert.ok(single.success);
+  assert.ok(nclose(single.value.values.wheel!, 60, 1e-12));
+
+  // Across 7 consecutive strokes with prior state, the endless follower steps 60..420.
+  let from: Record<string, number> = { key: 0, wheel: 0 };
+  for (let step: number = 1; step <= 7; ++step) {
+    const cocked = readerGreater.value.pose({ key: 1 }, from);
+    assert.ok(cocked.success, JSON.stringify(cocked));
+    assert.ok(
+      nclose(cocked.value.values.wheel!, step * 60, 1e-12),
+      `step ${step}: ${cocked.value.values.wheel}`,
+    );
+    // Returning the driver to 0 holds the follower at the reached tooth.
+    const released = readerGreater.value.pose({ key: 0 }, { key: 1, wheel: cocked.value.values.wheel! });
+    assert.ok(released.success);
+    assert.ok(nclose(released.value.values.wheel!, step * 60, 1e-12));
+    from = { key: 0, wheel: cocked.value.values.wheel! };
+  }
+
+  // Symmetric negative-direction ratchet (`toward: "smaller"`).
+  const smaller = doors([
+    {
+      type: "table",
+      id: "cuffRatchet",
+      leader: key,
+      follower: wheel,
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 1, follower: -15 },
+      ],
+      oneWay: { toward: "smaller", pitch: 15 },
+    },
+  ]);
+  const madeSmaller = make(smaller);
+  assert.ok(madeSmaller.success);
+  const readerSmaller = AutoMovieGeometryModel.preparePart(madeSmaller.value, {
+    ports: [],
+    controls: ["key", "wheel"],
+  });
+  assert.ok(readerSmaller.success);
+  let fromSmaller: Record<string, number> = { key: 0, wheel: 0 };
+  for (let step: number = 1; step <= 3; ++step) {
+    const tightened = readerSmaller.value.pose({ key: 1 }, fromSmaller);
+    assert.ok(tightened.success);
+    assert.ok(nclose(tightened.value.values.wheel!, -step * 15, 1e-12));
+    fromSmaller = { key: 0, wheel: tightened.value.values.wheel! };
+  }
+});

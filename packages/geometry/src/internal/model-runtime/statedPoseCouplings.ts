@@ -51,7 +51,14 @@ export function statedPoseCouplings(
         reversible: false,
         rows: coupling.rows,
         ...(coupling.repeats ? { repeats: true } : {}),
-        ...(coupling.oneWay ? { oneWay: coupling.oneWay.toward } : {}),
+        ...(coupling.oneWay
+          ? {
+              oneWay: coupling.oneWay.toward,
+              ...(coupling.oneWay.pitch !== undefined && coupling.oneWay.pitch > 0
+                ? { pitch: coupling.oneWay.pitch }
+                : {}),
+            }
+          : {}),
       });
       continue;
     }

@@ -511,6 +511,13 @@ export namespace IAutoMovieGeometryPartCompiled {
      * end.
      */
     readonly slack?: readonly [least: number | null, most: number | null];
+
+    /**
+     * Positive tooth spacing in the follower's unit for a one-way ratchet law. When a prior
+     * pose is supplied, advances engage from the tooth already reached instead of restarting
+     * from zero.
+     */
+    readonly pitch?: number;
   }
 
   /** Resolved latch/brake coupling locking a joint when a channel lies outside its free range. */
