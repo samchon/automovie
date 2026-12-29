@@ -443,23 +443,46 @@ describe("One blow on bodies of every kind", (): void => {
       const pose = played.pose("horse", sample);
       for (const end of released ? stands : [...stands, "leftHind"])
         check(() => assertNear(distanceOf(pose(end).position, start(end).position), 0, `${end} at ${second} ${side}`));
-      return { second, y: mass.y, vy: mass.vy };
+      return {
+        second, side, y: mass.y, vy: mass.vy, active: sample.relations,
+        root: { y: state.frames[1], vy: state.velocities?.[1] },
+      };
     };
-    const early = read(CLOSING_START, "right");
-    const mid = read((CLOSING_START + shifts) / 2, "right");
-    const late = read(shifts, "left");
-    const after = read(shifts, "right");
+    const transfer = [CLOSING_START, (CLOSING_START + shifts) / 2, shifts].flatMap((second) =>
+      [read(second, "left"), read(second, "right")]);
+    const early = transfer[1]!, mid = transfer[3]!, late = transfer[4]!;
     for (const span of [supportMargin(early, late, STAGE_GRAVITY), supportMargin(early, mid, STAGE_GRAVITY), supportMargin(mid, late, STAGE_GRAVITY)])
-      check(() => assert(span.height >= 0 && span.speed >= 0, JSON.stringify(span)));
-    if (reasons.length) {
-      stageWork.current()?.mark("hoof transfer", { early, mid, late, after, reasons });
-      const session = stageCompiler().staging;
-      let loads: ReturnType<typeof session.prepareLoads> | undefined;
-      reasons.push(traceActFailure(played), traceBearings(played, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"], (second, side) => {
-        loads ??= session.prepareLoads({ staging });
-        if (!loads.value) return { refused: loads.success ? [] : loads.errors.map(({ reason }) => reason) };
-        return loads.value.read({ second, side }).map((load, i) => ({ path: played.motion.relations[i]!.statement.path, load }));
+      check(() => assert(span.height >= 0 && span.braking >= 0 && span.speed >= 0, JSON.stringify(span)));
+    // A path can change owners at release. A force on a relation which
+    // no longer bears the horse would invalidate the support comparison.
+    if (reasons.length) stageWork.current()?.mark("hoof transfer", { transfer, reasons });
+    const loads = stageCompiler().staging.prepareLoads({ staging });
+    const forces = (second: number, side: "left" | "right") => {
+      if (!loads.value) return { refused: loads.success ? [] : loads.errors.map(({ reason }) => reason) };
+      return loads.value.read({ second, side }).map((load, i) => ({
+        path: played.motion.relations[i]!.statement.path, load,
       }));
+    };
+    check(() => assert(loads.value, "missing support reader"));
+    const reactions = transfer.map(({ second, side, active }) => {
+      const rows = forces(second, side);
+      if (Array.isArray(rows)) {
+        check(() => assert.equal(rows.length, played.motion.relations.length));
+        for (const [i, { path, load }] of rows.entries()) {
+          if (!active.includes(i)) check(() => assert.equal(load, null, path.join("/") + " inactive"));
+          if (load?.type === "unknown") reasons.push(path.join("/") + " " + side + " at " + second + ": " + load.missing);
+          if (load?.type === "loaded")
+            check(() => assert(Number.isFinite(load.force.y) && load.force.y >= 0,
+              JSON.stringify({ second, side, path, normal: load.force.y })));
+        }
+      }
+      return { second, side, rows };
+    });
+    if (reasons.length) {
+      stageWork.current()?.mark("hoof loads", { reactions, reasons });
+      reasons.push(JSON.stringify({ transfer, reactions }), traceActFailure(played),
+        traceBearings(played, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"],
+          (second, side) => reactions.find((r) => r.second === second && r.side === side)?.rows ?? forces(second, side)));
     }
     assert.deepEqual(reasons, []);
   }
@@ -474,25 +497,40 @@ interface IHeight {
   readonly vy: number;
 }
 
-/** Level supports can only push up. Neither height nor speed may drop below free fall. */
+/** Bound the displacement by free fall from the start and by reversed free fall from the end. */
 function supportMargin(a: IHeight, b: IHeight, gravity: number) {
   const h = b.second - a.second;
+  const fall = gravity * h * h / 2;
   return {
     from: a.second, to: b.second,
-    height: b.y - a.y - a.vy * h + gravity * h * h / 2,
+    height: b.y - a.y - a.vy * h + fall,
+    braking: a.y - b.y + b.vy * h + fall,
     speed: b.vy - a.vy + gravity * h,
   };
 }
 
 test("the four-hoof descent before release violates support even without fitting a load curve", () => {
   // Published centre and rate of the 640 kg rig, not the motion of its root.
-  const a = { second: CLOSING_START, y: 1.280368718, vy: 0.00171717 };
-  const mid = { second: 0.49946837036637773, y: 1.280364870, vy: -0.01179725 };
-  const b = { second: 0.5, y: 1.280360823, vy: 0.00092082 };
+  const a = { second: CLOSING_START, y: 1.2803687176397816, vy: 0.001717174481834086 };
+  const mid = { second: 0.49946837036637773, y: 1.280364870, vy: -0.011797247207305205 };
+  const b = { second: 0.5, y: 1.2803608225663543, vy: 0.0009208187027482556 };
   const whole = supportMargin(a, b, 9.81);
   assert(whole.height < -0.00000417 && whole.speed > 0);
   assert(supportMargin(a, mid, 9.81).speed < -0.008);
   assert(supportMargin(mid, b, 9.81).speed > 0);
+  // The reversed observation passes the forward tests but would have
+  // to decelerate faster than gravity to reach the recorded final speed.
+  const reverse = supportMargin({ ...b, second: a.second, vy: -b.vy }, { ...a, second: b.second, vy: -a.vy }, 9.81);
+  assert(reverse.height > 0 && reverse.speed > 0 && reverse.braking < -0.00000417);
+  // The endpoint cubic is a separate diagnostic. Its initial normal force
+  // is not the mean force inferred from the measured midpoint velocity.
+  const h = b.second - a.second;
+  const initial = (6 * (b.y - a.y) / h - 4 * a.vy - 2 * b.vy) / h;
+  const mean = (mid.vy - a.vy) / (mid.second - a.second);
+  assertNear(640 * (initial + 9.81), -25781.48, "initial cubic force in newtons", 0.01);
+  assertNear(640 * (mean + 9.81), -9990.88, "first half mean force in newtons", 0.01);
+  const minimum = (4 * a.vy + 2 * b.vy - 9.81 * h) * h / 6;
+  assertNear((minimum - (b.y - a.y)) * 1e6, 7.59023, "minimum fixed-rate correction in micrometres", 0.00001);
 
   // Exact splits of a free fall and of uniform motion in zero gravity.
   for (const [gravity, first, middle, last] of [
@@ -501,6 +539,7 @@ test("the four-hoof descent before release violates support even without fitting
   ] as const)
     for (const span of [supportMargin(first, middle, gravity), supportMargin(middle, last, gravity), supportMargin(first, last, gravity)]) {
       assert.equal(span.height, 0);
+      assert.equal(span.braking, 0);
       assert.equal(span.speed, 0);
     }
 });
