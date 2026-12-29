@@ -5,7 +5,7 @@ import type { IPngHighRange } from "./IPngHighRange";
 import type { IPngTexels } from "./IPngTexels";
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
-import { encodeSrgbByteWith } from "./encodeSrgbByte";
+import { encodeSrgbByteWith } from "./encodeSrgbByteWith";
 
 /** Linear light to BT.709 primaries, by rows (Rec. ITU-R BT.2087; P3 likewise). */
 const TO_BT709: Readonly<

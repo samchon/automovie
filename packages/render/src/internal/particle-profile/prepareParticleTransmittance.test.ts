@@ -10,13 +10,11 @@ import { describe, test } from "vitest";
 
 import { AutoMovieRenderParticleProfile } from "../../scene/formation/AutoMovieRenderParticleProfile";
 import type { IPreparedParticleTransmittance } from "./IPreparedParticleTransmittance";
+import { evaluateParticleTransmittance } from "./evaluateParticleTransmittance";
 import { measureParticleCover } from "./measureParticleCover";
 import { prepareParticlePlacement } from "./prepareParticlePlacement";
-import {
-  evaluateParticleTransmittance,
-  prepareParticleTransmittance,
-  prepareParticleTransmittanceState,
-} from "./prepareParticleTransmittance";
+import { prepareParticleTransmittance } from "./prepareParticleTransmittance";
+import { prepareParticleTransmittanceState } from "./prepareParticleTransmittanceState";
 
 const CAMERA: IAutoMovieResolvedCamera = {
   position: { x: 0, y: 0, z: 10 },

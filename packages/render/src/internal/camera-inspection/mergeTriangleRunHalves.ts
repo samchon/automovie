@@ -40,12 +40,12 @@ function mergeRange(
     const x1: number = runs[at + 3]!;
     const y1: number = runs[at + 4]!;
     const z1: number = runs[at + 5]!;
-    if (x0 < minX || x0 !== x0) minX = x0;
-    if (y0 < minY || y0 !== y0) minY = y0;
-    if (z0 < minZ || z0 !== z0) minZ = z0;
-    if (x1 > maxX || x1 !== x1) maxX = x1;
-    if (y1 > maxY || y1 !== y1) maxY = y1;
-    if (z1 > maxZ || z1 !== z1) maxZ = z1;
+    if (x0 < minX || Object.is(x0, NaN)) minX = x0;
+    if (y0 < minY || Object.is(y0, NaN)) minY = y0;
+    if (z0 < minZ || Object.is(z0, NaN)) minZ = z0;
+    if (x1 > maxX || Object.is(x1, NaN)) maxX = x1;
+    if (y1 > maxY || Object.is(y1, NaN)) maxY = y1;
+    if (z1 > maxZ || Object.is(z1, NaN)) maxZ = z1;
   }
   out[dst] = minX;
   out[dst + 1] = minY;

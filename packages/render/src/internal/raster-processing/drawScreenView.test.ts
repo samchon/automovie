@@ -7,7 +7,7 @@ import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
 import { drawScreenView } from "./drawScreenView";
 import { encodeSrgb } from "./encodeSrgb";
-import { encodeSrgbByteWith } from "./encodeSrgbByte";
+import { encodeSrgbByteWith } from "./encodeSrgbByteWith";
 
 /** View one pixel whose channels are the given 16-bit shares. */
 function view(transfer: "pq" | "hlg", primaries: "bt709" | "bt2020", values: readonly [number, number, number]): number[] {
