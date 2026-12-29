@@ -1500,7 +1500,7 @@ describe("keeps the public surface of Growth presets", () => {
     }
   });
   test("Jellyfish keeps the bell and a keyed strand as its length changes", () => {
-    type Tube = IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube, string>;
+    type Station = IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeTube.IStation, string>;
     for (const tentacleLinks of [1, 3]) {
       const part = Jellyfish.part({ tentacles: 1, arms: 0, tentacleLinks });
       readPart(part, (animal) => {
@@ -1512,9 +1512,11 @@ describe("keeps the public surface of Growth presets", () => {
       for (let i = 1; i <= tentacleLinks; ++i) {
         const link: IAutoMoviePartUse["part"] = tentacle.uses["link" + i]!.part;
         assert.ok(link.type === "leaf" && link.element.shape.type === "tube");
-        const [root, tip]: Tube["stations"] = link.element.shape.stations;
-        assert.deepEqual(root!.outer, { operator: "*", left: 0.25, right: 0.012 });
-        assert.deepEqual(tip!.outer, { operator: "*", left: 0.85, right: root!.outer });
+        const root: Station | undefined = link.element.shape.stations[0];
+        const tip: Station | undefined = link.element.shape.stations[1];
+        assert.ok(root && tip);
+        assert.deepEqual(root.outer, { operator: "*", left: 0.25, right: 0.012 });
+        assert.deepEqual(tip.outer, { operator: "*", left: 0.85, right: root.outer });
       }
       const strand = directChild(part, "tentacle1", Array.from({ length: tentacleLinks }, (_, i) => [
         i ? "tentacle1Link" + (i + 1) : "tentacle1",
