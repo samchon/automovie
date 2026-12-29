@@ -834,6 +834,75 @@ test("symmetric twin lookup indexes parts by solid identity instead of scanning 
   );
 });
 
+test("symmetric twin lookup preserves distinct solid identity when midline and paired parts share identical frames", () => {
+  const ballAt = (
+    cx: number,
+    cy: number,
+    radius: number,
+    detail: number,
+  ): ILoftSolid =>
+    prepareLoftSolid({
+      detail,
+      rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const level: number = (Math.PI * i) / 8;
+        const wide: number = radius * sinBinary64(level);
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+          const turn: number = (Math.PI * j) / 8;
+          return [
+            cx + wide * cosBinary64(turn),
+            cy - radius * cosBinary64(level),
+            wide * sinBinary64(turn),
+          ];
+        });
+      }),
+      start: [cx, cy - radius, 0],
+      end: [cx, cy + radius, 0],
+    });
+  // Distinct solids all sharing only `frame = null` and `frame = REFLECTED`:
+  // midline `trunk` and `head` must reflect onto themselves, while `arm` and `hip`
+  // must reflect onto their own same-solid twins without collapsing across solids.
+  const trunkSolid: ILoftSolid = ballAt(0, 0, 7, 3);
+  const headSolid: ILoftSolid = ballAt(0, 14, 5, 3);
+  const armSolid: ILoftSolid = ballAt(11, 4, 4, 3);
+  const hipSolid: ILoftSolid = ballAt(11, -10, 4, 3);
+  const tree: ILoftComposition = {
+    type: "union",
+    radius: 0,
+    children: [
+      part("arm.right", armSolid, REFLECTED),
+      part("hip.right", hipSolid, REFLECTED),
+      part("trunk", trunkSolid, null),
+      part("head", headSolid, null),
+      part("arm.left", armSolid, null),
+      part("hip.left", hipSolid, null),
+    ],
+  };
+  const mesh: ILoftMesh = contourLoftComposition(tree, true);
+  const half: number = mesh.owners.length / 2;
+  assert.ok(half > 0);
+  const expectedTwin: Readonly<Record<string, string>> = {
+    trunk: "trunk",
+    head: "head",
+    "arm.left": "arm.right",
+    "hip.left": "hip.right",
+  };
+  const seenPositive: Set<string> = new Set();
+  const seenReflected: Set<string> = new Set();
+  for (let v: number = 0; v < half; ++v) {
+    const posName: string = mesh.parts[mesh.owners[v]!]!;
+    const refName: string = mesh.parts[mesh.owners[half + v]!]!;
+    seenPositive.add(posName);
+    seenReflected.add(refName);
+    assert.equal(
+      refName,
+      expectedTwin[posName],
+      `vertex ${v} (${posName}) reflected onto ${refName} instead of ${expectedTwin[posName]}`,
+    );
+  }
+  assert.deepEqual([...seenPositive].sort(), ["arm.left", "head", "hip.left", "trunk"]);
+  assert.deepEqual([...seenReflected].sort(), ["arm.right", "head", "hip.right", "trunk"]);
+});
+
 test("rejects non-representable infinite grid extents immediately instead of looping in octave computation", () => {
   const base: ILoftSolid = ball(0, 0.01);
   const hugeSolid: ILoftSolid = {

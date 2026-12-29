@@ -1453,10 +1453,8 @@ function contourLoftTree(
   const twins: Int32Array = new Int32Array(symmetric ? placed.length : 0);
   if (symmetric) {
     const bySolid: Map<ILoftSolid, number[]> = new Map();
-    const placedSolids: ILoftSolid[] = new Array<ILoftSolid>(placed.length);
     for (let i: number = 0; i < placed.length; ++i) {
       const solid: ILoftSolid = placedSolids[i]!;
-      placedSolids[i] = solid;
       const bucket: number[] | undefined = bySolid.get(solid);
       if (bucket) bucket.push(i);
       else bySolid.set(solid, [i]);
@@ -1503,7 +1501,7 @@ function contourLoftTree(
       own(owner, readLoftSolid(part, x, y, z)!);
       continue;
     }
-    const { triangles } = part.solid;
+    const { triangles } = placedSolids[owner]!;
     const s1: number = hit[1]!;
     const s2: number = hit[2]!;
     own(owner, {

@@ -45,12 +45,20 @@ export function findClearLoftRuns(
     precomputedSolids ?? placed.map((p) => p.solid);
   const partBoxes: Float64Array =
     precomputedBoxes ?? computePartWorldBoxes(placed, solids);
-  const partIndex: Map<ILoftComposition.IPart, number> = new Map();
-  for (let i: number = 0; i < partCount; ++i) partIndex.set(placed[i]!, i);
+  const partQueues: Map<ILoftComposition.IPart, IPartOwnerQueue> = new Map();
+  for (let i: number = 0; i < partCount; ++i) {
+    const part: ILoftComposition.IPart = placed[i]!;
+    let queue: IPartOwnerQueue | undefined = partQueues.get(part);
+    if (queue === undefined) {
+      queue = { indices: [], cursor: 0 };
+      partQueues.set(part, queue);
+    }
+    queue.indices.push(i);
+  }
   const partPositive: Uint8Array = new Uint8Array(partCount);
   const boundedRoot: IBoundedNode | null = buildBoundedNode(
     rooted,
-    partIndex,
+    partQueues,
     partBoxes,
     partPositive,
     true,
@@ -67,11 +75,7 @@ export function findClearLoftRuns(
     const { frame, holds, folds } = part;
     const { positions, normals, triangles, nodes, bounds, detail, rise, period } = solid;
     const mirrorMargin: number = 4 * detail + 2 * unit + rise;
-    if (symmetric) {
-      // `partBoxes` already stores world AABB padded by `rise`; subtract `rise` for exact max X.
-      const worldMaxX: number = partBoxes[6 * owner + 3]! - rise;
-      if (worldMaxX <= mirrorMargin) continue;
-    }
+    if (symmetric && partBoxes[6 * owner + 3]! <= mirrorMargin) continue;
     const charts: Float64Array = chartsOf ? chartsOf(owner) : solid.charts;
     const open: boolean = period === 0;
     const sampleCount: number = positions.length / 3;
@@ -534,6 +538,11 @@ function triFacing(
   );
 }
 
+interface IPartOwnerQueue {
+  readonly indices: number[];
+  cursor: number;
+}
+
 interface IBoundedNode {
   readonly minX: number;
   readonly minY: number;
@@ -592,14 +601,15 @@ function computePartWorldBoxes(
 
 function buildBoundedNode(
   node: ILoftComposition,
-  partIndex: ReadonlyMap<ILoftComposition.IPart, number>,
+  partQueues: ReadonlyMap<ILoftComposition.IPart, IPartOwnerQueue>,
   partBoxes: Float64Array,
   partPositive: Uint8Array,
   positive: boolean,
 ): IBoundedNode | null {
   if (node.type === "part") {
-    const owner: number | undefined = partIndex.get(node);
-    if (owner === undefined) return null;
+    const queue: IPartOwnerQueue | undefined = partQueues.get(node);
+    if (queue === undefined || queue.cursor >= queue.indices.length) return null;
+    const owner: number = queue.indices[queue.cursor++]!;
     if (positive) partPositive[owner] = 1;
     const o: number = 6 * owner;
     return {
@@ -625,7 +635,7 @@ function buildBoundedNode(
       positive && (node.type === "union" || i === 0);
     const child: IBoundedNode | null = buildBoundedNode(
       node.children[i]!,
-      partIndex,
+      partQueues,
       partBoxes,
       partPositive,
       childPositive,

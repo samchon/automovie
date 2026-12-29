@@ -155,5 +155,14 @@ describe("findClearLoftRuns", () => {
     const symRuns = findClearLoftRuns(symTree, [limb, negTwin], true, 1.0);
     assert.equal(symRuns.length, 1);
     assert.equal(symRuns[0]!.owner, 0);
+
+    // 5. Repeated identical IPart reference (with `middle` already populated) is treated as
+    //    two distinct occurrences so overlapping duplicates cannot pass as a clear single-part run.
+    const dupTree: ILoftComposition = {
+      type: "union",
+      radius: 1.0,
+      children: [limb, limb],
+    };
+    assert.equal(findClearLoftRuns(dupTree, [limb, limb], false, 1.0).length, 0);
   });
 });
