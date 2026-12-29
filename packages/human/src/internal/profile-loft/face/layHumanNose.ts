@@ -170,7 +170,7 @@ export function layHumanNose(
   return {
     half: width / 2, long, rim: BLADE[own] * width / 2, tip, root: read(sellion), alare: place(width / 2, WING[0] * long, WING[1] * long), slope: sin / cos, out: [0, -cos, sin], place,
     nostril: {
-      left, ahead: middle, length, breadth, turned,
+      left, outer: left + outer, ahead: middle, length, breadth, turned,
       // An underside that lies as flat as the opening already carries it as it is.
       rear: middle + rear, tilt: Math.max(0, AutoMovieGeometryMath.sin(fall) / AutoMovieGeometryMath.cos(fall)),
     },

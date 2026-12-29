@@ -35,6 +35,8 @@ export interface IHumanNose {
 export namespace IHumanNose {
   /** A drop round its middle, in a plane that rises less than the underside. */
   export interface INostril {
+    /** Outermost point of the rotated opening, in millimetres from the midline. */
+    readonly outer: number;
     /** Way ahead of its rear end, where its plane meets the underside. */
     readonly rear: number;
     /** How far that plane falls out of the nose for each millimetre ahead. */

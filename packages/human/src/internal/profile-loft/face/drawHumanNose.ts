@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -61,13 +61,27 @@ const FREE: number = 0.85;
 const OVER: number = 0.08;
 /** The ridge stands at least this share of the length over the cheek, also where it comes up from under that skin. */
 const LEAST: number = 0.1;
-/** Heights of a section over its foot at which its points lie. */
-const HEIGHTS: readonly number[] = [
-  1, 0.985, 0.93, 0.83, 0.7, 0.54, 0.38, 0.23, 0.1, 0,
+/**
+ * ESTIMATE: keep the crest and closing ring. On a steep wall put
+ * a column at the cheek and one on either side within the first
+ * quarter of each return. Ordinary heights span the full section.
+ * Wall heights count from the foot in shares of exposed height
+ * above it and buried depth below it.
+ */
+const HEIGHTS: readonly (readonly [ordinary: number, wall: number])[] = [
+  [1, 1], [0.985, 0.98], [0.93, 0.91], [0.83, 0.78], [0.7, 0.58],
+  [0.54, 0.34], [0.38, 0.12], [0.23, 0], [0.1, -0.25], [0, -1],
 ];
-/** The foot lies so far under the skin of the face that the side crosses it steeply, and the body still deeper beside the midline and on it. Shares of the length. */
+/** Depth past the foot and burial beside the midline and on it, in shares of the length. */
 const UNDER: number = 0.2;
 const BEHIND = { beside: 0.35, middle: 0.5 } as const;
+/**
+ * ESTIMATE: bring the lower half of the wall four fifths of the way
+ * towards the cheek tangent. Leave a finite crossing for the union.
+ * Introduce the return between turns of about 18 and 34 degrees,
+ * expressed as tangents. Release it as the tip replaces the wall.
+ */
+const RETURN = { wall: 0.5, share: 0.8, turn: [1 / 3, 2 / 3] } as const;
 
 /**
  * The tip is round about its middle, and its foremost place is the pronasale: its radius on the midline as a share of the length, and half
@@ -92,8 +106,8 @@ interface IOval {
  * The wing rises obliquely out of the cheek, is widest and highest at the alare and runs thinner into the side of the tip. Its free rim
  * is an arch from the cheek to the tip. It rises less to the front than the columella, so one hardly looks into the nose from before it.
  *
- * ESTIMATE: an angle of 75 degrees between both alaria at the tip, 80.9 +- 8.3 on women, a wing 12 mm high on a nose 32.6 mm wide, and a
- * rim 1.5 mm over the subnasale at the widest place, over which the columella shows by as much from the side.
+ * ESTIMATE: an angle of 75 degrees between both alaria at the tip, 80.9 +- 8.3 on women, and a wing 12 mm high on a nose 32.6 mm wide.
+ * The lower controls locate the lining. The free edge rises over the chord from the insertion to the lobule.
  */
 const WING: readonly IOval[] = [
   { ahead: -0.62, aside: 0.6, inside: 0.15, low: -0.04, high: -0.38 },
@@ -107,6 +121,8 @@ const WING: readonly IOval[] = [
  * the lobule equator, so the fading alar groove stays proportionate across upturned and flatter nasal tips).
  */
 const WING_FRONT = { ahead: 0.6, aside: 0.518, inside: 0.22, low: -0.02, high: 0.055 } as const;
+/** ESTIMATE: the arch rises by up to one fifth of the available blade breadth above its chord. */
+const ARCH: number = 0.2;
 /** Powers of its section: under the middle it is a rim round by about half its thickness beside the nostril, and upwards it thins out into the wall. */
 const RIM: readonly [under: number, upper: number] = [0.72, 1.35];
 /** Ways ahead at which the wing ends in the cheek and in the tip. */
@@ -264,21 +280,43 @@ export function drawHumanNose(
     size: number = 1,
   ): AutoMovieVector3Tuple[] => {
     const [foot, own]: [number, number] = [base * half, crest * half];
-    const cheek: number = Math.min(ridge - LEAST * long, skin(foot, level));
+    const support = skin(foot, level);
+    const cheek: number = Math.min(ridge - LEAST * long, support);
     const high: number = ridge - cheek;
+    const buried = UNDER * long;
     const width: (under: number) => number =
-      prepareHumanNoseWall(high, foot, own, tip, size * round, size * wide, UNDER * long);
-    const side = HEIGHTS.map((
-      height,
-    ): readonly [left: number, ahead: number] => {
-      const under: number = (1 - height) * (high + UNDER * long);
-      return [width(under), ridge - under];
+      prepareHumanNoseWall(high, foot, own, tip, size * round, size * wide, buried);
+    const last = width(high + buried);
+    const beside = skin(last, level);
+    // The buried continuation in prepareHumanNoseWall widens by
+    // run = buried * tangent / (1 + tangent). Its tangent vector
+    // at the foot is therefore (run, buried - run) in left/depth.
+    // Compare it to the cheek secant by cross product over dot product.
+    const run = last - foot;
+    const drop = Math.max(0, support - beside);
+    const depth = buried - run;
+    const turn = run > 0 ? run * (depth - drop) / (run * run + depth * drop) : 0;
+    const wall = U.smoothstepBetween(...RETURN.turn, turn) * (1 - U.smoothstep(tip)) *
+      U.smoothstepBetween(0, high, ridge - support);
+    const side = HEIGHTS.map(([height, station]) => {
+      const ordinary = (1 - height) * (high + buried);
+      const anchored = high - station * (station < 0 ? buried : high);
+      const under = ordinary + wall * (anchored - ordinary);
+      const left = height === 0 ? last : width(under);
+      if (wall === 0) return place(left, ridge - under, level);
+      // Reduce the signed gap without moving the intersection. The
+      // cubic weight is flat at the foot and dies with zero slope at
+      // both ends, so the columns beside the foot retain its tangent.
+      const distance = under - high;
+      const span = distance < 0 ? RETURN.wall * high : buried;
+      const gap = distance - (left - foot) * drop / run;
+      const shift = RETURN.share * wall * gap * U.smoothstepBetween(span, 0, Math.abs(distance));
+      return place(left, ridge - under + shift, level);
     });
-    const [last] = side.at(-1)!;
     const back: number = skin(0, level) - BEHIND.middle * long;
     return [
-      ...side.map(([left, on]) => place(left, on, level)),
-      place(0.95 * last, skin(last, level) - BEHIND.beside * long, level),
+      ...side,
+      place(0.95 * last, beside - BEHIND.beside * long, level),
       place(0.5 * last, back, level),
       place(0, back, level),
     ];
@@ -311,20 +349,39 @@ export function drawHumanNose(
   /** Where the body starts under the skin between the brows. */
   const start: number = top - OVER * down;
 
+  // The underside tilts with the person's nose. Read the arch in
+  // world height, then lift along the section so it stays in its plane.
+  const insertion = WING[1]!;
+  const heightOf = ({ ahead, low }: IOval): number => place(0, ahead * long, low * long)[1];
+  const rear = heightOf(insertion);
+  const rise = heightOf(wingFront) - rear;
+  const blade = half - nose.nostril.outer;
+  const arch = (row: IOval): number => {
+    const t = (row.ahead - insertion.ahead) / (wingFront.ahead - insertion.ahead);
+    if (t <= 0 || t >= 1 || blade <= 0 || nose.out[1] >= 0) return 0;
+    const height = rear + rise * t + 4 * ARCH * blade * t * (1 - t);
+    // The correction below varies as the square of the way down.
+    // Half a semiaxis bounds its derivative by the original descent.
+    return Math.min(long * (row.low - row.high) / 4, Math.max(0, height - heightOf(row)) / -nose.out[1]);
+  };
   const oval = (
     { ahead: on, aside, inside, low, high }: IOval,
     [under, upper]: readonly [number, number],
+    lift: number,
   ): AutoMovieVector3Tuple[] => Array.from({ length: POINTS }, (_, i) => {
     const [cos, sin]: AutoMovieVector2Tuple = towards(2 * Math.PI * i / POINTS);
     const bent = (way: number, power: number): number => Math.sign(way) * AutoMovieGeometryMath.pow(Math.abs(way), power);
     const [left, out]: [number, number] = i < POINTS / 2
       ? [bent(cos, under), bent(sin, under)]
       : [bent(cos, upper), sin];
-    return place(
-      half * ((aside + inside) / 2 + (aside - inside) / 2 * left),
-      on * long,
-      long * ((low + high) / 2 + (low - high) / 2 * out),
-    );
+    const x = half * ((aside + inside) / 2 + (aside - inside) / 2 * left);
+    const down = long * ((low + high) / 2 + (low - high) / 2 * out);
+    // Leave the opening and its lining alone. The free half of the
+    // blade carries the arch, fading tangentially to the widest point.
+    const raised = lift > 0 && out > 0 && x > nose.nostril.outer
+      ? lift * out * out * U.smoothstepBetween(nose.nostril.outer, half - blade / 2, x)
+      : 0;
+    return place(x, on * long, down - raised);
   });
   const body = (
     ovals: readonly IOval[],
@@ -341,7 +398,10 @@ export function drawHumanNose(
     );
     return {
       detail,
-      rows: ovals.map((one) => oval(one, one === wingTerminal || one === columellaTerminal ? [1, 1] : power)),
+      rows: ovals.map((one) => oval(
+        one, one === wingTerminal || one === columellaTerminal ? [1, 1] : power,
+        power === RIM ? arch(one) : 0,
+      )),
       start: end(ovals[0]!, ends[0]),
       end: end(ovals.at(-1)!, ends[1]),
     };
