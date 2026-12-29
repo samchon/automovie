@@ -33,6 +33,14 @@ const RISE_ROUNDING: number = 2e-15;
 const SINGLE_LCA_PEER_MAX_PULL: number =
   (1 / 6 + 1 - Math.sqrt(2 / 3)) / 2 + powBinary64(2 / 3, 1.5) / 6;
 /**
+ * Exact closed-form base coefficient for a sole active peer nested inside
+ * either target child (`union(R, union(R_sub, peer, target), otherTarget)` or
+ * symmetric order) with unit holds on all three leaves:
+ * `halfSep <= R_sub / 12 + NESTED_SOLE_PEER_UNIT_HOLD_BASE * R`.
+ */
+const NESTED_SOLE_PEER_UNIT_HOLD_BASE: number =
+  (1 - Math.sqrt(2 / 3)) / 2 + powBinary64(2 / 3, 1.5) / 6;
+/**
  * Interval-certified ceiling table for the 3-vector coupled upper bound on
  * `halfSep / width` of `union(R, peer, first, second)` with unit hold on `peer`
  * and `seatedLowerOne / width <= knot / 32` (`knot = 0..7`), generated from the
@@ -489,7 +497,6 @@ function isBisectorClearOfPeers(
     width,
     onePart,
     otherPart,
-    firstTarget,
     lca,
     pathOne,
     oneChildAtLca,
@@ -759,26 +766,44 @@ function isBisectorClearOfPeers(
       }
     }
 
-    // Verify pairwise gap-fill freedom across all active leaves using true `d_leaf` lower bounds.
+    // Verify pairwise gap-fill freedom across active leaves inside `lca` using true
+    // `d_leaf` lower bounds. Single-leaf pure-union ancestors strictly above `lca`
+    // only blend with the whole `lca` reading (multiplying `w_one` and `w_other`
+    // identically) and have `gap.behind <= 1/2`, so their worst-case `gap.filled`
+    // pull (`<= LOFT_ROOM * detail`) is charged directly into `pAfter` below.
+    const ancestorAboveLca: Set<ILoftComposition.IPart> = new Set();
+    for (let k: number = 0; k < activePeers.length; ++k) {
+      if (activePeers[k]!.childIndexAtLca < 0) ancestorAboveLca.add(activePeers[k]!.part);
+    }
     const activeList: ILoftComposition.IPart[] = Array.from(activeSet);
+    const ancestorGapRisk: Set<ILoftComposition.IPart> = new Set();
     for (let a: number = 0; a < activeList.length; ++a) {
       const pa: ILoftComposition.IPart = activeList[a]!;
       const la: number = gapLowerMap.get(pa)!;
+      const aAbove: boolean = ancestorAboveLca.has(pa);
       for (let b: number = a + 1; b < activeList.length; ++b) {
         const pb: ILoftComposition.IPart = activeList[b]!;
         const lb: number = gapLowerMap.get(pb)!;
         const pairGapAB: number =
           2 * LOFT_ROOM * Math.min(pa.solid.detail, pb.solid.detail);
-        if (la + lb < pairGapAB) return false;
+        if (la + lb < pairGapAB) {
+          const bAbove: boolean = ancestorAboveLca.has(pb);
+          if (!aAbove && !bAbove) return false;
+          if (aAbove) ancestorGapRisk.add(pa);
+          if (bAbove) ancestorGapRisk.add(pb);
+        }
       }
     }
 
-    const lowerAtHalf: number = lowerBoundLoftUnionTree(
-      tree,
-      (leaf) => effectiveMap.get(leaf) ?? Infinity,
-      true,
-      prefixFloor,
-    );
+    const lowerAtHalf: number =
+      ancestorGapRisk.size === 0
+        ? lowerBoundLoftUnionTree(
+            tree,
+            (leaf) => effectiveMap.get(leaf) ?? Infinity,
+            true,
+            prefixFloor,
+          )
+        : -Infinity;
     const treePullAtHalf: number =
       lowerAtHalf === -Infinity ? Infinity : halfSep - lowerAtHalf;
 
@@ -815,17 +840,30 @@ function isBisectorClearOfPeers(
       readonly childIndex: number;
       readonly children: readonly (number | null)[];
       readonly singleActiveLeaf: boolean;
+      readonly singleUnitHold: boolean;
+      readonly gapPull: number;
     }[] = [];
     let hasAbovePeers: boolean = false;
     for (let d: number = lcaDepth - 1; pAfter < Infinity && d >= 0; --d) {
       const { node, childIndex } = pathOne[d]!;
       const children: (number | null)[] = new Array<number | null>(node.children.length).fill(null);
       let activeLeafCount: number = 0;
+      let levelGapRisk: boolean = false;
+      let singleLeafDetail: number = 0;
+      let singleUnitHold: boolean = false;
       for (let j: number = 0; j < node.children.length; ++j) {
         if (j === childIndex) continue;
         const countInChild: number = countActiveLeaves(node.children[j]!, activeSet);
         if (countInChild === 0) continue;
         activeLeafCount += countInChild;
+        if (ancestorGapRisk.size > 0) {
+          for (const riskLeaf of ancestorGapRisk) {
+            if (containsLeaf(node.children[j]!, riskLeaf)) {
+              levelGapRisk = true;
+              singleLeafDetail = Math.max(singleLeafDetail, riskLeaf.solid.detail);
+            }
+          }
+        }
         const subLow: number = lowerBoundLoftUnionTree(
           node.children[j]!,
           (leaf) => (activeSet.has(leaf) ? effectiveMap.get(leaf)! : Infinity),
@@ -839,12 +877,27 @@ function isBisectorClearOfPeers(
         children[j] = subLow;
       }
       if (activeLeafCount > 0) {
+        if (levelGapRisk && activeLeafCount > 1) {
+          pAfter = Infinity;
+          break;
+        }
+        if (activeLeafCount === 1 && levelGapRisk) {
+          for (let k: number = 0; k < activePeers.length; ++k) {
+            const peerPart: ILoftComposition.IPart = activePeers[k]!.part;
+            if (ancestorGapRisk.has(peerPart) && containsLeaf(node, peerPart)) {
+              singleUnitHold = peerUnitHolds[k]!;
+              break;
+            }
+          }
+        }
         hasAbovePeers = true;
         ancestorLevels.push({
           radius: node.radius,
           childIndex,
           children,
           singleActiveLeaf: activeLeafCount === 1,
+          singleUnitHold,
+          gapPull: levelGapRisk ? LOFT_ROOM * singleLeafDetail : 0,
         });
       }
     }
@@ -863,7 +916,8 @@ function isBisectorClearOfPeers(
         for (let j: number = 0; j < postChildLowers.length; ++j)
           acc = foldOne(acc, postChildLowers[j]!, width);
         for (let lvl: number = 0; lvl < ancestorLevels.length; ++lvl) {
-          const { radius, childIndex, children, singleActiveLeaf } = ancestorLevels[lvl]!;
+          const { radius, childIndex, children, singleActiveLeaf, singleUnitHold, gapPull } =
+            ancestorLevels[lvl]!;
           let levelAcc: number = Infinity;
           for (let j: number = 0; j < children.length; ++j) {
             const val: number | null = j === childIndex ? acc : children[j]!;
@@ -874,7 +928,11 @@ function isBisectorClearOfPeers(
             const bounded: number = acc - ANCESTOR_SINGLE_PEER_MAX_PULL * radius;
             if (bounded > levelAcc) levelAcc = bounded;
           }
-          acc = levelAcc;
+          // When a single ancestor leaf has unit hold, `W_lca >= 2/3` and `gap.behind <= 1/2`
+          // force `d_sib >= acc`, so `d_sib + acc >= 2 * acc >= 2 * gapPull` precludes gap-fill.
+          const effectiveGapPull: number =
+            singleActiveLeaf && singleUnitHold && acc >= gapPull ? 0 : gapPull;
+          acc = levelAcc - effectiveGapPull;
         }
         return acc;
       };
@@ -911,12 +969,31 @@ function isBisectorClearOfPeers(
 
     // If every active peer was post-target or strictly above `lca`, only the pair
     // `(one, other)` remains inside `lca`: `d_lca >= halfSep - width / 6`.
-    if (pAfter < Infinity && preTargetPeers.length === 0) {
-      const totalPull: number = width / 6 + pAfter;
-      if (totalPull < halfSep) return true;
-      if (totalPull < sMinMax) {
-        sMinMax = totalPull;
+    // Even when pre/in-target peers remain active inside `lca` (for example a distant
+    // nested leaf kept active only by a larger ancestor radius), `lowerBoundLoftUnionTree`
+    // on `lca` alone plus `pAfter` gives a tighter valid pull bound than `treePullAtHalf`.
+    if (pAfter < Infinity) {
+      const lcaPull: number =
+        preTargetPeers.length === 0
+          ? width / 6 + pAfter
+          : (() => {
+              const lcaLow: number = lowerBoundLoftUnionTree(
+                lca,
+                (leaf) => (activeSet.has(leaf) ? effectiveMap.get(leaf)! : Infinity),
+                true,
+                prefixFloor,
+              );
+              return lcaLow === -Infinity ? Infinity : halfSep - lcaLow + pAfter;
+            })();
+      if (lcaPull < halfSep) return true;
+      if (preTargetPeers.length === 0 && lcaPull < sMinMax) {
+        sMinMax = lcaPull;
         continue;
+      }
+      if (lcaPull < sMinMax) {
+        const nextAsymLca: number = Math.max(0, lcaPull - width / 6);
+        sMinMax = lcaPull;
+        if (nextAsymLca < asymMax) asymMax = nextAsymLca;
       }
     }
 
@@ -963,21 +1040,47 @@ function isBisectorClearOfPeers(
         continue;
       }
       if (
-        solePeer.childIndexAtLca === firstTargetChild &&
+        (solePeer.childIndexAtLca === firstTargetChild ||
+          solePeer.childIndexAtLca === lastTargetChild) &&
         solePeer.dominatorNode !== null &&
         solePeer.dominatorNode.type === "union" &&
-        solePeer.dominatorTarget === firstTarget &&
-        (solePeer.dominatorChildIndex < solePeer.dominatorTargetChildIndex ||
-          solePeer.dominatorNode.children.length === 2)
+        (solePeer.dominatorTarget === onePart || solePeer.dominatorTarget === otherPart)
       ) {
-        const domRadius: number = Math.max(width, solePeer.dominatorNode.radius);
-        const anyHoldPull: number = SINGLE_LCA_PEER_ANY_HOLD_MAX_PULL * domRadius + pAfter;
-        if (anyHoldPull < halfSep) return true;
-        const nextAsymSingle: number = Math.max(0, anyHoldPull - width / 6);
-        if (anyHoldPull >= sMinMax && nextAsymSingle >= asymMax) return false;
-        sMinMax = Math.min(sMinMax, anyHoldPull);
-        asymMax = Math.min(asymMax, nextAsymSingle);
-        continue;
+        const otherUnitHold: boolean =
+          soleUnitHold &&
+          oneUnitHold &&
+          hasUnitHoldInBall(
+            otherPart,
+            cx,
+            cy,
+            cz,
+            ballR,
+            otherSigned,
+            sUpper,
+            holdMinimaOf,
+          );
+        const domRadius: number = solePeer.dominatorNode.radius;
+        const canUseAnyHold: boolean =
+          solePeer.dominatorChildIndex < solePeer.dominatorTargetChildIndex ||
+          solePeer.dominatorNode.children.length === 2;
+        let nestedPull: number = Infinity;
+        if (otherUnitHold) {
+          nestedPull =
+            domRadius / 12 + NESTED_SOLE_PEER_UNIT_HOLD_BASE * width + pAfter;
+        }
+        if (canUseAnyHold) {
+          const anyHoldPull: number =
+            SINGLE_LCA_PEER_ANY_HOLD_MAX_PULL * Math.max(width, domRadius) + pAfter;
+          if (anyHoldPull < nestedPull) nestedPull = anyHoldPull;
+        }
+        if (nestedPull < halfSep) return true;
+        if (nestedPull < Infinity) {
+          const nextAsymSingle: number = Math.max(0, nestedPull - width / 6);
+          if (nestedPull >= sMinMax && nextAsymSingle >= asymMax) return false;
+          sMinMax = Math.min(sMinMax, nestedPull);
+          asymMax = Math.min(asymMax, nextAsymSingle);
+          continue;
+        }
       }
     } else if (
       pAfter < Infinity &&

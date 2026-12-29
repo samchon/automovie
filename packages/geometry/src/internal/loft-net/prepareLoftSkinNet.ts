@@ -291,7 +291,7 @@ export function prepareLoftSkinNet(
     if (b < c && b < count && ob !== oc) cross([b, c]);
     if (c < a && c < count && oc !== oa) cross([c, a]);
   }
-  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(
+  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).flatMap(
     ({ order: chain, closed }) => {
       // The crossing still belongs to its original mesh edge. Only
       // the path that carries offsets needs the measured arc order.
@@ -308,7 +308,7 @@ export function prepareLoftSkinNet(
       const { on, comes } = crossings[order.find((i) => crossings[i]!.comes)!]!;
       const { which, ahead, side } = comes!;
       const [part, other]: [number, number] = [on[which]!.part, on[1 - which]!.part];
-      const { looked, reached, marks } = measureLoftRim({
+      const measured = measureLoftRim({
         closed,
         far: unit,
         lines: order.map((i) => {
@@ -327,7 +327,9 @@ export function prepareLoftSkinNet(
           from: { along: station, turn, length: 0, share: 0 },
           cell, holds, coming: { ahead, side }, near: LANDED * unit,
         }),
-      })!;
+      });
+      if (!measured) return [];
+      const { looked, reached, marks } = measured;
       const samples: readonly ILoftSkinNet.IRimSample[] = looked.map(({ met: { places } }, i) => {
         const footOn = (one: number, j: 0 | 1): ILoftSkinNet.IRimFoot => ({
           station: along(one, places[j].station), turn: places[j].turn,
@@ -335,11 +337,11 @@ export function prepareLoftSkinNet(
         });
         return { way: reached[i]!, on: [footOn(part, 0), footOn(other, 1)] };
       });
-      return {
+      return [{
         order, closed, samples,
         ways: marks.map((i) => reached[i]!),
         facing: faceLoftRim(looked.map(({ met }) => met), samples, [slides[part]!, slides[other]!]),
-      };
+      }];
     },
   );
   const forms: readonly number[] = Array.from(

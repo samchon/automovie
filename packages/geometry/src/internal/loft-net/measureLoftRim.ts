@@ -59,31 +59,45 @@ export function measureLoftRim({ lines, closed, leave, far, same }: {
       ...first,
       turn: last.turn + (first.turn - last.turn) - Math.round(first.turn - last.turn),
     });
+  } else {
+    // An open rim parameterized by `turn` must advance along one direction;
+    // travelling more than `far` in both `+turn` and `-turn` means the rim
+    // folds back across the same meridians where `leave(turn)` is multi-valued.
+    let positiveWay: number = 0;
+    let negativeWay: number = 0;
+    for (let i: number = 1; i < known.length; ++i) {
+      const prev: ILoftRimLine = known[i - 1]!;
+      const next: ILoftRimLine = known[i]!;
+      const dt: number = next.turn - prev.turn;
+      if (dt > 0) positiveWay += apart(prev.met, next.met);
+      else if (dt < 0) negativeWay += apart(prev.met, next.met);
+    }
+    if (positiveWay > far && negativeWay > far) return null;
   }
 
   const looked: ILoftRimLine[] = [known[0]!];
   const reached: number[] = [0];
   const marks: number[] = [0];
-  const visit = (to: ILoftRimLine, depth: number): void => {
+  const visit = (to: ILoftRimLine, depth: number): boolean => {
     const from: ILoftRimLine = looked.at(-1)!;
     const way: number = apart(from.met, to.met);
-    if (way > far && depth < DEPTH && !still) {
+    if (way > far && !still) {
+      if (depth >= DEPTH) return false;
       const turn: number = (from.turn + to.turn) / 2;
       const holds = shareLoftHolds(from, to, 0.5);
       const met: ILoftRimMeeting | null = leave(
         to.along, turn, to.met.places[1].cell, holds, [from.met.places[0], to.met.places[0]],
       );
-      if (met) {
-        visit({ along: to.along, turn, met, holds }, depth + 1);
-        visit(to, depth + 1);
-        return;
-      }
+      if (!met) return false;
+      return visit({ along: to.along, turn, met, holds }, depth + 1)
+        && visit(to, depth + 1);
     }
     looked.push(to);
     reached.push(reached.at(-1)! + way);
+    return true;
   };
   for (const line of known.slice(1)) {
-    visit(line, 0);
+    if (!visit(line, 0)) return null;
     marks.push(looked.length - 1);
   }
   return { still, known, looked, reached, marks };

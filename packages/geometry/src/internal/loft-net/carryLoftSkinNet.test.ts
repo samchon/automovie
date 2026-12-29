@@ -1259,8 +1259,9 @@ test("findAddedLoftJoins certifies shared-skin holds via local BVH bounds, uses 
     ),
   );
 
-  // 5. Foot-like ancestor peer strictly above `lca` (`union(R_foot, foot, union(R_toes, ...))`)
-  // and nested `digit` target (`union(R_lca, union(R_thumb, palm, union(R_nail, thumb, thumbNail)), index)`):
+  // 5. Foot-like ancestor peer strictly above `lca` (`union(R_foot, foot, union(R_toes, ...))`),
+  // nested `lastTargetChild` digit (`union(R_toes, bigtoe, union(R_nail, indextoe, indextoeNail))`),
+  // and nested `firstTargetChild` with `R_sub > width` (`union(R_hand, union(R_thumb, palm, thumb), index)`):
   const footLike = (footR: number = 18): ILoftComposition => union(
     6.5,
     part("foot", fineBall(footR, [0, -16, 0], 1.0)),
@@ -1276,6 +1277,81 @@ test("findAddedLoftJoins certifies shared-skin holds via local BVH bounds, uses 
   assert.deepEqual(
     findAddedLoftJoins(footNet, footChanged, carryLoftSkinNet(footNet, footChanged).positions).added,
     [],
+  );
+
+  // Nested `lastTargetChild` with `R_sub = 0.5 * width` (`bigtoe/indextoeNail`-like): separated
+  // pair at ~0.27 * width certifies under `R_sub/12 + base*width`, while bridged pair still reports.
+  const toeSolid = (x: number): ILoftSolid => {
+    const rings: number = 14;
+    const around: number = 28;
+    const rx: number = 2.4;
+    const ry: number = 6.5;
+    const cy: number = 7.5;
+    return prepareLoftSolid({
+      detail: 1.0,
+      rows: Array.from({ length: rings - 1 }, (_, i) => {
+        const level: number = (Math.PI * (i + 1)) / rings;
+        const wide: number = rx * sin(level);
+        return Array.from({ length: around }, (_, j): AutoMovieVector3Tuple => [
+          x + wide * cos((2 * Math.PI * j) / around),
+          cy - ry * cos(level),
+          wide * sin((2 * Math.PI * j) / around),
+        ]);
+      }),
+      start: [x, cy - ry, 0],
+      end: [x, cy + ry, 0],
+    });
+  };
+  const toeNailLike = (nailAt: AutoMovieVector3Tuple, footR: number = 18): ILoftComposition => union(
+    6.5,
+    part("foot", fineBall(footR, [0, -16, 0], 1.0)),
+    union(
+      6.0,
+      part("bigtoe", toeSolid(-4.5)),
+      union(
+        3.0,
+        part("indextoe", toeSolid(4.5)),
+        part("indextoeNail", fineBall(1.2, nailAt, 1.0)),
+      ),
+    ),
+  );
+  const toeNailBefore = toeNailLike([2.3, 11.6, 0.6], 18);
+  const toeNailNet = prepareLoftSkinNet(contourLoftComposition(toeNailBefore), toeNailBefore);
+  const toeNailSep = toeNailLike([2.3, 11.6, 0.6], 18.02);
+  assert.deepEqual(
+    findAddedLoftJoins(toeNailNet, toeNailSep, carryLoftSkinNet(toeNailNet, toeNailSep).positions).added,
+    [],
+  );
+  const toeNailBridged = toeNailLike([-1.1, 11.6, 0.6], 18.02);
+  assert.ok(
+    findAddedLoftJoins(toeNailNet, toeNailBridged, carryLoftSkinNet(toeNailNet, toeNailBridged).positions).added.some(
+      ([a, b]) => (a === "bigtoe" && b === "indextoeNail") || (a === "indextoeNail" && b === "bigtoe"),
+    ),
+  );
+
+  // Nested `firstTargetChild` with `R_sub = 1.5 * width` (`thumb/index`-like): separated
+  // pair at ~0.35 * width certifies under `R_sub/12 + base*width`, while bridged pair still reports.
+  const thumbLike = (indexAt: AutoMovieVector3Tuple, palmR: number = 24): ILoftComposition => union(
+    10.0,
+    union(
+      15.0,
+      part("palm", fineBall(palmR, [0, -19, 0], 1.2)),
+      part("thumb", fineBall(3.5, [-11.0, 2.0, 0], 1.2)),
+    ),
+    part("index", fineBall(3.0, indexAt, 1.2)),
+  );
+  const thumbBefore = thumbLike([2.5, 6.5, 0], 24);
+  const thumbNet = prepareLoftSkinNet(contourLoftComposition(thumbBefore), thumbBefore);
+  const thumbSep = thumbLike([2.5, 6.5, 0], 24.02);
+  assert.deepEqual(
+    findAddedLoftJoins(thumbNet, thumbSep, carryLoftSkinNet(thumbNet, thumbSep).positions).added,
+    [],
+  );
+  const thumbBridged = thumbLike([-4.5, 4.5, 0], 24.02);
+  assert.ok(
+    findAddedLoftJoins(thumbNet, thumbBridged, carryLoftSkinNet(thumbNet, thumbBridged).positions).added.some(
+      ([a, b]) => (a === "thumb" && b === "index") || (a === "index" && b === "thumb"),
+    ),
   );
 
   // 6. Stateless `lowerBoundLoftHold` retains no cross-call state across in-place
