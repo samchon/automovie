@@ -100,7 +100,7 @@ export function declareCasterPart(
         axis: { joint: "roll" },
         coaxialGap: 0,
         coaxialAngle: 0,
-        radius: wheelRadius,
+        radius: params.wheelRadius ?? A.ref("wheel", "mark"),
         interval: [shoulder, difference(wheelWidth, shoulder)],
         material,
       },

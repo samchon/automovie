@@ -175,12 +175,13 @@ export namespace AutoMovieArchetypeWheelModule {
     /** Replaceable hub exposing `base`, `mount`, `spin` control and optional `liftMount` site. */
     readonly hub?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Replaceable wheel exposing `seat`, `mark` (and `tread` when `band` is supplied). */
+    /** Replaceable wheel exposing `seat`, a point `mark` on its rolling circle and the `tread` axis. */
     readonly wheel?: IAutoMoviePart | IAutoMoviePartUse;
 
     /**
      * Rolling band specification, or `null` to omit rolling contact (for a free-spinning hub).
-     * Defaults to `{ radius: 0.3, interval: [0.02, 0.18], material: "rubber" }`.
+     * When omitted, the radius is the perpendicular distance from the tread axis to the
+     * wheel's mark. The default rubber band spans 0.02 to 0.18 m along that axis.
      */
     readonly band?: IBandSpec | null;
 
@@ -193,10 +194,10 @@ export namespace AutoMovieArchetypeWheelModule {
 
   /** Independent swivel-and-roll caster assembly with optional brake latch preserving both axes. */
   export interface ICasterParams {
-    /** Replaceable rolling wheel leaf exposing `seat`, `tread` and `mark`. */
+    /** Replaceable wheel exposing `seat`, the `tread` axis and a point `mark` on its rolling circle. */
     readonly wheel?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Wheel rolling radius in metres for the declared road band. Default `0.06`. */
+    /** Effective rolling radius in metres. Omit to measure the rim. The default wheel has radius 0.06 m. */
     readonly wheelRadius?: Measure;
 
     /** Wheel width along axle in metres. Default `0.03`. */
@@ -247,7 +248,7 @@ export namespace AutoMovieArchetypeWheelModule {
     return declareWheelHubPart(params);
   }
 
-  /** Declare a cylindrical road tyre or independent detachable wheel leaf. */
+  /** Declare a detachable tyre with a `mark` on its rolling circle, midway across the tread. */
   export function tyre(params: ITyreParams = {}): IAutoMoviePartLeaf {
     return declareTyrePart(params);
   }
@@ -255,7 +256,8 @@ export namespace AutoMovieArchetypeWheelModule {
   /**
    * Declare shared ring-and-spoke geometry with keyed spoke copies and no rolling band.
    *
-   * Mount with a rolling band for a spoked cart wheel, or on a bounded hinge for a helm.
+   * The rim's `mark` lies on the rolling circle for a cart wheel mounted with `compose`.
+   * Mount on a bounded hinge for a helm.
    */
   export function spokedRing(
     params: ISpokedRingParams = {},

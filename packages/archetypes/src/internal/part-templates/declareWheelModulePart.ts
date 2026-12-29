@@ -29,11 +29,7 @@ export function declareWheelModulePart(
       ? { ...baseWheelUse, detail: params.wheelDetail }
       : baseWheelUse;
 
-  const bandSpec: AutoMovieArchetypeWheelModule.IBandSpec | null =
-    params.band === undefined
-      ? { radius: 0.3, interval: [0.02, 0.18], material: "rubber" }
-      : params.band;
-
+  const bandSpec = params.band;
   const bands:
     | Readonly<
         Record<
@@ -48,11 +44,11 @@ export function declareWheelModulePart(
           road: {
             at: A.ref("wheel", "tread"),
             axis: A.ref("hub", "spin"),
-            coaxialGap: bandSpec.coaxialGap ?? 0,
-            coaxialAngle: bandSpec.coaxialAngle ?? 0,
-            radius: bandSpec.radius,
-            interval: bandSpec.interval,
-            material: bandSpec.material ?? "rubber",
+            coaxialGap: bandSpec?.coaxialGap ?? 0,
+            coaxialAngle: bandSpec?.coaxialAngle ?? 0,
+            radius: bandSpec === undefined ? A.ref("wheel", "mark") : bandSpec.radius,
+            interval: bandSpec === undefined ? [0.02, 0.18] : bandSpec.interval,
+            material: bandSpec?.material ?? "rubber",
           },
         };
 

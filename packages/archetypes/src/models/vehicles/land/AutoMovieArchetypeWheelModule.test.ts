@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMoviePart,
   IAutoMoviePartLeaf,
@@ -85,6 +86,125 @@ test("carries the road wheel with its mounting flange", (): void => {
     expectAt(place(reader, "mark", { spin: 90 }), [0, 0.13, -0.3]);
     expectAt(place(reader, "mark", { spin: 450 }), [0, 0.13, -0.3]);
   });
+});
+
+test("a mounted tyre changes the rolling radius of the axle without a host band", (): void => {
+  const compiler = new AutoMovieCompiler();
+  const wheel = A.use({ type: "reference", target: "part-model", id: "tyre" });
+  const axle = W.pairedAxle({
+    left: W.compose({ wheel }),
+    right: W.compose({ wheel: W.tyre({ radius: 0.25 }), band: { ...ROAD, radius: 0.24 } }),
+  });
+  // Both tyres on this second axle meet level ground. Keep the hub clear of the road.
+  const runner = W.compose({ wheel, hub: W.hub({ carrierWidth: 0.16 }) });
+  const pair = W.pairedAxle({ left: runner, right: runner });
+  try {
+    requireArchetypeFixture(compiler.parts.replace([
+      A.model("tyre", A.use(W.tyre())),
+      A.model("axle", A.use(axle)),
+      A.model("pair", A.use(pair)),
+    ]));
+    // Keep the host unchanged, including the other wheel's explicit effective radius.
+    for (const [step, radius] of [0.3, 0.2, 0.3].entries()) {
+      if (step > 0) {
+        const replacement = step === 1
+          ? A.use(W.tyre({ radius: { dimension: "outer" }, width: 0.26 }), {
+              draw: { family: "replacement", units: { outer: "m" }, fixed: { outer: radius } },
+            })
+          : A.use(W.tyre());
+        requireArchetypeFixture(compiler.parts.update(A.model("tyre", replacement)));
+      }
+      const extent = requireArchetypeFixture(compiler.model.product(
+        { type: "reference", target: "part-model", id: "pair" }, { type: "restExtent" },
+      ));
+      assert.ok(extent);
+      const level = requireArchetypeFixture(compiler.parts.prepare("pair", {
+        ports: ["leftMark", "rightMark"], controls: ["leftSpin", "rightSpin"],
+      }));
+      try {
+        for (const side of ["left", "right"]) {
+          const port = side + "Mark";
+          const angle = side === "left" ? 0 : 180;
+          const spin = side + "Spin";
+          const bottom = place(level, port, { [spin]: angle });
+          const centreHeight = place(level, port, { [spin]: 90 })[1] - extent.min.y;
+          assert.ok(nclose(bottom[1], extent.min.y, 1e-6), side);
+          assert.ok(nclose(centreHeight, radius, 1e-6), side);
+        }
+      } finally {
+        level.close();
+      }
+      const reader = requireArchetypeFixture(compiler.parts.prepare("axle", {
+        ports: ["leftMark", "rightMark"], controls: ["leftSpin"],
+      }));
+      try {
+        const centre = step === 1 ? 0.67 : 0.64;
+        expectAt(place(reader, "leftMark", {}), [centre, -radius, 0]);
+        expectAt(place(reader, "leftMark", { leftSpin: 90 }), [centre, 0, -radius]);
+        expectAt(place(reader, "rightMark", {}), [-0.64, 0.25, 0]);
+      } finally {
+        reader.close();
+      }
+      const motion = requireArchetypeFixture(compiler.staging.motion({
+        staging: {
+          type: "staging", id: "rolling", clearance: null,
+          gravity: { x: 0, y: -9.81, z: 0 },
+          tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+          bodies: [{
+            id: "axle", fixed: true, rig: { type: "reference", target: "part-model", id: "axle" },
+            start: { in: { type: "world" }, place: {
+              position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+            } },
+          }],
+          end: { type: "instant", id: "end" },
+          statements: [{ type: "instant", id: "end", at: { type: "second", second: 1 } }],
+        },
+      }));
+      const { rig } = motion.bodies[0]!.rig;
+      const treads = (rig.sites ?? []).filter((site) => site.rolls);
+      assert.equal(treads.length, 2);
+      for (const [control, expected] of [["leftSpin", radius], ["rightSpin", 0.24]] as const) {
+        const target = rig.controls![control]!.target;
+        const link = rig.links.find(({ id }) => id === target);
+        const surface = treads.find(({ on }) => on.type === "link" && on.id === target)?.surface;
+        assert.ok(link && surface?.type === "solid");
+        const solid = link.solids.find(({ id }) => id === surface.solid);
+        assert.ok(solid?.kind === "cylinder");
+        assert.ok(nclose(solid.radius, expected, 1e-12), control);
+        assert.ok(nclose(solid.halfLength, 0.08, 1e-12), control);
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a rolling band reads the rim perpendicular to the axle and respects explicit omission", () => {
+  const wheel = W.tyre({ radius: 0.2 });
+  const rotated: IAutoMoviePartLeaf = {
+    ...wheel,
+    ports: {
+      ...wheel.ports,
+      mark: { accepts: "support", frame: { xyz: [0, 0.1, -0.2], xyzw: PART_FRAMES.IDENTITY } },
+    },
+  };
+  const bands = (params: W.IModuleParams) => requireArchetypeFixture(
+    AutoMovieGeometryModel.assemblePart({ id: "module", root: A.use(W.compose(params)) }),
+  ).bands;
+  assert.ok(nclose(bands({ wheel: rotated }).road!.radius, 0.2, 1e-12));
+  assert.equal(bands({ wheel: rotated, band: null }).road, undefined);
+  assert.ok(nclose(bands({ wheel: W.spokedRing({ outerRadius: 0.4 }) }).road!.radius, 0.4, 1e-12));
+  const caster = (wheelRadius?: number) => requireArchetypeFixture(
+    AutoMovieGeometryModel.assemblePart({
+      id: "caster",
+      root: A.use(W.caster({
+        wheel: W.tyre({ radius: 0.075, width: 0.03 }),
+        ...(wheelRadius === undefined ? {} : { wheelRadius }),
+      })),
+    }),
+  ).bands.road!;
+  assert.ok(nclose(caster().radius, 0.075, 1e-12));
+  assert.ok(nclose(caster(0.07).radius, 0.07, 1e-12));
 });
 
 test("refuses a bore that bites into the pilot or stands loose on it", (): void => {
