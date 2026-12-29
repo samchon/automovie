@@ -1,12 +1,12 @@
 import type {
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { inverse } from "../rotation/quaternion/inverse";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { reverseRouteSection } from "./reverseRouteSection";
 
 export function routeLink(
   state: IEnvironmentState, connectorId: string, from: IAutoMovieEnvironmentRouteGraph.IPortal,
@@ -46,15 +46,6 @@ export function routeLink(
     length,
     fixtureId,
     ...(upTurn ? { upTurn: inverse(upTurn) } : {}),
-    sections: [...sections].reverse().map((
-      section,
-    ) => {
-      const reversed: IAutoMovieVector3[] = [...section.points].reverse();
-      return {
-        ...section,
-        points: [reversed[0]!, reversed[1]!, ...reversed.slice(2)],
-        ...(section.sites ? { sites: [...section.sites].reverse() } : {}),
-      };
-    }),
+    sections: [...sections].reverse().map(reverseRouteSection),
   });
 }

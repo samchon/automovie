@@ -2,7 +2,6 @@ import type {
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentWay,
   IAutoMovieRigidTransform,
-  IAutoMovieRouteManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,6 +15,7 @@ import { environmentFrame } from "./environmentFrame";
 import { modelControlNames } from "./modelControlNames";
 import { resolveModelControls } from "./resolveModelControls";
 import { routeLink } from "./routeLink";
+import { routeSites } from "./routeSites";
 import { wayWidth } from "./wayWidth";
 
 /**
@@ -32,21 +32,25 @@ export function environmentWay(
   const { qualify, report, state } = builder;
   const at = ["entries", entry, "content", "ways", way.id];
   const { direction } = way;
+  const contacts = way.support === "holds"
+    ? new Set(model.scene.affordances?.map((site) => site.id))
+    : undefined;
   const points = way.points.flatMap(
     (point, i): { place: IAutoMovieVector3; site: string | null }[] => {
       if (typeof point !== "string") return [{ place: point, site: null }];
       const own = anchors.get(point);
-      if (own) return [{ place: own.position, site: point }];
+      if (own && (!contacts || contacts.has(point))) return [{ place: own.position, site: point }];
       report(
         new EnvironmentFault(
           [...at, "points", i],
-          "Missing site " + point + ", which is left out",
-          { kind: "alternatives", values: [...anchors.keys()] },
+          "Missing site " + point + (contacts ? ", which leaves the hold sequence incomplete" : ", which is left out"),
+          { kind: "alternatives", values: [...(contacts ?? anchors.keys())] },
         ),
       );
       return [];
     },
   );
+  if (contacts && points.length !== way.points.length) return;
   const width: number | null = way.width ?? wayWidth(points, model);
   if (width === null)
     throw new EnvironmentFault([...at, "width"], "Expected a width, or a point at a site with an area");
@@ -62,7 +66,6 @@ export function environmentWay(
     toWorld(place),
   );
   const key: string = qualify([entry, way.id]);
-  const thing: readonly [string, ...string[]] = [entry];
   const sections = line.slice(1).flatMap(
     (end, i): IAutoMovieEnvironmentRouteGraph.ISection[] => {
       const start: IAutoMovieVector3 = line[i]!;
@@ -70,10 +73,10 @@ export function environmentWay(
         return [];
       const fromSite: string | null = points[i]!.site;
       const toSite: string | null = points[i + 1]!.site;
-      const sites: IAutoMovieRouteManner.ISiteRef[] = [];
-      if (fromSite !== null) sites.push({ thing, site: fromSite });
-      if (toSite !== null && toSite !== fromSite)
-        sites.push({ thing, site: toSite });
+      const sites = contacts ? routeSites(
+        fromSite === null ? null : [entry, fromSite],
+        toSite === null ? null : [entry, toSite],
+      ) : [];
       return [
         {
           kind: start.y === end.y ? "level" : "grade",
@@ -83,6 +86,7 @@ export function environmentWay(
           width,
           height,
           availableStart: null,
+          ...(way.support !== undefined && { support: way.support }),
           ...(sites.length ? { sites } : {}),
         },
       ];
@@ -94,13 +98,15 @@ export function environmentWay(
     side: "from" | "to",
   ): IAutoMovieEnvironmentRouteGraph.IPortal => {
     const path = way[side];
+    const landing = qualify(path);
     builder.attempt([...at, side], () => builder.anchor(path));
     const [start, end] = side === "from"
       ? sections[0]!.points
       : sections.at(-1)!.points;
     return {
       id: key + "/" + side,
-      spaceId: builder.landings.get(qualify(path)) ?? spaceId,
+      // A non-floor way alone does not join its two sites by a walkable floor.
+      spaceId: builder.landings.get(landing) ?? ((way.support ?? "floor") === "floor" ? spaceId : landing),
       kind: "landing",
       width,
       height,

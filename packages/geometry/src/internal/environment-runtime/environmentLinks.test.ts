@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
+import { popBinaryMinHeap } from "../priority-queue/popBinaryMinHeap";
+import { pushBinaryMinHeap } from "../priority-queue/pushBinaryMinHeap";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentSpaceGraph } from "./IEnvironmentSpaceGraph";
 import type { IInterSpaceLinkSpec } from "./IInterSpaceLinkSpec";
@@ -71,6 +73,138 @@ function makeLinearSpace(
 }
 
 describe("environmentLinks", () => {
+  it("requires a directed crossing between separate spaces", () => {
+    const make = (reach: number) => environmentLayout({
+      scope: [], models: { next: new Map() }, source: {
+        type: "environment", id: "station",
+        entries: ["zero", "other"].flatMap((prefix, i) =>
+          ["car", "platform"].map((side, j) => ({
+            type: "place" as const, id: prefix + side, place: { offset: { x: j / 10, y: 0, z: 10 * i } },
+            content: { type: "enclosed" as const, extrude: {
+              outline: { type: "rectangle" as const, x: j ? 0 : -2, z: 0, width: 2, depth: 2 }, height: 2.4,
+            } },
+          }))),
+        links: ["zero", "other"].map((prefix) => ({
+          id: prefix, from: [prefix + "car"], to: [prefix + "platform"], width: 1, height: 2,
+          reach: prefix === "zero" ? reach : 0.15, direction: "forward",
+        })),
+      },
+    }, digestTestContent, (fault) => assert.fail(fault));
+    for (const reach of [0.15, 0.05, 0.15]) {
+      const state = make(reach);
+      const graph = { portals: state.portals, links: state.links };
+      const body = { shapes: [], contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] },
+        slope: 0, step: 0, gap: 0.15 };
+      for (const prefix of ["zero", "other"]) {
+        const from = "station/" + prefix + "car";
+        const to = "station/" + prefix + "platform";
+        const forward = AutoMovieGeometryEnvironment.planLinkRoute({ graph, from, to, body });
+        assert.equal(forward.success, prefix === "other" || reach >= 0.1);
+        if (forward.success) {
+          assert.equal(forward.value.length, 0.1);
+          assert.deepEqual(forward.value.pieces.map((p) => p.connectorId), [prefix]);
+        }
+        const reverse = AutoMovieGeometryEnvironment.planLinkRoute({ graph, from: to, to: from, body });
+        assert.equal(reverse.success, false);
+        assert.equal(reverse.errors[0]!.kind, "disconnected");
+      }
+    }
+  });
+
+  it("counts all inspected entries for independent route pairs", () => {
+    for (const n of [32, 64]) {
+      let inspected = 0;
+      const links = Array.from({ length: n }, (_, i) => ({
+        id: "gate" + i, fromOccurrence: "a" + i, get fromPortal() { ++inspected; return "door"; },
+        toOccurrence: "b" + i, toPortal: "door", reach: 1,
+      }));
+      const prepared = AutoMovieGeometryEnvironment.prepareJoinedEnvironmentLinks({ spaces: [], links });
+      assert.equal(inspected, n);
+      let span = 1;
+      const state = { portFrame: (id: string) => environmentFrame({ x: id.startsWith("a") ? 0 : span, y: 0, z: 0 }) };
+      for (span of [1, 2, 1]) {
+        const before = inspected;
+        const complete = prepared.at(state);
+        assert.equal(inspected - before, n);
+        for (let i = 0; i < n; ++i) {
+          const from = "a" + i + "/door", to = "b" + i + "/door";
+          const full = complete.route(from, to);
+          const local = { ...full, refusals: full.refusals.filter((r) => r.linkId === "gate" + i) };
+          for (let j = 0; j < 2; ++j)
+            assert.deepEqual(prepared.routeAt({ from, to, state }), local);
+        }
+        assert.equal(inspected - before, 3 * n);
+      }
+    }
+  });
+
+  it("rejects a removed equal route endpoint until its moving frame returns", () => {
+    const prepared = AutoMovieGeometryEnvironment.prepareJoinedEnvironmentLinks({
+      spaces: [],
+      links: [{
+        id: "boarding", fromOccurrence: "car", fromPortal: "door",
+        toOccurrence: "station", toPortal: "edge",
+      }],
+    });
+    const body = {
+      shapes: [], contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] },
+      slope: 0, step: 0, gap: 0,
+    };
+    const from = "car/door";
+    const to = from;
+    for (const present of [true, false, true]) {
+      const state = {
+        portFrame: (id: string) => id === "car" && !present ? undefined :
+          environmentFrame({ x: 0, y: 0, z: 0 }),
+      };
+      const instant = prepared.at(state);
+      const result = instant.route(from, to);
+      assert.equal(result.reachable, present);
+      assert.equal(result.length, 0);
+      assert.deepEqual(result.portals, present ? [from] : []);
+      assert.deepEqual(result.refusals.map((r) => r.kind), present ? [] : ["missing-port"]);
+      assert.deepEqual(prepared.routeAt({ from, to, state }), result);
+      assert.deepEqual(prepared.routeAt({ from, to, state, includeGlobalRefusals: true }), result);
+      const plan = AutoMovieGeometryEnvironment.planLinkRoute({ graph: instant.graph, from, to, body });
+      assert.equal(plan.success, present);
+      if (plan.success) assert.deepEqual(plan.value, { pieces: [], length: 0 });
+      else assert.equal(plan.errors[0]!.kind, "disconnected");
+    }
+  });
+
+  it("counts frontier work on a wide joined route", () => {
+    for (const n of [64, 128]) {
+      const links = Array.from({ length: n }, (_, i) => ({
+        id: String(i), fromOccurrence: "root", fromPortal: "gate", toOccurrence: String(i + 1), toPortal: "gate",
+      }));
+      const instant = AutoMovieGeometryEnvironment.joinEnvironmentLinks({
+        spaces: [], links, state: { portFrame: (id) =>
+          environmentFrame({ x: id === "root" ? 0 : Number(id), y: 0, z: 0 }) },
+      });
+      const route = instant.route("root/gate", n + "/gate");
+      assert.deepEqual(route.connectors, [String(n - 1)]);
+      assert.equal(route.length, n);
+      assert.equal(route.edgesRead, 2 * n - 1);
+      // Exercise the same heap primitives over the declared outward costs.
+      let writes = 0;
+      let comparisons = 0;
+      const entries = new Proxy<number[]>([], {
+        set(target, name, value) {
+          if (name !== "length") ++writes;
+          return Reflect.set(target, name, value);
+        },
+      });
+      const before = (a: number, b: number) => { ++comparisons; return a < b; };
+      const costs = instant.graph.links.filter((e) => e.from === "root/gate").map((e) => e.length);
+      for (const cost of costs) pushBinaryMinHeap(entries, cost, before);
+      for (const cost of costs) assert.equal(popBinaryMinHeap(entries, before), cost);
+      const bound = n * (2 + 2 * Math.ceil(Math.log2(n)));
+      assert.ok(comparisons <= bound && writes <= bound);
+      // A linear minimum scan and shifting the sorted tail both touch this many entries.
+      assert.ok(n * (n - 1) / 2 > bound);
+    }
+  });
+
   it("routes between two used spaces only at the stop", () => {
     const car = makeLinearSpace("train-car", "seat", "door", 4, 0);
     const stationA = makeLinearSpace("station-A", "edge", "concourse", 6, 4);

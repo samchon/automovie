@@ -10,17 +10,27 @@ import type {
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import {
+  type IMotionKeyFraction,
+  MOTION_KEY_ZERO,
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  multiplyMotionKeyFractions,
+  roundMotionKeyFraction,
+  subtractMotionKeyFractions,
+  toMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { inverse, preparePoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
+import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
 import { collisionIndex } from "./collisionIndex";
-import { regionAtPoint } from "./regionAtPoint";
+import { singleWaveDepth } from "./singleWaveDepth";
+import { waterRouteCuts } from "./waterRouteCuts";
 
-const EPS: number = 1e-6;
 const GRAVITY: number = 9.80665;
 
 interface IPreparedWaveComponent {
@@ -32,8 +42,16 @@ interface IPreparedWaveComponent {
 }
 
 interface IPreparedWaterRecord {
+  readonly ordinal: number;
+  readonly bounds: IAutoMovieWorldBounds;
+  readonly dependsOnLevel: boolean;
+  readonly stillTop: number | undefined;
+  /** Undefined for vertical waves, null when no displaced-surface bound is available. */
+  readonly excursion: IMotionKeyFraction | null | undefined;
+  readonly base: (second: number) => number;
   readonly body: ICompiledWaterBody;
   readonly region: IEnvironmentRegionRecord | null;
+  readonly routeCuts: ReturnType<typeof waterRouteCuts>;
   readonly toLocal: (p: IAutoMovieVector3) => IAutoMovieVector3;
   readonly worldFlow: IAutoMovieVector3;
   readonly waves: readonly IPreparedWaveComponent[];
@@ -49,7 +67,7 @@ interface IPreparedWaterRecord {
  *   including inside leaning or moving places (e.g. heeled corridor wet lines).
  * - Ends region water at its walls and reports open connected regions whose
  *   water levels differ without simulating flow between them.
- * - Hides water under a covering floor/lid from route and sight while keeping its level.
+ * - Uses lids for visibility and the actual route support height for wading.
  */
 export function prepareWaterQuery(props: {
   readonly waters: readonly ICompiledWaterBody[];
@@ -74,7 +92,8 @@ export function prepareWaterQuery(props: {
   }
 
   let wavesPreparedCount: number = 0;
-  const records: IPreparedWaterRecord[] = [];
+  const bounded: IPreparedWaterRecord[] = [];
+  const unrestricted: IPreparedWaterRecord[] = [];
   const byId = new Map<string, IPreparedWaterRecord>();
   const byRegionSpace = new Map<string, IPreparedWaterRecord>();
 
@@ -82,29 +101,43 @@ export function prepareWaterQuery(props: {
     const region = body.regionSpaceId
       ? (regionBySpace.get(body.regionSpaceId) ?? regionByPath.get(body.regionSpaceId) ?? null)
       : null;
-    const inv = inverse(body.frame);
+    const inv = inverse(region?.frame ?? body.frame);
     const toLocal = preparePoint(inv);
     const worldFlow: IAutoMovieVector3 = body.flow
       ? rotateVector(body.frame.rotation, body.flow)
       : { x: 0, y: 0, z: 0 };
 
-    const waves: IPreparedWaveComponent[] = body.waves
+    const { waves, excursion } = body.waves
       ? prepareWavesOnce(body.waves, () => {
           ++wavesPreparedCount;
           props.onWavesPrepared?.(body.id);
         })
-      : [];
+      : { waves: [], excursion: undefined };
 
+    const path: string = body.path.join("/");
+    const override = props.levelOverrides?.get(body.id) ?? props.levelOverrides?.get(path);
+    const q = body.frame.rotation;
+    const tilted: boolean = !!body.outline && (q.x !== 0 || q.z !== 0);
     const rec: IPreparedWaterRecord = {
+      dependsOnLevel: !body.unbounded && (region !== null || tilted),
+      stillTop: !override && !waves.length && excursion === undefined ? body.restLevel : undefined,
+      excursion,
+      ordinal: bounded.length + unrestricted.length,
+      bounds: region?.bounds ?? body.bounds,
+      base: override ?? (() => body.restLevel),
       body,
       region,
+      routeCuts: waterRouteCuts(body, region, toLocal),
       toLocal,
       worldFlow,
       waves,
     };
-    records.push(rec);
+    // A tilted outline's local XZ depends on the varying world ordinate.
+    if (body.unbounded || (!region && tilted))
+      unrestricted.push(rec);
+    else bounded.push(rec);
     byId.set(body.id, rec);
-    byId.set(body.path.join("/"), rec);
+    byId.set(path, rec);
     if (region) byRegionSpace.set(region.spaceId, rec);
   }
 
@@ -114,11 +147,11 @@ export function prepareWaterQuery(props: {
     const wB = byRegionSpace.get(portal.toSpaceId);
     if (!wA || !wB) continue;
     const diff: number = Math.abs(wA.body.restLevel - wB.body.restLevel);
-    if (diff > EPS) {
+    if (diff > 0) {
       faults.push(
         new EnvironmentFault(
           ["waters", wA.body.id],
-          `Open regions "${portal.fromSpaceId}" (${wA.body.restLevel} m) and "${portal.toSpaceId}" (${wB.body.restLevel} m) have water levels differing by ${Number(diff.toFixed(6))} m`,
+          `Open regions "${portal.fromSpaceId}" (${wA.body.restLevel} m) and "${portal.toSpaceId}" (${wB.body.restLevel} m) have water levels differing by ${diff} m`,
           undefined,
           undefined,
           diff,
@@ -127,25 +160,34 @@ export function prepareWaterQuery(props: {
     }
   }
 
+  const search = bounded.length ? collisionIndex(bounded) : undefined;
+  function* candidates(
+    x: number, z: number, endX: number = x, endZ: number = z,
+  ): Iterable<IPreparedWaterRecord> {
+    const hits = search?.({
+      min: { x: Math.min(x, endX), y: -Infinity, z: Math.min(z, endZ) },
+      max: { x: Math.max(x, endX), y: Infinity, z: Math.max(z, endZ) },
+    }) ?? [];
+    let i: number = 0;
+    for (const hit of hits) {
+      while (i < unrestricted.length && unrestricted[i]!.ordinal < hit.ordinal)
+        yield unrestricted[i++]!;
+      yield hit;
+    }
+    while (i < unrestricted.length) yield unrestricted[i++]!;
+  }
+
   const coverIndex =
     props.covers && props.covers.length > 0 ? collisionIndex(props.covers) : null;
 
   const isCoveredAt = (x: number, surfaceY: number, z: number): boolean => {
     if (!coverIndex) return false;
     const probe: IAutoMovieWorldBounds = {
-      min: { x, y: surfaceY - EPS, z },
-      max: { x, y: 1e6, z },
+      min: { x, y: surfaceY, z },
+      max: { x, y: Infinity, z },
     };
     for (const cover of coverIndex(probe)) {
-      if (
-        x >= cover.bounds.min.x - EPS &&
-        x <= cover.bounds.max.x + EPS &&
-        z >= cover.bounds.min.z - EPS &&
-        z <= cover.bounds.max.z + EPS &&
-        cover.bounds.min.y >= surfaceY - EPS
-      ) {
-        return true;
-      }
+      if (cover.bounds.min.y >= surfaceY) return true;
     }
     return false;
   };
@@ -158,21 +200,22 @@ export function prepareWaterQuery(props: {
   ): boolean => {
     if (rec.body.unbounded) return true;
     if (rec.region) {
-      return regionAtPoint([rec.region], { x, y: refY, z }) !== null;
+      const point = { x, y: refY, z };
+      return rec.routeCuts(point, point, false).length !== 0;
     }
     if (rec.body.outline && rec.body.outline.length >= 3) {
       const local = rec.toLocal({ x, y: refY, z });
       return inPlanarRegion(
         { x: local.x, y: local.z },
-        { outer: rec.body.outline },
+        { outer: rec.body.outline, ...(rec.body.holes?.length && { holes: rec.body.holes }) },
       );
     }
     const b = rec.body.bounds;
     return (
-      x >= b.min.x - EPS &&
-      x <= b.max.x + EPS &&
-      z >= b.min.z - EPS &&
-      z <= b.max.z + EPS
+      x >= b.min.x &&
+      x <= b.max.x &&
+      z >= b.min.z &&
+      z <= b.max.z
     );
   };
 
@@ -182,11 +225,7 @@ export function prepareWaterQuery(props: {
     z: number,
     second: number,
   ): number => {
-    const override =
-      props.levelOverrides?.get(rec.body.id) ??
-      props.levelOverrides?.get(rec.body.path.join("/"));
-    // Still level is horizontal in world Y through `levelAnchor`, even when the place leans!
-    let level: number = override ? override(second) : rec.body.restLevel;
+    let level: number = rec.base(second);
     for (const w of rec.waves) {
       const phase: number = w.kx * x + w.kz * z - w.omega * second + w.phase;
       level += w.amplitude * cosBinary64(phase);
@@ -200,23 +239,23 @@ export function prepareWaterQuery(props: {
     second: number = 0,
     options?: { readonly waterId?: string; readonly bedY?: number },
   ): prepareWaterQuery.ISurfaceSample | null => {
-    const candidates: readonly IPreparedWaterRecord[] = options?.waterId
-      ? (byId.has(options.waterId) ? [byId.get(options.waterId)!] : [])
-      : records;
-
-    for (const rec of candidates) {
+    const named = options?.waterId === undefined ? undefined : byId.get(options.waterId);
+    if (options?.waterId !== undefined && !named) return null;
+    for (const rec of named ? [named] : candidates(x, z)) {
+      const { dependsOnLevel } = rec;
+      if (!dependsOnLevel && !containsXZ(rec, x, z, 0)) continue;
       const level: number = evalLevel(rec, x, z, second);
-      const testY: number = options?.bedY !== undefined
-        ? (options.bedY + level) * 0.5
-        : rec.region
-          ? (rec.region.bounds.min.y + Math.min(level, rec.region.bounds.max.y)) * 0.5
-          : level;
-      if (!containsXZ(rec, x, z, testY)) continue;
+      if (dependsOnLevel && !containsXZ(rec, x, z, level)) continue;
 
-      const depth: number | null =
-        options?.bedY !== undefined
-          ? Math.max(0, level - options.bedY)
-          : rec.body.bedDepth;
+      const { restLevel, bedDepth } = rec.body;
+      // The declared bed stays at restLevel - bedDepth when the surface
+      // moves. Avoid rounding a large world ordinate before subtraction.
+      const depth = options?.bedY !== undefined ? Math.max(0, level - options.bedY) :
+        bedDepth === null || level === restLevel ? bedDepth :
+          Math.max(0, roundMotionKeyFraction(addMotionKeyFractions(
+            toMotionKeyFraction(bedDepth),
+            subtractMotionKeyFractions(toMotionKeyFraction(level), toMotionKeyFraction(restLevel)),
+          )));
       const covered: boolean = isCoveredAt(x, level, z);
       return {
         waterId: rec.body.id,
@@ -239,35 +278,38 @@ export function prepareWaterQuery(props: {
   ): number | null => {
     const rec = byId.get(waterId);
     if (!rec) return null;
-    // Express world horizontal plane Y = worldLevel in the leaning place's local frame:
-    // worldPoint = placeFrame.position + R * (localX, localY, localZ)
-    // worldY = pos.y + r_y . (localX, localY, localZ) = worldLevel
-    // => localY = (worldLevel - pos.y - r_yx * localX - r_yz * localZ) / r_yy
-    const worldLevel: number = evalLevel(
-      rec,
-      rec.body.levelAnchor.x,
-      rec.body.levelAnchor.z,
-      second,
-    );
-    const ex = rotateVector(placeFrame.rotation, { x: 1, y: 0, z: 0 });
-    const ey = rotateVector(placeFrame.rotation, { x: 0, y: 1, z: 0 });
-    const ez = rotateVector(placeFrame.rotation, { x: 0, y: 0, z: 1 });
-    if (Math.abs(ey.y) <= EPS) return null;
-    return (
-      (worldLevel - placeFrame.position.y - ex.y * localX - ez.y * localZ) / ey.y
-    );
+    // The still plane is horizontal even when the place and its local Y lean.
+    const { x, y, z, w } = placeFrame.rotation;
+    const yx: number = 2 * (x * y + w * z);
+    const yy: number = 1 - 2 * x * x - 2 * z * z;
+    const yz: number = 2 * (y * z - w * x);
+    if (yy === 0) return null;
+    const line: number = (rec.base(second) - placeFrame.position.y - yx * localX - yz * localZ) / yy;
+    // A near-horizontal local Y can put the intersection beyond binary64.
+    return Math.abs(line) === Infinity ? null : line;
   };
 
   const mediumAt = (
     cameraPoint: IAutoMovieVector3,
     second: number = 0,
   ): IAutoMovieMedium | null => {
-    for (const rec of records) {
-      if (!rec.body.medium) continue;
-      const level: number = evalLevel(rec, cameraPoint.x, cameraPoint.z, second);
-      if (cameraPoint.y >= level - EPS) continue;
+    for (const rec of candidates(cameraPoint.x, cameraPoint.z)) {
+      const medium = rec.body.medium;
+      if (!medium) continue;
+      const { bedDepth, restLevel } = rec.body;
+      if (bedDepth !== null) {
+        const bed = restLevel - bedDepth;
+        if (cameraPoint.y < bed) continue;
+        // Only equality with a rounded bed can disagree with the exact
+        // half-space used to clip a crossing.
+        if (cameraPoint.y === bed && compareMotionKeyFractions(
+          toMotionKeyFraction(cameraPoint.y),
+          subtractMotionKeyFractions(toMotionKeyFraction(restLevel), toMotionKeyFraction(bedDepth)),
+        ) < 0) continue;
+      }
       if (!containsXZ(rec, cameraPoint.x, cameraPoint.z, cameraPoint.y)) continue;
-      return rec.body.medium;
+      if (cameraPoint.y < evalLevel(rec, cameraPoint.x, cameraPoint.z, second))
+        return medium;
     }
     return null;
   };
@@ -277,27 +319,46 @@ export function prepareWaterQuery(props: {
     _link: IAutoMovieEnvironmentRouteGraph.ILink,
     second: number = 0,
   ): number | null => {
-    // Check EVERY vertex and midpoint along the section (no endpoint-only shortcut!).
-    let maxDepth: number | null = null;
-    const pts = section.points;
-    for (let i: number = 0; i < pts.length; ++i) {
-      const p = pts[i]!;
-      const sample = surfaceAt(p.x, p.z, second, { bedY: p.y });
-      if (sample && !sample.covered && sample.depth !== null && sample.depth > 0) {
-        maxDepth = maxDepth === null ? sample.depth : Math.max(maxDepth, sample.depth);
-      }
-      if (i + 1 < pts.length) {
-        const q = pts[i + 1]!;
-        const midX: number = (p.x + q.x) * 0.5;
-        const midY: number = (p.y + q.y) * 0.5;
-        const midZ: number = (p.z + q.z) * 0.5;
-        const midSample = surfaceAt(midX, midZ, second, { bedY: midY });
-        if (midSample && !midSample.covered && midSample.depth !== null && midSample.depth > 0) {
-          maxDepth = maxDepth === null ? midSample.depth : Math.max(maxDepth, midSample.depth);
-        }
+    let deepest: number = 0;
+    let unresolved: number = 0;
+    function include(value: number | UnresolvedWaterDepth): void {
+      if (typeof value === "number") deepest = Math.max(deepest, value);
+      else {
+        deepest = Math.max(deepest, value.lower);
+        unresolved = Math.max(unresolved, value.upper);
       }
     }
-    return maxDepth;
+    const levels = new Map<IPreparedWaterRecord, number>();
+    const points = section.points;
+    for (let i: number = 1; i < points.length; ++i) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      const lowest = Math.min(a.y, b.y);
+      for (const rec of candidates(a.x, a.z, b.x, b.z)) {
+        // A linear support never descends below its lower endpoint. A time
+        // override or waves can raise the surface above the declared level.
+        if (rec.stillTop !== undefined && lowest >= rec.stillTop) continue;
+        const spans = rec.routeCuts(a, b);
+        if (!spans.length) continue;
+        // The point reader's swell and vertical cosines cannot certify a
+        // Phillips spectrum or the inverse of a horizontally displaced wave.
+        // Keep looking for a definite violation from another water body.
+        if (rec.excursion === null) {
+          unresolved = Infinity;
+          continue;
+        }
+        let base = levels.get(rec);
+        if (base === undefined) {
+          base = rec.base(second);
+          levels.set(rec, base);
+        }
+        // Lids affect visibility. Wading uses the actual support height.
+        for (const [start, end] of spans)
+          include(maximumDepth(start, end, base, rec.waves, second, rec.excursion));
+      }
+    }
+    if (unresolved > deepest) throw new UnresolvedWaterDepth(deepest, unresolved);
+    return deepest > 0 ? deepest : null;
   };
 
   return {
@@ -310,43 +371,175 @@ export function prepareWaterQuery(props: {
   };
 }
 
+/** Maximum above a linear bed on one wet interval of the prepared cosine field. */
+function maximumDepth(
+  a: ReturnType<IPreparedWaterRecord["routeCuts"]>[number][0],
+  b: ReturnType<IPreparedWaterRecord["routeCuts"]>[number][1],
+  base: number, waves: readonly IPreparedWaveComponent[], second: number,
+  excursion: IMotionKeyFraction | undefined,
+): number | UnresolvedWaterDepth {
+  const level = toMotionKeyFraction(base);
+  const low = compareMotionKeyFractions(a.y, b.y) <= 0 ? a.y : b.y;
+  const offset = subtractMotionKeyFractions(level, low);
+  if (excursion !== undefined) {
+    // The lowest support supplies a lower witness even at a trough. No
+    // other point can exceed the depth of a crest at that same support.
+    const upper = roundMotionKeyFraction(addMotionKeyFractions(offset, excursion), 1);
+    if (upper <= 0) return 0;
+    const lower = roundMotionKeyFraction(subtractMotionKeyFractions(offset, excursion), -1);
+    return new UnresolvedWaterDepth(Math.max(0, lower), upper);
+  }
+  if (!waves.length) return roundMotionKeyFraction(offset, 1);
+  const phase = (w: IPreparedWaveComponent, p: typeof a): IMotionKeyFraction =>
+    addMotionKeyFractions(
+      addMotionKeyFractions(
+        multiplyMotionKeyFractions(toMotionKeyFraction(w.kx), p.x),
+        multiplyMotionKeyFractions(toMotionKeyFraction(w.kz), p.z),
+      ),
+      subtractMotionKeyFractions(
+        toMotionKeyFraction(w.phase),
+        multiplyMotionKeyFractions(toMotionKeyFraction(w.omega), toMotionKeyFraction(second)),
+      ),
+    );
+  if (waves.length === 1) {
+    const wave = waves[0]!;
+    return singleWaveDepth(
+      phase(wave, a), phase(wave, b),
+      subtractMotionKeyFractions(level, a.y), subtractMotionKeyFractions(level, b.y),
+      toMotionKeyFraction(wave.amplitude),
+    );
+  }
+  const turn: number = 2 * Math.PI;
+  const dy: number = roundMotionKeyFraction(subtractMotionKeyFractions(b.y, a.y));
+  const initial: number = roundMotionKeyFraction(subtractMotionKeyFractions(level, a.y));
+  const phases = waves.map((w) => ({ start: phase(w, a), end: phase(w, b), amplitude: w.amplitude }));
+  if ((compareMotionKeyFractions(a.y, low) === 0 && phases.every((w) => w.start.numerator === 0n)) ||
+      (compareMotionKeyFractions(b.y, low) === 0 && phases.every((w) => w.end.numerator === 0n))) {
+    let peak = offset;
+    for (const wave of waves) peak = addMotionKeyFractions(peak, toMotionKeyFraction(wave.amplitude));
+    return roundMotionKeyFraction(peak, 1);
+  }
+  // Bound each component on the same subinterval. Restrict refinement to
+  // intervals that could still beat a measured depth.
+  const modes = phases.map(({ start, end, amplitude }) => ({
+    start: roundMotionKeyFraction(start),
+    delta: roundMotionKeyFraction(subtractMotionKeyFractions(end, start)),
+    amplitude,
+  }));
+  const depth = (u: number): number => {
+    let value: number = initial - u * dy;
+    for (const m of modes) value += m.amplitude * cosBinary64(m.start + u * m.delta);
+    return value;
+  };
+  const startDepth: number = depth(0);
+  const endDepth: number = depth(1);
+  let best: number = Math.max(0, startDepth, endDepth);
+  // The chord error of each cosine on a span h is at most A * (h * delta)^2 / 8.
+  // Cap each mode's half-cycle allowance at the binary64 significand
+  // length. A counter proportional to an unbounded phase can stop decrementing.
+  let curvature: number = 0;
+  let budget: number = 0;
+  for (const m of modes) {
+    curvature += Math.abs(m.amplitude) * m.delta * m.delta;
+    budget += 2 * 53 * Math.min(53, Math.max(1, Math.ceil(Math.abs(m.delta) / Math.PI)));
+  }
+  const pending: number[] = [0, 1, startDepth, endDepth];
+  let upper: number = best;
+  while (pending.length) {
+    const right: number = pending.pop()!;
+    const left: number = pending.pop()!;
+    const hi: number = pending.pop()!;
+    const lo: number = pending.pop()!;
+    let top: number = initial;
+    for (const m of modes) {
+      const x: number = m.start + lo * m.delta;
+      const y: number = m.start + hi * m.delta;
+      const crest: boolean = Math.ceil(Math.min(x, y) / turn) <= Math.floor(Math.max(x, y) / turn);
+      top += m.amplitude * (crest ? 1 : Math.max(cosBinary64(x), cosBinary64(y)));
+    }
+    const span: number = hi - lo;
+    const bound: number = Math.min(
+      top - (dy >= 0 ? lo : hi) * dy,
+      Math.max(left, right) + curvature * span * span / 8,
+    );
+    if (bound <= best) continue;
+    const mid: number = (lo + hi) / 2;
+    const middle: number = depth(mid);
+    best = Math.max(best, middle);
+    if (bound <= best) continue;
+    if (mid === lo || mid === hi || --budget <= 0)
+      upper = Math.max(upper, bound);
+    else pending.push(lo, mid, left, middle, mid, hi, middle, right);
+  }
+  return upper > best ? new UnresolvedWaterDepth(best, upper) : best;
+}
+
 function prepareWavesOnce(
   waves: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
   onPrepared: () => void,
-): IPreparedWaveComponent[] {
+): Pick<IPreparedWaterRecord, "waves" | "excursion"> {
   onPrepared();
   if (waves.type === "gerstner") {
+    // Horizontal displacement changes which phase is sampled, but never
+    // the stated amplitude bound. Use it only with a shared rest plane.
+    let excursion: IMotionKeyFraction | null | undefined;
+    if (waves.waves.some((wave) => wave.steepness !== 0))
+      excursion = waves.level === 0 ? MOTION_KEY_ZERO : null;
     const out: IPreparedWaveComponent[] = [];
+    const unmatched = new Map<string, number[]>();
+    const cancelled = new Set<number>();
     for (const c of waves.waves) {
+      // Compute the global bound before any phase cancellation in the
+      // point reader. Both readers share this one pass over amplitudes.
+      const amplitude = c.amplitude;
+      if (excursion)
+        excursion = addMotionKeyFractions(excursion, toMotionKeyFraction(Math.abs(amplitude)));
       if (c.length > 0) {
         const k: number = (2 * Math.PI) / c.length;
         const dirLen: number = hypotBinary64(c.direction.x, c.direction.z);
-        if (dirLen <= EPS) continue;
+        if (dirLen === 0) continue;
         const dx: number = c.direction.x / dirLen;
         const dz: number = c.direction.z / dirLen;
         const omega: number = Math.sqrt(GRAVITY * k);
+        const degrees: number = c.phase ?? 0;
+        if (waves.waves.length > 1) {
+          // Only cancel exact opposites in the authored angle unit. Check
+          // reversibility so rounding a nearby phase cannot erase a residual.
+          const key = (angle: number): string => [k * dx, k * dz, omega, amplitude, angle].join("/");
+          const opposite = (turn: number): number | undefined =>
+            degrees + turn - turn === degrees && degrees + turn - degrees === turn
+              ? unmatched.get(key(degrees + turn))?.pop() : undefined;
+          const prior = opposite(180) ?? opposite(-180);
+          if (prior !== undefined) {
+            cancelled.add(prior);
+            continue;
+          }
+          const name = key(degrees);
+          const bucket = unmatched.get(name);
+          if (bucket) bucket.push(out.length);
+          else unmatched.set(name, [out.length]);
+        }
         out.push({
           kx: k * dx,
           kz: k * dz,
           omega,
-          amplitude: c.amplitude,
-          phase: ((c.phase ?? 0) * Math.PI) / 180,
+          amplitude,
+          phase: (degrees * Math.PI) / 180,
         });
       }
     }
-    return out;
+    return { waves: cancelled.size ? out.filter((_, i) => !cancelled.has(i)) : out, excursion };
   }
   // Sea spectrum (`type === "sea"`): deterministic single-component swell approximation prepared once.
   const windLen: number = hypotBinary64(waves.wind.x, waves.wind.z);
-  const dx: number = windLen > EPS ? waves.wind.x / windLen : 1;
-  const dz: number = windLen > EPS ? waves.wind.z / windLen : 0;
+  const dx: number = windLen > 0 ? waves.wind.x / windLen : 1;
+  const dz: number = windLen > 0 ? waves.wind.z / windLen : 0;
   const wavelength: number = Math.max(1, (windLen * windLen) / GRAVITY);
   const k: number = (2 * Math.PI) / wavelength;
   const omega: number = Math.sqrt(GRAVITY * k);
   const amplitude: number = Math.max(0.05, 0.02 * windLen * (waves.choppiness ?? 1));
-  // Ensure sinBinary64 stays available for future steepness derivatives while keeping zero unused imports.
-  const phase: number = sinBinary64(0);
-  return [{ kx: k * dx, kz: k * dz, omega, amplitude, phase }];
+  // A single swell does not bound the modes of the packed sea spectrum.
+  return { waves: [{ kx: k * dx, kz: k * dz, omega, amplitude, phase: 0 }], excursion: null };
 }
 
 export namespace prepareWaterQuery {

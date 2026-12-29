@@ -1,3 +1,5 @@
+import type { IAutoMovieRouteManner } from "../IAutoMovieRouteManner";
+
 /**
  * Directed or bidirectional traversal link joining two declared anchors or ports
  * across spaces within an environment or part-space hierarchy.
@@ -11,6 +13,9 @@ export interface IAutoMovieEnvironmentSpaceLink {
 
   /** Ending anchor or port path. */
   readonly to: readonly [string, ...string[]];
+
+  /** Support between the two endpoints. Omission means floor. */
+  readonly support?: IAutoMovieRouteManner.Support;
 
   /** Optional reach or maximum step distance in metres. */
   readonly reach?: number;

@@ -499,6 +499,10 @@ export namespace AutoMovieGeometryEnvironment {
     | "missing-manner"
     | "headroom"
     | "width"
+    | "slope"
+    | "step"
+    | "gap"
+    | "turning"
     | "hold-reach"
     | "unsupported-span"
     | "depth"
@@ -824,6 +828,7 @@ export namespace AutoMovieGeometryEnvironment {
   /** Declared inter-space link between two occurrence portals or moving part ports (#8813). */
   export interface IJoinedLinkDeclaration {
     readonly id: string;
+    readonly support?: IAutoMovieRouteManner.Support;
     readonly fromOccurrence: string;
     readonly fromPortal: string;
     readonly toOccurrence: string;

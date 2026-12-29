@@ -1,5 +1,6 @@
 import type { IAutoMovieEnvironmentRouteGraph } from "@automovie/interface";
 
+import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import type { IJoinedLinkRefusal } from "./IJoinedLinkRefusal";
 import type { IJoinedRouteGraph } from "./IJoinedRouteGraph";
 
@@ -23,9 +24,10 @@ export function routeJoinedSpaces(props: {
   readonly refusals: readonly IJoinedLinkRefusal[];
 } {
   if (props.from === props.to) {
+    const known: boolean = props.joined.graph.portals.some((portal) => portal.id === props.from);
     return {
-      reachable: true,
-      portals: [props.from],
+      reachable: known,
+      portals: known ? [props.from] : [],
       connectors: [],
       length: 0,
       edgesRead: 0,
@@ -39,17 +41,20 @@ export function routeJoinedSpaces(props: {
     { readonly node: string; readonly connectorId: string }
   >();
   const settled = new Set<string>();
-  const frontier: { readonly node: string; readonly cost: number }[] = [
-    { node: props.from, cost: 0 },
-  ];
+  interface IEntry {
+    readonly node: string;
+    readonly cost: number;
+    readonly ordinal: number;
+  }
+  let ordinal: number = 0;
+  const frontier = createBinaryMinHeap<IEntry>(
+    (a, b) => a.cost < b.cost || (a.cost === b.cost && a.ordinal < b.ordinal),
+  );
+  frontier.push({ node: props.from, cost: 0, ordinal: ordinal++ });
   let edgesRead: number = 0;
 
-  while (frontier.length > 0) {
-    let bestIdx: number = 0;
-    for (let i = 1; i < frontier.length; ++i) {
-      if (frontier[i]!.cost < frontier[bestIdx]!.cost) bestIdx = i;
-    }
-    const current = frontier.splice(bestIdx, 1)[0]!;
+  while (frontier.size()) {
+    const current: IEntry = frontier.pop();
     if (settled.has(current.node)) continue;
     settled.add(current.node);
     if (current.node === props.to) break;
@@ -67,7 +72,7 @@ export function routeJoinedSpaces(props: {
         if (nextCost < bestKnown) {
           dist.set(edge.to, nextCost);
           prev.set(edge.to, { node: current.node, connectorId: edge.connectorId });
-          frontier.push({ node: edge.to, cost: nextCost });
+          frontier.push({ node: edge.to, cost: nextCost, ordinal: ordinal++ });
         }
       }
     };

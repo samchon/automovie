@@ -13,6 +13,14 @@ export namespace IAutoMovieRouteManner {
 
     /** Public site identifier on that part. */
     readonly site: string;
+
+    /**
+     * Zero-based index in the directed section's `points` that this site replaces.
+     * Omit for a complete ordered list of sites.
+     *
+     * @type uint32
+     */
+    readonly point?: number;
   }
 
   /** One manner of travel available to a routed body with its physical limits. */

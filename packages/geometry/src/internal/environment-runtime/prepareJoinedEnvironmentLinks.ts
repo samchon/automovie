@@ -12,24 +12,32 @@ import type { IJoinedLinkRefusal } from "./IJoinedLinkRefusal";
 import type { IJoinedRouteBody } from "./IJoinedRouteBody";
 import type { IJoinedRouteGraph } from "./IJoinedRouteGraph";
 import type { IPreparedEnvironmentLinks } from "./IPreparedEnvironmentLinks";
+import { internalLinkRefusals } from "./internalLinkRefusals";
+import { reverseRouteSection } from "./reverseRouteSection";
 import { routeJoinedSpaces } from "./routeJoinedSpaces";
+import { routeSites } from "./routeSites";
 
 const DEFAULT_LINK_WIDTH: number = 1;
-const SLICE_CACHE_LIMIT: number = 64;
 const EMPTY_GRAPH: IAutoMovieEnvironmentRouteGraph = Object.freeze({
   portals: Object.freeze([]),
   links: Object.freeze([]),
 });
 
-interface IPreparedLinkEntry {
-  readonly spec: IInterSpaceLinkSpec;
+interface ILinkEnds {
+  readonly ordinal: number;
   readonly fromId: string;
   readonly toId: string;
+}
+
+type IPreparedLinkEntry = ILinkEnds & ({
+  readonly refusals: readonly IJoinedLinkRefusal[];
+} | {
+  readonly spec: IInterSpaceLinkSpec;
   readonly fromPortal: IAutoMovieEnvironmentRouteGraph.IPortal | undefined;
   readonly toPortal: IAutoMovieEnvironmentRouteGraph.IPortal | undefined;
   readonly clearWidth: number;
   readonly clearHeight: number | null;
-}
+});
 
 function minNullable(a: number | null, b: number | null): number | null {
   if (a === null) return b;
@@ -55,19 +63,10 @@ export function prepareJoinedEnvironmentLinks(props: {
   const baseLinks: IAutoMovieEnvironmentRouteGraph.ILink[] = [];
   const baseOutgoing = new Map<string, IAutoMovieEnvironmentRouteGraph.ILink[]>();
   const basePortalById = new Map<string, IAutoMovieEnvironmentRouteGraph.IPortal>();
-  const componentAdj = new Map<string, string[]>();
+  const preparedEntries: IPreparedLinkEntry[] = [];
 
   const qualify = (occurrenceId: string, id: string): string =>
     `${occurrenceId}/${id}`;
-
-  const addUndirected = (a: string, b: string): void => {
-    const listA = componentAdj.get(a);
-    if (listA) listA.push(b);
-    else componentAdj.set(a, [b]);
-    const listB = componentAdj.get(b);
-    if (listB) listB.push(a);
-    else componentAdj.set(b, [a]);
-  };
 
   // 1. Qualify and transform each space occurrence's portals and internal links ONCE.
   for (const space of props.spaces) {
@@ -95,6 +94,11 @@ export function prepareJoinedEnvironmentLinks(props: {
         sections: link.sections.map((section) => ({
           ...section,
           spaceId: qualify(space.occurrenceId, section.spaceId),
+          ...(section.sites && {
+            sites: section.sites.map((ref) => ({
+              ...ref, thing: [space.occurrenceId, ...ref.thing] as const,
+            })),
+          }),
           points: mapPoint
             ? ([
                 mapPoint(section.points[0]),
@@ -104,16 +108,22 @@ export function prepareJoinedEnvironmentLinks(props: {
             : section.points,
         })),
       };
+      if (body) {
+        const refusals = internalLinkRefusals(mapped, basePortalById, body);
+        if (refusals.length) {
+          preparedEntries.push({ ordinal: preparedEntries.length, fromId, toId, refusals });
+          continue;
+        }
+      }
       baseLinks.push(mapped);
       const list = baseOutgoing.get(fromId);
       if (list) list.push(mapped);
       else baseOutgoing.set(fromId, [mapped]);
-      addUndirected(fromId, toId);
     }
   }
 
   // 2. Pre-resolve declared inter-space link endpoints and static clearances ONCE in declaration order.
-  const preparedEntries: IPreparedLinkEntry[] = props.links.map((spec) => {
+  for (const spec of props.links) {
     const fromId: string = qualify(spec.fromOccurrence, spec.fromPortal);
     const toId: string = qualify(spec.toOccurrence, spec.toPortal);
     const fromPortal = basePortalById.get(fromId);
@@ -127,8 +137,8 @@ export function prepareJoinedEnvironmentLinks(props: {
       spec.height !== undefined
         ? spec.height
         : minNullable(fromPortal?.height ?? null, toPortal?.height ?? null);
-    addUndirected(fromId, toId);
-    return {
+    preparedEntries.push({
+      ordinal: preparedEntries.length,
       spec,
       fromId,
       toId,
@@ -136,45 +146,64 @@ export function prepareJoinedEnvironmentLinks(props: {
       toPortal,
       clearWidth,
       clearHeight,
-    };
-  });
+    });
+  }
 
-  // Instance-local demanded-slice cache (discarded with this handle; no global cache).
-  const sliceCache = new Map<string, readonly IPreparedLinkEntry[]>();
-  function demandedEntriesFor(from: string, to: string): readonly IPreparedLinkEntry[] {
-    const key: string = `${from}\0${to}`;
-    const cached = sliceCache.get(key);
-    if (cached !== undefined) return cached;
-
-    const visited = new Set<string>();
-    const queue: string[] = [];
-    for (const seed of [from, to]) {
-      if (!visited.has(seed)) {
-        visited.add(seed);
-        queue.push(seed);
-      }
+  // A full instant never needs weak components. On the first scoped route,
+  // build them once, retaining only the bucket shared by each component.
+  let buckets: ReadonlyMap<string, readonly IPreparedLinkEntry[]> | undefined;
+  function components(): ReadonlyMap<string, readonly IPreparedLinkEntry[]> {
+    const neighbors = new Map<string, string[]>();
+    function connect(a: string, b: string): void {
+      const list = neighbors.get(a);
+      if (list) list.push(b);
+      else neighbors.set(a, [b]);
     }
-    for (let head: number = 0; head < queue.length; ++head) {
-      const neighbors = componentAdj.get(queue[head]!);
-      if (!neighbors) continue;
-      for (const next of neighbors) {
-        if (!visited.has(next)) {
-          visited.add(next);
-          queue.push(next);
+    for (const { from, to } of baseLinks) {
+      connect(from, to);
+      connect(to, from);
+    }
+    for (const { fromId, toId } of preparedEntries) {
+      connect(fromId, toId);
+      connect(toId, fromId);
+    }
+    const index = new Map<string, IPreparedLinkEntry[]>();
+    for (const entry of preparedEntries) {
+      let bucket = index.get(entry.fromId);
+      if (!bucket) {
+        bucket = [];
+        const stack: string[] = [entry.fromId];
+        index.set(entry.fromId, bucket);
+        while (stack.length) {
+          for (const next of neighbors.get(stack.pop()!)!) {
+            if (index.has(next)) continue;
+            index.set(next, bucket);
+            stack.push(next);
+          }
         }
       }
+      bucket.push(entry);
     }
+    return index;
+  }
 
-    const demanded: IPreparedLinkEntry[] = [];
-    for (const entry of preparedEntries) {
-      if (visited.has(entry.fromId) || visited.has(entry.toId)) {
-        demanded.push(entry);
-      }
+  function demandedEntriesFor(from: string, to: string): readonly IPreparedLinkEntry[] {
+    if (!preparedEntries.length) return preparedEntries;
+    buckets ??= components();
+    const a = buckets.get(from);
+    const b = buckets.get(to);
+    if (!a) return b ?? [];
+    if (!b || a === b) return a;
+    // Disconnected endpoints still owe both sets of refusals in declaration order.
+    const merged: IPreparedLinkEntry[] = [];
+    let i: number = 0;
+    let j: number = 0;
+    while (i < a.length || j < b.length) {
+      if (j === b.length || (i < a.length && a[i]!.ordinal < b[j]!.ordinal))
+        merged.push(a[i++]!);
+      else merged.push(b[j++]!);
     }
-    if (sliceCache.size < SLICE_CACHE_LIMIT) {
-      sliceCache.set(key, demanded);
-    }
-    return demanded;
+    return merged;
   }
 
   function evaluateEntries(
@@ -195,14 +224,24 @@ export function prepareJoinedEnvironmentLinks(props: {
       else dynamicOutgoing.set(edge.from, [edge]);
     };
 
+    const frames = new Map<string, IAutoMovieRigidTransform | undefined>();
+    const controls = new Map<string, number | undefined>();
+    function frame(
+      id: string, occurrence: string, port: string,
+      portal: IAutoMovieEnvironmentRouteGraph.IPortal | undefined,
+    ): IAutoMovieRigidTransform | undefined {
+      if (!frames.has(id)) frames.set(id, state.portFrame(occurrence, port) ?? portal?.frame);
+      return frames.get(id);
+    }
+
     for (const entry of entries) {
+      if ("refusals" in entry) {
+        refusals.push(...entry.refusals);
+        continue;
+      }
       const { spec, fromId, toId, fromPortal, toPortal, clearWidth, clearHeight } = entry;
-      const fromFrame: IAutoMovieRigidTransform | undefined =
-        state.portFrame(spec.fromOccurrence, spec.fromPortal) ??
-        fromPortal?.frame;
-      const toFrame: IAutoMovieRigidTransform | undefined =
-        state.portFrame(spec.toOccurrence, spec.toPortal) ??
-        toPortal?.frame;
+      const fromFrame = frame(fromId, spec.fromOccurrence, spec.fromPortal, fromPortal);
+      const toFrame = frame(toId, spec.toOccurrence, spec.toPortal, toPortal);
 
       if (!fromFrame || !toFrame) {
         refusals.push({
@@ -219,8 +258,9 @@ export function prepareJoinedEnvironmentLinks(props: {
       const dy: number = toFrame.position.y - fromFrame.position.y;
       const dz: number = toFrame.position.z - fromFrame.position.z;
       const dist3: number = hypotBinary64(hypotBinary64(dx, dy), dz);
-      const horizGap: number = hypotBinary64(dx, dz);
-      const sillStep: number = Math.abs(dy);
+      const crossing = spec.support === undefined || spec.support === "none";
+      const horizGap: number = !crossing || body?.maxGap === undefined ? 0 : hypotBinary64(dx, dz);
+      const sillStep: number = crossing ? Math.abs(dy) : 0;
 
       // Exact inclusive reach check (no blanket epsilon; NaN fails).
       if (spec.reach !== undefined && !(dist3 <= spec.reach)) {
@@ -236,7 +276,9 @@ export function prepareJoinedEnvironmentLinks(props: {
 
       // Exact inclusive control range check (no blanket epsilon; NaN fails).
       if (spec.control !== undefined) {
-        const value: number | undefined = state.controlValue?.(spec.control.name);
+        const { name } = spec.control;
+        if (!controls.has(name)) controls.set(name, state.controlValue?.(name));
+        const value: number | undefined = controls.get(name);
         if (
           value === undefined ||
           !(value >= spec.control.min && value <= spec.control.max)
@@ -309,7 +351,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           addedPortals!.add(fromId);
           extraPortals.push({
             id: fromId,
-            spaceId: spec.fromOccurrence,
+            spaceId: spec.fromSpace ?? spec.fromOccurrence,
             kind: "stop",
             frame: fromFrame,
             width: clearWidth,
@@ -320,7 +362,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           addedPortals!.add(toId);
           extraPortals.push({
             id: toId,
-            spaceId: spec.toOccurrence,
+            spaceId: spec.toSpace ?? spec.toOccurrence,
             kind: "stop",
             frame: toFrame,
             width: clearWidth,
@@ -330,20 +372,15 @@ export function prepareJoinedEnvironmentLinks(props: {
       }
 
       const dir = spec.direction ?? "both";
-      const sectionKind: "level" | "grade" = sillStep === 0 ? "level" : "grade";
+      const sites = spec.support === "holds" ? spec.sites ?? routeSites(
+        [spec.fromOccurrence, spec.fromPortal], [spec.toOccurrence, spec.toPortal],
+      ) : undefined;
       const forwardSection: IAutoMovieEnvironmentRouteGraph.ISection = {
-        kind: sectionKind,
+        kind: dy === 0 ? "level" : "grade",
+        ...(spec.support !== undefined && { support: spec.support }),
+        ...(sites?.length && { sites }),
         points: [fromFrame.position, toFrame.position],
-        spaceId: spec.fromOccurrence,
-        surfaceId: null,
-        width: clearWidth,
-        height: clearHeight,
-        availableStart: null,
-      };
-      const reverseSection: IAutoMovieEnvironmentRouteGraph.ISection = {
-        kind: sectionKind,
-        points: [toFrame.position, fromFrame.position],
-        spaceId: spec.toOccurrence,
+        spaceId: spec.fromSpace ?? spec.fromOccurrence,
         surfaceId: null,
         width: clearWidth,
         height: clearHeight,
@@ -375,7 +412,7 @@ export function prepareJoinedEnvironmentLinks(props: {
           from: toId,
           to: fromId,
           length: dist3,
-          sections: [reverseSection],
+          sections: [{ ...reverseRouteSection(forwardSection), spaceId: spec.toSpace ?? spec.toOccurrence }],
           fixtureId: null,
         });
       } else {
@@ -389,17 +426,17 @@ export function prepareJoinedEnvironmentLinks(props: {
       }
     }
 
+    let portals: readonly IAutoMovieEnvironmentRouteGraph.IPortal[] | undefined;
+    let links: readonly IAutoMovieEnvironmentRouteGraph.ILink[] | undefined;
     return {
       graph: buildGraph
         ? {
-            portals:
-              extraPortals.length === 0
-                ? basePortals
-                : [...basePortals, ...extraPortals],
-            links:
-              dynamicLinks.length === 0
-                ? baseLinks
-                : [...baseLinks, ...dynamicLinks],
+            get portals() {
+              return portals ??= extraPortals.length ? basePortals.concat(extraPortals) : basePortals;
+            },
+            get links() {
+              return links ??= dynamicLinks.length ? baseLinks.concat(dynamicLinks) : baseLinks;
+            },
           }
         : EMPTY_GRAPH,
       outgoing: baseOutgoing,
@@ -418,7 +455,7 @@ export function prepareJoinedEnvironmentLinks(props: {
       state,
       includeGlobalRefusals = false,
     }) {
-      if (from === to && !includeGlobalRefusals) {
+      if (from === to && !includeGlobalRefusals && basePortalById.has(from)) {
         return {
           reachable: true,
           portals: [from],
@@ -431,7 +468,7 @@ export function prepareJoinedEnvironmentLinks(props: {
       const entries = includeGlobalRefusals
         ? preparedEntries
         : demandedEntriesFor(from, to);
-      const joined = evaluateEntries(entries, state, false);
+      const joined = evaluateEntries(entries, state, from === to);
       return routeJoinedSpaces({ joined, from, to });
     },
   };

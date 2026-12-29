@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieEnvironmentSpaceLink,
   IAutoMovieEnvironmentWay,
   IAutoMovieRoutePlan,
   IAutoMovieVector3,
@@ -24,6 +25,8 @@ const REST = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, 
 /** A deck of 4 m by 2 m that a hinge at its near end raises, between two grounds 4 m apart. */
 function laid(
   ways: readonly IAutoMovieEnvironmentWay[], space?: IAutoMovieEnvironmentObject["space"], grounds?: readonly string[],
+  links: readonly IAutoMovieEnvironmentSpaceLink[] = [],
+  extra: IEnvironmentInput["source"]["entries"] = [],
 ): { state: IEnvironmentState; faults: EnvironmentFault[] } {
   // The layout reads no more of a publication and its scene than this.
   const model = {
@@ -43,9 +46,10 @@ function laid(
   const ground = (id: string, z: number) => ({ type: "place", id, place: { offset: { x: -5, y: 0, z } }, content: {
     type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish: { color: "#889900" }, relief: { type: "plane" } } }) as const;
   const faults: EnvironmentFault[] = [];
-  const state = environmentLayout({ scope: [], models, source: { type: "environment", id: "yard", entries: [
+  const state = environmentLayout({ scope: [], models, source: { type: "environment", id: "yard", links, entries: [
     ground("near", -10), ground("far", 4),
     { type: "place", id: "bridge", content: { type: "object", model: DECK, ways, ...(space && { space }), ...(grounds && { grounds }) } },
+    ...extra,
   ] } }, digestTestContent, (fault) => { faults.push(fault); });
   return { state, faults };
 }
@@ -54,6 +58,92 @@ const OVER: IAutoMovieEnvironmentWay = { id: "over", from: ["near"], to: ["far"]
   points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }], joints: ["hinge"] };
 
 describe("environmentWay", () => {
+  it("keeps named floor points distinct from moving holds and rejects missing holds without a shortcut", () => {
+    const { state, faults } = laid([
+      { ...OVER, id: "deck", points: ["heel", "toe"] },
+      { ...OVER, id: "missing", points: ["heel", "lost", "toe"], support: "holds" },
+      { ...OVER, id: "joint", points: ["hinge", "toe"], support: "holds" },
+      { ...OVER, id: "canal", points: ["heel", "toe"], support: "fluid" },
+      { ...OVER, id: "lift", support: "carrier" },
+    ]);
+    assert.deepEqual(faults.map((fault) => fault.segments), [
+      ["entries", "bridge", "content", "ways", "missing", "points", 1],
+      ["entries", "bridge", "content", "ways", "joint", "points", 0],
+    ]);
+    assert.deepEqual(state.links.map((link) => link.sections[0]!.support ?? "floor"),
+      ["floor", "floor", "fluid", "fluid", "carrier", "carrier"]);
+    assert.ok(state.links.every((link) => !link.sections[0]!.sites));
+  });
+
+  it("moves only the named endpoint of a mixed hold section in either direction", () => {
+    const fixed = { x: 0, y: 0, z: 2 };
+    const { state, faults } = laid([{ ...OVER, support: "holds", points: ["heel", fixed, "toe"] }]);
+    assert.deepEqual(faults, []);
+    const body: IAutoMovieRoutePlan.IBody = {
+      shapes: [{
+        id: "body", kind: "box", material: "wood", halfExtents: { x: 0.1, y: 0.2, z: 0.1 },
+        transform: { position: REST.translation, rotation: REST.rotation },
+      }], contacts: [{ x: 0, z: 0 }], slope: 0, step: 0, gap: 0,
+      turning: { radius: 0, courses: [0] }, manners: [{ id: "climb", support: "holds", maxHoldReach: 3 }],
+    };
+    for (const reverse of [false, true]) {
+      const request = {
+        graph: { portals: state.portals, links: state.links },
+        from: reverse ? "yard/far" : "yard/near", to: reverse ? "yard/near" : "yard/far", body,
+      };
+      const route = AutoMovieGeometryEnvironment.planLinkRoute({
+        ...request, resolveSite: ({ site }) => ({ x: 0, y: 0, z: site === "heel" ? -1 : 5 }),
+      });
+      assert.equal(route.success, true);
+      assert.equal(route.value.length, 6);
+      assert.deepEqual(route.value.pieces[0]!.holds?.map((p) => p.z), reverse ? [5, 2, -1] : [-1, 2, 5]);
+      const moved = AutoMovieGeometryEnvironment.planLinkRoute({
+        ...request, resolveSite: ({ site }) => ({ x: 0, y: 0, z: site === "heel" ? -2 : 5 }),
+      });
+      assert.equal(moved.success, false);
+      assert.equal(moved.errors[0]!.kind, "hold-reach");
+    }
+  });
+
+  it("keeps declared link and passage holds in travel order without a shared floor shortcut", () => {
+    const ends = { from: ["bridge", "heel"], to: ["bridge", "toe"], support: "holds" } as const;
+    const { state, faults } = laid([{ ...OVER, ...ends, points: ["heel", "toe"] }], undefined, undefined, [
+      { ...ends, id: "rail" },
+      { id: "ferry", from: ["near"], to: ["far"], support: "carrier", direction: "backward" },
+    ], [{
+      type: "connect", id: "walk",
+      content: { type: "passage", ...ends, form: { type: "bridge", thickness: 0.1 }, width: 1, finish: { color: "#448888" } },
+    }]);
+    assert.deepEqual(faults, []);
+    for (const id of ["rail", "yard/walk", "yard/bridge/over"]) {
+      const links = state.links.filter((link) => link.connectorId === id);
+      assert.deepEqual(links.map((link) => link.sections.flatMap((section) => section.sites)), [
+        [{ thing: ["bridge"], site: "heel" }, { thing: ["bridge"], site: "toe" }],
+        [{ thing: ["bridge"], site: "toe" }, { thing: ["bridge"], site: "heel" }],
+      ]);
+      assert.ok(links.every((link) => link.sections.every((section) => section.support === "holds")));
+      const request = {
+        graph: { portals: state.portals, links }, from: links[0]!.from, to: links[0]!.to,
+        body: {
+          shapes: [{ id: "body", kind: "box", material: "wood", halfExtents: { x: 0.1, y: 0.2, z: 0.1 },
+            transform: { position: REST.translation, rotation: REST.rotation } }],
+          contacts: [{ x: 0, z: 0 }], slope: 0, step: 0, gap: 0, turning: { radius: 0, courses: [0] },
+        },
+      } as const;
+      const walk = AutoMovieGeometryEnvironment.planLinkRoute(request);
+      assert.equal(walk.success, false, id);
+      assert.equal(walk.errors[0]!.kind, "missing-manner");
+      const climb = AutoMovieGeometryEnvironment.planLinkRoute({
+        ...request, resolveSite: () => REST.translation,
+        body: { ...request.body, manners: [{ id: "climb", support: "holds", maxHoldReach: 1 }] },
+      });
+      assert.equal(climb.success, true, id);
+      assert.deepEqual(climb.value.pieces.map((piece) => [piece.connectorId, piece.length]), [[id, 0]]);
+    }
+    assert.deepEqual(state.links.filter((link) => link.connectorId === "ferry")
+      .map((link) => [link.from, link.to, link.sections[0]!.support]), [["yard/far", "yard/near", "carrier"]]);
+  });
+
   it("joins two grounds over a model whose joint opens the way", () => {
     const { state, faults } = laid([OVER]);
     assert.deepEqual(faults, []);
@@ -125,7 +215,7 @@ describe("environmentWay", () => {
     assert.equal(state.portals[1]!.spaceId, "yard/bridge");
   });
 
-  it("passes a link only by a manner that the body has", () => {
+  it("plans from authored supports without editing the graph and passes a link only by a manner that the body has", () => {
     const rungSites = [0, 1, 2, 3, 4].map((index) => ({
       id: `rung${index}`,
       extent: null,
@@ -189,6 +279,7 @@ describe("environmentWay", () => {
                 from: ["low"],
                 to: ["high"],
                 width: 0.5,
+                support: "holds",
                 points: ["rung0", "rung1", "rung2", "rung3", "rung4"],
               }],
             },
@@ -198,11 +289,11 @@ describe("environmentWay", () => {
     }, digestTestContent, (fault) => { faults.push(fault); });
     assert.deepEqual(faults, []);
 
-    // Verify environmentWay emitted part-site references on the ladder sections.
-    const ladderLinks: IAutoMovieEnvironmentRouteGraph.ILink[] = state.links.map((link) => ({
-      ...link,
-      sections: link.sections.map((section) => ({ ...section, support: "holds" as const })),
-    }));
+    const ladderLinks = state.links;
+    assert.deepEqual(ladderLinks.map((link) => link.sections.map((s) => s.sites?.map((ref) => ref.site))), [
+      [["rung0", "rung1"], ["rung1", "rung2"], ["rung2", "rung3"], ["rung3", "rung4"]],
+      [["rung4", "rung3"], ["rung3", "rung2"], ["rung2", "rung1"], ["rung1", "rung0"]],
+    ]);
     assert.ok(ladderLinks[0]!.sections.every((section) => (section.sites?.length ?? 0) === 2));
 
     const adultBody: IAutoMovieRoutePlan.IBody = {
@@ -276,6 +367,17 @@ describe("environmentWay", () => {
     });
     assert.equal(rolled.success, true);
     assert.equal(rolled.value.pieces[0]!.holds?.length, 5);
+    const down = AutoMovieGeometryEnvironment.planLinkRoute({
+      graph: ladderGraph, from: "hall/high", to: "hall/low", body: adultBody,
+    });
+    assert.equal(down.success, true);
+    assert.deepEqual(down.value.pieces[0]!.holds, rungSites.map((site) => site.frame.translation).reverse());
+    const lost = AutoMovieGeometryEnvironment.planLinkRoute({
+      graph: ladderGraph, from: "hall/high", to: "hall/low", body: adultBody,
+      resolveSite: ({ site }) => site === "rung2" ? null : REST.translation,
+    });
+    assert.equal(lost.success, false);
+    assert.equal(lost.errors[0]!.kind, "missing-site");
     assert.ok(rolled.value.pieces[0]!.holds!.every((pt) => Math.abs(pt.x - 2.5) <= 1e-12));
 
     const cartAtLadder = planLinkRoute({
@@ -329,7 +431,7 @@ describe("environmentWay", () => {
     const stairPortals: IAutoMovieEnvironmentRouteGraph.IPortal[] = [
       ...state.portals,
       { id: "hall/stair/from", spaceId: "hall/low", kind: "stair", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, width: 1.2, height: 2.4 },
-      { id: "hall/stair/to", spaceId: "hall/high", kind: "stair", frame: { position: { x: 0, y: 1.2, z: 5.88 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, width: 1.2, height: 2.4 },
+      { id: "hall/stair/to", spaceId: "hall/high", kind: "stair", frame: { position: { x: 0, y: 1.2, z: 4.8 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, width: 1.2, height: 2.4 },
     ];
     const stairLink: IAutoMovieEnvironmentRouteGraph.ILink = {
       connectorId: "hall/stair",
@@ -337,15 +439,19 @@ describe("environmentWay", () => {
       to: "hall/stair/to",
       length: 6,
       fixtureId: null,
-      sections: [{
+      sections: Array.from({ length: 30 }, (_, i): IAutoMovieEnvironmentRouteGraph.ISection => ({
         kind: "tread",
-        points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1.2, z: 5.88 }],
+        points: [
+          { x: 0, y: i * 0.04, z: i * 0.16 },
+          { x: 0, y: (i + 1) * 0.04, z: i * 0.16 },
+          { x: 0, y: (i + 1) * 0.04, z: (i + 1) * 0.16 },
+        ],
         spaceId: "hall/low",
         surfaceId: "hall/stair/run",
         width: 1.2,
         height: 2.4,
         availableStart: null,
-      }],
+      })),
     };
     const buildNonFloor = (count: number): IAutoMovieEnvironmentRouteGraph.ILink[] =>
       Array.from({ length: count }, (_, idx) => ({

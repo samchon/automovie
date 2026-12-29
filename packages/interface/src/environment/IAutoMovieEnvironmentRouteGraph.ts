@@ -75,13 +75,16 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     readonly availableStart: number | null;
     /**
      * Physical support carried along this section (`"floor"`, `"holds"`,
-     * `"fluid"`, `"carrier"`, or `"none"`). Absent defaults to `"carried"` for
+     * `"fluid"`, `"carrier"`, or `"none"`). Absent defaults to `"carrier"` for
      * `kind: "carried"` and `"floor"` otherwise.
      */
     readonly support?: IAutoMovieRouteManner.Support;
     /**
-     * Public contact sites on placed parts providing holds along this section,
-     * so moving parts carry their link. Absent when not hold-supported.
+     * Contact sites to resolve on a holds section. Omission or an empty list keeps the fixed points.
+     *
+     * Either every site names a distinct point index or none does. Indexed sites
+     * replace only those points in the direction of travel. Unindexed sites
+     * replace the entire sequence in list order.
      */
     readonly sites?: readonly IAutoMovieRouteManner.ISiteRef[];
   }

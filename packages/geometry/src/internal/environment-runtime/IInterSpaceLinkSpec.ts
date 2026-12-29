@@ -1,7 +1,14 @@
+import type { IAutoMovieRouteManner } from "@automovie/interface";
+
 /** Declared inter-space link between two occurrence portals or moving part ports (#8813). */
 export interface IInterSpaceLinkSpec {
   /** Stable link identifier reported in routes and refusals. */
   readonly id: string;
+  readonly support?: IAutoMovieRouteManner.Support;
+  /** Local bindings when the two ports belong to the same environment layout. */
+  readonly sites?: readonly IAutoMovieRouteManner.ISiteRef[];
+  readonly fromSpace?: string;
+  readonly toSpace?: string;
   /** Source space occurrence identifier. */
   readonly fromOccurrence: string;
   /** Source portal or port identifier inside `fromOccurrence`. */
