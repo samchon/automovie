@@ -410,6 +410,54 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     });
   });
 
+  test("a displaced terminal landing keeps its arrival wish and recovers to the natural stance offset by phase end", (): void => {
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "displaced-terminal-landing", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("post", createPostRig(0.05), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("off", 0.3), momentAt("on", 0.7), momentAt("end", 1.2),
+        meetAt("before", spanOf(atMoment("begin"), atMoment("off")), offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z: 0.05 }), onBody("post", "sole")),
+        meetAt("after", spanOf(atMoment("on")), offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z: 0.05 }), onBody("post", "sole")),
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+      const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+      const group = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside)).groups.find(
+        ({ body }) => body === POST,
+      )!;
+      const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }];
+      const afterIndex = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation" && statement.id === "after");
+      const targetAt = (x: number): IPosedTarget => {
+        const pose: IAutoMovieResolvedPose = {
+          bodies: [{ body: POST, root: { position: { x, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null }],
+        };
+        return {
+          second: 0.7, statements: [afterIndex],
+          open: laid, roots: [POST], laid, knot: { second: 0.7, pose, asked: [], parts: [] }, near: pose, starts: () => "rest",
+        };
+      };
+      // Undisplaced vertical hop over asymmetric sole offset (z = 0.05): no extra terminal wish emitted.
+      const vertical = valueOf(wishMass(timed, first.pieces, group, [targetAt(0)]));
+      assert.deepEqual(vertical.map(({ second }) => second), [0.3, 0.7]);
+      // Displaced landing (+0.05 m along x): landing instant keeps +0.05 m, terminal phase end recovers to 0 m (and z stays 0 m, not +0.05 m).
+      const displaced = valueOf(wishMass(timed, first.pieces, group, [targetAt(0.05)]));
+      assert.deepEqual(displaced.map(({ second }) => second), [0.3, 0.7, 1.2]);
+      const atLanding = displaced.find(({ second }) => second === 0.7)!.along;
+      const atEnd = displaced.find(({ second }) => second === 1.2)!.along;
+      const axisOf = (along: AutoMovieKinematicsMassMovement.IWish["along"], key: "x" | "z"): number => {
+        const row = along.find(({ direction }) => Math.abs(direction[key]) > 0.5)!;
+        return row.direction[key] * row.place;
+      };
+      near(axisOf(atLanding, "x"), 0.05, 1e-6, "arrival keeps displaced x");
+      near(axisOf(atEnd, "x"), 0, 1e-6, "terminal stance recovers x to natural offset");
+      near(axisOf(atEnd, "z"), 0, 1e-6, "asymmetric foot offset does not shift z");
+    });
+  });
+
   test("a contact beside a mass goal leaves its open directions free", (): void => {
     const wishes = collectWishes(
       { x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: 0 } },

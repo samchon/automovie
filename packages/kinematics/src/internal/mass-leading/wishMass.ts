@@ -352,6 +352,41 @@ export function wishMass(
         if (!placed.success) return placed;
         if (placed.value.length > 0)
           wishes.push({ second, along: placed.value, statement: -1, rank: null, weight: 1 });
+        // After a displaced flight arrival (e.g. a mid-air bump), recover toward the
+        // natural stance offset over the landing supports by the end of the uncommanded
+        // terminal stance, leaving undisplaced hops over asymmetric supports untouched.
+        if (terminal && posed !== null && phase.interval.end > second) {
+          const horizontal: readonly IAutoMovieVector3[] = axes.filter(
+            (axis) => Math.abs(AutoMovieGeometryVector3.dot(axis, up)) <= DEPENDENT,
+          );
+          if (horizontal.length > 0) {
+            const settled = overSupport(
+              phase,
+              phase.interval.end,
+              "left",
+              horizontal,
+              base.value.centre,
+              null,
+            );
+            if (!settled.success) return settled;
+            const differs: boolean = settled.value.some(({ direction, place }) => {
+              const atLanding = placed.value.find(
+                (one) => Math.abs(AutoMovieGeometryVector3.dot(one.direction, direction)) > 1 - DEPENDENT,
+              );
+              return atLanding !== undefined &&
+                Math.abs(place - AutoMovieGeometryVector3.dot(atLanding.direction, direction) * atLanding.place) >
+                  staging.staging.tolerance.distance;
+            });
+            if (differs)
+              wishes.push({
+                second: phase.interval.end,
+                along: settled.value,
+                statement: -1,
+                rank: null,
+                weight: 1,
+              });
+          }
+        }
       }
     }
   }
