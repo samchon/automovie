@@ -7,8 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { builtCount } from "../authored-measures/builtCount";
+import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { JELLYFISH_BUILD } from "../jellyfish-geometry/JELLYFISH_BUILD";
 import { JELLYFISH_COLORS } from "../jellyfish-geometry/JELLYFISH_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { statedCounts } from "../part-templates/statedCounts";
@@ -56,58 +58,72 @@ export function declareJellyfishPart(input: {
   const armLinkLen = armLinks === 0 ? 0 : scaled(0.55 / armLinks, tentacleLength);
   const armRadius = scaled(0.55, bellWall);
 
+  const rim = difference(bellRadius, scaled(0.5, bellWall));
+  const inward = scaled(JELLYFISH_BUILD.pulse, rim);
+  const closedRadius = difference(bellRadius, inward);
+  const closedRim = difference(rim, inward);
+  const closedHeight = scaled(JELLYFISH_BUILD.rise, bellHeight);
   const bellPorts: Record<string, ReturnType<typeof partPort>> = {
     base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+    margin: partPort([bellRadius, 0, 0], "support"),
+    crown: partPort([0, bellHeight, 0], "support"),
+  };
+  const closedPorts: Record<string, readonly [PartMeasure, PartMeasure, PartMeasure]> = {
+    margin: [closedRadius, 0, 0],
+    crown: [0, closedHeight, 0],
   };
 
-  // Place cardinal and diagonal tentacles using exact axis-aligned port offsets (no host trig).
+  // The cardinal and diagonal roots lie on the same circle halfway through the wall.
   const marginOffsets: readonly (readonly [number, number])[] = [
     [1, 0], [-1, 0], [0, 1], [0, -1],
-    [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7],
+    [Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2],
+    [Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2],
   ];
   for (let i: number = 0; i < tentacles; i += 1) {
     const [ox, oy] = marginOffsets[i % marginOffsets.length]!;
-    bellPorts[`tentacle${i + 1}Root`] = partPort(
-      [scaled(ox, bellRadius), scaled(oy, bellRadius), 0],
+    const name = `tentacle${i + 1}Root`;
+    bellPorts[name] = partPort(
+      [scaled(ox, rim), 0, scaled(-oy, rim)],
       "support",
-      PART_FRAMES.Y_TO_NEG_Z,
+      PART_FRAMES.Y_TO_NEG_Y,
     );
+    closedPorts[name] = [scaled(ox, closedRim), 0, scaled(-oy, closedRim)];
   }
   for (let i: number = 0; i < arms; i += 1) {
     const [ox, oy] = marginOffsets[i % marginOffsets.length]!;
     bellPorts[`arm${i + 1}Root`] = partPort(
-      [scaled(ox * 0.35, bellRadius), scaled(oy * 0.35, bellRadius), scaled(0.15, bellHeight)],
+      [scaled(ox * 0.35, bellRadius), scaled(0.15, bellHeight), scaled(-oy * 0.35, bellRadius)],
       "support",
-      PART_FRAMES.Y_TO_NEG_Z,
+      PART_FRAMES.Y_TO_NEG_Y,
     );
   }
 
+  const bellShape = (radius: PartMeasure, height: PartMeasure) => ({
+    type: "dome" as const,
+    radii: { x: radius, y: height, z: radius },
+    wall: bellWall,
+    latitude: { from: 0, to: 90 },
+  });
   const bell: IAutoMoviePartLeaf = A.leaf({
     element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: bellRadius, inner: scaled(0.85, bellRadius) },
-          { y: bellHeight, outer: scaled(0.2, bellRadius), inner: 0 },
-        ],
-      },
+      shape: bellShape(bellRadius, bellHeight),
       material,
       color: JELLYFISH_COLORS.bell,
       weight: { type: "allocated", share: 0.65 },
     },
     ports: bellPorts,
-    drawing:
-      input.drawing ??
-      turnedForm([
-        [0.92, 0],
-        [1, 0.1],
-        [0.96, 0.45],
-        [0.78, 0.78],
-        [0.45, 0.95],
-        [0, 1],
-      ]),
+    form: {
+      control: "contraction",
+      follows: { solid: true, ports: true, mass: "kept" },
+      rows: [
+        { at: 0 },
+        { at: 1, shape: bellShape(closedRadius, closedHeight), ports: closedPorts },
+      ],
+    },
+    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
   });
 
+  const strandDrawing = turnedForm([[1, 0], [0.88, 0.45], [0.85, 1]]);
   const makeStrand = (
     prefix: string,
     links: number,
@@ -146,9 +162,10 @@ export function declareJellyfishPart(input: {
             weight: { type: "allocated", share },
           },
           ports: {
-            top: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+            top: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_X),
             end: partPort([0, linkLen, 0], "support", PART_FRAMES.Y_TO_POS_X),
           },
+          drawing: strandDrawing,
         }),
       );
       sJoins[jName] = A.hinge(A.ref(prevUse, prevPort), A.ref(lKey, "top"), "endless");
@@ -165,15 +182,30 @@ export function declareJellyfishPart(input: {
     });
   };
 
-  const uses: Record<string, IAutoMoviePartUse> = { bell: A.use(bell) };
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  // The dome is authored about local +Y. The animal swims toward +Z.
+  const uses: Record<string, IAutoMoviePartUse> = {
+    centre: A.use(A.frame({
+      base: partPort([0, 0, 0], "base"),
+      axis: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+    })),
+    bell: A.use(bell),
+  };
+  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
+    bellMount: A.fixed(A.ref("centre", "axis"), A.ref("bell", "base")),
+  };
+  const ports: Record<string, ReturnType<typeof A.ref>> = {
+    base: A.ref("centre", "base"),
+    margin: A.ref("bell", "margin"),
+    crown: A.ref("bell", "crown"),
+  };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    contraction: { channel: "contraction" },
+    contraction: A.ref("bell", "contraction"),
   };
 
   for (let i: number = 1; i <= tentacles; i += 1) {
     const key: string = `tentacle${i}`;
     uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / (tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
+    ports[`${key}Root`] = A.ref(key, "base");
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
     controls[key] = A.ref(key, key);
   }
@@ -185,17 +217,12 @@ export function declareJellyfishPart(input: {
   }
 
   const assembly: IAutoMoviePartAssembly = A.assemble({
-    base: "bell",
+    base: "centre",
     uses,
     joins,
-    ports: { base: A.ref("bell", "base") },
+    ports,
     controls,
     totalKg: massKg,
-    rig: {
-      channels: [
-        { id: "contraction", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
-      ],
-    },
   });
   return statedCounts(assembly, "jellyfish", counts);
 }

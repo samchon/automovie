@@ -10,10 +10,10 @@ import type {
 import { builtCount } from "../authored-measures/builtCount";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
-import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { statedCounts } from "../part-templates/statedCounts";
 import { partPort } from "../part-templates/partPort";
+import { SQUID_BUILD } from "../squid-geometry/SQUID_BUILD";
 import { SQUID_COLORS } from "../squid-geometry/SQUID_COLORS";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
@@ -64,36 +64,39 @@ export function declareSquidPart(input: {
     headMount: partPort([0, 0, scaled(-0.5, headR)], "support", PART_FRAMES.IDENTITY),
   });
 
+  const closedR = scaled(1 - SQUID_BUILD.jet, mantleR);
+  const mantleShape = (radius: PartMeasure) => ({
+    type: "tube" as const,
+    stations: [
+      { y: 0, outer: radius, inner: scaled(0.8, radius) },
+      { y: scaled(0.5, mantleLength), outer: radius, inner: 0 },
+      { y: mantleLength, outer: scaled(0.15, radius), inner: 0 },
+    ],
+  });
   const mantle: IAutoMoviePartLeaf = A.leaf({
     element: {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: mantleR, inner: scaled(0.8, mantleR) },
-          { y: scaled(0.5, mantleLength), outer: mantleR, inner: 0 },
-          { y: mantleLength, outer: scaled(0.15, mantleR), inner: 0 },
-        ],
-      },
+      shape: mantleShape(mantleR),
       material,
       color: SQUID_COLORS.body,
       weight: { type: "allocated", share: 0.5 },
     },
     ports: {
       opening: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+      margin: partPort([mantleR, 0, 0], "support"),
       // The two half-spans meet along the mantle axis. Rotate the right fin about
       // the normal to its face so both its reach and its hinge change direction.
       leftFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support"),
       rightFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support", [0, 0, 1, 0]),
     },
-    drawing:
-      input.drawing ??
-      turnedForm([
-        [0.86, 0],
-        [1, 0.25],
-        [0.95, 0.55],
-        [0.65, 0.82],
-        [0.15, 1],
-      ]),
+    form: {
+      control: "contraction",
+      follows: { solid: true, ports: true, mass: "kept" },
+      rows: [
+        { at: 0 },
+        { at: 1, shape: mantleShape(closedR), ports: { margin: [closedR, 0, 0] } },
+      ],
+    },
+    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
   });
 
   const headPorts: Record<string, ReturnType<typeof partPort>> = {
@@ -177,7 +180,7 @@ export function declareSquidPart(input: {
     rightTentacle: A.hinge(A.ref("head", "rightTentacleRoot"), A.ref("rightTentacle", "root"), "endless"),
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    contraction: { channel: "contraction" },
+    contraction: A.ref("mantle", "contraction"),
     leftFin: { joint: "leftFin" },
     rightFin: { joint: "rightFin" },
     leftTentacle: { joint: "leftTentacle" },
@@ -186,6 +189,7 @@ export function declareSquidPart(input: {
 
   const ports: Record<string, IAutoMoviePartRef> = {
     base: A.ref("root", "base"),
+    margin: A.ref("mantle", "margin"),
     leftFinTip: A.ref("leftFin", "tip"),
     rightFinTip: A.ref("rightFin", "tip"),
     leftTentacleTip: A.ref("leftTentacle", "tip"),
@@ -214,12 +218,7 @@ export function declareSquidPart(input: {
     ports,
     controls,
     totalKg: massKg,
-    rig: {
-      channels: [
-        { id: "contraction", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
-      ],
-      ...(paired ? { symmetries: [declareMirrorSymmetry(pairs)] } : {}),
-    },
+    ...(paired ? { rig: { symmetries: [declareMirrorSymmetry(pairs)] } } : {}),
   });
   return statedCounts(assembly, "squid", counts);
 }

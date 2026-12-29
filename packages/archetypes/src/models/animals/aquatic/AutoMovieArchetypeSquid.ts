@@ -239,10 +239,14 @@ export namespace AutoMovieArchetypeSquid {
     readonly finBeat?: PartMeasure;
     readonly massKg?: number;
     readonly material?: string;
+    /** A rigid drawing cannot follow the mantle. Leave it out for high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** Declare a pure composable squid part assembly with mantle, fins, head, arms and tentacles. */
+  /**
+   * Declare a squid with fins, head, arms and tentacles. As `contraction` goes from 0 to 1,
+   * the mantle and its `margin` port move inward by 30% of the radius at fixed length.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSquidPart(params);
   }

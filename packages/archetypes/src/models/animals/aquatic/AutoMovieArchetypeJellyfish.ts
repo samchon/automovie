@@ -198,10 +198,14 @@ export namespace AutoMovieArchetypeJellyfish {
     readonly armLinks?: number;
     readonly massKg?: number;
     readonly material?: string;
+    /** A rigid drawing cannot follow the bell. Leave it out for high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** Declare a pure composable jellyfish part assembly with bell contraction, tentacles and oral arms. */
+  /**
+   * Declare a jellyfish facing +Z. As `contraction` goes from 0 to 1, the `crown` rises
+   * and the `margin` and tentacle roots (`tentacle1Root`, etc.) move inward with the bell.
+   */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareJellyfishPart(params);
   }
