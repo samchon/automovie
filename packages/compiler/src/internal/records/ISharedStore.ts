@@ -6,10 +6,11 @@ import type { SHARED_STORE } from "./SHARED_STORE";
 /** Internal contract of a caller-owned bounded shared invariant store. */
 export interface ISharedStore extends IAutoMovieCompilerSharedStore {
   readonly [SHARED_STORE]: {
-    /** Return a deterministic partition token for a session's installed generators and model factories. */
+    /** Return a deterministic partition token for a session's installed generators, model factories and environment kinds. */
     identify(
       generators?: readonly unknown[],
       modelFactories?: object,
+      environmentKinds?: ReadonlyMap<string, unknown>,
     ): string;
 
     read(

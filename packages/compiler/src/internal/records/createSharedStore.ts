@@ -134,17 +134,29 @@ export function createSharedStore(
   function identify(
     generators?: readonly unknown[],
     modelFactories?: object,
+    environmentKinds?: ReadonlyMap<string, unknown>,
   ): string {
     const hasGenerators: boolean = generators !== undefined && generators.length > 0;
     const encodedFactories: string | undefined = modelFactories === undefined
       ? undefined
       : encodeFactory(modelFactories, new Set());
-    if (!hasGenerators && encodedFactories === undefined) return "";
+    const hasKinds: boolean = environmentKinds !== undefined && environmentKinds.size > 0;
+    if (!hasGenerators && encodedFactories === undefined && !hasKinds) return "";
     const parts: string[] = [];
     if (hasGenerators)
       parts.push(`g:${generators!.map(encodeGenerator).join(",")}`);
     if (encodedFactories !== undefined)
       parts.push(`f:${encodedFactories}`);
+    if (hasKinds) {
+      const kindKeys: string[] = [...environmentKinds!.keys()].sort((a, b) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      );
+      parts.push(
+        `k:${kindKeys
+          .map((name) => `${name.length}:${name}=${encodeGenerator(environmentKinds!.get(name))}`)
+          .join(",")}`,
+      );
+    }
     return parts.join("|");
   }
 

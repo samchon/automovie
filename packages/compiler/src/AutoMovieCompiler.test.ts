@@ -941,3 +941,175 @@ test("incremental environment repaint, move, held reader, undo and multi-entry i
     }
   }
 });
+
+test("registers non-built-in environment content kinds via AutoMovieCompiler.IProps with no stale reuse across changed registrations (#8827)", async (): Promise<void> => {
+  const sdk = await import("./index");
+  type KindMap = NonNullable<AutoMovieCompiler.IProps["environmentKinds"]>;
+  type KindEntry = KindMap extends ReadonlyMap<string, infer V> ? V : never;
+
+  const makeArchwayKind = (extraHeight: number): KindEntry => ({
+    finishes: (body) => {
+      const data = body as { readonly finish?: { readonly color: string; readonly roughness?: number } };
+      return data.finish ? [{ finish: data.finish, path: ["finish"] }] : [];
+    },
+    lay: (builder, id, body, { frame }) => {
+      const data = body as { readonly spanHeight: number };
+      builder.publish([id, "crown"], {
+        position: {
+          x: frame.position.x,
+          y: frame.position.y + data.spanHeight + extraHeight,
+          z: frame.position.z,
+        },
+        rotation: frame.rotation,
+      });
+      return () => {};
+    },
+  });
+
+  const envDecl: IAutoMovieEnvironmentDeclaration = {
+    type: "environment",
+    id: "arch-scene",
+    entries: [
+      {
+        type: "place",
+        id: "arch",
+        place: { offset: { x: 2, y: 0, z: 0 } },
+        content: {
+          type: "archway",
+          spanHeight: 3,
+          finish: { color: "#888888", roughness: 0.5 },
+        } as unknown as Extract<
+          IAutoMovieEnvironmentDeclaration["entries"][number],
+          { readonly type: "place" }
+        >["content"],
+      },
+      {
+        type: "place",
+        id: "deck-slab",
+        place: { offset: { x: 0, y: 2, z: 0 } },
+        content: {
+          type: "mass",
+          height: 0.4,
+          finish: { color: "#666666", roughness: 0.6 },
+          outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+        },
+      },
+    ],
+    openings: [
+      {
+        id: "hatch",
+        kind: "hatch",
+        hostId: "deck-slab",
+        from: ["below"],
+        to: ["above"],
+        fill: { type: "void", width: 1.0, height: 1.0 },
+      },
+    ],
+  };
+
+  const shared = sdk.AutoMovieCompiler.createSharedStore();
+  const kindV1 = makeArchwayKind(0);
+  const kindV2 = makeArchwayKind(2);
+  const mutableKinds = new Map<string, KindEntry>([["archway", kindV1]]);
+
+  const executed1: string[] = [];
+  const compiler1 = new sdk.AutoMovieCompiler({
+    shared,
+    environmentKinds: mutableKinds,
+    observe: ({ type, name }) => {
+      if (type === "execute") executed1.push(name);
+    },
+  });
+  try {
+    assert.ok(compiler1.replace([envDecl]).success);
+    const compiled1 = compiler1.environment.compile("arch-scene");
+    assert.ok(compiled1.success, JSON.stringify(compiled1.success ? null : compiled1.errors));
+    const anchor1 = compiler1.environment.anchor({ environment: "arch-scene", path: ["arch", "crown"] });
+    assert.ok(anchor1.success, JSON.stringify(anchor1.success ? null : anchor1.errors));
+    assert.deepEqual(anchor1.value.frame.position, { x: 2, y: 3, z: 0 });
+    assert.equal(executed1.filter((n) => n === "environment.layout").length, 1);
+
+    // #8828 ID-only host opening resolves against compiled `deck-slab` host through the installed layout.
+    const hatchAnchor = compiler1.environment.anchor({ environment: "arch-scene", path: ["openings", "hatch"] });
+    assert.ok(hatchAnchor.success, JSON.stringify(hatchAnchor.success ? null : hatchAnchor.errors));
+    assert.ok(Math.abs(hatchAnchor.value.frame.position.y - 2.2) < 1e-6, JSON.stringify(hatchAnchor.value.frame));
+    const graph1 = compiler1.environment.routeGraph("arch-scene");
+    assert.ok(graph1.success, JSON.stringify(graph1.success ? null : graph1.errors));
+    const hatchPortal = graph1.value.portals.find((p) => p.id === "arch-scene/openings/hatch");
+    assert.ok(hatchPortal !== undefined, JSON.stringify(graph1.value.portals));
+    assert.equal(hatchPortal.width, 1.0);
+    assert.equal(hatchPortal.height, 1.0);
+
+    // Negative control: ID-only opening referencing a missing host reports an actionable fault.
+    const missingHostRes = compiler1.environment.compile({
+      ...envDecl,
+      id: "arch-missing-host",
+      openings: [
+        {
+          id: "bad-hatch",
+          kind: "hatch",
+          hostId: "missing-slab",
+          from: ["below"],
+          to: ["above"],
+          fill: { type: "void", width: 1.0, height: 1.0 },
+        },
+      ],
+    });
+    assert.equal(missingHostRes.success, false);
+    assert.ok(
+      missingHostRes.errors.some((e) => e.reason.includes("missing-slab")),
+      JSON.stringify(missingHostRes.errors),
+    );
+
+    // Warm repeat performs zero executions.
+    executed1.splice(0);
+    const warm1 = compiler1.environment.compile("arch-scene");
+    assert.ok(warm1.success);
+    assert.equal(executed1.filter((n) => n === "environment.layout").length, 0);
+
+    // Mutating caller's Map after session open never corrupts compiler1's snapshotted registry.
+    mutableKinds.set("archway", kindV2);
+    const afterMutate = compiler1.environment.anchor({ environment: "arch-scene", path: ["arch", "crown"] });
+    assert.ok(afterMutate.success);
+    assert.equal(afterMutate.value.frame.position.y, 3);
+  } finally {
+    compiler1.close();
+  }
+
+  // Changed registration under the IDENTICAL kind key `"archway"` and IDENTICAL declaration
+  // sharing the SAME `shared` store MUST NOT reuse stale `kindV1` layout results!
+  const executed2: string[] = [];
+  const compiler2 = new sdk.AutoMovieCompiler({
+    shared,
+    environmentKinds: new Map<string, KindEntry>([["archway", kindV2]]),
+    observe: ({ type, name }) => {
+      if (type === "execute") executed2.push(name);
+    },
+  });
+  try {
+    assert.ok(compiler2.replace([envDecl]).success);
+    const compiled2 = compiler2.environment.compile("arch-scene");
+    assert.ok(compiled2.success, JSON.stringify(compiled2.success ? null : compiled2.errors));
+    const anchor2 = compiler2.environment.anchor({ environment: "arch-scene", path: ["arch", "crown"] });
+    assert.ok(anchor2.success, JSON.stringify(anchor2.success ? null : anchor2.errors));
+    assert.deepEqual(anchor2.value.frame.position, { x: 2, y: 5, z: 0 });
+    assert.equal(executed2.filter((n) => n === "environment.layout").length, 1);
+  } finally {
+    compiler2.close();
+  }
+
+  // Negative control: session without `"archway"` registered refuses unknown kind even with `shared`.
+  const compiler3 = new sdk.AutoMovieCompiler({ shared });
+  try {
+    assert.ok(compiler3.replace([envDecl]).success);
+    const compiled3 = compiler3.environment.compile("arch-scene");
+    assert.equal(compiled3.success, false);
+    assert.ok(
+      compiled3.errors.some((e) => e.reason.includes("archway")),
+      JSON.stringify(compiled3.errors),
+    );
+  } finally {
+    compiler3.close();
+    shared.close();
+  }
+});

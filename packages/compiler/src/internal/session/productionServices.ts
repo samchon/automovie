@@ -57,13 +57,21 @@ export const productionServices: IServices = Object.freeze({
   parts: installParts,
   environment: (
     registry: IAutoMovieCompilerRegistry,
-    { openPartModelQueries }: IServiceHost,
-  ) =>
-    AutoMovieGeometryEnvironment.install(
-      registry,
+    { openPartModelQueries, environmentKinds, scopeRegistry, identify }: IServiceHost,
+  ) => {
+    const envScope: string =
+      environmentKinds !== undefined && environmentKinds.size > 0
+        ? identify(undefined, undefined, environmentKinds)
+        : "";
+    const envRegistry: IAutoMovieCompilerRegistry =
+      envScope === "" ? registry : scopeRegistry(envScope);
+    return AutoMovieGeometryEnvironment.install(
+      envRegistry,
       (context, key) => openPartModelQueries(registry).space(context, key),
       (context, key) => openPartModelQueries(registry).partUse(context, key),
-    ),
+      environmentKinds,
+    );
+  },
   motion: installMotion,
   staging: installStaging,
   film: AutoMovieFilmOperations.install,

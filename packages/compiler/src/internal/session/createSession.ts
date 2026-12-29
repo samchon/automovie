@@ -32,14 +32,22 @@ export function createSession(
   services: IServices,
 ): ISession {
   const { identity, generators = [] } = props;
-  const database: IDatabase = createDatabase(props, sessionKinds(generators));
+  const environmentKinds =
+    props.environmentKinds !== undefined && props.environmentKinds.size > 0
+      ? new Map(props.environmentKinds)
+      : undefined;
+  const database: IDatabase = createDatabase(
+    environmentKinds !== undefined ? { ...props, environmentKinds } : props,
+    sessionKinds(generators),
+  );
   const registry: IAutoMovieCompilerRegistry = database.scopeRegistry("");
   const identify = (
     items?: readonly unknown[],
     factories?: object,
+    kinds?: ReadonlyMap<string, unknown>,
   ): string =>
     database.store.shared !== undefined
-      ? database.store.shared[SHARED_STORE].identify(items, factories)
+      ? database.store.shared[SHARED_STORE].identify(items, factories, kinds)
       : "";
   let partModelQueries: IPartModelQueries | undefined;
   let productTargets: Map<string, Set<string>> | undefined;
@@ -72,6 +80,7 @@ export function createSession(
     identity,
     generators,
     modelFactories: props.modelFactories,
+    ...(environmentKinds !== undefined && { environmentKinds }),
     scopeRegistry: database.scopeRegistry,
     identify,
     openPartModelQueries,

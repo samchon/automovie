@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryEnvironment,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerMotion,
@@ -276,6 +279,15 @@ export declare namespace AutoMovieCompiler {
      * Their provider resolves only the choices made by each declaration.
      */
     readonly modelFactories?: Parameters<typeof modelProviders>[0];
+
+    /**
+     * Optional open registry of additional environment content kinds resolved in O(1)
+     * per entry alongside the built-in kinds (#8827).
+     *
+     * Snapshotted when the session opens; distinct implementations under the same kind
+     * name partition shared-store entries so changed registrations never reuse stale layouts.
+     */
+    readonly environmentKinds?: Parameters<typeof AutoMovieGeometryEnvironment.install>[3];
 
     /**
      * Optional caller-owned bounded store that shares pure invariant query answers

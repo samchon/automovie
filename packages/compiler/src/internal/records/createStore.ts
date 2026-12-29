@@ -27,6 +27,10 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
   if (props.shared !== undefined && shared === undefined)
     throw new TypeError("Expected a shared store created by AutoMovieCompiler.createSharedStore");
   const { identity } = props;
+  const environmentKinds =
+    props.environmentKinds !== undefined && props.environmentKinds.size > 0
+      ? new Map(props.environmentKinds)
+      : undefined;
   let installation: string | undefined;
   return {
     capacity,
@@ -37,7 +41,11 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     get installation(): string {
       if (installation === undefined)
         installation = shared
-          ? shared[SHARED_STORE].identify(props.generators, props.modelFactories)
+          ? shared[SHARED_STORE].identify(
+              props.generators,
+              props.modelFactories,
+              environmentKinds,
+            )
           : "";
       return installation;
     },
