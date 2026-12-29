@@ -57,6 +57,7 @@ import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory"
 import { preparePublicationGuard } from "../publication/preparePublicationGuard";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
+import type { IRenderInputs } from "./IRenderInputs";
 import type { IRenderReport } from "./IRenderReport";
 import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
@@ -111,6 +112,7 @@ export async function renderVideoImplementation(
   props: AutoMovieHostRender.IRenderVideoInput,
   execute: AutoMovieHostFfmpeg.IRun = runFfmpeg,
   slot?: IFrameBufferSlot,
+  inputs?: IRenderInputs,
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostRender.IRenderVideoResult,
@@ -208,6 +210,7 @@ export async function renderVideoImplementation(
         requested,
         delivery.encoding,
         open,
+        inputs,
       );
     session = checkpoint?.session ?? (await open());
     acknowledge("mount");

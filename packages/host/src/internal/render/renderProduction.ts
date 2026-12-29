@@ -25,6 +25,7 @@ import { createCaptureSdkReader } from "../production/imports/createCaptureSdkRe
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readStorageLimit } from "../production/readStorageLimit";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
+import type { IRenderInputs } from "./IRenderInputs";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { finishRender } from "./finishRender";
 import { readDeliveryProfile } from "./readDeliveryProfile";
@@ -96,7 +97,7 @@ export async function renderProduction(
   );
   const sdkIdentity = createCaptureSdkReader(root);
   const requested = options.checkpoint?.directory;
-  const readIdentity: (() => Promise<string>) | undefined =
+  const readIdentity: (() => Promise<IRenderInputs>) | undefined =
     requested === undefined
       ? undefined
       : createRenderIdentityReader({
@@ -108,6 +109,7 @@ export async function renderProduction(
           ],
         });
   let checkpoint: AutoMovieHostRender.ICheckpoint | undefined;
+  let inputs: IRenderInputs | undefined;
   // Read before the drawing, so that a wrong setting costs no frame.
   const limit: IStorageLimit = readStorageLimit(root, "checkpoints", {
     maximumBytes: null,
@@ -123,7 +125,8 @@ export async function renderProduction(
         await sdkIdentity(),
       ]),
     );
-    const identity: string = await readIdentity();
+    inputs = await readIdentity();
+    const { identity } = inputs;
     checkpoint = {
       identity,
       rendererIdentity,
@@ -202,7 +205,7 @@ export async function renderProduction(
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
       signal: props.signal,
-    }, undefined, slot), [
+    }, undefined, slot, inputs), [
       {
         path: "delivery.host.close",
         release: async (): Promise<void> => {
@@ -218,7 +221,7 @@ export async function renderProduction(
             checkpoint === undefined ||
             readIdentity === undefined ||
             owner.host === undefined ||
-            (await readIdentity()) === checkpoint.identity
+            (await readIdentity()).identity === checkpoint.identity
           )
             return;
           const kept: string = path.resolve(root, checkpoint.directory);

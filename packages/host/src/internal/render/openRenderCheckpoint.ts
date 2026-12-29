@@ -10,10 +10,13 @@ import * as path from "node:path";
 
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
+import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
 import { touchFile } from "../file/touchFile";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
+import type { IRenderInputs } from "./IRenderInputs";
 import { releaseRenderOutput } from "./releaseRenderOutput";
+import { renderSpanKeys } from "./renderSpanKeys";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 
 /**
@@ -28,6 +31,7 @@ export async function openRenderCheckpoint(
   input: AutoMovieHostRender.ICheckpoint,
   profile: Omit<IAutoMovieRenderSpec, "frameFormat">,
   open: () => Promise<AutoMovieHostRender.IRenderVideoSession>,
+  inputs?: IRenderInputs,
 ): Promise<IOpenRenderCheckpointResult> {
   const { identity, rendererIdentity, directory: folder } = input;
   if (
@@ -40,22 +44,12 @@ export async function openRenderCheckpoint(
   if (folder.trim() === "")
     throw new Error("Render checkpoint directory is blank");
   const directory: string = path.resolve(props.root, folder);
-  const signature: string = hashBytes(
-    Buffer.from(
-      JSON.stringify([
-        identity,
-        rendererIdentity,
-        props.subject,
-        props.props,
-        props.background ?? "scene",
-        props.passes ?? [],
-        props.tracks ?? [],
-        props.pose ?? "bone-segments",
-        props.flow === true,
-        profile,
-      ]),
-    ),
-  );
+  const request = [
+    rendererIdentity, props.subject, props.props, props.background ?? "scene",
+    props.passes ?? [], props.tracks ?? [], props.pose ?? "bone-segments",
+    props.flow === true, profile,
+  ];
+  const signature: string = hashText(JSON.stringify([identity, ...request]));
   await fs.mkdir(directory, { recursive: true });
   const staging: string = await fs.mkdtemp(path.join(directory, ".render-"));
   const lock: string = path.join(directory, ".render-checkpoint");
@@ -135,12 +129,16 @@ export async function openRenderCheckpoint(
     if (stored === null) {
       opening = open();
       const session: AutoMovieHostRender.IRenderVideoSession = await opening;
+      const keys = inputs?.identity === identity
+        ? await renderSpanKeys(props.root, inputs, request, session.backend, session.subject)
+        : undefined;
       manifest = {
         version: 1,
         signature,
         backend: session.backend,
         subject: session.subject,
         depth: session.depth !== undefined,
+        ...(keys === undefined ? {} : { keys }),
       };
       await atomicFile(staging, manifestFile, pack(manifest));
     } else {
@@ -149,6 +147,9 @@ export async function openRenderCheckpoint(
       await touchFile(manifestFile);
     }
     const { subject, backend }: IManifest = manifest;
+    const previous = stored === null && manifest.keys !== undefined
+      ? await previousFrames(directory, manifest)
+      : undefined;
     const clock = AutoMovieCompiler.statelessFilm().clock;
     const rate = subject.schedule?.rate ?? clock.rate(subject.fps).value;
     if (!rate) throw new Error("Invalid checkpoint frame rate");
@@ -208,6 +209,9 @@ export async function openRenderCheckpoint(
               );
             return session;
           })());
+    // Sibling reads run together. Issue the misses in request order without
+    // waiting for the drawings or writes of previous frames to finish.
+    let issued: Promise<void> = Promise.resolve();
     return {
       receipt,
       session: {
@@ -234,11 +238,14 @@ export async function openRenderCheckpoint(
             );
           const index: number = indexOf(seconds);
           const target: string = path.join(directory, `frame-${index}.bin`);
+          const call = manifest.keys === undefined ? undefined : hashText(
+            JSON.stringify([inspectionDiagnostics, background, diagnosticPass, options]),
+          );
           if (kept.has(index)) {
             const pictures: IAutoMovieDrawnPass[] | null = await readKept(
               target,
               (bytes: Buffer): IAutoMovieDrawnPass[] =>
-                decodeFrame(bytes, target, subject, index, passes, frameIdentity),
+                decodeFrame(bytes, target, subject, index, passes, frameIdentity, call),
             );
             if (pictures !== null) {
               record(receipt.reusedFrames, index);
@@ -246,8 +253,16 @@ export async function openRenderCheckpoint(
               return pictures;
             }
           }
-          const session: AutoMovieHostRender.IRenderVideoSession = await live();
-          const drawn: IAutoMovieDrawnPass[] = await session.frame(
+          let inherited: IAutoMovieDrawnPass[] | null = null;
+          if (previous !== undefined) {
+            const reading = previous.indices.has(index)
+              ? readPrevious(previous, subject, index, passes, call)
+              : null;
+            const turn = Promise.all([issued, reading]);
+            issued = turn.then(() => undefined);
+            inherited = (await turn)[1];
+          }
+          const drawn: IAutoMovieDrawnPass[] = inherited ?? await (await live()).frame(
             seconds,
             passes,
             inspectionDiagnostics,
@@ -262,7 +277,10 @@ export async function openRenderCheckpoint(
           // these bytes until the write completes, including a short write.
           const pictures: IAutoMovieDrawnPass[] = [];
           const slices: Uint8Array[] = [];
-          const metadata: IFrame = { index, identity: frameIdentity, passes: [] };
+          const metadata: IFrame = {
+            index, identity: frameIdentity, passes: [],
+            ...(call === undefined ? {} : { call }),
+          };
           for (const [slot, { picture, ...entry }] of drawn.entries()) {
             const { width, height, pixels } = picture;
             if (
@@ -275,6 +293,7 @@ export async function openRenderCheckpoint(
             slices.push(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength));
           }
           await atomicFile(staging, target, pack(metadata, slices));
+          if (inherited !== null) record(receipt.reusedFrames, index);
           record(receipt.retainedFrames, index);
           return pictures;
         },
@@ -304,25 +323,24 @@ export async function openRenderCheckpoint(
           if (keptFlows.has(index)) {
             const kept: Float32Array | null = await readKept(
               target,
-              (bytes: Buffer): Float32Array => {
-                const stored: IUnpackResult<IFlow> = unpack<IFlow>(
-                  bytes,
-                  target,
-                );
-                if (
-                  JSON.stringify(stored.metadata) !== JSON.stringify(metadata) ||
-                  stored.pixels.length !== width * height * 8
-                )
-                  throw new Error(
-                    `Render checkpoint flow identity mismatch in ${target}`,
-                  );
-                // Copied so the float view starts on a four-byte boundary.
-                return new Float32Array(new Uint8Array(stored.pixels).buffer);
-              },
+              (bytes: Buffer): Float32Array => decodeFlow(bytes, target, metadata),
             );
             if (kept !== null) return kept;
           }
-          const flow: Float32Array = await (await live()).flow({ seconds, next, width, height }, what);
+          let inherited: Float32Array | undefined;
+          if (previous?.indices.has(index)) {
+            const file = path.join(previous.directory, `flow-${index}.bin`);
+            try {
+              // An off-grid endpoint or an untracked neighbour needs live flow.
+              if (previous.indices.has(indexOf(next)) && (await fs.lstat(file)).isFile())
+                inherited = decodeFlow(await fs.readFile(file), file, {
+                  ...metadata, identity: previous.identity,
+                });
+            } catch {
+              // A missing or damaged sibling remains untouched.
+            }
+          }
+          const flow = inherited ?? await (await live()).flow({ seconds, next, width, height }, what);
           await atomicFile(
             staging,
             target,
@@ -356,11 +374,14 @@ interface IManifest {
   backend: string;
   subject: IAutoMovieCaptureSubject;
   depth?: boolean;
+  /** One key per dependency span, null for untracked frames. */
+  keys?: readonly (string | null)[];
 }
 
 interface IFrame {
   index: number;
   identity: string;
+  call?: string;
   passes: (Omit<IAutoMovieDrawnPass, "picture"> & {
     byteLength?: number;
   })[];
@@ -373,6 +394,84 @@ interface IFlow {
   next: number;
   width: number;
   height: number;
+}
+
+interface IPreviousFrames {
+  directory: string;
+  identity: string;
+  indices: ReadonlySet<number>;
+}
+
+function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Array {
+  const stored = unpack<IFlow>(bytes, target);
+  if (
+    JSON.stringify(stored.metadata) !== JSON.stringify(metadata) ||
+    stored.pixels.length !== metadata.width * metadata.height * 8
+  )
+    throw new Error(`Render checkpoint flow identity mismatch in ${target}`);
+  // Copy so the float view starts on a four-byte boundary.
+  return new Float32Array(new Uint8Array(stored.pixels).buffer);
+}
+
+/**
+ * Inspect one prior manifest, the most recently used unlocked checkpoint.
+ * The key includes both ends, so a matching span covers the same indices
+ * even if an earlier span split. Never enumerate the previous film's pixels.
+ */
+async function previousFrames(
+  directory: string,
+  manifest: IManifest,
+): Promise<IPreviousFrames | undefined> {
+  const parent = path.dirname(directory);
+  let latest: string | undefined;
+  let time = -Infinity;
+  for (const entry of await fs.readdir(parent, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isDirectory() || !/^[0-9a-f]{16}$/u.test(entry.name)) continue;
+    const folder = path.join(parent, entry.name);
+    if (folder === directory) continue;
+    const state = await fs.lstat(path.join(folder, "manifest.bin")).catch(() => null);
+    if (!state?.isFile() || state.mtimeMs <= time) continue;
+    const locked = await fs.lstat(path.join(folder, ".render-checkpoint"))
+      .then(() => true, (error: unknown) => readErrorCode(error) !== "ENOENT");
+    if (locked) continue;
+    latest = folder;
+    time = state.mtimeMs;
+  }
+  if (latest === undefined) return;
+  const file = path.join(latest, "manifest.bin");
+  try {
+    const { metadata } = unpack<IManifest>(await fs.readFile(file), file);
+    if (metadata.version !== 1 || !Array.isArray(metadata.keys)) return;
+    const keys = new Set(metadata.keys);
+    const indices = new Set<number>();
+    for (const [i, span] of (manifest.subject.schedule?.frameDependencies ?? []).entries()) {
+      const key = manifest.keys?.[i];
+      if (!key || !keys.has(key)) continue;
+      for (let index = span.startFrame; index < span.endFrame; ++index)
+        indices.add(index);
+    }
+    return { directory: latest, indices, identity: hashText(JSON.stringify(metadata)) };
+  } catch {
+    // A damaged or evicted sibling is a cache miss. Only its owner repairs it.
+    return;
+  }
+}
+
+/** Decode without renaming or writing anything in another checkpoint. */
+async function readPrevious(
+  previous: IPreviousFrames,
+  subject: IAutoMovieCaptureSubject,
+  index: number,
+  passes: readonly string[],
+  call: string | undefined,
+): Promise<IAutoMovieDrawnPass[] | null> {
+  const file = path.join(previous.directory, `frame-${index}.bin`);
+  try {
+    if (!(await fs.lstat(file)).isFile()) return null;
+    return decodeFrame(await fs.readFile(file), file, subject, index, passes, previous.identity, call);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -431,6 +530,7 @@ function decodeFrame(
   index: number,
   passes: readonly string[],
   identity: string,
+  call?: string,
 ): IAutoMovieDrawnPass[] {
   const { metadata, pixels }: IUnpackResult<IFrame> = unpack<IFrame>(
     file,
@@ -441,6 +541,7 @@ function decodeFrame(
   const deepBytes: number = pixelCount * 8;
   if (
     metadata.identity !== identity ||
+    (call !== undefined && metadata.call !== call) ||
     metadata.index !== index ||
     metadata.passes.length !== passes.length ||
     metadata.passes.some((entry, slot) => entry.pass !== passes[slot])
