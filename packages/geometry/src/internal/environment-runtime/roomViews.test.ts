@@ -136,6 +136,11 @@ describe("roomViews", () => {
 
     const makeBoxModel = (id: string, width: number, height: number, depth: number): IAutoMovieModel => ({
       id,
+      name: null,
+      origin: "generated",
+      body: null,
+      materials: [],
+      asset: null,
       parts: [{
         id: "body",
         name: null,
@@ -307,6 +312,11 @@ describe("roomViews", () => {
       addCap(1, 2, 3, 4, false);
       return {
         id: "concave-u",
+        name: null,
+        origin: "generated",
+        body: null,
+        materials: [],
+        asset: null,
         parts: [{
           id: "u-mesh",
           name: null,
@@ -356,6 +366,11 @@ describe("roomViews", () => {
     const openIndices = [...openBoxTess.indices.slice(0, 12), ...openBoxTess.indices.slice(18)];
     const openScreenModel: IAutoMovieModel = {
       id: "open-screen",
+      name: null,
+      origin: "generated",
+      body: null,
+      materials: [],
+      asset: null,
       parts: [{
         id: "open-shell",
         name: null,

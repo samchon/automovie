@@ -31,7 +31,7 @@ export function poseRidingPlaces(
         : identityFrame;
     const supplied = partFrameAtInstant(node, parentWorld);
     const carrierWorld: IAutoMovieRigidTransform =
-      "absolute" in supplied && supplied.absolute
+      "absolute" in supplied
         ? supplied.frame
         : prepareCompose(parentWorld)(supplied);
     const world: IAutoMovieRigidTransform =
