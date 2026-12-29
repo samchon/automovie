@@ -117,7 +117,8 @@ interface IWork {
   readonly reused: (name: string) => number;
 }
 
-function open(): {
+function open(inspected?: Set<object>): {
+  readonly db: IDatabase;
   readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagedMotion;
   readonly take: () => IWork;
   readonly close: () => void;
@@ -132,17 +133,37 @@ function open(): {
   const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
   const compile: AutoMovieCompilerStagingCompilation.ICompile = AutoMovieCompilerStagingCompilation.install({
     records: {
-      record: (definition) => records.record({
-        ...definition,
-        compute(context, input, before) {
-          computed.push({ name: definition.name, unit: definition.identity?.(input) ?? "" });
-          return definition.compute(context, input, before);
-        },
-      }),
+      record: (definition) => {
+        const measured: typeof definition = {
+          ...definition,
+          compute(context, input, before) {
+            computed.push({ name: definition.name, unit: definition.identity?.(input) ?? "" });
+            return definition.compute(context, input, before);
+          },
+        };
+        const ask = records.record(measured);
+        if (!inspected || definition.name !== "stagingCompilation.canonicalRig") return ask;
+        // Only count admission. Later queries can index shared subtrees when
+        // they encode the admitted rig inside a larger input.
+        return (context, input) => {
+          const { kept } = db.store;
+          const has = kept.has;
+          kept.has = (item) => {
+            inspected.add(item);
+            return has.call(kept, item);
+          };
+          try {
+            return ask(context, input);
+          } finally {
+            kept.has = has;
+          }
+        };
+      },
     },
     rig: () => assert.fail("Every body states its rig in place."),
   });
   return {
+    db,
     compile(staging) {
       const compiled: ReturnType<typeof compile> = read(db, (context) => compile(context, { staging }));
       assert.ok(compiled.success);
@@ -238,6 +259,32 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
       fresh!.close();
     }
   });
+});
+
+test.each([1, 2])("admitting %i distinct rigs keeps each new answer without scanning the input again", (count) => {
+  const inspected = new Set<object>();
+  const session = open(inspected);
+  const fresh = open();
+  const { store } = session.db;
+  try {
+    const both = createFew(30);
+    const stage = count === 2 ? both : {
+      ...both,
+      bodies: both.bodies.slice(0, 1),
+      statements: both.statements.filter(({ id }) => id.startsWith("lever")),
+    };
+    const motion = session.compile(stage);
+    assert.deepEqual(motion, fresh.compile(structuredClone(stage)));
+    const rigs = [...store.records.values()].filter(({ query }) => query.name === "stagingCompilation.canonicalRig");
+    assert.equal(rigs.length, count);
+    for (const rig of rigs) {
+      assert.ok(rig.inputObjects && rig.inputObjects.size > 2);
+      assert.equal([...rig.inputObjects].filter((item) => inspected.has(item)).length, 0);
+    }
+  } finally {
+    session.close();
+    fresh.close();
+  }
 });
 
 describe("A lever in a staging that is edited around it", (): void => {

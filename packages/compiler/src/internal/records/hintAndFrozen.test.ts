@@ -10,6 +10,100 @@ import { createSharedStore } from "./createSharedStore";
 import { releaseRecord } from "./releaseRecord";
 
 describe("Record hint separation, O(1) kept keying and frozen projections", (): void => {
+  test.each([8, 16])("one new answer does not rescan %i distinct input rows", (count) => {
+    const open = () => {
+      const db = createDatabase();
+      const rows = new Set<object>();
+      let probes = 0;
+      let candidates = 0;
+      const has = db.store.kept.has.bind(db.store.kept);
+      const keys = db.store.kept.keys.bind(db.store.kept);
+      db.store.kept.keys = () => {
+        candidates += db.store.kept.size;
+        return keys();
+      };
+      db.store.kept.has = (item) => {
+        if (rows.has(item)) ++probes;
+        return has(item);
+      };
+      const evaluate = db.register<readonly { offset: number }[], { name: string | null; end: number }, never>({
+        name: "endOfTrack",
+        execute(context, { input }) {
+          for (const row of input) rows.add(row);
+          const name = context.member("sequence", "s")!.field("name")!.value;
+          return { success: true, value: { name, end: input.at(-1)!.offset } };
+        },
+      });
+      const bind = db.bind("", []);
+      return {
+        ask(name: string, input: readonly { offset: number }[]) {
+          assert.ok(db.submit("", [sequence("s", name)]).success);
+          probes = 0;
+          candidates = 0;
+          const result = bind.trace(() => read(db, (context) => evaluate(context, { input })));
+          return { result, probes, candidates };
+        },
+        close: () => db.close(),
+      };
+    };
+    const session = open();
+    try {
+      const rows = Array.from({ length: count }, (_, offset) => ({ offset }));
+      const checks = [
+        ["A", count], ["B", count], ["B", count + 1], ["A", count],
+      ] as const;
+      const costs: number[] = [];
+      const inspected: number[] = [];
+      for (const [name, end] of checks) {
+        rows.at(-1)!.offset = end;
+        const fresh = open();
+        try {
+          const current = session.ask(name, rows);
+          const reference = fresh.ask(name, rows);
+          assert.deepEqual(current.result, reference.result);
+          assert.deepEqual(current.result.value.value, { name, end });
+          assert.ok(current.result.dependency.complete);
+          costs.push(reference.probes, current.probes);
+          inspected.push(reference.candidates, current.candidates);
+        } finally {
+          fresh.close();
+        }
+      }
+      assert.deepEqual(costs, checks.flatMap(() => [0, 0]));
+      assert.deepEqual(inspected, [0, 0, 0, 0, 0, 0, 0, 2]);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("a nested or returned input row still shares its charge with the answer", () => {
+    const db = createDatabase();
+    try {
+      type Row = { readonly offset: number };
+      const echo = db.register<Row, Row, never>({
+        name: "row", execute: (_, { input }) => ({ success: true, value: input }),
+      });
+      for (const mode of ["returned", "child", "both"] as const) {
+        const rows = Array.from({ length: 8 }, (_, i) => Object.freeze({ offset: i + mode.length }));
+        const query = db.register<readonly Row[], Row | number, never>({
+          name: mode,
+          execute(context, { input }) {
+            const last = input.at(-1)!;
+            if (mode !== "returned") echo(context, { input: last });
+            return { success: true, value: mode === "child" ? last.offset : mode === "both" ? input[0]! : last };
+          },
+        });
+        assert.ok(read(db, (context) => query(context, { input: rows })).success);
+        const record = [...db.store.records.values()].find(({ query }) => query.name === mode)!;
+        assert.ok(record.owners.input.has(rows.at(-1)!));
+        assert.equal(record.inputObjects!.has(rows.at(-1)!), false);
+        assert.equal(record.owners.input.has(rows[0]!), mode === "both");
+      }
+    } finally {
+      db.close();
+    }
+  });
+
   test("key excludes optimization hints from cache identity, passes live hints on miss, and forbids declaration reads", (): void => {
     const db = createDatabase();
     const seenHints: (string | null)[] = [];
@@ -462,6 +556,11 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       // and never once inputObjects is empty.
       let keptHasCalls: number = 0;
       const origHas = db.store.kept.has.bind(db.store.kept);
+      const origKeys = db.store.kept.keys.bind(db.store.kept);
+      db.store.kept.keys = () => {
+        keptHasCalls += db.store.kept.size;
+        return origKeys();
+      };
       db.store.kept.has = (obj: object): boolean => {
         if (obj === storedInput) ++keptHasCalls;
         return origHas(obj);
@@ -493,6 +592,7 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
         assert.equal(keptHasCalls, 0);
       } finally {
         db.store.kept.has = origHas;
+        db.store.kept.keys = origKeys;
       }
 
       // 3. Unstable frozen getter returning 1 then 2 is explicitly refused before caching.
