@@ -86,6 +86,7 @@ export function dependencyOfRecord(
     lentDigests.sort(AutoMovieGeometryText.compareCodeUnits);
     const digest: string = Plain.digestPlainContent([
       record.query.name,
+      record.installation,
       record.version,
       record.edges.length > 0 ? 1 : 0,
       edgeTokens,

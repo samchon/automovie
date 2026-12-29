@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryPlainContentOperations as Plain,
-  AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
@@ -108,6 +107,6 @@ function resolveProviderIdentity(
       return { complete: false, digest: null };
     versions.push(item.version);
   }
-  versions.sort(AutoMovieGeometryText.compareCodeUnits);
+  // Preserve exact generator order because `sessionKinds` uses last-wins precedence on overlapping kinds.
   return { complete: true, digest: Plain.digestPlainContent(versions) };
 }

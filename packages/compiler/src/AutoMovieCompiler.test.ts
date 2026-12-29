@@ -1281,4 +1281,35 @@ test("trace captures cross-process deterministic tracked dependencies across edi
   } finally {
     withCustomKind.close();
   }
+
+  // Ordered versioned generators preserve order sensitivity on overlapping kinds while reusing equal order across sessions.
+  const makeVersionedGen = (version: string) => ({
+    version,
+    products: { overlap: ["restExtent"] } as NonNullable<AutoMovieCompiler.IProps["generators"]>[number]["products"],
+    install: () => () => ({
+      product: (() => ({ success: true, value: null })) as never,
+    }),
+  });
+  const genA = makeVersionedGen("gen-a@v1");
+  const genB = makeVersionedGen("gen-b@v2");
+  const ord1 = new sdk.AutoMovieCompiler({ generators: [genA, genB] });
+  const ord2 = new sdk.AutoMovieCompiler({ generators: [makeVersionedGen("gen-a@v1"), makeVersionedGen("gen-b@v2")] });
+  const swapped = new sdk.AutoMovieCompiler({ generators: [genB, genA] });
+  try {
+    assert.ok(ord1.replace([envA]).success);
+    assert.ok(ord2.replace([envA]).success);
+    assert.ok(swapped.replace([envA]).success);
+    const dOrd1 = ord1.trace(() => ord1.environment.compile("env-a")).dependency;
+    const dOrd2 = ord2.trace(() => ord2.environment.compile("env-a")).dependency;
+    const dSwap = swapped.trace(() => swapped.environment.compile("env-a")).dependency;
+    assert.equal(dOrd1.complete, true);
+    assert.equal(dOrd2.complete, true);
+    assert.equal(dSwap.complete, true);
+    assert.equal(dOrd1.digest, dOrd2.digest);
+    assert.notEqual(dOrd1.digest, dSwap.digest);
+  } finally {
+    ord1.close();
+    ord2.close();
+    swapped.close();
+  }
 });
