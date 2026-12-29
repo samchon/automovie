@@ -32,6 +32,7 @@ import { prepareTieLaw } from "./prepareTieLaw";
 import { prepareWaveFrame } from "./prepareWaveFrame";
 import { reachLink } from "./reachLink";
 import { readAcceleration } from "./readAcceleration";
+import { shiftSurfaceLevel } from "./shiftSurfaceLevel";
 
 /**
  * Prepare every influence on every body of a request.
@@ -190,8 +191,21 @@ export function prepareInfluences(
   const readSurface = (law: Fluid): IFluidSurface | null => {
     const known: IFluidSurface | null | undefined = surfaces.get(law);
     if (known !== undefined) return known;
-    const read: IFrameReader | null = readFrames(law, [law.surface])?.[0] ??
-      null;
+    const baseRead: IFrameReader | null =
+      readFrames(law, [law.surface])?.[0] ?? null;
+    const levelCurve: IAutoMovieStagedCurve | null = law.level ?? null;
+    const read: IFrameReader | null =
+      baseRead && levelCurve
+        ? ((): IFrameReader => {
+            const levelValue: Float64Array = new Float64Array(1);
+            const levelRate: Float64Array = new Float64Array(1);
+            return (second, links, out) => {
+              const shares = baseRead(second, links, out);
+              shiftSurfaceLevel(levelCurve, second, out, levelValue, levelRate);
+              return shares;
+            };
+          })()
+        : baseRead;
     const wave: ReturnType<typeof prepareWaveFrame> | null = read && law.waves
       ? prepareWaveFrame(law.waves, gravity)
       : null;

@@ -362,4 +362,139 @@ describe("Forces along a known movement", (): void => {
       prepared.value.read(k * 0.1, pose, out);
     assert.deepEqual(counts, afterPrep, "sampling prepared fluid law must not re-read resolved fluid properties");
   });
+
+  test("time-varying fluid level shifts buoyancy depth, vertical damping speed, and jump knots (#8829)", (): void => {
+    // Ball of radius 0.1 m sits still at y = 0.5 m. Water surface frame sits at y = 0 and its
+    // level rises linearly from 0 m at t = 0 to 1 m at t = 2 s (levelRate = +0.5 m/s).
+    const risingLevel: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(
+        0, 0.5, 0, 0,
+        0.5, 0.5, 0, 0,
+      ),
+    };
+    const stepLevel: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(
+        0, 0, 0, 0,
+        0.5, 0, 0, 0,
+      ),
+    };
+    const link: AutoMoviePhysicsInfluencePreparing.ILink = {
+      mass: 4,
+      centre: zero,
+      flow: { drag: 0, settles: 0.5 },
+      moves: null,
+      solids: [
+        {
+          kind: "sphere",
+          id: "buoy",
+          material: "wood",
+          radius: 0.1,
+          transform: { position: zero, rotation: still },
+        },
+      ],
+    };
+    const risingFluid: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = {
+      ...base,
+      type: "fluid",
+      on: [0],
+      surface: world,
+      level: risingLevel,
+      bounded: true,
+      density: 1000,
+      viscosity: 0,
+      flow: zero,
+    };
+    const staticAtHalf: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = {
+      ...base,
+      type: "fluid",
+      on: [0],
+      surface: {
+        type: "moves",
+        move: { place: curve("place", [0, 0.5, 0]), attitude },
+      },
+      bounded: true,
+      density: 1000,
+      viscosity: 0,
+      flow: zero,
+    };
+    const movingFrameAtHalf: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid = {
+      ...base,
+      type: "fluid",
+      on: [0],
+      surface: {
+        type: "moves",
+        move: { place: curve("place", [0, 0, 0], [0, 0.5, 0]), attitude },
+      },
+      bounded: true,
+      density: 1000,
+      viscosity: 0,
+      flow: zero,
+    };
+
+    const g: { readonly x: number; readonly y: number; readonly z: number } = { x: 0, y: -9.81, z: 0 };
+    const prepRising = AutoMoviePhysicsInfluencePreparing.prepare({
+      body: { body: 0, links: [link] },
+      laws: [risingFluid],
+      gravity: g,
+      interval,
+      tolerance: 0.001,
+    });
+    const prepMovingFrame = AutoMoviePhysicsInfluencePreparing.prepare({
+      body: { body: 0, links: [link] },
+      laws: [movingFrameAtHalf],
+      gravity: g,
+      interval,
+      tolerance: 0.001,
+    });
+    const prepStaticHalf = AutoMoviePhysicsInfluencePreparing.prepare({
+      body: { body: 0, links: [link] },
+      laws: [staticAtHalf],
+      gravity: g,
+      interval,
+      tolerance: 0.001,
+    });
+    assert.ok(prepRising.success && prepMovingFrame.success && prepStaticHalf.success);
+
+    const pose: Float64Array = Float64Array.of(0, 0.5, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const outDry: Float64Array = new Float64Array(6);
+    const outHalf: Float64Array = new Float64Array(6);
+    const outMoving: Float64Array = new Float64Array(6);
+    const outStatic: Float64Array = new Float64Array(6);
+    const outFull: Float64Array = new Float64Array(6);
+
+    // At t = 0.2 s, level = 0.1 m < 0.4 m (ball bottom): dry -> 0 force.
+    prepRising.value.read(0.2, pose, outDry);
+    assert.equal(outDry[1], 0);
+
+    // At t = 1.0 s, level = 0.5 m with rate +0.5 m/s: matches moving surface frame identically,
+    // and differs from static y = 0.5 m due to vertical damping against rising water!
+    prepRising.value.read(1.0, pose, outHalf);
+    prepMovingFrame.value.read(1.0, pose, outMoving);
+    prepStaticHalf.value.read(1.0, pose, outStatic);
+    for (let k: number = 0; k < 6; ++k)
+      assert.ok(Math.abs(outHalf[k]! - outMoving[k]!) < 1e-12, `axis ${k}: ${outHalf[k]} vs ${outMoving[k]}`);
+    assert.ok(outHalf[1]! > outStatic[1]! + 1e-3, `rising surface must add upward damping (${outHalf[1]} vs ${outStatic[1]})`);
+
+    // At t = 1.8 s, level = 0.9 m > 0.6 m (ball top): fully submerged -> exact rho * V * g.
+    prepRising.value.read(1.8, pose, outFull);
+    const expectedFull: number = 1000 * ((4 / 3) * Math.PI * 0.001) * 9.81;
+    assert.ok(Math.abs(outFull[1]! - expectedFull) < 1e-9, `full buoyancy ${outFull[1]} vs ${expectedFull}`);
+
+    // Discontinuous level jump registers in IReader.jumps.
+    const prepJump = AutoMoviePhysicsInfluencePreparing.prepare({
+      body: { body: 0, links: [link] },
+      laws: [{ ...risingFluid, level: stepLevel }],
+      gravity: g,
+      interval,
+      tolerance: 0.001,
+    });
+    assert.ok(prepJump.success);
+    assert.ok(prepJump.value.jumps.includes(1), `expected jump at t=1, got [${prepJump.value.jumps.join(", ")}]`);
+  });
 });

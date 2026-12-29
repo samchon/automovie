@@ -142,7 +142,19 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       : [{ law: { ...law, during: keep(law.during), size: law.size && stop(law.size) }, at: stopEnd(at), axes: stopEnd(axes) }])),
     laws: one.laws.map((law) => ({
       ...law,
-      law: { ...law.law, during: keep(law.law.during), size: law.law.size && stop(law.law.size) },
+      law:
+        law.law.type === "fluid"
+          ? {
+              ...law.law,
+              during: keep(law.law.during),
+              size: law.law.size && stop(law.law.size),
+              ...(law.law.level ? { level: stop(law.law.level) } : {}),
+            }
+          : {
+              ...law.law,
+              during: keep(law.law.during),
+              size: law.law.size && stop(law.law.size),
+            },
       frame: stopEnd(law.frame),
       vary: law.vary && ((along, height): number => law.vary!(along, height, second)),
       wave: law.wave && ((_second, place, frame): void => law.wave!(second, place, frame)),

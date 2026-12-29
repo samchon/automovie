@@ -2,9 +2,10 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieVector3,
+  IAutoMovieEnvironmentWater,
   IAutoMovieFluidWavesGerstner,
   IAutoMovieFluidWavesSea,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../index";
@@ -340,5 +341,65 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
         axis === "choppiness" ? "steepness" : "spectrum",
       );
     }
+  });
+});
+
+describe("AutoMoviePhysicsFluidWaves.prepareWater", (): void => {
+  const BASE_WATER: IAutoMovieEnvironmentWater = {
+    id: "harbor",
+    outline: {
+      type: "polygon",
+      vertices: [
+        { x: -10, z: -10 },
+        { x: 10, z: -10 },
+        { x: 10, z: 10 },
+        { x: -10, z: 10 },
+      ],
+    },
+    height: 1.5,
+    grade: { cut: 0.5, fill: 0.5 },
+    finish: { color: "#1E6091", material: "water" },
+  };
+
+  test("prepares a still environment water surface at water.height when waves are absent", (): void => {
+    const result = AutoMoviePhysicsFluidWaves.prepareWater(BASE_WATER, GRAVITY);
+    assert.ok(result.success);
+    assert.equal(result.value.crest, 0);
+    assert.equal(result.value.reach, 0);
+    assert.deepEqual(result.value.at(3, -4, 5), {
+      height: 1.5,
+      normal: { x: 0, y: 1, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+    });
+    assert.equal(result.value.ground(5).height(3, -4), 1.5);
+  });
+
+  test("combines water.height with shared wave laws and falls back to still water.height on refusal", (): void => {
+    const wavy: IAutoMovieEnvironmentWater = {
+      ...BASE_WATER,
+      waves: { type: "gerstner", level: 0.25, waves: [WAVE] },
+    };
+    const result = AutoMoviePhysicsFluidWaves.prepareWater(wavy, GRAVITY);
+    assert.ok(result.success);
+    const direct = prepared({ type: "gerstner", level: 1.75, waves: [WAVE] }, GRAVITY);
+    const sample = result.value.at(-0.15, -0.2, 0.4);
+    const expected = direct.at(-0.15, -0.2, 0.4);
+    assert.ok(nclose(sample.height, expected.height, 1e-12));
+    assert.ok(vclose(sample.normal, expected.normal, 1e-12));
+    assert.ok(vclose(sample.velocity, expected.velocity, 1e-12));
+
+    // Invalid wave law reports refusal while keeping a drawable still surface at water.height.
+    const invalid: IAutoMovieEnvironmentWater = {
+      ...BASE_WATER,
+      waves: { type: "gerstner", level: 0.25, waves: [{ ...WAVE, amplitude: 0 }] },
+    };
+    const refused = AutoMoviePhysicsFluidWaves.prepareWater(invalid, GRAVITY);
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]!.axis, "waves[0].amplitude");
+    assert.deepEqual(refused.value.at(1, 2, 3), {
+      height: 1.5,
+      normal: { x: 0, y: 1, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+    });
   });
 });

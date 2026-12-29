@@ -383,6 +383,12 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
       /** Its surface is the XZ plane of this frame, or the `waves` that run over it. */
       readonly surface: IFrame;
+
+      /**
+       * Optional time-varying surface level offset along the `+Y` axis of `surface`,
+       * in metres (`#8829`). Absent or `null`, the surface stays at `0` in `surface`.
+       */
+      readonly level?: IAutoMovieStagedCurve | null;
     }
 
     /**

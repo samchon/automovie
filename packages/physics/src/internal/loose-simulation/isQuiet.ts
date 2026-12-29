@@ -47,7 +47,9 @@ export function isQuiet(
   if (drives.some(({ wanted }) => !standsWithin(wanted, start, end)))
     return false;
   return [...movers, ...shifts].every(({ move }) => standsWithin(move, start, end))
-    && poses.every(({ led }) => led.every(({ curve }) => standsWithin(curve, start, end))) && laws.every((
-      { law },
-    ) => standsWithin(law.size, start, end));
+    && poses.every(({ led }) => led.every(({ curve }) => standsWithin(curve, start, end)))
+    && laws.every(({ law }) =>
+      standsWithin(law.size, start, end) &&
+      (law.type !== "fluid" || standsWithin(law.level ?? null, start, end)),
+    );
 }

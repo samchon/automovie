@@ -26,6 +26,9 @@ export function listChanges(
       { along },
     ) => (along ? [...listPassed(along, start, stop), ...jumps(along.at)] : []))),
     ...[...laws, ...pushes].flatMap(({ law }) => jumps(law.size)),
+    ...laws.flatMap(({ law }) =>
+      law.type === "fluid" && law.level ? jumps(law.level) : [],
+    ),
     ...pushes.flatMap(({ law: { type, during } }) => (type === "impulse" ? [during.start] : [during.start, during.end])),
     ...holds.flatMap(({ yields }) => jumps(yields?.size ?? null)),
     ...poses.flatMap(({ led }) => led.flatMap(({ curve }) => jumps(curve))),

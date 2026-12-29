@@ -1,5 +1,6 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
+  IAutoMovieEnvironmentWater,
   IAutoMovieFluidWavesGerstner,
   IAutoMovieFluidWavesSea,
   IAutoMovieMotionGround,
@@ -144,6 +145,37 @@ export namespace AutoMoviePhysicsFluidWaves {
       : {
           success: false,
           value: prepareWaveSum(sea.level, 0, 0, 0, []),
+          errors: [describeKernelRefusal(result)],
+        };
+  }
+
+  /**
+   * Prepare the surface of a declared environment water body (`#8829`).
+   *
+   * When `water.waves` is absent, returns a still horizontal surface at `water.height`.
+   * When `water.waves` is present, its wave law runs about `water.height + water.waves.level`
+   * in the water's local frame, falling back to the still surface at `water.height` if refused.
+   */
+  export function prepareWater(
+    water: IAutoMovieEnvironmentWater,
+    gravity: number,
+  ): IAutoMovieResult<IPrepared, IAutoMovieGeometryKernelError<RefusalKind>> {
+    if (water.waves === undefined) {
+      return {
+        success: true,
+        value: prepareWaveSum(water.height, 0, 0, 0, []),
+      };
+    }
+    const sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea = {
+      ...water.waves,
+      level: water.height + water.waves.level,
+    };
+    const result = prepareFluidWaves(sea, gravity);
+    return result.success
+      ? result
+      : {
+          success: false,
+          value: prepareWaveSum(water.height, 0, 0, 0, []),
           errors: [describeKernelRefusal(result)],
         };
   }

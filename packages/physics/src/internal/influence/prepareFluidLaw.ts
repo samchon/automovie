@@ -179,7 +179,9 @@ export function prepareFluidLaw(
           depths(second, links).reduce((least, one, index) => (index % 3 === 0 ? Math.min(least, one) : least), Infinity)
       : null,
     seconds: [
-      ...[size, law.surface].flatMap((curve) => listFrameSeconds(curve, during.start, during.end)),
+      ...[size, law.surface, law.level ?? null].flatMap((curve) =>
+        listFrameSeconds(curve, during.start, during.end),
+      ),
       ...rivals.flatMap(({ during: { start, end } }) => [start, end]),
     ],
     signs: divided ? depths : null,
