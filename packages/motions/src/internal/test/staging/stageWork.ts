@@ -1,4 +1,5 @@
 import type { AutoMovieCompiler, IAutoMovieCompilerExecution } from "@automovie/compiler";
+import { types } from "node:util";
 
 import type { IPlayedActs } from "./IPlayedActs";
 
@@ -24,7 +25,9 @@ export function stageWork(write: (record: stageWork.IRecord) => void, now = () =
   const observe: IAutoMovieCompilerExecution.Observe = (event, close) => {
     if (!event.name.startsWith("stagingCompilation.")) return;
     const n = count(event.type + " " + event.name);
-    const logged = checkpoint(n);
+    // Keep both ends of the return gap even after the first six plays.
+    const logged = (event.type === "execute" &&
+      (event.name === "stagingCompilation.playedContent" || event.name === "stagingCompilation.played")) || checkpoint(n);
     if (logged) mark(event.name, { ...event, n, parent: active.at(-1) });
     if (close) {
       active.push(event.name);
@@ -50,7 +53,7 @@ export function stageWork(write: (record: stageWork.IRecord) => void, now = () =
       return batch;
     },
   });
-  return { mark, observe, reader, totals: () => Object.fromEntries(counts) };
+  return { mark, observe, reader, count, totals: () => Object.fromEntries(counts) };
 }
 
 /** Share the CI setup with separately bundled test modules in this worker. */
@@ -78,12 +81,40 @@ export namespace stageWork {
     return worker[key];
   }
 
-  /** Preserve a caller's observer, including its completion callbacks. */
+  // A suite session outlives individual cases. Charge each host call to the
+  // current case, without retaining the inspected object or timing every call.
+  function probe(name: keyof AutoMovieCompiler.IBrands) {
+    const label = "brand " + name;
+    const check: (item: object) => boolean = types[name];
+    return (item: object) => {
+      current()?.count(label);
+      return check(item);
+    };
+  }
+  const traced: AutoMovieCompiler.IBrands = {
+    isMap: probe("isMap"),
+    isSet: probe("isSet"),
+    isAnyArrayBuffer: probe("isAnyArrayBuffer"),
+    isArrayBuffer: probe("isArrayBuffer"),
+    isSharedArrayBuffer: probe("isSharedArrayBuffer"),
+  };
+
+  /** Keep explicit host choices and both observers under the compiler's single completion callback. */
   export function options(props: AutoMovieCompiler.IProps = {}): AutoMovieCompiler.IProps {
-    if (!current()) return props;
-    return { ...props, observe(event, close) {
-      props.observe?.(event, close);
-      current()?.observe(event, close);
+    if (!current()) return { brands: types, ...props };
+    return { brands: traced, ...props, observe(event, close) {
+      let caller: (() => void) | undefined;
+      props.observe?.(event, close && ((done) => { caller = done; }));
+      if (!close || !caller) return current()?.observe(event, close);
+      let finish: (() => void) | undefined;
+      current()?.observe(event, (done) => { finish = done; });
+      close(() => {
+        try {
+          finish?.();
+        } finally {
+          caller?.();
+        }
+      });
     } };
   }
 }
