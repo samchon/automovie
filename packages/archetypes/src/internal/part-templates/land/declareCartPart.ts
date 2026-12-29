@@ -3,6 +3,7 @@ import type { IAutoMovieModelDraw, IAutoMoviePartAssembly } from "@automovie/int
 import type { AutoMovieArchetypeRunner as Runner } from "../../../templates/AutoMovieArchetypeRunner";
 import type { AutoMovieArchetypeCart as Cart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
+import { CART_HEIGHT_LIMIT } from "../../wheeled-carriages/CART_HEIGHT_LIMIT";
 import { CART_UNITS } from "../../wheeled-carriages/CART_UNITS";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";
@@ -59,7 +60,10 @@ export function declareCartPart(
     {
       family: "cart",
       units: CART_PART_UNITS,
-      limits,
+      limits: {
+        ...(own.withersHeight === undefined ? {} : { withersHeight: CART_HEIGHT_LIMIT }),
+        ...limits,
+      },
       laws,
       constraints: outfits.flatMap(({ constraints = [] }) => constraints),
     },

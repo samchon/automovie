@@ -20,7 +20,6 @@ import { facing } from "../mechanism/facing";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { spokeCount } from "../mechanism/spokeCount";
-import { stroking } from "../mechanism/stroking";
 import { times } from "../mechanism/times";
 import { statedCounts } from "../statedCounts";
 import type { IShipOutfit } from "./IShipOutfit";
@@ -56,16 +55,15 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
   const own: Readonly<Partial<Record<ScenicShip.Dimension, PartMeasure>>> = Object.fromEntries(
     NAMES.map((name) => [name, sizes[name] ?? reference[name]]),
   );
-  const read = (name: ScenicShip.PlainDimension): number | undefined =>
+  const read = (name: "straight" | "gate" | "postSpacing" | "length"): number | undefined =>
     params[name] ?? reference[name];
 
-  // The posts of the rail are counted, and the two turns stand in a table.
+  // Rail post counts depend on the stated length and spacing.
   const counted = {
     straight: read("straight") ?? (2 / 3) * (read("length") ?? 0),
     gate: read("gate") ?? 0,
     postSpacing: read("postSpacing") ?? 0,
   };
-  const turns = { wheelTurn: read("wheelTurn") ?? 0, rudderTurn: read("rudderTurn") ?? 0 };
   return declareDrawnPart<keyof ShipSize>(
     {
       family: "scenic ship",
@@ -79,7 +77,7 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
     own,
     (named) =>
       statedCounts(
-        shipOf({ ...named, ...turns }, turns, counted, form, build, benches, masts, drawings),
+        shipOf(named, counted, form, build, benches, masts, drawings),
         "scenic ship",
         {
           ...(form.oars
@@ -101,7 +99,6 @@ export function declareScenicShipPart(params: ScenicShip.IPartParams): IAutoMovi
 
 function shipOf(
   size: ShipSize,
-  turns: Readonly<Record<"wheelTurn" | "rudderTurn", number>>,
   counted: Readonly<Record<"straight" | "gate" | "postSpacing", number>>,
   form: ScenicShip.IForm,
   build: ScenicShip.IBuild,
@@ -132,10 +129,16 @@ function shipOf(
       form.helm === "oar"
         ? []
         : [
-            stroking("rudder", "helmWheel", [
-              [-turns.wheelTurn, -turns.rudderTurn],
-              [turns.wheelTurn, turns.rudderTurn],
-            ]),
+            {
+              type: "table",
+              id: "rudderStroke",
+              leader: { of: "helmWheel" },
+              follower: { of: "rudder" },
+              rows: [
+                { leader: times(-1, size.wheelTurn), follower: times(-1, size.rudderTurn) },
+                { leader: size.wheelTurn, follower: size.rudderTurn },
+              ],
+            },
           ],
     opposed: form.helm === "oar" ? ["rudder"] : ["helmWheel", "rudder"],
     pairs: outfits.flatMap(({ pairs }) => pairs),

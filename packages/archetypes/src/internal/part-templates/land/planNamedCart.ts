@@ -48,11 +48,18 @@ export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): 
       : catalogued<ICartFigures>(rows, model);
   const { clearance, ...bands } = middled<Cart.Dimension>(CART_BANDS[kind]);
   const { outfits, sizes = {} } = build(params, clearance, listed, paint);
+  const reference = { ...CART_REFERENCE[kind], ...bands, ...listed, ...sizes };
+  // A horse cart's floor ends at the single tree. Only a hood has clearance over the bench.
+  if (kind === "cart") delete reference.footRoom;
+  if (params.kind === "rickshaw" && params.hood === undefined) delete reference.hoodRoom;
   return {
     outfits,
-    sizes: { ...CART_REFERENCE[kind], ...bands, ...listed, ...sizes },
+    sizes: reference,
     limits: {
       ...CART_LIMITS[kind],
+      ...(reference.withersHeight !== undefined && listed === CART_MODELS.figures.cart.multiUse
+        ? CART_MODELS.ranges.multiUse
+        : {}),
       ...(model === undefined || model === "specimen" ? {} : CART_MODEL_LIMITS[model]),
     },
     read: Object.values(rows).flatMap((row) => Object.keys(row) as Cart.Dimension[]),

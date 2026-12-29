@@ -27,6 +27,7 @@ export function declareSpacecraftPart(
   params: Spacecraft.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { walkway = true, engines = false, build: stated, drawings, ...sizes } = params;
+  const { walkwayLength, ...hull } = Spacecraft.BANDS;
   const build: Spacecraft.IBuild = { ...Spacecraft.BUILD, ...stated };
   return declareDrawnPart(
     {
@@ -39,7 +40,7 @@ export function declareSpacecraftPart(
         hatchHeight: "m",
         walkwayLength: "m",
       },
-      bands: Spacecraft.BANDS,
+      bands: { ...hull, ...(walkway ? { walkwayLength } : {}) },
     },
     sizes,
     (size) => craft(size, build, { walkway, engines }, drawings),

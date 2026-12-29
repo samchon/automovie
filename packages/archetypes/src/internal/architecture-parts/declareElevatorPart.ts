@@ -3,6 +3,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { builtCount } from "../authored-measures/builtCount";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -38,6 +40,7 @@ export function declareElevatorPart(
   const aside: number = params.aside ?? 0;
   const rear: boolean = params.rear ?? false;
   const colors = { ...ELEVATOR_COLORS, ...params.colors };
+  const floors = params.panel === undefined ? 0 : builtCount(params.panel.floors, 1);
   const leafSpecs = elevatorLeaves(params.leaves);
   const layers: number = 1 + Math.max(...leafSpecs.map(({ layer }) => layer));
   const carHeight: number =
@@ -93,8 +96,8 @@ export function declareElevatorPart(
       callButton: params.callButton ?? ELEVATOR_REFERENCE.callButton,
       callTravel: params.callTravel ?? ELEVATOR_REFERENCE.callTravel,
       buttonGap: params.buttonGap ?? ELEVATOR_REFERENCE.buttonGap,
-      panelPlate: params.panelPlate ?? ELEVATOR_REFERENCE.panelPlate,
-      panelMargin: params.panelMargin ?? ELEVATOR_REFERENCE.panelMargin,
+      panelPlate: params.panelPlate ?? (floors > 0 ? ELEVATOR_REFERENCE.panelPlate : undefined),
+      panelMargin: params.panelMargin ?? (floors > 0 ? ELEVATOR_REFERENCE.panelMargin : undefined),
       mass: params.mass ?? 750,
     },
     (q) => {
@@ -106,6 +109,8 @@ export function declareElevatorPart(
         height,
         doorHeight,
         callHeight,
+        frame,
+        buttonGap,
         leafGap,
         stationWidth,
         stationHeight,
@@ -124,6 +129,7 @@ export function declareElevatorPart(
       const headerH = M.less(height, doorHeight);
       const headerY = M.plus(doorHeight, M.times(0.5, headerH));
       const landingFaceZ = M.times(layers, M.plus(leaf, leafGap));
+      const gapAround = (button: PartMeasure) => M.plus(button, M.times(2, buttonGap));
       const sheetDress = (name: string) => dressOf(FIXTURE_DETAILS.conveyance, name);
 
       const carSolids: Record<string, IStandingBodies.Solid> = {
@@ -172,9 +178,17 @@ export function declareElevatorPart(
           share: 1,
           drawing: sheetDress("header"),
         },
+        "frame-head": {
+          shape: { type: "box", width: door, height: frame, depth: wall },
+          at: [aside, M.plus(doorHeight, M.times(0.5, frame)), M.plus(landingFaceZ, wall / 2)],
+          material: "steel",
+          color: colors.doors,
+          share: 0.1,
+          drawing: sheetDress("landing-head"),
+        },
         "landing-head": {
-          shape: { type: "box", width: door, height: headerH, depth: wall },
-          at: [aside, headerY, M.plus(landingFaceZ, wall / 2)],
+          shape: { type: "box", width: door, height: M.less(headerH, frame), depth: wall },
+          at: [aside, M.plus(headerY, M.times(0.5, frame)), M.plus(landingFaceZ, wall / 2)],
           material: "steel",
           color: colors.landing,
           roughness: ELEVATOR_ROUGHNESS.landing,
@@ -203,9 +217,18 @@ export function declareElevatorPart(
           share: 1.5,
           drawing: sheetDress(`return-${side}`),
         };
-        const landW = M.plus(retW, wall);
+        const landW = M.less(M.plus(retW, wall), frame);
+        const jamb = M.plus(M.times(sign * 0.5, door), aside);
+        carSolids[`frame-${side}`] = {
+          shape: { type: "box", width: frame, height, depth: wall },
+          at: [M.plus(jamb, M.times(sign * 0.5, frame)), halfH, M.plus(landingFaceZ, wall / 2)],
+          material: "steel",
+          color: colors.doors,
+          share: 0.2,
+          drawing: sheetDress(`landing-${side}`),
+        };
         const landX = M.plus(
-          M.plus(M.times(sign * 0.5, door), aside),
+          M.plus(jamb, M.times(sign, frame)),
           M.times(sign * 0.5, landW),
         );
         carSolids[`landing-${side}`] = {
@@ -259,16 +282,15 @@ export function declareElevatorPart(
       const landingFrontZ = M.plus(landingFaceZ, wall);
       carSolids["call-station"] = {
         shape: {
-          type: "box",
-          width: stationWidth,
-          height: stationHeight,
+          type: "extrusion",
+          outer: rectangleOutline<string>(stationWidth, stationHeight),
+          holes: [rectangleOutline<string>(gapAround(callButton), gapAround(callButton))],
           depth: stationDepth,
         },
         at: [callX, callHeight, M.plus(landingFrontZ, M.times(0.5, stationDepth))],
         material: "steel",
         color: colors.plates,
         share: 0.08,
-        drawing: sheetDress("header"),
       };
 
       const bodies: Record<string, IStandingBodies.IBody> = {
@@ -298,12 +320,12 @@ export function declareElevatorPart(
                 type: "box",
                 width: callButton,
                 height: callButton,
-                depth: callTravel,
+                depth: stationDepth,
               },
               at: [
                 callX,
                 callHeight,
-                M.plus(landingFrontZ, M.plus(stationDepth, M.times(0.5, callTravel))),
+                M.plus(landingFrontZ, M.plus(M.times(0.5, stationDepth), callTravel)),
               ],
               material: "steel",
               color: colors.buttons,
@@ -372,14 +394,22 @@ export function declareElevatorPart(
       if (rear) addDoors(behind, -1, -1);
 
       // Optional interior floor-button panel on +X front return inner (-Z) face.
-      if (params.panel !== undefined) {
-        const { floors, lowest, pitch, button, travel } = params.panel;
+      if (params.panel !== undefined && floors > 0) {
+        const { lowest, pitch, button, travel } = params.panel;
         const panelX = M.plus(M.plus(M.times(0.5, door), aside), M.times(0.5, leftRetW));
         const innerReturnZ = M.less(returnDepth, depth);
         const plateW = M.plus(button, M.times(2, panelMargin));
         const plateH = floors * pitch;
         carSolids["car-panel"] = {
-          shape: { type: "box", width: plateW, height: plateH, depth: panelPlate },
+          shape: {
+            type: "extrusion",
+            outer: rectangleOutline<string>(plateW, plateH),
+            holes: Array.from({ length: floors }, (_, i) =>
+              rectangleOutline<string>(gapAround(button), gapAround(button), {
+                x: 0, y: (i - (floors - 1) / 2) * pitch,
+              })),
+            depth: panelPlate,
+          },
           at: [
             panelX,
             lowest + ((floors - 1) * pitch) / 2,
@@ -388,16 +418,15 @@ export function declareElevatorPart(
           material: "steel",
           color: colors.plates,
           share: 0.1,
-          drawing: sheetDress("header"),
         };
         for (let i = 1; i <= floors; i += 1) {
           const btnId = `floorButton${i}`;
           const by = lowest + (i - 1) * pitch;
-          const btnZ = M.less(innerReturnZ, M.plus(panelPlate, travel / 2));
+          const btnZ = M.less(innerReturnZ, M.plus(M.times(0.5, panelPlate), travel));
           bodies[btnId] = {
             solids: {
               [`car-key-${i}`]: {
-                shape: { type: "box", width: button, height: button, depth: travel },
+                shape: { type: "box", width: button, height: button, depth: panelPlate },
                 at: [panelX, by, btnZ],
                 material: "steel",
                 color: colors.buttons,
@@ -426,6 +455,9 @@ export function declareElevatorPart(
 
       return declareStandingBodies({
         base: "car",
+        ...(params.panel === undefined ? {} : {
+          counts: { floors: { count: params.panel.floors, least: 1, reason: "A panel serves at least one floor." } },
+        }),
         totalKg: mass,
         bodies,
         joints,

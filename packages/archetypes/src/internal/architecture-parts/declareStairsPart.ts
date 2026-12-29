@@ -55,12 +55,12 @@ export function declareStairsPart(
     steps: STAIRS_UNITS.steps,
     riser: STAIRS_UNITS.riser,
     tread: STAIRS_UNITS.tread,
-    slant: STAIRS_UNITS.slant,
     width: STAIRS_UNITS.width,
     landing: STAIRS_UNITS.landing,
     mass: STAIRS_UNITS.mass,
     ...(hasRails
       ? {
+          slant: STAIRS_UNITS.slant,
           railHeight: STAIRS_UNITS.railHeight,
           railDiameter: STAIRS_UNITS.railDiameter,
         }
@@ -96,7 +96,7 @@ export function declareStairsPart(
             }),
       },
       laws: {
-        slant: { type: "distance", offsets: ["riser", "tread"] },
+        ...(hasRails ? { slant: { type: "distance" as const, offsets: ["riser", "tread"] as const } } : {}),
         ...(params.landing === undefined
           ? {
               landing: {

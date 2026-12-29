@@ -156,7 +156,7 @@ test("checks templates and standalone builders with their own public inputs", ()
   const cards = Cards.deckOfCards({ cards: 2 });
   assert.equal(cards.length, 2);
   for (const card of cards) read(card.id, card.root);
-  if (reports.length > 0) console.warn(reports.join("\n"));
+  assert.deepEqual(reports, []);
 });
 
 test("reports unread declarations once per public part choice across the catalogue", () => {
@@ -186,10 +186,6 @@ test("reports unread declarations once per public part choice across the catalog
     .filter((key) => !covered.has(key));
   assert.deepEqual(missing, []);
   assert.ok(covered.size > 0);
-  // These are authoring warnings. Keep every affected choice available for catalogue review.
-  if (reports.size > 0)
-    console.warn([
-      `${reports.size} unread declarations across ${covered.size} part families and ${subjects.length} choices`,
-      ...Array.from(reports, ([label, choices]) => `${label} [${choices.join(", ")}]`),
-    ].join("\n"));
+  // Keep every affected choice in the failure, even when they share one declaration.
+  assert.deepEqual(Array.from(reports, ([label, choices]) => `${label} [${choices.join(", ")}]`), []);
 });

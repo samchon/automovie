@@ -123,6 +123,9 @@ export function declareJellyfishPart(input: {
     ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
   });
 
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
+    contraction: A.ref("bell", "contraction"),
+  };
   const strandDrawing = turnedForm([[1, 0], [0.88, 0.45], [0.85, 1]]);
   const makeStrand = (
     prefix: string,
@@ -170,6 +173,7 @@ export function declareJellyfishPart(input: {
       );
       sJoins[jName] = A.hinge(A.ref(prevUse, prevPort), A.ref(lKey, "top"), "endless");
       sControls[jName] = { joint: jName };
+      controls[jName] = A.ref(prefix, jName);
       prevUse = lKey;
       prevPort = "end";
     }
@@ -177,7 +181,7 @@ export function declareJellyfishPart(input: {
       base: "root",
       uses: sUses,
       joins: sJoins,
-      ports: { base: A.ref("root", "base") },
+      ports: { base: A.ref("root", "base"), tip: A.ref(prevUse, "end") },
       controls: sControls,
     });
   };
@@ -198,22 +202,18 @@ export function declareJellyfishPart(input: {
     margin: A.ref("bell", "margin"),
     crown: A.ref("bell", "crown"),
   };
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    contraction: A.ref("bell", "contraction"),
-  };
-
   for (let i: number = 1; i <= tentacles; i += 1) {
     const key: string = `tentacle${i}`;
     uses[key] = A.use(makeStrand(key, tentacleLinks, tentacleLinkLen, tentacleRadius, 0.2 / (tentacles * tentacleLinks), JELLYFISH_COLORS.tentacles));
     ports[`${key}Root`] = A.ref(key, "base");
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
-    controls[key] = A.ref(key, key);
+    ports[`${key}Tip`] = A.ref(key, "tip");
   }
   for (let i: number = 1; i <= arms; i += 1) {
     const key: string = `arm${i}`;
     uses[key] = A.use(makeStrand(key, armLinks, armLinkLen, armRadius, 0.15 / (arms * armLinks), JELLYFISH_COLORS.arms));
     joins[`${key}Mount`] = A.fixed(A.ref("bell", `${key}Root`), A.ref(key, "base"));
-    controls[key] = A.ref(key, key);
+    ports[`${key}Tip`] = A.ref(key, "tip");
   }
 
   const assembly: IAutoMoviePartAssembly = A.assemble({

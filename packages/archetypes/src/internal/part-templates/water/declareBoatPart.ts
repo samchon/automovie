@@ -62,7 +62,18 @@ export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembl
     form.rowing !== "paddles" && !("oars" in params && params.oars === "none");
   const stated: Partial<Record<Boat.PartDimension, PartMeasure>> = {};
   for (const name of NAMES) stated[name] = params[name];
-  const sizes = sized<Boat.PartDimension>({ ...referBoat(form), ...published(params, form) }, stated);
+  // The thwart count is declared once by statedCounts. Only a fitted oar needs a blade,
+  // loom and fittings. A sculling thwart still takes its height from the lock.
+  const { thwarts: _count, ...reference } = referBoat(form);
+  const defaults = { ...reference, ...published(params, form) };
+  if (!oared) {
+    for (const name of [
+      "bladeWidth", "lockStep", "loom", "lockBar", "lockShank", "gripDiameter",
+      "bladeThickness", "bladeClear", "oarSweep",
+    ] as const) delete defaults[name];
+    if (form.rowing !== "sculls") delete defaults.lock;
+  }
+  const sizes = sized<Boat.PartDimension>(defaults, stated);
   return declareDrawnPart<Dimension>(
     {
       family: "boat",
@@ -91,7 +102,8 @@ export function declareBoatPart(params: Boat.IPartParams): IAutoMoviePartAssembl
       ...(form.stern === "sharp" ? (["endHeight"] as const) : []),
       ...(form.rowing === "paddles"
         ? (["seatHeight"] as const)
-        : (["bladeLength", "bladeWidth"] as const)),
+        : (["bladeLength"] as const)),
+      ...(oared ? (["bladeWidth"] as const) : []),
     ],
   );
 }

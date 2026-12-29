@@ -11,6 +11,13 @@ const CARRIERS = {
   carriage: { length: 3.6, width: 1.7, height: 1.95, wheelbase: 2.4, frontWheelDiameter: 0.95, wheelDiameter: 1.2 },
 } as const;
 
+/** A rowing hull whose fitted blades are stated only when the oars are present. */
+const OWN_HULL = {
+  form: { stern: "transom", rowing: "sculls" },
+  length: 4, beam: 1.2, depth: 0.5, draft: 0.15, mass: 60,
+  oarLength: 2.6, oarInboard: 0.6, bladeLength: 0.5,
+} as const;
+
 /** The van whose maker offers two tyres, and the pickup that is offered on two others. */
 const VAN = { kind: "van" } as const;
 const PICKUP = { kind: "pickup", model: "ranger4x4" } as const;
@@ -43,11 +50,8 @@ export const PART_CHOICE_INPUTS: Readonly<Record<string, Readonly<Record<string,
   AutoMovieArchetypeBoat: {
     // The sheet of this hull gives no draft.
     "kind=rowboat model=whitehall17": { draft: 0.15 },
-    "kind=own": {
-      form: { stern: "transom", rowing: "sculls" },
-      length: 4, beam: 1.2, depth: 0.5, draft: 0.15, mass: 60,
-      oarLength: 2.6, oarInboard: 0.6, bladeLength: 0.5, bladeWidth: 0.12, bladeClear: 0.1,
-    },
+    "kind=own": OWN_HULL,
+    "kind=own oars=fitted": { bladeWidth: 0.12, bladeClear: 0.1 },
   },
   AutoMovieArchetypeBollard: { "source=specimen": { diameter: 0.15, height: 1.1, mass: 40 } },
   AutoMovieArchetypeBow: { spanning: { kind: "crossbow" } },
