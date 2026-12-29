@@ -13,28 +13,41 @@ export function indexParts(store: IStore, kept: IKept): void {
   const { bytes, named } = kept;
   const recorded: Set<object> = new Set();
   kept.parts = recorded;
-  const refer = (item: object, part: IIndexedPart): void => {
-    if (recorded.has(item)) return;
-    recorded.add(item);
+  // Reused bytes omit the children from this encoding. Follow their original
+  // links once per answer, stopping at each digest or already recorded child.
+  const refer = (part: IIndexedPart): void => {
     ++part.references;
+    for (const child of part.inner) {
+      if (recorded.has(child)) continue;
+      const known = store.partDigests.get(child);
+      if (known === undefined) continue;
+      recorded.add(child);
+      refer(known);
+    }
   };
   for (const [i, { item, digest, start, end, first }] of named.entries()) {
-    if (store.kept.has(item)) continue;
-    let part: IIndexedPart | undefined = store.partDigests.get(item);
-    if (part === undefined) {
-      part = {
-        digest,
-        bytes: digest === null ? bytes.subarray(start, end) : undefined,
-        inner: named.slice(first, i).map((one) => one.item),
-        references: 0,
-      };
-      store.partDigests.set(item, part);
+    if (recorded.has(item) || store.kept.has(item)) continue;
+    const part: IIndexedPart | undefined = store.partDigests.get(item);
+    recorded.add(item);
+    if (part !== undefined) {
+      refer(part);
+      continue;
     }
-    refer(item, part);
-    // Its bytes were taken as they stand, so this encoding did not tell what lies in it.
-    for (const one of part.inner) {
-      const known: IIndexedPart | undefined = store.partDigests.get(one);
-      if (known !== undefined) refer(one, known);
+    // Children precede their parent. Skip the whole span of each indexed
+    // child instead of copying its descendants into every ancestor.
+    const inner: object[] = [];
+    for (let j = i - 1; j >= first;) {
+      const child = named[j]!;
+      if (recorded.has(child.item)) {
+        inner.push(child.item);
+        j = child.first - 1;
+      } else --j;
     }
+    store.partDigests.set(item, {
+      digest,
+      bytes: digest === null ? bytes.subarray(start, end) : undefined,
+      inner,
+      references: 1,
+    });
   }
 }
