@@ -29,6 +29,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { adaptHumanLegForm } from "./adaptHumanLegForm";
+import { archHumanAxilla } from "./archHumanAxilla";
 import { broadenHumanElbow } from "./broadenHumanElbow";
 import { humanBodySketchScale } from "./humanBodySketchScale";
 import { joinHumanShoulders } from "./joinHumanShoulders";
@@ -410,7 +411,7 @@ export namespace prepareHumanBodyDrawing {
           ...drawArm(arm, palm, detail, step, palmStep, told, drawing?.palm === undefined,
             body.axillaHeight === undefined ? undefined : HUMAN_MEASURE_PLANES.axillaryArmCircumference(
               { joints: own }, { axillaHeight: body.axillaHeight },
-            )),
+            ), readHumanJoint(own, "leftUpperArm")),
           half: arm.girdle,
         },
       };
@@ -584,6 +585,7 @@ function drawArm(
   notes: Notes,
   fitted: boolean,
   pit?: IHumanMeasurePlane,
+  head?: AutoMovieVector3Tuple,
 ): ISketch {
   const { from, to } = palm.reach;
   const rest: AutoMovieVector3Tuple[][] = [];
@@ -611,7 +613,7 @@ function drawArm(
   const { corners, rows, places, start } = drawLimb(arm, turns, detail, step, [
     arm.reach.from,
     end,
-  ], pit);
+  ], pit, head);
   return {
     detail, corners, start, rows: [...rows, ...rest], end: meanOf(ROUND.map((
       turn,
@@ -627,6 +629,7 @@ function drawArm(
  */
 function drawLimb(
   limb: IHumanLimbTube, turns: readonly number[], detail: number, step: number, range: readonly [number, number], pit?: IHumanMeasurePlane,
+  head?: AutoMovieVector3Tuple,
 ): ISketch & { readonly places: readonly number[] } {
   const rows: AutoMovieVector3Tuple[][] = [];
   const places = placeHumanSketches.across(limb, turns, step, range, limb.tapes ?? [], (place, row) =>
@@ -671,6 +674,7 @@ function drawLimb(
         here = there;
       }
     }
+    if (head) archHumanAxilla(limb, rows, places, turns, head, pit, step);
   }
   return {
     detail,

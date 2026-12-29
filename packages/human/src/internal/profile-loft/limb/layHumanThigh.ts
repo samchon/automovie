@@ -292,13 +292,20 @@ export function layHumanThigh(
       V.scale(V.sub(from, over), span),
       V.scale(V.sub(below(foot + NEAR, turn), to), span),
     ];
+    // The attachment holds the crease even near the cleft. Its pull
+    // on the mass above it fades towards the plane between the legs.
+    // ESTIMATE: it carries the full arc at the inner end of the seat support.
+    const pull = held * U.smoothstepBetween(0, runHumanFold.RUN[0], x / fold.seat.outside);
     const arc: ReturnType<typeof bendHumanThigh> = bendHumanThigh(
-      from, to, leave!, reach!, held, (t) => clearAt(seat + t * (foot - seat)),
+      from, to, leave!, reach!, pull, (t) => clearAt(seat + t * (foot - seat)),
     );
-    // Round only the released side. The symmetric interval ends at
-    // the nearer tape at most, so both measured tangents survive.
-    const radius: number = slopeAt(turn)[2] * (1 - held) * Math.min(arc.bend, 1 - arc.bend);
-    const own: IWay = { ...arc, foot, radius };
+    // Keep the medial wall on its bounded parabolas. In depth alone
+    // let the posterior arc turn smoothly even above a held crease.
+    // ESTIMATE: the tightest turn uses half the distance to the nearer tape.
+    const room = Math.min(arc.bend, 1 - arc.bend);
+    const radius = slopeAt(turn)[2] * (1 - held) * room;
+    const depth = radius + (room - radius) * held * (1 - pull / 2);
+    const own: IWay = { ...arc, foot, radius, depth, pull };
     ways.set(turn, own);
     return own;
   };
@@ -309,40 +316,49 @@ export function layHumanThigh(
       if (place <= seat) return half(place, turn);
       if (!meet) prepare();
       if (place >= tape) return below(place, turn);
-      const { foot, radius, bend, from, leave, to, reach, upper, lower }: IWay = wayAt(turn);
+      const { foot, radius, depth, pull, bend, from, leave, to, reach, upper, lower }: IWay = wayAt(turn);
       if (place >= foot) return below(place, turn);
       const t: number = (place - seat) / (foot - seat);
       const offset: number = t - bend;
-      if (Math.abs(offset) < radius) {
-        // At a distance d from the common tangent the two parabolas
-        // differ by (lower - upper) d². The quintic matching position,
-        // slope and curvature at ±radius adds the following multiple
-        // of that coefficient difference to the nearer parabola.
-        const u: number = Math.abs(offset) / radius;
-        const rest: number = 1 - u;
-        const weight: number = offset * radius * (3 + u) * rest * rest * rest / 16;
-        const first: boolean = offset < 0;
-        const step: number = first ? t : t - 1;
-        return V.combine([
+      const first = offset < 0;
+      const step = first ? t : t - 1;
+      let point: AutoMovieVector3Tuple;
+      let extra = 0;
+      if (Math.abs(offset) < depth) {
+        const weight = roundWeight(offset, radius);
+        point = V.combine([
           [1, first ? from : to],
           [step, first ? leave : reach],
           [(first ? step * step : 0) - weight, upper],
           [(first ? 0 : step * step) + weight, lower],
         ]);
-      }
-      return t < bend
-        ? V.combine([
-            [1, from],
-            [t, leave],
-            [t * t, upper],
-          ])
-        : V.combine([
-            [1, to],
-            [t - 1, reach],
-            [(1 - t) * (1 - t), lower],
-          ]);
+        if (depth !== radius) extra = (roundWeight(offset, depth) - weight) * (lower[2] - upper[2]);
+      } else point = V.combine([
+        [1, first ? from : to],
+        [step, first ? leave : reach],
+        [step * step, first ? upper : lower],
+      ]);
+      if (pull === 0 && extra === 0) return point;
+      // ESTIMATE: at halfway a fully held column retains a quarter
+      // of the depth it has lost since the seat. The weight 8t²(1-t)³
+      // peaks below 0.28, so the arch stays between the two depths.
+      // Both end tangents and the curvature at the fold survive.
+      const z = point[2] + extra;
+      const rest = 1 - t;
+      const arch = 8 * pull * t * t * rest * rest * rest;
+      return [point[0], point[1], z + arch * (from[2] - z)];
     },
   };
+}
+
+// At a distance d from the common tangent the two parabolas differ
+// by (lower - upper) d². The quintic matching position, slope and
+// curvature at ±radius adds this multiple of the difference in coefficients.
+function roundWeight(offset: number, radius: number): number {
+  if (Math.abs(offset) >= radius) return 0;
+  const u = Math.abs(offset) / radius;
+  const rest = 1 - u;
+  return offset * radius * (3 + u) * rest * rest * rest / 16;
 }
 
 /**
@@ -371,6 +387,10 @@ interface IWay extends ReturnType<typeof bendHumanThigh> {
   readonly foot: number;
   /** Half the interval over which both parabolas share a smooth turn. */
   readonly radius: number;
+  /** Half the interval for the front-to-back coordinate alone. */
+  readonly depth: number;
+  /** How much the attachment carries the seat above this part of the fold. */
+  readonly pull: number;
 }
 
 /** One level of the free thigh with its interpolated displacement and clearance at the parting plane. */

@@ -249,6 +249,8 @@ export namespace IHumanLimbForm {
   export interface IBand {
     readonly from: number;
     readonly to: number;
+    /** Rate at which a digit leaves the base halfway through the band, relative to the mean. A single cubic gives 1.5. */
+    readonly middleSlope?: 1;
     /** Two skins farther apart than this are two surfaces. A digit has no such limit, for it rises out of its base wherever that lies. */
     readonly near?: number;
   }

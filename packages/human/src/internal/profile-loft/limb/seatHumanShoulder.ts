@@ -27,6 +27,30 @@ export function seatHumanShoulder(
   let trunk: ReturnType<typeof skin.over> | undefined;
   let offset: number | undefined;
   const read = rootOf(rows, joints, body, skin, half);
+  // ESTIMATE: ease out from the seam over the inset of a round arm
+  // at the original support bearing. This span scales with the arm,
+  // independently of how many sections run across it.
+  const span = half * (1 - Math.sqrt(1 - FACING * FACING));
+  interface IAdvance {
+    readonly full: number;
+    readonly past: number;
+    section: number | undefined;
+    roll: number;
+  }
+  interface IFront {
+    readonly facing: number;
+    advance?: IAdvance;
+  }
+  interface IContact {
+    readonly i: number;
+    readonly length: number;
+    readonly reach: number;
+    readonly incline: number;
+    readonly run: [number, number][];
+  }
+  const contacts: IContact[] = [];
+  const front: IFront[][] = [];
+  const endFacing: number = Math.SQRT1_2;
   const next: Point[][] = rows.map((row) => [...row]);
   const width = rows[0]!.length;
   const cells = new Set<number>();
@@ -43,10 +67,15 @@ export function seatHumanShoulder(
     for (const sign of [1, -1] as const) {
       // Taut skin needs the deltoid at its other end. On the inner side of the arm the rows farther out face the ribs and stay, so those
       // nearer to the trunk stay as well. Moved alone they would leave the next row by the depth of the chest.
-      for (let i = end, facing = 1; i >= 0; --i) {
+      for (let i = end, facing = 1, forward = 1; i >= 0; --i) {
         const at = reads[i];
         if (!at) continue;
         facing = Math.min(facing, U.smoothstepBetween(0, FACING, sign * at.normal[2]));
+        if (sign === 1) {
+          forward = Math.min(forward, at.normal[2]);
+          front[i] ??= [];
+          front[i]![k] = { facing: forward };
+        }
         if (!facing && !at.cover) continue;
         const point = rows[i]![k]!;
         const own = sign * (point[2] - skin.head[2]);
@@ -90,6 +119,10 @@ export function seatHumanShoulder(
         // The outward move already carries the ridge weight through skin.weight.
         const inward = facing * at.ridge;
         const amount = depth < own ? inward + (1 - inward) * cover : facing;
+        if (sign === 1 && buried > 0 && depth > own) {
+          const full: number = z + at.share * (depth - own);
+          front[i]![k]!.advance = { full, past: buried, section: forward >= endFacing ? full : undefined, roll: 0 };
+        }
         const depthAt = z + sign * amount * at.share * (depth - own);
         if (depthAt !== z) {
           next[i]![k] = [x, y, depthAt];
@@ -98,7 +131,171 @@ export function seatHumanShoulder(
       }
     }
   }
-  keepFacing(rows, next, cells, mark);
+
+  // A pectoral fold has a single transition from the blocked side to
+  // the supported front. ESTIMATE: finish where the way out points as
+  // much forwards as across. Locate both ends between bearings, then
+  // measure on the arm itself, independent of the column spacing.
+  const flank = (i: number, start: number, step: number): void => {
+    const row: readonly Point[] = rows[i]!;
+    const samples: IFront[] = front[i]!;
+    const run: [number, number][] = [];
+    let length: number = 0;
+    let first: number = 0;
+    let last: number;
+    let along: number;
+    let k: number = start;
+    for (;;) {
+      const l: number = (k + step + width) % width;
+      const a: number = samples[k]!.facing;
+      const b: IFront | undefined = samples[l];
+      // Follow the connected flank to its first supported crossing.
+      // Interior dips change neither end unless they block the lift.
+      if (!b || b.facing <= 0 || !b.advance) return;
+      const chord: number = V.norm(V.sub(row[l]!, row[k]!));
+      if (b.facing >= endFacing) {
+        if (a <= 0) return;
+        const t: number = (endFacing - a) / (b.facing - a);
+        last = row[k]![1] + t * (row[l]![1] - row[k]![1]);
+        along = length + chord;
+        length += chord * t;
+        k = l;
+        break;
+      }
+      if (a <= 0) {
+        const t: number = b.facing / (b.facing - a);
+        first = row[l]![1] + t * (row[k]![1] - row[l]![1]);
+        length = chord * t;
+      } else length += chord;
+      run.push([l, length]);
+      k = l;
+    }
+    if (length <= 0) return;
+    for (const [c, distance] of run) {
+      const at: IAdvance = samples[c]!.advance!;
+      const base: number = row[c]![2];
+      // The cubic weight has zero end slopes. This follows the bare
+      // and fully backed tangents without leaving the gap between them.
+      at.section = base + (at.full - base) * U.smoothstepBetween(0, length, distance);
+    }
+
+    // A level section touches one cut of the chest. An oblique one
+    // passes through a succession of cuts. Carry the approach across
+    // contact in proportion to the rise over the actual section.
+    if (last === first) return;
+    // ESTIMATE: use the arm arc from the original 30 degree bearing
+    // to 45 degrees on each side, staying past the flank midpoint.
+    const reach: number = Math.min(length / 2, half * Math.PI / 12);
+    const incline: number = Math.abs(last - first) / length;
+    while (along < length + reach) {
+      run.push([k, along]);
+      const l: number = (k + step + width) % width;
+      if (!samples[l]?.advance || samples[l]!.facing < endFacing) break;
+      along += V.norm(V.sub(row[l]!, row[k]!));
+      k = l;
+    }
+    contacts.push({ i, length, reach, incline, run });
+  };
+  front.forEach((samples, i) => samples.forEach((sample, k) => {
+    if (!sample.advance || sample.facing >= endFacing) return;
+    for (const step of [1, -1]) {
+      const start: number = (k + width - step) % width;
+      if (samples[start] && samples[start]!.facing <= 0) flank(i, start, step);
+    }
+  }));
+
+  // A moving support can raise a single row above both neighbours.
+  // Use depths, not the identity of the row supplying a minimum:
+  // tied minima have the same effect from either direction.
+  const axial = (i: number, k: number, at: IAdvance): number => {
+    const z: number = at.section!;
+    const left: IFront | undefined = front[i - 1]?.[k];
+    const right: IFront | undefined = front[i + 1]?.[k];
+    if (!left || !right) return z;
+    const a: number | undefined = left.advance?.section;
+    const b: number | undefined = right.advance?.section;
+    if (a === undefined || b === undefined || z <= Math.max(a, b)) return z;
+    const p: Point = rows[i]![k]!;
+    const u: Point = rows[i - 1]![k]!;
+    const v: Point = rows[i + 1]![k]!;
+    // Preserve any peak already present in the arm or its full support.
+    const supported: number = Math.max(0, p[2] - Math.max(u[2], v[2]), at.full - Math.max(left.advance!.full, right.advance!.full));
+    const excess: number = z - Math.max(a, b) - supported;
+    if (excess <= 0) return z;
+    const before: number = V.norm(V.sub(p, u));
+    const after: number = V.norm(V.sub(v, p));
+    if (before <= 0 || after <= 0) return z;
+    const distance: number = before + after;
+    const rise: number = b - a;
+    // Hermite over the two chords. Limit each end slope to the
+    // secant in its own direction so the cubic controls stay ordered.
+    const tangent = (j: number, point: Point, height: number, sign: number): number => {
+      const far: number | undefined = front[j]?.[k]?.advance?.section;
+      if (far === undefined) return rise;
+      const chord: number = V.norm(V.sub(rows[j]![k]!, point));
+      if (chord <= 0) return rise;
+      const delta: number = sign * (far - height) * distance / chord;
+      return rise > 0 ? Math.min(rise, Math.max(0, delta)) : Math.max(rise, Math.min(0, delta));
+    };
+    const t: number = before / distance;
+    const from: number = tangent(i - 2, u, a, -1);
+    const to: number = tangent(i + 2, v, b, 1);
+    const height: number = a + rise * U.smoothstepBetween(0, 1, t) + t * (1 - t) * ((1 - t) * from - t * to);
+    // Remove the excess and continue at most as far again toward
+    // the interpolant. A vanishing excess cannot replace a whole
+    // section. The change also vanishes at either support boundary.
+    return z - Math.min(2 * excess, z - height, z - p[2], at.full - z);
+  };
+  front.forEach((samples, i) => samples.forEach(({ advance, facing }, k) => {
+    if (!advance || advance.section === undefined || facing >= endFacing) return;
+    const [x, y, z] = next[i]![k]!;
+    const height: number = axial(i, k, advance);
+    // Keep the original seam classification. A wider advance must
+    // also clear the oblique plane at its new end.
+    const past: number = height > z ? Math.min(advance.past, skin.seam([x, y, height])) : advance.past;
+    const depth: number = z + (height - z) * U.smoothstepBetween(0, span, past);
+    if (depth !== z) {
+      next[i]![k] = [x, y, depth];
+      if (z === rows[i]![k]![2]) mark(i, k);
+    }
+  }));
+  // Measure the fraction of support still missing after the axial
+  // adjustment. At equal distances either side of a corner, the
+  // quadratic tangent to a falling line and the level beyond it
+  // leaves one quarter of the incoming gap at contact. Carry that
+  // fraction with zero value and slope at both ends of the round.
+  for (const { i, length, reach, incline, run } of contacts) {
+    const gap = (k: number): number => {
+      const full: number = front[i]![k]!.advance!.full;
+      const lift: number = full - rows[i]![k]![2];
+      return lift > 0 ? (full - next[i]![k]![2]) / lift : 0;
+    };
+    const start: number = length - reach;
+    let j: number = 0;
+    while (j < run.length && run[j]![1] <= start) ++j;
+    if (!j || j === run.length) continue;
+    const [before, from] = run[j - 1]!;
+    const left: number = gap(before);
+    const right: number = gap(run[j]![0]);
+    const to: number = Math.min(length, run[j]![1]);
+    const corner: number = incline * (left + (right - left) * (start - from) / (to - from)) / 4;
+    for (; j < run.length; ++j) {
+      const [k, at] = run[j]!;
+      const advance: IAdvance = front[i]![k]!.advance!;
+      const t: number = (at - length) / reach;
+      const weight: number = 1 - t * t;
+      advance.roll = Math.max(advance.roll, corner * weight * weight);
+    }
+  }
+  // Opposite flanks can share a backed sample. Read both before
+  // rolling either one, taking the greater inset only once.
+  front.forEach((samples, i) => samples.forEach(({ advance }, k) => {
+    if (!advance?.roll) return;
+    const [x, y, z] = next[i]![k]!;
+    const lift: number = z - rows[i]![k]![2];
+    next[i]![k] = [x, y, z - lift * advance.roll * U.smoothstepBetween(0, span, advance.past)];
+  }));
+  keepFacing(rows, next, cells, mark, (i, k) => front[i]?.[k]?.advance !== undefined);
   return next;
 }
 
@@ -168,15 +365,25 @@ function rootOf(
  * incident cells. Every correction reduces a move towards zero, where
  * all original nondegenerate faces have positive area.
  */
-function keepFacing(rows: Rows, next: Point[][], cells: Set<number>, mark: (i: number, k: number) => void): void {
+function keepFacing(
+  rows: Rows, next: Point[][], cells: Set<number>, mark: (i: number, k: number) => void,
+  advancing: (i: number, k: number) => boolean,
+): void {
   const width = rows[0]!.length;
   const move = (i: number, k: number): number => next[i]![k]![2] - rows[i]![k]![2];
-  const shorten = (i: number, k: number, share: number): void => {
-    const [x, y, z] = rows[i]![k]!;
-    const target = z + share * move(i, k);
-    // The last fraction of a move can round back to the starting value.
-    next[i]![k] = target === next[i]![k]![2] ? rows[i]![k]! : [x, y, target];
-    mark(i, k);
+  // All incident faces see the same moves. Take the tightest bound
+  // per vertex before updating any neighbours, including at the wrap.
+  const bounds: Map<number, number> = new Map();
+  const shorten = (i: number, k: number, share: number, reversed: boolean): void => {
+    const index: number = i * width + k;
+    const z: number = rows[i]![k]![2];
+    const depth: number = z + share * move(i, k);
+    const previous: number = next[i]![k]![2];
+    // A sub-ulp reduction at the reserve must not cancel a complete
+    // lift. A face still turned at machine precision must retreat.
+    if (depth === previous && !reversed) return;
+    const target: number = depth === previous ? z : depth;
+    if (Math.abs(target - z) < Math.abs((bounds.get(index) ?? previous) - z)) bounds.set(index, target);
   };
   const check = (i: number, k: number, j: number, l: number): void => {
     const from = move(i, k);
@@ -194,23 +401,37 @@ function keepFacing(rows: Rows, next: Point[][], cells: Set<number>, mark: (i: n
     const one = -(a + b) * from;
     const two = a * down;
     const three = b * across;
-    if (square + one + two + three > 0) return;
+    const area: number = square + one + two + three;
+    if (area >= 0.1 * square) return;
+    // Enter the existing reserve continuously on the exposed front.
+    // Elsewhere keep the original support until a face actually turns.
+    if (area > 0 && !advancing(i, k) && !advancing(j, k) && !advancing(i, l)) return;
     const lost = -(Math.min(0, one) + Math.min(0, two) + Math.min(0, three));
     const gained = Math.max(0, one) + Math.max(0, two) + Math.max(0, three);
     const share = (gained + 0.9 * square) / lost;
-    if (one < 0) shorten(i, k, share);
-    if (two < 0) shorten(j, k, share);
-    if (three < 0) shorten(i, l, share);
+    if (one < 0) shorten(i, k, share, area <= 0);
+    if (two < 0) shorten(j, k, share, area <= 0);
+    if (three < 0) shorten(i, l, share, area <= 0);
   };
-  for (const cell of cells) {
-    cells.delete(cell);
-    const i = Math.floor(cell / width);
-    const k = cell % width;
-    const l = (k + 1) % width;
-    check(i, k, i + 1, l);
-    check(i, l, i + 1, k);
-    check(i + 1, k, i, l);
-    check(i + 1, l, i, k);
+  while (cells.size) {
+    for (const cell of cells) {
+      const i: number = Math.floor(cell / width);
+      const k: number = cell % width;
+      const l: number = (k + 1) % width;
+      check(i, k, i + 1, l);
+      check(i, l, i + 1, k);
+      check(i + 1, k, i, l);
+      check(i + 1, l, i, k);
+    }
+    cells.clear();
+    for (const [index, depth] of bounds) {
+      const i: number = Math.floor(index / width);
+      const k: number = index % width;
+      const [x, y] = rows[i]![k]!;
+      next[i]![k] = [x, y, depth];
+      mark(i, k);
+    }
+    bounds.clear();
   }
 }
 

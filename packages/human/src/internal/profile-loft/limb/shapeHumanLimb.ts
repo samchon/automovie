@@ -37,7 +37,7 @@ const FLAT: readonly [median: number, beside: number] = [0, 0];
  * @param mound The breasts, one on each side.
  */
 export function shapeHumanLimb(
-  { stations, swellings, hip, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
+  { stations, swellings, hip, shoulder: ridge, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
   preparedLifts?: readonly shapeHumanLimb.ILift[],
 ): shapeHumanLimb.ISkin {
@@ -96,6 +96,7 @@ export function shapeHumanLimb(
   const breadth = (place: number): number => (inner!(place) +
     outer!(place)) /
     2;
+  const taper = ridge && shoulderTaper(stations, breadth);
   const before = (
     { front, ratio, alone, median }: IHumanLimbForm.IStation,
     radius: number,
@@ -154,6 +155,7 @@ export function shapeHumanLimb(
     shapeHumanLimb.prepareLifts(swellings, heights);
   let cachedPlace: number | undefined;
   let cachedBreadth: number = 0;
+  let cachedTaper: number = 0;
   let cachedDepth: number = 0;
   let cachedBehind: number = 0;
   let cachedOverFront: readonly [median: number, beside: number] = FLAT;
@@ -177,6 +179,7 @@ export function shapeHumanLimb(
   const preparePlace = (place: number): void => {
     cachedPlace = place;
     cachedBreadth = breadth(place);
+    cachedTaper = taper ? taper(place, cachedBreadth) : 0;
     cachedDepth = depth(place);
     cachedBehind = behind(place) + front(place);
     cachedOverFront = overFront!(place);
@@ -245,10 +248,19 @@ export function shapeHumanLimb(
         beside + (median -
         beside) * AutoMovieGeometryMath.exp(-aside * aside);
     }
-    let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(
-      cosTurn / cachedBreadth,
-      sinTurn / deep,
-    );
+    const along = sinTurn / deep;
+    let across = cosTurn / cachedBreadth;
+    if (cachedTaper !== 0) {
+      // ESTIMATE: the squared cosine of twice the section angle left
+      // half the ledge 22.5 degrees off either axis. Cubing that share
+      // leaves an eighth, with the same width and tangent at both axes.
+      const x = across * across;
+      const z = along * along;
+      const twice = (x - z) / (x + z);
+      const keep = twice * twice;
+      across = cosTurn / (cachedBreadth + cachedTaper * (1 - keep * keep * keep));
+    }
+    let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(across, along);
     if (terms) {
       for (
         let i: number = terms.starts[direction]!;
@@ -285,7 +297,7 @@ export function shapeHumanLimb(
       // The spline neighbours, a lean and the wall have all acted by now. A changed middle matters
       // only through the depth behind it and the distance to the wall. The tape reads radii alone.
       const section = mound ? undefined : [
-        place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind,
+        place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind, cachedTaper,
         cachedSquare, cachedSquareAhead, cachedClose, cachedCloseFront, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
       ];
       if (section && previous?.section && previous.terms === terms &&
@@ -359,6 +371,40 @@ export namespace shapeHumanLimb {
     /** Radius before any parting wall cuts the inner side. */
     radiusUnwalled(place: number, direction: number): number;
   }
+}
+
+/**
+ * Where the notch is below the acromion the two stations hold the same
+ * width on the side. Carrying that shelf across the chest puts a ledge
+ * on both the clavicle and the shoulder blade. Give their diagonals a
+ * single turn between the neighbouring sections.
+ */
+function shoulderTaper(
+  stations: IHumanLimbForm["stations"], breadth: (place: number) => number,
+): ((place: number, width: number) => number) | undefined {
+  const sides = stations.filter((station) => !station.alone || station.alone === "side");
+  const joint = sides.findIndex(lineHumanStations.isAcromion);
+  if (joint < 2 || joint + 1 >= sides.length || sides[joint - 1]!.corner !== "front") return undefined;
+  const notch = sides[joint - 1]!.place;
+  const edge = sides[joint]!.place;
+  const room = Math.min(notch - sides[joint - 2]!.place, sides[joint + 1]!.place - edge);
+  const low = notch - room;
+  const high = edge + room;
+  const span = high - low;
+  return (place, width) => {
+    if (place <= low || place >= high) return 0;
+    const t = (place - low) / span;
+    const rest = 1 - t;
+    // Blend two points on the fitted curve. Each moves one for one
+    // with the section at its own end, while the other has zero weight
+    // and slope there. Their weighted place is exactly the query, so a
+    // straight taper passes unchanged and neither reading extrapolates.
+    const inset = span * t * rest;
+    const mix = t * t / (t * t + rest * rest);
+    const lower = breadth(low + inset);
+    const upper = breadth(high - inset);
+    return lower + mix * (upper - lower) - width;
+  };
 }
 
 /** Way from the bones to the wall at a place, straight from joint to joint and on beyond the ends. */

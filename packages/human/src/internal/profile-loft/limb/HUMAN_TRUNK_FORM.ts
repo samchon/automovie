@@ -107,8 +107,9 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     // `layHumanNeckBase` lays the sides over the acromion and the edge of the trapezius from the person's own points.
     pectoral: { place: 2.425, direction: 20, tissue: "muscle", height: 0.105, above: 0.24, below: 0.36, width: 41.6, paired: true },
     // The muscle is 11.9 mm thick in untrained young men (https://intjexersci.com/files/ijes/vol13/iss6/12.pdf).
-    // ESTIMATE: holds across adult and minor builds, scaled by sex; raised to 2.08 with softened inferior transition (height 0.095, lower taper 0.26) and smooth upper fade (0.5) to the clavicle.
-    pectoralMajor: { place: 2.08, direction: 58, tissue: "muscle", height: 0.095, above: 0.26, below: 0.5, width: 36, paired: true, sex: { female: 0.05, male: 1 } },
+    // ESTIMATE for both sexes and all ages. At 32 degrees from the breastbone two 36 degree bells still gave it
+    // 91% of one peak. At 28 degrees they share 54% there and retain the full lateral support under each breast.
+    pectoralMajor: { place: 2.08, direction: 58, tissue: "muscle", height: 0.095, above: 0.26, below: 0.5, width: 28, paired: true, sex: { female: 0.05, male: 1 } },
     // ESTIMATE: as broad as the breastbone between both muscles, whose own bells already leave most of the hollow over it. The skin is
     // tethered to the bone there and keeps some two thirds of the layer beside it: 2 mm deep on the average man, more on a stout one.
     sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.3, above: 0.28, below: 0.5, width: 20, sex: { female: 0.05, male: 1 } },

@@ -131,7 +131,10 @@ export function tautHumanShoulder(
   // Only the trunk asks how it ends under the arm.
   const sunk: (readonly Course[])[] = [];
   const under = (level: number): readonly Course[] => {
-    sunk[level] ??= taut[level]!.map((course) => sinkCourse(course, (out) => dive(seam([out, low + level * pitch, head[2]])), half));
+    // The oblique seam meets the pectoral and the blade at different
+    // bearings. Measure it on each face before the trunk dives.
+    sunk[level] ??= taut[level]!.map((course, i) => sinkCourse(course, (out, depth) =>
+      dive(seam([out, low + level * pitch, head[2] + SIGNS[i]! * depth])), half));
     return sunk[level]!;
   };
   return {
@@ -251,13 +254,22 @@ function hullOf(trunk: Course, arm: Course): Course {
 }
 
 /** The taut skin up to the seam, and the way of the trunk under the arm past it. */
-function sinkCourse(course: Course, dive: (out: number) => number, half: number): Course {
+function sinkCourse(course: Course, dive: (out: number, depth: number) => number, half: number): Course {
   if (course.length === 0) return course;
-  const sunk = course.filter(([out]) => dive(out) === 0) as (readonly [number, number])[];
+  // A turning course can cross the plane again. Keep the prefix
+  // before its first crossing and follow the remaining spans in order.
+  const sunk: (readonly [number, number])[] = [];
+  for (const point of course) {
+    if (dive(...point) > 0) break;
+    sunk.push(point);
+  }
   const from: number = sunk.at(-1)?.[0] ?? course[0]![0];
+  let next = sunk.length;
   for (let i = 1;; ++i) {
     const out: number = from + CHORD * i;
-    const depth: number = depthAt(course, out) - dive(out);
+    while (next < course.length && course[next]![0] <= out) ++next;
+    const support = onSpan(course, next, out);
+    const depth: number = support - dive(out, support);
     sunk.push([out, depth]);
     if (depth < -half) return sunk;
   }

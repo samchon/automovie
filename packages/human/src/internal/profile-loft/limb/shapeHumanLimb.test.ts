@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { shapeHumanLimb } from "./shapeHumanLimb";
@@ -30,6 +31,59 @@ test("a neck trial changes the upper side without moving the ribs through the sh
       // A common tangent at the maximum makes the second difference quadratic in the step.
       const change = (step: number): number => Math.abs(side(3 + step) + side(3 - step) - 2 * side(3));
       assert.ok(change(0.001) < change(0.002) / 3);
+    }
+  }
+});
+
+test("the shoulder keeps its measured axes while the diagonals taper past the notch", () => {
+  // The notch and acromion both span 200 mm. Only the side needs the
+  // extra breadth between them where the upper arm meets the trunk.
+  const places = [0, 1, 2, 2.1, 3.1, 4.1];
+  const widths = [100, 100, 100, 100, 65, 50];
+  const stations: IHumanLimbForm.IStation[] = widths.map((half, i) => ({
+    place: places[i]!, girth: {}, ratio: 50 / half, square: 0, side: 0, front: 0,
+    ...(i === 2 && { corner: "front" as const, beside: half }),
+    ...(i === 3 && { alone: "side" as const, beside: half }),
+  }));
+  const form: IHumanLimbForm = { stations, swellings: {}, reach: { from: 0, root: 0, to: 4.1, depth: 0 } };
+  const radii = widths.map((half) => (half + 50) / 2);
+  const plain = shapeHumanLimb(form, radii, {});
+  const shoulder = shapeHumanLimb({ ...form, shoulder: { half: 50, turn: 1 } }, radii, {});
+  const middle = 2.05;
+  for (const place of [...places, middle]) for (const turn of [0, 90, 180, 270])
+    assert.equal(shoulder.radius(place, turn), plain.radius(place, turn));
+  // A diagonal of the 2:1 section lies about 27 degrees off the side.
+  // On both faces it must already be narrowing towards the neck.
+  const previous = plain.sample(middle);
+  const sampled = shoulder.sample(middle, undefined, previous);
+  for (const turn of [27, 153, 207, 333]) {
+    const radius = shoulder.radius(middle, turn);
+    assert.ok(radius < plain.radius(1, turn) && radius > plain.radius(3.1, turn), `${turn} degrees, ${radius} mm`);
+    assert.equal(sampled.radii[turn], radius);
+    for (const place of [0, 1, 3.1, 4.1])
+      assert.equal(shoulder.radius(place, turn), plain.radius(place, turn));
+  }
+});
+
+test("the paired chest muscles leave a hollow over the breastbone without a furrow", () => {
+  // Isolate the paired lift on elliptical ribs. Before the muscle is
+  // added the sternum is the foremost point of either section.
+  const muscle = HUMAN_TRUNK_FORM.swellings.pectoralMajor!;
+  for (const half of [150, 160]) {
+    const stations = [2, 3].map((place) => ({
+      place, girth: {}, ratio: 100 / half, square: 0, side: 0, front: 0,
+    }));
+    const form: IHumanLimbForm = {
+      stations, swellings: { muscle }, reach: { from: 2, root: 2, to: 3, depth: 0 },
+    };
+    const radii = stations.map(() => (half + 100) / 2);
+    const ribs = shapeHumanLimb(form, radii, { muscle: 0 });
+    const chest = shapeHumanLimb(form, radii, { muscle: 11.9 });
+    const front = (skin: IHumanLimbSkin, turn: number): number =>
+      skin.radius(muscle.place, turn) * AutoMovieGeometryMath.sin(turn * Math.PI / 180);
+    for (const turn of [80, 100]) {
+      assert.ok(front(ribs, turn) < front(ribs, 90));
+      assert.ok(front(chest, turn) > front(chest, 90), `${2 * half} mm across, ${turn} degrees`);
     }
   }
 });
