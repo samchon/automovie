@@ -18,13 +18,17 @@ import { strewPlace } from "./strewPlace";
 export function prepareScatter(
   layout: IAutoMoviePopulationLayoutScatter,
   seed: number,
+  preparedPlace?:
+    | ((draw: (salt: number) => number) => IAutoMovieVector3)
+    | null,
 ): {
   at(slot: number): IAutoMovieVector3;
 
   /** How many of the first members stand nearer to an earlier one than asked. */
   crowded(count: number): number;
 } | null {
-  const place = strewPlace(layout.over);
+  const place =
+    preparedPlace !== undefined ? preparedPlace : strewPlace(layout.over);
   if (place === null) return null;
   const own: number =
     layout.seed === undefined ? seed : mixSeed(seed, layout.seed);

@@ -19,6 +19,7 @@ import { AutoMovieGeometryPopulationChunkSize } from "../../populationRuntime/Au
 import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
 import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
 import type { IPopulationPreparedLayouts } from "../population-formation/IPopulationPreparedLayouts";
+import { createPreparedLayouts } from "../population-formation/createPreparedLayouts";
 import { prepareFormationPlacement } from "../population-formation/prepareFormationPlacement";
 import { preparePopulationFrame } from "../population-formation/preparePopulationFrame";
 import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
@@ -50,10 +51,7 @@ export function materializeCompiledPopulation(
       ? props.world.routes
       : placeRoutes;
   // Request-scoped prepared layout tables shared once across admission, grounding, chunks, and hero slots.
-  const prepared: IPopulationPreparedLayouts = {
-    scatters: new Map(),
-    grids: new Map(),
-  };
+  const prepared: IPopulationPreparedLayouts = createPreparedLayouts();
   const design: ReturnType<typeof admitPopulation> = admitPopulation(
     props.population,
     routes,

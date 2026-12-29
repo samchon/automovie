@@ -9,7 +9,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
+import { createPreparedLayouts } from "../population-formation/createPreparedLayouts";
+import { prepareBlockPoint } from "../population-formation/prepareBlockPoint";
+import { prepareLayoutPoint } from "../population-formation/prepareLayoutPoint";
+import { prepareReformSlots } from "../population-formation/prepareReformSlots";
+import { admitPopulationRoom } from "./admitPopulationRoom";
 import { materializeCompiledPopulation } from "./materializeCompiledPopulation";
+import { populationRoom } from "./populationRoom";
 import { seatPlacePopulation } from "./seatPlacePopulation";
 
 describe("materializeCompiledPopulation Q1 and Q2", (): void => {
@@ -345,5 +351,309 @@ describe("materializeCompiledPopulation Q1 and Q2", (): void => {
       // Negative control: preparing per member would take memberCount reads >> 2.
       assert.ok(memberCount > prototypePrepReads);
     }
+  });
+
+  test("reuses region triangulation once and lazy scatter prefix per seed across A/B/B/A blocks and reforms", (): void => {
+    const baseOutline = [
+      { x: -4, z: -4 },
+      { x: 4, z: -4 },
+      { x: 4, z: 4 },
+      { x: -4, z: 4 },
+    ] as const;
+
+    let outlineReads: number = 0;
+    const sharedOver: IAutoMoviePopulationLayoutScatter["over"] = {
+      get outline() {
+        ++outlineReads;
+        return baseOutline;
+      },
+    };
+    const sharedLayout: IAutoMoviePopulationLayoutScatter = {
+      kind: "scatter",
+      apart: 2.0,
+      over: sharedOver,
+    };
+
+    const surface: IAutoMovieWorldSurface = {
+      id: "sloped",
+      walkable: true,
+      polygon: [
+        { x: -60, z: -60 },
+        { x: 60, z: -60 },
+        { x: 60, z: 60 },
+        { x: -60, z: 60 },
+      ],
+      height: { kind: "plane", originHeight: 1.0, slopeX: 0.04, slopeZ: -0.02 },
+    };
+
+    // 1. Room needs only place validity: zero draws and zero seed state for count-only.
+    const roomPrepared = createPreparedLayouts();
+    assert.equal(populationRoom(sharedLayout, [], roomPrepared), Infinity);
+    assert.equal(populationRoom(sharedLayout, [], roomPrepared), Infinity);
+    assert.equal(outlineReads, 1);
+    assert.equal(roomPrepared.places.size, 1);
+    assert.equal(roomPrepared.scatters.size, 0);
+
+    // 2. A/B/B/A blocks sharing one layout with apart + tell + different transforms/counts:
+    //    triangulates once, keeps lazy prefix per seed, and matches independent cold blocks bit-for-bit.
+    const blockSpecs = [
+      { seed: 11, count: 8, offset: { x: 0, z: 0 }, facing: 0 },
+      { seed: 22, count: 5, offset: { x: 12, z: 0 }, facing: 35 },
+      { seed: 22, count: 10, offset: { x: 0, z: 12 }, facing: -45 },
+      { seed: 11, count: 12, offset: { x: 12, z: 12 }, facing: 90 },
+    ] as const;
+    const totalCount: number = blockSpecs.reduce((sum, b) => sum + b.count, 0);
+    const sharedDesign: IAutoMoviePopulationDesign = {
+      id: "abba-shared",
+      model: "walker",
+      count: totalCount,
+      seed: 11,
+      anchor: { x: 1, y: 0, z: -1 },
+      facingDeg: 15,
+      grounded: true,
+      layout: sharedLayout,
+      blocks: blockSpecs.map((b) => ({
+        count: b.count,
+        seed: b.seed,
+        offset: b.offset,
+        facing: b.facing,
+        layout: sharedLayout,
+      })),
+      heroes: [
+        { slot: 0, actor: "h0" },
+        { slot: 8, actor: "h1" },
+        { slot: 13, actor: "h2" },
+        { slot: 23, actor: "h3" },
+      ],
+    };
+
+    const coldDesign: IAutoMoviePopulationDesign = {
+      ...sharedDesign,
+      layout: { kind: "scatter", apart: 2.0, over: { outline: [...baseOutline] } },
+      blocks: blockSpecs.map((b) => ({
+        count: b.count,
+        seed: b.seed,
+        offset: b.offset,
+        facing: b.facing,
+        layout: { kind: "scatter", apart: 2.0, over: { outline: [...baseOutline] } },
+      })),
+    };
+
+    // Direct prepared-table check across admitPopulationRoom + prepareBlockPoint (before structuredClone):
+    outlineReads = 0;
+    const directPrepared = createPreparedLayouts();
+    const directFaults: unknown[] = [];
+    const admitted = admitPopulationRoom(
+      sharedDesign,
+      [],
+      (f) => { throw new RangeError(f.message); },
+      (f) => directFaults.push(f),
+      directPrepared,
+    );
+    assert.equal(admitted.count, totalCount);
+    assert.equal(outlineReads, 1);
+    assert.equal(directPrepared.places.size, 1);
+    assert.equal(directPrepared.scatters.get(sharedLayout)?.size, 2);
+    const blockReader = prepareBlockPoint(
+      {
+        id: sharedDesign.id,
+        count: admitted.count,
+        layout: sharedDesign.layout,
+        blocks: admitted.blocks,
+        anchor: sharedDesign.anchor,
+        facingDeg: sharedDesign.facingDeg,
+        seed: sharedDesign.seed,
+        routes: [],
+        ground: [],
+      },
+      admitted.blocks!,
+      directPrepared,
+    );
+    for (let slot = 0; slot < totalCount; ++slot) {
+      assert.ok(blockReader(slot) !== null);
+    }
+    assert.equal(outlineReads, 1);
+
+    // End-to-end materializeCompiledPopulation parity against independent cold blocks:
+    const sharedFaults: unknown[] = [];
+    const coldFaults: unknown[] = [];
+    const compiledShared = materializeCompiledPopulation(
+      {
+        population: sharedDesign,
+        projectionRadii: new Map([["walker", 0.4]]),
+        world: { surfaces: [surface], routes: [] },
+      },
+      (f) => sharedFaults.push(f),
+    );
+    const compiledCold = materializeCompiledPopulation(
+      {
+        population: coldDesign,
+        projectionRadii: new Map([["walker", 0.4]]),
+        world: { surfaces: [surface], routes: [] },
+      },
+      (f) => coldFaults.push(f),
+    );
+    assert.deepEqual(sharedFaults, coldFaults);
+    assert.equal(compiledShared.digest, compiledCold.digest);
+    const readShared = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(compiledShared);
+    const readCold = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(compiledCold);
+    for (let slot = 0; slot < totalCount; ++slot) {
+      assert.deepEqual(readShared(slot), readCold(slot));
+    }
+
+    // 3. No tell: admission builds zero seed state, and compilation still matches cold without tell.
+    const silentPrepared = createPreparedLayouts();
+    const silentAdmitted = admitPopulationRoom(
+      sharedDesign,
+      [],
+      (f) => { throw new RangeError(f.message); },
+      undefined,
+      silentPrepared,
+    );
+    assert.equal(silentAdmitted.count, totalCount);
+    assert.equal(silentPrepared.places.size, 1);
+    assert.equal(silentPrepared.scatters.size, 0);
+    const compiledSilent = materializeCompiledPopulation({
+      population: sharedDesign,
+      projectionRadii: new Map([["walker", 0.4]]),
+      world: { surfaces: [surface], routes: [] },
+    });
+    assert.equal(compiledSilent.digest, compiledCold.digest);
+
+    // 4. Invalid / zero-area region caches null once per over and reports shortage per block.
+    let invalidReads: number = 0;
+    const degenerateOver: IAutoMoviePopulationLayoutScatter["over"] = {
+      get outline() {
+        ++invalidReads;
+        return [
+          { x: 0, z: 0 },
+          { x: 4, z: 0 },
+          { x: 8, z: 0 },
+        ];
+      },
+    };
+    const degenerateLayout: IAutoMoviePopulationLayoutScatter = {
+      kind: "scatter",
+      apart: 1,
+      over: degenerateOver,
+    };
+    const invalidPrepared = createPreparedLayouts();
+    const invalidFaults: string[] = [];
+    const invalidAdmitted = admitPopulationRoom(
+      {
+        ...sharedDesign,
+        count: 6,
+        layout: degenerateLayout,
+        blocks: [
+          { count: 3, seed: 1, layout: degenerateLayout },
+          { count: 3, seed: 2, layout: degenerateLayout },
+        ],
+      },
+      [],
+      (f) => invalidFaults.push(f.path),
+      (f) => invalidFaults.push(f.path),
+      invalidPrepared,
+    );
+    assert.equal(invalidAdmitted.count, 0);
+    assert.equal(invalidReads, 1);
+    assert.equal(invalidPrepared.places.get(degenerateOver), null);
+    assert.equal(invalidPrepared.scatters.size, 0);
+    assert.deepEqual(invalidFaults, ["blocks[0].layout.over", "blocks[1].layout.over"]);
+
+    // 5. Changed holes, height, and seed produce distinct placements and never collide in cache.
+    const holeLayout: IAutoMoviePopulationLayoutScatter = {
+      kind: "scatter",
+      apart: 1.5,
+      over: {
+        outline: [...baseOutline],
+        holes: [[
+          { x: -2, z: -2 },
+          { x: 2, z: -2 },
+          { x: 2, z: 2 },
+          { x: -2, z: 2 },
+        ]],
+      },
+    };
+    const tallLayout: IAutoMoviePopulationLayoutScatter = {
+      kind: "scatter",
+      apart: 1.5,
+      over: { outline: [...baseOutline], height: 5 },
+    };
+    const baseCompiled = materializeCompiledPopulation({
+      population: { ...sharedDesign, blocks: undefined, count: 10, seed: 11, grounded: false, heroes: [] },
+      projectionRadii: new Map([["walker", 0.4]]),
+    });
+    const holeCompiled = materializeCompiledPopulation({
+      population: { ...sharedDesign, blocks: undefined, count: 10, seed: 11, grounded: false, heroes: [], layout: holeLayout },
+      projectionRadii: new Map([["walker", 0.4]]),
+    });
+    const tallCompiled = materializeCompiledPopulation({
+      population: { ...sharedDesign, blocks: undefined, count: 10, seed: 11, grounded: false, heroes: [], layout: tallLayout },
+      projectionRadii: new Map([["walker", 0.4]]),
+    });
+    const reseedCompiled = materializeCompiledPopulation({
+      population: { ...sharedDesign, blocks: undefined, count: 10, seed: 99, grounded: false, heroes: [] },
+      projectionRadii: new Map([["walker", 0.4]]),
+    });
+    const readBase = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(baseCompiled);
+    const readHole = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(holeCompiled);
+    const readTall = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(tallCompiled);
+    const readReseed = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition(reseedCompiled);
+    assert.notDeepEqual(readBase(0), readHole(0));
+    assert.notDeepEqual(readBase(0), readReseed(0));
+    assert.ok(readTall(0).y > 0 || readTall(1).y > 0);
+    for (let slot = 0; slot < 10; ++slot) {
+      const p = readHole(slot);
+      // Local points stay outside the [-2, 2]^2 hole once inverted or check directly via prepareLayoutPoint:
+      assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z));
+    }
+
+    // 6. Alias isolation: distinct layouts sharing one over triangulate once yet keep isolated apart state,
+    //    and mutating a returned point does not corrupt the cached prefix.
+    outlineReads = 0;
+    const aliasPrepared = createPreparedLayouts();
+    const tightLayout: IAutoMoviePopulationLayoutScatter = {
+      kind: "scatter",
+      apart: 0.5,
+      over: sharedOver,
+    };
+    const wideLayout: IAutoMoviePopulationLayoutScatter = {
+      kind: "scatter",
+      apart: 3.5,
+      over: sharedOver,
+    };
+    const basePlacement = {
+      id: "alias",
+      count: 6,
+      layout: tightLayout,
+      anchor: { x: 0, y: 0, z: 0 },
+      facingDeg: 0,
+      seed: 42,
+      routes: [] as const,
+      ground: [] as const,
+    };
+    const tightReader = prepareLayoutPoint(basePlacement, tightLayout, aliasPrepared);
+    const wideReader = prepareLayoutPoint(basePlacement, wideLayout, aliasPrepared);
+    assert.equal(outlineReads, 1);
+    assert.equal(aliasPrepared.places.size, 1);
+    assert.equal(aliasPrepared.scatters.size, 2);
+    const firstTight = tightReader(2)!;
+    const snapshotTight = { ...firstTight };
+    firstTight.x = 9999;
+    assert.deepEqual(tightReader(2), snapshotTight);
+    assert.notDeepEqual(tightReader(2), wideReader(2));
+
+    // 7. prepareReformSlots shares region preparation once across rest, designed, and reform layouts.
+    outlineReads = 0;
+    const reformSlots = prepareReformSlots(
+      { ...basePlacement, layout: tightLayout },
+      [{ fromLayout: tightLayout, layout: wideLayout }],
+    );
+    const restP = reformSlots.rest(2);
+    const member = reformSlots.prepareMember(2, restP);
+    const atEnd = member({ index: 0, progress: 1 });
+    assert.equal(outlineReads, 1);
+    assert.deepEqual(restP, snapshotTight);
+    assert.deepEqual(atEnd, wideReader(2));
   });
 });

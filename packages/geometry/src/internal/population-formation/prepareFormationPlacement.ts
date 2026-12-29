@@ -38,7 +38,12 @@ export function prepareFormationPlacement(
     if (read === undefined)
       layouts.set(
         layout,
-        (read = prepareLocalPopulationPoint(population, layout)),
+        (read = prepareLocalPopulationPoint(
+          population,
+          layout,
+          undefined,
+          prepared,
+        )),
       );
     return read(slot);
   }

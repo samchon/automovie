@@ -8,8 +8,7 @@ import type { IPopulationPreparedLayouts } from "../population-formation/IPopula
 import { courseRoom } from "../population-formation/courseRoom";
 import { gridPlaces } from "../population-formation/gridPlaces";
 import { populationCourse } from "../population-formation/populationCourse";
-import { prepareScatter } from "../population-formation/prepareScatter";
-import { strewPlace } from "../population-formation/strewPlace";
+import { resolveScatterPlace } from "../population-formation/resolveScatterPlace";
 
 /**
  * For how many members a layout has a place of its own. A grid without an outline
@@ -20,7 +19,6 @@ export function populationRoom(
   layout: IAutoMoviePopulationLayout,
   routes: readonly IAutoMovieWorldRoute[],
   prepared?: IPopulationPreparedLayouts,
-  seed?: number,
 ): number {
   switch (layout.kind) {
     case "grid": {
@@ -47,17 +45,7 @@ export function populationRoom(
       );
       return course === null ? 0 : courseRoom(layout, course);
     }
-    case "scatter": {
-      if (prepared !== undefined && seed !== undefined) {
-        const cached = prepared.scatters.get(layout);
-        const scatter =
-          cached !== undefined && cached.seed === seed
-            ? cached.scatter
-            : prepareScatter(layout, seed);
-        if (cached === undefined) prepared.scatters.set(layout, { seed, scatter });
-        return scatter === null ? 0 : Infinity;
-      }
-      return strewPlace(layout.over) === null ? 0 : Infinity;
-    }
+    case "scatter":
+      return resolveScatterPlace(layout, prepared) === null ? 0 : Infinity;
   }
 }

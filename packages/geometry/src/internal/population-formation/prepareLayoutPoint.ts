@@ -10,7 +10,7 @@ import { dressPopulationPoint } from "./dressPopulationPoint";
 import { gridPlace } from "./gridPlace";
 import { gridPlaces } from "./gridPlaces";
 import { prepareCoursePoint } from "./prepareCoursePoint";
-import { prepareScatter } from "./prepareScatter";
+import { resolvePreparedScatter } from "./resolvePreparedScatter";
 
 /** Prepare the places of one layout about its own origin. */
 export function prepareLayoutPoint(
@@ -44,13 +44,7 @@ export function prepareLayoutPoint(
     case "path":
       return prepareCoursePoint(population, layout);
     case "scatter": {
-      const cached = prepared?.scatters.get(layout);
-      const scatter =
-        cached !== undefined && cached.seed === seed
-          ? cached.scatter
-          : prepareScatter(layout, seed);
-      if (prepared !== undefined && cached === undefined)
-        prepared.scatters.set(layout, { seed, scatter });
+      const scatter = resolvePreparedScatter(layout, seed, prepared);
       return (slot): IAutoMovieVector3 | null => scatter?.at(slot) ?? null;
     }
     case "explicit":

@@ -10,6 +10,7 @@ import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import type { IFormationDressingRatios } from "./IFormationDressingRatios";
 import type { IPopulationPreparedLayouts } from "./IPopulationPreparedLayouts";
 import type { PopulationPointReader } from "./PopulationPointReader";
+import { createPreparedLayouts } from "./createPreparedLayouts";
 import { prepareDesignedPoint } from "./prepareDesignedPoint";
 import { prepareFormationPlacement } from "./prepareFormationPlacement";
 import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
@@ -21,10 +22,7 @@ export function prepareReformSlots(
   reforms: readonly Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[],
 ): AutoMovieGeometryPopulationFormation.IFormationSlots {
   const world = prepareGroundedFormationPoint(population);
-  const prepared: IPopulationPreparedLayouts = {
-    scatters: new Map(),
-    grids: new Map(),
-  };
+  const prepared: IPopulationPreparedLayouts = createPreparedLayouts();
   const rest = prepareFormationPlacement(population, world, prepared);
   if (reforms.length === 0)
     return { rest, prepareMember: (_slot, point) => () => point };
