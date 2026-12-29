@@ -112,6 +112,23 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.equal(restored.value.key, original.value.key);
   });
 
+  test("a malformed swatch leaves the shapes and other materials available", () => {
+    const { set, view } = createCachedModelHarness();
+    const shape = { type: "box", width: 1, height: 1, depth: 1 } as const;
+    set(widgetModel({ parts: [
+      { id: "post", shape, color: "invalid", opacity: 0.4 },
+      { id: "base", shape, color: "#654321" },
+    ] }));
+    const result = view.compile("widget");
+    assert.ok(!result.success && result.value);
+    assert.ok(result.errors.some(({ producer, segments, value }) =>
+      producer === "model.assembly" && segments.at(-1) === "color" && value === "invalid"));
+    const { parts, materials } = result.value.model;
+    assert.equal(parts.length, 2);
+    assert.equal(materials.find(({ id }) => id === "base")!.baseColor.hex, "#654321");
+    assert.equal(materials.find(({ id }) => id === "post")!.opacity, 0.4);
+  });
+
   test("a mounted product carries the wearer's warning exactly once across edits and failures", () => {
     const { set, view } = createCachedModelHarness();
     const shape = { type: "box", width: 1, height: 1, depth: 1 } as const;
