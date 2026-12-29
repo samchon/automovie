@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 
+import { Frame } from "./Frame";
 import type { IAnswer } from "./IAnswer";
 import type { IAsked } from "./IAsked";
 import type { IEdge } from "./IEdge";
@@ -103,8 +104,7 @@ export function runRecord(
     const key: IRecord["key"] = owned?.key ?? record.key;
     const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
-    const lent: Set<IRecord> = new Set();
-    const requestUse: { used: boolean } = { used: false };
+    const reads: IFrame["reads"] = { used: false };
     const answer: IAnswer = observeWork(
       store,
       store.observe && workOf(record, "execute", place.forest.revision, place.entry),
@@ -112,17 +112,9 @@ export function runRecord(
         const { entry, view, base, forest, chain, owner, entryOwner }: IPlace = place;
         const start: IPlace = { entry, view, base, forest, chain, owner, entryOwner };
         const stampText: string = String(forest.stamp);
-        const own: IFrame = {
-          ...start,
-          start,
-          inner: [],
-          inputScope: `${stampText.length}:${stampText}`,
-          requestUse,
-          edges,
-          called: new Map(),
-          inputs: new Map(),
-          lent,
-        };
+        const own: IFrame = new Frame(
+          start, start, [], `${stampText.length}:${stampText}`, edges, reads,
+        );
         request.frame = own;
         request.context = createContext(request, own);
         return record.query.execute(request.context, liveKey, before?.value);
@@ -136,8 +128,8 @@ export function runRecord(
       answer,
       before,
       edges,
-      lent,
-      usedRequest: requestUse.used,
+      ...(reads.lent && { lent: reads.lent }),
+      usedRequest: reads.used,
       ...(owned && { input: { version, ...owned } }),
     });
   } catch (error) {

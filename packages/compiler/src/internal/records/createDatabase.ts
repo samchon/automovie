@@ -18,6 +18,7 @@ import type { IAutoMovieCompilerEdit } from "../../session";
 import { finding } from "../diagnostics/finding";
 import { report } from "../diagnostics/report";
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { Frame } from "./Frame";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import type { IFrame } from "./IFrame";
@@ -284,18 +285,9 @@ export function createDatabase(
         const trackedAdmissions = seen.forest.admissions.size > 0
           ? { roots: new Set<string>(), records: new Set<IRecord>() }
           : undefined;
-        const frame: IFrame = {
-          ...seen,
-          start: seen,
-          inner: [],
-          inputScope: frameInputScope(seen.forest.stamp, []),
-          requestUse: { used: false },
-          edges: null,
-          called: new Map(),
-          inputs: new Map(),
-          lent: new Set(),
-          ...(trackedAdmissions !== undefined && { admissions: trackedAdmissions }),
-        };
+        const frame: IFrame = new Frame(
+          seen, seen, [], frameInputScope(seen.forest.stamp, []), null, { used: false }, trackedAdmissions,
+        );
         const reported = report(frame.forest, site, enter(request, frame, operation));
         const retained = trackedAdmissions !== undefined
           ? collectAdmissions(frame.forest, trackedAdmissions.roots, trackedAdmissions.records)
@@ -560,18 +552,10 @@ function openInside(
     ? [...tail, explicitLocal]
     : tail;
   const seen: IPlace = layOver(request, start, inner);
-  return {
-    ...seen,
-    owner: place.owner ?? start.owner,
-    start,
-    inner,
-    inputScope: frameInputScope(seen.forest.stamp, inner),
-    requestUse: frame.requestUse,
-    edges: frame.edges,
-    called: frame.called,
-    inputs: frame.inputs,
-    lent: frame.lent,
-  };
+  return new Frame(
+    { ...seen, owner: place.owner ?? start.owner },
+    start, inner, frameInputScope(seen.forest.stamp, inner), frame.edges, frame.reads,
+  );
 }
 
 /** Length-prefixed forest stamp and ordered overlay provenance key. */
