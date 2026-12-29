@@ -1112,12 +1112,12 @@ test("tells each field of a part that the compiled model does not follow", (): v
     id: "roller",
     root: root(strap, { band: { lines: [], material: "fabric", color: "#808080" } } as unknown as IAutoMoviePartAssembly["webs"]),
   });
-  assert.ok(made.success, JSON.stringify(made));
+  assert.equal(made.success, false);
   assert.deepEqual(
-    made.warnings!.map(({ kind, segments }) => [kind, segments]),
-    [["unsupported", ["root", "webs", "band"]]],
+    made.errors.map(({ kind, segments }) => [kind, segments]),
+    [["range", ["root", "webs", "band", "lines"]]],
   );
-  const { geometry } = made.value.model.parts[0]!;
+  const { geometry } = made.value!.model.parts[0]!;
   assert.equal(geometry.type, "mesh");
   assert.deepEqual(geometry.mesh.targets?.map(({ name }) => name), ["strap:press#1"]);
   assert.equal(AutoMovieGeometryModel.assemblePart({ id: "roller", root: root(block({})) }).warnings, undefined);
@@ -4581,4 +4581,391 @@ test("Avoid unused assembly indexes repeated leader paths and pairwise hold sear
     const siteKeys: string[] = Object.keys(assembled.value.sites);
     assert.equal(siteKeys.length, siteCount + 2, `expected ${siteCount + 2} distinct sites, got ${siteKeys.length}`);
   }
+});
+
+test("Join moving members by a drawn web that follows boards, offers no solid and updates only adjacent strips (#8841)", (): void => {
+  // 1. Accordion bellows between two hinged boards: drawn-only web has double-sided mesh,
+  // zero solids, zero mass, zero contacts, and every strip edge stays on its member at 0%, 50%, 100% travel.
+  const board = (xOffset: number): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.02, height: 0.3, depth: 0.2 },
+      weight: { type: "measured", kg: 0.4 },
+      color: "#8a5a3b",
+      roughness: 0.7,
+    },
+    ports: {
+      hinge: port(xOffset, -0.15, 0),
+      topFront: port(0, 0.15, 0.1),
+      topBack: port(0, 0.15, -0.1),
+    },
+  });
+  const bellows = AutoMovieGeometryModel.assemblePart({
+    id: "bellows",
+    root: {
+      part: {
+        type: "assembly",
+        base: "left",
+        uses: {
+          left: { part: board(0.01) },
+          right: { part: board(-0.01) },
+        },
+        joins: {
+          open: {
+            type: "hinge",
+            from: { use: "left", name: "hinge" },
+            to: { use: "right", name: "hinge" },
+            range: [0, 60],
+          },
+        },
+        controls: { open: { joint: "open" } },
+        ports: {
+          leftFront: { use: "left", name: "topFront" },
+          leftBack: { use: "left", name: "topBack" },
+          rightFront: { use: "right", name: "topFront" },
+          rightBack: { use: "right", name: "topBack" },
+        },
+        webs: {
+          pleat: {
+            lines: [
+              [
+                { at: { use: "left", name: "topFront" } },
+                { at: { use: "left", name: "topBack" } },
+              ],
+              [
+                { at: { use: "right", name: "topFront" } },
+                { at: { use: "right", name: "topBack" } },
+              ],
+            ],
+            color: "#c8b89a",
+            roughness: 0.85,
+          },
+        },
+      },
+    },
+  });
+  assert.ok(bellows.success, JSON.stringify(bellows.success ? null : bellows.errors));
+  // Web adds 1 drawn-only part (3 scene parts total), 0 solids (only the 2 boards have solids), 0 mass.
+  assert.equal(bellows.value.scene.parts.length, 3);
+  assert.equal(Object.keys(bellows.value.solids).length, 2);
+  assert.ok(bellows.value.unweighed.includes("pleat"));
+  assert.equal(bellows.value.model.properties!.mass, 0.8);
+  assert.ok(bellows.value.webs && bellows.value.webs["pleat"]);
+
+  const reader = AutoMovieGeometryModel.preparePart(bellows.value, {
+    ports: ["leftFront", "leftBack", "rightFront", "rightBack"],
+    controls: ["open"],
+  });
+  assert.ok(reader.success);
+  const restEdgeLen: number = 0.2;
+  for (const angle of [0, 30, 60]) {
+    const posed = reader.value.pose({ open: angle });
+    const websRes = reader.value.webs({ open: angle });
+    assert.ok(posed.success);
+    assert.ok(websRes.success);
+    const mesh = websRes.value["pleat"]!;
+    // Strip 0 front vertices: [leftFront(0), leftBack(1), rightFront(2), rightBack(3)].
+    const expected = [
+      posed.value.ports["leftFront"]!.xyz,
+      posed.value.ports["leftBack"]!.xyz,
+      posed.value.ports["rightFront"]!.xyz,
+      posed.value.ports["rightBack"]!.xyz,
+    ];
+    for (let v: number = 0; v < 4; ++v) {
+      const dx: number = mesh.positions[3 * v]! - expected[v]![0];
+      const dy: number = mesh.positions[3 * v + 1]! - expected[v]![1];
+      const dz: number = mesh.positions[3 * v + 2]! - expected[v]![2];
+      const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      assert.ok(dist <= 0.005 * restEdgeLen, `angle ${angle} v${v} err=${dist}`);
+    }
+    // Double-sided mesh: 2 quads (front + back) = 4 triangles = 12 indices.
+    assert.equal(mesh.indices!.length, 12);
+  }
+
+  // 2. Mismatched line place counts report range error while preserving valid sibling parts.
+  const mismatch = AutoMovieGeometryModel.assemblePart({
+    id: "bad-web",
+    root: {
+      part: {
+        type: "assembly",
+        base: "left",
+        uses: { left: { part: board(0.01) }, right: { part: board(-0.01) } },
+        joins: { j: { type: "fixed", from: { use: "left", name: "hinge" }, to: { use: "right", name: "hinge" } } },
+        webs: {
+          torn: {
+            lines: [
+              [{ at: { use: "left", name: "topFront" } }, { at: { use: "left", name: "topBack" } }],
+              [
+                { at: { use: "right", name: "topFront" } },
+                { at: { use: "right", name: "topBack" } },
+                { at: { use: "right", name: "hinge" } },
+              ],
+            ],
+            color: "#999999",
+            roughness: 0.8,
+          },
+        },
+      },
+    },
+  });
+  assert.equal(mismatch.success, false);
+  assert.ok(mismatch.value !== null && mismatch.value.scene.parts.length === 2);
+  assert.ok(
+    mismatch.errors.some(
+      (e) => e.kind === "range" && e.segments.join(".") === "root.webs.torn.lines.1",
+    ),
+  );
+
+  // 3. Work bound (8 and 16 frames): changing one interior joint on an N-rib wing updates ONLY
+  // the 2 strips adjacent to that moved rib, while moving all ribs updates all strips.
+  for (const ribCount of [8, 16] as const) {
+    const uses: Record<string, { readonly part: IAutoMoviePartLeaf }> = {
+      root: {
+        part: block(
+          Object.fromEntries(
+            Array.from({ length: ribCount }, (_, i) => [
+              `m${i}`,
+              port(i * 0.1, 0, 0),
+            ]),
+          ),
+        ),
+      },
+    };
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+    const controls: Record<string, IAutoMoviePartAssembly["controls"] extends Readonly<Record<string, infer V>> | undefined ? V : never> = {};
+    const lines: { readonly at: { readonly use: string; readonly name: string } }[][] = [];
+    for (let i: number = 0; i < ribCount; ++i) {
+      uses[`r${i}`] = {
+        part: block({
+          base: port(0, 0, 0),
+          a: port(0, 0.2, -0.05),
+          b: port(0, 0.2, 0.05),
+        }),
+      };
+      joins[`j${i}`] = {
+        type: "hinge",
+        from: { use: "root", name: `m${i}` },
+        to: { use: `r${i}`, name: "base" },
+        range: [-45, 45],
+      };
+      controls[`c${i}`] = { joint: `j${i}` };
+      lines.push([
+        { at: { use: `r${i}`, name: "a" } },
+        { at: { use: `r${i}`, name: "b" } },
+      ]);
+    }
+    const wing = AutoMovieGeometryModel.assemblePart({
+      id: `wing-${ribCount}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "root",
+          uses,
+          joins,
+          controls,
+          webs: { membrane: { lines, color: "#555555", roughness: 0.7 } },
+        },
+      },
+    });
+    assert.ok(wing.success, JSON.stringify(wing.success ? null : wing.errors));
+    const wingReader = AutoMovieGeometryModel.preparePart(wing.value, {
+      ports: [],
+      controls: Object.keys(controls),
+    });
+    assert.ok(wingReader.success);
+    // Cold frame initializes all (ribCount - 1) strips.
+    const coldStrips: number[] = [];
+    assert.ok(wingReader.value.webs({}, (_id, s) => coldStrips.push(s)).success);
+    assert.equal(coldStrips.length, ribCount - 1);
+
+    // Next ribCount frames: move ONLY interior rib 3 -> only strips 2 and 3 update per frame!
+    const singleJointUpdates: number[] = [];
+    for (let f: number = 1; f <= ribCount; ++f) {
+      const updated: number[] = [];
+      assert.ok(wingReader.value.webs({ c3: f }, (_id, s) => updated.push(s)).success);
+      assert.deepEqual(updated, [2, 3]);
+      singleJointUpdates.push(updated.length);
+    }
+    assert.equal(singleJointUpdates.reduce((a, b) => a + b, 0), 2 * ribCount);
+
+    // Positive control: moving every joint updates all (ribCount - 1) strips.
+    const allMoved: Record<string, number> = Object.fromEntries(
+      Array.from({ length: ribCount }, (_, i) => [`c${i}`, 10]),
+    );
+    const allStrips: number[] = [];
+    assert.ok(wingReader.value.webs(allMoved, (_id, s) => allStrips.push(s)).success);
+    assert.equal(allStrips.length, ribCount - 1);
+  }
+});
+
+test("Preserve fit sign and rolling geometry when a mount changes", (): void => {
+  // 1. Bore and pilot roles are independent of join order: reversing the join retains bore - pilot sign,
+  // and two equal roles (two bores or two pilots) are rejected as a conflict.
+  const shaft: IAutoMoviePartLeaf = block({
+    pin: {
+      frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] },
+      accepts: "both",
+      fit: { spec: "axle", role: "pilot", radius: 0.01, clearance: [0.0001, 0.001] },
+    },
+  });
+  const bearing: IAutoMoviePartLeaf = block({
+    hole: {
+      frame: { xyz: [0, -0.1, 0], xyzw: [0, 0, 0, 1] },
+      accepts: "both",
+      fit: { spec: "axle", role: "bore", radius: 0.0104, clearance: [0.0001, 0.001] },
+    },
+  });
+  const forward = AutoMovieGeometryModel.assemblePart({
+    id: "fit-forward",
+    root: {
+      part: {
+        type: "assembly",
+        base: "shaft",
+        uses: { shaft: { part: shaft }, bearing: { part: bearing } },
+        joins: {
+          j: { type: "hinge", from: { use: "shaft", name: "pin" }, to: { use: "bearing", name: "hole" }, range: [-180, 180] },
+        },
+      },
+    },
+  });
+  const reversed = AutoMovieGeometryModel.assemblePart({
+    id: "fit-reversed",
+    root: {
+      part: {
+        type: "assembly",
+        base: "bearing",
+        uses: { shaft: { part: shaft }, bearing: { part: bearing } },
+        joins: {
+          j: { type: "hinge", from: { use: "bearing", name: "hole" }, to: { use: "shaft", name: "pin" }, range: [-180, 180] },
+        },
+      },
+    },
+  });
+  assert.ok(forward.success, JSON.stringify(forward.success ? null : forward.errors));
+  assert.ok(reversed.success, JSON.stringify(reversed.success ? null : reversed.errors));
+
+  // Negative control: interference (pilot > bore) fails in BOTH join directions with identical negative delta.
+  const tightShaft: IAutoMoviePartLeaf = block({
+    pin: {
+      frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] },
+      accepts: "both",
+      fit: { spec: "axle", role: "pilot", radius: 0.012, clearance: [0.0001, 0.001] },
+    },
+  });
+  for (const [base, fromUse, fromName, toUse, toName] of [
+    ["shaft", "shaft", "pin", "bearing", "hole"],
+    ["bearing", "bearing", "hole", "shaft", "pin"],
+  ] as const) {
+    const tight = AutoMovieGeometryModel.assemblePart({
+      id: `tight-${base}`,
+      root: {
+        part: {
+          type: "assembly",
+          base,
+          uses: { shaft: { part: tightShaft }, bearing: { part: bearing } },
+          joins: {
+            j: { type: "fixed", from: { use: fromUse, name: fromName }, to: { use: toUse, name: toName } },
+          },
+        },
+      },
+    });
+    assert.equal(tight.success, false);
+    assert.ok(tight.errors.some((e) => e.kind === "range" && typeof e.value === "number" && e.value < 0));
+  }
+
+  // Two equal roles (both bore) are rejected as a role conflict.
+  const twoBores = AutoMovieGeometryModel.assemblePart({
+    id: "two-bores",
+    root: {
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: { a: { part: bearing }, b: { part: bearing } },
+        joins: { j: { type: "fixed", from: { use: "a", name: "hole" }, to: { use: "b", name: "hole" } } },
+      },
+    },
+  });
+  assert.equal(twoBores.success, false);
+  assert.ok(twoBores.errors.some((e) => e.kind === "conflict" && e.reason.includes("Conflicting radial fit roles")));
+
+  // 2. Changing a wheel band radius once updates the compiled band geometry in the host.
+  const makeWheelHost = (radius: number) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: `wheel-${radius}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "hub",
+          uses: {
+            hub: { part: block({ axle: port(0, 0, 0) }) },
+            wheel: { part: block({ mount: port(0, 0, 0), tread: port(0, 0, 0) }) },
+          },
+          joins: {
+            spin: { type: "hinge", from: { use: "hub", name: "axle" }, to: { use: "wheel", name: "mount" }, range: [-360, 360] },
+          },
+          bands: {
+            tread: {
+              at: { use: "wheel", name: "tread" },
+              axis: { joint: "spin" },
+              radius,
+              interval: [-0.04, 0.04],
+              coaxialGap: 0.001,
+              coaxialAngle: 1,
+              material: "rubber",
+            },
+          },
+        },
+      },
+    });
+  const wSmall = makeWheelHost(0.2);
+  const wLarge = makeWheelHost(0.35);
+  assert.ok(wSmall.success && wLarge.success);
+  assert.equal(wSmall.value.bands["tread"]!.radius, 0.2);
+  assert.equal(wLarge.value.bands["tread"]!.radius, 0.35);
+
+  // 3. Wrapped ball and vase preserve flight and fragments when forwarded via flight: { use } (#7949).
+  const ball: IAutoMoviePartLeaf = {
+    ...block({ base: port(0, 0, 0) }),
+    flight: { restitution: 0.75, drag: { coefficient: 0.4, area: 0.05 }, outcome: { passLoss: 0.2 } },
+  };
+  const wrappedBall = AutoMovieGeometryModel.assemblePart({
+    id: "wrapped-ball",
+    root: {
+      part: {
+        type: "assembly",
+        base: "ball",
+        uses: { ball: { part: ball } },
+        joins: {},
+        flight: { use: "ball" },
+      },
+    },
+  });
+  assert.ok(wrappedBall.success, JSON.stringify(wrappedBall.success ? null : wrappedBall.errors));
+  assert.equal(wrappedBall.value.model.restitution, 0.75);
+  assert.deepEqual(wrappedBall.value.model.drag, { coefficient: 0.4, area: 0.05 });
+
+  const vase: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: { body: { part: block({ top: port(0, 0.1, 0) }) }, neck: { part: block({ base: port(0, -0.1, 0) }) } },
+    joins: { j: { type: "fixed", from: { use: "body", name: "top" }, to: { use: "neck", name: "base" } } },
+    flight: { outcome: { fracture: 5 } },
+    fragments: [{ id: "neckShard", uses: ["neck"] }],
+  };
+  const wrappedVase = AutoMovieGeometryModel.assemblePart({
+    id: "wrapped-vase",
+    root: {
+      part: {
+        type: "assembly",
+        base: "vase",
+        uses: { vase: { part: vase } },
+        joins: {},
+        flight: { use: "vase" },
+      },
+    },
+  });
+  assert.ok(wrappedVase.success, JSON.stringify(wrappedVase.success ? null : wrappedVase.errors));
+  assert.deepEqual(wrappedVase.value.model.contact, { fracture: 5 });
+  assert.equal(wrappedVase.value.model.fractures.length, 1);
+  assert.equal(wrappedVase.value.model.fractures[0]!.id, "neckShard");
 });

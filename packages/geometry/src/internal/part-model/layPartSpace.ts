@@ -155,22 +155,33 @@ export function layPartSpace(
     walls.set(index, bare.wall);
     needed.add(entry);
     const outline: readonly IAutoMovieVector2[] = cuts.get(index)!;
-    if (bare.fill.type === "void") return { ...bare, outline };
+    const xs: readonly number[] = outline.map(({ x }) => x);
+    const ys: readonly number[] = outline.map(({ y }) => y);
+    const cutWidth: number = Math.max(...xs) - Math.min(...xs);
+    const cutHeight: number = Math.max(...ys) - Math.min(...ys);
+    if (bare.fill.type === "void")
+      return {
+        ...bare,
+        outline,
+        fill: {
+          ...bare.fill,
+          width: cutWidth,
+          height: cutHeight,
+        },
+      };
     faults.push({
       kind: "conflict",
       segments: ["openings", index, "path"],
       reason: `The opening ${bare.id} of the layout holds a model already. The space's own one takes its place. Leave the opening of the layout void.`,
       value: bare.id,
     });
-    const xs: readonly number[] = outline.map(({ x }) => x);
-    const ys: readonly number[] = outline.map(({ y }) => y);
     return {
       ...bare,
       outline,
       fill: {
         type: "void",
-        width: Math.max(...xs) - Math.min(...xs),
-        height: Math.max(...ys) - Math.min(...ys),
+        width: cutWidth,
+        height: cutHeight,
       },
     };
   }

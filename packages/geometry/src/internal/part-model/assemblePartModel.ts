@@ -41,6 +41,7 @@ import type {
   IAutoMoviePartRef,
   IAutoMoviePartSurface,
   IAutoMoviePartUse,
+  IAutoMoviePartWeb,
   IAutoMoviePartYield,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -93,6 +94,7 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { distance, dot, scale, subtract } from "../vectors/vector3";
 import type { IAssemblyNames } from "./IAssemblyNames";
 import type { IPartLineSpec } from "./IPartLineSpec";
+import type { IPartWebSpec } from "./IPartWebSpec";
 import { aggregatePartMass } from "./aggregatePartMass";
 import { deferredPartIds } from "./deferredPartIds";
 import { placePartMass } from "./placePartMass";
@@ -103,6 +105,7 @@ import { buildPartTravelChain } from "./buildPartTravelChain";
 import { checkAssemblySlot } from "./checkAssemblySlot";
 import { checkPartFit } from "./checkPartFit";
 import { compilePartLine } from "./compilePartLine";
+import { compilePartWeb } from "./compilePartWeb";
 import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
@@ -234,8 +237,12 @@ export function assemblePartModel(
     const features: IAutoMovieModelProducts.IFeature[] = [];
     const partLinks: Record<string, string> = {};
     const fixedParts: string[] = [];
-    const lineIds = rootTree.lines.length ? new Set<string>() : undefined;
-    if (lineIds) for (const { partId } of rootTree.lines) lineIds.add(partId);
+    const lineIds =
+      rootTree.lines.length || rootTree.webs.length ? new Set<string>() : undefined;
+    if (lineIds) {
+      for (const { partId } of rootTree.lines) lineIds.add(partId);
+      for (const { partId } of rootTree.webs) lineIds.add(partId);
+    }
     const partsByLink: Map<string, string[]> = new Map();
     const surfaces: Record<string, string> = {};
 
@@ -810,6 +817,18 @@ export function assemblePartModel(
       ...(rootTree.outputs.length > 0 ? { outputs: rootTree.outputs } : {}),
     };
 
+    const webs: Record<string, IAutoMovieGeometryPartCompiled.IWeb> = {};
+    for (const webSpec of rootTree.webs) {
+      webs[webSpec.partId] = {
+        partId: webSpec.partId,
+        rows: webSpec.rows,
+        cols: webSpec.cols,
+        closed: webSpec.closed,
+        smooth: webSpec.smooth,
+        anchors: webSpec.anchors,
+      };
+    }
+
     return {
       id: input.id,
       rootLink: rootTree.rootLink,
@@ -820,6 +839,7 @@ export function assemblePartModel(
       contacts,
       unweighed,
       unknownMass,
+      ...(rootTree.webs.length > 0 && { webs }),
       ...(deferred && { deferredMass: rootTree.massItems }),
       ...(rootTree.bodyGroups && { bodyGroups: rootTree.bodyGroups }),
       ...(input.reference && rootTree.pendingAllocated.length > 0 && {
@@ -1054,38 +1074,44 @@ export function assemblePartModel(
     ): ISubtree {
       switch (part.type) {
         case "leaf":
-          return flying(part, buildLeaf(part, occPath, sourcePath, detail, values, units, issues));
+          return flying(part.flight, buildLeaf(part, occPath, sourcePath, detail, values, units, issues));
         case "frame":
           return buildFrame(part, occPath, sourcePath, detail, values, units, issues);
         case "import":
           return buildImport(part, occPath, sourcePath, detail, values, units, issues);
-        case "assembly":
-          return flying(part, buildAssembly(part, occPath, sourcePath, detail, values, units, issues));
+        case "assembly": {
+          const built: ISubtree = buildAssembly(part, occPath, sourcePath, detail, values, units, issues);
+          return part.flight !== undefined && "use" in part.flight
+            ? built
+            : flying(part.flight, built);
+        }
       }
 
-      /** Read how the root part flies. A part of another one does not fly alone. */
+      /** Read how a part flies; retained on `ownFlight` for parent forwarding and published at root. */
       function flying(
-        { flight }: Pick<IAutoMoviePartLeaf, "flight">,
+        flight: IAutoMoviePartLeaf["flight"] | undefined,
         tree: ISubtree,
       ): ISubtree {
-        if (flight === undefined || !isRootOccurrence(occPath)) return tree;
+        if (flight === undefined) return tree;
         type Flight = Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">;
         const path = (key: keyof Flight): readonly (string | number)[] =>
           [...sourcePath, "flight", key];
         const read = <Key extends keyof Flight>(key: Key): Flight[Key] | undefined =>
           issues.attempt("model.bind", path(key), (): Flight[Key] =>
             bindPartPayload<Flight>({ [key]: flight[key] }, values, units)[key]);
-        tree.flight = {
+        const ownFlight: NonNullable<ISubtree["flight"]> = {
           restitution: modelRestitution(read("restitution"), path("restitution"), issues),
           drag: modelDrag(read("drag")),
           contact: modelOutcome(
             read("outcome"),
-            Boolean(tree.fractures?.length),
+            Boolean(tree.fractures?.length || tree.fragments?.size),
             path("outcome"),
             [...path("outcome"), "fracture"],
             issues,
           ),
         };
+        tree.ownFlight = ownFlight;
+        if (isRootOccurrence(occPath)) tree.flight = ownFlight;
         return tree;
       }
     }
@@ -2129,6 +2155,8 @@ export function assemblePartModel(
         (): IModelRecord => suppliedModel(scene, rawSource.type === "rig", issues, "entity"),
       );
       if (!record) return tree;
+      if (record.model.restitution !== null || record.model.drag !== null || record.model.contact !== null)
+        tree.ownFlight = record.model;
       if (isRootOccurrence(occPath)) tree.flight = record.model;
       for (const [member, rows] of Object.entries(record.statedRig ?? {}))
         for (const index of rows.keys())
@@ -2453,15 +2481,6 @@ export function assemblePartModel(
         if (!links) fixed.set(sub, links = indexLinkParts(sub));
         return links.get(link);
       };
-      for (const name of Object.keys(assembly.webs ?? {}))
-        issues.warn(
-          "model.assembly",
-          "unsupported",
-          [...sourcePath, "webs", name],
-          `The surface "${name}" is not drawn, because no surface between moving parts is read yet.`,
-          name,
-          "Draw it as a part of its own on one of the parts, or take the model without it.",
-        );
 
       let numbered: Map<string, IChildEntry> | undefined;
       const courseUses: Set<string> = new Set();
@@ -3618,6 +3637,23 @@ export function assemblePartModel(
               : {}),
           });
         }
+        for (const webSpec of sub.webs) {
+          tree.webs.push({
+            ...webSpec,
+            partId: partIdMap.get(webSpec.partId) ?? webSpec.partId,
+            anchors: webSpec.anchors.map((anchor) => {
+              const mappedLink: string = mapLink(anchor.link);
+              const mappedPoint: IAutoMovieVector3 =
+                anchor.link === sub.rootLink
+                  ? preparePoint({
+                      position: placedChild.rootToMount.translation,
+                      rotation: placedChild.rootToMount.rotation,
+                    })(anchor.localPoint)
+                  : anchor.localPoint;
+              return { link: mappedLink, localPoint: mappedPoint };
+            }),
+          });
+        }
 
         for (const out of sub.outputs) {
           const mappedChannel: string =
@@ -4087,6 +4123,104 @@ export function assemblePartModel(
             ? "A balance divides what totalKg leaves, and the assembly states no totalKg."
             : "A balance divides what totalKg leaves, and the assembly has no allocated part to take it.",
         );
+
+      // Compile assembly webs: drawn-only double-sided surfaces spanning moving child ports (no mass, solid or contact).
+      for (const [webName, rawWeb] of Object.entries(assembly.webs ?? {})) {
+        const webPath: readonly (string | number)[] = [
+          ...sourcePath,
+          "webs",
+          webName,
+        ];
+        if (!webName) {
+          issues.tell("model.web", "range", webPath, "Web name cannot be empty.", webName);
+          continue;
+        }
+        if (children.has(webName)) {
+          issues.tell(
+            "model.web",
+            "conflict",
+            webPath,
+            `Web name "${webName}" conflicts with a child use of the same name.`,
+            webName,
+          );
+          continue;
+        }
+        const boundWeb: IAutoMoviePartWeb | undefined = issues.attempt(
+          "model.bind",
+          webPath,
+          (): IAutoMoviePartWeb =>
+            bindPartPayload<IAutoMoviePartWeb>(rawWeb, values, units),
+        );
+        if (!boundWeb) continue;
+        const partId: string = allocateId(usedNames, webName);
+        const compiledWeb = compilePartWeb(
+          webName,
+          partId,
+          boundWeb,
+          (place, placePath): IPartWebSpec.IAnchor | null => {
+            const child: IChildEntry | null = resolveChild(place.at, [
+              ...placePath,
+              "at",
+            ]);
+            if (!child) return null;
+            const port: ISubtreePort | undefined = childPortMaps
+              .get(child)
+              ?.get(place.at.name);
+            if (!port) {
+              issues.tell(
+                "model.web",
+                "reference",
+                [...placePath, "at", "name"],
+                `Child "${child.label}" exposes no port "${place.at.name}".`,
+                place.at.name,
+              );
+              return null;
+            }
+            const localPoint: IAutoMovieVector3 = place.offset
+              ? preparePoint({
+                  position: port.frame.translation,
+                  rotation: port.frame.rotation,
+                })({
+                  x: place.offset[0],
+                  y: place.offset[1],
+                  z: place.offset[2],
+                })
+              : port.frame.translation;
+            return { link: port.link, localPoint };
+          },
+          localLinkFrames,
+          webPath,
+          issues,
+        );
+        if (!compiledWeb) continue;
+        let webMaterial: string | null = null;
+        if (compiledWeb.material !== null) {
+          webMaterial = compiledWeb.material.id;
+          tree.materials.push(compiledWeb.material);
+        }
+        for (const field of compiledWeb.unstated) {
+          const row: IUnstatedLook | undefined = unstatedLooks.get(field);
+          if (row) row.names.push(webName);
+          else unstatedLooks.set(field, { path: [...webPath, field], names: [webName] });
+        }
+        tree.parts.push({
+          id: partId,
+          name: webName,
+          link: tree.rootLink,
+          frameInLink: identity(),
+          geometry: { type: "mesh", mesh: compiledWeb.mesh },
+          material: webMaterial,
+          surface: null,
+          cell: null,
+          solids: [],
+          drawnOnly: true,
+          occurrence: [...occPath, webName],
+          featureIndex: 0,
+          sourcePath: webPath,
+        });
+        tree.webs.push(compiledWeb.spec);
+        childParts.set(webName, [partId]);
+      }
 
       // Apply assembly totalKg mass budget to eligible unallocated descendants (own mass excludes double claims).
       if (assembly.totalKg !== undefined) {
@@ -4866,6 +5000,68 @@ export function assemblePartModel(
         }
       }
 
+      // Forward a child's flight (and its fragments when none are restated here) via `flight: { use, key? }`.
+      if (assembly.flight !== undefined && "use" in assembly.flight) {
+        const flightPath: readonly (string | number)[] = [...sourcePath, "flight"];
+        const targetChild: IChildEntry | null = resolveChild(
+          { use: assembly.flight.use, name: "", ...(assembly.flight.key !== undefined ? { key: assembly.flight.key } : {}) },
+          flightPath,
+        );
+        if (targetChild) {
+          const childFlight = targetChild.subtree.ownFlight;
+          if (!childFlight) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              flightPath,
+              `Child "${targetChild.label}" declares no flight to forward.`,
+              assembly.flight.use,
+            );
+          } else {
+            tree.ownFlight = childFlight;
+            if (isRootOccurrence(occPath)) tree.flight = childFlight;
+            // Inherit forwarded child fragments when the wrapper declares none of its own.
+            if (!assembly.fragments?.length) {
+              const childFrags = childFragmentMaps.get(targetChild);
+              if (childFrags && childFrags.size > 0) {
+                const inherited: IAutoMovieModelFragment[] = [];
+                const published: Map<string, readonly string[]> = new Map();
+                for (const [fragId, fragParts] of childFrags) {
+                  published.set(fragId, fragParts);
+                  inherited.push({ id: fragId, parts: [...fragParts] });
+                }
+                tree.fragments = published;
+                if (isRootOccurrence(occPath)) {
+                  const loose: Set<string> = new Set(tree.looseParts);
+                  tree.fractures = modelFragments(
+                    inherited,
+                    tree.parts.map(({ id }) => ({ id, loose: loose.has(id) })),
+                    Array.from(tree.sites.keys(), (id) => ({ id })),
+                    issues,
+                    () => flightPath,
+                  );
+                }
+              }
+            }
+          }
+        }
+      } else if (
+        assembly.flight === undefined &&
+        isRootOccurrence(occPath) &&
+        orderedPlaced.length === 1 &&
+        orderedPlaced[0]!.child.subtree.ownFlight !== undefined
+      ) {
+        const sole: IChildEntry = orderedPlaced[0]!.child;
+        issues.warn(
+          "model.assembly",
+          "unsupported",
+          [...sourcePath, "flight"],
+          `Wrapper assembly drops the flight of "${sole.label}". State flight: { use: "${sole.useName}" } to preserve it.`,
+          sole.useName,
+          `Add flight: { use: "${sole.useName}" } on the assembly or declare the assembly's own flight.`,
+        );
+      }
+
       // State the rest of the rig, now that everything it may name is there.
       if (rig) {
         const rigPath: readonly (string | number)[] = [...sourcePath, "rig"];
@@ -5495,6 +5691,7 @@ interface ISubtree {
   readonly outputs: IAutoMovieModelOutput[];
   readonly lights: ISubtreeLight[];
   readonly lines: IPartLineSpec[];
+  readonly webs: IPartWebSpec[];
   readonly materials: IAutoMovieMaterial[];
   readonly images: IAutoMovieImage[];
   /** What it states for its rig beside channels, couplings and materials. */
@@ -5509,6 +5706,8 @@ interface ISubtree {
   readonly yieldHolds: Map<string, ISubtreeYieldHold>;
   /** Changing solid descriptors from leaf forms with `follows`. */
   readonly forms: ISubtreeForm[];
+  /** How this part or assembly flies if referenced by a wrapper assembly. */
+  ownFlight?: Pick<IAutoMovieCompiledModel, "restitution" | "drag" | "contact">;
   /** How it flies, where it is the root of the model. Absent, that is unknown. */
   flight?: Pick<IAutoMovieCompiledModel, "restitution" | "drag" | "contact">;
 }
@@ -5621,6 +5820,7 @@ function emptySubtree(): ISubtree {
     outputs: [],
     lights: [],
     lines: [],
+    webs: [],
     materials: [],
     images: [],
     stated: [],
@@ -5860,6 +6060,13 @@ function subtreeFromCompiled(
   const drawnIn = ({ detail, detailStated }: IDetail): IDetail =>
     detailStated ? { detail, detailStated } : around;
   const rootLink: string = compiled.rootLink;
+  if (
+    compiled.model.restitution !== null ||
+    compiled.model.drag !== null ||
+    compiled.model.contact !== null
+  ) {
+    tree.ownFlight = compiled.model;
+  }
   if (isRootOccurrence(occPath)) {
     tree.flight = compiled.model;
     tree.fractures = compiled.model.fractures;
@@ -6151,6 +6358,18 @@ function subtreeFromCompiled(
       length: span.length,
       matter: span.matter,
       ...(span.deviation !== undefined ? { deviation: span.deviation } : {}),
+      path: sourcePath,
+    });
+  }
+  for (const [partId, web] of Object.entries(compiled.webs ?? {})) {
+    tree.webs.push({
+      name: partId,
+      partId: web.partId,
+      rows: web.rows,
+      cols: web.cols,
+      closed: web.closed,
+      smooth: web.smooth,
+      anchors: web.anchors,
       path: sourcePath,
     });
   }

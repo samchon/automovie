@@ -102,9 +102,24 @@ export function checkPartFit(
     );
   }
   if (issues.errors.length !== before) return false;
-  const delta: number = targetFit.radius - sourceFit.radius;
-  const low: number = Math.max(sourceFit.clearance[0], targetFit.clearance[0]);
-  const high: number = Math.min(sourceFit.clearance[1], targetFit.clearance[1]);
+  const sourceRole: "pilot" | "bore" | undefined = sourceFit.role;
+  const targetRole: "pilot" | "bore" | undefined = targetFit.role;
+  if (sourceRole !== undefined && targetRole !== undefined && sourceRole === targetRole) {
+    issues.tell(
+      "model.assembly",
+      "conflict",
+      path,
+      `Conflicting radial fit roles for "${sourceFit.spec}": both ports declare "${sourceRole}".`,
+      sourceRole,
+    );
+    return false;
+  }
+  const reversed: boolean = sourceRole === "bore" || targetRole === "pilot";
+  const pilotFit: IAutoMoviePartPort.IFit = reversed ? targetFit : sourceFit;
+  const boreFit: IAutoMoviePartPort.IFit = reversed ? sourceFit : targetFit;
+  const delta: number = boreFit.radius - pilotFit.radius;
+  const low: number = Math.max(pilotFit.clearance[0], boreFit.clearance[0]);
+  const high: number = Math.min(pilotFit.clearance[1], boreFit.clearance[1]);
   if (delta >= low && delta <= high) return true;
   issues.tell(
     "model.assembly",

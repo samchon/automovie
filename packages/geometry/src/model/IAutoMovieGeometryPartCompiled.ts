@@ -120,6 +120,9 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Public rolling contact bands exported at the root, keyed by literal public band name. */
   readonly bands: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBand>>;
 
+  /** Compiled drawn-only webs spanning moving links, keyed by compiled part identifier. */
+  readonly webs?: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IWeb>>;
+
   /** Public visual boundaries exported at the root, keyed by literal public boundary name. */
   readonly boundaries: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBoundary>>;
 
@@ -545,5 +548,29 @@ export namespace IAutoMovieGeometryPartCompiled {
 
     /** Changing solid descriptor in the owning link's frame. */
     readonly form: IAutoMovieRigForm;
+  }
+
+  /** Drawn-only surface anchored to moving links, with no solid, mass or contact. */
+  export interface IWeb {
+    /** Compiled scene part identifier for this web mesh. */
+    readonly partId: string;
+
+    /** Number of authored lines across the web (at least 2). */
+    readonly rows: number;
+
+    /** Number of places along each line (at least 2). */
+    readonly cols: number;
+
+    /** Whether the last line closes back onto the first line. */
+    readonly closed: boolean;
+
+    /** Whether vertex normals smooth along each line. */
+    readonly smooth: boolean;
+
+    /** Row-major (`r * cols + c`) link-local anchor points. */
+    readonly anchors: readonly {
+      readonly link: string;
+      readonly localPoint: IAutoMovieVector3;
+    }[];
   }
 }

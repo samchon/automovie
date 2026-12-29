@@ -2,6 +2,7 @@ import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRegistry,
+  IAutoMovieMesh,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePartFrame,
@@ -31,6 +32,7 @@ import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { add, dot, scale } from "../vectors/vector3";
+import { preparePartWebMesh } from "./preparePartWebMesh";
 import { transformToPartFrame } from "./transformToPartFrame";
 
 /**
@@ -250,6 +252,26 @@ export function preparePartReader(
   // Pose-only readers never need the solids or their inverse rest frames.
   let solidEntries: ReturnType<typeof prepareSolids> | undefined;
   let solidTargets: Set<string> | undefined;
+  let webEvaluators:
+    | readonly {
+        readonly id: string;
+        readonly evaluator: ReturnType<typeof preparePartWebMesh>;
+      }[]
+    | undefined;
+  let webTargets: Set<string> | undefined;
+  function prepareWebs() {
+    const targets: Set<string> = new Set();
+    const list: {
+      readonly id: string;
+      readonly evaluator: ReturnType<typeof preparePartWebMesh>;
+    }[] = [];
+    for (const [webId, web] of Object.entries(compiled.webs ?? {})) {
+      for (const anchor of web.anchors) addLinkAncestors(anchor.link, targets);
+      list.push({ id: webId, evaluator: preparePartWebMesh(web) });
+    }
+    webTargets = targets;
+    return list;
+  }
   function prepareSolids() {
     const invRestByLink: Map<string, IAutoMovieTransform> = new Map();
     const targets: Set<string> = new Set();
@@ -473,6 +495,41 @@ export function preparePartReader(
             }
           }
           return result;
+        },
+      );
+    },
+
+    webs(
+      values: Readonly<Record<string, number>>,
+      onStripUpdate?: (webId: string, strip: number) => void,
+    ): IAutoMovieResult<
+      Readonly<Record<string, IAutoMovieMesh>>,
+      IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+      Readonly<Record<string, IAutoMovieMesh>> | null
+    > {
+      return modelResult(
+        "model.reader",
+        (told: ModelIssues): Readonly<Record<string, IAutoMovieMesh>> => {
+          webEvaluators ??= prepareWebs();
+          const coords: Map<string, number> = resolveCoordinates(
+            values,
+            null,
+            webTargets!,
+            told,
+          );
+          const linkCache: Map<string, IAutoMovieTransform> = new Map();
+          const linkFrameOf = (link: string): IAutoMovieTransform =>
+            evalLink(link, coords, linkCache);
+          const out: Record<string, IAutoMovieMesh> = {};
+          for (const { id, evaluator } of webEvaluators) {
+            out[id] = evaluator.evaluate(
+              linkFrameOf,
+              onStripUpdate
+                ? (strip: number): void => onStripUpdate(id, strip)
+                : undefined,
+            );
+          }
+          return out;
         },
       );
     },

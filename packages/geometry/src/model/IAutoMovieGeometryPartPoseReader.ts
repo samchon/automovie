@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieMesh,
   IAutoMovieModelReader,
   IAutoMoviePartPose,
   IAutoMoviePhysicalShape,
@@ -67,6 +68,24 @@ export interface IAutoMovieGeometryPartPoseReader {
     readonly IAutoMoviePhysicalShape[],
     IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
     readonly IAutoMoviePhysicalShape[] | null
+  >;
+
+  /**
+   * Evaluate all compiled drawn-only webs at the supplied control values, updating only
+   * strips whose anchor links changed transform since the previous call.
+   *
+   * Ownership & demand: Geometry owns posed web strip updates over compiled link anchors
+   * on explicit read demand; unused webs incur zero setup or evaluation work.
+   * Calculation, accuracy & efficiency: every strip edge maps directly through its anchor
+   * links' rigid frames in binary64, updating only changed strips in O(dirty strips).
+   */
+  webs(
+    values: Readonly<Record<string, number>>,
+    onStripUpdate?: (webId: string, strip: number) => void,
+  ): IAutoMovieResult<
+    Readonly<Record<string, IAutoMovieMesh>>,
+    IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+    Readonly<Record<string, IAutoMovieMesh>> | null
   >;
 
   /**
