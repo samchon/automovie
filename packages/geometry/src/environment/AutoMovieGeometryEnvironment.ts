@@ -27,6 +27,7 @@ import { measureRoomAcoustics as measureRoomAcousticsInternal } from "../interna
 import { orderRidingPlaces as orderRidingPlacesInternal } from "../internal/environment-runtime/orderRidingPlaces";
 import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
 import { poseRidingPlaces as poseRidingPlacesInternal } from "../internal/environment-runtime/poseRidingPlaces";
+import { prepareRoomLocator as prepareRoomLocatorInternal } from "../internal/environment-runtime/prepareRoomLocator";
 import { roomOfPoint as roomOfPointInternal } from "../internal/environment-runtime/roomOfPoint";
 import { routeJoinedSpaces as routeJoinedSpacesInternal } from "../internal/environment-runtime/routeJoinedSpaces";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
@@ -243,6 +244,25 @@ export namespace AutoMovieGeometryEnvironment {
     openSides: readonly IRoomOpenSide[] = [],
   ): IRoomAcousticsSummary {
     return measureRoomAcousticsInternal(faces, openSides);
+  }
+
+  /** Prepared room locator answering point-containment and room acoustics without recomputing geometry per probe (#8812 / #8835). */
+  export interface IRoomLocator {
+    readonly at: (
+      point: IAutoMovieVector3,
+    ) => { readonly spaceId: string; readonly enclosed: boolean } | null;
+    readonly measure: (spaceId: string) => IRoomAcousticsSummary | null;
+  }
+
+  /**
+   * Prepare room bounds, volumes, surface areas and a spatial BVH once for repeated
+   * acoustic and point-containment queries across N sound events (#8812 / #8835).
+   */
+  export function prepareRoomLocator(
+    regions: readonly IRoomRegionDescriptor[],
+    onRegionPrepared?: (spaceId: string) => void,
+  ): IRoomLocator {
+    return prepareRoomLocatorInternal(regions, onRegionPrepared) as IRoomLocator;
   }
 
   /**

@@ -342,16 +342,21 @@ describe("roomFaces", () => {
     near(moving.movingGaps["sliding-walls"]!, 1.2, "moving wall gap at 14/15");
     near(moving.record.openSides[0]!.width, 1.2, "moving wall open side");
 
-    // 4. Swept section along a 3D path encloses a tube volume without any building.
-    const swept = buildEnclosedRegion({
-      spaceId: "camp/tunnel",
-      path: ["tunnel"],
+    // 4. Swept section joined to an extruded outline removes the shared junction face
+    //    and encloses the exact summed volume (4*4*3 = 48 m³ + 2*2*6 = 24 m³ = 72 m³).
+    const joinedExtrudeAndSweep = buildEnclosedRegion({
+      spaceId: "camp/hall-and-tunnel",
+      path: ["hall-and-tunnel"],
       declarationIndex: 0,
       spec: {
+        extrude: {
+          outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 },
+          height: 3,
+        },
         sweep: {
           path: [
-            { x: 0, y: 1, z: 0 },
-            { x: 0, y: 1, z: 10 },
+            { x: 2, y: 1.5, z: 4 },
+            { x: 2, y: 1.5, z: 10 },
           ],
           section: [
             { x: -1, y: -1 },
@@ -364,11 +369,12 @@ describe("roomFaces", () => {
       },
     });
     encloses(
-      swept.record.faces.map((f) => ({ ...f, openings: [] })),
-      40,
+      joinedExtrudeAndSweep.record.faces.map((f) => ({ ...f, openings: [] })),
+      72,
     );
 
-    // 5. Point in both outer vault and inner booth belongs to inner booth (`inside`).
+    // 5. Point in both outer vault and inner booth belongs to inner booth (`inside`);
+    //    prepared locator prepares every room once across N=16 and 2N=32 queries (#8835).
     const descriptors = state.regions!.map((r) => ({
       spaceId: r.spaceId,
       path: r.path,
@@ -377,6 +383,18 @@ describe("roomFaces", () => {
       faces: roomFaces(state, r.spaceId),
       openSides: r.openSides,
     }));
+    for (const queries of [16, 32]) {
+      let preparedCount = 0;
+      const locator = AutoMovieGeometryEnvironment.prepareRoomLocator(descriptors, () => {
+        ++preparedCount;
+      });
+      for (let q = 0; q < queries; ++q) {
+        assert.equal(locator.at({ x: 2, y: 1, z: 2 })?.spaceId, "camp/booth");
+        assert.equal(locator.at({ x: 4.5, y: 1, z: 4.5 })?.spaceId, "camp/vault");
+      }
+      assert.equal(preparedCount, descriptors.length);
+      near(locator.measure("camp/vault")!.volumeCubicMeters, 125);
+    }
     assert.equal(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, { x: 2, y: 1, z: 2 })?.spaceId, "camp/booth");
     assert.equal(AutoMovieGeometryEnvironment.roomOfPoint(descriptors, { x: 4.5, y: 1, z: 4.5 })?.spaceId, "camp/vault");
 

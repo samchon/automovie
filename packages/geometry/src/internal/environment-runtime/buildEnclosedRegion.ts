@@ -16,6 +16,7 @@ import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
 import { environmentFrame } from "./environmentFrame";
+import { joinRegionFaces } from "./joinRegionFaces";
 import { measureFaceArea3d } from "./measureFaceArea3d";
 import { measureRegionVolume } from "./measureRegionVolume";
 
@@ -45,7 +46,9 @@ export function buildEnclosedRegion(props: {
   const toWorldDir = (v: IAutoMovieVector3): IAutoMovieVector3 =>
     rotateVector(frame.rotation, v);
 
-  const faces: IRoomFace[] = [];
+  const extrudeFaces: IRoomFace[] = [];
+  const sweepFaces: IRoomFace[] = [];
+  let faces: IRoomFace[] = extrudeFaces;
   const openSides: IRoomOpenSide[] = [];
   const movingGaps: Record<string, number> = {};
 
@@ -291,6 +294,7 @@ export function buildEnclosedRegion(props: {
   }
 
   if (props.spec.sweep && props.spec.sweep.path.length >= 2 && props.spec.sweep.section.length >= 3) {
+    faces = sweepFaces;
     const sw = props.spec.sweep;
     const swMat = sw.finish?.material ?? null;
     const sectionCCW: readonly IAutoMovieVector2[] =
@@ -376,8 +380,15 @@ export function buildEnclosedRegion(props: {
     }
   }
 
-  const bounds: IAutoMovieWorldBounds = computeBounds(faces, openSides, frame.position);
-  const measured = measureRegionVolume(faces);
+  const joinedFaces: IRoomFace[] =
+    extrudeFaces.length > 0 && sweepFaces.length > 0
+      ? joinRegionFaces(extrudeFaces, sweepFaces)
+      : extrudeFaces.length > 0
+        ? extrudeFaces
+        : sweepFaces;
+
+  const bounds: IAutoMovieWorldBounds = computeBounds(joinedFaces, openSides, frame.position);
+  const measured = measureRegionVolume(joinedFaces);
   const enclosed: boolean = openSides.length === 0 && measured.volumeCubicMeters > EPS;
 
   return {
@@ -388,7 +399,7 @@ export function buildEnclosedRegion(props: {
       declarationIndex: props.declarationIndex,
       bounds,
       frame,
-      faces,
+      faces: joinedFaces,
       openSides,
       enclosed,
       volumeCubicMeters: enclosed ? measured.volumeCubicMeters : 0,

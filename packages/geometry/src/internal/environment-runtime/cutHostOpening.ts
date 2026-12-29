@@ -11,9 +11,9 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IHostMatter } from "./IHostMatter";
 import type { IHostOpeningSpec } from "./IHostOpeningSpec";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
-import { collisionIndex } from "./collisionIndex";
 import { measureSlabCuts } from "./measureSlabCuts";
 import { openingFill } from "./openingFill";
+import { prepareHostMatterIndex } from "./prepareHostMatterIndex";
 
 /**
  * Cut an opening through any host matter (wall, sloping deck, vault, tube or hillside),
@@ -26,6 +26,7 @@ export function cutHostOpening(props: {
   readonly entryId: string;
   readonly opening: IHostOpeningSpec;
   readonly hosts: readonly IHostMatter[];
+  readonly hostIndex?: ReturnType<typeof prepareHostMatterIndex>;
   readonly basePath?: readonly (string | number)[];
   readonly onHostTested?: (hostId: string) => void;
 }): {
@@ -69,9 +70,8 @@ export function cutHostOpening(props: {
     ];
 
   // Locate target host via O(1) map + spatial bounds pruning so distant walls are never tested.
-  const hostById = new Map<string, IHostMatter>();
-  for (const h of props.hosts) hostById.set(h.id, h);
-  const target: IHostMatter | undefined = hostById.get(props.opening.hostId);
+  const index = props.hostIndex ?? prepareHostMatterIndex(props.hosts);
+  const target: IHostMatter | undefined = index.byId.get(props.opening.hostId);
 
   if (!target) {
     faults.push(
@@ -105,12 +105,7 @@ export function cutHostOpening(props: {
     cutRing,
     target.thickness,
   );
-  const boundedHosts: (IHostMatter & { readonly bounds: IAutoMovieWorldBounds })[] =
-    props.hosts.map((h) => ({
-      ...h,
-      bounds: h.bounds ?? computeHostBounds(h),
-    }));
-  const nearby: readonly IHostMatter[] = collisionIndex(boundedHosts)(openingBounds);
+  const nearby: readonly IHostMatter[] = index.nearby(openingBounds);
 
   let hostsTested: number = 0;
   let matched: IHostMatter | undefined;
@@ -226,24 +221,5 @@ function computeOpeningBounds(
   return {
     min: { x: minX, y: minY, z: minZ },
     max: { x: maxX, y: maxY, z: maxZ },
-  };
-}
-
-function computeHostBounds(host: IHostMatter): IAutoMovieWorldBounds {
-  if (host.outline && host.outline.length >= 3) {
-    return computeOpeningBounds(host.frame, host.outline, host.thickness);
-  }
-  const r: number = Math.max(host.radius ?? 2, host.thickness);
-  return {
-    min: {
-      x: host.frame.position.x - r,
-      y: host.frame.position.y - r,
-      z: host.frame.position.z - r,
-    },
-    max: {
-      x: host.frame.position.x + r,
-      y: host.frame.position.y + r,
-      z: host.frame.position.z + r,
-    },
   };
 }
