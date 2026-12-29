@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { declareServiceWrenchPart } from "../../../internal/part-templates/wheel-service/declareServiceWrenchPart";
+import { heldWrench } from "../../../internal/part-templates/wheel-service/heldWrench";
 import { createWheelServiceWrench } from "../../../internal/wheel-service/createWheelServiceWrench";
 import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
@@ -44,8 +44,8 @@ export namespace AutoMovieArchetypeLugWrench {
   /** Sizes, mass and high-detail forms that differ from the reference. */
   export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
 
-  /** The same wrench as a part, whose port `drive` joins the `drive` of a fastener. */
+  /** The HeldTool preset whose port `drive` joins the `drive` of a fastener. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareServiceWrenchPart(params);
+    return heldWrench(params);
   }
 }

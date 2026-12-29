@@ -34,6 +34,8 @@ const clauses: Record<string, string[]> = {
   models: ["Model compiler boundary", "No hidden calculation", "Feature promise test"],
   environments: ["Environment compiler boundary", "No hidden calculation", "Feature promise test"],
   primitives: ["Environment compiler boundary", "No hidden calculation", "Feature promise test"],
+  templates: ["Primitive composition", "No hidden calculation", "Feature promise test"],
+  archetypePrimitives: ["Primitive compiler boundary", "No hidden calculation", "Feature promise test"],
   clauses: ["Ownership and demand", "Calculation, accuracy and efficiency"],
 };
 
@@ -59,13 +61,15 @@ function addresses(
  * | Environment compiler boundary | environments.md, Environment compiler boundary |
  * | No hidden calculation | Each declaration's No hidden calculation |
  * | Feature promise test | Each declaration's Feature promise test |
- * | Declaration and composition coverage | Both compiler boundaries and both catalogCoverage tests |
- * | Variation and cost | Both Feature promise tests and the primitive verification criteria |
+ * | Declaration and composition coverage | Each compiler boundary, Primitive composition and both catalogCoverage tests |
+ * | Variation and cost | Each Feature promise test and the primitive verification criteria |
  * | Package independence | declarationInventory and the SDK import and manifest checks |
  */
 const declarations: Record<string, Record<string, string>> = {
   archetypes: {
     "model declarations and compositions": "models",
+    "archetype primitives": "primitives",
+    "archetype templates": "templates",
     "environment declarations and spaces": "environments",
   },
   environments: { "environment primitives": "primitives" },
@@ -90,7 +94,8 @@ function checkPages(name: string, pages: string[], documents: Map<string, string
   for (const page of pages) {
     const body = documents.get(page);
     assert.ok(body, "Missing page " + page);
-    assert.deepEqual(Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]), clauses[page], page);
+    const key = name === "archetypes" && page === "primitives" ? "archetypePrimitives" : page;
+    assert.deepEqual(Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]), clauses[key], page);
   }
   assert.deepEqual([...documents.keys()].sort(), [...pages, ...unclaimed].sort(), name);
 }
@@ -104,7 +109,8 @@ interface IScope {
 function checkDeclarations(sources: string[], scopes: IScope[]): void {
   const primitives = scopes.some(({ page }) => page === "primitives");
   for (const { source, page } of scopes)
-    assert.ok(sources.some((file) => !/(^|\/)index\.ts$/u.test(file) && source.matches(file)),
+    assert.ok(sources.some((file) => file.startsWith(page + "/") &&
+      !/(^|\/)index\.ts$/u.test(file) && source.matches(file)),
       "Empty claim " + page);
   for (const file of sources) {
     const selected = scopes.filter(({ source }) => source.matches(file));
@@ -210,6 +216,9 @@ test("gives the core models one claim in either order", () => {
       });
       checkDeclarations(files, scopes);
       assert.throws(() => checkDeclarations(files, [...scopes, scopes[0]!]));
+      if (pages.includes("primitives"))
+        assert.throws(() => checkDeclarations(files.filter((file) => !file.startsWith("primitives/")), scopes),
+          /Empty claim primitives/u);
       assert.throws(() => checkDeclarations(files.filter((file) => file.startsWith("models/core/")), scopes),
         /Empty claim/u);
       assert.throws(() => checkDeclarations([...files, "unknown/Other.ts"], scopes));
@@ -307,6 +316,12 @@ test("the checker requires both answers once on each public function and method"
 });
 
 test("the catalog keeps both declaration roles and every callback on its own checklist", async (): Promise<void> => {
+  for (const member of ["archetypes", "environments"]) await checkCatalog(member);
+});
+
+/** Both packages publish primitives, but their selectors and answers belong to different roots. */
+async function checkCatalog(member: string): Promise<void> {
+  const { claims } = await configuration(member);
   const dir: string = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "catalog-scope-")));
   const config: string = path.join(dir, "evidence.config.json");
   function write(file: string, body: string): void {
@@ -316,22 +331,10 @@ test("the catalog keeps both declaration roles and every callback on its own che
   }
   const contracts: string = ".agents/skills/contracts/";
   const model: string = "src/models/core/Block.ts";
-  const layout: string = "src/environments/Zone.ts";
   const group: string = "predicate/models/core/Block.md";
-  const objects = await configuration("archetypes");
-  const places = await configuration("environments");
-  const claims = [...objects.claims, ...places.claims];
-  const named = (name: string): number => {
-    const index = claims.findIndex((claim) => claim.name === name);
-    assert.ok(index >= 0, name);
-    return index;
-  };
-  const block = claims.find((claim) => new EvidenceFileGlob(claim.files).matches(model.slice(4)));
-  assert.ok(block);
-  const reference = [block.reference].flat()[0]!;
-  assert.ok(reference.type === "markdown");
-  const rules = reference.files[0]!;
-  const opening = "src/primitives/Opening.ts";
+  const pages = declarations[member]!;
+  const block = "primitives";
+  const rules = contracts + block + ".md";
   const answer: string =
     "## @evidence " + rules + "#ports\n\nThe socket faces out.\n\n- satisfied: true\n\n" +
     "## @evidence " + rules + "#travel\n\nThe pin reaches its stop.\n\n- satisfied: true\n\n";
@@ -339,31 +342,36 @@ test("the catalog keeps both declaration roles and every callback on its own che
   const second: string = "# " + model + "#Maker.part\n\n" + answer;
   try {
     write("evidence.config.json", JSON.stringify({ claims }));
-    write(opening, "export function open(): void {}");
-    write(contracts + "primitives.md", "# Primitives\n\n## Width\n");
-    write("predicate/primitives/Opening.md", "# " + opening + "#open\n\n## @evidence " +
-      contracts + "primitives.md#width\n\nThe opening fits.\n\n- satisfied: true\n");
-    write(model, "export namespace Block { export function part(): void {} }\n" +
-      "export interface Maker { part(): void; }\n");
-    write(layout, "export namespace Zone { export function part(): void {} }\n");
-    write("src/models/core/Block.test.ts", "export function helper(): void {}");
+    const expected = new Map<string, string[]>();
+    for (const [name, page] of Object.entries(pages)) {
+      const source = "src/" + page + "/Example.ts";
+      const reference = contracts + page + ".md";
+      write(source, "export namespace Example { export function part(): void {} }\n");
+      write(reference, "# Shapes\n\n## Ports\n\n## Travel\n");
+      write("predicate/" + page + "/Example.md", "# " + source + "#Example.part\n\n" +
+        answer.replaceAll(rules, reference));
+      const entries = [source + "#Example#part"];
+      if (member === "archetypes" && page === block) {
+        write(model, "export namespace Block { export function part(): void {} }\n" +
+          "export interface Maker { part(): void; }\n");
+        write("src/models/core/Block.test.ts", "export function helper(): void {}");
+        write(group, first + second);
+        entries.push(model + "#Block#part", model + "#Maker#part");
+      }
+      expected.set(name, entries.sort());
+    }
     write("src/internal/private.ts", "export function helper(): void {}");
-    write(rules, "# Shapes\n\n## Ports\n\n## Travel\n");
-    write(contracts + "environments.md", "# Spaces\n\n## Access\n");
-    write(group, first + second);
-    write("predicate/environments/Zone.md", "# " + layout + "#Zone.part\n\n## @evidence " +
-      contracts + "environments.md#access\n\nThe door opens.\n\n- satisfied: true\n");
     const { report, graphInput } = await EvidenceChecker.analyze(config);
     assert.equal(report.exitCode, 0, JSON.stringify(report.diagnostics));
     assert.equal(report.counts.activeClaims, claims.length);
-    const models = graphInput.claims[named(block.name!)];
-    const spaces = graphInput.claims[named("environment declarations and spaces")];
-    const primitives = graphInput.claims[named("environment primitives")]!;
-    assert.deepEqual(addresses(dir, primitives), [opening + "#open"]);
-    assert.deepEqual(addresses(dir, models!), [model + "#Block#part", model + "#Maker#part"]);
-    assert.deepEqual(addresses(dir, spaces!), [layout + "#Zone#part"]);
-    assert.deepEqual(addresses(dir, models!.references[0]!), [rules + "#ports", rules + "#travel"]);
-    assert.deepEqual(addresses(dir, spaces!.references[0]!), [contracts + "environments.md#access"]);
+    for (const [name, entries] of expected) {
+      const selected = graphInput.claims[claims.findIndex((claim) => claim.name === name)];
+      assert.ok(selected, name);
+      assert.deepEqual(addresses(dir, selected), entries);
+      const reference = contracts + pages[name] + ".md";
+      assert.deepEqual(addresses(dir, selected.references[0]!), [reference + "#ports", reference + "#travel"]);
+    }
+    if (member !== "archetypes") return;
     for (const [body, code] of [
       [first, "graph-checklist-missing"],
       [first.replace("#ports", "") + second, "graph-checklist-aggregate"],
@@ -379,4 +387,4 @@ test("the catalog keeps both declaration roles and every callback on its own che
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
-});
+}

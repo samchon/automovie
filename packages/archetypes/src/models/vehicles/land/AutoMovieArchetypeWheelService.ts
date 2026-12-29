@@ -9,7 +9,7 @@ import { declareServiceFastenerPart } from "../../../internal/part-templates/whe
 import { declareServiceHubPart } from "../../../internal/part-templates/wheel-service/declareServiceHubPart";
 import { declareServiceJackPart } from "../../../internal/part-templates/wheel-service/declareServiceJackPart";
 import { declareServiceWheelPart } from "../../../internal/part-templates/wheel-service/declareServiceWheelPart";
-import { declareServiceWrenchPart } from "../../../internal/part-templates/wheel-service/declareServiceWrenchPart";
+import { heldWrench } from "../../../internal/part-templates/wheel-service/heldWrench";
 import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
 import { WHEEL_SERVICE_COLORS } from "../../../internal/wheel-service/WHEEL_SERVICE_COLORS";
 import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
@@ -226,9 +226,9 @@ export namespace AutoMovieArchetypeWheelService {
     return declareServiceFastenerPart(params);
   }
 
-  /** The wrench of {@link createWrench} as a part, whose port `drive` joins a fastener's. */
+  /** The HeldTool preset for {@link createWrench}, whose port `drive` joins a fastener's. */
   export function partWrench(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareServiceWrenchPart(params);
+    return heldWrench(params);
   }
 
   /** The jack of {@link createJack} as a part, which stands on its port `base`. */

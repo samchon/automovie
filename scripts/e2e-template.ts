@@ -37,6 +37,15 @@ function main(): void {
     pnpm(production, ["install", "--no-frozen-lockfile"]);
     checkInstalledConsumer(workspace, production, archives);
     pnpm(production, ["run", "build"]);
+    // Compile a former vehicles import from the packed root alongside the retained subpath.
+    fs.writeFileSync(path.join(production, "src", "archetypeEntries.ts"), `
+import { AutoMovieArchetypeCart } from "@automovie/archetypes";
+import { AutoMovieArchetypeShirt } from "@automovie/archetypes/garment";
+
+export function outfit(input: AutoMovieArchetypeShirt.IDraft) {
+  return [AutoMovieArchetypeCart.part({ kind: "cart" }), AutoMovieArchetypeShirt.draft(undefined, input)];
+}
+`);
     pnpm(production, ["run", "lint"]);
   } finally {
     fs.rmSync(temporary, { recursive: true });

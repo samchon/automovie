@@ -218,6 +218,8 @@ function builderOf(
 ): string | null {
   if (
     !place.module.path.startsWith("src/models/") &&
+    !place.module.path.startsWith("src/primitives/") &&
+    !place.module.path.startsWith("src/templates/") &&
     !place.module.path.startsWith("src/environments/")
   )
     return `${place.module.path}#${wordOf(place.node["id"])}`;

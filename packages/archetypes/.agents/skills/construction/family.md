@@ -83,7 +83,19 @@ Compose the space with `AutoMovieArchetypeSpace`. Place each part by a named use
 
 ## Place the files
 
-In this package, put public declarations and their parameter types under `src/models/` or `src/environments/` by subject, and private helpers and data under `src/internal/`. In a production, keep them in the production's source.
+In this package, group public declarations and their parameter types by purpose. Keep private helpers and data under `src/internal/`. In a production, keep declarations in the production's source.
+
+| Declaration | Folder | Named after |
+| --- | --- | --- |
+| A part, shape, contact or connection that unrelated subjects share | `src/primitives/` | The result |
+| A relation between slots the caller fills | `src/templates/` | The relation |
+| A subject with its own dimensions, composed from templates and primitives | `src/models/`, by subject | The subject |
+
+If no template covers a subject, keep it under `src/models/` and document the missing relation.
+
+- Put primitive bodies in `src/internal/primitives/` and template bodies in `src/internal/templates/`, one function per file. Each public function only delegates to its body.
+- Limit each body to helpers in its own folder, `@automovie/interface`, public primitives and the core operations named by the composition check. Templates may also use other public templates.
+- Never depend on a family builder or public subject, even through a helper, barrel or alias. If a declaration needs part of a private builder, make that part a public primitive first.
 
 In this repository, `src/environments/` ships the place functions until they move to `@automovie/environments`.
 

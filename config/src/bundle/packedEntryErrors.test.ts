@@ -7,6 +7,35 @@ import type { ISdkManifest } from "../internal/surface/ISdkManifest";
 import { findWorkspaceRoot } from "../internal/workspace/findWorkspaceRoot.ts";
 import { packedEntryErrors } from "./packedEntryErrors.ts";
 
+test("keeps the garment entry when subject entries go", (): void => {
+  const manifest: ISdkManifest = JSON.parse(readFileSync(
+    join(findWorkspaceRoot(process.cwd()), "packages/archetypes/package.json"), "utf8",
+  ));
+  const packed = {
+    name: "@automovie/archetypes",
+    main: "lib/index.js",
+    module: "lib/index.mjs",
+    types: "lib/index.d.ts",
+    exports: {
+      ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
+      "./garment": { types: "./lib/models/garment/index.d.ts", default: "./lib/models/garment/index.mjs" },
+      "./environments": { types: "./lib/environments/index.d.ts", default: "./lib/environments/index.mjs" },
+      "./package.json": "./package.json",
+      "./AGENTS.md": "./AGENTS.md",
+      "./.agents/skills/*.md": "./.agents/skills/*.md",
+    },
+  };
+  assert.deepEqual(packedEntryErrors(manifest, packed), []);
+  const { "./garment": garment, ...remaining } = packed.exports;
+  assert.deepEqual(packedEntryErrors(manifest, {
+    ...packed,
+    exports: { ...remaining, "./vehicles": garment },
+  }), [
+    "Packed export ./garment differs from publishConfig.exports",
+    "Packed export ./vehicles differs from publishConfig.exports",
+  ]);
+});
+
 test("packing must keep declarations, executable paths and conditional precedence", (): void => {
   const places: ISdkManifest = JSON.parse(readFileSync(
     join(findWorkspaceRoot(process.cwd()), "packages/environments/package.json"), "utf8",

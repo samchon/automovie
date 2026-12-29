@@ -564,5 +564,8 @@
 {"target":"AC39:Space.opening","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AC39:Space.passage","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AC39:Space.placement","owner":"AC39","variants":["default"],"uses":[]},
-{"target":"AC39:Space.terrain","owner":"AC39","variants":["default"],"uses":[]}
+{"target":"AC39:Space.terrain","owner":"AC39","variants":["default"],"uses":[]},
+{"target":"AC12:Contact.of","owner":"AC12","variants":["default"],"uses":[]},
+{"target":"AC12:HeldTool.part","owner":"AC12","variants":["default"],"uses":[]},
+{"target":"AC12:Runner.part","owner":"AC12","variants":["default"],"uses":[]}
 ]

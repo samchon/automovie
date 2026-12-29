@@ -46,49 +46,9 @@
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
       },
-      "./props": {
-        "types": "./lib/models/props/index.d.ts",
-        "default": "./lib/models/props/index.mjs"
-      },
-      "./furniture": {
-        "types": "./lib/models/furniture/index.d.ts",
-        "default": "./lib/models/furniture/index.mjs"
-      },
-      "./architecture": {
-        "types": "./lib/models/architecture/index.d.ts",
-        "default": "./lib/models/architecture/index.mjs"
-      },
-      "./vehicles": {
-        "types": "./lib/models/vehicles/index.d.ts",
-        "default": "./lib/models/vehicles/index.mjs"
-      },
-      "./animals": {
-        "types": "./lib/models/animals/index.d.ts",
-        "default": "./lib/models/animals/index.mjs"
-      },
-      "./weapons": {
-        "types": "./lib/models/weapons/index.d.ts",
-        "default": "./lib/models/weapons/index.mjs"
-      },
       "./garment": {
         "types": "./lib/models/garment/index.d.ts",
         "default": "./lib/models/garment/index.mjs"
-      },
-      "./gym": {
-        "types": "./lib/models/gym/index.d.ts",
-        "default": "./lib/models/gym/index.mjs"
-      },
-      "./sport": {
-        "types": "./lib/models/sport/index.d.ts",
-        "default": "./lib/models/sport/index.mjs"
-      },
-      "./music": {
-        "types": "./lib/models/music/index.d.ts",
-        "default": "./lib/models/music/index.mjs"
-      },
-      "./nature": {
-        "types": "./lib/models/nature/index.d.ts",
-        "default": "./lib/models/nature/index.mjs"
       },
       "./environments": {
         "types": "./lib/environments/index.d.ts",

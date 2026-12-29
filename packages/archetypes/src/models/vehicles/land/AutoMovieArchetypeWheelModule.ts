@@ -8,7 +8,7 @@ import type {
 
 import { declareCasterPart } from "../../../internal/part-templates/declareCasterPart";
 import { declareHelmPart } from "../../../internal/part-templates/declareHelmPart";
-import { declarePairedAxlePart } from "../../../internal/part-templates/declarePairedAxlePart";
+import { runnerAxle } from "../../../internal/part-templates/runnerAxle";
 import { declareSpokedRingPart } from "../../../internal/part-templates/declareSpokedRingPart";
 import { declareTyrePart } from "../../../internal/part-templates/declareTyrePart";
 import { declareWheelHubPart } from "../../../internal/part-templates/declareWheelHubPart";
@@ -285,12 +285,12 @@ export namespace AutoMovieArchetypeWheelModule {
   /**
    * Mount two independent wheel modules on one carrier beam with optional independent steering pivots.
    *
-   * The left wheel stands at `+X`. Each `base` meets a level axle that points out of the vehicle,
+   * This Runner preset puts the left wheel at `+X`. Each `base` meets a level axle pointing out,
    * so a roll toward `+Z` turns `leftSpin` up and `rightSpin` down. Steering turns about `+Y`.
    */
   export function pairedAxle(
     params: IPairedAxleParams = {},
   ): IAutoMoviePartAssembly {
-    return declarePairedAxlePart(params);
+    return runnerAxle(params);
   }
 }
