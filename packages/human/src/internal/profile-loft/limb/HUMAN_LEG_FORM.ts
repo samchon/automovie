@@ -36,7 +36,9 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // ESTIMATE for all builds and ages. The centre moves back from 1.2% to 2.5% of the radius as the hamstrings taper.
     // Reversing that slope makes the rear outline turn out before the hollow.
     { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.014, front: -0.012 },
-    { place: 0.835, girth: { thighCircumference: 0.162, lowerThighCircumference: 0.845 }, usual: 0.2488, ratio: 1.08, square: 0.04, side: -0.05, front: -0.025 },
+    // ESTIMATE for both sexes and all ages. The outer belly shifts the centre 3.7% of a radius towards the outside.
+    // At 5% here and 12% below the knee the two bellies left a hollow over the outer condyle.
+    { place: 0.835, girth: { thighCircumference: 0.162, lowerThighCircumference: 0.845 }, usual: 0.2488, ratio: 1.08, square: 0.04, side: -0.037, front: -0.025 },
     // The tape lies at the upper border of the kneecap, 22 mm over its middle.
     // ESTIMATE, all four shares: no survey states the breadth or the depth there, so they are nearly those of the knee.
     // Keep both centres over the joint at the same fraction of their radius. Moving the knee behind the
@@ -51,7 +53,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // ESTIMATE across builds and ages. Between the knee and calf, 94% of maximum calf girth gives one hollow.
     // Its usual girth is 0.94 × 0.2159 of stature. The ratio lies between the knee and the calf belly.
     // The front follows the shin, so extra depth here stands out behind both heads of the gastrocnemius.
-    { place: 1.17, girth: { calfCircumference: 0.94 }, usual: 0.203, ratio: 1.11, square: 0.04, side: -0.12, front: -0.28 },
+    // ESTIMATE: keep the upper calf centre two percentage points farther out than the next section at 1.261.
+    { place: 1.17, girth: { calfCircumference: 0.94 }, usual: 0.203, ratio: 1.11, square: 0.04, side: -0.115, front: -0.28 },
     // The tape finds the calf where it is greatest, so on both sides of it the girth is less, and more so towards the knee, whose girth draws the line up.
     // Surveyed calves are 119 by 106 (women) and 121 by 120 (men) broad and deep. With its muscles the section comes to 0.95 between the two.
     // Its middle lies as far outside the bones as the outer line runs from the knee over the calf without a hollow.
@@ -82,11 +85,13 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The kneecap itself is about as high as broad, 0.47 of the knee's breadth, and the tendon of the quadriceps, as broad as the upper border of
     // the bone, runs up from it over some 75 mm. One mark as wide as the first and as high as all three stood out as a level band over
     // the knee and one under it. ESTIMATE for adults and minors of both sexes: together they hold the median line of that one mark within 2 mm.
-    // ESTIMATE at fixed peak relief of 0.187 knee breadth. Of that breadth, 0.13 carries the wide support up the thigh
-    // and 0.057 raises the bone locally. Its lower slope runs into the ligament for 9% of the shank to avoid a crease.
+    // ESTIMATE: of the common peak of 0.187 knee breadth, the broad pads carry 0.13 up the thigh.
+    // At 0.905 they still carry 68% of their height and the patella only 5% of its own. Moving 0.02 from
+    // the pads to the patella hollowed the thigh above the tendon. Below the centre a 7.5% span leaves
+    // 24% of the patellar height at 9% of the shank to meet the narrower ligament.
     retinacula: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.13, above: 0.18, below: 0.13, width: 36 },
-    patella: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.057, above: 0.065, below: 0.09, width: 22 },
-    quadricepsTendon: { place: 0.951, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.06, above: 0.12, below: 0.05, width: 18 },
+    patella: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.057, above: 0.065, below: 0.075, width: 22 },
+    quadricepsTendon: { place: 0.951, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.06, above: 0.12, below: 0.05, width: 16 },
     medialCondyle: { place: 0.977, direction: 349.4, tissue: "bone", bone: "kneeBreadth", height: 0.09, above: 0.12, below: 0.11, width: 24 },
     // The iliotibial band comes down to the outer condyle straight from the thigh.
     lateralCondyle: { place: 1.053, direction: 165.2, tissue: "bone", bone: "kneeBreadth", height: 0.09, above: 0.165, below: 0.136, width: 39.6 },
@@ -94,8 +99,9 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     fibularHead: { place: 1.1, direction: 192, tissue: "bone", bone: "kneeBreadth", height: 0.05, above: 0.07, below: 0.15, width: 36 },
     // The joint line lies 24.4 mm under the epicondyle (doi 10.1186/s40634-023-00621-z), and the tuberosity 27.6 (women) and 30.7 (men) under
     // that line (The Knee 2018, S0968-0160(18)30109-1). At 1.084 the front came down from the kneecap within 25 mm and ended in a crease.
-    // ESTIMATE: as broad as the ligament of the kneecap that ends on it, since a wider one closed a level hollow under the knee.
-    tibialTuberosity: { place: 1.128, direction: 102, tissue: "bone", bone: "kneeBreadth", height: 0.055, above: 0.06, below: 0.107, width: 22 },
+    // ESTIMATE: the insertion is narrower than the patella. At a 55 mm radius an 18 degree bell spans
+    // 28 mm at half height. A full patellar width filled the hollow under the lower pole.
+    tibialTuberosity: { place: 1.128, direction: 102, tissue: "bone", bone: "kneeBreadth", height: 0.055, above: 0.06, below: 0.107, width: 18 },
     bicepsTendon: { place: 0.975, direction: 202, tissue: "muscle", height: 0.198, above: 0.132, below: 0.096, width: 28.8 },
     // ESTIMATE (all builds, sexes, ages): moderated from 0.352 to 0.25 so the medial calf tapers smoothly into the lower shin.
     // It comes down from over the inner condyle. With 0.204 upwards its belly began in one turn below the knee.
