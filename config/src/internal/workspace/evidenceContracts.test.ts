@@ -72,7 +72,10 @@ const declarations: Record<string, Record<string, string>> = {
     "archetype templates": "templates",
     "environment declarations and spaces": "environments",
   },
-  environments: { "environment primitives": "primitives" },
+  environments: {
+    "environment primitives": "primitives",
+    "environment templates": "templates",
+  },
 };
 
 function checkPages(name: string, pages: string[], documents: Map<string, string>): void {
@@ -89,8 +92,6 @@ function checkPages(name: string, pages: string[], documents: Map<string, string
         assert.ok(body.includes("](catalog.md#" + anchor + ")"), page + ": " + anchor);
     }
   }
-  // The first templates move into Environments in #8836.
-  if (name === "environments" && !pages.includes("templates")) unclaimed.push("templates");
   for (const page of pages) {
     const body = documents.get(page);
     assert.ok(body, "Missing page " + page);
@@ -186,12 +187,14 @@ test("the contract scopes include each public source once and have live checklis
 });
 
 test("refuses a claim on a missing page", () => {
-  const documents = new Map([["templates", "# Prepared"]]);
-  const check = (): void => checkPages("environments", ["primitives"], documents);
+  const documents = new Map<string, string>();
+  const check = (): void => checkPages("environments", ["primitives", "templates"], documents);
   assert.throws(check, /Missing page primitives/u);
   documents.set("primitives", "## Environment compiler boundary\n");
   assert.throws(check, /primitives/u);
   documents.set("primitives", clauses.primitives!.map((heading) => "## " + heading).join("\n"));
+  assert.throws(check, /Missing page templates/u);
+  documents.set("templates", clauses.templates!.map((heading) => "## " + heading).join("\n"));
   check();
   documents.set("obsolete", "# Unclaimed");
   assert.throws(check);
