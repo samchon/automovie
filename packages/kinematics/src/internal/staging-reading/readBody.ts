@@ -85,6 +85,10 @@ export function readBody(
       reason: `"${id}" holds a ground that is stated in the world, so it cannot move.`, fix: "State fixed.",
     });
   if (rig === null) return null;
+  // Resolve the occurrence's clock with the declaration, before a clearance
+  // reader narrows the statement list to meetings. Existence is independent.
+  const pickup = body.replaces?.from === undefined ? undefined
+    : findMoment(reading, reader, body.replaces.from, [...segments, "replaces", "from"]);
   const simulates: readonly number[] | undefined = body.simulates?.flatMap((
     name: string,
     place: number,
@@ -100,6 +104,7 @@ export function readBody(
     id,
     rig,
     fixed,
+    ...(pickup !== undefined && pickup >= 0 ? { pickup } : {}),
     ...(simulates === undefined ? {} : { simulates }),
     ...(body.settles === undefined ? {} : { settles: body.settles }),
     ...(body.layers === undefined ? {} : { layers: readLayers(reading, reader, index, body.layers) }),

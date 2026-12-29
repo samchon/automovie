@@ -16,12 +16,13 @@ import type { IMomentGroups } from "./IMomentGroups";
  * @param seconds The second of each moment, `Infinity` for one that never comes. One that lies outside of the staging is in no group.
  * @param nearest Seconds from which on two moments are two cuts.
  * @param statements A keyed clock samples at its stated seconds, even between two nearby cuts.
+ * @param bodies A pickup transfers ownership at its own solved second.
  */
 export function groupMoments(
   seconds: Float64Array,
   nearest: number,
-  statements: readonly IAutoMovieResolvedStatement[] = [],
-  bodies: readonly IAutoMovieResolvedBody[] = [],
+  statements: readonly IAutoMovieResolvedStatement[],
+  bodies: readonly IAutoMovieResolvedBody[],
 ): IMomentGroups {
   const [begin, end]: Float64Array = seconds;
   // A phase boundary may absorb rounding between adjacent contacts.

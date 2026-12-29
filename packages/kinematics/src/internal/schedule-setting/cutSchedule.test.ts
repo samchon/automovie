@@ -33,6 +33,35 @@ function divide(drive: IAutoMovieStaging) {
   return { ...result, told };
 }
 
+test("a pickup keeps its exact second and aliases across the rounding boundary", () => {
+  const time = 1 / 1024;
+  const nearest = nearestCut(time);
+  for (const gap of [0, nearest - 2 ** -24, nearest, nearest + 2 ** -24]) {
+    const lift = 1 + gap;
+    const drive = createDrive([
+      momentAt("early", 1), momentAt("lift", lift), momentAt("alias", lift),
+      rests("short", "early", "alias"), momentAt("late", 3), rests("back", "late", "half"),
+    ]);
+    for (const replace of [false, true]) {
+      const { staging, schedule } = divide({
+        ...drive, tolerance: { ...drive.tolerance, time },
+        bodies: drive.bodies.map((body) => replace && body.id === "crate"
+          ? { ...body, replaces: { path: ["crate"], iterations: [], from: atMoment("lift") } }
+          : body),
+      });
+      const crate = staging.bodies.find(({ id }) => id === "crate")!;
+      const expected = replace || gap >= nearest ? lift : 1;
+      if (replace) {
+        assert.ok("pickup" in crate && typeof crate.pickup === "number");
+        assert.equal(schedule.seconds[crate.pickup], lift);
+      }
+      assert.equal(staging.statements.at(-1)!.statement.type, "instant");
+      const holds = schedule.phases.filter(({ relations }) => relations.includes(7));
+      assert.deepEqual(holds.map(({ interval }) => interval), expected === 1 ? [] : [{ start: 1, end: expected }]);
+    }
+  }
+});
+
 test("another fault cannot shorten a valid contact by rounding its seconds twice", (): void => {
   const nearest = nearestCut(0.001);
   for (const length of [nearest - 1e-9, nearest + 1e-9, 0.0009995, 0.001, 0.001001]) {
@@ -99,7 +128,8 @@ test("multiple gaps read the movers of unrelated bodies once each", (): void => 
         return one.frames;
       },
     });
-    const found = checkHolders({ ...staging, statements }, groupMoments(seconds, nearestCut(0.001)));
+    const groups = groupMoments(seconds, nearestCut(0.001), statements, staging.bodies);
+    const found = checkHolders({ ...staging, statements }, groups);
     assert.equal(found.length, size - 1);
     assert.equal(reads, size);
   }
