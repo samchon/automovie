@@ -745,7 +745,7 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
           [
             {
               statement: -1,
-              of: { type: "limit", body: "person", part: "link-0", field: "support", limit: 0, unit: "m" },
+              of: { type: "limit", body: "person", part: "link-0", field: "support", limit: { value: 0, unit: "m" } },
               bodies: Int32Array.of(0),
               interval: { start: 0.5, end: 1.0 },
               worst: 0.75,
