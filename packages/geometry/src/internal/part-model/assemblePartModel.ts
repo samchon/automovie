@@ -49,10 +49,14 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieRigChannel,
+  IAutoMovieRigCondition,
   IAutoMovieRigCoupling,
+  IAutoMovieRigCouplingTie,
   IAutoMovieRigForm,
   IAutoMovieRigJointBall,
   IAutoMovieRigMaterial,
+  IAutoMovieRigRange,
+  IAutoMovieRigSurface,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -122,6 +126,8 @@ import { mirrorBallMotion } from "./mirrorBallMotion";
 import { mirrorPartGeometry } from "./mirrorPartGeometry";
 import { parseBallJoin } from "./parseBallJoin";
 import { mirrorPartSolids } from "./mirrorPartSolids";
+import { scalePartGeometry } from "./scalePartGeometry";
+import { scalePartSolids } from "./scalePartSolids";
 import { importedBodyMass } from "./importedBodyMass";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { partLook } from "./partLook";
@@ -506,7 +512,11 @@ export function assemblePartModel(
     const holdRemap: Map<string, string> = new Map();
     const takenSiteIds: Set<string> = new Set(Object.keys(sites));
     if (rootTree.yieldHolds.size > 0) {
-      const holdCell: number = 1e-6;
+      let holdCell: number = 1e-6;
+      for (const hold of rootTree.yieldHolds.values()) {
+        const radius: number = hold.matchRadius ?? 1e-6;
+        if (radius > holdCell) holdCell = radius;
+      }
       const cellKey = (ix: number, iy: number, iz: number): string => `${ix},${iy},${iz}`;
       const cellOf = (p: IAutoMovieVector3): readonly [number, number, number] => [
         Math.floor(p.x / holdCell),
@@ -517,12 +527,14 @@ export function assemblePartModel(
         readonly name: string;
         readonly site: IAutoMovieGeometryPartCompiled.ISite;
         readonly facing: IAutoMovieVector3;
+        readonly matchRadius: number;
       };
       const gridByLink: Map<string, Map<string, IIndexedSite[]>> = new Map();
       const indexSite = (
         name: string,
         site: IAutoMovieGeometryPartCompiled.ISite,
         facingDir: IAutoMovieVector3,
+        matchRadius: number,
       ): void => {
         let grid = gridByLink.get(site.link);
         if (!grid) {
@@ -536,13 +548,14 @@ export function assemblePartModel(
           bucket = [];
           grid.set(key, bucket);
         }
-        bucket.push({ name, site, facing: facingDir });
+        bucket.push({ name, site, facing: facingDir, matchRadius });
       };
       for (const [siteName, existing] of Object.entries(sites)) {
         indexSite(
           siteName,
           existing,
           rotateVector(existing.restFrame.rotation, { x: 0, y: 1, z: 0 }),
+          Infinity,
         );
       }
       for (const [holdId, hold] of rootTree.yieldHolds) {
@@ -553,7 +566,8 @@ export function assemblePartModel(
           y: 1,
           z: 0,
         });
-        // Reuse an existing site on the same link within 1e-6 m only when facing aligns.
+        const holdRadius: number = hold.matchRadius ?? 1e-6;
+        // Reuse an existing site on the same link within source-scaled matching radius only when facing aligns.
         let matchedSite: string | undefined;
         const grid = gridByLink.get(hold.link);
         if (grid) {
@@ -564,8 +578,9 @@ export function assemblePartModel(
                 const bucket = grid.get(cellKey(ix + dx, iy + dy, iz + dz));
                 if (!bucket) continue;
                 for (const entry of bucket) {
+                  const threshold: number = Math.min(holdRadius, entry.matchRadius);
                   if (
-                    distance(entry.site.restFrame.translation, restFrame.translation) <= 1e-6 &&
+                    distance(entry.site.restFrame.translation, restFrame.translation) <= threshold &&
                     dot(entry.facing, holdFacing) >= 1 - 1e-6
                   ) {
                     matchedSite = entry.name;
@@ -590,7 +605,7 @@ export function assemblePartModel(
           occurrence: hold.occurrence,
         };
         sites[finalId] = createdSite;
-        indexSite(finalId, createdSite, holdFacing);
+        indexSite(finalId, createdSite, holdFacing, holdRadius);
         affordances.push({
           id: finalId,
           frame: restFrame,
@@ -728,6 +743,7 @@ export function assemblePartModel(
             drawnOnly: occ.drawnOnly,
             ...(occ.imported ? { imported: true as const } : {}),
             ...(occ.mirror !== undefined ? { mirror: occ.mirror } : {}),
+            ...(occ.scale !== undefined ? { scale: occ.scale } : {}),
             material: occ.material,
             sourcePath: occ.sourcePath,
           };
@@ -935,6 +951,18 @@ export function assemblePartModel(
       copyOverride?: IAutoMoviePartCopy,
       enclosingSeed?: number,
     ): ISubtree {
+      const rawScale: number | undefined = use.scale;
+      if (rawScale !== undefined && !(rawScale > 0 && rawScale < Infinity)) {
+        issues.tell(
+          "model.assembly",
+          "range",
+          [...sourcePath, "scale"],
+          `Use scale must be a positive finite number; received ${rawScale}.`,
+          rawScale,
+        );
+        return emptySubtree();
+      }
+      const useScale: number = rawScale ?? 1;
       const effectiveSeed: number | undefined =
         use.seed ?? use.draw?.seed ?? enclosingSeed;
       const mergedUnits: Readonly<Record<string, string>> = use.draw?.units
@@ -975,9 +1003,11 @@ export function assemblePartModel(
           ? enclosingDetail
           : { detail: own, detailStated: occPath.length > 1 };
       };
-      const finishUse = (built: ISubtree): ISubtree => {
-        const result: ISubtree =
+      const finishUse = (built: ISubtree, applyScale: boolean = true): ISubtree => {
+        const mirrored: ISubtree =
           use.mirror !== undefined ? mirrorSubtree(built, use.mirror, reflect) : built;
+        const result: ISubtree =
+          applyScale && useScale !== 1 ? scaleSubtree(mirrored, useScale) : mirrored;
         if (!isRootOccurrence(occPath) && use.slot !== undefined) {
           checkAssemblySlot(
             {
@@ -1022,6 +1052,7 @@ export function assemblePartModel(
             prepared = prepareCompiledParts(precompiled);
             preparedParts.set(precompiled, prepared);
           }
+          // Non-null resolveCompiled records already incorporate folded reference scale (#8814).
           return finishUse(
             subtreeFromCompiled(
               precompiled,
@@ -1031,6 +1062,7 @@ export function assemblePartModel(
               detailOf(input.resolve?.(refId)?.detail),
               issues,
             ),
+            false,
           );
         }
         const resolvedUse: IAutoMoviePartUse | null = input.resolve?.(refId) ?? null;
@@ -6016,7 +6048,6 @@ export function assemblePartModel(
             markInAt.translation.z,
           );
           const reach: number = Math.max(
-            1,
             Math.abs(atPort.frame.translation.x),
             Math.abs(atPort.frame.translation.y),
             Math.abs(atPort.frame.translation.z),
@@ -6024,7 +6055,7 @@ export function assemblePartModel(
             Math.abs(radiusPort.frame.translation.y),
             Math.abs(radiusPort.frame.translation.z),
           );
-          const axisTol: number = weldDistance(reach);
+          const axisTol: number = reach > 0 ? weldDistance(reach) : 0;
           if (perpDistance > axisTol && perpDistance < Infinity) {
             resolvedRadius = perpDistance;
           } else {
@@ -6206,6 +6237,7 @@ interface ISubtreeOccurrence extends IDetail {
   readonly drawnOnly: boolean;
   readonly imported?: true;
   readonly mirror?: readonly [number, number, number];
+  readonly scale?: number;
   readonly material: string | null;
   readonly sourcePath: readonly (string | number)[];
 }
@@ -6295,6 +6327,7 @@ interface ISubtreeYieldHold {
   readonly frame: IAutoMovieTransform;
   readonly carrierPart?: string;
   readonly occurrence: readonly string[];
+  readonly matchRadius?: number;
 }
 
 interface IChildEntry {
@@ -6792,6 +6825,7 @@ function subtreeFromCompiled(
       drawnOnly: occ.drawnOnly,
       ...(occ.imported ? { imported: true as const } : {}),
       ...(occ.mirror !== undefined ? { mirror: occ.mirror } : {}),
+      ...(occ.scale !== undefined ? { scale: occ.scale } : {}),
       material: occ.material,
       sourcePath: occ.sourcePath,
     });
@@ -7537,4 +7571,654 @@ function mirrorSubtree(
     yieldHolds,
     forms,
   };
+}
+
+/**
+ * Uniformly scale a compiled subtree by a positive finite `factor` (#8814).
+ *
+ * Scales lengths by `factor`, areas and unit inertias by `factor^2`, volumes and masses by
+ * `factor^3`, and equal-density principal inertias by `factor^5`, while keeping densities,
+ * dimensionless shares, angles in degrees, unit normals, and photometric candela/luminance fixed.
+ */
+function scaleSubtree(sub: ISubtree, factor: number): ISubtree {
+  const s: number = factor;
+  const s2: number = s * s;
+  const s3: number = s2 * s;
+  const s5: number = s3 * s2;
+
+  const scaleVec = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: v.x * s,
+    y: v.y * s,
+    z: v.z * s,
+  });
+  const scaleTransform = (t: IAutoMovieTransform): IAutoMovieTransform => ({
+    translation: scaleVec(t.translation),
+    rotation: t.rotation,
+    scale: t.scale,
+  });
+  const scaleRigid = (r: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
+    position: scaleVec(r.position),
+    rotation: r.rotation,
+  });
+
+  const unitScale = (unit: string): number => {
+    switch (unit) {
+      case "m":
+      case "m/s":
+      case "m/s2":
+        return s;
+      case "m3":
+      case "kg":
+        return s3;
+      default:
+        return 1;
+    }
+  };
+
+  const coordScales: Map<string, number> = new Map();
+  for (const [linkId, node] of sub.links) {
+    if (node.joint) coordScales.set(linkId, unitScale(node.joint.unit));
+  }
+  for (const [chId, ch] of sub.channels) {
+    coordScales.set(chId, unitScale(ch.unit));
+  }
+  for (const row of sub.stated) {
+    for (const share of row.shares ?? []) {
+      const firstPart = share.parts[0];
+      if (firstPart !== undefined) {
+        coordScales.set(share.id, coordScales.get(firstPart.coordinate.of) ?? 1);
+      }
+    }
+  }
+  const coordScale = (id: string): number => coordScales.get(id) ?? 1;
+
+  const links: Map<string, ILinkNode> = new Map();
+  for (const [linkId, node] of sub.links) {
+    const restInParent: IAutoMovieTransform =
+      node.parent === null ? node.restInParent : scaleTransform(node.restInParent);
+    let joint: IPartJointInfo | undefined = node.joint;
+    if (joint !== undefined && joint.unit === "m") {
+      joint = {
+        ...joint,
+        home: joint.home * s,
+        range:
+          joint.range !== null
+            ? ([joint.range[0] * s, joint.range[1] * s] as const)
+            : null,
+      };
+    }
+    links.set(linkId, {
+      ...node,
+      restInParent,
+      ...(joint !== undefined ? { joint } : {}),
+    });
+  }
+
+  const parts: ISubtreePart[] = sub.parts.map((p): ISubtreePart => {
+    const scaled = scalePartGeometry(p.geometry, p.cell, p.solids, s);
+    return {
+      ...p,
+      frameInLink: scaleTransform(p.frameInLink),
+      geometry: scaled.geometry,
+      cell: scaled.cell,
+      solids: scaled.solids,
+    };
+  });
+
+  const massItems: ISubtreeMassItem[] = sub.massItems.map((m) => ({
+    ...m,
+    mass: m.mass * s3,
+    localCom: scaleVec(m.localCom),
+    inertia: {
+      x: m.inertia.x * s5,
+      y: m.inertia.y * s5,
+      z: m.inertia.z * s5,
+    },
+  }));
+
+  const pendingAllocated: IPendingAllocated[] = sub.pendingAllocated.map(
+    (pend) => ({
+      ...pend,
+      volume: pend.volume * s3,
+      cells: pend.cells.map((cell) => ({
+        ...cell,
+        localCom: scaleVec(cell.localCom),
+        unitInertia: {
+          x: cell.unitInertia.x * s2,
+          y: cell.unitInertia.y * s2,
+          z: cell.unitInertia.z * s2,
+        },
+      })),
+    }),
+  );
+
+  const ports: Map<string, ISubtreePort> = new Map();
+  for (const [name, port] of sub.ports) {
+    ports.set(name, {
+      ...port,
+      frame: scaleTransform(port.frame),
+      ...(port.fit !== undefined
+        ? {
+            fit: {
+              ...port.fit,
+              radius: port.fit.radius * s,
+              clearance: [
+                port.fit.clearance[0] * s,
+                port.fit.clearance[1] * s,
+              ] as const,
+            },
+          }
+        : {}),
+    });
+  }
+
+  const controls: Map<string, ISubtreeControl> = new Map();
+  for (const [name, ctrl] of sub.controls) {
+    const sc: number = unitScale(ctrl.unit);
+    controls.set(
+      name,
+      sc === 1
+        ? ctrl
+        : {
+            ...ctrl,
+            home: ctrl.home * sc,
+            range:
+              ctrl.range !== null
+                ? ([ctrl.range[0] * sc, ctrl.range[1] * sc] as const)
+                : null,
+          },
+    );
+  }
+
+  const channels: Map<string, IAutoMovieGeometryPartCompiled.IChannel> = new Map();
+  for (const [chId, ch] of sub.channels) {
+    const sc: number = unitScale(ch.unit);
+    channels.set(
+      chId,
+      sc === 1
+        ? ch
+        : {
+            ...ch,
+            rest: ch.rest * sc,
+            range:
+              ch.range !== null
+                ? ([ch.range[0] * sc, ch.range[1] * sc] as const)
+                : null,
+            ...(ch.speed !== undefined ? { speed: ch.speed * sc } : {}),
+            ...(ch.tolerance !== undefined ? { tolerance: ch.tolerance * sc } : {}),
+          },
+    );
+  }
+
+  const scaleSite = (site: ISubtreeSite): ISubtreeSite => ({
+    ...site,
+    frame: scaleTransform(site.frame),
+    surface: scaleSiteSurface(site.surface, s, scaleVec, scaleRigid),
+    ...(site.touches !== undefined
+      ? { touches: scalePlaceSurface(site.touches, s, scaleVec, scaleRigid) }
+      : {}),
+    ...(site.width !== undefined ? { width: site.width * s } : {}),
+    ...(site.depth !== undefined ? { depth: site.depth * s } : {}),
+    ...(site.height !== undefined ? { height: site.height * s } : {}),
+  });
+  const sites: Map<string, ISubtreeSite> = new Map();
+  for (const [name, site] of sub.sites) sites.set(name, scaleSite(site));
+  const keyedSites: Map<string, ISubtreeSite> = new Map();
+  for (const [key, site] of sub.keyedSites) keyedSites.set(key, scaleSite(site));
+
+  const bands: Map<string, ISubtreeBand> = new Map();
+  for (const [name, band] of sub.bands) {
+    const newFrame: IAutoMovieTransform = scaleTransform(band.frame);
+    bands.set(name, {
+      ...band,
+      frame: newFrame,
+      partFrame: transformToPartFrame(newFrame),
+      jointFrame: scaleTransform(band.jointFrame),
+      restFrame: scaleTransform(band.restFrame),
+      radius: band.radius * s,
+      interval: [band.interval[0] * s, band.interval[1] * s] as const,
+      centerOffset: band.centerOffset * s,
+      width: band.width * s,
+      centerInJoint: scaleVec(band.centerInJoint),
+      coaxialGap: band.coaxialGap * s,
+      measuredGap: band.measuredGap * s,
+    });
+  }
+
+  const scaleBoundary = (bn: ISubtreeBoundary): ISubtreeBoundary => ({
+    ...bn,
+    frameInLink: scaleTransform(bn.frameInLink),
+  });
+  const boundaries: Map<string, ISubtreeBoundary> = new Map();
+  for (const [name, bn] of sub.boundaries) boundaries.set(name, scaleBoundary(bn));
+  const seams: ISubtreeSeam[] = sub.seams.map((seam) => ({
+    ...seam,
+    a: seam.a ? scaleBoundary(seam.a) : null,
+    b: seam.b ? scaleBoundary(seam.b) : null,
+  }));
+
+  const occurrences: ISubtreeOccurrence[] = sub.occurrences.map((occ) => {
+    const nextScale: number = (occ.scale ?? 1) * s;
+    const { scale: _prevScale, ...restOcc } = occ;
+    return {
+      ...restOcc,
+      frameInLink: scaleTransform(occ.frameInLink),
+      ...(nextScale !== 1 ? { scale: nextScale } : {}),
+    };
+  });
+
+  const couplings = sub.couplings.map((entry) => ({
+    ...entry,
+    row: scaleRigCoupling(entry.row, coordScale, s),
+  }));
+
+  const lights: ISubtreeLight[] = sub.lights.map((entry) => ({
+    ...entry,
+    light: scaleLightSpec(entry.light, s, scaleTransform),
+  }));
+
+  const scaleLineAnchor = (
+    anchor: IPartLineSpec.IAnchor,
+  ): IPartLineSpec.IAnchor => ({
+    ...anchor,
+    portFrame: scaleTransform(anchor.portFrame),
+    ...(anchor.offset !== undefined
+      ? {
+          offset: [
+            anchor.offset[0] * s,
+            anchor.offset[1] * s,
+            anchor.offset[2] * s,
+          ] as const,
+        }
+      : {}),
+  });
+  const lines: IPartLineSpec[] = sub.lines.map((lineSpec) => ({
+    ...lineSpec,
+    from: scaleLineAnchor(lineSpec.from),
+    to: scaleLineAnchor(lineSpec.to),
+    ...(lineSpec.through !== undefined
+      ? {
+          through: lineSpec.through.map((pass) => ({
+            ...pass,
+            at: scaleLineAnchor(pass.at),
+            round:
+              pass.round !== null
+                ? {
+                    ...pass.round,
+                    radius: pass.round.radius * s,
+                    ...(pass.round.clearance !== undefined
+                      ? { clearance: pass.round.clearance * s }
+                      : {}),
+                  }
+                : null,
+          })),
+        }
+      : {}),
+    radius: lineSpec.radius !== null ? lineSpec.radius * s : null,
+    section:
+      lineSpec.section !== null
+        ? {
+            ...lineSpec.section,
+            width: lineSpec.section.width * s,
+            thickness: lineSpec.section.thickness * s,
+          }
+        : null,
+    length: lineSpec.length !== null ? lineSpec.length * s : null,
+    ...(lineSpec.deviation !== undefined
+      ? { deviation: lineSpec.deviation * s }
+      : {}),
+  }));
+
+  const webs: IPartWebSpec[] = sub.webs.map((web) => ({
+    ...web,
+    anchors: web.anchors.map((anchor) => ({
+      ...anchor,
+      localPoint: scaleVec(anchor.localPoint),
+    })),
+  }));
+
+  const yieldHolds: Map<string, ISubtreeYieldHold> = new Map();
+  for (const [id, hold] of sub.yieldHolds) {
+    yieldHolds.set(id, {
+      ...hold,
+      frame: scaleTransform(hold.frame),
+      matchRadius: (hold.matchRadius ?? 1e-6) * s,
+    });
+  }
+
+  const forms: ISubtreeForm[] = sub.forms.map((f) => {
+    const chScale: number = coordScale(f.channel);
+    return {
+      ...f,
+      frameInLink: scaleTransform(f.frameInLink),
+      restVolume: f.restVolume * s3,
+      rows: f.rows.map((row) => ({
+        ...row,
+        at: row.at * chScale,
+        travel: row.travel * s,
+      })),
+    };
+  });
+
+  const stated: IAutoMovieModelProducts.IStatedRig[] = sub.stated.map((row) => ({
+    ...row,
+    ...(row.sites !== undefined
+      ? {
+          sites: row.sites.map((site) => ({
+            ...site,
+            on:
+              site.on.type === "link"
+                ? { ...site.on, frame: scaleRigid(site.on.frame) }
+                : site.on,
+            ...(site.surface !== undefined
+              ? { surface: scaleRigSurface(site.surface, s, scaleVec) }
+              : {}),
+            ...(site.habit !== undefined
+              ? { habit: site.habit.map(scaleVec) }
+              : {}),
+          })),
+        }
+      : {}),
+    ...(row.couplings !== undefined
+      ? {
+          couplings: row.couplings.map((c) => scaleRigCoupling(c, coordScale, s)),
+        }
+      : {}),
+    ...(row.symmetries !== undefined
+      ? {
+          symmetries: row.symmetries.map((symmetry) => ({
+            ...symmetry,
+            map: { ...symmetry.map, point: scaleVec(symmetry.map.point) },
+          })),
+        }
+      : {}),
+  }));
+
+  return {
+    ...sub,
+    stated,
+    links,
+    parts,
+    ...(sub.bodyGroups !== undefined
+      ? {
+          bodyGroups: sub.bodyGroups.map((group) => ({
+            ...group,
+            solids: scalePartSolids(group.solids, s),
+          })),
+        }
+      : {}),
+    massItems,
+    pendingAllocated,
+    ports,
+    controls,
+    channels,
+    sites,
+    keyedSites,
+    bands,
+    boundaries,
+    seams,
+    occurrences,
+    couplings,
+    lights,
+    lines,
+    webs,
+    yieldHolds,
+    forms,
+  };
+}
+
+function scaleRigRange(range: IAutoMovieRigRange, factor: number): IAutoMovieRigRange {
+  return factor === 1
+    ? range
+    : { least: range.least * factor, most: range.most * factor };
+}
+
+function scaleCouplingTie<T extends IAutoMovieRigCouplingTie>(
+  tie: T,
+  coordScale: (id: string) => number,
+  slackScale: number,
+): T {
+  const scaledWhile: readonly IAutoMovieRigCondition[] | undefined = tie.while?.map(
+    (cond): IAutoMovieRigCondition => ({
+      ...cond,
+      range: scaleRigRange(cond.range, coordScale(cond.coordinate.of)),
+    }),
+  );
+  const scaledOneWay =
+    tie.oneWay !== undefined && tie.oneWay.pitch !== undefined && slackScale !== 1
+      ? { ...tie.oneWay, pitch: tie.oneWay.pitch * slackScale }
+      : tie.oneWay;
+  return {
+    ...tie,
+    ...(scaledWhile !== undefined ? { while: scaledWhile } : {}),
+    ...(scaledOneWay !== undefined ? { oneWay: scaledOneWay } : {}),
+  };
+}
+
+function scaleRigCoupling(
+  row: IAutoMovieRigCoupling,
+  coordScale: (id: string) => number,
+  lengthScale: number,
+): IAutoMovieRigCoupling {
+  switch (row.type) {
+    case "table": {
+      const ls: number = coordScale(row.leader.of);
+      const fs: number = coordScale(row.follower.of);
+      const base = scaleCouplingTie(row, coordScale, fs);
+      return ls === 1 && fs === 1
+        ? base
+        : {
+            ...base,
+            rows: base.rows.map((r) => ({
+              leader: r.leader * ls,
+              follower: r.follower * fs,
+            })),
+          };
+    }
+    case "sum": {
+      const outScale: number =
+        row.holds !== undefined
+          ? coordScale(row.holds.of)
+          : row.terms.length > 0
+            ? coordScale(row.terms[0]!.coordinate.of)
+            : 1;
+      const base = scaleCouplingTie(row, coordScale, outScale);
+      return {
+        ...base,
+        terms: base.terms.map((term) => {
+          const cs: number = coordScale(term.coordinate.of);
+          const ts: number = term.times !== undefined ? coordScale(term.times.of) : 1;
+          if (term.table !== undefined) {
+            return {
+              ...term,
+              factor: (term.factor * outScale) / ts,
+              table:
+                cs === 1
+                  ? term.table
+                  : {
+                      ...term.table,
+                      rows: term.table.rows.map((r) => ({
+                        at: r.at * cs,
+                        value: r.value,
+                      })),
+                    },
+            };
+          }
+          return {
+            ...term,
+            factor: (term.factor * outScale) / (cs * ts),
+          };
+        }),
+        range: scaleRigRange(base.range, outScale),
+      };
+    }
+    case "rod": {
+      const base = scaleCouplingTie(row, coordScale, lengthScale);
+      return {
+        ...base,
+        crank: base.crank * lengthScale,
+        rod: base.rod * lengthScale,
+        ...(base.offset !== undefined ? { offset: base.offset * lengthScale } : {}),
+      };
+    }
+    case "swing": {
+      const fs: number = coordScale(row.follower.of);
+      const scaledWhile: readonly IAutoMovieRigCondition[] | undefined = row.while?.map(
+        (cond): IAutoMovieRigCondition => ({
+          ...cond,
+          range: scaleRigRange(cond.range, coordScale(cond.coordinate.of)),
+        }),
+      );
+      return {
+        ...row,
+        ...(scaledWhile !== undefined ? { while: scaledWhile } : {}),
+        rows:
+          fs === 1
+            ? row.rows
+            : row.rows.map((r) => ({ angle: r.angle, follower: r.follower * fs })),
+      };
+    }
+    case "latch":
+      return {
+        ...row,
+        free: scaleRigRange(row.free, coordScale(row.by.of)),
+      };
+    case "loop":
+      return row;
+  }
+}
+
+function scaleLightSpec(
+  light: IAutoMovieLight,
+  factor: number,
+  scaleTransform: (t: IAutoMovieTransform) => IAutoMovieTransform,
+): IAutoMovieLight {
+  const transform: IAutoMovieTransform = scaleTransform(light.transform);
+  switch (light.type) {
+    case "directional":
+      return { ...light, transform };
+    case "point":
+      return {
+        ...light,
+        transform,
+        range: light.range > 0 ? light.range * factor : 0,
+      };
+    case "spot":
+      return {
+        ...light,
+        transform,
+        range: light.range > 0 ? light.range * factor : 0,
+      };
+    case "area":
+      return {
+        ...light,
+        transform,
+        width: light.width * factor,
+        height: light.height * factor,
+      };
+  }
+}
+
+function scaleRigSurface(
+  surface: IAutoMovieRigSurface,
+  factor: number,
+  scaleVec: (v: IAutoMovieVector3) => IAutoMovieVector3,
+): IAutoMovieRigSurface {
+  switch (surface.type) {
+    case "point":
+    case "solid":
+      return surface;
+    case "line":
+      return {
+        ...surface,
+        points: surface.points.map(scaleVec),
+        radius: surface.radius * factor,
+      };
+    case "patch":
+      return {
+        ...surface,
+        outline: surface.outline.map((c) => ({ x: c.x * factor, z: c.z * factor })),
+      };
+  }
+}
+
+function scalePlaceSurface(
+  surface: IAutoMovieModelPlaceSurface,
+  factor: number,
+  scaleVec: (v: IAutoMovieVector3) => IAutoMovieVector3,
+  scaleRigid: (r: IAutoMovieRigidTransform) => IAutoMovieRigidTransform,
+): IAutoMovieModelPlaceSurface {
+  const framePart =
+    surface.frame !== undefined ? { frame: scaleRigid(surface.frame) } : {};
+  switch (surface.type) {
+    case "point":
+      return { ...surface, ...framePart };
+    case "line":
+      return {
+        ...surface,
+        ...framePart,
+        points: surface.points.map(scaleVec),
+        radius: surface.radius * factor,
+      };
+    case "patch":
+      return {
+        ...surface,
+        ...framePart,
+        outline: surface.outline.map((c) => ({ x: c.x * factor, z: c.z * factor })),
+      };
+  }
+}
+
+function scaleSiteSurface(
+  surface: IAutoMoviePartSurface["surface"],
+  factor: number,
+  scaleVec: (v: IAutoMovieVector3) => IAutoMovieVector3,
+  scaleRigid: (r: IAutoMovieRigidTransform) => IAutoMovieRigidTransform,
+): IAutoMoviePartSurface["surface"] {
+  if (surface === undefined) return undefined;
+  switch (surface.type) {
+    case "point":
+    case "line":
+    case "patch":
+      return scalePlaceSurface(surface, factor, scaleVec, scaleRigid);
+    case "span":
+      return {
+        ...surface,
+        ...(surface.frame !== undefined ? { frame: scaleRigid(surface.frame) } : {}),
+        length:
+          typeof surface.length === "number" ? surface.length * factor : surface.length,
+        ...(surface.radius !== undefined
+          ? {
+              radius:
+                typeof surface.radius === "number"
+                  ? surface.radius * factor
+                  : surface.radius,
+            }
+          : {}),
+      };
+    case "rectangle":
+      return {
+        ...surface,
+        ...(surface.frame !== undefined ? { frame: scaleRigid(surface.frame) } : {}),
+        width: typeof surface.width === "number" ? surface.width * factor : surface.width,
+        depth: typeof surface.depth === "number" ? surface.depth * factor : surface.depth,
+      };
+    case "round":
+      return {
+        ...surface,
+        ...(surface.frame !== undefined ? { frame: scaleRigid(surface.frame) } : {}),
+        radius:
+          typeof surface.radius === "number" ? surface.radius * factor : surface.radius,
+        ...(surface.thickness !== undefined
+          ? {
+              thickness:
+                typeof surface.thickness === "number"
+                  ? surface.thickness * factor
+                  : surface.thickness,
+            }
+          : {}),
+      };
+    case "facing":
+      return surface;
+  }
 }

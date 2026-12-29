@@ -138,7 +138,6 @@ export function validatePartBand(
     hypotBinary64(endPoint.x, endPoint.z),
   );
   const reach: number = Math.max(
-    1,
     band.radius,
     Math.abs(low),
     Math.abs(high),

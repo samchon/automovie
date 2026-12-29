@@ -6358,3 +6358,434 @@ test("64-link chain and 32-copy course preserve order-independent assembly and s
   assert.ok(Math.abs(midShifted - midFwd) <= 1e-12);
   assert.ok(Math.abs(tipShifted - tipFwd - 0.03) <= 1e-12);
 });
+
+test("uniform scale on a use converts lengths, deferred mass/inertia, slides, couplings, lights, drawings, guides, hold identity, and diagnoses invalid factors (#8814)", () => {
+  // 1. Analytic 1 m^3 density box at 1000 kg/m^3 across 1, 1/87, and 20, both eager and deferred.
+  const unitCube: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 1, height: 1, depth: 1 },
+      weight: { type: "density", kgPerM3: 1000 },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    drawing: { type: "bevel", width: 1, height: 1, depth: 1, inset: 0.05 },
+    ports: {
+      base: port(0, -0.5, 0),
+      top: port(0, 0.5, 0),
+    },
+  };
+  for (const s of [1, 1 / 87, 20]) {
+    const s3: number = s * s * s;
+    const s5: number = s3 * s * s;
+    const expectedMass: number = 1000 * s3;
+    const expectedInertia: number = (1000 / 6) * s5;
+
+    const eager = AutoMovieGeometryModel.assemblePart({
+      id: `cube-eager-${s}`,
+      root: { part: unitCube, ...(s !== 1 ? { scale: s } : {}) },
+    });
+    assert.ok(eager.success, JSON.stringify(eager));
+    assert.ok(eager.value.model.properties !== null);
+    assert.ok(nclose(eager.value.model.properties.mass, expectedMass, Math.max(1e-12, expectedMass * 1e-9)));
+    assert.ok(nclose(eager.value.model.properties.inertia.xx, expectedInertia, Math.max(1e-15, expectedInertia * 1e-9)));
+    assert.ok(nclose(eager.value.model.properties.inertia.yy, expectedInertia, Math.max(1e-15, expectedInertia * 1e-9)));
+    assert.ok(nclose(eager.value.model.properties.inertia.zz, expectedInertia, Math.max(1e-15, expectedInertia * 1e-9)));
+    const portTopY: number = eager.value.ports["top"]!.restFrame.translation.y;
+    assert.ok(nclose(portTopY, 0.5 * s, Math.max(1e-12, Math.abs(0.5 * s) * 1e-12)));
+
+    // Deferred mass path: zero eager aggregations, then body -> model -> full match eager.
+    const omitted = AutoMovieGeometryModel.assemblePart({
+      id: `cube-omit-${s}`,
+      root: { part: unitCube, ...(s !== 1 ? { scale: s } : {}) },
+      mass: "omit",
+    });
+    assert.ok(omitted.success, JSON.stringify(omitted));
+    assert.equal(omitted.value.model.properties, null);
+    assert.equal(omitted.value.scene.body, null);
+    assert.equal(Object.keys(omitted.value.moments).length, 0);
+    assert.equal(omitted.value.deferredMass?.length, 1);
+
+    const bodyOnly = AutoMovieGeometryModel.finishPartMass(omitted.value, "body");
+    assert.ok(bodyOnly.scene.body !== null);
+    assert.ok(nclose(bodyOnly.scene.body.mass, expectedMass, Math.max(1e-12, expectedMass * 1e-9)));
+    assert.ok(bodyOnly.deferredMass !== undefined);
+
+    const modelOnly = AutoMovieGeometryModel.finishPartMass(bodyOnly, "model");
+    assert.ok(modelOnly.model.properties !== null);
+    assert.ok(nclose(modelOnly.model.properties.inertia.xx, expectedInertia, Math.max(1e-15, expectedInertia * 1e-9)));
+    assert.ok(modelOnly.deferredMass !== undefined);
+
+    const finished = AutoMovieGeometryModel.finishPartMass(modelOnly, "full");
+    assert.equal(finished.deferredMass, undefined);
+    assert.ok(finished.linkProperties[finished.rootLink] !== undefined);
+    assert.ok(nclose(finished.linkProperties[finished.rootLink]!.mass, expectedMass, Math.max(1e-12, expectedMass * 1e-9)));
+
+    // High-detail replacement drawing scales vertices by s without rebuilding physical solids.
+    const high = AutoMovieGeometryModel.realizePartAppearance(eager.value, { detail: "high" });
+    assert.ok(high.success, JSON.stringify(high));
+    const drawnPart = high.value.parts[0]!;
+    assert.equal(drawnPart.geometry.type, "mesh");
+    let maxCoord: number = 0;
+    for (let i: number = 0; i < drawnPart.geometry.mesh.positions.length; ++i) {
+      maxCoord = Math.max(maxCoord, Math.abs(drawnPart.geometry.mesh.positions[i]!));
+    }
+    assert.ok(nclose(maxCoord, 0.5 * s, Math.max(1e-12, 0.5 * s * 1e-6)));
+  }
+
+  // 2. Nested scales multiply (0.5 * 0.2 = 0.1); raw resolve scales once; non-null resolveCompiled
+  //    is already scaled and is not double-scaled; open allocated child respects parent totalKg.
+  const nested = AutoMovieGeometryModel.assemblePart({
+    id: "nested-scale",
+    root: {
+      scale: 0.5,
+      part: {
+        type: "assembly",
+        base: "inner",
+        uses: {
+          inner: { part: unitCube, scale: 0.2 },
+        },
+        joins: {},
+      },
+    },
+  });
+  assert.ok(nested.success, JSON.stringify(nested));
+  assert.ok(nclose(nested.value.model.properties!.mass, 1000 * 0.001, 1e-12));
+  assert.ok(nclose(nested.value.model.properties!.inertia.xx, (1000 / 6) * 1e-5, 1e-15));
+
+  const scaledRefSource: IAutoMoviePartUse = { part: unitCube };
+  const precompiledMini = AutoMovieGeometryModel.assemblePart({
+    id: "mini-ref",
+    root: { part: unitCube, scale: 1 / 87 },
+  });
+  assert.ok(precompiledMini.success);
+  const viaResolve = AutoMovieGeometryModel.assemblePart({
+    id: "ref-raw-scale",
+    root: {
+      part: { type: "reference", target: "part-model", id: "mini-ref" },
+      scale: 1 / 87,
+    },
+    resolve: (id) => (id === "mini-ref" ? scaledRefSource : null),
+  });
+  const viaCompiled = AutoMovieGeometryModel.assemblePart({
+    id: "ref-precompiled-scale",
+    root: {
+      part: { type: "reference", target: "part-model", id: "mini-ref" },
+      scale: 1 / 87,
+    },
+    resolveCompiled: (id) => (id === "mini-ref" ? precompiledMini.value : null),
+  });
+  assert.ok(viaResolve.success && viaCompiled.success);
+  assert.ok(nclose(viaResolve.value.model.properties!.mass, 1000 / (87 * 87 * 87), 1e-12));
+  assert.ok(nclose(viaCompiled.value.model.properties!.mass, 1000 / (87 * 87 * 87), 1e-12));
+
+  const allocatedChild: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 1, height: 1, depth: 1 },
+      weight: { type: "allocated", share: 1 },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports: { base: port(0, 0, 0) },
+  };
+  const allocatedParent = AutoMovieGeometryModel.assemblePart({
+    id: "alloc-scaled-parent",
+    root: {
+      scale: 2,
+      part: {
+        type: "assembly",
+        base: "a",
+        totalKg: 10,
+        uses: {
+          a: { part: allocatedChild, scale: 0.5 },
+          b: { part: allocatedChild },
+        },
+        joins: {
+          fix: { type: "fixed", from: { use: "a", name: "base" }, to: { use: "b", name: "base" } },
+        },
+      },
+    },
+  });
+  assert.ok(allocatedParent.success, JSON.stringify(allocatedParent));
+  // Parent totalKg=10 scaled by 2^3=8 -> 80 kg split equally 40/40 by dimensionless share 1:1.
+  assert.ok(nclose(allocatedParent.value.model.properties!.mass, 80, 1e-9));
+  const allocMasses = Object.values(allocatedParent.value.masses);
+  assert.equal(allocMasses.length, 2);
+  assert.ok(nclose(allocMasses[0]!, 40, 1e-9));
+  assert.ok(nclose(allocMasses[1]!, 40, 1e-9));
+
+  // 3. Scaled slide (2 m -> 2/87 m & 40 m), fixed hinge degrees, and re-expressed stroke/table/rod couplings.
+  const mechanism: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "frame",
+    uses: {
+      frame: {
+        part: block({
+          hingeAt: port(0, 0, 0),
+          doorAt: port(-1, 0, 0),
+          slideAt: port(0, 0, 0),
+          crankSlideAt: port(1, 0, 0),
+          lampFinite: port(0, 2, 0),
+          lampInf: port(0, 4, 0),
+          panel: port(0, 6, 0),
+        }),
+      },
+      arm: { part: block({ root: port(0, 0, 0) }) },
+      door: { part: block({ root: port(0, 0, 0) }) },
+      drawer: { part: block({ root: port(0, 0, 0) }) },
+      piston: { part: block({ root: port(0, 0, 0) }) },
+    },
+    joins: {
+      crank: {
+        type: "hinge",
+        from: { use: "frame", name: "hingeAt" },
+        to: { use: "arm", name: "root" },
+        range: [0, 90],
+        home: 0,
+      },
+      door: {
+        type: "slide",
+        from: { use: "frame", name: "doorAt" },
+        to: { use: "door", name: "root" },
+        range: [0, 2],
+        home: 0.5,
+      },
+      drawer: {
+        type: "slide",
+        from: { use: "frame", name: "slideAt" },
+        to: { use: "drawer", name: "root" },
+        range: [0, 2],
+        home: 0,
+        drive: "follower",
+      },
+      piston: {
+        type: "slide",
+        from: { use: "frame", name: "crankSlideAt" },
+        to: { use: "piston", name: "root" },
+        range: [-2, 0],
+        home: 0,
+        drive: "follower",
+      },
+    },
+    controls: {
+      crank: { joint: "crank" },
+      door: { joint: "door" },
+      drawer: { joint: "drawer" },
+      piston: { joint: "piston" },
+    },
+    rig: {
+      couplings: [
+        {
+          type: "stroke",
+          id: "crankToDrawer",
+          leader: { of: "crank" },
+          follower: { of: "drawer" },
+          travel: 2,
+        },
+        {
+          type: "rod",
+          id: "crankToPiston",
+          leader: { of: "crank" },
+          follower: { of: "piston" },
+          crank: 0.2,
+          rod: 1.0,
+          offset: 0,
+        },
+      ],
+    },
+    lights: {
+      finitePoint: {
+        type: "point",
+        color: { r: 1, g: 1, b: 1, a: null, hex: null },
+        intensity: 400,
+        range: 10,
+        at: { use: "frame", name: "lampFinite" },
+      },
+      infinitePoint: {
+        type: "point",
+        color: { r: 1, g: 1, b: 1, a: null, hex: null },
+        intensity: 250,
+        range: 0,
+        at: { use: "frame", name: "lampInf" },
+      },
+      panelArea: {
+        type: "area",
+        color: { r: 1, g: 1, b: 1, a: null, hex: null },
+        intensity: 150,
+        width: 1.2,
+        height: 0.6,
+        at: { use: "frame", name: "panel" },
+      },
+    },
+  };
+  for (const s of [1 / 87, 20]) {
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: `mech-${s}`,
+      root: { part: mechanism, scale: s },
+    });
+    assert.ok(compiled.success, JSON.stringify(compiled));
+    const crankCtrl = compiled.value.controls["crank"]!;
+    const doorCtrl = compiled.value.controls["door"]!;
+    const drawerCtrl = compiled.value.controls["drawer"]!;
+    assert.deepEqual(crankCtrl.range, [0, 90]);
+    assert.equal(crankCtrl.unit, "deg");
+    assert.equal(doorCtrl.unit, "m");
+    assert.ok(doorCtrl.range !== null);
+    assert.ok(nclose(doorCtrl.range[0], 0, 1e-12));
+    assert.ok(nclose(doorCtrl.range[1], 2 * s, Math.max(1e-12, 2 * s * 1e-12)));
+    assert.ok(nclose(doorCtrl.home, 0.5 * s, Math.max(1e-12, 0.5 * s * 1e-12)));
+    assert.equal(drawerCtrl.unit, "m");
+    assert.ok(drawerCtrl.range !== null);
+    assert.ok(nclose(drawerCtrl.range[1], 2 * s, Math.max(1e-12, 2 * s * 1e-12)));
+
+    // Read posed slide position driven by 90 deg hinge turn via preparePart.
+    const readerRes = AutoMovieGeometryModel.preparePart(compiled.value, {
+      ports: [],
+      controls: ["crank", "door", "drawer", "piston"],
+    });
+    assert.ok(readerRes.success, JSON.stringify(readerRes));
+    const posed = readerRes.value.pose({ crank: 90 });
+    assert.ok(posed.success, JSON.stringify(posed));
+    assert.ok(nclose(posed.value.values["door"]!, 0.5 * s, Math.max(1e-12, 0.5 * s * 1e-9)));
+    assert.ok(nclose(posed.value.values["drawer"]!, 2 * s, Math.max(1e-12, 2 * s * 1e-9)));
+    // At 90 deg: crank*cos(90) + sqrt(rod^2 - crank^2) - (crank + rod) = (sqrt(0.96) - 1.2) * s.
+    const expectedPiston: number = (Math.sqrt(1.0 * 1.0 - 0.2 * 0.2) - 1.2) * s;
+    assert.ok(nclose(posed.value.values["piston"]!, expectedPiston, Math.max(1e-12, Math.abs(expectedPiston) * 1e-9)));
+
+    // Verify scaled lights preserve candela/luminance, scale positions, finite range, and area dimensions,
+    // and keep infinite range === 0.
+    const sceneLights = compiled.value.scene.lights ?? [];
+    assert.equal(sceneLights.length, 3);
+    const fin = sceneLights.find((l) => l.light.id.includes("finitePoint"))!.light;
+    const inf = sceneLights.find((l) => l.light.id.includes("infinitePoint"))!.light;
+    const area = sceneLights.find((l) => l.light.id.includes("panelArea"))!.light;
+    assert.equal(fin.type, "point");
+    assert.equal(fin.intensity, 400);
+    assert.ok(nclose(fin.range, 10 * s, Math.max(1e-12, 10 * s * 1e-12)));
+    assert.ok(nclose(fin.transform.translation.y, 2 * s, Math.max(1e-12, 2 * s * 1e-12)));
+    assert.equal(inf.type, "point");
+    assert.equal(inf.intensity, 250);
+    assert.equal(inf.range, 0);
+    assert.equal(area.type, "area");
+    assert.equal(area.intensity, 150);
+    assert.ok(nclose(area.width, 1.2 * s, Math.max(1e-12, 1.2 * s * 1e-12)));
+    assert.ok(nclose(area.height, 0.6 * s, Math.max(1e-12, 0.6 * s * 1e-12)));
+  }
+
+  // 4. Scale-invariant guide certification: 0.001 + 1e-11 m excess scaled by 1/87 must not be masked by a 1 m floor.
+  const guideExcess: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: {
+      body: {
+        part: block({
+          a: port(0, 0, 0),
+          b: port((0.001 + 1e-11) / 87, 0, 0),
+        }),
+      },
+    },
+    joins: {},
+    guides: [
+      {
+        a: { use: "body", name: "a" },
+        b: { use: "body", name: "b" },
+        gap: 0.001 / 87,
+      },
+    ],
+  };
+  const guideRes = AutoMovieGeometryModel.assemblePart({
+    id: "mini-guide-excess",
+    root: { part: guideExcess },
+  });
+  assert.ok(!guideRes.success);
+  assert.ok(guideRes.errors.some((e) => e.kind === "range" && e.segments.includes("gap")));
+
+  // 5. Same-link yieldHolds preserve source identity: two cord holds 50 um apart at source stay
+  //    distinct at 1/87 (0.575 um apart) instead of collapsing under a fixed 1 um threshold.
+  const cordLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "strut",
+        from: { part: null },
+        to: { part: null, offset: { x: 0, y: 0.2, z: 0 } },
+        radius: 0.002,
+      },
+      weight: { type: "measured", kg: 0.01 },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports: {
+      endA: port(0, 0, 0),
+      endB: port(0, 0.2, 0),
+    },
+    yields: {
+      type: "cord",
+      matter: { stretch: 5000, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "test" },
+    },
+  };
+  const holdIdentity = AutoMovieGeometryModel.assemblePart({
+    id: "mini-yield-holds",
+    root: {
+      scale: 1 / 87,
+      part: {
+        type: "assembly",
+        base: "rail",
+        uses: {
+          rail: {
+            part: block({
+              p1: port(0, 0, 0),
+              p2: port(5e-5, 0, 0),
+            }),
+          },
+          cord1: { part: cordLeaf },
+          cord2: { part: cordLeaf },
+        },
+        joins: {
+          j1: { type: "fixed", from: { use: "rail", name: "p1" }, to: { use: "cord1", name: "endA" } },
+          j2: { type: "fixed", from: { use: "rail", name: "p2" }, to: { use: "cord2", name: "endA" } },
+        },
+      },
+    },
+  });
+  assert.ok(holdIdentity.success, JSON.stringify(holdIdentity));
+  const cordYields = Object.values(holdIdentity.value.model.yields);
+  assert.equal(cordYields.length, 2);
+  const heldIds: Set<string> = new Set(
+    cordYields.flatMap((y) => (y.type === "cord" ? y.held : [])),
+  );
+  assert.equal(heldIds.size, 2, "two 50 um source holds must remain distinct at 1/87 scale");
+
+  // 6. Invalid scales (0, -2, NaN, Infinity) report a range finding at [...sourcePath, "scale"]
+  //    while keeping unaffected siblings intact.
+  for (const badScale of [0, -2, NaN, Infinity]) {
+    const partial = AutoMovieGeometryModel.assemblePart({
+      id: `bad-scale-${String(badScale)}`,
+      root: {
+        part: {
+          type: "assembly",
+          base: "good",
+          uses: {
+            good: { part: unitCube },
+            bad: { part: unitCube, scale: badScale },
+          },
+          joins: {},
+        },
+      },
+    });
+    assert.ok(!partial.success);
+    assert.ok(
+      partial.errors.some(
+        (e) =>
+          e.kind === "range" &&
+          e.segments.join("/") === "root/part/uses/bad/scale",
+      ),
+      `expected range finding at root/part/uses/bad/scale for scale=${String(badScale)}: ${JSON.stringify(partial.errors)}`,
+    );
+    assert.ok(
+      partial.value !== null && partial.value.scene.parts.length >= 1,
+      "unaffected good sibling must remain in partial result",
+    );
+  }
+});

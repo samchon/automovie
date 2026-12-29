@@ -447,6 +447,9 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Per-axis reflection signs `[sx, sy, sz]` (`1` or `-1`) when mirrored via `use.mirror`; absent when unreflected. */
     readonly mirror?: readonly [number, number, number];
 
+    /** Cumulative positive uniform scale factor when scaled via `use.scale`; absent when `1`. */
+    readonly scale?: number;
+
     /** Material identifier of this occurrence, if any. */
     readonly material: string | null;
 

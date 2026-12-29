@@ -234,13 +234,15 @@ export function realizePartAppearance(
             if (built.success && !built.warnings?.length)
               drawingMeshCache.set(key, baseMesh);
           }
-          if (occ.mirror !== undefined) {
-            const [sx, sy, sz] = occ.mirror;
-            if (sx !== 1 || sy !== 1 || sz !== 1) {
-              return transformMesh(baseMesh, {
-                scale: { x: sx, y: sy, z: sz },
-              });
-            }
+          const [mx, my, mz] = occ.mirror ?? [1, 1, 1];
+          const sc: number = occ.scale ?? 1;
+          const sx: number = mx * sc;
+          const sy: number = my * sc;
+          const sz: number = mz * sc;
+          if (sx !== 1 || sy !== 1 || sz !== 1) {
+            return transformMesh(baseMesh, {
+              scale: { x: sx, y: sy, z: sz },
+            });
           }
           return baseMesh;
         },
