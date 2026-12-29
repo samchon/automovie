@@ -554,7 +554,7 @@ export function environmentInput(
     ...space,
     ...(spaceSights.length ? { spaceSights } : {}),
     ...(kinds?.size ? { kinds } : {}),
-    ...(errors.length && { unavailable }),
+    ...(unavailable.length && { unavailable }),
   };
   const heard = warnings.length ? { warnings } : {};
   return errors.length

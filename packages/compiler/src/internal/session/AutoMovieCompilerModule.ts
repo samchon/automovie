@@ -124,12 +124,6 @@ export abstract class AutoMovieCompilerModule {
     readonly value: Value;
     readonly dependency: IAutoMovieCompilerDependency;
   } {
-    if (this.viewState.closed) {
-      return {
-        value: operation(),
-        dependency: { complete: false, digest: null },
-      };
-    }
     return this.binding.trace!(() => operation());
   }
 
@@ -187,7 +181,7 @@ export abstract class AutoMovieCompilerModule {
         value: null,
         errors: [this.staleFinding()],
       });
-    return this.session.keep(this.entry, request, storage);
+    return this.session.keep(this.entry, request, storage, this.viewState);
   }
 
   /**

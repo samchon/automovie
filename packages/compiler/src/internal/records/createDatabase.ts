@@ -139,7 +139,11 @@ export function createDatabase(
           store.editions =
             { before: store.editions.present, present: store.requests };
       }
-      return { ...next, value: next.value !== current };
+      // Edit findings can also belong to the live forest and every pin of it.
+      const value = next.value !== current;
+      return next.success
+        ? { ...next, value }
+        : { ...next, value, errors: structuredClone(next.errors) };
     } finally {
       writing = false;
     }
@@ -297,6 +301,9 @@ export function createDatabase(
         const retained = trackedAdmissions !== undefined
           ? collectAdmissions(frame.forest, trackedAdmissions.roots, trackedAdmissions.records)
           : [];
+        // The accepted input digest does not describe a refused replacement.
+        if (retained.length)
+          for (const trace of store.traces) trace.complete = false;
         return tell(retained, reported);
       } catch (error) {
         if (request.refusal && error === request.refusal)
@@ -354,18 +361,19 @@ export function createDatabase(
             admission.errors.length === 0 &&
             store.providerIdentity.complete,
         };
+        const parent: ITrace | undefined = store.traces[store.traces.length - 1];
         store.traces.push(collector);
         let value: Value;
         try {
           value = operation(owner!);
         } finally {
           store.traces.pop();
-        }
-        const parent: ITrace | undefined = store.traces[store.traces.length - 1];
-        if (parent !== undefined) {
-          if (!collector.complete) parent.complete = false;
-          for (const token of collector.inputs) parent.inputs.add(token);
-          for (const rec of collector.records) parent.records.add(rec);
+          // A caller can catch an exception after reading part of the result.
+          if (parent !== undefined) {
+            if (!collector.complete) parent.complete = false;
+            for (const token of collector.inputs) parent.inputs.add(token);
+            for (const rec of collector.records) parent.records.add(rec);
+          }
         }
         if (!collector.complete) {
           return { value, dependency: { complete: false, digest: null } };
@@ -405,6 +413,7 @@ export function createDatabase(
       context &&
       before?.forest === frame.forest &&
       before.view === frame.view &&
+      before.admissions === frame.admissions &&
       before.inputScope === frame.inputScope
     )
       return operation(context);

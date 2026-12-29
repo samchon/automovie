@@ -136,7 +136,23 @@ export function installEnvironment(
     readonly input: IEnvironmentInput;
     readonly key: string;
   }
-  const retainedSlot: symbol = Symbol("environment.snapshot");
+  /** Per-install private brand base returning the stamped target object unchanged. */
+  class SnapshotBrandBase {
+    public constructor(target: object) {
+      return target;
+    }
+  }
+  /** Private slot bound only to snapshots exposed by this install; uncopyable by descriptors. */
+  class RetainedSnapshot extends SnapshotBrandBase {
+    readonly #entry: IRetained;
+    public constructor(target: IAutoMovieCompiledEnvironment, value: IRetained) {
+      super(target);
+      this.#entry = value;
+    }
+    public static read(source: object): IRetained | undefined {
+      return #entry in source ? (source as RetainedSnapshot).#entry : undefined;
+    }
+  }
   const source = registry.register<
     IAutoMovieCompilerSelection<"environment">,
     readEnvironmentSource.IPlan,
@@ -721,12 +737,7 @@ export function installEnvironment(
       };
       // A snapshot answers only for the requested operation. The caller already
       // received the layout findings from compile, unlike a lookup by name.
-      Object.defineProperty(snapshot, retainedSlot, {
-        value: kept.value,
-        enumerable: false,
-        configurable: false,
-        writable: false,
-      });
+      new RetainedSnapshot(snapshot, kept.value);
       return { ...kept, value: snapshot };
     }
 
@@ -879,9 +890,7 @@ export function installEnvironment(
 
     function resolve(key: Key): Result<IRetained> {
       if (typeof key === "string" || !("key" in key)) return retain(key);
-      const entry: IRetained | undefined = Object.hasOwn(key, retainedSlot)
-        ? (Reflect.get(key, retainedSlot) as IRetained)
-        : undefined;
+      const entry: IRetained | undefined = RetainedSnapshot.read(key);
       if (entry && key.key === entry.state.layout.key)
         return { success: true, value: entry };
       return {

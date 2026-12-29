@@ -25,5 +25,6 @@ export interface ISession {
     entry: string,
     request: IAutoMovieCompilerKeepRequest<Value, Finding, Fallback>,
     storage: IAutoMovieCompilerStorage,
+    view: { readonly closed: boolean },
   ): ReturnType<typeof keepResult<Value, Finding, Fallback>>;
 }

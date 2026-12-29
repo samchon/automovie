@@ -218,13 +218,13 @@ export function createSession(
       bind(wrapBinding(database.bind(entry, []), isClosed)),
     pin,
     runJob: createJobQueue(database, props.jobs),
-    keep: (entry, request, storage) =>
+    keep: (entry, request, storage, view) =>
       keepResult({
         store: database.store,
         identity: props.identity,
         entry,
         segments: [],
-        look: () => database.snapshot(entry) ?? null,
+        look: () => view.closed ? null : database.snapshot(entry) ?? null,
         request,
         storage,
       }),

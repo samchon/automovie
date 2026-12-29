@@ -88,7 +88,6 @@ export function readEnvironmentSource(
     key: placed.length || space ? undefined : context.digest(environmentKey({
       source, scope, models: { next: new Map() },
       ...(kinds?.size ? { kinds } : {}),
-      ...(faults.length && { unavailable: [] }),
     })),
   };
   return faults.length ? { success: false, value, errors: faults } : { success: true, value };

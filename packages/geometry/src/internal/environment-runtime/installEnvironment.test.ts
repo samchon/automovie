@@ -501,6 +501,40 @@ test("a question reads the kept layout, and only a compile copies it into a snap
   assert.notDeepEqual(ask("yard").anchors, told.anchors);
 });
 
+test("retains each yard index across edits and rejects descriptor copies of a snapshot", () => {
+  const { environment, counts, edit } = yard();
+  const first = environment.compile("yard");
+  assert.ok(first.success);
+  const observe = (snapshot: IAutoMovieCompiledEnvironment) =>
+    environment.collisionWithin({ environment: snapshot,
+      bound: { min: { x: 0.5, y: 0.5, z: 0.5 }, max: { x: 0.5, y: 0.5, z: 0.5 } } });
+  const cold = observe(first.value);
+  assert.ok(cold.success);
+  const before = counts.solids;
+  assert.deepEqual(observe(first.value), cold);
+  assert.equal(counts.solids, before);
+  const moved = entries.slice(1);
+  edit(moved);
+  const second = environment.compile("yard");
+  assert.ok(second.success);
+  const prior = counts.solids;
+  const without = observe(second.value);
+  assert.ok(without.success && without.value.length < cold.value.length);
+  assert.deepEqual(observe(second.value), without);
+  assert.deepEqual(observe(first.value), cold);
+  assert.equal(counts.solids, prior + 1);
+  edit(entries);
+  const restored = environment.compile("yard");
+  assert.ok(restored.success);
+  assert.deepEqual(observe(restored.value), cold);
+  assert.equal(counts.solids, prior + 1);
+  const clone = Object.create(Object.getPrototypeOf(first.value), Object.getOwnPropertyDescriptors(first.value));
+  const copy = observe(clone);
+  assert.ok(!copy.success);
+  assert.deepEqual(copy.errors.map(({ producer, kind }) => [producer, kind]), [["environment.snapshot", "reference"]]);
+  assert.equal(yard().environment.anchors(first.value).success, false);
+});
+
 test("the ground of a layer and the index of the solids are prepared once for all questions", (): void => {
   const { counts, environment } = yard();
   const spaces = environment.compile("yard");
@@ -1411,6 +1445,46 @@ test("environmentInput preserves valid placements when inline admission attaches
   const missingRefs = result.errors.filter((e) => e.kind === "reference" && e.reason === "Missing placed model.");
   assert.equal(duplicates.length, 1);
   assert.equal(missingRefs.length, 1);
+});
+
+test("omits unavailable when revision errors involve no missing models", () => {
+  const context = {
+    digest: digestTestContent,
+    member: () => undefined,
+  };
+  const request = {
+    run: (_site: unknown, ask: (ctx: unknown) => unknown) => ask(context),
+  } as unknown as IAutoMovieCompilerRequest;
+  const result = environmentInput(
+    request,
+    { target: "environment", id: "yard" },
+    () => ({
+      success: false,
+      errors: [
+        familyFinding(
+          "environment.declaration",
+          "duplicate",
+          ["entries", 1, "id"],
+          "dup",
+          "A sibling owns this id.",
+          "Give each entry a distinct id.",
+        ),
+      ],
+      value: {
+        key: "yard-key",
+        source: {
+          type: "environment",
+          id: "yard",
+          entries: [],
+        } as unknown as IEnvironmentInput["source"],
+        placed: [],
+      },
+    }),
+  );
+
+  assert.equal(result.success, false);
+  assert.ok(result.value !== null);
+  assert.equal(result.value.unavailable, undefined);
 });
 
 test("answers ground and route in the frame of a turned layer", () => {

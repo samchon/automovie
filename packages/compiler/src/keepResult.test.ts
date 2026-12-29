@@ -108,6 +108,60 @@ test("keepResult retains storage warnings beside an absent answer and reports on
   assert.equal(storage.objects.size, 0);
 });
 
+test.each(["read", "run", "store"] as const)(
+  "keepResult stops when its entry closes during %s without invalidating a sibling",
+  async (phase): Promise<void> => {
+    using compiler = new AutoMovieCompiler({
+      identity: () => ({
+        productionDigest: "source", compilerDigest: "one", runtime: "node", platform: "any", architecture: "any",
+      }),
+    });
+    using sibling = compiler.open("drawing");
+    assert.ok(sibling.add(box(2)).success);
+    const storage = createStorage();
+    const read = () => sibling.model.product("box", { type: "restExtent" });
+    const first = read();
+    assert.ok(first.success);
+    using entry: AutoMovieCompiler = compiler.open("drawing");
+    let calls = 0;
+    let writes = 0;
+    const pending = entry.keepResult({
+      key: phase,
+      run() {
+        ++calls;
+        const answer = entry.model.product("box", { type: "restExtent" });
+        if (phase === "run") entry.close();
+        return answer;
+      },
+    }, {
+      ...storage,
+      store() {
+        ++writes;
+        entry.close();
+        return Promise.resolve(false);
+      },
+    });
+    if (phase === "read") entry.close();
+    const result = await pending;
+    assert.equal(calls, phase === "read" ? 0 : 1);
+    assert.equal(writes, phase === "store" ? 1 : 0);
+    assert.ok(!result.success && result.value === null);
+    assert.deepEqual(result.errors.map(({ kind }) => kind), ["stale"]);
+    const reported = phase === "read" ? [] : first.warnings ?? [];
+    const warnings = result.warnings ?? [];
+    assert.deepEqual(warnings.slice(0, reported.length), reported);
+    assert.deepEqual(
+      warnings.slice(reported.length).map(({ kind }) => kind),
+      phase === "store" ? ["storage"] : [],
+    );
+    assert.deepEqual(read(), first);
+    assert.deepEqual(storage.calls, ["read"]);
+    const kept = await sibling.keepResult({ key: "read", run: read }, storage);
+    assert.ok(kept.success);
+    assert.deepEqual(kept.value.value, first.value);
+  },
+);
+
 test("keepResult detects an edit inside the callback before publishing any answer", async (): Promise<void> => {
   using compiler: AutoMovieCompiler = new AutoMovieCompiler({
     identity: () => ({

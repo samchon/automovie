@@ -391,6 +391,179 @@ test("reject detached data and symbols at their source without replacing the acc
   compiler.close();
 });
 
+test("retained findings stay private when a caller edits the returned diagnostics", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  using compiler = new AutoMovieCompiler({ capacity: 0 });
+  using fresh = new AutoMovieCompiler();
+  const bad = {
+    ...box(2),
+    location: { file: "shape.ts", line: 7, column: 3 },
+    payload: [Symbol("a"), () => 0],
+  };
+  const reject = (session: AutoMovieCompiler) => {
+    assert.ok(session.add(box()).success);
+    const edit = session.update(bad);
+    assert.ok(!edit.success);
+    assert.deepEqual(edit.errors.map(({ kind }) => kind), ["unsupported", "function"]);
+    return edit.errors;
+  };
+  const errors = reject(compiler);
+  reject(fresh);
+  const read = (owner: AutoMovieCompiler | IAutoMovieCompilerPin) =>
+    owner.model.product("box", { type: "restExtent" });
+  const original = read(fresh);
+  assert.ok(!original.success && original.value);
+  assert.equal(original.value.max.x - original.value.min.x, 1);
+  const pin = compiler.pin();
+  try {
+    Object.assign(errors[0]!.sources[0]!, { line: 22 });
+    Object.assign(errors[1]!, { reason: "caller note" });
+    const current = read(compiler);
+    assert.ok(compiler.update(box(3)).success);
+    assert.equal(width(compiler.model), 3);
+    assert.deepEqual([current, read(pin)], [original, original]);
+  } finally {
+    pin.release();
+  }
+});
+
+test("direct and nested traces decline a digest for answers carrying a rejected edit", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  using compiler = new AutoMovieCompiler();
+  const read = () => compiler.model.product("box", { type: "restExtent" });
+  assert.ok(compiler.add(box()).success);
+  const clean = compiler.trace(read);
+  assert.ok(clean.value.success && clean.dependency.complete);
+  const bad = { ...box(2), extra: Symbol("invalid") };
+  assert.ok(!compiler.update(bad).success);
+  const outer = compiler.trace(() => compiler.trace(read));
+  const rejected = outer.value.value;
+  assert.ok(!rejected.success);
+  assert.deepEqual(rejected.value, clean.value.value);
+  assert.deepEqual(rejected.errors.map(({ kind, path }) => [kind, path]), [
+    ["unsupported", "$.update[0].extra"],
+  ]);
+  const incomplete = { complete: false, digest: null };
+  assert.deepEqual([outer.dependency, outer.value.dependency], [incomplete, incomplete]);
+  assert.ok(compiler.update(box()).success);
+  assert.deepEqual(compiler.trace(read), clean);
+});
+
+test("a trace keeps a nested read even when the outer operation catches an exception", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.replace([box(), stage()]).success);
+  const read = () => placedWidth(compiler.environment);
+  const marker = new Error("end of inspection");
+  const caught = () => compiler.trace(() => {
+    let observed = 0;
+    try {
+      compiler.trace(() => {
+        observed = read();
+        throw marker;
+      });
+    } catch (error) {
+      assert.equal(error, marker);
+    }
+    return observed;
+  });
+  for (const size of [1, 3, 1]) {
+    assert.ok(compiler.update(box(size)).success);
+    const direct = compiler.trace(read);
+    assert.equal(direct.value, size);
+    assert.ok(direct.dependency.complete);
+    assert.deepEqual(caught(), direct);
+  }
+});
+
+test("a trace of a closed entry marks its enclosing trace incomplete", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  using compiler = new AutoMovieCompiler();
+  const closed = compiler.open("drawing");
+  closed.close();
+  const nested = compiler.trace(() => closed.trace(() => 3));
+  const incomplete = { complete: false, digest: null };
+  assert.equal(nested.value.value, 3);
+  assert.deepEqual([nested.value.dependency, nested.dependency], [incomplete, incomplete]);
+  assert.ok(compiler.trace(() => 3).dependency.complete);
+});
+
+test("a trace distinguishes reads across an edit from reading only the final edition", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.replace([box(), stage()]).success);
+  const read = () => placedWidth(compiler.environment);
+  const both = compiler.trace(() => {
+    const first = read();
+    assert.ok(compiler.update(box(4)).success);
+    return [first, read()];
+  });
+  const last = compiler.trace(() => [read(), read()]);
+  assert.deepEqual(both.value, [1, 4]);
+  assert.deepEqual(last.value, [4, 4]);
+  assert.ok(last.dependency.complete);
+  assert.notDeepEqual(both.dependency, last.dependency);
+});
+
+test("a trace observes admission failures only for the declarations the request reads", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  assert.ok(compiler.replace([box(), other("sibling"), stage()]).success);
+  const scene = () => compiler.trace(() => compiler.environment.compile("stage"));
+  const sibling = () => compiler.trace(() => compiler.model.product("sibling", { type: "restExtent" }));
+  const clean = scene();
+  const separate = sibling();
+  assert.ok(clean.value.success && clean.dependency.complete && separate.dependency.complete);
+  const before = compiler.pin();
+  const bad = { ...box(2), extra: Symbol("invalid") };
+  assert.ok(!compiler.update(bad).success);
+  const refused = compiler.pin();
+  try {
+    using fresh = new AutoMovieCompiler();
+    assert.ok(fresh.add(box()).success);
+    assert.ok(!fresh.update(bad).success);
+    const inline = fresh.environment.compile(stage());
+    assert.ok(!inline.success);
+    assert.deepEqual(inline.errors.map(({ kind, path }) => [kind, path]), [
+      ["unsupported", "$.update[0].extra"],
+      ["dependency", "$.update[0].extra"],
+    ]);
+    runs.length = 0;
+    const nested = compiler.trace(scene);
+    assert.deepEqual(nested.value.value, inline);
+    assert.deepEqual(nested.value.value.value, clean.value.value);
+    assert.deepEqual(sibling(), separate);
+    const rejectedRuns = runs.splice(0);
+    assert.deepEqual(compiler.trace(scene), nested);
+    assert.deepEqual(runs, []);
+    assert.deepEqual(compiler.trace(() => before.environment.compile("stage")), clean);
+    const initialPin = runs.splice(0);
+    assert.ok(compiler.update(box()).success);
+    assert.deepEqual(scene(), clean);
+    const repairedRuns = runs.splice(0);
+    const pinned = compiler.trace(() => refused.environment.compile("stage"));
+    assert.deepEqual(pinned.value, nested.value.value);
+    const refusedPin = runs.splice(0);
+    assert.deepEqual(compiler.trace(() => refused.environment.compile("stage")), pinned);
+    assert.deepEqual(runs, []);
+    const incomplete = { complete: false, digest: null };
+    assert.deepEqual([nested.dependency, nested.value.dependency, pinned.dependency],
+      [incomplete, incomplete, incomplete]);
+    assert.deepEqual({ rejectedRuns, repairedRuns, initialPin, refusedPin }, {
+      rejectedRuns: [], repairedRuns: [],
+      initialPin: ["model.publication"], refusedPin: ["model.publication"],
+    });
+  } finally {
+    before.release();
+    refused.release();
+  }
+});
+
 test("inline admission refuses symbols before content encoding", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
