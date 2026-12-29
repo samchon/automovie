@@ -13,5 +13,6 @@ description: Coordinates supervisors, coordinators, workers, auditors and opt-in
 | [Worker](worker.md) | Deliver an assignment |
 | [Auditor](auditor.md) | Find violations |
 | [Researcher](researcher.md) | Check authorization for a researcher or investigate independently in read-only mode |
+| [T3 Code queue handling](t3-code.md) | Handle T3 Code queue triage and backlog relief |
 | [Slots](slots.md) | Limit concurrent owners |
 | [Continuing](continuing.md) | As supervisor, resume an agent stopped by its context limit |
