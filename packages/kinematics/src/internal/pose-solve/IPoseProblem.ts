@@ -24,6 +24,9 @@ export interface IPoseProblem {
   /** Numbers of the statements that wish something, ascending. */
   readonly statements: readonly number[];
 
+  /** Relations whose pinned patches prefer a common plane within their declared tilt bounds. */
+  readonly patches?: ReadonlySet<number>;
+
   /** Numbers of the stated couplings, ascending. */
   readonly ties: readonly number[];
 
@@ -183,7 +186,7 @@ export namespace IPoseProblem {
 
     /**
      * The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. What an
-     * addition asks for has 0, and what stays of its frames although nobody asks for it 1.
+     * addition asks for has 0, what stays of its frames has 1, and the level faces of paired patches have 2.
      */
     readonly rank: number;
   }

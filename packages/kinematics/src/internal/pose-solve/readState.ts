@@ -84,8 +84,15 @@ export function readState(
       const own: IPoseRow[] = ask.type === "place" && ask.kept === true
         ? rankOf(2, 1)
         : target;
-      for (const row of measureAsk(staging, scene, ask, number, findings))
+      for (const row of measureAsk(staging, scene, ask, number, findings)) {
         own.push(poseRow(freedoms, row, { statement: number, ask, weight: weightOf(staging, number), spared: later[place++] }));
+        if (problem.patches?.has(number) && (row.part === "turnX" || row.part === "turnZ") &&
+          row.asked.most > 0 && row.asked.least === -row.asked.most && Number.isFinite(row.asked.most))
+          rankOf(2, 2).push(poseRow(freedoms, {
+            ...row,
+            asked: { least: 0, most: 0, leastRate: 0, mostRate: 0 },
+          }, { statement: -1 }));
+      }
     }
   }
 

@@ -21,6 +21,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { bendsOf } from "../frame-owners/bendsOf";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import { movesLink } from "../frame-owners/movesLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -92,6 +93,17 @@ export function reachMass(
       interval,
     ),
   );
+  const { rig } = staging.bodies[body]!;
+  const pins = new Map<number, Support[]>();
+  if (supports.length > 1)
+    for (const { support } of supports) {
+      if (support.separation !== 0 || support.own.link === 0) continue;
+      const link = rig.links[support.own.link]!;
+      if (link.parent === 0) continue;
+      const under = pins.get(link.parent);
+      if (under) under.push(support);
+      else pins.set(link.parent, [support]);
+    }
   const reaches: AutoMovieKinematicsMassMovement.IReach[] = [];
   for (const { support, relation } of supports) {
     let open: boolean = false;
@@ -135,13 +147,25 @@ export function reachMass(
         };
       }
     }
-    const reach = reachBetween(staging.bodies[body]!.rig, chain.from, chain.to);
+    let pinned: IAutoMovieVector3 | undefined;
+    if (base === support && !support.turns && support.separation === 0 && pins.has(support.own.link)) {
+      const placed = chainOf({ ...support, turns: true });
+      if (placed.last) {
+        const pair = pinBetween(support, pins.get(support.own.link)!);
+        if (pair) {
+          chain = { ...placed, last: null };
+          pinned = pair.centre;
+          added = pair.radius;
+        }
+      }
+    }
+    const reach = reachBetween(rig, chain.from, chain.to);
     if (!reach.success) return reach;
     const middle: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",
       seconds,
       read: (second, side) =>
-        readMiddle(base, chain, second, side, (isHeld, isOver) => {
+        readMiddle(base, chain, pinned, second, side, (isHeld, isOver) => {
           open ||= !isHeld;
           over &&= isOver;
         }),
@@ -152,7 +176,7 @@ export function reachMass(
     if (!middle.success) return middle;
     if (open) continue;
     const folded: number = reach.value.least - added;
-    const bars = base === support && over && support.separation !== null
+    const bars = !pinned && base === support && over && support.separation !== null
       ? rigidBars(staging.bodies[body]!.rig, chain)
       : null;
     reaches.push({
@@ -166,9 +190,53 @@ export function reachMass(
   }
   return { success: true, value: reaches };
 
+  /**
+   * Two fixed pins at full extension put their common joint on the line between them.
+   * The preceding joint then turns on a circle around that line. Its radius, rather
+   * than the distance to the first pin, extends the reach of the rest of the chain.
+   */
+  function pinBetween(
+    first: Support,
+    children: readonly Support[],
+  ): { readonly centre: IAutoMovieVector3; readonly radius: number } | null {
+    const V = AutoMovieGeometryVector3;
+    const still = (pin: Support): boolean =>
+      liveBodiesOfFrame(pin.anchor, timed.schedule.seconds, interval.start).length === 0;
+    if (!still(first)) return null;
+    const from = first.own.transform.position;
+    for (const child of children) {
+      const link = rig.links[child.own.link]!;
+      if (!still(child) || rig.coordinates.slice(link.first, link.first + link.count)
+        .some(({ motion }) => motion === "slide"))
+        continue;
+      const arm = V.subtract(rig.rig.joints![link.joint]!.frame.position, from);
+      const length = V.length(arm);
+      if (!(length > 0)) continue;
+      const axis = V.scale(arm, 1 / length);
+      const along = -V.dot(from, axis);
+      if (along === 0) continue;
+      const other = V.length(child.own.transform.position);
+      const total = length + other;
+      const held = frameMotion(timed, pieces, [first.anchor, child.anchor], interval.start, "right");
+      if (!held.success) continue;
+      const one = held.value[0]!.at.position;
+      const two = held.value[1]!.at.position;
+      const apart = V.distance(one, two);
+      if (Math.abs(apart - total) > Number.EPSILON * (total + V.length(one) + V.length(two)))
+        continue;
+      // If rounding leaves slack, the joint can be off its interpolated place by
+      // sqrt(length * other * (1 - (apart / total)^2)), by the cosine rule.
+      const slack = Math.max(0, total - apart) * (total + apart);
+      const extra = Math.abs(along / total) * Math.sqrt(slack * other / length);
+      const radius = V.length(V.addScaled(from, axis, along)) + extra;
+      if (radius < V.length(from))
+        return { centre: V.addScaled(one, V.subtract(two, one), along / total), radius };
+    }
+    return null;
+  }
+
   /** The joints between the root and a contact, from their last centre to their first one. */
   function chainOf({ own, turns }: Support): IChain {
-    const { rig } = staging.bodies[body]!;
     const links: number[] = [];
     for (let link: number = own.link; link > 0; link = rig.links[link]!.parent)
       links.push(link);
@@ -224,6 +292,7 @@ export function reachMass(
   function readMiddle(
     support: Support,
     { arm, last }: IChain,
+    pinned: IAutoMovieVector3 | undefined,
     second: number,
     side: AutoMovieCompilerSide,
     note: (isHeld: boolean, isOver: boolean) => void,
@@ -231,7 +300,7 @@ export function reachMass(
     const found: ReturnType<IMassReader> = readBodies(second, side);
     if (!found.success) return found;
     const { pose, mass } = found.value;
-    const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+    const placed: IAutoMovieStagingResult<readonly IMoving[]> = pinned ? { success: true, value: [] } : frameMotion(
       timed,
       pieces,
       support.frames,
@@ -244,7 +313,9 @@ export function reachMass(
     )!;
     const { add, subtract } = AutoMovieGeometryVector3;
     const { rotateVector } = AutoMovieGeometryQuaternion;
-    const anchor = support.read(placed.value);
+    const anchor = pinned
+      ? { position: pinned, rotation: null, velocity: STILL.position, angular: STILL.position, holds: () => true }
+      : support.read(placed.value);
     const begin: IAutoMovieVector3 = rotateVector(root.rotation, arm);
     const end: IAutoMovieVector3 = last && anchor.rotation
       ? rotateVector(anchor.rotation, last)

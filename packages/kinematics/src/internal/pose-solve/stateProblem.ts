@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
@@ -136,12 +137,14 @@ export function stateProblem(
     ...masses.map(({ rank }) => rank),
     ...(solids?.pairs ?? []).map(({ rank }) => rank),
   ]);
+  const patches = pairedPatches(props, statements, asks);
   const ranks: readonly IPoseProblem.IRank[] = [
     { phase: 0, rank: 0 },
     ...(ties.length > 0 ? [{ phase: 0, rank: 1 }] : []),
     ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
     ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []),
     ...(moved.some(({ keeps }) => keeps === true) ? [{ phase: 2, rank: 1 }] : []),
+    ...(patches ? [{ phase: 2, rank: 2 }] : []),
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
     ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
@@ -175,6 +178,7 @@ export function stateProblem(
     bodies,
     bodyIndex,
     ranks,
+    ...(patches && { patches }),
     joints,
     bends,
     limbs,
@@ -183,4 +187,54 @@ export function stateProblem(
     speeds,
     findings,
   };
+}
+
+/**
+ * Patches pinned on separate branches of a body for the same hold can share
+ * the load across their faces. Prefer that over balancing on their edges.
+ * A branch on its own can roll through a step. A sliding or turning support
+ * and patches released at different moments get no such preference.
+ */
+function pairedPatches(
+  { staging, seconds, second }: AutoMovieKinematicsPoseSolve.IProps,
+  statements: readonly number[],
+  asks: ReadonlyMap<number, readonly StatementAsk[]>,
+): ReadonlySet<number> | undefined {
+  if (statements.length < 2) return undefined;
+  const groups = new Map<string, { branch: number; readonly pins: number[] }>();
+  for (const number of statements) {
+    const { statement, from, to, cuts } = staging.statements[number]!;
+    if (statement.type !== "relation" || from === to || cuts.length) continue;
+    for (const ask of asks.get(number)!) {
+      if (ask.type !== "hold" || ask.surfaces !== null ||
+        ask.b.type !== "fixed" || ask.b.body < 0 || ask.b.link <= 0 || ask.b.site < 0)
+        continue;
+      const { body, link, site } = ask.b;
+      const { rig } = staging.bodies[body]!;
+      if (rig.rig.sites?.[site]?.surface.type !== "patch" ||
+        !ask.directions.slice(0, 3).every((one) => one?.type === "range" && one.least === 0 && one.most === 0) ||
+        !ask.directions.some((one, axis) => (axis === 3 || axis === 5) &&
+          one?.type === "range" && one.most > 0 && one.least === -one.most && Number.isFinite(one.most)) ||
+        liveBodiesOfFrame(ask.a, seconds, second).length)
+        continue;
+      let branch = link;
+      while (rig.links[branch]!.parent > 0) branch = rig.links[branch]!.parent;
+      // The pose can be read on a local clock where distinct moments both
+      // have second zero. Group by their declared identities.
+      const key = `${body}/${from}/${to}`;
+      const group = groups.get(key);
+      if (!group) groups.set(key, { branch, pins: [number] });
+      else {
+        if (group.branch !== branch) group.branch = -1;
+        group.pins.push(number);
+      }
+    }
+  }
+  let pairs: Set<number> | undefined;
+  for (const { branch, pins } of groups.values())
+    if (branch === -1) {
+      pairs ??= new Set();
+      for (const pin of pins) pairs.add(pin);
+    }
+  return pairs;
 }

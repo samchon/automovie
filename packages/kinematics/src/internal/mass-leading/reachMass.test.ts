@@ -179,6 +179,52 @@ describe("The chains between a root and its contacts", (): void => {
     }
   });
 
+  test("two pinned links bound a free ankle only while the pins stretch the chain straight", (): void => {
+    const source = supportRig();
+    const rig: IAutoMovieRig = {
+      ...source,
+      joints: source.joints!.map((joint) => joint.child !== "leftToes" ? joint : {
+        ...joint,
+        frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.125, z: 0.125 } },
+        motion: {
+          type: "axes",
+          axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -60, most: 60 }, rest: 0 }],
+        },
+      }),
+      sites: source.sites!.map((site) => site.id !== "leftToe" ? site : {
+        ...site,
+        on: { type: "link", id: "leftToes", frame: { position: { x: 0, y: 0, z: 0.0625 }, rotation: turnBy("z", 180) } },
+      }),
+    };
+    const open = { type: "open" } as const;
+    const base = standing(rig, 1, 0, [["leftHeel", 0.125, -0.125], ["leftToe", 0.125, 0.1875]], {
+      turnX: open, turnY: open, turnZ: open,
+    });
+    const read = (free: boolean): readonly Reach[] => reachesOf({
+      ...base,
+      statements: base.statements.map((one) => one.type !== "relation" ? one : {
+        ...one,
+        a: { type: "held", frame: one.b, at: atMoment("begin") },
+        ...(free && one.id === "leftToe" ? { hold: { ...one.hold, z: open } } : {}),
+      }),
+    });
+    // The joint lies 0.25 m ahead of the heel and 0.0625 m behind the other pin.
+    // The ankle can turn about their line on a circle of radius 0.125 m.
+    const before = read(false);
+    const released = read(true);
+    const restored = read(false);
+    assert.deepEqual(restored, before);
+    near(before[0]!.span, 1, 1e-12, "Two bars and the radius about the pins");
+    near(before[0]!.middle.coefficients[8]!, 0, 1e-12, "The circle centre lies under the ankle");
+    // An unconstrained chain includes the outward rounding of all its bars.
+    const length = 0.875 + Math.hypot(0.125, 0.125);
+    near(released[0]!.span, length + 1e-12 * length, 1e-12, "The heel can turn freely");
+    const alone = reachesOf({ ...base, statements: base.statements.filter(
+      (one) => one.type !== "relation" || one.id !== "leftToe",
+    ) });
+    assert.equal(released[0]!.span, alone[0]!.span);
+  });
+
   test("a contact that may turn places only itself, on four legs as on two", (): void => {
     const hooves = reachesOf(standing(FOUR_LEGGED_RIG, 1.6, 180, [
       ["fore-left-hoof", 0.2, 1.3], ["fore-right-hoof", -0.2, 1.3], ["hind-left-hoof", 0.2, -0.3], ["hind-right-hoof", -0.2, -0.3],
