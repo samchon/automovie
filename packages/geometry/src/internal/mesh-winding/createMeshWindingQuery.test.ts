@@ -554,7 +554,10 @@ test("Check lazy winding and reusable triangle work through degenerate and tied 
     const openShell = mesh([...raw.positions], raw.indices.slice(3));
 
     let closedQuery!: ReturnType<typeof createMeshWindingQuery>;
-    let classifyQuery!: ReturnType<typeof createMeshWindingQuery>;
+    let classifyQuery!: (point: readonly number[]) => {
+      readonly surface: boolean;
+      readonly inside: boolean;
+    };
     const closedSetup: number = countArrayElements(() => {
       closedQuery = createMeshWindingQuery(closedShell);
     });
@@ -580,7 +583,8 @@ test("Check lazy winding and reusable triangle work through degenerate and tied 
       assert.equal(closedQuery([0.9, 0.9, 0.9]).winding, 0);
       assert.equal(closedQuery([10, 0, 0]).winding, 0);
       assert.deepEqual(classifyQuery([1, 0, 0]), { surface: true, inside: false });
-      assert.deepEqual(classifyQuery([0.1, -0.2, 0.15]), { surface: false, inside: true });
+      const insideClass = classifyQuery([0.1, -0.2, 0.15]);
+      assert.deepEqual([insideClass.surface, insideClass.inside], [false, true]);
     });
     assert.equal(nonSurfaceAllocs, 0);
 
