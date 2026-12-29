@@ -5,6 +5,7 @@ import { types } from "node:util";
 import { test } from "vitest";
 
 import {
+  AutoMovieArchetypeClimbingRope as Rope,
   AutoMovieArchetypeDeck as Deck,
   AutoMovieArchetypeDinghy as Dinghy,
   AutoMovieArchetypeDrumKit as DrumKit,
@@ -17,6 +18,26 @@ import { nameInput } from "../../internal/test/part-changes/nameInput";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 
 type Size = IAutoMovieModelDeclaration.IBind<number, string>;
+
+test("forwards a control that only an active variant states", () => {
+  const compiler = new AutoMovieCompiler({ brands: types });
+  const make = (length: Size) => Rope.part({ anchor: 3, length });
+  try {
+    for (const length of [2, 4, 2]) {
+      const literal = readPartProducts(compiler, make(length));
+      const named = readPartProducts(compiler, nameInput(make, "m", length));
+      assert.deepEqual(literal.errors, []);
+      assert.deepEqual(named.errors, []);
+      assert.deepEqual(literal.controls, length === 2 ? { swing: 0, sway: 0 } : {});
+      assert.deepEqual(named.controls, literal.controls);
+      assert.deepEqual(named.ports, literal.ports);
+      assert.deepEqual(named.sites, literal.sites);
+      assert.deepEqual(named.warnings, literal.warnings);
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 for (const [name, unit, value, make] of [
   ["lever machine", "m", 0.04, (tube: Size) => LeverMachine.part({ tube })],
