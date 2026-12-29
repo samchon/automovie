@@ -50,7 +50,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
   const lastX: Float64Array = new Float64Array(joins.length);
   const lastY: Float64Array = new Float64Array(joins.length);
   const lastZ: Float64Array = new Float64Array(joins.length);
-  const lastBound: Float64Array = new Float64Array(joins.length).fill(NaN);
+  const lastBound: Float64Array = new Float64Array(joins.length);
   const lastTurns: Int32Array = new Int32Array(joins.length);
   const hit: Float64Array = new Float64Array(3);
   const windOut: Float64Array = new Float64Array(1);
@@ -126,17 +126,18 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
           : Math.max(cell, width, -skin);
         const req: number = (around > 0 ? around : 0) + other.solid.rise;
         const lb: number = lastBound[order]!;
-        const hasPrev: boolean = lb === lb;
-        const delta: number = hasPrev
-          ? hypotBinary64(
-              a - lastX[order]!,
-              b - lastY[order]!,
-              c - lastZ[order]!,
-            )
-          : Infinity;
+        const prevClear: number = lb < 0 ? -lb : lb > 0 ? lb : 0;
+        const delta: number =
+          prevClear > 0
+            ? hypotBinary64(
+                a - lastX[order]!,
+                b - lastY[order]!,
+                c - lastZ[order]!,
+              )
+            : Infinity;
         let certified: boolean = false;
         reading = null;
-        if (!exact && hasPrev) {
+        if (!exact && prevClear > 0) {
           if (lb < 0 && lb + delta < -req * (1 + 1e-12)) {
             reading = { distance: -Infinity, normal: [0, 0, 0] };
             certified = true;
@@ -165,7 +166,6 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
             around,
             hit,
           );
-          const prevClear: number = hasPrev ? Math.abs(lb) : 0;
           if (nearest >= 0) {
             hints[order] = nearest;
             const bestSq: number = hit[0]!;
@@ -192,7 +192,8 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
               knownTurns,
               windOut,
             );
-            const turns: number = knownTurns ?? windOut[0]!;
+            const turns: number =
+              knownTurns !== undefined ? knownTurns : windOut[0]!;
             lastX[order] = a;
             lastY[order] = b;
             lastZ[order] = c;
@@ -327,7 +328,7 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
           near.push(cuts.length === 0 ? one : { ...one, cuts: reaching(cuts) });
         } else {
           const lb: number = lastBound[one.order]!;
-          const prevClear: number = lb === lb ? Math.abs(lb) : 0;
+          const prevClear: number = lb < 0 ? -lb : lb > 0 ? lb : 0;
           const dPrev: number =
             prevClear > 0
               ? hypotBinary64(
@@ -360,33 +361,31 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
         continue;
       }
       const lb: number = lastBound[one.order]!;
+      const prevClear: number = lb < 0 ? -lb : lb > 0 ? lb : 0;
       let evidence: Map<ILoftComposition.IPart, ILoftWindingEvidence> | undefined;
-      if (lb === lb) {
-        const prevClear: number = Math.abs(lb);
-        if (prevClear > 0) {
-          const [px, py, pz] = enterLoftFrame(part.frame, x, y, z);
-          const dPrev: number = hypotBinary64(
-            px - lastX[one.order]!,
-            py - lastY[one.order]!,
-            pz - lastZ[one.order]!,
-          );
-          if (dPrev < prevClear * (1 - 1e-12)) {
-            visitEvidence.clear();
-            visitEvidence.set(part, {
-              solid: part.solid,
-              root: part.root,
-              middle: part.middle,
-              leaves: part.leaves,
-              reach: part.reach,
-              x: px,
-              y: py,
-              z: pz,
-              turns: lastTurns[one.order]!,
-              nearest: -1,
-              clear: (prevClear - dPrev) * (1 - 1e-12),
-            });
-            evidence = visitEvidence;
-          }
+      if (prevClear > 0) {
+        const [px, py, pz] = enterLoftFrame(part.frame, x, y, z);
+        const dPrev: number = hypotBinary64(
+          px - lastX[one.order]!,
+          py - lastY[one.order]!,
+          pz - lastZ[one.order]!,
+        );
+        if (dPrev < prevClear * (1 - 1e-12)) {
+          visitEvidence.clear();
+          visitEvidence.set(part, {
+            solid: part.solid,
+            root: part.root,
+            middle: part.middle,
+            leaves: part.leaves,
+            reach: part.reach,
+            x: px,
+            y: py,
+            z: pz,
+            turns: lastTurns[one.order]!,
+            nearest: -1,
+            clear: (prevClear - dPrev) * (1 - 1e-12),
+          });
+          evidence = visitEvidence;
         }
       }
       const kept: ILoftComposition | null = pruneLoftComposition(

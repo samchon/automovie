@@ -646,9 +646,13 @@ export function extractMetaball(
       }
     } else {
       let tileIndex: number = 0;
-      for (let z: number = 0, tz: number = 0; z < size[2]!; z += 8, ++tz)
-        for (let y: number = 0, ty: number = 0; y < size[1]!; y += 8, ++ty)
-          for (let x: number = 0, tx: number = 0; x < size[0]!; x += 8, ++tx, ++tileIndex) {
+      for (let tz: number = 0; tz < tilesZ; ++tz) {
+        const z: number = tz * 8;
+        for (let ty: number = 0; ty < tilesY; ++ty) {
+          const y: number = ty * 8;
+          for (let tx: number = 0; tx < tilesX; ++tx) {
+            const x: number = tx * 8;
+            const currentTileIndex: number = tileIndex++;
             const ex: number = Math.min(size[0]!, x + 8);
             const ey: number = Math.min(size[1]!, y + 8);
             const ez: number = Math.min(size[2]!, z + 8);
@@ -679,11 +683,13 @@ export function extractMetaball(
             for (let k: number = z; k < ez; ++k)
               for (let j: number = y; j < ey; ++j)
                 for (let i: number = x; i < ex; ++i)
-                  cell(i, j, k, tile, tileIndex, tileBounds);
+                  cell(i, j, k, tile, currentTileIndex, tileBounds);
             recordingTile = null;
             if (tileRec !== null && recordingByTile !== null)
-              recordingByTile.set(tileIndex, tileRec);
+              recordingByTile.set(currentTileIndex, tileRec);
           }
+        }
+      }
     }
     activeCellNode = root;
     // A gap in the outer surface that no corner sees enters the cells within by one of the

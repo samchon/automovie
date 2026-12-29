@@ -180,7 +180,7 @@ function unwrapRing(
     const st: number = ring[k]!.station;
     if (!(raw > -Infinity && raw < Infinity) || !(st > -Infinity && st < Infinity))
       return false;
-    let delta: number = raw - prevRaw;
+    const delta: number = raw - prevRaw;
     if (delta <= -0.5) wrap += 1;
     else if (delta >= 0.5) return false;
     const u: number = raw + wrap;
