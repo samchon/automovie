@@ -41,15 +41,15 @@ export function decodePpmRgba8Frame(
   let firstOver: string = "";
 
   if (direct255 && presentSamples === expectedSamples) {
-    for (
-      let pixel: number = 0, src: number = rasterStart, out: number = 0;
-      pixel < pixels;
-      ++pixel, src += 3, out += 4
-    ) {
+    let src: number = rasterStart;
+    let out: number = 0;
+    for (let pixel: number = 0; pixel < pixels; ++pixel) {
       rgba8[out] = bytes[src]!;
       rgba8[out + 1] = bytes[src + 1]!;
       rgba8[out + 2] = bytes[src + 2]!;
       rgba8[out + 3] = 255;
+      src += 3;
+      out += 4;
     }
   } else {
     for (let pixel: number = 0; pixel < pixels; ++pixel) {
