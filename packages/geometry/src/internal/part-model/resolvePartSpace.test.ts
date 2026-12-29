@@ -2198,4 +2198,220 @@ describe("resolvePartSpace", () => {
     near(sun.shadow.directional.left, -10 * MINIATURE);
     near(sun.shadow.directional.top, 10 * MINIATURE);
   });
+
+  it("scales furnishing rows, literal override names, and bare void openings cleanly (#8814)", () => {
+    const lockerUse: IAutoMoviePartUse = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.4, height: 1.8, depth: 0.4 },
+          color: "#778899",
+          roughness: 0.5,
+          weight: { type: "density", kgPerM3: 700 },
+        },
+        ports: {},
+      },
+    };
+    const roomSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "lockerRoom",
+      places: [],
+      layout: {
+        type: "environment",
+        id: "lockerPlan",
+        entries: [
+          {
+            type: "place",
+            id: "shell",
+            content: {
+              type: "building",
+              wallThickness: 0.2,
+              slabThickness: 0.1,
+              finish: { color: "#ffffff" },
+              levels: [
+                {
+                  id: "ground",
+                  height: 3,
+                  rooms: [
+                    { id: "bay", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } },
+                  ],
+                  openings: [
+                    {
+                      id: "bareVoid",
+                      kind: "door",
+                      wall: { from: "bay", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },
+                      along: { align: "start", own: "start", offset: 1 },
+                      fill: { type: "void", width: 0.9, height: 2.0 },
+                    },
+                    {
+                      id: "installedDoor",
+                      kind: "door",
+                      wall: { from: "bay", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },
+                      along: { align: "end", own: "end", offset: -1 },
+                      fill: { type: "void", width: 0.9, height: 2.0 },
+                    },
+                    {
+                      id: "modelOpening",
+                      kind: "window",
+                      wall: { from: "bay", to: null, edge: { from: { x: 0, z: 4 }, to: { x: 6, z: 4 } } },
+                      fill: {
+                        type: "model",
+                        model: { part: { type: "reference", target: "part-model", id: "winModel" } },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+          {
+            type: "place",
+            id: "lockers",
+            content: {
+              type: "furnishing",
+              room: { type: "size", width: 6, depth: 4 },
+              rows: [
+                {
+                  id: "bank",
+                  wall: "north",
+                  gap: 0.1,
+                  aisle: 0.5,
+                  keys: ["a", "b"],
+                  pieces: [
+                    {
+                      id: "locker",
+                      model: lockerUse,
+                      relation: { type: "at", at: { x: 0, z: 0 } },
+                    },
+                  ],
+                },
+              ],
+              overrides: {
+                part: { type: "at", at: { x: 1, z: 0.5 }, heading: 45, elevation: 0.2 },
+                copies: { type: "at", at: { x: -1, z: 0.25 }, heading: 90, elevation: 0.1 },
+                seed: { type: "at", at: { x: 0.5, z: -0.5 }, heading: 180, elevation: 0.3 },
+                rotation: { type: "at", at: { x: 2, z: 1 }, heading: 270, elevation: 0.4 },
+                w: { type: "at", at: { x: -2, z: -1 }, heading: 30, elevation: 0.5 },
+              },
+            },
+          },
+        ],
+      },
+      openings: [
+        {
+          path: ["shell", "ground", "installedDoor"],
+          use: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.9, height: 2.0, depth: 0.04 },
+                color: "#886644",
+                roughness: 0.6,
+                weight: { type: "density", kgPerM3: 600 },
+              },
+              ports: {
+                mount: {
+                  frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+                  accepts: "both",
+                },
+              },
+            },
+          },
+          mount: "mount",
+          cut: [
+            [-0.45, 0],
+            [0.45, 0],
+            [0.45, 2.0],
+            [-0.45, 2.0],
+          ],
+          controls: [],
+        },
+      ],
+    };
+
+    const resolved = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "host",
+        places: [],
+        children: [
+          {
+            name: "double",
+            frame: { xyz: [5, 0, 0], xyzw: [0, 0, 0, 1] },
+            scale: 2,
+            space: roomSpace,
+          },
+        ],
+      },
+    });
+    if (!resolved.success) assert.fail(JSON.stringify(resolved.errors));
+    const layout = resolved.value.layouts[0]!.layout;
+    near(layout.frame!.position.x, 5);
+
+    // Bare void opening scales width/height (0.9x2.0 -> 1.8x4.0) matching the separate installed opening,
+    // and model fill gets scale 2.
+    const shell = layout.entries.find((e) => e.id === "shell");
+    assert.ok(shell && shell.type === "place" && shell.content.type === "building");
+    const openings = shell.content.levels[0]!.openings!;
+    const bareVoid = openings.find((o) => o.id === "bareVoid")!;
+    assert.equal(bareVoid.fill.type, "void");
+    near(bareVoid.fill.width, 1.8);
+    near(bareVoid.fill.height, 4.0);
+    const installedOpen = resolved.value.openings[0]!;
+    near(installedOpen.cut[1]![0] - installedOpen.cut[0]![0], bareVoid.fill.width);
+    near(installedOpen.cut[2]![1] - installedOpen.cut[0]![1], bareVoid.fill.height);
+    near(installedOpen.scale ?? 1, 2);
+    const modelOpening = openings.find((o) => o.id === "modelOpening")!;
+    assert.equal(modelOpening.fill.type, "model");
+    assert.ok("part" in modelOpening.fill.model);
+    near(modelOpening.fill.model.scale ?? 1, 2);
+
+    // Furnishing row scales gap (0.1 -> 0.2), aisle (0.5 -> 1.0), and locker model scale (2 -> 0.8 m each,
+    // so two lockers + 0.2 m gap span 1.8 m with 1.0 m pitch).
+    const lockers = layout.entries.find((e) => e.id === "lockers");
+    assert.ok(lockers && lockers.type === "place" && lockers.content.type === "furnishing");
+    const row0 = lockers.content.rows![0]!;
+    near(row0.gap!, 0.2);
+    near(row0.aisle!, 1.0);
+    const lockerModel = row0.pieces[0]!.model;
+    assert.ok("part" in lockerModel);
+    near(lockerModel.scale ?? 1, 2);
+    const scaledLockerWidth = 0.4 * lockerModel.scale!;
+    const scaledPitch = scaledLockerWidth + row0.gap!;
+    const scaledTotalSpan = 2 * scaledLockerWidth + row0.gap!;
+    near(scaledPitch, 1.0);
+    near(scaledTotalSpan, 1.8);
+
+    // Literal override keys (`part`, `copies`, `seed`, `rotation`, `w`) stay intact as data keys
+    // and scale their coordinates/elevations by 2 while keeping headings in degrees unchanged.
+    const overrides = lockers.content.overrides!;
+    assert.equal("scale" in overrides, false);
+    assert.deepEqual(Object.keys(overrides).sort((a, b) => a.localeCompare(b)), [
+      "copies",
+      "part",
+      "rotation",
+      "seed",
+      "w",
+    ]);
+    near(overrides.part!.at.x, 2);
+    near(overrides.part!.at.z, 1);
+    assert.equal(overrides.part!.heading, 45);
+    near(overrides.part!.elevation!, 0.4);
+    near(overrides.copies!.at.x, -2);
+    near(overrides.copies!.at.z, 0.5);
+    assert.equal(overrides.copies!.heading, 90);
+    near(overrides.copies!.elevation!, 0.2);
+    near(overrides.seed!.at.x, 1);
+    near(overrides.seed!.at.z, -1);
+    assert.equal(overrides.seed!.heading, 180);
+    near(overrides.seed!.elevation!, 0.6);
+    near(overrides.rotation!.at.x, 4);
+    near(overrides.rotation!.at.z, 2);
+    assert.equal(overrides.rotation!.heading, 270);
+    near(overrides.rotation!.elevation!, 0.8);
+    near(overrides.w!.at.x, -4);
+    near(overrides.w!.at.z, -2);
+    assert.equal(overrides.w!.heading, 30);
+    near(overrides.w!.elevation!, 1.0);
+  });
 });

@@ -39,7 +39,7 @@ export function scalePartSpacePayload(
     };
   }
   const layout = space.layout !== undefined
-    ? (scaleLayoutNode(space.layout, scale, undefined) as IAutoMoviePartSpace.Layout)
+    ? (scaleLayoutNode(space.layout, scale, undefined, false) as IAutoMoviePartSpace.Layout)
     : undefined;
   const places: readonly IAutoMoviePartPlacement[] = space.places.map((place) =>
     scalePlacement(place, scale),
@@ -479,8 +479,8 @@ const LAYOUT_OPAQUE_KEYS: ReadonlySet<string> = new Set([
   "risePerX",
   "risePerZ",
   "maximumSlope",
-  "cut",
-  "fill",
+  "slopes",
+  "values",
   "metallic",
   "fraction",
   "share",
@@ -489,7 +489,6 @@ const LAYOUT_OPAQUE_KEYS: ReadonlySet<string> = new Set([
   "density",
   "densityKgPerM3",
   "count",
-  "rows",
   "columns",
   "cols",
   "segments",
@@ -510,6 +509,7 @@ function scaleLayoutNode(
   node: unknown,
   scale: number,
   inheritedMetre: boolean | undefined,
+  inLiteralMap: boolean,
 ): unknown {
   if (typeof node === "number") {
     return inheritedMetre === true ? node * scale : node;
@@ -520,7 +520,7 @@ function scaleLayoutNode(
     let out: unknown[] | undefined;
     for (let i: number = 0; i < node.length; ++i) {
       const item = node[i];
-      const mapped = scaleLayoutNode(item, scale, inheritedMetre);
+      const mapped = scaleLayoutNode(item, scale, inheritedMetre, false);
       if (out !== undefined) out[i] = mapped;
       else if (!Object.is(mapped, item)) {
         out = node.slice(0, i);
@@ -530,14 +530,38 @@ function scaleLayoutNode(
     return out ?? node;
   }
   const record = node as Readonly<Record<string, unknown>>;
+  if (inLiteralMap) {
+    // Literal string-keyed maps (`furnishing.overrides`, `object.anchors`) hold user keys such as
+    // `"part"`, `"copies"`, `"seed"`, or `"rotation"` that must never be treated as schema fields.
+    let out: Record<string, unknown> | undefined;
+    const entries = Object.entries(record);
+    for (let i: number = 0; i < entries.length; ++i) {
+      const [key, value] = entries[i]!;
+      const mapped = scaleLayoutNode(value, scale, undefined, false);
+      if (out !== undefined) out[key] = mapped;
+      else if (!Object.is(mapped, value)) {
+        out = copyPrefix(entries, i);
+        out[key] = mapped;
+      }
+    }
+    return out ?? node;
+  }
   // Part uses embedded inside a layout (e.g., object/deck/opening fill/furnishing/car)
   // compose the enclosing space's scale onto `use.scale` once.
-  if ("part" in record) {
+  if (
+    "part" in record &&
+    record.part !== null &&
+    typeof record.part === "object" &&
+    "type" in (record.part as Readonly<Record<string, unknown>>)
+  ) {
     return scalePartUse(record as unknown as IAutoMoviePartUse, scale);
   }
   // Skip quaternions, compiler references, raw meshes and nested spaces.
   if (
-    "w" in record ||
+    (typeof record.w === "number" &&
+      typeof record.x === "number" &&
+      typeof record.y === "number" &&
+      typeof record.z === "number") ||
     (record.type === "reference" && typeof record.target === "string") ||
     (record.type === "mesh" && record.mesh !== undefined && typeof record.mesh === "object") ||
     record.type === "space"
@@ -563,14 +587,34 @@ function scaleLayoutNode(
       if (out !== undefined) out[key] = value;
       continue;
     }
-    // `roughness` is a scalar ratio on finishes/noise, or `{ floor, wall }` metre bands on enclosed regions.
-    if (key === "roughness" && typeof value === "number") {
+    // `roughness` (finish/noise), `rows` (relief grid count), and `cut`/`fill` (grade slopes)
+    // are dimensionless when numeric, whereas `furnishing.rows`, `opening.fill`, and `enclosed.roughness`
+    // are structured payloads containing metric fields or part uses.
+    if (
+      (key === "roughness" || key === "rows" || key === "cut" || key === "fill") &&
+      typeof value === "number"
+    ) {
       if (out !== undefined) out[key] = value;
       continue;
     }
     // `wall` is a numeric thickness on carrier casings/doors, or a reference object on building openings.
     if (key === "wall" && typeof value === "number") {
       const mapped = value * scale;
+      if (out !== undefined) out[key] = mapped;
+      else if (!Object.is(mapped, value)) {
+        out = copyPrefix(entries, i);
+        out[key] = mapped;
+      }
+      continue;
+    }
+    // `furnishing.overrides` and `object.anchors` are literal-keyed maps whose values hold metric fields.
+    if (
+      (key === "overrides" || key === "anchors") &&
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value)
+    ) {
+      const mapped = scaleLayoutNode(value, scale, undefined, true);
       if (out !== undefined) out[key] = mapped;
       else if (!Object.is(mapped, value)) {
         out = copyPrefix(entries, i);
@@ -595,7 +639,7 @@ function scaleLayoutNode(
     } else {
       childMetre = inheritedMetre;
     }
-    const mapped = scaleLayoutNode(value, scale, childMetre);
+    const mapped = scaleLayoutNode(value, scale, childMetre, false);
     if (out !== undefined) out[key] = mapped;
     else if (!Object.is(mapped, value)) {
       out = copyPrefix(entries, i);
