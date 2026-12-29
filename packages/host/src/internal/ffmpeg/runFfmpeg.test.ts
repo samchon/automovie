@@ -3,6 +3,7 @@ import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
+import { runHostCommand } from "../command/runHostCommand";
 import type { IStandInChild } from "../test/process/IStandInChild";
 import { createStandInChild } from "../test/process/createStandInChild";
 import { runFfmpeg } from "./runFfmpeg";
@@ -34,6 +35,62 @@ afterEach((): void => {
 });
 
 describe("runFfmpeg", (): void => {
+  test.each(["SIGINT", "SIGTERM"] as const)(
+    "releases a blocked encoder input and both output pipes on command %s",
+    async (name) => {
+      const before = { SIGINT: process.rawListeners("SIGINT"), SIGTERM: process.rawListeners("SIGTERM") };
+      const events: string[] = [];
+      async function* frames(): AsyncGenerator<Uint8Array> {
+        try {
+          yield Uint8Array.of(1);
+          assert.fail("Read past the blocked frame");
+        } finally {
+          events.push("released");
+        }
+      }
+      play = (child) => {
+        child.take = () => {
+          // Leave the write pending until cancellation closes the child.
+          child.stderr.write("encoding");
+          child.stdout!.write("ready");
+        };
+        child.on("killed", (signal: string) => {
+          events.push(signal);
+          setImmediate(() => child.exit(null, signal));
+        });
+        child.on("close", () => events.push("closed"));
+      };
+      await assert.rejects(runHostCommand([{
+        name: "encode", forms: ["encode"], summary: "Encode.", options: [],
+        async run({ signal }) {
+          await runFfmpeg("encoder", [], undefined, {
+            signal,
+            stdin: frames(),
+            stderr: (text) => { events.push(text); },
+            stdout(chunk) {
+              events.push(chunk.toString());
+              const added = process.rawListeners(name).filter((fn) => !before[name].includes(fn));
+              assert.equal(added.length, 1);
+              added[0]!.call(process, name);
+            },
+          });
+          return 0;
+        },
+      }], ["node", "automovie", "encode"], "film", "bin"), (error: unknown) => {
+        assert.ok(error instanceof Error && error.cause instanceof Error);
+        assert.equal(error.message, `Interrupted by ${name}.`);
+        assert.equal(error.cause.message, "FFmpeg encoder was stopped");
+        return true;
+      });
+      assert.deepEqual(events, ["encoding", "ready", "SIGTERM", "closed", "released"]);
+      const child = children[0]!;
+      assert.deepEqual(child.kills, ["SIGTERM"]);
+      for (const pipe of [child.stdin, child.stdout, child.stderr]) assert.ok(pipe?.destroyed);
+      assert.deepEqual(process.rawListeners("SIGINT"), before.SIGINT);
+      assert.deepEqual(process.rawListeners("SIGTERM"), before.SIGTERM);
+    },
+  );
+
   test("resolves with the whole error output on an accepted exit, a character split between chunks included", async (): Promise<void> => {
     play = (child: IStandInChild): void => {
       // U+03C0 is CF 80 in UTF-8.
