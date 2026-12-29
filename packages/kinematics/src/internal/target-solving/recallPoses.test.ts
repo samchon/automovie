@@ -9,6 +9,7 @@ import type { IReplay } from "../span-recalling/IReplay";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseHistory } from "./IPoseHistory";
@@ -258,4 +259,86 @@ test("a repeated component name keeps each occurrence and restores the enclosing
   assert.deepEqual(changed.calls, [2]);
   assert.deepEqual(changed.answers, cold.answers);
   assert.deepEqual(run(2, changed.changes).calls, []);
+});
+
+test("a component ignores edits to unrelated statements while recomputing on referenced or active holding relations", () => {
+  const stated = stateBodies({
+    bodies: [
+      { rig: drawChain("arm", [{ length: 0.5 }, { length: 0.5 }]), fixed: true, values: [{ of: "joint-1", value: 20 }, { of: "joint-2", value: 40 }] },
+      { rig: drawChain("other", [{ length: 0.5 }]), fixed: false },
+    ],
+    statements: [
+      { type: "instant", id: "later", at: { type: "second", second: 2 } },
+      { type: "instant", id: "end", at: { type: "second", second: 3 } },
+      wishFrame({ id: "up", of: onBody("arm", "tip"), hold: { y: 0.8 } }),
+      {
+        type: "relation",
+        id: "futureHold",
+        during: { type: "interval", from: atMoment("later"), to: atMoment("end") },
+        meet: "frames",
+        a: { type: "offset", from: { type: "world" }, by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        b: onBody("other"),
+        hold: {},
+      },
+      {
+        type: "relation",
+        id: "activeHold",
+        during: { type: "interval", from: atMoment("start"), to: atMoment("end") },
+        meet: "frames",
+        a: { type: "offset", from: { type: "world" }, by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        b: onBody("other"),
+        hold: {},
+      },
+    ],
+  });
+  const upIdx = stated.staging.statements.findIndex(({ statement }) => statement.id === "up");
+  const futureIdx = stated.staging.statements.findIndex(({ statement }) => statement.id === "futureHold");
+  const activeIdx = stated.staging.statements.findIndex(({ statement }) => statement.id === "activeHold");
+  assert.ok(upIdx >= 0 && futureIdx >= 0 && activeIdx >= 0);
+
+  const base = askPose(stated, {
+    rounds: 20,
+    second: 0,
+    part: {
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      statements: Int32Array.of(upIdx),
+      after: new Int32Array(),
+    },
+  });
+  const cold = component(base, undefined, 0, "right");
+  assert.equal(cold.calls, 1);
+
+  const bumpFrameZ = (idx: number): AutoMovieKinematicsPoseSolve.IProps => ({
+    ...base,
+    staging: {
+      ...base.staging,
+      statements: base.staging.statements.map((one, i) => {
+        if (i !== idx) return one;
+        const f0 = one.frames[0]!;
+        assert.equal(f0.type, "fixed");
+        return {
+          ...one,
+          frames: [
+            {
+              ...f0,
+              transform: {
+                ...f0.transform,
+                position: { ...f0.transform.position, z: f0.transform.position.z + 0.02 },
+              },
+            },
+            ...one.frames.slice(1),
+          ],
+        };
+      }),
+    },
+  });
+
+  // Editing an unrelated future relation (not in part.statements and not active at second=0) reuses the component.
+  const futureEdited = component(bumpFrameZ(futureIdx), cold.changes, 0, "right");
+  assert.equal(futureEdited.calls, 0);
+  assert.deepEqual(futureEdited.result, cold.result);
+
+  // Editing an active holding relation at second=0 recomputes (holdingRelations sees it).
+  const activeEdited = component(bumpFrameZ(activeIdx), cold.changes, 0, "right");
+  assert.equal(activeEdited.calls, 1);
 });

@@ -211,7 +211,7 @@ describe("A staging that is played from one decision to the next", (): void => {
     const run = (
       staging: IAutoMovieStaging,
       edition: readonly IEditionLeg[],
-      mode: "none" | "all" | "components",
+      mode: "none" | "all" | "components" | "instants",
     ) => {
       const opened = AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => assert.fail("Every rig is inline.") });
       assert.ok(opened.success);
@@ -230,7 +230,8 @@ describe("A staging that is played from one decision to the next", (): void => {
               assert.equal(seen.length, earlier.length);
               assert.ok(earlier.some(({ looks }) => looks.size > 0));
               for (const [index, { looks, solved }] of seen.entries()) {
-                assert.equal(looks.size, 0);
+                if (mode === "instants") assert.equal(looks, earlier[index]!.looks);
+                else assert.equal(looks.size, 0);
                 assert.equal(solved.componentsOnly, true);
                 assert.equal(solved.targets, earlier[index]!.solved.targets);
                 assert.equal(solved.spans, earlier[index]!.solved.spans);
@@ -250,6 +251,20 @@ describe("A staging that is played from one decision to the next", (): void => {
     };
     const cold = (staging: IAutoMovieStaging) => run(staging, [], "none");
     const old = cold(first);
+    const inserted = {
+      ...first, statements: [momentAt("extra", 0.1), ...first.statements],
+    };
+    const shifted = run(inserted, old.legs, "instants");
+    const independent = cold(inserted);
+    assert.deepEqual(shifted.motion, independent.motion);
+    assert.deepEqual(shifted.findings, independent.findings);
+    assert.deepEqual(shifted.played.checked.violations, independent.played.checked.violations);
+    assert.deepEqual(shifted.played.checked.untested, independent.played.checked.untested);
+    const removed = run(first, shifted.legs, "instants");
+    assert.deepEqual(removed.motion, old.motion);
+    assert.deepEqual(removed.findings, old.findings);
+    assert.deepEqual(removed.played.checked.violations, old.played.checked.violations);
+    assert.deepEqual(removed.played.checked.untested, old.played.checked.untested);
     const added = run(second, old.legs, "components");
     const fresh = cold(second);
     assert.deepEqual(added.motion, fresh.motion);
@@ -266,6 +281,8 @@ describe("A staging that is played from one decision to the next", (): void => {
     assert.deepEqual(run(swapped, old.legs, "none").motion, cold(swapped).motion);
     const moved = { ...second, statements: [second.statements.at(-1)!, ...first.statements] };
     assert.deepEqual(run(moved, added.legs, "none").motion, cold(moved).motion);
+    const movedWithInstant = { ...moved, statements: [momentAt("extra", 0.1), ...moved.statements] };
+    assert.deepEqual(run(movedWithInstant, added.legs, "none").motion, cold(movedWithInstant).motion);
   });
 
   const plain: Played = playInLegs(stage([]));

@@ -58,6 +58,12 @@ export function orderFinished(
     assumed: order(finished.assumed, ({ statement }) =>
       stepOfStatement(statement),
     ),
+    told: order(finished.told, ({ bodies, second }) =>
+      stepOf(
+        bodies.flatMap((id) => numbers.get(id) ?? []),
+        second ?? -Infinity,
+      ),
+    ),
   };
 
   function stepOfStatement(statement: number): number {

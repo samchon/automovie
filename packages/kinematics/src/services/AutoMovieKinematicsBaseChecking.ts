@@ -132,6 +132,12 @@ export namespace AutoMovieKinematicsBaseChecking {
      * only with them. Absent, they are not known.
      */
     readonly before?: IAnswers | null;
+
+    /**
+     * Bodies kept unchanged from the prior edition whose final balance answers in this look already
+     * stand as produced by a fresh play. Absent for intermediate looks or edited bodies.
+     */
+    readonly keptBodies?: ReadonlySet<number>;
   }
 
   /** The movement of a common mass, with what it decides. */
@@ -372,7 +378,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    */
   export function prepare(
     props: Pick<IProps, "staging" | "schedule" | "reads">,
+    prior?: IPrepared | null,
   ): IPrepared {
-    return prepareCheck(props);
+    return prepareCheck(props, prior);
   }
 }

@@ -209,14 +209,14 @@ function compareShiftedLooks(
   }
 
   const oldOfNew = new Int32Array(next.length).fill(-1);
-  const matchedOld = new Uint8Array(old.length);
+  const newOfOld = new Int32Array(old.length).fill(-1);
   for (let i: number = 0; i < next.length; ++i) {
     const key = statementKey(next[i]!);
     if (nextCounts.get(key) !== 1) continue;
     const oldIdx = oldByKey.get(key);
     if (oldIdx !== undefined && oldIdx >= 0) {
       oldOfNew[i] = oldIdx;
-      matchedOld[oldIdx] = 1;
+      newOfOld[oldIdx] = i;
     }
   }
 
@@ -293,7 +293,7 @@ function compareShiftedLooks(
   }
   // Removed statements in `old`
   for (let i: number = 0; i < old.length; ++i) {
-    if (matchedOld[i]) continue;
+    if (newOfOld[i]! >= 0) continue;
     const was = old[i]!;
     if (onlyMoves(was)) continue;
     const from = earliestOf(was, before);
@@ -322,11 +322,13 @@ function compareShiftedLooks(
       mapped.push(oldRel);
     }
     if (allMapped) {
-      mapped.sort((a, b) => a - b);
+      // Contact order determines the order of loads and findings.
       const found = oldPhaseMap.get(
         `${phase.interval.start}:${phase.interval.end}:${mapped.join(",")}`,
       );
-      if (found !== undefined) {
+      if (found !== undefined &&
+        Object.is(phase.interval.start, last.schedule.phases[found]!.interval.start) &&
+        Object.is(phase.interval.end, last.schedule.phases[found]!.interval.end)) {
         oldPhaseOfNew[p] = found;
         matchedOldPhase[found] = 1;
         continue;
@@ -374,6 +376,7 @@ function compareShiftedLooks(
       return found;
     },
     oldStatement: (number) => oldOfNew[number] ?? -1,
+    currentStatement: (number) => newOfOld[number] ?? -1,
     oldPhase: (phase) => oldPhaseOfNew[phase] ?? -1,
   };
 }

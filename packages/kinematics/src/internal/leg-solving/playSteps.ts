@@ -132,7 +132,7 @@ export function playSteps(
   beside?: ILooks,
   besideClearances?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>,
 ): IPlayedSteps | IRetimed {
-  const { checkBase, enter: enterCheck, looks }: ReturnType<typeof bindChecks> = bindChecks(
+  const { checkBase, enter: enterCheck, looks, setKeptBodies }: ReturnType<typeof bindChecks> = bindChecks(
     declared.passes,
     beside,
   );
@@ -196,6 +196,12 @@ export function playSteps(
   const leg: IOpenedLeg | null = asked?.open(timed) ?? null;
   const isResumed: boolean = leg !== null && leg.finished !== null;
   if (leg !== null && isResumed) {
+    if (leg.moment === 0) {
+      const keptBodies = new Set<number>();
+      for (let body: number = 0; body < timed.staging.bodies.length; ++body)
+        if (!leg.bodies.has(body)) keptBodies.add(body);
+      setKeptBodies(keptBodies);
+    }
     timed = keepRests(timed, leg);
     movement = valueOrBefore(
       timed.passes,

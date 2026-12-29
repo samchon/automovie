@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IReplay } from "./IReplay";
 import { sameInput } from "./sameInput";
@@ -8,8 +11,9 @@ import { sameInput } from "./sameInput";
  *
  * A hold consults coordinate wishes at both ends. At the initial boundary its
  * posture also depends on the next moment. A stored value can reach back from
- * a later moment. Keep changes to the clock, the selection or the rest of the
- * plan out of this shortcut altogether.
+ * a later moment. A relation whose only change is the transform of its frames
+ * becomes visible no earlier than its own start and moments. Keep changes to
+ * the clock, the selection or the rest of the plan out of this shortcut altogether.
  */
 export function firstChangedWish(
   was: IReplay.IGround,
@@ -37,9 +41,26 @@ export function firstChangedWish(
     if (sameInput(prior, one)) continue;
     const { statement, ...fields } = one;
     const { statement: former, ...wasRead } = prior;
+    if (statement.type !== former.type || one.from < 0 || statement.id !== former.id)
+      return -Infinity;
+    if (statement.type === "relation" && former.type === "relation") {
+      if (
+        one.to < 0 ||
+        !sameInput(withoutFrames(fields), withoutFrames(wasRead)) ||
+        !sameInput(withoutRelationFrames(statement), withoutRelationFrames(former)) ||
+        !sameFrameTopology(wasRead.frames, fields.frames)
+      )
+        return -Infinity;
+      let first: number = seconds[one.from]!;
+      for (const moment of one.moments)
+        first = Math.min(first, seconds[moment] ?? -Infinity);
+      for (const cut of one.cuts)
+        first = Math.min(first, seconds[cut] ?? -Infinity);
+      change = Math.min(change, first);
+      continue;
+    }
     if ((statement.type !== "goal" && statement.type !== "keys") ||
-      statement.type !== former.type || !sameInput(fields, wasRead) ||
-      one.from < 0 || statement.id !== former.id) return -Infinity;
+      !sameInput(fields, wasRead)) return -Infinity;
     let first: number = seconds[one.from]!;
     for (const moment of one.moments)
       first =
@@ -80,4 +101,44 @@ export function firstChangedWish(
     change = Math.min(from, change);
   }
   return change;
+}
+
+function withoutFrames(
+  fields: Omit<IAutoMovieResolvedStatement, "statement">,
+): Omit<IAutoMovieResolvedStatement, "statement" | "frames"> {
+  const { frames: _frames, ...rest } = fields;
+  return rest;
+}
+
+function withoutRelationFrames(
+  statement: Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "relation" }>,
+) {
+  const { a: _a, b: _b, ...rest } = statement;
+  return rest;
+}
+
+/** Whether two frame lists preserve every body, link, site, surface and derivation topology. */
+function sameFrameTopology(
+  a: readonly IAutoMovieResolvedFrame[],
+  b: readonly IAutoMovieResolvedFrame[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const left: IAutoMovieResolvedFrame = a[i]!;
+    const right: IAutoMovieResolvedFrame = b[i]!;
+    if (left.type !== right.type) return false;
+    if (left.type === "derived" && right.type === "derived") {
+      const { of: leftOf, ...leftMeta } = left;
+      const { of: rightOf, ...rightMeta } = right;
+      if (!sameInput(leftMeta, rightMeta) || !sameFrameTopology(leftOf, rightOf))
+        return false;
+    } else if (left.type === "fixed" && right.type === "fixed") {
+      const { transform: _lt, ...leftMeta } = left;
+      const { transform: _rt, ...rightMeta } = right;
+      if (!sameInput(leftMeta, rightMeta)) return false;
+    } else if (!sameInput(left, right)) {
+      return false;
+    }
+  }
+  return true;
 }

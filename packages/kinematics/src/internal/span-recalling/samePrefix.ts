@@ -33,7 +33,7 @@ export function samePrefix(
         if (!Object.is(a.coefficients[j], b.coefficients[j])) return false;
       if (a.times[i + 1]! > until) return true;
       if (i + 2 === a.times.length || i + 2 === b.times.length)
-        return a.times.length === b.times.length;
+        return a.times.length === b.times.length && sameInput(a.terminal, b.terminal);
     }
   };
   return before.every((one, index) => {

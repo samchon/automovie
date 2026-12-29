@@ -20,6 +20,7 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { partedAt } from "../least-work/partedAt";
+import { prepareScalarCurveGroupReader } from "../least-work/prepareScalarCurveGroupReader";
 import { readCurveFrame } from "../least-work/readCurveFrame";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IBodyPlacing } from "./IBodyPlacing";
@@ -78,6 +79,18 @@ export function preparePhasePlacing(
     : undefined;
   const activeCurvesByPieces: Map<IAutoMovieResolvedPieces, IActivePieceCurves> = new Map();
   const activeCoordsByBody: Map<number, IActiveBodyCoords> = new Map();
+  const bodyScratch: Map<number, IBodyScratch> = new Map();
+  const frameValuesScratch: Float64Array = new Float64Array(7);
+  const frameChangeScratch: Float64Array = new Float64Array(7);
+
+  function getBodyScratch(body: number, width: number): IBodyScratch {
+    let entry: IBodyScratch | undefined = bodyScratch.get(body);
+    if (entry === undefined) {
+      entry = { values: new Float64Array(width), rates: null };
+      bodyScratch.set(body, entry);
+    }
+    return entry;
+  }
 
   function getActiveCurves(
     body: number,
@@ -123,8 +136,7 @@ export function preparePhasePlacing(
     }
     const entry: IActivePieceCurves = {
       wantedLinks: target,
-      indices: Int32Array.from(indices),
-      curves,
+      read: prepareScalarCurveGroupReader(indices, curves),
     };
     activeCurvesByPieces.set(own, entry);
     return entry;
@@ -333,30 +345,74 @@ export function preparePhasePlacing(
               );
       } else {
         const wantedLinks: Int32Array | null | undefined = linksByBody?.get(body);
-        const values: Float64Array = own.still.slice();
-        const rates = effectiveSpeeds ? new Float64Array(rig.coordinates.length) : null;
-        const { indices: activeIndices, curves: activeCurves } = getActiveCurves(
-          body,
-          own,
-          wantedLinks,
-        );
-        for (let i: number = 0; i < activeIndices.length; ++i) {
-          Cubic.readStagedCurve(
-            activeCurves[i]!,
+        const coordCount: number = rig.coordinates.length;
+        let values: Float64Array;
+        let rates: Float64Array | null;
+        if (own.holder < 0) {
+          const scratch: IBodyScratch = getBodyScratch(body, coordCount);
+          values = scratch.values;
+          values.set(own.still);
+          if (effectiveSpeeds) {
+            if (scratch.rates === null) scratch.rates = new Float64Array(coordCount);
+            else scratch.rates.fill(0);
+            rates = scratch.rates;
+          } else {
+            rates = null;
+          }
+        } else {
+          values = own.still.slice();
+          rates = effectiveSpeeds ? new Float64Array(coordCount) : null;
+        }
+        getActiveCurves(body, own, wantedLinks).read(second, side, values, rates);
+        let root: IAutoMovieRigidTransform;
+        let velocity: Speed | null;
+        if (own.holder < 0) {
+          const fv: Float64Array = frameValuesScratch;
+          const fc: Float64Array | null = effectiveSpeeds ? frameChangeScratch : null;
+          Cubic.readStagedCurve(own.place, second, side, fv, fc, 0);
+          Cubic.readStagedCurve(own.attitude, second, side, fv, fc, 3);
+          const rx: number = fv[3]!;
+          const ry: number = fv[4]!;
+          const rz: number = fv[5]!;
+          const rw: number = fv[6]!;
+          const size: number = Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
+          root = {
+            position: { x: fv[0]!, y: fv[1]!, z: fv[2]! },
+            rotation:
+              size === 1
+                ? { x: rx, y: ry, z: rz, w: rw }
+                : { x: rx / size, y: ry / size, z: rz / size, w: rw / size },
+          };
+          if (fc !== null) {
+            const tx: number = fc[3]!;
+            const ty: number = fc[4]!;
+            const tz: number = fc[5]!;
+            const negW: number = -fc[6]!;
+            const scale: number = (2 * Rotation.RAD2DEG) / (size * size);
+            velocity = {
+              linear: { x: fc[0]!, y: fc[1]!, z: fc[2]! },
+              angular: {
+                x: (tx * rw + rx * negW - (ty * rz - tz * ry)) * scale,
+                y: (ty * rw + ry * negW - (tz * rx - tx * rz)) * scale,
+                z: (tz * rw + rz * negW - (tx * ry - ty * rx)) * scale,
+              },
+            };
+          } else {
+            velocity = null;
+          }
+        } else {
+          const { at: place, raw, size, change } = readCurveFrame(
+            own.place,
+            own.attitude,
             second,
             side,
-            values,
-            rates,
-            activeIndices[i]!,
+            effectiveSpeeds,
           );
+          root = place;
+          velocity = change && readSpeed(change, raw, size);
         }
-        const { at: place, raw, size, change } = readCurveFrame(
-          own.place, own.attitude, second, side, effectiveSpeeds,
-        );
-        const speed = change && readSpeed(change, raw, size);
-
-        let root = place;
-        let velocity = speed;
+        const place: IAutoMovieRigidTransform = root;
+        const speed: Speed | null = velocity;
         let failure: IAutoMovieStagingResult<Sweep> | null = null;
         if (own.holder >= 0) {
           const frames = staging.statements[own.holder]!.frames;
@@ -504,6 +560,15 @@ interface IActiveBodyCoords {
 
 interface IActivePieceCurves {
   readonly wantedLinks: Int32Array | null;
-  readonly indices: Int32Array;
-  readonly curves: readonly IAutoMovieStagedCurve[];
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    values: Float64Array,
+    rates: Float64Array | null,
+  ) => void;
+}
+
+interface IBodyScratch {
+  readonly values: Float64Array;
+  rates: Float64Array | null;
 }

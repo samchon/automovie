@@ -23,12 +23,21 @@ export function bindChecks(
   let known: IPreparedCheck | null = null;
   let place: string = "";
   let order: number = 0;
+  let keptBodies: ReadonlySet<number> | undefined;
+  const finalSeen: ILast | undefined = [...seen.values()].at(-1);
+  let finalWithKept: ILast | undefined;
   const looks: Map<string, ILast> = new Map();
   return {
     looks,
     enter: (name) => {
       place = name;
       order = 0;
+    },
+    setKeptBodies: (bodies) => {
+      keptBodies = bodies.size > 0 ? bodies : undefined;
+      finalWithKept = finalSeen !== undefined && keptBodies !== undefined
+        ? { ...finalSeen, keptBodies }
+        : undefined;
     },
     checkBase: (unit, props) => {
       if (props.prepared !== undefined) return checkBase(unit, props);
@@ -40,8 +49,14 @@ export function bindChecks(
       )
         known = prepareCheck(props, known);
       const name: string = `${place}/${order++}`;
-      const beside: ReadonlySet<ILast | undefined> =
-        new Set([seen.get(name), ...(props.last === null ? [[...seen.values()].at(-1)] : [])]);
+      const namedSeen: ILast | undefined = seen.get(name);
+      const tailSeen: ILast | undefined = props.last === null || keptBodies !== undefined
+        ? (finalWithKept ?? finalSeen)
+        : undefined;
+      const beside: ReadonlySet<ILast | undefined> = new Set([
+        namedSeen === finalSeen && finalWithKept !== undefined ? finalWithKept : namedSeen,
+        tailSeen,
+      ]);
       const found: ReturnType<IPasses["checkBase"]> =
         checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((
           one,
@@ -72,4 +87,7 @@ interface IBoundChecks extends Pick<IPasses, "checkBase"> {
 
   /** Name the part of the play that follows. Its looks are counted from there. */
   readonly enter: (name: string) => void;
+
+  /** Record bodies kept unchanged from the prior edition so their final balance answers stand. */
+  readonly setKeptBodies: (bodies: ReadonlySet<number>) => void;
 }

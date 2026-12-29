@@ -63,6 +63,13 @@ test("both sides of a seam belong to the solved prefix, later pieces do not", ()
       assert.equal(samePrefix([one], [{ ...one, coordinates: [changed] }], 1), expected);
     }
     assert.equal(samePrefix([one], [{ ...one, holder: 1 }], 1), false);
+    const ending = (value: number) => ({
+      ...one, coordinates: [{ ...curve, terminal: Float64Array.of(value) }],
+    });
+    assert.equal(samePrefix([ending(1)], [ending(2)], 2.99), true);
+    assert.equal(samePrefix([ending(1)], [ending(2)], 3), false);
+    assert.equal(samePrefix([ending(0)], [ending(-0)], 4), false);
+    assert.equal(samePrefix([ending(1)], [ending(1)], 4), true);
     const repeated = { ...curve, repeats: { count: 2, rise: Float64Array.of(1) } };
     assert.equal(samePrefix([one], [{ ...one, coordinates: [repeated] }], 1), false);
     const still = (value: number) => ({
@@ -135,4 +142,96 @@ test("sameInput compares nested structures iteratively without recursing, preser
   };
   assert.equal(sameInput(chain(20000, 1), chain(20000, 1)), true);
   assert.equal(sameInput(chain(20000, 1), chain(20000, -1)), false);
+});
+
+test("firstChangedWish localizes transform-only relation edits to the relation start and rejects structural changes", () => {
+  const drive = createDrive([
+    momentAt("t1", 1),
+    momentAt("t2", 2),
+    {
+      type: "relation",
+      id: "hold1",
+      during: { type: "interval", from: atMoment("t1"), to: atMoment("t2") },
+      meet: "frames",
+      a: {
+        type: "offset",
+        from: { type: "world" },
+        by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      b: onBody("crate"),
+      hold: {},
+    },
+  ]);
+  withTimed(drive, (timed) => {
+    const { staging, reads, schedule, begin, cut, rates, holders, opened, tracks, ways, rolling } = timed;
+    const relIndex = staging.statements.findIndex(({ statement }) => statement.id === "hold1");
+    assert.ok(relIndex >= 0);
+    const was: IReplay.IGround = {
+      staging, schedule, reads, begin, cut, rates, holders, opened, tracks, ways, rolling,
+    };
+    const orig = staging.statements[relIndex]!;
+    const relation = orig.statement;
+    assert.equal(relation.type, "relation");
+    const origA = relation.a;
+    assert.equal(origA.type, "offset");
+    const frame0 = orig.frames[0]!;
+    assert.equal(frame0.type, "fixed");
+    // Transform-only edit on a relation frame returns its start second (1), not -Infinity.
+    const movedStaging = {
+      ...staging,
+      statements: staging.statements.map((one, index) =>
+        index !== relIndex
+          ? one
+          : {
+              ...one,
+              statement: {
+                ...relation,
+                a: {
+                  ...origA,
+                  by: {
+                    ...origA.by,
+                    position: { ...origA.by.position, z: 0.02 },
+                  },
+                },
+              },
+              frames: [
+                {
+                  ...frame0,
+                  transform: {
+                    ...frame0.transform,
+                    position: { ...frame0.transform.position, z: frame0.transform.position.z + 0.02 },
+                  },
+                },
+                ...orig.frames.slice(1),
+              ],
+            },
+      ),
+    };
+    assert.equal(firstChangedWish(was, { ...was, staging: movedStaging }), 1);
+
+    // Changing a structural relation field (meet / hold / rank) still falls back to -Infinity.
+    const structuralStaging = {
+      ...staging,
+      statements: staging.statements.map((one, index) =>
+        index !== relIndex
+          ? one
+          : { ...one, statement: { ...relation, meet: "surfaces" as const } },
+      ),
+    };
+    assert.equal(firstChangedWish(was, { ...was, staging: structuralStaging }), -Infinity);
+
+    // Changing frame topology (link index) falls back to -Infinity.
+    const topologyStaging = {
+      ...staging,
+      statements: staging.statements.map((one, index) =>
+        index !== relIndex
+          ? one
+          : {
+              ...one,
+              frames: [{ ...frame0, body: 0 }, ...orig.frames.slice(1)],
+            },
+      ),
+    };
+    assert.equal(firstChangedWish(was, { ...was, staging: topologyStaging }), -Infinity);
+  });
 });
