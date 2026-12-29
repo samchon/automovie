@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMoviePart,
@@ -10,8 +9,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
+import { AutoMovieRenderSceneResource } from "../../scene/assembly/AutoMovieRenderSceneResource";
 import { AutoMovieRenderPreparedModel } from "../../scene/mesh/AutoMovieRenderPreparedModel";
-import type { IAutoMovieRenderDrawingGroup } from "../../scene/mesh/IAutoMovieRenderDrawingGroup";
 import type { IAutoMovieRenderLookDiagnostics } from "../../scene/mesh/IAutoMovieRenderLookDiagnostics";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { applyBandClippingShading } from "../surface-shaders/applyBandClippingShading";
@@ -21,8 +21,10 @@ import { readBufferAttribute } from "./readBufferAttribute";
 function keyedSignLeaf(options: {
   readonly redColor?: string;
   readonly blueColor?: string;
+  readonly depth?: number;
   readonly insertBeforeRed?: boolean;
   readonly imageScale?: readonly [number, number];
+  readonly imageOffset?: readonly [number, number];
   readonly band?: readonly [number, number];
 }): IAutoMoviePartLeaf {
   const segments: {
@@ -48,7 +50,7 @@ function keyedSignLeaf(options: {
     element: {
       shape: {
         type: "extrusion",
-        depth: 0.04,
+        depth: options.depth ?? 0.04,
         outer: [],
         keyedOuter: {
           start: { x: 0, y: 0 },
@@ -84,7 +86,7 @@ function keyedSignLeaf(options: {
                 id: "sign-label",
                 chart: "planar" as const,
                 scaleMeters: options.imageScale ?? [0.2, 0.1],
-                offsetMeters: [0.01, 0.02],
+                offsetMeters: options.imageOffset ?? [0.01, 0.02],
                 rotationDeg: 15,
                 ...(options.band !== undefined ? { band: options.band } : {}),
               },
@@ -122,7 +124,12 @@ function signModel(
     }
   > = {
     sign: {
-      part: keyedSignLeaf(options),
+      part: {
+        ...keyedSignLeaf(options),
+        ports: {
+          mount: { frame: { xyz: [0.5, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        },
+      },
       ...(options.mirror !== undefined ? { mirror: options.mirror } : {}),
     },
   };
@@ -147,16 +154,6 @@ function signModel(
       b: { frame: { xyz: [0.03, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
     },
   };
-  // Attach sign port and chain N unrelated boxes so they stay disjoint in space.
-  uses.sign = {
-    part: {
-      ...keyedSignLeaf(options),
-      ports: {
-        mount: { frame: { xyz: [0.5, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
-      },
-    },
-    ...(options.mirror !== undefined ? { mirror: options.mirror } : {}),
-  };
   for (let i: number = 0; i < extraCount; ++i) {
     const key: string = `peg-${i}`;
     uses[key] = { part: boxPart };
@@ -180,6 +177,51 @@ function signModel(
   };
 }
 
+function mugModel(options: {
+  readonly id?: string;
+  readonly radius?: number;
+  readonly height?: number;
+  readonly scaleMeters: readonly [number, number];
+  readonly offsetMeters: readonly [number, number];
+  readonly band: readonly [number, number];
+  readonly color?: string;
+}): IAutoMoviePartModel {
+  const radius: number = options.radius ?? 0.04;
+  const height: number = options.height ?? 0.1;
+  return {
+    type: "part-model",
+    id: options.id ?? "ceramic-mug",
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "cylinder", radius, height },
+          material: "ceramic",
+          color: options.color ?? "#e6e6e0",
+          roughness: 0.35,
+          weight: { type: "measured", kg: 0.35 },
+        },
+        layers: [
+          {
+            type: "coat",
+            order: 1,
+            faces: ["side"],
+            color: "#ffffff",
+            image: {
+              id: "mug-print",
+              chart: "cylinder",
+              scaleMeters: options.scaleMeters,
+              offsetMeters: options.offsetMeters,
+              band: options.band,
+            },
+          },
+        ],
+        ports: {},
+      },
+    },
+  };
+}
+
 function triangleCountOf(mesh: THREE.Mesh): number {
   const index = mesh.geometry.getIndex();
   if (index !== null) return index.count / 3;
@@ -187,26 +229,42 @@ function triangleCountOf(mesh: THREE.Mesh): number {
 }
 
 describe("Render #8822 drawing groups, band clipping and in-place applyLook", (): void => {
-  test("Consume disjoint drawnOnly chunks, metric texture transforms, band clipping via provenance and segment/mirror stability without duplicate solids", (): void => {
+  test("Consume real Compiler signpost and mug-band models automatically without caller options, single metric texture scaling, band clipping and segment/mirror stability", (): void => {
+    const execs: string[] = [];
+    const countExec = (name: string): number =>
+      execs.filter((n: string): boolean => n === name).length;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") execs.push(name);
+      },
+    });
+
+    // 1. Public Signpost path through Compiler parts.appearance + model.product(scene) -> Render (NO options.drawingGroups!).
     const spec: IAutoMoviePartModel = signModel("painted-sign", {
       redColor: "#cc2222",
       blueColor: "#2244cc",
       imageScale: [0.2, 0.1],
+      imageOffset: [0.01, 0.02],
       band: [0.02, 0.08],
     });
+    assert.ok(compiler.parts.replace([spec]).success);
 
-    // Compile via Geometry assemblePart (real #8822 producer of disjoint chunks + drawingGroups).
-    const assembled = AutoMovieGeometryModel.assemblePart({
-      id: spec.id,
-      root: spec.root,
-    });
-    assert.ok(assembled.success, JSON.stringify(assembled.success ? null : assembled.errors));
-    const model: IAutoMovieModel = assembled.value.scene;
-    const drawingGroups: readonly IAutoMovieRenderDrawingGroup[] =
-      assembled.value.drawingGroups ?? [];
-    assert.ok(drawingGroups.length >= 4, `expected red, blue, front, and base chunks; got ${drawingGroups.length}`);
+    const signRef = { type: "reference" as const, target: "part-model" as const, id: "painted-sign" };
+    const appearanceRes = compiler.parts.appearance("painted-sign");
+    const sceneRes = compiler.model.product(signRef, { type: "scene" });
+    assert.ok(appearanceRes.success, JSON.stringify(appearanceRes.success ? null : appearanceRes.errors));
+    assert.ok(sceneRes.success, JSON.stringify(sceneRes.success ? null : sceneRes.errors));
+    assert.deepEqual(sceneRes.value, appearanceRes.value);
+    const model: IAutoMovieModel = appearanceRes.value;
+    const drawingGroups = model.drawingGroups ?? [];
+    assert.ok(
+      drawingGroups.length >= 4,
+      `expected Compiler to attach red, blue, front, and base drawingGroups; got ${drawingGroups.length}`,
+    );
 
-    const nonEmptySolidParts = Object.entries(assembled.value.solids).filter(
+    const solidsRes = compiler.model.product(signRef, { type: "solids" });
+    assert.ok(solidsRes.success);
+    const nonEmptySolidParts = Object.entries(solidsRes.value).filter(
       ([, shapes]) => shapes.length > 0,
     );
     // Only the primary chunk carries the physical solid; secondary drawnOnly chunks add zero duplicate solids.
@@ -219,18 +277,23 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
       return tex;
     };
 
-    const prepared = AutoMovieRenderPreparedModel.prepare(model, resolveTexture, {
-      drawingGroups,
-    });
+    // Prepare WITHOUT options.drawingGroups — automatic adoption directly from Compiler's IAutoMovieModel.
+    const prepared = AutoMovieRenderPreparedModel.prepare(model, resolveTexture);
     const instance = prepared.instantiate();
+    // Also verify single-placement public consumer AutoMovieRenderSceneLayout.buildModel adopts automatically.
+    const builtSingle = AutoMovieRenderSceneLayout.buildModel(model, resolveTexture);
     try {
-      // Exact 1:1 mesh count with compiled disjoint chunks (zero redundant meshes).
       assert.equal(instance.model.parts.size, model.parts.length);
+      assert.equal(builtSingle.parts.size, model.parts.length);
       // Zero spurious self-overlap draw faults between disjoint chunks of the same logical sign.
-      const overlaps = readDrawFaults(instance.model.object).filter(
-        ({ code }): boolean => code === "part-overlap",
+      assert.deepEqual(
+        readDrawFaults(instance.model.object).filter(({ code }): boolean => code === "part-overlap"),
+        [],
       );
-      assert.deepEqual(overlaps, []);
+      assert.deepEqual(
+        readDrawFaults(builtSingle.object).filter(({ code }): boolean => code === "part-overlap"),
+        [],
+      );
 
       const redGroup = drawingGroups.find(({ zoneId }): boolean => zoneId === "zone-red");
       const blueGroup = drawingGroups.find(({ zoneId }): boolean => zoneId === "zone-blue");
@@ -270,20 +333,37 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
       assert.ok(blueMat.color.b > blueMat.color.r * 4, "blue zone actually blue");
       assert.ok(baseMat.color.r > 0.4 && baseMat.color.g > 0.4, "unaffected cap keeps warm base wood");
 
-      // Metric texture transform (reciprocal metres per repeat, offset, rotation) applied onto front map.
+      // Single texture scaling: raw mesh UVs stay in surface metres (not pre-divided by scaleMeters),
+      // while baseColorTexture.transform carries reciprocal metres-per-repeat and negative metric offset once.
+      const frontUv = readBufferAttribute(frontMesh.geometry, "uv");
+      let maxRawU: number = -Infinity;
+      let maxRawV: number = -Infinity;
+      for (let i: number = 0; i < frontUv.count; ++i) {
+        if (frontUv.getX(i) > maxRawU) maxRawU = frontUv.getX(i);
+        if (frontUv.getY(i) > maxRawV) maxRawV = frontUv.getY(i);
+      }
+      assert.ok(Math.abs(maxRawU - 0.2) < 1e-5, `expected raw surface-metre max U=0.2, got ${maxRawU}`);
+      assert.ok(Math.abs(maxRawV - 0.1) < 1e-5, `expected raw surface-metre max V=0.1, got ${maxRawV}`);
+
       assert.ok(frontMat.map !== null);
       assert.ok(Math.abs(frontMat.map.repeat.x - 5) < 1e-6); // 1 / 0.2
       assert.ok(Math.abs(frontMat.map.repeat.y - 10) < 1e-6); // 1 / 0.1
-      assert.ok(Math.abs(frontMat.map.offset.x - 0.05) < 1e-6); // 0.01 / 0.2
-      assert.ok(Math.abs(frontMat.map.offset.y - 0.2) < 1e-6); // 0.02 / 0.1
+      assert.ok(Math.abs(frontMat.map.offset.x - -0.05) < 1e-6); // -0.01 / 0.2
+      assert.ok(Math.abs(frontMat.map.offset.y - -0.2) < 1e-6); // -0.02 / 0.1
       assert.ok(Math.abs(frontMat.map.rotation - (15 * Math.PI) / 180) < 1e-6);
       assert.equal(frontMat.map.colorSpace, THREE.SRGBColorSpace);
 
-      // Band clipping provenance attached strictly to the front band material, never leaking to red/blue/base.
+      // Automatic band clipping attached strictly to front band material on both prepared and buildModel paths.
       assert.deepEqual(frontMat.userData.automovieBand, [0.02, 0.08]);
       assert.equal(redMat.userData.automovieBand, undefined);
       assert.equal(baseMat.userData.automovieBand, undefined);
       assert.deepEqual(frontMesh.userData.automovieDrawingGroup, frontGroup);
+      const singleFrontMesh = builtSingle.parts.get(frontGroup.partId)!;
+      assert.ok(isMesh(singleFrontMesh));
+      assert.deepEqual(
+        (singleFrontMesh.material as THREE.MeshPhysicalMaterial).userData.automovieBand,
+        [0.02, 0.08],
+      );
 
       // Compile front material's shader patch and verify mapSample is gated by uAutomovieBand (not edge-clamped smear).
       const shader = {
@@ -327,25 +407,21 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         badBandMat.dispose();
       }
     } finally {
+      AutoMovieRenderSceneResource.createSubtreeRetirement(builtSingle.object)();
       instance.dispose();
       prepared.dispose();
-      for (const tex of resolvedTextures) tex.dispose();
     }
 
-    // Segment insertion before painted segment + mirroring still binds red/blue materials to their keyed faces cleanly.
+    // 2. Segment insertion before painted key + mirroring through real Compiler -> Render (NO options).
     for (const variant of [
       signModel("sign-inserted", { insertBeforeRed: true, redColor: "#cc2222", blueColor: "#2244cc" }),
       signModel("sign-mirrored", { mirror: "x", redColor: "#cc2222", blueColor: "#2244cc" }),
     ]) {
-      const assembledVar = AutoMovieGeometryModel.assemblePart({
-        id: variant.id,
-        root: variant.root,
-      });
-      assert.ok(assembledVar.success);
-      const varGroups = assembledVar.value.drawingGroups ?? [];
-      const prepVar = AutoMovieRenderPreparedModel.prepare(assembledVar.value.scene, undefined, {
-        drawingGroups: varGroups,
-      });
+      assert.ok(compiler.parts.replace([variant]).success);
+      const varApp = compiler.parts.appearance(variant.id);
+      assert.ok(varApp.success);
+      const varGroups = varApp.value.drawingGroups ?? [];
+      const prepVar = AutoMovieRenderPreparedModel.prepare(varApp.value);
       const instVar = prepVar.instantiate();
       try {
         const rGrp = varGroups.find(({ zoneId }): boolean => zoneId === "zone-red");
@@ -371,136 +447,161 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
       }
     }
 
-    // Cylindrical mug wall with unwrapped surface-metres chart (R * deltaTheta, y - y0)
-    // from +X toward +Z, seam-duplicated vertices at theta=0 and theta=2*pi with matching normals,
-    // reciprocal metres-per-repeat texture transform, and clipped height band [0.02, 0.08].
+    // 3. Public Mug-Band path through real Compiler + Geometry 4891421c9ec cylinder chart -> Render (NO options).
     const radius: number = 0.04;
     const height: number = 0.1;
-    const segs: number = 16;
-    const mugPositions: number[] = [];
-    const mugNormals: number[] = [];
-    const mugUvs: number[] = [];
-    const mugIndices: number[] = [];
-    for (let i: number = 0; i <= segs; ++i) {
-      const theta: number = (i / segs) * 2 * Math.PI;
-      const nx: number = Math.cos(theta);
-      const nz: number = Math.sin(theta);
-      const uMeters: number = radius * theta;
-      mugPositions.push(radius * nx, 0, radius * nz);
-      mugNormals.push(nx, 0, nz);
-      mugUvs.push(uMeters, 0);
-      mugPositions.push(radius * nx, height, radius * nz);
-      mugNormals.push(nx, 0, nz);
-      mugUvs.push(uMeters, height);
-    }
-    for (let i: number = 0; i < segs; ++i) {
-      const a: number = 2 * i;
-      const b: number = a + 1;
-      const c: number = a + 2;
-      const d: number = a + 3;
-      mugIndices.push(a, c, d, a, d, b);
-    }
     const circumference: number = 2 * Math.PI * radius;
-    const mugModel: IAutoMovieModel = {
-      id: "mug",
-      name: "mug",
-      origin: "generated",
-      body: null,
-      asset: null,
-      materials: [
-        {
-          id: "mug-band-mat",
-          name: "mug-band-mat",
-          baseColor: { r: 0.9, g: 0.9, b: 0.88, a: 1, hex: "#e6e6e0" },
-          metallic: 0,
-          roughness: 0.35,
-          emissive: null,
-          opacity: 1,
-          baseColorTexture: {
-            asset: "mug-print",
-            texCoord: 0,
-            coordinateSource: "surface-metres",
-            colorSpace: "srgb",
-            transform: {
-              scale: { x: 1 / circumference, y: 1 / 0.06 },
-              offset: { x: 0, y: -0.02 / 0.06 },
-              rotationDeg: 0,
-            },
-          },
-        },
-      ],
-      parts: [
-        {
-          id: "mug#wall",
-          name: "mug",
-          attachedBone: null,
-          transform: null,
-          material: "mug-band-mat",
-          geometry: {
-            type: "mesh",
-            mesh: {
-              positions: mugPositions,
-              normals: mugNormals,
-              uvs: mugUvs,
-              indices: mugIndices,
-              skin: null,
-            },
-          },
-        },
-      ],
-    };
-    const mugGroups: readonly IAutoMovieRenderDrawingGroup[] = [
-      {
-        partId: "mug#wall",
-        occurrence: ["mug"],
-        face: "side",
-        material: "mug-band-mat",
-        band: [0.02, 0.08],
-      },
-    ];
-    const mugTex: THREE.Texture = new THREE.Texture();
-    const mugPrep = AutoMovieRenderPreparedModel.prepare(
-      mugModel,
-      (): THREE.Texture => mugTex,
-      { drawingGroups: mugGroups },
-    );
+    const mug1: IAutoMoviePartModel = mugModel({
+      radius,
+      height,
+      scaleMeters: [circumference, 0.06],
+      offsetMeters: [0, 0.02],
+      band: [0.02, 0.08],
+    });
+    execs.length = 0;
+    assert.ok(compiler.parts.replace([mug1]).success);
+    const mugApp1 = compiler.parts.appearance("ceramic-mug");
+    assert.ok(mugApp1.success, JSON.stringify(mugApp1.success ? null : mugApp1.errors));
+    assert.equal(countExec("partModel.compile"), 1);
+    const mugGroups = mugApp1.value.drawingGroups ?? [];
+    const sideGroup = mugGroups.find(({ face }): boolean => face === "side");
+    const capGroup = mugGroups.find(({ face }): boolean => face === null);
+    assert.ok(sideGroup !== undefined && capGroup !== undefined);
+
+    const mugPrep = AutoMovieRenderPreparedModel.prepare(mugApp1.value, resolveTexture);
     const mugInst = mugPrep.instantiate();
     try {
-      const wallMesh = mugInst.model.parts.get("mug#wall")!;
-      assert.ok(isMesh(wallMesh));
-      const uvAttr = readBufferAttribute(wallMesh.geometry, "uv");
-      const normAttr = readBufferAttribute(wallMesh.geometry, "normal");
-      // Seam endpoints share position & normal (+X) while carrying distinct unwrapped U (0 vs 2*pi*R).
-      assert.ok(Math.abs(uvAttr.getX(0) - 0) < 1e-6);
-      assert.ok(Math.abs(uvAttr.getX(2 * segs) - circumference) < 1e-5);
-      assert.ok(Math.abs(normAttr.getX(0) - normAttr.getX(2 * segs)) < 1e-6);
-      assert.ok(Math.abs(normAttr.getZ(0) - normAttr.getZ(2 * segs)) < 1e-6);
-      // Unwrapped +X toward +Z at theta = pi/2 gives U = R * pi/2.
-      assert.ok(Math.abs(uvAttr.getX(2 * (segs / 4)) - radius * (Math.PI / 2)) < 1e-5);
-      const wallMat = wallMesh.material as THREE.MeshPhysicalMaterial;
-      assert.deepEqual(wallMat.userData.automovieBand, [0.02, 0.08]);
-      assert.ok(wallMat.map !== null);
-      assert.ok(Math.abs(wallMat.map.repeat.x - 1 / circumference) < 1e-6);
-      assert.ok(Math.abs(wallMat.map.repeat.y - 1 / 0.06) < 1e-6);
+      const sideMesh = mugInst.model.parts.get(sideGroup.partId);
+      const capMesh = mugInst.model.parts.get(capGroup.partId);
+      assert.ok(sideMesh !== undefined && isMesh(sideMesh) && capMesh !== undefined && isMesh(capMesh));
+
+      // Verify unwrapped surface-metre cylinder UVs (u in [0, 2*pi*R], v in [0, height], seam-duplicated U endpoints).
+      const uvAttr = readBufferAttribute(sideMesh.geometry, "uv");
+      const posAttr = readBufferAttribute(sideMesh.geometry, "position");
+      const normAttr = readBufferAttribute(sideMesh.geometry, "normal");
+      let minU: number = Infinity;
+      let maxU: number = -Infinity;
+      let minV: number = Infinity;
+      let maxV: number = -Infinity;
+      let seamZeroIdx: number = -1;
+      let seamFullIdx: number = -1;
+      for (let i: number = 0; i < uvAttr.count; ++i) {
+        const u: number = uvAttr.getX(i);
+        const v: number = uvAttr.getY(i);
+        if (u < minU) minU = u;
+        if (u > maxU) maxU = u;
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+        if (Math.abs(u) < 1e-5 && Math.abs(v) < 1e-5) seamZeroIdx = i;
+        if (Math.abs(u - circumference) < 1e-4 && Math.abs(v) < 1e-5) seamFullIdx = i;
+      }
+      assert.ok(Math.abs(minU) < 1e-5 && Math.abs(maxU - circumference) < 1e-4);
+      assert.ok(Math.abs(minV) < 1e-5 && Math.abs(maxV - height) < 1e-5);
+      assert.ok(seamZeroIdx >= 0 && seamFullIdx >= 0 && seamZeroIdx !== seamFullIdx);
+      assert.ok(Math.abs(posAttr.getX(seamZeroIdx) - posAttr.getX(seamFullIdx)) < 1e-5);
+      assert.ok(Math.abs(normAttr.getX(seamZeroIdx) - normAttr.getX(seamFullIdx)) < 1e-5);
+      assert.ok(Math.abs(normAttr.getZ(seamZeroIdx) - normAttr.getZ(seamFullIdx)) < 1e-5);
+
+      // Single texture scaling + automatic band clipping on side only (unaffected caps have no band).
+      const sideMat = sideMesh.material as THREE.MeshPhysicalMaterial;
+      const capMat = capMesh.material as THREE.MeshPhysicalMaterial;
+      assert.deepEqual(sideMat.userData.automovieBand, [0.02, 0.08]);
+      assert.equal(capMat.userData.automovieBand, undefined);
+      assert.ok(sideMat.map !== null);
+      assert.ok(Math.abs(sideMat.map.repeat.x - 1 / circumference) < 1e-6);
+      assert.ok(Math.abs(sideMat.map.repeat.y - 1 / 0.06) < 1e-6);
+      assert.ok(Math.abs(sideMat.map.offset.y - -0.02 / 0.06) < 1e-6);
+
+      // Appearance edit of mug scaleMeters, offsetMeters and band: ZERO Compiler reassembly, ZERO UV/position rebuild!
+      const sideGeoBefore = sideMesh.geometry;
+      const posVerBefore: number = posAttr.version;
+      const uvVerBefore: number = uvAttr.version;
+      const uvSnapshot: Float32Array = Float32Array.from(uvAttr.array as Float32Array);
+      execs.length = 0;
+      const mug2: IAutoMoviePartModel = mugModel({
+        radius,
+        height,
+        scaleMeters: [circumference, 0.04],
+        offsetMeters: [0, 0.03],
+        band: [0.03, 0.07],
+      });
+      assert.ok(compiler.parts.replace([mug2]).success);
+      const mugApp2 = compiler.parts.appearance("ceramic-mug");
+      assert.ok(mugApp2.success);
+      assert.equal(countExec("partModel.compile"), 0);
+      assert.equal(countExec("partModel.forms"), 0);
+
+      let mugDiag: IAutoMovieRenderLookDiagnostics | undefined;
+      mugInst.applyLook({
+        model: mugApp2.value,
+        onDiagnostics: (d): void => {
+          mugDiag = d;
+        },
+      });
+      assert.ok(mugDiag !== undefined);
+      assert.equal(mugDiag.positionUploads, 0);
+      assert.equal(mugDiag.materialsBuilt, 1);
+      assert.equal(mugDiag.meshesUpdated, 1);
+      assert.equal(mugDiag.materialsReused, mugApp2.value.parts.length - 1);
+      assert.equal(sideMesh.geometry, sideGeoBefore);
+      assert.equal(readBufferAttribute(sideMesh.geometry, "position").version, posVerBefore);
+      assert.equal(readBufferAttribute(sideMesh.geometry, "uv").version, uvVerBefore);
+      assert.deepEqual(
+        Array.from(readBufferAttribute(sideMesh.geometry, "uv").array as Float32Array),
+        Array.from(uvSnapshot),
+      );
+      assert.equal(capMesh.material, capMat);
+      const sideMat2 = sideMesh.material as THREE.MeshPhysicalMaterial;
+      assert.deepEqual(sideMat2.userData.automovieBand, [0.03, 0.07]);
+      assert.ok(sideMat2.map !== null);
+      assert.ok(Math.abs(sideMat2.map.repeat.y - 1 / 0.04) < 1e-6);
+      assert.ok(Math.abs(sideMat2.map.offset.y - -0.03 / 0.04) < 1e-6);
+
+      // Positive control: physical radius edit DOES trigger Compiler reassembly.
+      execs.length = 0;
+      assert.ok(
+        compiler.parts.replace([
+          mugModel({
+            radius: 0.045,
+            height,
+            scaleMeters: [2 * Math.PI * 0.045, 0.04],
+            offsetMeters: [0, 0.03],
+            band: [0.03, 0.07],
+          }),
+        ]).success,
+      );
+      assert.ok(compiler.parts.appearance("ceramic-mug").success);
+      assert.equal(countExec("partModel.compile"), 1);
     } finally {
       mugInst.dispose();
       mugPrep.dispose();
-      mugTex.dispose();
+      for (const tex of resolvedTextures) tex.dispose();
     }
   });
 
-  test("Update only changed zone material and band via applyLook with zero position uploads, O(changed) work at N and 2N, sibling isolation and undo", (): void => {
+  test("Update only changed signpost zone material and band via applyLook through real Compiler with zero reassembly, zero UV/position uploads, O(changed) work at N and 2N, sibling isolation and undo", (): void => {
     for (const extraCount of [8, 16]) {
+      const execs: string[] = [];
+      const countExec = (name: string): number =>
+        execs.filter((n: string): boolean => n === name).length;
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute") execs.push(name);
+        },
+      });
       const baseSpec = signModel("sign-n", {
         redColor: "#cc2222",
         blueColor: "#2244cc",
         imageScale: [0.2, 0.1],
+        imageOffset: [0.01, 0.02],
         band: [0.02, 0.08],
         extraBoxCount: extraCount,
       });
-      const asm1 = AutoMovieGeometryModel.assemblePart({ id: baseSpec.id, root: baseSpec.root });
-      assert.ok(asm1.success);
-      const groups1: readonly IAutoMovieRenderDrawingGroup[] = asm1.value.drawingGroups ?? [];
+      assert.ok(compiler.parts.replace([baseSpec]).success);
+      const app1 = compiler.parts.appearance("sign-n");
+      assert.ok(app1.success);
+      assert.equal(countExec("partModel.compile"), 1);
+      const groups1 = app1.value.drawingGroups ?? [];
 
       const textures: THREE.Texture[] = [];
       const resolveTexture = (): THREE.Texture => {
@@ -508,9 +609,8 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         textures.push(t);
         return t;
       };
-      const prepared = AutoMovieRenderPreparedModel.prepare(asm1.value.scene, resolveTexture, {
-        drawingGroups: groups1,
-      });
+      // Automatic adoption from Compiler's IAutoMovieModel (NO options.drawingGroups!).
+      const prepared = AutoMovieRenderPreparedModel.prepare(app1.value, resolveTexture);
       const instance = prepared.instantiate();
       const sibling = prepared.instantiate();
       try {
@@ -522,32 +622,41 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         const frontMesh = instance.model.parts.get(frontGroup.partId)! as THREE.Mesh;
         const siblingRedMesh = sibling.model.parts.get(redGroup.partId)! as THREE.Mesh;
 
-        // Snapshot geometry identity & position buffer versions across every mounted mesh.
+        // Snapshot geometry identity, position versions & UV versions across every mounted mesh.
         const initialGeos = new Map<string, THREE.BufferGeometry>();
         const initialPosVersions = new Map<string, number>();
+        const initialUvVersions = new Map<string, number>();
         for (const [id, node] of instance.model.parts) {
           if (!isMesh(node)) continue;
           initialGeos.set(id, node.geometry);
           initialPosVersions.set(id, readBufferAttribute(node.geometry, "position").version);
+          if (node.geometry.hasAttribute("uv"))
+            initialUvVersions.set(id, readBufferAttribute(node.geometry, "uv").version);
         }
         const initialBlueMat = blueMesh.material;
         const initialFrontMat = frontMesh.material;
         const initialSiblingRedMat = siblingRedMesh.material;
 
-        // 1. Change ONLY zone-red swatch color (#cc2222 -> #22cc44): O(1) material build, 0 position uploads.
+        // 1. Change ONLY zone-red swatch (#cc2222 -> #22cc44): ZERO Compiler reassembly, 0 position/UV uploads, O(1) material build.
+        execs.length = 0;
         const greenSpec = signModel("sign-n", {
           redColor: "#22cc44",
           blueColor: "#2244cc",
           imageScale: [0.2, 0.1],
+          imageOffset: [0.01, 0.02],
           band: [0.02, 0.08],
           extraBoxCount: extraCount,
         });
-        const asm2 = AutoMovieGeometryModel.assemblePart({ id: greenSpec.id, root: greenSpec.root });
-        assert.ok(asm2.success);
+        assert.ok(compiler.parts.replace([greenSpec]).success);
+        const app2 = compiler.parts.appearance("sign-n");
+        assert.ok(app2.success);
+        assert.equal(countExec("partModel.compile"), 0);
+        assert.equal(countExec("partModel.forms"), 0);
+        assert.equal(countExec("partModel.bodyMass"), 0);
 
         let diag1: IAutoMovieRenderLookDiagnostics | undefined;
         instance.applyLook({
-          model: asm2.value.scene,
+          model: app2.value,
           onDiagnostics: (d): void => {
             diag1 = d;
           },
@@ -556,18 +665,16 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         assert.equal(diag1.positionUploads, 0);
         assert.equal(diag1.materialsBuilt, 1);
         assert.equal(diag1.meshesUpdated, 1);
-        assert.equal(diag1.materialsReused, asm2.value.scene.parts.length - 1);
+        assert.equal(diag1.materialsReused, app2.value.parts.length - 1);
         assert.equal(diag1.materialsDisposed, 0); // prior was shared template material, never disposed
         assert.equal(diag1.bandClippedParts, 1);
 
-        // Verify actual material color changed on zone-red while unaffected blue/front/pegs reused identical refs.
         const updatedRedMat = redMesh.material as THREE.MeshPhysicalMaterial;
         assert.ok(updatedRedMat.color.g > updatedRedMat.color.r * 4);
         assert.equal(blueMesh.material, initialBlueMat);
         assert.equal(frontMesh.material, initialFrontMat);
         assert.equal(siblingRedMesh.material, initialSiblingRedMat);
 
-        // Zero geometry rebuilds and zero position buffer version bumps across all N+4 parts.
         for (const [id, node] of instance.model.parts) {
           if (!isMesh(node)) continue;
           assert.equal(node.geometry, initialGeos.get(id));
@@ -575,21 +682,30 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
             readBufferAttribute(node.geometry, "position").version,
             initialPosVersions.get(id),
           );
+          if (initialUvVersions.has(id))
+            assert.equal(
+              readBufferAttribute(node.geometry, "uv").version,
+              initialUvVersions.get(id),
+            );
         }
 
-        // 2. Second edit on zone-red (#22cc44 -> #ccaa11) disposes retired instance-owned green material.
+        // 2. Second edit on zone-red (#22cc44 -> #ccaa11): ZERO reassembly, disposes retired instance-owned green material.
+        execs.length = 0;
         const goldSpec = signModel("sign-n", {
           redColor: "#ccaa11",
           blueColor: "#2244cc",
           imageScale: [0.2, 0.1],
+          imageOffset: [0.01, 0.02],
           band: [0.02, 0.08],
           extraBoxCount: extraCount,
         });
-        const asm3 = AutoMovieGeometryModel.assemblePart({ id: goldSpec.id, root: goldSpec.root });
-        assert.ok(asm3.success);
+        assert.ok(compiler.parts.replace([goldSpec]).success);
+        const app3 = compiler.parts.appearance("sign-n");
+        assert.ok(app3.success);
+        assert.equal(countExec("partModel.compile"), 0);
         let diag2: IAutoMovieRenderLookDiagnostics | undefined;
         instance.applyLook({
-          model: asm3.value.scene,
+          model: app3.value,
           onDiagnostics: (d): void => {
             diag2 = d;
           },
@@ -598,16 +714,26 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         assert.equal(diag2.positionUploads, 0);
         assert.equal(diag2.materialsBuilt, 1);
         assert.equal(diag2.materialsDisposed, 1);
-        assert.equal(diag2.materialsReused, asm3.value.scene.parts.length - 1);
+        assert.equal(diag2.materialsReused, app3.value.parts.length - 1);
 
-        // 3. Band-only edit on front face updates band uniform cleanly while reusing all other parts.
-        const bandGroups2: readonly IAutoMovieRenderDrawingGroup[] = groups1.map((g) =>
-          g.face === "front" ? { ...g, band: [0.03, 0.07] as const } : g,
-        );
+        // 3. Band & image-scale edit on front face via Compiler (NO drawingGroups option!): ZERO reassembly, ZERO UV rebuild.
+        execs.length = 0;
+        const bandSpec = signModel("sign-n", {
+          redColor: "#ccaa11",
+          blueColor: "#2244cc",
+          imageScale: [0.4, 0.05],
+          imageOffset: [0.01, 0.02],
+          band: [0.03, 0.07],
+          extraBoxCount: extraCount,
+        });
+        assert.ok(compiler.parts.replace([bandSpec]).success);
+        const appBand = compiler.parts.appearance("sign-n");
+        assert.ok(appBand.success);
+        assert.equal(countExec("partModel.compile"), 0);
+        assert.equal(countExec("partModel.forms"), 0);
         let diag3: IAutoMovieRenderLookDiagnostics | undefined;
         instance.applyLook({
-          model: asm3.value.scene,
-          drawingGroups: bandGroups2,
+          model: appBand.value,
           onDiagnostics: (d): void => {
             diag3 = d;
           },
@@ -616,17 +742,22 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         assert.equal(diag3.positionUploads, 0);
         assert.equal(diag3.materialsBuilt, 1);
         assert.equal(diag3.meshesUpdated, 1);
-        assert.equal(diag3.materialsReused, asm3.value.scene.parts.length - 1);
-        assert.deepEqual(
-          (frontMesh.material as THREE.MeshPhysicalMaterial).userData.automovieBand,
-          [0.03, 0.07],
-        );
+        assert.equal(diag3.materialsReused, appBand.value.parts.length - 1);
+        const updatedFrontMat = frontMesh.material as THREE.MeshPhysicalMaterial;
+        assert.deepEqual(updatedFrontMat.userData.automovieBand, [0.03, 0.07]);
+        assert.ok(updatedFrontMat.map !== null);
+        assert.ok(Math.abs(updatedFrontMat.map.repeat.x - 2.5) < 1e-6); // 1 / 0.4
+        assert.ok(Math.abs(updatedFrontMat.map.repeat.y - 20) < 1e-6); // 1 / 0.05
 
-        // 4. Undo back to baseSpec + original bands restores exact original colors and band with 0 position uploads.
+        // 4. Undo back to baseSpec via Compiler restores exact colors, band and texture scale with 0 reassembly & 0 position uploads.
+        execs.length = 0;
+        assert.ok(compiler.parts.replace([baseSpec]).success);
+        const appUndo = compiler.parts.appearance("sign-n");
+        assert.ok(appUndo.success);
+        assert.equal(countExec("partModel.compile"), 0);
         let diagUndo: IAutoMovieRenderLookDiagnostics | undefined;
         instance.applyLook({
-          model: asm1.value.scene,
-          drawingGroups: groups1,
+          model: appUndo.value,
           onDiagnostics: (d): void => {
             diagUndo = d;
           },
@@ -650,11 +781,11 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
         // 5. Missing part id records look-part-missing fault without corrupting valid parts.
         instance.applyLook({
           model: {
-            ...asm1.value.scene,
+            ...appUndo.value,
             parts: [
-              ...asm1.value.scene.parts,
+              ...appUndo.value.parts,
               {
-                ...asm1.value.scene.parts[0]!,
+                ...appUndo.value.parts[0]!,
                 id: "nonexistent-part",
               },
             ],
@@ -666,59 +797,30 @@ describe("Render #8822 drawing groups, band clipping and in-place applyLook", ()
               code === "look-part-missing" && about === "nonexistent-part",
           ),
         );
+
+        // 6. Positive control: changing structural extrusion depth DOES re-assemble in Compiler.
+        execs.length = 0;
+        assert.ok(
+          compiler.parts.replace([
+            signModel("sign-n", {
+              redColor: "#cc2222",
+              blueColor: "#2244cc",
+              depth: 0.06,
+              imageScale: [0.2, 0.1],
+              imageOffset: [0.01, 0.02],
+              band: [0.02, 0.08],
+              extraBoxCount: extraCount,
+            }),
+          ]).success,
+        );
+        assert.ok(compiler.parts.appearance("sign-n").success);
+        assert.equal(countExec("partModel.compile"), 1);
       } finally {
         instance.dispose();
         sibling.dispose();
         prepared.dispose();
         for (const t of textures) t.dispose();
       }
-    }
-
-    // 6. Live Compiler parts.replace -> parts.appearance whole-part swatch edit via applyLook (0 position uploads).
-    using compiler = new AutoMovieCompiler();
-    const boxSpec = (color: string): IAutoMoviePartModel => ({
-      type: "part-model",
-      id: "swatch-box",
-      root: {
-        part: {
-          type: "leaf",
-          element: {
-            shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
-            material: "wood",
-            color,
-            weight: { type: "measured", kg: 1 },
-          },
-          ports: {},
-        },
-      },
-    });
-    assert.ok(compiler.parts.replace([boxSpec("#cc2222")]).success);
-    const compApp1 = compiler.parts.appearance("swatch-box");
-    assert.ok(compApp1.success);
-    const compPrep = AutoMovieRenderPreparedModel.prepare(compApp1.value);
-    const compInst = compPrep.instantiate();
-    try {
-      const boxMesh = compInst.model.parts.get("swatch-box")! as THREE.Mesh;
-      const posVer: number = readBufferAttribute(boxMesh.geometry, "position").version;
-      assert.ok(compiler.parts.replace([boxSpec("#22cc44")]).success);
-      const compApp2 = compiler.parts.appearance("swatch-box");
-      assert.ok(compApp2.success);
-      let compDiag: IAutoMovieRenderLookDiagnostics | undefined;
-      compInst.applyLook({
-        model: compApp2.value,
-        onDiagnostics: (d): void => {
-          compDiag = d;
-        },
-      });
-      assert.ok(compDiag !== undefined);
-      assert.equal(compDiag.positionUploads, 0);
-      assert.equal(compDiag.materialsBuilt, 1);
-      assert.equal(readBufferAttribute(boxMesh.geometry, "position").version, posVer);
-      const nextMat = boxMesh.material as THREE.MeshPhysicalMaterial;
-      assert.ok(nextMat.color.g > nextMat.color.r * 4);
-    } finally {
-      compInst.dispose();
-      compPrep.dispose();
     }
   });
 });

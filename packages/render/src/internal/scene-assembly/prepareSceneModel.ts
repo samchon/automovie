@@ -65,7 +65,7 @@ export function prepareSceneModel(
           shared.push(resource);
           return own(resource);
         },
-        options?.drawingGroups,
+        options?.drawingGroups ?? model.drawingGroups,
       ),
   );
   const { geometryFindings, morphBytes }: IModelTemplate = template;

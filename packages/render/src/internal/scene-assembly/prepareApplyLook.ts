@@ -71,11 +71,13 @@ export function prepareApplyLook(
     const defs: Map<string, IAutoMovieMaterial> = new Map(
       model.materials.map((m): [string, IAutoMovieMaterial] => [m.id, m]),
     );
+    const effectiveGroups: readonly IAutoMovieRenderDrawingGroup[] | undefined =
+      drawingGroups ?? model.drawingGroups;
     const groupByPartId: Map<string, IAutoMovieRenderDrawingGroup> | undefined =
-      drawingGroups === undefined
+      effectiveGroups === undefined
         ? undefined
         : new Map(
-            drawingGroups.map((g): [string, IAutoMovieRenderDrawingGroup] => [
+            effectiveGroups.map((g): [string, IAutoMovieRenderDrawingGroup] => [
               g.partId,
               g,
             ]),
@@ -106,8 +108,12 @@ export function prepareApplyLook(
 
       const nextDef: IAutoMovieMaterial | null =
         part.material === null ? null : (defs.get(part.material) ?? null);
+      const nextGroup: IAutoMovieRenderDrawingGroup | undefined =
+        groupByPartId !== undefined ? groupByPartId.get(part.id) : undefined;
       const nextBand: readonly [number, number] | undefined =
-        groupByPartId !== undefined ? groupByPartId.get(part.id)?.band : prev.band;
+        groupByPartId !== undefined ? nextGroup?.band : prev.band;
+      if (nextGroup !== undefined)
+        node.userData.automovieDrawingGroup = nextGroup;
 
       if (nextBand !== undefined) ++bandClippedParts;
 

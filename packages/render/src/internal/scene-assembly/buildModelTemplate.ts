@@ -81,10 +81,12 @@ export function buildModelTemplate(
       (m: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [m.id, m],
     ),
   );
+  const effectiveGroups: readonly IAutoMovieRenderDrawingGroup[] | undefined =
+    drawingGroups ?? model.drawingGroups;
   const groupByPartId: ReadonlyMap<string, IAutoMovieRenderDrawingGroup> | undefined =
-    drawingGroups !== undefined && drawingGroups.length > 0
+    effectiveGroups !== undefined && effectiveGroups.length > 0
       ? new Map(
-          drawingGroups.map((g): [string, IAutoMovieRenderDrawingGroup] => [
+          effectiveGroups.map((g): [string, IAutoMovieRenderDrawingGroup] => [
             g.partId,
             g,
           ]),
@@ -328,7 +330,7 @@ export function buildModelTemplate(
   let overlaps: IModelTemplate["overlaps"] = [];
   let body: IModelTemplate["body"];
   if (poser && rest) {
-    const depthOf = readModelFits(model, drawingGroups);
+    const depthOf = readModelFits(model, effectiveGroups);
     overlaps = listRigOverlaps(model.id, parts, poser, depthOf);
     body = readModelBody(model, rest, parts, depthOf);
   }
@@ -340,8 +342,8 @@ export function buildModelTemplate(
     overlaps,
     body,
     skins: prepareSkins(model),
-    ...(drawingGroups !== undefined && drawingGroups.length > 0
-      ? { drawingGroups }
+    ...(effectiveGroups !== undefined && effectiveGroups.length > 0
+      ? { drawingGroups: effectiveGroups }
       : {}),
   };
 }
