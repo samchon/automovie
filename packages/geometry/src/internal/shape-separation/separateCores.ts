@@ -54,12 +54,12 @@ export function separateCores(
     normal.x = found[0]!;
     normal.y = found[1]!;
     normal.z = found[2]!;
-    pointA.x = found[4]! + a.radius * normal.x;
-    pointA.y = found[5]! + a.radius * normal.y;
-    pointA.z = found[6]! + a.radius * normal.z;
-    pointB.x = pointA.x + sphere.distance * normal.x;
-    pointB.y = pointA.y + sphere.distance * normal.y;
-    pointB.z = pointA.z + sphere.distance * normal.z;
+    pointA.x = found[4]!;
+    pointA.y = found[5]!;
+    pointA.z = found[6]!;
+    pointB.x = found[7]!;
+    pointB.y = found[8]!;
+    pointB.z = found[9]!;
     out.only = found[3] !== 0;
     return true;
   }

@@ -1,15 +1,18 @@
-import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
 import { sqrtMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/sqrtMotionKeyFraction";
-import { loftProjectionError } from "../loft-solid/loftProjectionError";
 import type { INearestSurfaceLimits } from "../mesh-nearest/INearestSurfaceLimits";
 import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint";
 import { SolverRefusal } from "../refusal/SolverRefusal";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import type { IExactTriangleWitness } from "../triangle-geometry/IExactTriangleWitness";
-import { exactTriangleWitness } from "../triangle-geometry/exactTriangleWitness";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { exactTriangleWitness } from "../triangle-geometry/exactTriangleWitness";
+import { surfaceBoxDistance } from "./surfaceBoxDistance";
+import { surfaceProjectionError } from "./surfaceProjectionError";
+import { withinSurfaceRadius } from "./withinSurfaceRadius";
+import { writeSurfaceWeights } from "./writeSurfaceWeights";
 
 /**
  * Prepare the search for the point of a surface nearest to any point, in the tree of its
@@ -32,19 +35,6 @@ export function prepareNearestSurfaceSearch(
   let previous: number = -1;
   let openNodes: Int32Array = new Int32Array(64);
   let openDists: Float64Array = new Float64Array(64);
-
-  /** The squared distance to a node's box, zero inside it. */
-  function away(node: number, x: number, y: number, z: number): number {
-    const at: number = 6 * node;
-    const dx: number = Math.max(box[at]! - x, 0, x - box[at + 3]!);
-    const dy: number = Math.max(box[at + 1]! - y, 0, y - box[at + 4]!);
-    const dz: number = Math.max(box[at + 2]! - z, 0, z - box[at + 5]!);
-    const square: number = dx * dx + dy * dy + dz * dz;
-    // One difference per axis, its square and two sums. Round below the
-    // exact distance even when a product becomes subnormal or overflows.
-    return square === Infinity ? Number.MAX_VALUE :
-      Math.max(0, square - (8 * Number.EPSILON * square + 8 * Number.MIN_VALUE));
-  }
 
   function open(at: number, node: number, distance: number): void {
     if (at === openNodes.length) {
@@ -88,7 +78,7 @@ export function prepareNearestSurfaceSearch(
     let distanceSquared: number = Infinity;
     let winner: IExactTriangleWitness | undefined;
     let exactOutput: boolean = false;
-    const rootDist: number = away(0, x, y, z);
+    const rootDist: number = surfaceBoxDistance(box, 0, x, y, z);
     if (rootDist > least) return null;
 
     let bestTriangle: number = -1;
@@ -113,19 +103,27 @@ export function prepareNearestSurfaceSearch(
       const cx: number = corner[at + 6]!;
       const cy: number = corner[at + 7]!;
       const cz: number = corner[at + 8]!;
+      const ux: number = bx - ax, uy: number = by - ay, uz: number = bz - az;
+      const vx: number = cx - ax, vy: number = cy - ay, vz: number = cz - az;
       if (hasFacing) {
-        const ux: number = bx - ax;
-        const uy: number = by - ay;
-        const uz: number = bz - az;
-        const vx: number = cx - ax;
-        const vy: number = cy - ay;
-        const vz: number = cz - az;
-        const nx: number = uy * vz - uz * vy;
-        const ny: number = uz * vx - ux * vz;
-        const nz: number = ux * vy - uy * vx;
-        const length: number = hypotBinary64(nx, ny, nz);
-        if (!(length > 0 && nx * fnx + ny * fny + nz * fnz >= fcos * length))
-          return;
+        const size: number = Math.max(Math.abs(ux), Math.abs(uy), Math.abs(uz)) *
+          Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
+        // Leave room for two products per cross component, three in
+        // the dot and the norm. An overflowing edge also goes to the grid.
+        if (size <= Number.MAX_VALUE / 16) {
+          const nx: number = uy * vz - uz * vy;
+          const ny: number = uz * vx - ux * vz;
+          const nz: number = ux * vy - uy * vx;
+          const margin: number = nx * fnx + ny * fny + nz * fnz -
+            fcos * hypotBinary64(nx, ny, nz);
+          // Each component costs two edge differences, two products
+          // and a subtraction. Allow eight eps per component on each
+          // side, then sixteen for the dot, norm and final difference.
+          const error: number = 64 * (Number.EPSILON * size + Number.MIN_VALUE);
+          if (margin < -error) return;
+          if (margin <= error && !facesExactly(corner, at, fnx, fny, fnz, fcos))
+            return;
+        } else if (!facesExactly(corner, at, fnx, fny, fnz, fcos)) return;
       }
       const squared: number = closestPointOnTriangle(
         x,
@@ -143,18 +141,8 @@ export function prepareNearestSurfaceSearch(
         weights,
       );
       const tri: number = order[k]!;
-      const ux: number = bx - ax, uy: number = by - ay, uz: number = bz - az;
-      const vx: number = cx - ax, vy: number = cy - ay, vz: number = cz - az;
-      const px: number = x - ax, py: number = y - ay, pz: number = z - az;
-      const uu: number = ux * ux + uy * uy + uz * uz;
-      const vv: number = vx * vx + vy * vy + vz * vz;
-      // Bound the improvement any point on this face can make over the
-      // computed projection. This also covers ill-conditioned triangles.
-      const error: number = loftProjectionError(
-        px * px + py * py + pz * pz + uu + vv,
-        uu, ux * vx + uy * vy + uz * vz, vv,
-        px * ux + py * uy + pz * uz, px * vx + py * vy + pz * vz,
-        weights[1]!, weights[2]!,
+      const error: number = surfaceProjectionError(
+        x - ax, y - ay, z - az, ux, uy, uz, vx, vy, vz, weights,
       );
       if (squared - error > least) return;
       if (squared + error < lower && squared > error) {
@@ -166,7 +154,7 @@ export function prepareNearestSurfaceSearch(
         // a residual too small or large to square in binary64.
         const candidate = exactTriangleWitness(corner, at, at + 3, at + 6, x, y, z);
         if (bestTriangle === -1) {
-          if (within !== Infinity && !inside(candidate, within)) return;
+          if (within !== Infinity && !withinSurfaceRadius(candidate, within)) return;
         } else {
           const prior = winner ?? exactTriangleWitness(
             corner, bestAt, bestAt + 3, bestAt + 6, x, y, z,
@@ -203,8 +191,8 @@ export function prepareNearestSurfaceSearch(
       const left: number = leftChild[node]!;
       if (left >= 0) {
         const right: number = rightChild[node]!;
-        const leftDist: number = away(left, x, y, z);
-        const rightDist: number = away(right, x, y, z);
+        const leftDist: number = surfaceBoxDistance(box, left, x, y, z);
+        const rightDist: number = surfaceBoxDistance(box, right, x, y, z);
         // The nearer child is looked at first, so it narrows the search.
         if (leftDist <= rightDist) {
           if (rightDist <= least) open(top++, right, rightDist);
@@ -229,10 +217,11 @@ export function prepareNearestSurfaceSearch(
       : undefined;
     let distance: number;
     if (exact) {
-      const { divisor, s, t, residual, denominator } = exact;
-      bestA = roundMotionKeyFraction({ numerator: divisor - s - t, denominator: divisor });
-      bestB = roundMotionKeyFraction({ numerator: s, denominator: divisor });
-      bestC = roundMotionKeyFraction({ numerator: t, denominator: divisor });
+      const { residual, denominator } = exact;
+      writeSurfaceWeights(exact, weights);
+      bestA = weights[0]!;
+      bestB = weights[1]!;
+      bestC = weights[2]!;
       distance = sqrtMotionKeyFraction({ numerator: residual, denominator }, 0);
       if (distance === Infinity || (distance === 0 && residual !== 0n))
         throw new SolverRefusal("nonfinite", "The nearest surface distance is outside binary64.");
@@ -256,11 +245,33 @@ export function prepareNearestSurfaceSearch(
   };
 }
 
-/** Check a finite inclusive radius without rounding its square. */
-function inside({ residual, denominator }: IExactTriangleWitness, radius: number): boolean {
-  const { significand, exponent } = decomposeFiniteBinary64(radius);
-  const square: bigint = significand * significand * denominator;
-  return exponent <= 0
-    ? (residual << BigInt(-2 * exponent)) <= square
-    : residual <= (square << BigInt(2 * exponent));
+/**
+ * Compare dot(cross, normal) with cosine times the length of the cross.
+ * The two grids cancel independently. Check signs before squaring.
+ */
+function facesExactly(
+  corner: Float64Array,
+  at: number,
+  x: number,
+  y: number,
+  z: number,
+  cosine: number,
+): boolean {
+  const p: bigint[] = finiteBinary64Grid([
+    corner[at]!, corner[at + 1]!, corner[at + 2]!,
+    corner[at + 3]!, corner[at + 4]!, corner[at + 5]!,
+    corner[at + 6]!, corner[at + 7]!, corner[at + 8]!,
+  ]);
+  const ux: bigint = p[3]! - p[0]!, uy: bigint = p[4]! - p[1]!, uz: bigint = p[5]! - p[2]!;
+  const vx: bigint = p[6]! - p[0]!, vy: bigint = p[7]! - p[1]!, vz: bigint = p[8]! - p[2]!;
+  const nx: bigint = uy * vz - uz * vy;
+  const ny: bigint = uz * vx - ux * vz;
+  const nz: bigint = ux * vy - uy * vx;
+  const square: bigint = nx * nx + ny * ny + nz * nz;
+  if (square === 0n) return false;
+  const f: bigint[] = finiteBinary64Grid([x, y, z, cosine]);
+  const dot: bigint = nx * f[0]! + ny * f[1]! + nz * f[2]!;
+  const limit: bigint = f[3]!;
+  if (dot < 0n) return limit < 0n && dot * dot <= limit * limit * square;
+  return limit <= 0n || dot * dot >= limit * limit * square;
 }

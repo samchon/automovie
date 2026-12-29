@@ -60,6 +60,30 @@ const POINTS: readonly AutoMovieVector3Tuple[] = Array.from(
 );
 
 describe("prepareNearestSurfacePoint", (): void => {
+  test("keeps facing and the inclusive radius across triangle scales", () => {
+    for (const t of [1, 1e-200, 1e200]) {
+      const find = prepareNearestSurfacePoint([0, 0, 0, t, 0, 0, 0, t, 0], [0, 1, 2]);
+      const hit = (normal: number[], cosine: number) =>
+        find([0, 0, t], { within: t, facing: { normal, cosine } })?.distance;
+      assert.equal(find([0, 0, t], { within: t })?.distance, t);
+      assert.equal(hit([0, 0, 1], 0), t);
+      assert.equal(hit([0, 0, 1], 1), t);
+      assert.equal(hit([0, 0, -1], 0), undefined);
+      for (const cosine of [-Number.MIN_VALUE, -0, 0, Number.MIN_VALUE])
+        assert.equal(hit([1, 0, 0], cosine), cosine > 0 ? undefined : t);
+    }
+  });
+
+  test("distinguishes a cancelling facing determinant from a flat face", () => {
+    const e: number = Number.EPSILON;
+    const facing = { normal: [0, 0, -1], cosine: 1 };
+    // (1 + e)(1 - e) - 1 is negative even when the product rounds to one.
+    const find = prepareNearestSurfacePoint([0, 0, 0, 1 + e, 1, 0, 1, 1 - e, 0], [0, 1, 2]);
+    assert.equal(find([0, 0, 1], { facing })?.distance, 1);
+    const flat = prepareNearestSurfacePoint([0, 0, 0, 1, 1, 0, 2, 2, 0], [0, 1, 2]);
+    assert.equal(flat([0, 0, 1], { facing: { ...facing, cosine: -1 } }), null);
+  });
+
   test("keeps a hard radius inclusive when squared distances lose the decision", () => {
     const find = prepareNearestSurfacePoint([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
     for (const within of [1e-200, 1e200, 1]) {

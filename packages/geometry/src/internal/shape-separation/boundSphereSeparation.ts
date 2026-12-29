@@ -1,10 +1,9 @@
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { roundDyadicQuotient } from "../binary64/binary64Operations/roundDyadicQuotient";
-import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
+import { sphereSeparationGrid } from "./sphereSeparationGrid";
 
 /**
  * Enclose the distance of two placed centres less both radii.
@@ -15,10 +14,12 @@ import type { ISeparationWorkspace } from "./ISeparationWorkspace";
  * @param placedA Packed translation and quaternion for each placement of A.
  * @param atA First coordinate of the placement of A. Likewise for B.
  * @param a Local centres, with A's first coordinate at i and B's at j in b.
+ * @param radiusA Signed radius of A. Negate the inner radius for containment.
+ * @param radiusB Signed radius of B, under the same convention.
  * @param broadDistance A rounded centre distance from the two quaternion
  *   turns for a lower bound only. Omit it to compute both endpoints.
- * @param witness Optional scratch for the direction from A to B, a flag
- *   for distinct centres, and the world centre of A.
+ * @param witness Ten scratch numbers for the direction from A to B, a flag
+ *   for distinct centres and both world surface points, A first.
  */
 export function boundSphereSeparation(
   placedA: Float64Array,
@@ -58,11 +59,12 @@ export function boundSphereSeparation(
       const small: number = Math.min(radiusA, radiusB);
       const first: number = distance - large;
       const gap: number = first - small;
-      if (gap > -Infinity) {
-        const head: number = distance >= large
+      // Signed radii can overflow the gap in either direction.
+      if (gap > -Infinity && gap < Infinity) {
+        const head: number = distance >= Math.abs(large)
           ? (distance - first) - large
           : distance - (large + first);
-        const tail: number = Math.abs(first) >= small
+        const tail: number = Math.abs(first) >= Math.abs(small)
           ? (first - gap) - small
           : first - (small + gap);
         const lo: number = lowerSum(shift, lowerSum(head, tail));
@@ -76,9 +78,10 @@ export function boundSphereSeparation(
             witness[1] = distance === 0 ? 0 : dy / distance;
             witness[2] = distance === 0 ? 0 : dz / distance;
             witness[3] = distance;
-            witness[4] = placedA[atA]!;
-            witness[5] = placedA[atA + 1]!;
-            witness[6] = placedA[atA + 2]!;
+            for (let k: number = 0; k < 3; ++k) {
+              witness[4 + k] = placedA[atA + k]! + radiusA * witness[k]!;
+              witness[7 + k] = placedB[atB + k]! - radiusB * witness[k]!;
+            }
           }
           return;
         }
@@ -104,52 +107,15 @@ export function boundSphereSeparation(
     }
   }
 
-  // In grid units the rotated centre has denominator unit^3. Keep the
-  // origin and offset separate until after the cross products.
-  const grid: bigint[] = finiteBinary64Grid([
-    1, radiusA, radiusB,
-    placedA[atA]!, placedA[atA + 1]!, placedA[atA + 2]!,
-    placedB[atB]!, placedB[atB + 1]!, placedB[atB + 2]!,
-    ...(centred ? [] : [
-      a[i]!, a[i + 1]!, a[i + 2]!,
-      placedA[atA + 3]!, placedA[atA + 4]!, placedA[atA + 5]!, placedA[atA + 6]!,
-      b[j]!, b[j + 1]!, b[j + 2]!,
-      placedB[atB + 3]!, placedB[atB + 4]!, placedB[atB + 5]!, placedB[atB + 6]!,
-    ]),
-  ]);
-  const unit: bigint = grid[0]!;
-  const factor: bigint = centred ? 1n : unit * unit;
-  const radius: bigint = (grid[1]! + grid[2]!) * factor;
-  const scale: number = 1 - (unit * factor).toString(2).length;
-  let squared: bigint = 0n;
-  const offsets: bigint[] | undefined = witness ? [] : undefined;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const first: bigint = grid[3 + axis]! * factor + (centred ? 0n : rotated(9, axis));
-    const difference: bigint = grid[6 + axis]! * factor + (centred ? 0n : rotated(16, axis)) - first;
-    if (witness) {
-      offsets!.push(difference);
-      witness[4 + axis] = centred ? placedA[atA + axis]! : dyadic(first, scale);
-    }
-    squared += difference * difference;
-  }
-  if (witness && offsets) {
-    // Scale the exact displacement before converting. Even a subnormal
-    // separation has a usable direction after translation cancellation.
-    const power: number = -((squared.toString(2).length + 1) >> 1);
-    const x: number = dyadic(offsets[0]!, power);
-    const y: number = dyadic(offsets[1]!, power);
-    const z: number = dyadic(offsets[2]!, power);
-    const length: number = hypotBinary64(x, y, z);
-    witness[0] = length === 0 ? -1 : x / length;
-    witness[1] = length === 0 ? 0 : y / length;
-    witness[2] = length === 0 ? 0 : z / length;
-    witness[3] = length;
-  }
+  const { grid, radius, squared, scale } = sphereSeparationGrid(
+    placedA, atA, placedB, atB, a, i, b, j, radiusA, radiusB, centred,
+  );
   const delta: bigint = squared - radius * radius;
-  if (delta === 0n) {
+  if (radius >= 0n && delta === 0n) {
     out.near = 0;
     out.far = 0;
     out.distance = 0;
+    if (witness) writePoints(witness, radius, squared, 0n);
     return;
   }
   // In grid units |gap| = |delta| / (sqrt(squared) + radius).
@@ -158,16 +124,23 @@ export function boundSphereSeparation(
   // the gap, down to half a subnormal step. Every rounding midpoint
   // then lies on the grid, even after near-total cancellation.
   const d: number = (delta < 0n ? -delta : delta).toString(2).length;
-  const bBits: number = Math.max(
-    // The squared grid has fewer than 2 * (3 * 1074 + 1024 + 8) bits.
-    (squared.toString(2).length + 1) >> 1,
-    radius.toString(2).length,
+  // The squared grid has fewer than 2 * (3 * 1074 + 1024 + 8) bits.
+  const rootBits: number = (squared.toString(2).length + 1) >> 1;
+  const bBits: number = Math.max(rootBits, (radius < 0n ? -radius : radius).toString(2).length);
+  // For a negative radius sum the gap adds magnitudes. Its leading
+  // bit is at least bBits - 1 with no cancellation.
+  const guard: number = radius < 0n ? 55 - bBits : 55 + bBits - d;
+  // Share the root with the witnesses. Eleven guard bits keep its
+  // relative truncation below 2^-63 even for tiny displacements.
+  const extra: number = Math.max(
+    0, Math.min(1075 + scale, guard),
+    witness && squared !== 0n ? 64 - rootBits : 0,
   );
-  const extra: number = Math.max(0, Math.min(1075 + scale, 55 + bBits - d));
   const shift: bigint = BigInt(extra);
   const exponent: number = scale - extra;
   const scaled: bigint = squared << (2n * shift);
   const root: bigint = integerSqrt(scaled);
+  if (witness) writePoints(witness, root, scaled, shift);
   const gap: bigint = root - (radius << shift);
   const integral: boolean = root * root === scaled;
   // The integer square root gives the floor of the signed gap. For
@@ -190,25 +163,46 @@ export function boundSphereSeparation(
     (remainder === half && (!integral || (low & 1n) !== 0n));
   out.distance = roundUp ? upper : lower;
 
-  function rotated(base: number, axis: number): bigint {
-    const next: number = (axis + 1) % 3;
-    const last: number = (axis + 2) % 3;
-    const q: number = base + 3;
-    return grid[base + axis]! * factor + grid[q + 3]! * cross(axis) +
-      grid[q + next]! * cross(last) - grid[q + last]! * cross(next);
+  function writePoints(
+    points: Float64Array,
+    length: bigint,
+    square: bigint,
+    bits: bigint,
+  ): void {
+    // Coincident centres admit every normal. Use the same -x as on the axis path.
+    const divisor: bigint = length === 0n ? 1n : length;
+    points[3] = length === 0n ? 0 : 1;
+    for (let k: number = 0; k < 3; ++k) {
+      const first: bigint = grid[3 + k]!;
+      const second: bigint = grid[6 + k]!;
+      const offset: bigint = length === 0n
+        ? (k === 0 ? -1n : 0n)
+        : (second - first) << bits;
+      points[k] = quotient(offset, divisor, 0);
+      points[4 + k] = surface(first, grid[1]! * offset);
+      points[7 + k] = surface(second, -grid[2]! * offset);
+    }
 
-    function cross(k: number): bigint {
-      const u: number = (k + 1) % 3;
-      const v: number = (k + 2) % 3;
-      return 2n * (grid[q + u]! * grid[base + v]! - grid[q + v]! * grid[base + u]!);
+    function surface(centre: bigint, radial: bigint): number {
+      // Rationalize c + r / sqrt(s) when its terms oppose. This keeps
+      // the cancelling numerator exact even if the root was truncated.
+      if (length !== 0n && centre * radial < 0n) {
+        const numerator: bigint = centre * centre * square - radial * radial;
+        const denominator: bigint = centre * square - radial * length;
+        return denominator < 0n
+          ? quotient(-numerator, -denominator, scale)
+          : quotient(numerator, denominator, scale);
+      }
+      return quotient(centre * divisor + radial, divisor, scale);
     }
   }
+
 }
 
-function dyadic(value: bigint, exponent: number): number {
+function quotient(value: bigint, divisor: bigint, exponent: number): number {
   const magnitude: number = roundDyadicQuotient(
     { significand: value < 0n ? -value : value, exponent },
-    { significand: 1n, exponent: 0 },
+    { significand: divisor, exponent: 0 },
   );
   return value < 0n ? -magnitude : magnitude;
 }

@@ -44,6 +44,7 @@ export function createClearanceWorkspace(
     sunk: new Map(),
     found: Separation.createSeparation(),
     trial: createClearanceReadout(),
+    sphereCorner: -1,
     held: createClearanceReadout(),
     best: createClearanceReadout(),
     spot,

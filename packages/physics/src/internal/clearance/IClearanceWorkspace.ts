@@ -34,6 +34,8 @@ export interface IClearanceWorkspace {
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;
+  /** Coordinate offset of the trial's inner sphere centre, or -1 for a non-spherical bound. */
+  sphereCorner: number;
   /** The reading of the one of several walls that holds a solid best. */
   readonly held: IClearanceReadout;
   /** The least of several of them. */

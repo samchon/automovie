@@ -39,7 +39,7 @@ export function createSeparationWorkspace(
     shares: new Float64Array(2),
     edges: [new Float64Array(edges), new Float64Array(edges)],
     behind: [new Float64Array(faces), new Float64Array(faces)],
-    found: new Float64Array(7),
+    found: new Float64Array(10),
     polygons: [polygon(), polygon(), polygon()],
     shared: new Float64Array(2),
     ways: [],

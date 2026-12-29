@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
@@ -43,6 +43,7 @@ export function readSolidDistance(
   skipBall: boolean = false,
 ): boolean {
   const { trial, found } = work;
+  work.sphereCorner = -1;
   const spherePair: boolean =
     type === "apart" &&
     a.type === "convex" &&
@@ -51,9 +52,10 @@ export function readSolidDistance(
     b.corners.count === 1 &&
     a.corners.disc === null &&
     b.corners.disc === null;
-  if (type === "apart" && !skipBall && !spherePair && isBeyond(a, atA, b, atB, places, within, work))
+  if (type === "apart" && !skipBall && within !== Infinity && isBeyond(a, atA, b, atB, places, within, work, spherePair))
     return false;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
+    const { separation } = work;
     const known: Set<IClearanceSolid> | undefined = work.overlaps.get(a);
     const met: boolean = known !== undefined && known.has(b);
     const separated: boolean =
@@ -65,16 +67,18 @@ export function readSolidDistance(
         places,
         atB,
         within,
-        work.separation,
+        separation,
         found,
         met,
       );
     // A rejected pair still supplies its certified lower bound to the
     // interval proof, even though no surface witness was requested.
     if (spherePair) {
-      trial.near = work.separation.sphere.near;
-      trial.far = work.separation.sphere.far;
-      trial.distance = work.separation.sphere.distance;
+      trial.near = separation.sphere.near;
+      trial.far = separation.sphere.far;
+      trial.distance = separation.sphere.distance;
+      if (!a.spread && !b.spread && !a.enclosure && !b.enclosure)
+        work.sphereCorner = 0;
     }
     if (!separated) return false;
     const meets: boolean = found.distance + a.corners.radius + b.corners.radius <
@@ -140,7 +144,8 @@ function isBeyond(
   atB: number,
   places: Float64Array,
   within: number,
-  { point, way }: IClearanceWorkspace,
+  { point, way, trial }: IClearanceWorkspace,
+  spherePair: boolean,
 ): boolean {
   if (
     a.solid.kind === "terrain" ||
@@ -150,16 +155,26 @@ function isBeyond(
   )
     return false;
   const apart = upperSum(upperSum(within, a.corners.reach), b.corners.reach);
-  if (apart <= 0) return true;
+  if (!spherePair && apart <= 0) return true;
   if (apart === Infinity) return false;
   const first = a.corners.centre;
   const second = b.corners.centre;
   turnDirection(places, atA, 1, first[0]!, first[1]!, first[2]!, point);
   turnDirection(places, atB, 1, second[0]!, second[1]!, second[2]!, way);
   // As shares of the limit, so that no square leaves the numbers in any unit.
-  const x = centreDifference(places[atA]!, places[atB]!, point[0]!, way[0]!) / apart;
-  const y = centreDifference(places[atA + 1]!, places[atB + 1]!, point[1]!, way[1]!) / apart;
-  const z = centreDifference(places[atA + 2]!, places[atB + 2]!, point[2]!, way[2]!) / apart;
+  const dx = centreDifference(places[atA]!, places[atB]!, point[0]!, way[0]!);
+  const dy = centreDifference(places[atA + 1]!, places[atB + 1]!, point[1]!, way[1]!);
+  const dz = centreDifference(places[atA + 2]!, places[atB + 2]!, point[2]!, way[2]!);
+  if (spherePair) {
+    // A compound link can rule out individual balls before reading their
+    // vertices. Include turn and translation error in the lower bound.
+    AutoMovieGeometrySeparationOperations.boundSphereSeparation(
+      places, atA, places, atB, first, 0, second, 0, a.corners.reach, b.corners.reach,
+      trial, AutoMovieGeometryMath.hypot(dx, dy, dz),
+    );
+    return trial.near >= within;
+  }
+  const x = dx / apart, y = dy / apart, z = dz / apart;
   // Each scaled square contains the rounding of a difference and a
   // division twice, then a product and at most two additions. At the
   // boundary let the actual solids decide, including an exact tie.

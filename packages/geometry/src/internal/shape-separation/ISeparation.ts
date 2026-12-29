@@ -5,7 +5,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * reuses.
  *
  * The distance is what the solids are apart, or minus the shortest translation
- * that parts them. `pointB - pointA` is always `distance * normal`. While both
+ * that parts them. Before rounding the world coordinates and gap separately,
+ * `pointB - pointA` is `distance * normal`. While both
  * solids move, the distance changes by the normal component of the velocity of
  * the point of B less that of A, each point fixed to its solid.
  */

@@ -11,6 +11,7 @@ export type { ISeparationWorkspace } from "../internal/shape-separation/ISeparat
 export { assembleSeparationCore } from "../internal/shape-separation/assembleSeparationCore";
 export { ballSeparation } from "../internal/shape-separation/ballSeparation";
 export { boundSphereSeparation } from "../internal/shape-separation/boundSphereSeparation";
+export { compareSphereSeparations } from "../internal/shape-separation/compareSphereSeparations";
 export { createSeparation } from "../internal/shape-separation/createSeparation";
 export { createSeparationWorkspace } from "../internal/shape-separation/createSeparationWorkspace";
 export { prepareSeparationCore } from "../internal/shape-separation/prepareSeparationCore";

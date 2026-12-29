@@ -9,6 +9,8 @@ import { createRandom } from "../counter-random/createRandom";
 import type { ISeparation } from "./ISeparation";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
+import { boundSphereSeparation } from "./boundSphereSeparation";
+import { compareSphereSeparations } from "./compareSphereSeparations";
 import { createSeparation } from "./createSeparation";
 import { createSeparationWorkspace } from "./createSeparationWorkspace";
 import { prepareSeparationCore } from "./prepareSeparationCore";
@@ -136,6 +138,74 @@ describe("separateCores", () => {
       faults.push(`${exponent}: ${largest},${girth / h},${reach / h}`);
     }
     assert.deepEqual(faults, []);
+  });
+
+  it("orders sphere gaps inside one rounding interval before breaking a tie", () => {
+    const frame: Float64Array = pack(place(sphere(1)));
+    const zero: Float64Array = new Float64Array(3);
+    const e: number = Number.EPSILON;
+    const one: Float64Array = Float64Array.of(1, e, 0);
+    const two: Float64Array = Float64Array.of(2, e, 0);
+    const first = { near: 0, far: 0, distance: 0 };
+    const second = { near: 0, far: 0, distance: 0 };
+    boundSphereSeparation(frame, 0, frame, 0, zero, 0, one, 0, -0.25, 0.75, first);
+    boundSphereSeparation(frame, 0, frame, 0, zero, 0, two, 0, -0.25, 1.75, second);
+    assert.deepEqual(first, second);
+    assert.ok(first.near < first.far);
+    // The increase e² / (sqrt(x² + e²) + x) decreases strictly with x.
+    const compare = (a: Float64Array, ra: number, b: Float64Array, rb: number) =>
+      compareSphereSeparations(frame, 0, frame, 0, zero, 0, -0.25, a, 0, ra, zero, 0, -0.25, b, 0, rb);
+    assert.equal(compare(one, 0.75, two, 1.75), 1);
+    assert.equal(compare(two, 1.75, one, 0.75), -1);
+    assert.equal(compare(two, 1.75, two, 1.75), 0);
+    assert.equal(compare(Float64Array.of(3, 4, 0), 5, zero, 0), 0);
+    assert.equal(compare(Float64Array.of(3, 4, 0), 5, Float64Array.of(0, 0, 1), 1), 0);
+  });
+
+  it("keeps a negative radius sum when containment needs both witnesses", () => {
+    const frame: Float64Array = pack(place(sphere(1)));
+    const zero: Float64Array = new Float64Array(3);
+    const centre: Float64Array = Float64Array.of(1, 0, 0);
+    const points: Float64Array = new Float64Array(10);
+    const gap = { near: 0, far: 0, distance: 0 };
+    // The containing ball has radius one. The inner ball extends one
+    // metre farther even before its centre moves a metre away.
+    boundSphereSeparation(frame, 0, frame, 0, zero, 0, centre, 0, -2, 1, gap, undefined, points);
+    assert.deepEqual(gap, { near: 2, far: 2, distance: 2 });
+    assert.equal(points[4], -2);
+    assert.equal(points[7], 0);
+    // A tiny displacement and a tiny outer radius cancel exactly.
+    const small: number = Number.EPSILON / 4;
+    frame[0] = small;
+    boundSphereSeparation(frame, 0, pack(place(sphere(1))), 0, zero, 0, zero, 0, -1, small, gap);
+    assert.deepEqual(gap, { near: 1, far: 1, distance: 1 });
+  });
+
+  it("rounds each sphere witness from its own centre and radius", () => {
+    const far: number = powerOfTwo(54);
+    const origin = place(sphere(1));
+    const remote = place(sphere(1), at(far, 0, 0));
+    assert.equal(separate(remote, origin)!.pointB.x, 1);
+    assert.equal(separate(origin, remote)!.pointA.x, 1);
+
+    // The cyclic rotation puts a unit local offset along x. Adding the
+    // radius before rounding moves the result past the midpoint at far + 2.
+    const shifted = place({
+      ...sphere(2), transform: { ...base.transform, position: at(0, 0, 1) },
+    }, at(far, 0, 0), { x: 0.5, y: 0.5, z: 0.5, w: 0.5 });
+    const next = place(sphere(1), at(far + 8, 0, 0));
+    assert.equal(separate(shifted, next)!.pointA.x, far + 4);
+    assert.equal(separate(next, shifted)!.pointB.x, far + 4);
+  });
+
+  it("keeps both sphere witnesses when the gap overflows", () => {
+    const a = place(sphere(1), at(1e308, 0, 0));
+    const b = place(sphere(1), at(-1e308, 0, 0));
+    assert.equal(separate(a, b, Number.MAX_VALUE), null);
+    const result = separate(a, b)!;
+    assert.equal(result.distance, Infinity);
+    assert.deepEqual(result.pointA, a.position);
+    assert.deepEqual(result.pointB, b.position);
   });
 
   it("compares placed sphere centres before rounding the gap", () => {

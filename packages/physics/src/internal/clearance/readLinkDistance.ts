@@ -1,3 +1,5 @@
+import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
+
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
@@ -32,6 +34,10 @@ export function readLinkDistance(
   best.near = Infinity;
   best.far = Infinity;
   best.exhausted = false;
+  let chosenA: IClearanceSolid | undefined;
+  let chosenB: IClearanceSolid | undefined;
+  let chosenCorner: number = -1;
+  let chosenNear: number = Infinity;
   if (type === "apart") {
     let known: boolean = false;
     for (const first of a)
@@ -48,7 +54,7 @@ export function readLinkDistance(
           trial.far = upperSum(trial.far, first.enclosure);
         if (second.type === "convex" && second.enclosure)
           trial.far = upperSum(trial.far, second.enclosure);
-        if (!known || trial.far < best.far) take(trial, trial.far);
+        consider(first, second);
         best.near = Math.min(best.near, trial.near);
         if (trial.exhausted) best.exhausted = true;
         known = true;
@@ -79,8 +85,10 @@ export function readLinkDistance(
       // shrinking the object inside increases it.
       if (second.type === "convex" && second.enclosure)
         trial.near = lowerSum(trial.near, -second.enclosure);
-      if (first.type === "convex" && first.enclosure)
+      if (first.type === "convex" && first.enclosure) {
         trial.far = upperSum(trial.far, first.enclosure);
+        work.sphereCorner = -1;
+      }
       // Another wall can only increase this maximum. An equal reading leaves the first witness.
       if (bounded && trial.near >= limit) continue inner;
       if (trial.near <= widest) continue;
@@ -90,10 +98,40 @@ export function readLinkDistance(
     }
     if (widest >= limit) continue;
     if (b.length > 1) take(held, Infinity);
-    else if (trial.far < best.far || best.near === Infinity) take(trial, trial.far);
+    else consider(first, b[0]!);
     best.near = Math.min(best.near, widest);
   }
   return best.near < within;
+
+  function consider(first: IClearanceSolid, second: IClearanceSolid): void {
+    if (trial.far > best.far || (trial.far === best.far && !closer(first, second))) return;
+    chosenNear = trial.near;
+    chosenCorner = work.sphereCorner;
+    chosenA = first;
+    chosenB = second;
+    take(trial, trial.far);
+  }
+
+  // Equal upper endpoints need not mean equal gaps. Compare the
+  // selected pair's bounds, since best.near also covers other solids.
+  function closer(first: IClearanceSolid, second: IClearanceSolid): boolean {
+    if (!chosenA || !chosenB) return true;
+    const corner = work.sphereCorner;
+    if (corner < 0 || chosenCorner < 0 || first.type === "ground" || second.type === "ground" ||
+      chosenA.type === "ground" || chosenB.type === "ground") return false;
+    if (trial.near !== chosenNear) return trial.near < chosenNear;
+    if (trial.near === trial.far) return false;
+    if (trial.distance !== best.distance) return trial.distance < best.distance;
+    const left = first.corners, right = second.corners;
+    const previous = chosenA.corners, wall = chosenB.corners;
+    const sign = type === "inside" ? -1 : 1;
+    const order = AutoMovieGeometrySeparationOperations.compareSphereSeparations(
+      places, atA, places, atB,
+      left.vertices, corner, sign * left.radius, right.vertices, 0, right.radius,
+      previous.vertices, chosenCorner, sign * previous.radius, wall.vertices, 0, wall.radius,
+    );
+    return sign * order < 0;
+  }
 
   function take(from: IClearanceReadout, far: number): void {
     best.far = far;

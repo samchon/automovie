@@ -18,7 +18,10 @@ export interface ISeparationWorkspace {
    * behind it in the other core's frame.
    */
   readonly behind: [Float64Array, Float64Array];
-  /** The normal, the distance and the point of A of the cores, in A's frame. */
+  /**
+   * Core normal, distance and point of A in A's frame. For two spheres,
+   * world normal, distinct-centres flag and both world surface points.
+   */
   readonly found: Float64Array;
   /** Supporting polygons in the plane of a contact, two numbers a corner. */
   readonly polygons: [Float64Array, Float64Array, Float64Array];

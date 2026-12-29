@@ -17,6 +17,95 @@ import { prepareClearancePart } from "./prepareClearancePart";
 import { prepareClearanceReader } from "./prepareClearanceReader";
 import { readLinkDistance } from "./readLinkDistance";
 
+function sphere(radius: number, x: number = 0, y: number = 0): IAutoMovieRigSolid {
+  return {
+    kind: "sphere", id: `${radius}:${x}:${y}`, material: "stone", radius,
+    transform: { position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
+
+test("overlapping sphere bounds select the least gap before breaking ties in link order", (): void => {
+  const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+  const step = Number.EPSILON / 2;
+  const offset = 1 / (1 << 30);
+  for (const [right, left, distance, tie] of [
+    [sphere(0.125, 2), sphere(0.125 + 3 * step / 4, -2), 1 - step, false],
+    // Both gaps lie strictly above 1 and round to 1.
+    [sphere(0.125, 2, offset), sphere(0.125, -2, offset / 2), 1, false],
+    [sphere(0.125, 2, offset), sphere(0.125, -2, offset), 1, true],
+  ] as const) {
+    for (const solids of [[right, left], [left, right]]) {
+      const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+        links: [[sphere(0.875)], solids].map((row) => ({ parent: -1, line: null, solids: row })),
+      });
+      assert.ok(prepared.success);
+      const reader = prepareClearanceReader(prepared.value);
+      for (const cutoff of [undefined, 1, 1 + Number.EPSILON]) {
+        const hit = reader.readPair("apart", 0, 1, 0, places, cutoff);
+        assert.equal(hit.exact, cutoff !== 1 || distance < 1);
+        if (!hit.exact) continue;
+        assert.equal(hit.distance, distance);
+        assert.equal(hit.normal.x, tie && solids[0] === right ? 1 : -1);
+      }
+    }
+  }
+});
+
+test("a spherical wall takes the outermost corner even when both margins round alike", (): void => {
+  const offset = 1 / (1 << 30);
+  const capsule: IAutoMovieRigSolid = {
+    kind: "capsule", id: "rod", material: "stone", radius: 0.5, halfLength: 2,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  for (const inner of [[capsule], [sphere(0.5, 0, -2), sphere(0.5, 0, 2)]]) {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [inner, [sphere(3.5)]].map((solids) => ({ parent: -1, line: null, solids })),
+    });
+    assert.ok(prepared.success);
+    const reader = prepareClearanceReader(prepared.value);
+    for (const side of [1, -1, 0]) {
+      // Both centre distances exceed 2 by less than half a step below 1.
+      const places = Float64Array.of(offset, side * offset * offset / 16, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+      const hit = reader.readPair("inside", 0, 1, 0, places, 1);
+      assert.ok(hit.exact);
+      assert.equal(hit.distance, 1);
+      assert.equal(hit.normal.y, side > 0 ? 1 : -1);
+      assert.equal(hit.pointA.y, hit.normal.y * 2.5);
+      assert.equal(hit.pointB.y, hit.normal.y * 3.5);
+    }
+  }
+});
+
+test("a spherical wall retains a breach below the spacing of the centre distance", (): void => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [sphere(0.5), sphere(1.5)].map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+  });
+  assert.ok(prepared.success);
+  const bit = Number.EPSILON / 2;
+  const places = Float64Array.of(1, 0, 0, 0, 0, 0, 1, -bit, 0, 0, 0, 0, 0, 1);
+  const result = AutoMoviePhysicsClearanceProof.prove({
+    bodies: prepared.value, pairs: [{ type: "inside", a: 0, b: 1, gap: 0 }],
+    domain: [{ from: 0, to: 0 }], resolution: Float64Array.of(0.5),
+    slack: 1e-20, most: 1, until: "first",
+    place: (_, out) => out.set(places), vary: (_, __, out) => out.fill(0),
+  });
+  assert.ok(result.success);
+  const answer = result.value[0]!;
+  assert.equal(answer.type, "below");
+  const breach = answer.spans[0]!.worst!;
+  assert.equal(breach.at[0], 0);
+  assert.equal(breach.distance, -bit);
+  assert.equal(breach.normal.x, 1);
+  const reader = prepareClearanceReader(prepared.value);
+  for (const shift of [-bit, 0, bit]) {
+    places[7] = shift;
+    const hit = reader.readPair("inside", 0, 1, 0, places);
+    assert.equal(hit.exact, true);
+    assert.equal(hit.distance, shift);
+    assert.equal(hit.normal.x, 1);
+  }
+});
+
 test("distinguishes proven gaps, contact and uncertainty for affine capsule enclosures", () => {
   const origin = { x: 0, y: 0, z: 0 };
   const transform = { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } };
