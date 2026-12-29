@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
@@ -26,6 +27,9 @@ export interface IMadeMovement {
   /** Curves changed by a joint stop, before braking, by body and coordinate. */
   readonly beforeStops?: ReadonlyMap<number, ReadonlyMap<number, IAutoMovieStagedCurve>>;
 
+  /** Led-joint inputs, outputs and stop records from the previous movement, by body. */
+  readonly led?: ReadonlyMap<number, readonly IMadeMovement.ILedJoints[]>;
+
   /** The roots, without what was solved for them. */
   readonly carried: IMadeMovement.ICarried;
 
@@ -52,6 +56,14 @@ export namespace IMadeMovement {
 
     /** Its entries in order of time. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
+  }
+
+  /** Pre-settle inputs and post-settle outputs of `keepLed` for one piece of a body. */
+  export interface ILedJoints {
+    readonly interval: IAutoMovieMotionInterval;
+    readonly before: IAutoMovieResolvedPieces;
+    readonly after: IAutoMovieResolvedPieces;
+    readonly stopped: ReadonlyMap<number, IAutoMovieStagedCurve>;
   }
 
   /** A movement in which each root has its place. */

@@ -130,12 +130,22 @@ export function playSteps(
   asked: Pick<ILegAsked, "open" | "ends"> | null = null,
   before: ILooked | null = null,
   beside?: ILooks,
-  besideClearances?: AutoMovieKinematicsClearanceMeasuring.ILast,
+  besideClearances?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>,
 ): IPlayedSteps | IRetimed {
-  const { checkBase, enter, looks }: ReturnType<typeof bindChecks> = bindChecks(
+  const { checkBase, enter: enterCheck, looks }: ReturnType<typeof bindChecks> = bindChecks(
     declared.passes,
     beside,
   );
+  const {
+    measureClearances,
+    readClearances,
+    clearances,
+    enterClearance,
+  } = bindClearances(declared.passes, besideClearances);
+  const enter = (name: string): void => {
+    enterCheck(name);
+    enterClearance(name);
+  };
   let replay: ReturnType<typeof replayLoads> | undefined;
   const independent = new Map<number, {
     readonly before: IMark;
@@ -153,7 +163,8 @@ export function playSteps(
     ...declared,
     passes: {
       ...declared.passes,
-      ...bindClearances(declared.passes, besideClearances),
+      measureClearances,
+      readClearances,
       ...recallPoses(poses, declared.replay),
       isTied: poses.isTied,
       checkBase,
@@ -671,6 +682,7 @@ export function playSteps(
       distances,
       looked,
       looks,
+      clearances,
     };
     return {
       type: "passed",
@@ -812,4 +824,7 @@ interface IPlayedSteps extends IPlayed {
 
   /** All looks at it, for a play that differs from this one in little. */
   readonly looks: ILooks;
+
+  /** All clearance looks by play place, for cross-edition reuse of unchanged intervals. */
+  readonly clearances: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>;
 }

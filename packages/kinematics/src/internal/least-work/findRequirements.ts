@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -15,6 +16,7 @@ import type { IRequirement } from "./IRequirement";
 import type { IRigRequirement } from "./IRigRequirement";
 import type { KeptPart } from "./KeptPart";
 import { firstPart } from "./firstPart";
+import { isolateTableBorders } from "./isolateTableBorders";
 import type { keepAnswers } from "./keepAnswers";
 import { movementIndex } from "./movementIndex";
 import { nameRequirements } from "./nameRequirements";
@@ -98,6 +100,17 @@ export function findRequirements(
     (body: number): readonly IFindings[] => {
       const own = rigs[body]!;
       let sorted: readonly IAutoMovieResolvedPieces[] | undefined;
+      // Local per-look crossing index discarded at the end of this check; keyed by exact
+      // `(leader, rows, width, seconds)` without aliasing or mutating stretches.
+      const bordersByLeader = new Map<
+        Float64Array,
+        {
+          readonly rows: Float64Array;
+          readonly width: number;
+          readonly seconds: number;
+          readonly borders: readonly Polynomial.IGridRoot[];
+        }[]
+      >();
       const look: IRigRequirement.ILook = {
         props,
         joints: prepareJoints(() => piecesOf(body), body),
@@ -109,6 +122,26 @@ export function findRequirements(
             ): number => a.interval.start - b.interval.start,
           );
           return sorted;
+        },
+        tableBorders: (leader, seconds, rows, width) => {
+          let entries = bordersByLeader.get(leader);
+          if (entries !== undefined) {
+            for (let i: number = 0; i < entries.length; ++i) {
+              const entry = entries[i]!;
+              if (
+                entry.rows === rows &&
+                entry.width === width &&
+                Object.is(entry.seconds, seconds)
+              )
+                return entry.borders;
+            }
+          } else {
+            entries = [];
+            bordersByLeader.set(leader, entries);
+          }
+          const borders = isolateTableBorders(leader, seconds, rows, width);
+          entries.push({ rows, width, seconds, borders });
+          return borders;
         },
       };
       return own.map(({ name, requirement }: IPreparedCheck.IRig): IFindings =>

@@ -200,10 +200,8 @@ export function playLeg(
     delete replay.poses;
     delete replay.clock;
     const clearances =
-      one.type === "played" &&
-      !one.distances.findings &&
-      one.distances.measured.searches?.size
-        ? one.distances
+      one.type === "played" && one.clearances.size > 0
+        ? one.clearances
         : undefined;
     looks.push({
       looks: one.looks ?? new Map(),

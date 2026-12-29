@@ -154,4 +154,92 @@ test("keepOpened skips table following when conservatively inside and clamps whe
   assert.equal(filterCalls, 1);
   const atEnd = readKnot(clamped, 1, "left");
   assert.ok(atEnd.value[0]! <= 10.02, `expected clamped <= 10.02 at end, got ${atEnd.value[0]}`);
+
+  // Dual-side breach: prepares opening crossings once and clamps both lower and upper excursions bit-for-bit.
+  const dualFollower: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(-25, 160, -110, 0),
+  };
+  const dualClamped = keepOpened(
+    { coordinate: 0, rows },
+    1,
+    { coordinates: [opening, dualFollower], still: Float64Array.of(0, 0), interval: { start: 0, end: 1 } },
+    () => false,
+    0.01,
+    0.01,
+  );
+  assert.ok(dualClamped !== null && !(dualClamped instanceof Float64Array));
+  assert.ok(readKnot(dualClamped, 0.5, "right").value[0]! <= 20.02);
+  assert.ok(readKnot(dualClamped, 1, "left").value[0]! <= 10.02);
+});
+
+test("keepLed reuses unchanged table followers across movement revisions and invalidates when a leader changes", () => {
+  const rig = drawChain("arm", [1, 2, 3].map((i) => ({
+    length: 1,
+    freedom: { range: i === 1 ? { least: 0, most: 90 } : null },
+  })), {
+    couplings: [{
+      type: "table",
+      id: "follow-1-2",
+      leader: { of: "joint-1" },
+      follower: { of: "joint-2" },
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 30, follower: 15 },
+        { leader: 90, follower: 60 },
+      ],
+    }],
+  });
+  const timed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "reuse-led",
+    end: atMoment("last"),
+    bodies: [placeBody("arm", rig, {}, true)],
+    statements: [momentAt("start", 0), momentAt("last", 1)],
+  });
+  const leader1: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 90, 0, 0),
+  };
+  const otherA: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 10, 0, 0),
+  };
+  const otherB: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 20, 0, 0),
+  };
+  const leader1Edited: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 45, 0, 0),
+  };
+  const recorded = new Map<number, readonly import("../leg-solving/IMadeMovement").IMadeMovement.ILedJoints[]>();
+  const basePiece: IAutoMovieResolvedPieces = {
+    body: 0, interval: { start: 0, end: 1 }, holder: -1, place: null, attitude: null,
+    coordinates: [leader1, null, otherA], still: Float64Array.of(0, 0, 0),
+  };
+  const [first] = keepLed(timed, [basePiece], () => assert.fail("no stops"), undefined, (b, r) => recorded.set(b, r));
+  assert.ok(first!.coordinates[1] !== null);
+  // Changing only unrelated joint-3 must reuse the exact follower curve reference for joint-2.
+  const [reused] = keepLed(
+    timed,
+    [{ ...basePiece, coordinates: [leader1, null, otherB] }],
+    () => assert.fail("no stops"),
+    recorded,
+  );
+  assert.equal(reused!.coordinates[1], first!.coordinates[1]);
+  // Changing leader joint-1 must recompute joint-2 and match a cold call bit-for-bit.
+  const [updated] = keepLed(
+    timed,
+    [{ ...basePiece, coordinates: [leader1Edited, null, otherB] }],
+    () => assert.fail("no stops"),
+    recorded,
+  );
+  const [cold] = keepLed(
+    timed,
+    [{ ...basePiece, coordinates: [leader1Edited, null, otherB] }],
+    () => assert.fail("no stops"),
+  );
+  assert.notEqual(updated!.coordinates[1], first!.coordinates[1]);
+  assert.deepEqual(updated!.coordinates[1], cold!.coordinates[1]);
 });

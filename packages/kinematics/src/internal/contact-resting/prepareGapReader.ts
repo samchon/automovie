@@ -46,11 +46,16 @@ export function prepareGapReader(
       readonly evaluate: (readChannel: (id: string) => number) => readonly IAutoMovieRigSolid[];
     } | null
   > = new Map();
+  // Flat LRU map keyed by `solidsA` -> `solidsB` with oldest-entry eviction so a hot set
+  // of <= 64 active form pairs stays resident even under >64 alternating pairs.
   const dynamicReaders: Map<
     readonly IAutoMovieRigSolid[],
     Map<readonly IAutoMovieRigSolid[], AutoMoviePhysicsClearance.Reader>
   > = new Map();
-  let dynamicReaderCount: number = 0;
+  const dynamicOrder: {
+    readonly a: readonly IAutoMovieRigSolid[];
+    readonly b: readonly IAutoMovieRigSolid[];
+  }[] = [];
   const MAX_DYNAMIC_READERS: number = 64;
   const places: Float64Array = new Float64Array(14);
 
@@ -151,19 +156,27 @@ export function prepareGapReader(
       const solidsA = solidsOf(a, evalA);
       const solidsB = solidsOf(b, evalB);
       let byB = dynamicReaders.get(solidsA);
-      if (byB === undefined) {
-        if (dynamicReaderCount >= MAX_DYNAMIC_READERS) {
-          dynamicReaders.clear();
-          dynamicReaderCount = 0;
+      let dynRead = byB?.get(solidsB);
+      if (dynRead !== undefined) {
+        // Refresh recency for LRU retention without clearing unrelated hot pairs.
+        const idx = dynamicOrder.findIndex(
+          (one) => one.a === solidsA && one.b === solidsB,
+        );
+        if (idx >= 0 && idx < dynamicOrder.length - 1) {
+          const [hit] = dynamicOrder.splice(idx, 1);
+          dynamicOrder.push(hit!);
         }
-        byB = new Map();
-        dynamicReaders.set(solidsA, byB);
-      }
-      let dynRead = byB.get(solidsB);
-      if (dynRead === undefined) {
-        if (dynamicReaderCount >= MAX_DYNAMIC_READERS) {
-          dynamicReaders.clear();
-          dynamicReaderCount = 0;
+      } else {
+        if (dynamicOrder.length >= MAX_DYNAMIC_READERS) {
+          const evicted = dynamicOrder.shift()!;
+          const evMap = dynamicReaders.get(evicted.a);
+          if (evMap !== undefined) {
+            evMap.delete(evicted.b);
+            if (evMap.size === 0) dynamicReaders.delete(evicted.a);
+          }
+          byB = dynamicReaders.get(solidsA);
+        }
+        if (byB === undefined) {
           byB = new Map();
           dynamicReaders.set(solidsA, byB);
         }
@@ -178,7 +191,7 @@ export function prepareGapReader(
           pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
         });
         byB.set(solidsB, dynRead);
-        ++dynamicReaderCount;
+        dynamicOrder.push({ a: solidsA, b: solidsB });
       }
       return dynRead(places).value[0] ?? null;
     }

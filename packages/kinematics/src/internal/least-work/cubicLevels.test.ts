@@ -1,8 +1,5 @@
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  type AutoMovieGeometryExactPolynomialsOperations as Polynomial,
-} from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -12,6 +9,7 @@ import { cubicFaults } from "./cubicFaults";
 import { cubicLevels } from "./cubicLevels";
 import { cutAnswer } from "./cutAnswer";
 import { followTable } from "./followTable";
+import { isolateTableBorders } from "./isolateTableBorders";
 import { keepsCubicLevel } from "./keepsCubicLevel";
 import { pushCurve } from "./pushCurve";
 import { swingFaults } from "./swingFaults";
@@ -387,10 +385,17 @@ test("projected cubic collinear rows do not introduce an isolated chord speed", 
   }
 });
 
-test("tableFaults skips row isolation when conservative hull stays inside bounds and shares crossings across least/most", () => {
-  const rows = Float64Array.of(0, -10, 10, 1, -5, 5, 2, -2, 2);
-  const leader = Float64Array.of(0, 2, 0, 0);
-  // Strictly inside [-2, +2] over the whole leader sweep: zero faults and zero tableBorders populated.
+test("tableFaults skips row isolation when conservative hull stays inside bounds and matches prepared immutable crossings", () => {
+  const rawRows = Float64Array.of(0, -10, 10, 1, -5, 5, 2, -2, 2);
+  let rowReads: number = 0;
+  const rows = new Proxy(rawRows, {
+    get(target, prop) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++rowReads;
+      return Reflect.get(target, prop, target);
+    },
+  });
+  const leader = Float64Array.of(0, 3, -2, 1);
+  // Strictly inside [-2, +2] over the whole leader sweep: zero faults, no planeFaults scan.
   const insideStretch: IJointStretch = {
     start: 0, seconds: 1, curves: [Float64Array.of(0, 0, 0, 0), leader],
   };
@@ -402,61 +407,53 @@ test("tableFaults skips row isolation when conservative hull stays inside bounds
     tableFaults(insideStretch, rows, 3, 2, { least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg" }),
     [],
   );
-  assert.equal(insideStretch.tableBorders, undefined);
+  const insideReads: number = rowReads;
+  assert.ok(insideReads > 0);
 
-  // Negative control: follower crosses the narrowed upper table (+2 at leader=2) -> must fall through,
-  // isolate borders ONCE on the shared stretch, and report the exact violation.
-  const breachStretch: IJointStretch = {
-    start: 0, seconds: 1, curves: [Float64Array.of(3, 0, 0, 0), leader],
-  };
-  const upperFaults = tableFaults(breachStretch, rows, 3, 2, {
-    least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg",
-  });
-  assert.ok(upperFaults.length > 0);
-  assert.equal(breachStretch.tableBorders?.has(rows), true);
-  const cachedRef = breachStretch.tableBorders?.get(rows);
-  // Lower and upper breaches on the same stretch share the exact cached borders array.
+  // Positive demand control: follower breaches both lower and upper bounds over a cubic leader.
+  // Preparing immutable borders once produces bit-for-bit identical ordered faults on both bounds
+  // while performing fewer row reads than isolating independently for each bound.
   const breachBoth: IJointStretch = {
     start: 0, seconds: 1, curves: [Float64Array.of(-12, 16, 0, 0), leader],
   };
-  const lowMiss = tableFaults(breachBoth, rows, 3, 1, {
-    least: 0, most: Infinity, tolerance: 0.01, scale: 1, unit: "deg",
-  });
-  const firstCached = breachBoth.tableBorders?.get(rows);
-  const highMiss = tableFaults(breachBoth, rows, 3, 2, {
-    least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg",
-  });
-  assert.ok(lowMiss.length > 0 && highMiss.length > 0);
-  assert.ok(cachedRef !== undefined && firstCached !== undefined);
-  assert.equal(breachBoth.tableBorders?.get(rows), firstCached);
+  const lowBounds = { least: 0, most: Infinity, tolerance: 0.01, scale: 1, unit: "deg" as const };
+  const highBounds = { least: -Infinity, most: 0, tolerance: 0.01, scale: 1, unit: "deg" as const };
+  rowReads = 0;
+  const directLow = tableFaults(breachBoth, rows, 3, 1, lowBounds);
+  const directHigh = tableFaults(breachBoth, rows, 3, 2, highBounds);
+  const directReads: number = rowReads;
+  assert.ok(directLow.length > 0 && directHigh.length > 0);
+
+  rowReads = 0;
+  const preparedBorders = isolateTableBorders(leader, 1, rows, 3);
+  const sharedLow = tableFaults(breachBoth, rows, 3, 1, lowBounds, false, preparedBorders);
+  const sharedHigh = tableFaults(breachBoth, rows, 3, 2, highBounds, false, preparedBorders);
+  const sharedReads: number = rowReads;
+  assert.deepEqual(sharedLow, directLow);
+  assert.deepEqual(sharedHigh, directHigh);
+  assert.ok(sharedReads < directReads, `expected prepared crossings to read fewer rows (${sharedReads} vs ${directReads})`);
 });
 
-test("followTable skips root isolation on constant pieces and shares crossings across columns", () => {
+test("followTable skips root isolation on constant pieces and matches prepared immutable crossings across columns", () => {
   const rows1 = Float64Array.of(0, -10, 1, -5, 2, -2);
   const rows2 = Float64Array.of(0, 10, 1, 5, 2, 2);
-  // Constant leader sitting directly on a table row (0) produces exact constant follower with zero crossings.
+  const combined = Float64Array.of(0, -10, 10, 1, -5, 5, 2, -2, 2);
+  // Constant leader sitting directly on a table row (0) produces exact constant follower.
   const constantLeader = {
     kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
     coefficients: Float64Array.of(0, 0, 0, 0),
   };
-  const shared = new Map<number, readonly Polynomial.IGridRoot[]>();
-  const constOut = followTable(constantLeader, rows1, 0.001, undefined, shared);
+  const constOut = followTable(constantLeader, rows1, 0.001);
   const sample = new Float64Array(1);
   AutoMovieGeometryCubicPieceOperations.readStagedCurve(constOut, 0.5, "right", sample);
   assert.equal(sample[0], -10);
-  assert.equal(shared.size, 0);
 
-  // Non-constant cubic leader shares isolated crossings between column 1 and column 2.
+  // Non-constant cubic leader: immutable crossings prepared once produce bit-for-bit identical curves for both columns.
   const cubicLeader = {
     kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
     coefficients: Float64Array.of(0, 3, -2, 1),
   };
-  const out1 = followTable(cubicLeader, rows1, 0.001, undefined, shared);
-  assert.equal(shared.size, 1);
-  const firstEntry = shared.get(1);
-  const out2 = followTable(cubicLeader, rows2, 0.001, undefined, shared);
-  const out2Fresh = followTable(cubicLeader, rows2, 0.001);
-  assert.equal(shared.get(1), firstEntry);
-  assert.deepEqual(out2, out2Fresh);
-  assert.ok(out1.times.length >= 2);
+  const prepared = [isolateTableBorders(cubicLeader.coefficients, 1, combined, 3)];
+  assert.deepEqual(followTable(cubicLeader, rows1, 0.001, undefined, prepared), followTable(cubicLeader, rows1, 0.001));
+  assert.deepEqual(followTable(cubicLeader, rows2, 0.001, undefined, prepared), followTable(cubicLeader, rows2, 0.001));
 });

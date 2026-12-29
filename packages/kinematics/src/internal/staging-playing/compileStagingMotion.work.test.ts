@@ -2,9 +2,17 @@ import type { IAutoMovieStaging, IAutoMovieStagingStatement } from "@automovie/i
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsStagingPlaying } from "../../services/AutoMovieKinematicsStagingPlaying";
 import { bindPasses } from "../test/bindPasses";
 import { createBarrierStaging } from "../test/createBarrierStaging";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { compileStagingMotion } from "./compileStagingMotion";
 
@@ -82,6 +90,136 @@ describe("Staging compilation demand-first rig opening", (): void => {
     // Skipping drawnBodies avoids 1 staging.clearance read AND `count` meeting.law inspections.
     assert.equal(clearanceReads - inlineClearanceReads, 1);
     assert.equal(lawReads - inlineLawReads, count);
+  });
+
+  test("public play A -> localized edit reuses unchanged clearance intervals across editions and matches cold ordered results", (): void => {
+    const cubeRig = (id: string) =>
+      createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    // Build a 3-body staging with two distinct clearance intervals [0, 1] and [1, 2]
+    // (split by a meeting rule change on [1, 2]). Editing only `slider`'s x position in [1, 2]
+    // leaves [0, 1] bit-for-bit unchanged across editions.
+    const atX = (x: number) => ({
+      place: { position: { x, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+    });
+    const makeStaging = (lateX: number): IAutoMovieStaging => ({
+      ...TRIAL_SETTING,
+      id: "cross-edition-clearance",
+      end: atMoment("end"),
+      clearance: { margin: 0.1 },
+      bodies: [
+        placeBody("a", cubeRig("a"), atX(0), true),
+        placeBody("b", cubeRig("b"), atX(0.25), true),
+        placeBody("slider", cubeRig("slider"), atX(0.52), true),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("mid", 1),
+        momentAt("end", 2),
+        {
+          type: "meeting",
+          id: "late-clear",
+          during: spanOf(atMoment("mid"), atMoment("end")),
+          a: { bodies: ["a"] },
+          b: { bodies: ["b"] },
+          law: { type: "clear", margin: 0.08 },
+        },
+        {
+          type: "path",
+          id: "slide",
+          during: spanOf(atMoment("mid"), atMoment("end")),
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: onBody("slider"),
+            in: TRIAL_WORLD,
+            attitude: { type: "free" },
+            points: [
+              { place: { x: 0.52, y: 0.1, z: 0 } },
+              { place: { x: lateX, y: 0.1, z: 0 } },
+            ],
+          },
+        },
+      ],
+    });
+    const runPublic = (
+      staging: IAutoMovieStaging,
+      before?: AutoMovieKinematicsStagingPlaying.IPlayed | null,
+    ) => {
+      const base = bindPasses();
+      const provedIntervals: { readonly start: number; readonly end: number }[] = [];
+      const passes = {
+        ...base,
+        measureClearances(
+          unit: string,
+          props: Parameters<typeof base.measureClearances>[1],
+        ) {
+          const ground = props.ground;
+          if (!ground) return base.measureClearances(unit, props);
+          ground.open(props.pieces);
+          const pairs = ground.pairs;
+          return base.measureClearances(unit, {
+            ...props,
+            ground: {
+              ...ground,
+              pairs: {
+                ...pairs,
+                shapes: {
+                  ...pairs.shapes,
+                  proveOver(bodies) {
+                    const prove = pairs.shapes.proveOver(bodies);
+                    return (asked) => {
+                      provedIntervals.push({
+                        start: asked.domain[0]!.from,
+                        end: asked.domain[0]!.to,
+                      });
+                      return prove(asked);
+                    };
+                  },
+                },
+              },
+            },
+          });
+        },
+      };
+      const played = AutoMovieKinematicsStagingPlaying.play({
+        before: before ?? null,
+        passes,
+        staging,
+        continues: null,
+        rig: () => assert.fail("inline rigs only"),
+      });
+      return { played, provedIntervals };
+    };
+
+    const editionA = runPublic(makeStaging(0.51));
+    assert.ok(editionA.played.value !== null);
+    assert.ok(
+      editionA.provedIntervals.some((span) => span.start === 0 && span.end === 1),
+      "cold edition A must prove [0, 1]",
+    );
+    assert.ok(
+      editionA.provedIntervals.some((span) => span.start === 1 && span.end === 2),
+      "cold edition A must prove [1, 2]",
+    );
+
+    // Independently rebuilt staging B editing only `slider` on [1, 2]:
+    // public play reuses editionA's clearances for unchanged [0, 1], re-proves edited [1, 2],
+    // and matches cold B's motion and ordered findings bit-for-bit.
+    const warmB = runPublic(makeStaging(0.49), editionA.played.value);
+    const coldB = runPublic(makeStaging(0.49));
+    assert.ok(warmB.played.value !== null && coldB.played.value !== null);
+    assert.equal(
+      warmB.provedIntervals.some((span) => span.start === 0 && span.end === 1),
+      false,
+      `warm localized edit must reuse unchanged [0, 1] clearance proof, proved: ${JSON.stringify(warmB.provedIntervals)}`,
+    );
+    assert.equal(
+      warmB.provedIntervals.some((span) => span.start === 1 && span.end === 2),
+      true,
+      `warm localized edit must re-prove changed [1, 2], proved: ${JSON.stringify(warmB.provedIntervals)}`,
+    );
+    assert.deepEqual(warmB.played.value.motion, coldB.played.value.motion);
+    assert.deepEqual(warmB.played.value.findings, coldB.played.value.findings);
   });
 
   test("skips body rig scan in compileStagingMotion when staging.clearance is non-null", (): void => {

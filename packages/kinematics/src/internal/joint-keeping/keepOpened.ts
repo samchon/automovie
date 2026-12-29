@@ -11,9 +11,12 @@ import type {
 
 import { standCurve } from "../curve-writing/standCurve";
 import { addCurves } from "../least-work/addCurves";
+import { curveStretch } from "../least-work/curveStretch";
 import { firstTableRow } from "../least-work/firstTableRow";
 import { foldCurve } from "../least-work/foldCurve";
 import { followTable } from "../least-work/followTable";
+import { isolateTableBorders } from "../least-work/isolateTableBorders";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { keepRange } from "./keepRange";
 
@@ -57,10 +60,40 @@ export function keepOpened(
     if (openBounds === null || rows.length < 3) return null;
     return tableColumnHull(rows, 3, column, openBounds[0], openBounds[1]);
   };
+  const needsColumn = (
+    column: 1 | 2,
+    bounds: readonly [number, number] | null,
+  ): boolean => {
+    if (bounds === null) return true;
+    const col = colBounds(column);
+    if (col === null) return true;
+    const mag: number =
+      Math.abs(bounds[0]) +
+      Math.abs(bounds[1]) +
+      Math.abs(col[0]) +
+      Math.abs(col[1]) +
+      Math.abs(near) +
+      Math.abs(slack) +
+      1;
+    const margin: number = near + 32 * Number.EPSILON * mag;
+    if (AutoMovieGeometryMath.overflowsBinary64(margin)) return true;
+    return column === 1
+      ? bounds[0] < col[1] + margin - slack
+      : bounds[1] > col[0] - margin + slack;
+  };
+  const needLeast: boolean = needsColumn(1, keptBounds);
+  const initialNeedMost: boolean = needsColumn(2, keptBounds);
+  if (!needLeast && !initialNeedMost) return null;
+
   let kept: IAutoMovieStagedCurve = curveOf(coordinate);
   let isKept: boolean = true;
-  let openingCurve: IAutoMovieStagedCurve | undefined;
-  const sharedCrossings: Map<number, readonly Polynomial.IGridRoot[]> = new Map();
+  const openingCurve: IAutoMovieStagedCurve = curveOf(opening);
+  // Prepare immutable opening-row crossings once here when both bounds need table following.
+  let preparedCrossings: readonly (readonly Polynomial.IGridRoot[])[] | undefined =
+    needLeast && initialNeedMost
+      ? prepareOpeningCrossings(openingCurve, rows)
+      : undefined;
+
   for (
     const [column, least, most] of
     [
@@ -68,34 +101,13 @@ export function keepOpened(
       [2, -Infinity, 0],
     ] as const
   ) {
-    if (keptBounds !== null) {
-      const col = colBounds(column);
-      if (col !== null) {
-        const mag: number =
-          Math.abs(keptBounds[0]) +
-          Math.abs(keptBounds[1]) +
-          Math.abs(col[0]) +
-          Math.abs(col[1]) +
-          Math.abs(near) +
-          Math.abs(slack) +
-          1;
-        const margin: number = near + 32 * Number.EPSILON * mag;
-        if (
-          !AutoMovieGeometryMath.overflowsBinary64(margin) &&
-          (column === 1
-            ? keptBounds[0] >= col[1] + margin - slack
-            : keptBounds[1] <= col[0] - margin + slack)
-        )
-          continue;
-      }
-    }
-    openingCurve ??= curveOf(opening);
+    if (column === 1 ? !needLeast : !needsColumn(2, keptBounds)) continue;
     const stop: IAutoMovieStagedCurve = followTable(
       openingCurve,
       rows.filter((_, index) => index % 3 === 0 || index % 3 === column),
       near,
       undefined,
-      sharedCrossings,
+      preparedCrossings,
     );
     const away: IAutoMovieStagedCurve = addCurves(kept, {
       ...stop,
@@ -112,8 +124,29 @@ export function keepOpened(
     kept = addCurves(stopped, stop);
     keptBounds = scalarHull(kept);
     isKept = false;
+    // Column 1 clamped `kept`; if column 2 now also needs following and wasn't prepared, compute directly.
+    if (column === 1 && preparedCrossings === undefined && needsColumn(2, keptBounds))
+      preparedCrossings = undefined;
   }
   return isKept ? null : foldCurve(kept);
+}
+
+/** Isolate every opening-curve crossing with the key column of a 3-column table once, immutably. */
+function prepareOpeningCrossings(
+  leader: IAutoMovieStagedCurve,
+  rows: Float64Array,
+): readonly (readonly Polynomial.IGridRoot[])[] {
+  const seconds: readonly number[] = [
+    ...new Set(listCurveKnots(leader, -Infinity, Infinity)),
+  ].sort((a, b) => a - b);
+  const perPiece: (readonly Polynomial.IGridRoot[])[] = [];
+  for (let piece: number = 1; piece < seconds.length; ++piece) {
+    const start: number = seconds[piece - 1]!;
+    const end: number = seconds[piece]!;
+    const own: Float64Array = curveStretch(leader, { start, end: start })!.coefficients;
+    perPiece.push(isolateTableBorders(own, end - start, rows, 3));
+  }
+  return perPiece;
 }
 
 /** Conservative global `[min, max]` Bezier control hull of a non-repeating scalar curve, or `null`. */

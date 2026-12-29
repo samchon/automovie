@@ -17,6 +17,7 @@ import { coordinateName } from "./coordinateName";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
+import { isInsideTable } from "./isInsideTable";
 import { limitOf } from "./limitOf";
 import type { prepareRateAllowance } from "./prepareRateAllowance";
 import { tableFaults } from "./tableFaults";
@@ -97,7 +98,14 @@ export function limitRequirements(
       add("acceleration", freedom.acceleration, [-freedom.acceleration, freedom.acceleration], 2, `${unit}/s2` as AutoMovieStagingUnit);
     if (by === null) return list;
 
-    for (const [side, field] of [[1, "least"], [2, "most"]] as const)
+    for (const [side, field] of [[1, "least"], [2, "most"]] as const) {
+      const bounds = {
+        least: side === 1 ? 0 : -Infinity,
+        most: side === 1 ? Infinity : 0,
+        tolerance: past,
+        scale: past || 1,
+        unit,
+      } as const;
       list.push({
         of: limitOf(id, coordinateName(rig, number), `rangeBy.${field}`, side === 1 ? least : most, unit),
         statement: -1,
@@ -108,17 +116,22 @@ export function limitRequirements(
         ) => a - b) }],
         interval,
         anchors: [],
-        test: ({ joints }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (
+        test: ({ joints, tableBorders }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (
           stretch,
-        ) =>
-          tableFaults(stretch, by.rows, 3, side, {
-            least: side === 1 ? 0 : -Infinity,
-            most: side === 1 ? Infinity : 0,
-            tolerance: past,
-            scale: past || 1,
-            unit,
-          })),
+        ) => {
+          if (isInsideTable(stretch, by.rows, 3, side, bounds)) return [];
+          return tableFaults(
+            stretch,
+            by.rows,
+            3,
+            side,
+            bounds,
+            false,
+            tableBorders?.(stretch.curves[1]!, stretch.seconds, by.rows, 3),
+          );
+        }),
       });
+    }
     return list;
   });
 }

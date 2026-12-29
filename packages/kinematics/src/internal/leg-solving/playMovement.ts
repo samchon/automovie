@@ -101,6 +101,8 @@ export function playMovement(
 
   let beforeStops: Map<number, ReadonlyMap<number, IAutoMovieStagedCurve>> | undefined =
     made?.beforeStops === undefined ? undefined : new Map(made.beforeStops);
+  let ledJoints: Map<number, readonly IMadeMovement.ILedJoints[]> | undefined =
+    made?.led === undefined ? undefined : new Map(made.led);
   const joints: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(movement.stated, added.pieces, inner, moved),
     made?.joints,
@@ -114,12 +116,18 @@ export function playMovement(
       // Only bodies whose joint inputs changed need a new reference for later corrections.
       if (beforeStops !== undefined)
         for (const body of bodies) beforeStops.delete(body);
+      if (ledJoints !== undefined)
+        for (const body of bodies) ledJoints.delete(body);
       // A joint that one stop has braked before keeps the curve from before that one.
       const remember = (
         body: number,
         curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
       ): void =>
         void (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
+      const rememberLed = (
+        body: number,
+        records: readonly IMadeMovement.ILedJoints[],
+      ): void => void (ledJoints ??= new Map()).set(body, records);
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
         keepSwings(timed, keepRanges(timed, folded.value, remember), inner, remember),
@@ -127,7 +135,13 @@ export function playMovement(
       return stood.success
         ? endReleases(
             timed,
-            layJoints(standParted(staging, keepLed(timed, stood.value, remember)), movement.runs),
+            layJoints(
+              standParted(
+                staging,
+                keepLed(timed, stood.value, remember, made?.led, rememberLed),
+              ),
+              movement.runs,
+            ),
             movement.runs,
             false,
           )
@@ -209,6 +223,7 @@ export function playMovement(
         of,
         joints: joints.value,
         ...(beforeStops?.size ? { beforeStops } : {}),
+        ...(ledJoints?.size ? { led: ledJoints } : {}),
         carried: carried.value,
         rooted: rooted.value,
         kept: kept.value,

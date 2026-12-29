@@ -25,7 +25,7 @@ export function followTable(
   rows: Float64Array,
   tolerance: number,
   interval?: IAutoMovieMotionInterval,
-  sharedCrossings?: Map<number, readonly Polynomial.IGridRoot[]>,
+  crossings?: readonly (readonly Polynomial.IGridRoot[])[],
 ): IAutoMovieStagedCurve {
   const knots = listCurveKnots(leader, interval?.start ?? -Infinity, interval?.end ?? Infinity);
   if (interval) knots.push(interval.start, interval.end);
@@ -67,16 +67,16 @@ export function followTable(
         );
     const firstRow: number = firstTableRow(rows, 2, origin, min);
     let row: number = firstRow;
-    const cached: readonly Polynomial.IGridRoot[] | undefined = sharedCrossings?.get(piece);
-    const passed: Polynomial.IGridRoot[] = [];
-    if (isConstant || cached !== undefined) {
+    const prepared: readonly Polynomial.IGridRoot[] | undefined = crossings?.[piece - 1];
+    let passed: readonly Polynomial.IGridRoot[];
+    if (isConstant || prepared !== undefined) {
       for (; row < rows.length; row += 2)
         if (rows[row]! - origin > max) break;
-      if (cached !== undefined)
-        for (let k: number = 0; k < cached.length; ++k) passed.push(cached[k]!);
+      passed = prepared ?? EMPTY_CROSSINGS;
     } else {
       const linearDelta: number = isLinear ? c1 * duration : 0;
       const linearEnd: number = origin + linearDelta;
+      const isolated: Polynomial.IGridRoot[] = [];
       for (; row < rows.length; row += 2) {
         const level: number = rows[row]!;
         if (level - origin > max) break;
@@ -86,9 +86,9 @@ export function followTable(
           if (c1 > 0 ? level <= origin || level > linearEnd + pad : level >= origin || level < linearEnd - pad)
             continue;
         }
-        passed.push(...Polynomial.encloseCubicLevel(own, duration, level).interior);
+        isolated.push(...Polynomial.encloseCubicLevel(own, duration, level).interior);
       }
-      if (sharedCrossings !== undefined) sharedCrossings.set(piece, passed);
+      passed = isolated;
     }
     // Keep both neighbouring rows for interpolating a value inside the hull.
     const nearby: Float64Array = rows.subarray(Math.max(0, firstRow - 2), row + 2);
@@ -136,3 +136,5 @@ export function followTable(
   const { base, origin, slopes } = rowPlane(rows, 2, 1, value);
   return { ...rounded, terminal: Float64Array.of(base + slopes[0]! * (value - (origin?.[0] ?? value))) };
 }
+
+const EMPTY_CROSSINGS: readonly Polynomial.IGridRoot[] = [];

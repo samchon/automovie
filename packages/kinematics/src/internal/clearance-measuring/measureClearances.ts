@@ -150,18 +150,24 @@ export function measureClearances(
     });
     const remaining: IPair[] = [];
     const apart: Set<number> = new Set();
+    const recalledSource = props.last ?? props.lastSearch ?? null;
+    const recalledRead = props.last
+      ? earlier
+      : props.lastSearch
+        ? (retained ??= prepareEarlier({ last: props.lastSearch, pieces, schedule, staging }))
+        : null;
     let recalledSearch: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
-    let recalledRows: (readonly IKnownPair[])[] | null = props.last?.measured.searches?.size
+    let recalledRows: (readonly IKnownPair[])[] | null = recalledSource?.measured.searches?.size
       ? []
       : null;
     for (let i: number = 0; i < all.length; ++i) {
       const pair: IPair = all[i]!;
       const { a, b, law } = pair;
       // Ask the recalled proof first on this interval so unchanged links skip the box bound.
-      if (props.last) {
-        const previous = earlier(a, b, law, time);
+      if (recalledRead !== null) {
+        const previous = recalledRead(a, b, law, time);
         if (previous && "whole" in previous) {
-          if (previous.independent && law.type !== "inside") {
+          if (previous.independent && law.type !== "inside" && props.last !== null) {
             const bound = previous.whole[0];
             if (
               bound?.answer === "clear" &&

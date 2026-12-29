@@ -42,7 +42,7 @@ export namespace AutoMovieKinematicsStepPlaying {
   export interface IHistory {
     readonly looks: ILooks;
     readonly solved: IReplay.IHistory;
-    readonly clearances?: AutoMovieKinematicsClearanceMeasuring.ILast;
+    readonly clearances?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>;
   }
 
   /**
@@ -168,7 +168,7 @@ export namespace AutoMovieKinematicsStepPlaying {
     asked: Pick<ILegAsked, "open" | "ends"> | null = null,
     before: ILooked | null = null,
     beside?: ILooks,
-    besideClearances?: AutoMovieKinematicsClearanceMeasuring.ILast,
+    besideClearances?: ReadonlyMap<string, AutoMovieKinematicsClearanceMeasuring.ILast>,
   ): ReturnType<typeof playSteps> {
     return playSteps(declared, state, solve, asked, before, beside, besideClearances);
   }
