@@ -5,9 +5,8 @@ import { prepareKeyed } from "./prepareKeyed";
 /**
  * Tell which coordinates a row of keys wants at a second, and what it wants of each.
  *
- * It is a key's own second, or any second between two keys of a keyed pace. Between the keys
- * of another pace nothing is wanted, because the pace alone leads there. Between keyed ones
- * the value and its rate are those of the way by which the row is measured. A solve may start there.
+ * A single coordinate follows its keyed, even or eased way between keys.
+ * An intervening solve reads its value and rate without restarting that way.
  */
 export function keyedAt(
   resolved: IAutoMovieResolvedStatement,
