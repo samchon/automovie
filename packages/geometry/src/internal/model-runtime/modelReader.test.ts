@@ -1200,7 +1200,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
           ...partIds.map((part) => ({ type: "solids" as const, state: shared, parts: [part] })),
           ...(withPose ? [{ type: "pose" as const, state: shared }] : []),
         ]);
-        assert.equal(counts().rangeReads, 6, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 state resolution (6 range reads), got ${counts().rangeReads}`);
+        assert.equal(counts().rangeReads, 2, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 state resolution (2 range reads), got ${counts().rangeReads}`);
         assert.equal(counts().unitReads, 1, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 pose, got ${counts().unitReads}`);
         for (let i: number = 0; i < partCount; ++i)
           assert.deepEqual(reads[i], oracle.read({ type: "solids", state: { hinge: [45] }, parts: [partIds[i]!] }));
@@ -1213,7 +1213,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
           ...partIds.map((part) => ({ type: "solids" as const, state: { hinge: [45] }, parts: [part] })),
           ...(withPose ? [{ type: "pose" as const, state: { hinge: [45] } }] : []),
         ]);
-        assert.equal(counts().rangeReads, 6);
+        assert.equal(counts().rangeReads, 2);
         assert.equal(counts().unitReads, 1);
         assert.deepEqual(copiedReads, reads);
       }
@@ -1224,7 +1224,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
         ...partIds.slice(0, partCount / 2).map((part) => ({ type: "solids" as const, state: { hinge: [30] }, parts: [part] })),
         ...partIds.slice(partCount / 2).map((part) => ({ type: "solids" as const, state: { hinge: [60] }, parts: [part] })),
       ]);
-      assert.equal(counts().rangeReads, 12);
+      assert.equal(counts().rangeReads, 4);
       assert.equal(counts().unitReads, 2);
       for (let i: number = 0; i < partCount; ++i)
         assert.deepEqual(
@@ -1238,7 +1238,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
         ...partIds.map((part) => ({ type: "solids" as const, state: { hinge: [120] }, parts: [part] })),
         { type: "pose" as const, state: { hinge: [120] } },
       ]);
-      assert.equal(counts().rangeReads, 6);
+      assert.equal(counts().rangeReads, 2);
       assert.equal(counts().unitReads, 1);
       for (let i: number = 0; i < partCount; ++i) {
         assert.equal(outOfRange[i]!.success, false);
@@ -1271,7 +1271,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
         { type: "solids" as const, state: dynamic, parts: ["leaf_0"] },
         { type: "solids" as const, state: dynamic, parts: ["leaf_1"] },
       ]);
-      assert.equal(counts().rangeReads, 12);
+      assert.equal(counts().rangeReads, 4);
       assert.equal(counts().unitReads, 2);
       assert.deepEqual(firstDyn, oracle.read({ type: "solids", state: { hinge: [30] }, parts: ["leaf_0"] }));
       assert.deepEqual(secondDyn, oracle.read({ type: "solids", state: { hinge: [45] }, parts: ["leaf_1"] }));
@@ -1282,7 +1282,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       mutable.hinge[0] = 60;
       reset();
       const changed = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
-      assert.equal(counts().rangeReads, 6);
+      assert.equal(counts().rangeReads, 2);
       assert.deepEqual(changed[0], oracle.read({ type: "solids", state: { hinge: [60] }, parts: ["leaf_0"] }));
       mutable.hinge[0] = 45;
       const undone = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
