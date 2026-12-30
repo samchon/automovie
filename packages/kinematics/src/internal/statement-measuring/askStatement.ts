@@ -27,6 +27,7 @@ export function askStatement(
   props: Pick<AutoMovieKinematicsStatementMeasuring.IProps, "staging" | "second" | "side" | "seconds" | "ways" | "moved" | "rolled" | "tied">,
   number: number,
   findings: StagedFinding[],
+  purpose: "solve" | "measure" = "solve",
 ): readonly StatementAsk[] {
   const { staging, second, side, seconds } = props;
   const { tolerance } = staging.staging;
@@ -108,7 +109,7 @@ export function askStatement(
       return [
         {
           type: "values",
-          values: askKeys(resolved, statement, seconds, second, side),
+          values: askKeys(resolved, statement, seconds, second, side, purpose),
           tolerance: { ...tolerance, ...statement.tolerance },
         },
       ];

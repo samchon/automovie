@@ -46,7 +46,7 @@ export function prepareGround(
   const asks: Map<number, readonly StatementAsk[]> = new Map();
   const findings: StagedFinding[] = [];
   for (const number of statements)
-    asks.set(number, askStatement(props, number, findings));
+    asks.set(number, askStatement(props, number, findings, purpose));
   const frames: readonly IAutoMovieResolvedFrame[] = [...asks.values()].flat().flatMap(
     framesOfAsk,
   );

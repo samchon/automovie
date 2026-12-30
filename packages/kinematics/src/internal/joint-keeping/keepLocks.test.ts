@@ -16,11 +16,14 @@ import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { cutSpans } from "../span-correcting/cutSpans";
 import { solveSecond } from "../target-solving/solveSecond";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createReachRig } from "../test/trial/createReachRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
@@ -82,15 +85,24 @@ describe("A lock in a movement", (): void => {
   });
 
   test("a span solves the second at which it begins, and one inside of it does not move the coordinate", (): void => {
-    withTimed(stage([LOCK]), (timed) => {
+    const contact = meetAt("contact", spanOf(atMoment("begin"), atMoment("end")), TRIAL_WORLD, onBody("arm", "tip"));
+    withTimed(stage([LOCK, contact]), (timed) => {
+      const statement = timed.staging.statements.findIndex((one) => one.statement.id === contact.id);
+      assert.ok(statement >= 0);
       const locked = holdLocks(timed, begin(timed).pieces);
       const cut = (start: number, end: number) => cutSpans({ ...timed, steps: [{ ...timed.steps[0]!, stretches: [{ ...timed.steps[0]!.stretches[0]!, body: 0, from: 0, to: 1 }] }] }, 0, {
         spans: [{
-          interval: { start, end }, violated: { start, end }, violations: Int32Array.of(0), seconds: Float64Array.of(end), statements: new Int32Array(0),
+          interval: { start, end }, violated: { start, end }, violations: Int32Array.of(0), worst: end,
+          seconds: Float64Array.of(end), statements: Int32Array.of(statement),
           unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
         }],
-        violations: [{ worst: end, of: { type: "statement", statement: { path: ["contact"], passes: [] } } }],
-      } as unknown as Parameters<typeof cutSpans>[2], locked).map(({ seconds, unknowns }) => [Array.from(seconds), Array.from(unknowns[0]!.coordinates)]);
+        violations: [{
+          statement, worst: end, interval: { start, end }, bodies: Int32Array.of(0),
+          of: { type: "statement", statement: timed.staging.statements[statement]!.address },
+          remains: { value: 0.02, unit: "m" },
+        }],
+        untested: [], answers: { requirements: [], supports: [], clearances: [] },
+      }, locked).map(({ seconds, unknowns }) => [Array.from(seconds), Array.from(unknowns[0]!.coordinates)]);
       assert.deepEqual(cut(1, 2.5), [[[2, 2.5], [0, 1]]]);
       assert.deepEqual(cut(2.25, 2.75), [[[2.75], [1]]]);
     });
