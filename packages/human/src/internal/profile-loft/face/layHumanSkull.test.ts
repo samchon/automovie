@@ -56,6 +56,40 @@ test.each([-40, 0, 40])("the tape cuts the corrected vault in the ear plane at %
   assert.deepEqual(notes.map(({ contract }) => contract), ["bitragionCoronalArc", "bitragionCoronalArc"]);
 });
 
+test.each([8, 16])("the rear ellipse closes %i oblique rays in the original section units", (count) => {
+  const { back, vault } = layHumanSkull(
+    HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+    [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
+    { at: (place, turn) => [50 * M.cos(M.radians(turn)), 100 * place, 50 * M.sin(M.radians(turn))] },
+    "female", {}, [80, 190, 0], [55, 215, 73], undefined, [],
+  );
+  // At brow height the ear holds the full width. In this plane the
+  // crown and forehead contribute nothing, leaving the 7% rear fullness.
+  for (let i = 1; i <= count; ++i) {
+    const side = 3 * i + 0.5;
+    const behind = -91 + i / 3;
+    const a = side / 80;
+    const b = behind / 100;
+    const radius = M.hypot(a, 0, b);
+    const x = a * (1 / radius);
+    const z = b * (1 / radius);
+    const scale = (1 + 4 * 0.07 * x * x * z * z) / radius;
+    assert.deepEqual(back.close([side, 210, behind]), [side * scale, 210, behind * scale]);
+
+    // Above the brow the blend needs all three coordinates, once each.
+    const point: AutoMovieVector3Tuple = [side, 245 + i, behind];
+    let reads = 0;
+    const counted = new Proxy(point, {
+      get(target, key) {
+        if (key === "0" || key === "1" || key === "2") ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    assert.deepEqual(vault(counted), vault(point));
+    assert.equal(reads, 3);
+  }
+});
+
 // With one fullness of 7 % all round, the vault stood 4.7 mm outside the least breadth of the mean woman's forehead.
 test.each([[52, 25], [55, 27], [58, 30]] as const)("the vault passes through a temple %s mm aside and %s behind the glabella", (aside, behind) => {
   const draw = (temple: AutoMovieVector3Tuple) => layHumanSkull(
