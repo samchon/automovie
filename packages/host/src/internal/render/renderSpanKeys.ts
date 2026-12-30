@@ -19,9 +19,9 @@ export async function renderSpanKeys(
   subject: IAutoMovieCaptureSubject,
 ): Promise<readonly (string | null)[] | undefined> {
   const schedule = subject.schedule;
-  if (!schedule || !Array.isArray(schedule.frameDependencies)) return;
+  if (inputs.environment === null || !schedule || !Array.isArray(schedule.frameDependencies)) return;
   const common = hashText(JSON.stringify([
-    inputs.environment, request, backend, subject.name, subject.width,
+    2, inputs.environment, request, backend, subject.name, subject.width,
     subject.height, subject.fps, subject.durationSeconds, schedule.rate,
     subject.delivery, subject.sound, subject.passes, subject.labelFont,
   ]));

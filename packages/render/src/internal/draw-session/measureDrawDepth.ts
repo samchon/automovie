@@ -51,8 +51,6 @@ export function measureDrawDepth(
           ),
         }),
       );
-      // The placement moved under the stock inspection packet.
-      loaded.inspection.clear();
       return { parts: Promise.resolve(measured) };
     },
   );

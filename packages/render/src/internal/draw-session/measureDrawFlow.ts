@@ -56,8 +56,6 @@ export function measureDrawFlow(
         now,
       );
       flow.kept = { seconds: call.next, frame: next };
-      // The placements moved under the stock inspection packet.
-      loaded.inspection.clear();
       const values: Float32Array = measureForwardFlow(
         flow.state,
         loaded.renderer,

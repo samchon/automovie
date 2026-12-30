@@ -61,8 +61,6 @@ export function chooseDrawMovement(
         );
         if (chosen !== null) frames.push(chosen);
       }
-      // The placement moved under the stock inspection packet.
-      loaded.inspection.clear();
       return { parts: Promise.resolve({ frames }) };
     },
   );

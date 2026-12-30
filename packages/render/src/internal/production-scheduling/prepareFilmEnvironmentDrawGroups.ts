@@ -95,16 +95,6 @@ export function prepareFilmEnvironmentDrawGroups(
       ? (entryId: string, seconds: number) => production.layer(entryId, seconds)
       : undefined);
 
-  const spansByEntry: Map<string, IAutoMovieSequenceDisplay.ISpan> = new Map();
-  for (const entry of layout.entries) {
-    spansByEntry.set(entry.entryId, entry);
-  }
-  for (const layer of layout.layers ?? []) {
-    for (const clip of layer.clips) {
-      spansByEntry.set(clip.entryId, clip);
-    }
-  }
-
   // Identity tokens for layout comparison without aliasing models sharing .id.
   const identityTokens: WeakMap<object, number> = new WeakMap();
   let nextIdentityToken: number = 0;
@@ -319,7 +309,7 @@ export function prepareFilmEnvironmentDrawGroups(
       stagedBodyObjects?.(entryId);
     if (stagedSet !== undefined && stagedSet.size > 0) return true;
     const span: IAutoMovieSequenceDisplay.ISpan | undefined =
-      spansByEntry.get(entryId);
+      playAt.named(entryId);
     if (
       span === undefined ||
       typeof production.layer !== "function" ||
@@ -367,7 +357,7 @@ export function prepareFilmEnvironmentDrawGroups(
   ): readonly Pick<IAutoMovieFilmView, "camera" | "projection">[] {
     if (typeof production.layerCamera !== "function") return [];
     const span: IAutoMovieSequenceDisplay.ISpan | undefined =
-      spansByEntry.get(entryId);
+      playAt.named(entryId);
     if (span === undefined) return [];
     const duration: number = span.activeEnd - span.activeStart;
     // Guard against empty or unbounded entry duration before dividing into frame samples.

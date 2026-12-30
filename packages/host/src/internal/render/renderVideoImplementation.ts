@@ -286,6 +286,15 @@ export async function renderVideoImplementation(
     | IAutoMovieDeliveryDecodeError
   )[] = [];
   const warnings: (IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError)[] = [];
+  if (checkpoint?.refusal !== undefined) {
+    warnings.push({
+      ...renderDeliveryFailure("checkpoint", checkpoint.refusal),
+      severity: "warning",
+      expected: "Verified inputs for every retained frame.",
+      fix: "Use live drawing when the source cannot establish every input.",
+    });
+    checkpoint = undefined;
+  }
   async function renderAttempt(): Promise<
     IAutoMovieResult<
       AutoMovieHostRender.IRenderVideoResult,

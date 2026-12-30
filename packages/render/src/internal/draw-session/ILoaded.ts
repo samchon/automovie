@@ -10,7 +10,6 @@ import type { IFlowDepthTarget } from "../optical-flow/IFlowDepthTarget";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawFlow } from "./IDrawFlow";
 import type { IDrawPlacement } from "./IDrawPlacement";
-import { createDrawInspection } from "./createDrawInspection";
 
 /**
  * The created subject and the page's renderer.
@@ -41,9 +40,6 @@ export interface ILoaded {
    * The subject's placement and inspection.
    */
   placement: IDrawPlacement;
-
-  /** Stock inspection reuse for consecutive draws on this page. */
-  inspection: ReturnType<typeof createDrawInspection>;
 
   /**
    * The beauty pass's stages and a transition's held layers; they allocate

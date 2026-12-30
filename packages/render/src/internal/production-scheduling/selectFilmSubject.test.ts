@@ -41,7 +41,8 @@ import type { IImageProxy } from "../image-proxy/IImageProxy";
 import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
-import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { observePlacedInspection } from "../draw-session/observePlacedInspection";
+import { describeDrawScene } from "../draw-session/describeDrawScene";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
@@ -89,6 +90,79 @@ function film(
 }
 
 describe("selectFilmSubject", (): void => {
+  test.each(["seek", "seekShot", "bodies", "material", "light"])(
+    "does not certify the same reader across different %s implementations",
+    async (change): Promise<void> => {
+      const production = compileTestProduction([{ shot: "a", duration: 1 }], 4);
+      let disposals = 0;
+      async function mount(edit: boolean) {
+        const scene = new THREE.Scene();
+        const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+        camera.position.z = 4;
+        const material = new THREE.MeshLambertMaterial({
+          color: edit && change === "material" ? 0 : 0xffffff,
+        });
+        const object = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1, 0.1), material);
+        object.position.x = -0.5;
+        const light = new THREE.AmbientLight(0xffffff, edit && change === "light" ? 0 : 1);
+        scene.add(object, light);
+        const mounted = await AutoMovieRenderFilm.subject("same", {
+          durationSeconds: 1, fps: 4, width: 4, height: 4,
+          create: async () => ({
+            scene, camera,
+            playback: {
+              production,
+              bodies: () => ({
+                ball: {
+                  object,
+                  write(_sample, second) {
+                    object.position.x = edit && change === "bodies" && second > 0 ? 0.5 : -0.5;
+                  },
+                },
+              }),
+            },
+            seek(second) {
+              camera.position.x = edit && change === "seek" && second > 0 ? 1 : 0;
+            },
+            seekShot(_shot, second) {
+              camera.position.x = edit && change === "seekShot" && second > 0 ? 1 : 0;
+            },
+            dispose() {
+              ++disposals;
+              material.dispose();
+              object.geometry.dispose();
+            },
+          }),
+        }).create();
+        try {
+          const described = describeDrawScene("same", mounted);
+          const samples: number[] = [];
+          for (const second of [0.75, 0, 0.75]) {
+            if (change === "seekShot") await mounted.seekShot!("a", second, second);
+            else await mounted.seek(second);
+            camera.updateMatrixWorld();
+            scene.updateMatrixWorld();
+            const ray = new THREE.Raycaster();
+            ray.setFromCamera(new THREE.Vector2(-0.5, 0), camera);
+            samples.push(ray.intersectObject(object).length ? material.color.r * light.intensity : 0);
+          }
+          return { described, samples };
+        } finally {
+          mounted.dispose();
+        }
+      }
+      const before = await mount(false);
+      const after = await mount(true);
+      assert.deepEqual(before.samples, [1, 1, 1]);
+      assert.deepEqual(after.samples, [0, ["material", "light"].includes(change) ? 0 : 1, 0]);
+      assert.deepEqual(before.described, after.described);
+      assert.deepEqual(after.described.schedule?.frameDependencies, [
+        { startFrame: 0, endFrame: 4, complete: false, identity: null, files: [] },
+      ]);
+      assert.equal(disposals, 2);
+    },
+  );
+
   test("prepares a shared report once on first inspection and projects each occurrence", async (): Promise<void> => {
     const costs: number[][] = [];
     for (const count of [8, 16]) {
@@ -400,16 +474,26 @@ describe("selectFilmSubject", (): void => {
     assert.equal(record.disposed, 1);
   });
 
-  test("lets the stock observer serve a second draw only without custom inspection", async (): Promise<void> => {
-    const stock: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film().film).create();
-    assert.equal(stockDrawInspectors.get(stock), stock.inspectPlaced);
-    for (const extra of [
-      { inspectPlaced: stock.inspectPlaced },
-      { inspectionLayers: () => [] },
-      { inspectionChecks: () => [] },
-    ] satisfies Partial<IAutoMovieRenderFilmProduction>[]) {
-      const custom: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film(extra).film).create();
-      assert.equal(stockDrawInspectors.has(custom), false, Object.keys(extra)[0]);
+  test("observes late inspection callbacks on consecutive draws at the same second", async (): Promise<void> => {
+    const production = await film().film.create();
+    const mounted = await selectFilmSubject("f", {
+      durationSeconds: 4, fps: 24, create: async () => production,
+    }).create();
+    const calls: string[] = [];
+    try {
+      const observe = () => observePlacedInspection(mounted, 0.5, "capture", undefined, false, () => {});
+      observe();
+      production.inspectionLayers = () => { calls.push("layers"); return []; };
+      production.inspectionChecks = () => { calls.push("checks"); return []; };
+      production.inspectionCamera = () => { calls.push("camera"); return { targets: [] }; };
+      production.inspectPlaced = (sample) => {
+        calls.push("placed");
+        return { time: sample.time, scope: "late", findings: [], coverage: [] };
+      };
+      observe();
+      assert.deepEqual(calls.sort(), ["camera", "checks", "layers", "placed"]);
+    } finally {
+      mounted.dispose();
     }
   });
 
@@ -1833,7 +1917,7 @@ describe("selectFilmSubject", (): void => {
         const layerRead = production.layer("play-grove", 0.5);
         assert.ok(layerRead.success && layerRead.value !== null && layerRead.value.type === "play");
         const sets = layerRead.value.view.instances ?? [];
-        assert.equal(sets.length, 1);
+        assert.equal(sets.length, 1, JSON.stringify([prepared.warnings, layerRead.warnings]));
         const [groveSet] = sets;
         assert.deepEqual(groveSet!.path, ["land", "plantings", "grove"]);
         assert.equal(groveSet!.transforms.length, plantCount);

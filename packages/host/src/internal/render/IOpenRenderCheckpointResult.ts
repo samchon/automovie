@@ -3,6 +3,8 @@ import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 export interface IOpenRenderCheckpointResult {
   session: AutoMovieHostRender.IRenderVideoSession;
   receipt: IReceipt;
+  /** Why this session draws live without reading or writing a checkpoint. */
+  refusal?: string;
 }
 
 interface IReceipt {

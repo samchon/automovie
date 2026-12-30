@@ -224,6 +224,10 @@ export async function renderProduction(
             (await readIdentity()).identity === checkpoint.identity
           )
             return;
+          if (inputs?.environment === null) {
+            console.error("A production file changed during live drawing. The film may show both states.");
+            return;
+          }
           const kept: string = path.resolve(root, checkpoint.directory);
           await fs.rm(kept, { recursive: true, force: true });
           console.error(
@@ -234,7 +238,7 @@ export async function renderProduction(
     ]);
     return { type: "video", result, passes };
   } finally {
-    if (checkpoint !== undefined && readIdentity !== undefined)
+    if (checkpoint !== undefined && readIdentity !== undefined && inputs?.environment !== null)
       await tellCheckpointTrim(
         path.resolve(root, requested!),
         path.resolve(root, checkpoint.directory),

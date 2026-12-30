@@ -19,8 +19,6 @@ import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessComp
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
-import { pureCompilerDrawScenes } from "../draw-session/pureCompilerDrawScenes";
-import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import type { IReadDiagnostics } from "../production-admission/IReadDiagnostics";
@@ -44,6 +42,7 @@ import { playedCue } from "./playedCue";
 import { prepareFilmBodies } from "./prepareFilmBodies";
 import { prepareFilmEnvironmentDrawGroups } from "./prepareFilmEnvironmentDrawGroups";
 import { prepareFilmSurfaceGraphics } from "./prepareFilmSurfaceGraphics";
+import { prepareNestedPlay } from "./prepareNestedPlay";
 import { productionTimeline } from "./productionTimeline";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
@@ -108,9 +107,7 @@ export function selectFilmSubject(
         try {
           layout = reader.layout;
           timeline = productionTimeline(layout);
-          let index: ReturnType<typeof preparePlacedPlay> | undefined;
-          playAt = (seconds, shot) =>
-            (index ??= preparePlacedPlay(reader, layout))(seconds, shot);
+          playAt = preparePlacedPlay(reader, layout);
           if (typeof reader.layer === "function") {
             let lastEntryId: string | null = null;
             let lastSeconds: number = NaN;
@@ -299,52 +296,9 @@ export function selectFilmSubject(
                 ...(entryId === undefined ? {} : { entryId }),
               });
             };
-      function resolveNestedPlay(
-        shot: string,
-        sourceSecond: number,
-      ): {
-        readonly entryId: string;
-        readonly filmSeconds: number;
-        readonly exactClock: boolean;
-      } | null {
-        if (reader === undefined || layout === undefined) return null;
-        const candidates = [
-          ...layout.entries,
-          ...(layout.layers ?? []).flatMap((layer) => layer.clips),
-        ];
-        for (const entry of candidates) {
-          if (entry.type !== "play" || entry.play.shotId !== shot) continue;
-          const s0: number = entry.activeStart;
-          const c0: number | undefined = reader.layerClock(entry.entryId, s0)
-            .value?.shotSecond;
-          let rate: number = entry.play.playbackRate ?? 1;
-          let filmSeconds: number = s0 + sourceSecond;
-          if (c0 !== undefined) {
-            const probe: number =
-              entry.activeEnd > s0
-                ? s0 + Math.min(0.5, (entry.activeEnd - s0) * 0.5)
-                : s0 + 0.5;
-            const c1: number | undefined = reader.layerClock(
-              entry.entryId,
-              probe,
-            ).value?.shotSecond;
-            if (c1 !== undefined && probe > s0 && c1 !== c0) {
-              rate = (c1 - c0) / (probe - s0);
-            }
-            if (rate > 0) filmSeconds = s0 + (sourceSecond - c0) / rate;
-          }
-          const verified: number | undefined = reader.layerClock(
-            entry.entryId,
-            filmSeconds,
-          ).value?.shotSecond;
-          return {
-            entryId: entry.entryId,
-            filmSeconds,
-            exactClock: verified === sourceSecond,
-          };
-        }
-        return null;
-      }
+      const resolveNestedPlay = reader && playAt
+        ? prepareNestedPlay(reader, playAt.first)
+        : () => null;
       const placeNestedShot:
         | ((shot: string, time: number, seconds: number) => void)
         | undefined =
@@ -547,40 +501,9 @@ export function selectFilmSubject(
           production.dispose();
         },
       };
-      const mounted: IAutoMovieRenderDrawScene =
-        production.drawn === undefined
-          ? subject
-          : bindDrawnSources(subject, production.drawn, clamp, playAt);
-      // Only the stock observer with its automatic layers and checks may
-      // serve a second draw from the same settled placement.
-      if (
-        production.inspectPlaced === undefined &&
-        production.inspectionLayers === undefined &&
-        production.inspectionChecks === undefined
-      )
-        stockDrawInspectors.set(mounted, inspectPlaced);
-      // Certify purely compiler-driven scenes so describeDrawScene may retain
-      // per-frame dependency spans without assuming custom bundle hooks are tracked (#8001).
-      if (
-        reader !== undefined &&
-        production.beforeDraw === undefined &&
-        production.marks === undefined &&
-        production.views === undefined &&
-        production.labelFont === undefined &&
-        production.sound === undefined &&
-        production.drawn === undefined &&
-        production.optics === undefined &&
-        production.shading === undefined &&
-        production.ready === undefined &&
-        production.passes === undefined &&
-        production.motionTrails === undefined &&
-        (production.placedSteps === undefined ||
-          production.placedSteps.length === 0) &&
-        (production.events === undefined || production.events.length === 0)
-      ) {
-        pureCompilerDrawScenes.add(mounted);
-      }
-      return mounted;
+      return production.drawn === undefined
+        ? subject
+        : bindDrawnSources(subject, production.drawn, clamp, playAt);
     },
   };
 }

@@ -20,7 +20,6 @@ import { readInspectionIdentities } from "../inspection-identity/readInspectionI
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { drawLabelFont } from "../raster-processing/drawLabelFont";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
-import { pureCompilerDrawScenes } from "./pureCompilerDrawScenes";
 
 /**
  * Describe a created subject as a capture plans against it, from the scene as
@@ -86,17 +85,10 @@ export function describeDrawScene(
     const rawSchedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
       scene.production,
     );
-    const pureCompilerScene: boolean =
-      pureCompilerDrawScenes.has(scene) &&
-      scene.beforeDraw === undefined &&
-      scene.views === undefined &&
-      scene.labelFont === undefined &&
-      scene.sound === undefined &&
-      scene.soundEvents === undefined &&
-      scene.instants === undefined &&
-      scene.buildup === undefined;
+    // Film accounts for playback. The subject still owns construction,
+    // placement and inspection, whose inputs are absent from the schedule.
     schedule =
-      pureCompilerScene || rawSchedule.frameDependencies === undefined
+      rawSchedule.frameDependencies === undefined
         ? rawSchedule
         : {
             ...rawSchedule,

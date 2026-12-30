@@ -38,6 +38,7 @@ import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
 import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
+import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 
 describe("render progress", () => {
@@ -358,6 +359,30 @@ describe("published cut", () => {
 });
 
 describe("render checkpoint resume", () => {
+  test("reports live drawing for an opaque production and checks each new inspection", async () => {
+    await withHost(async (host: Host) => {
+      const root = host.input.root;
+      const snapshot = await createRenderIdentityReader({ root, env: {}, outputs: ["retained"] })();
+      const input = {
+        ...host.input,
+        checkpoint: { directory: "retained", identity: snapshot.identity, rendererIdentity: "fixed" },
+      };
+      for (const sceneError of [false, true]) {
+        host.state.sceneError = sceneError;
+        const result = await renderVideoImplementation(input, host.run, undefined, snapshot);
+        assert.ok(result.success);
+        const report = await host.readReport();
+        assert.equal(report.status, "published");
+        assert.equal(report.checkpoint, undefined);
+        const warning = result.warnings?.find(({ path }) => path === "delivery.checkpoint");
+        assert.match(warning?.reason ?? "", /callbacks/);
+        assert.ok(report.findings.includes(warning?.reason));
+        assert.equal(report.findings.length > 1, sceneError);
+      }
+      assert.equal(host.state.sessionsClosed, 2);
+    });
+  });
+
   test("one checkpoint request governs both the draw and the reported identity", async () => {
     await withHost(async (host: Host) => {
       const identity = "a".repeat(64);

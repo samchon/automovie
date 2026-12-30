@@ -44,6 +44,17 @@ export async function openRenderCheckpoint(
   if (folder.trim() === "")
     throw new Error("Render checkpoint directory is blank");
   const directory: string = path.resolve(props.root, folder);
+  // A production file scan proves neither the mounted scene nor the state
+  // its callbacks read. Even a matching manifest must not skip this mount.
+  // A direct render supplies the exact input and renderer identities itself.
+  if (inputs !== undefined && (inputs.environment === null || inputs.identity !== identity))
+    return {
+      session: await open(),
+      receipt: { directory, identity, reusedFrames: [], retainedFrames: [], redrawn: [] },
+      refusal: inputs.identity !== identity
+        ? "The render inputs changed. Drawing live without a checkpoint."
+        : "Production callbacks can read inputs outside the file scan. Drawing live without a checkpoint.",
+    };
   const request = [
     rendererIdentity, props.subject, props.props, props.background ?? "scene",
     props.passes ?? [], props.tracks ?? [], props.pose ?? "bone-segments",
@@ -120,20 +131,17 @@ export async function openRenderCheckpoint(
       if (readErrorCode(error) === "ENOENT") return null;
       throw error;
     });
-    if (
-      stored !== null &&
-      (stored.version !== 1 || stored.signature !== signature)
-    )
+    if (stored !== null && stored.signature !== signature)
       throw new Error(`Render checkpoint identity changed in ${directory}`);
     let manifest: IManifest;
-    if (stored === null) {
+    if (stored === null || stored.version !== 2) {
       opening = open();
       const session: AutoMovieHostRender.IRenderVideoSession = await opening;
-      const keys = inputs?.identity === identity
+      const keys = inputs !== undefined
         ? await renderSpanKeys(props.root, inputs, request, session.backend, session.subject)
         : undefined;
       manifest = {
-        version: 1,
+        version: 2,
         signature,
         backend: session.backend,
         subject: session.subject,
@@ -220,12 +228,19 @@ export async function openRenderCheckpoint(
         close,
         async frame(
           seconds,
-          passes,
+          requestedPasses,
           inspectionDiagnostics,
           background,
           diagnosticPass,
-          options,
+          requestedOptions,
         ) {
+          // Reads and callbacks can yield before the renderer receives this
+          // request. Use the same snapshot to draw and identify the result.
+          const passes = [...requestedPasses];
+          const options = requestedOptions === undefined
+            ? undefined
+            : structuredClone(requestedOptions);
+          const deep: boolean = options?.deep !== undefined;
           // A pick answers one request and is no frame of the film.
           if (options?.pick !== undefined)
             return (await live()).frame(
@@ -238,14 +253,14 @@ export async function openRenderCheckpoint(
             );
           const index: number = indexOf(seconds);
           const target: string = path.join(directory, `frame-${index}.bin`);
-          const call = manifest.keys === undefined ? undefined : hashText(
-            JSON.stringify([inspectionDiagnostics, background, diagnosticPass, options]),
+          const call = hashText(
+            JSON.stringify([seconds, inspectionDiagnostics, background, diagnosticPass, options]),
           );
           if (kept.has(index)) {
             const pictures: IAutoMovieDrawnPass[] | null = await readKept(
               target,
               (bytes: Buffer): IAutoMovieDrawnPass[] =>
-                decodeFrame(bytes, target, subject, index, passes, frameIdentity, call),
+                decodeFrame(bytes, target, subject, index, passes, frameIdentity, call, deep),
             );
             if (pictures !== null) {
               record(receipt.reusedFrames, index);
@@ -256,7 +271,7 @@ export async function openRenderCheckpoint(
           let inherited: IAutoMovieDrawnPass[] | null = null;
           if (previous !== undefined) {
             const reading = previous.indices.has(index)
-              ? readPrevious(previous, subject, index, passes, call)
+              ? readPrevious(previous, subject, index, passes, call, deep)
               : null;
             const turn = Promise.all([issued, reading]);
             issued = turn.then(() => undefined);
@@ -278,15 +293,14 @@ export async function openRenderCheckpoint(
           const pictures: IAutoMovieDrawnPass[] = [];
           const slices: Uint8Array[] = [];
           const metadata: IFrame = {
-            index, identity: frameIdentity, passes: [],
-            ...(call === undefined ? {} : { call }),
+            index, identity: frameIdentity, passes: [], call,
           };
           for (const [slot, { picture, ...entry }] of drawn.entries()) {
             const { width, height, pixels } = picture;
             if (
               entry.pass !== passes[slot] ||
               width !== subject.width || height !== subject.height ||
-              (pixels.length !== pixelCount * 4 && pixels.length !== pixelCount * 8)
+              pixels.length !== pixelCount * (deep && entry.pass === "beauty" ? 8 : 4)
             ) throw invalid();
             pictures.push({ ...entry, picture: { width, height, pixels } });
             metadata.passes.push({ ...entry, byteLength: pixels.byteLength });
@@ -369,7 +383,7 @@ export async function openRenderCheckpoint(
 const KEPT_FILE: RegExp = /^(frame|flow)-(0|[1-9]\d*)\.bin$/u;
 
 interface IManifest {
-  version: 1;
+  version: 2;
   signature: string;
   backend: string;
   subject: IAutoMovieCaptureSubject;
@@ -381,9 +395,9 @@ interface IManifest {
 interface IFrame {
   index: number;
   identity: string;
-  call?: string;
+  call: string;
   passes: (Omit<IAutoMovieDrawnPass, "picture"> & {
-    byteLength?: number;
+    byteLength: number;
   })[];
 }
 
@@ -443,7 +457,7 @@ async function previousFrames(
   const file = path.join(latest, "manifest.bin");
   try {
     const { metadata } = unpack<IManifest>(await fs.readFile(file), file);
-    if (metadata.version !== 1 || !Array.isArray(metadata.keys)) return;
+    if (metadata.version !== 2 || !Array.isArray(metadata.keys)) return;
     const keys = new Set(metadata.keys);
     const indices = new Set<number>();
     for (const [i, span] of (manifest.subject.schedule?.frameDependencies ?? []).entries()) {
@@ -465,12 +479,13 @@ async function readPrevious(
   subject: IAutoMovieCaptureSubject,
   index: number,
   passes: readonly string[],
-  call: string | undefined,
+  call: string,
+  deep: boolean,
 ): Promise<IAutoMovieDrawnPass[] | null> {
   const file = path.join(previous.directory, `frame-${index}.bin`);
   try {
     if (!(await fs.lstat(file)).isFile()) return null;
-    return decodeFrame(await fs.readFile(file), file, subject, index, passes, previous.identity, call);
+    return decodeFrame(await fs.readFile(file), file, subject, index, passes, previous.identity, call, deep);
   } catch {
     return null;
   }
@@ -532,37 +547,30 @@ function decodeFrame(
   index: number,
   passes: readonly string[],
   identity: string,
-  call?: string,
+  call: string,
+  deep: boolean,
 ): IAutoMovieDrawnPass[] {
   const { metadata, pixels }: IUnpackResult<IFrame> = unpack<IFrame>(
     file,
     target,
   );
   const pixelCount: number = subject.width * subject.height;
-  const standardBytes: number = pixelCount * 4;
-  const deepBytes: number = pixelCount * 8;
   if (
     metadata.identity !== identity ||
-    (call !== undefined && metadata.call !== call) ||
+    metadata.call !== call ||
     metadata.index !== index ||
     metadata.passes.length !== passes.length ||
-    metadata.passes.some((entry, slot) => entry.pass !== passes[slot])
+    metadata.passes.some((entry, slot) =>
+      entry.pass !== passes[slot] ||
+      entry.byteLength !== pixelCount * (deep && entry.pass === "beauty" ? 8 : 4))
   )
     throw new Error(`Render checkpoint frame identity mismatch in ${target}`);
-  const lengths: number[] = metadata.passes.map(
-    (entry): number => entry.byteLength ?? standardBytes,
-  );
   let total: number = 0;
-  for (const length of lengths) {
-    if (length !== standardBytes && length !== deepBytes)
-      throw new Error(`Render checkpoint frame identity mismatch in ${target}`);
-    total += length;
-  }
+  for (const entry of metadata.passes) total += entry.byteLength;
   if (pixels.length !== total)
     throw new Error(`Render checkpoint frame identity mismatch in ${target}`);
   let offset: number = 0;
-  return metadata.passes.map(({ byteLength: _byteLength, ...entry }, slot) => {
-    const size: number = lengths[slot]!;
+  return metadata.passes.map(({ byteLength: size, ...entry }) => {
     const slice: Uint8ClampedArray = new Uint8ClampedArray(
       pixels.buffer,
       pixels.byteOffset + offset,

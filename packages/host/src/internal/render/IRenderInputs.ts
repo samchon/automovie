@@ -2,8 +2,11 @@
 export interface IRenderInputs {
   /** All inputs, including files outside the compiled schedule. */
   readonly identity: string;
-  /** Browser, machine and build settings shared by every frame. */
-  readonly environment: string;
+  /**
+   * Identity of every shared construction and drawing input. Null when the
+   * host can enumerate files but cannot account for the mounted callbacks.
+   */
+  readonly environment: string | null;
   /** Production-relative paths and the digests used for the full identity. */
   readonly files: ReadonlyMap<string, string>;
 }
