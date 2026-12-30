@@ -346,6 +346,7 @@ function moveFrom(
         index,
         outside,
         massOf,
+        !isAlone,
       );
       if (phase.success) phases.push(phase.value);
       return phase;

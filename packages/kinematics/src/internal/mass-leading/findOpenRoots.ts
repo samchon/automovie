@@ -28,8 +28,8 @@ import { isWeighed } from "./isWeighed";
  * The times in which nothing gives the root of a weighed body its place, in order of time.
  *
  * It is so where a body has an open root and nothing gives its place. A thing without joints
- * rests on what bears it as long as something does, so only one that nothing touches is left
- * to its weight. A body that weighs nothing has no such movement and stays where it was.
+ * rests on what bears it unless a rolling contact leaves its travel open.
+ * A body that weighs nothing has no such movement and stays where it was.
  *
  * A relation can pin the root for only a part of a section in the same axes. That part, a rolling
  * lead, the movement of a loose body and the stated approach of a thing without joints all take
@@ -166,6 +166,13 @@ function unanchored(
     if (end <= interval.start || interval.end <= start) continue;
     if (held.relations.length === 0) continue;
     if (isJointed && !isPinned(timed, held)) continue;
+    // The rolling layer turns a rigid root in response to its travel.
+    // Only a driven layer or another holder can prescribe that travel.
+    if (!isJointed && held.relations.length === 1 &&
+      timed.rolling.layers.some(({ body, leads }) => body === held.body &&
+        leads.some((lead) => lead.statement === held.relations[0] && lead.turns &&
+          !lead.shifts && lead.pivot === null && lead.interval.start <= start && end <= lead.interval.end)))
+      continue;
     if (from < start) free.push({ start: from, end: start });
     from = end;
   }
