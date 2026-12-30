@@ -18,6 +18,7 @@ import { askRange } from "./askRange";
  *
  * At the moment of a key each coordinate that it names has one. Between keys
  * an intervening solve also reads the value and rate of an even or eased axis.
+ * Measuring the statement alone leaves that interval to the motion.
  */
 export function askKeys(
   resolved: IAutoMovieResolvedStatement,
@@ -25,6 +26,7 @@ export function askKeys(
   seconds: Float64Array,
   second: number,
   side: AutoMovieCompilerSide,
+  purpose: "solve" | "measure" = "solve",
 ): readonly StatementAsk.IValue[] {
   const walk: StatementWalk = new StatementWalk(resolved);
   const named = new Map<string, {
@@ -47,7 +49,8 @@ export function askKeys(
       // A key that never comes names its coordinate but sets no value or endpoint.
       if (at === Infinity) continue;
       if (pace.type !== "keyed" && at !== second &&
-          (use.coordinates.length !== 1 || (pace.type !== "even" && pace.type !== "eased"))) continue;
+          (purpose === "measure" || use.coordinates.length !== 1 ||
+            (pace.type !== "even" && pace.type !== "eased"))) continue;
       const entry = { second: at, value: key.value, rate: key.rate ?? null };
       known.keys.push(entry);
       if (at === second) known.here = entry;

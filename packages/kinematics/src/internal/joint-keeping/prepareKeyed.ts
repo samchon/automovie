@@ -12,7 +12,7 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
   readonly keys: ReturnType<typeof listKeys>;
   has(second: number, held?: boolean): boolean;
   waiting(second: number): ReadonlySet<number>;
-  read(second: number): ReadonlyMap<number, IWanted>;
+  read(second: number, purpose?: "solve" | "measure"): ReadonlyMap<number, IWanted>;
 } {
   const keys = listKeys(resolved);
   const pace = resolved.statement.type === "keys" ? resolved.statement.pace : null;
@@ -57,10 +57,10 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
           for (const coordinate of row.coordinates) waiting.delete(coordinate);
       return waiting;
     },
-    read(second: number): ReadonlyMap<number, IWanted> {
+    read(second: number, purpose: "solve" | "measure" = "solve"): ReadonlyMap<number, IWanted> {
       const wanted = new Map<number, IWanted>();
       for (const row of rows.values()) {
-        if (!holds(row, second, true)) continue;
+        if (!holds(row, second, purpose === "solve")) continue;
         const own = row.own.get(second);
         let one: IWanted;
         if (row.coordinates.length !== 1) one = { value: null, rate: null };

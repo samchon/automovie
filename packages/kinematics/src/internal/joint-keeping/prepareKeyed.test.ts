@@ -40,11 +40,14 @@ test.each([{ type: "even", ramp: 0.25 }, { type: "eased" }] as const)(
     assert.ok(!activity.at(1.5).includes(numbers.get("row")!));
     assert.deepEqual([...row.waiting(0.5)], [0, 1]);
     const mid = row.read(1);
+    assert.deepEqual([...row.read(1, "measure")], [[1, { value: 9, rate: null }]]);
     assert.deepEqual(mid.get(1), { value: 9, rate: null });
     assert.ok(Math.abs(mid.get(0)!.value! - 17.5) < 1e-12);
     if (pace.type === "even") assert.ok(Math.abs(mid.get(0)!.rate! - 20) < 1e-12);
     else assert.ok(mid.get(0)!.rate! > 25);
     for (const side of ["left", "right"] as const) {
+      const measured = askKeys(resolved, resolved.statement, seconds, 1, side, "measure");
+      assert.deepEqual(measured.map(({ use }) => use.coordinates[0]), [1]);
       const read = askKeys(resolved, resolved.statement, seconds, 1, side);
       assert.equal(read.length, 2);
       const active = read.find(({ use }) => use.coordinates[0] === 0)!.asked;

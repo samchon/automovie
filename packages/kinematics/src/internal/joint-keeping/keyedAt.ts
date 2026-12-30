@@ -5,13 +5,13 @@ import { prepareKeyed } from "./prepareKeyed";
 /**
  * Tell which coordinates a row of keys wants at a second, and what it wants of each.
  *
- * A single coordinate follows its keyed, even or eased way between keys.
- * An intervening solve reads its value and rate without restarting that way.
+ * Only a keyed row states a value between keys. An intervening contact
+ * solve reads the other paces separately to keep their movement intact.
  */
 export function keyedAt(
   resolved: IAutoMovieResolvedStatement,
   seconds: Float64Array,
   second: number,
 ): ReturnType<ReturnType<typeof prepareKeyed>["read"]> {
-  return prepareKeyed(resolved, seconds).read(second);
+  return prepareKeyed(resolved, seconds).read(second, "measure");
 }
