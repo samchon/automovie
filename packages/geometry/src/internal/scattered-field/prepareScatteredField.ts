@@ -49,8 +49,7 @@ export function prepareScatteredField({
 
   /** Share of its strength that a place has at a point. */
   function share(point: readonly number[], place: readonly number[]): number {
-    const d: number = measure(point, place) / reach;
-    return d >= 1 ? 0 : powBinary64(1 - d, 5) * (5 * d + 1);
+    return kernel(measure(point, place) / reach);
   }
 
   const points = places.map((place) => [...place]);
@@ -107,6 +106,26 @@ export function prepareScatteredField({
           shifts.map((shift: AutoMovieVector3Tuple): number => shift[axis]!),
         ),
     );
+    const dimensions: number = named[0]?.length ?? 0;
+    if (dimensions === 3 || dimensions === 4) {
+      // Keep a site's coordinates and three strengths together in solve order.
+      const stride: number = dimensions + 3;
+      const sites: Float64Array = new Float64Array(stride * named.length);
+      for (let i: number = 0; i < named.length; ++i) {
+        const base: number = stride * i;
+        sites.set(named[i]!, base);
+        sites[base + dimensions] = strengths[0]![i]!;
+        sites[base + dimensions + 1] = strengths[1]![i]!;
+        sites[base + dimensions + 2] = strengths[2]![i]!;
+      }
+      return {
+        success: true,
+        value: {
+          at: (point: readonly number[]): AutoMovieVector3Tuple =>
+            sumSites(sites, dimensions, reach, point),
+        },
+      };
+    }
     return {
       success: true,
       value: {
@@ -124,6 +143,41 @@ export function prepareScatteredField({
   }
 
   return { success: true, value: { solve } };
+}
+
+/** Sum the sites in the same order and with the same kernel as the system. */
+function sumSites(
+  sites: Float64Array,
+  dimensions: 3 | 4,
+  reach: number,
+  point: readonly number[],
+): AutoMovieVector3Tuple {
+  const x: number = point[0]!;
+  const y: number = point[1]!;
+  const z: number = point[2]!;
+  const w: number = dimensions === 4 ? point[3]! : 0;
+  let ax: number = 0;
+  let ay: number = 0;
+  let az: number = 0;
+  for (let o: number = 0; o < sites.length; o += dimensions + 3) {
+    const distance: number = hypotBinary64(
+      x - sites[o]!,
+      y - sites[o + 1]!,
+      z - sites[o + 2]!,
+      dimensions === 4 ? w - sites[o + 3]! : 0,
+    );
+    const own: number = kernel(distance / reach);
+    const base: number = o + dimensions;
+    ax += own * sites[base]!;
+    ay += own * sites[base + 1]!;
+    az += own * sites[base + 2]!;
+  }
+  return [ax, ay, az];
+}
+
+/** Share of a site's strength at a distance in units of the reach. */
+function kernel(d: number): number {
+  return d >= 1 ? 0 : powBinary64(1 - d, 5) * (5 * d + 1);
 }
 
 /** Dimensions up to which the kernel is positive definite. */

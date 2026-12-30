@@ -40,6 +40,38 @@ test.each([1, 2, 3, 4, 5])("a field in %i dimensions takes every place by its ow
   places.forEach((place: number[], i: number): void => near(field.at(place), shifts[i]!));
 });
 
+test.each([3, 4])("a point in %i dimensions is read once and gives the exact shift of its five-dimensional embedding", (dimensions: number): void => {
+  const places: number[][] = Array.from({ length: 24 }, (_, i: number): number[] => [
+    (i % 2 ? 1 : -1) * (3 + 7 * (i >> 1) % 11), 5 * (i >> 1) % 17, (i >> 1) * 1.7, i / 3,
+  ].slice(0, dimensions));
+  const shifts: AutoMovieVector3Tuple[] = places.map(([x, y, z]: number[]): AutoMovieVector3Tuple => [x! / 7, z! / 3 - 1, y! / 9]);
+  const order: number[] = places.map((_, i: number): number => i);
+  const lift = (point: number[]): number[] => [...point, 0, 0].slice(0, 5);
+  const space: IScatteredField.ISolved = solve({ places, reach: 14 }, order, shifts);
+  const lifted: IScatteredField.ISolved = solve({ places: places.map(lift), reach: 14 }, order, shifts);
+  let reads: number = 0;
+  function counted(point: number[]): number[] {
+    return new Proxy(point, {
+      get(target: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+  }
+  let moved: number = 0;
+  for (let i: number = 0; i < 400; ++i) {
+    const point: number[] = [(i * 37 % 101) / 2.5 - 20, (i * 53 % 97) / 3 - 6, (i * 29 % 89) / 3 - 4, i % 9].slice(0, dimensions);
+    reads = 0;
+    const at: AutoMovieVector3Tuple = space.at(counted(point));
+    assert.ok(reads <= dimensions);
+    reads = 0;
+    assert.deepEqual(at, lifted.at(counted(lift(point))));
+    assert.ok(reads > 5);
+    if (at.some((part: number): boolean => part !== 0)) ++moved;
+  }
+  assert.ok(moved > 100 && moved < 400, `${moved}`);
+});
+
 test("the unit of the lengths does not change a shift", (): void => {
   const places: number[][] = [[0, 0, 0], [3, 1, 0], [1, 4, 2], [1, 4, 2.5]];
   const shifts: AutoMovieVector3Tuple[] = [[1, 0, 0], [0, 2, 0], [0, 0, 3], [0, 0, 5]];
