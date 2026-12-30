@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentOpening,
+  IAutoMovieModelDeclaration,
   IAutoMovieEnvironmentOpeningFillModel,
 } from "@automovie/interface";
 
@@ -15,6 +16,7 @@ export function demandOpeningFill(
   outline?: IAutoMovieEnvironmentOpening["outline"],
 ): IAutoMovieEnvironmentOpeningFillModel {
   const { model, aperture, joints = [] } = fill;
+  if (!("part" in model)) return fill;
   return {
     ...fill,
     model: AutoMovieEnvironmentFeature.demand({ model, demand: {
@@ -37,6 +39,12 @@ export function demandOpeningFill(
   };
 }
 
-function reach(values: readonly number[]): number {
-  return Math.max(...values) - Math.min(...values);
+function reach(values: readonly number[]): IAutoMovieModelDeclaration.IExpression<string> {
+  type Expression = IAutoMovieModelDeclaration.IExpression<string>;
+  const bound = (operator: "max" | "min", start = 0, end = values.length): Expression => {
+    if (end - start === 1) return values[start]!;
+    const middle = start + Math.floor((end - start) / 2);
+    return { operator, left: bound(operator, start, middle), right: bound(operator, middle, end) };
+  };
+  return { operator: "-", left: bound("max"), right: bound("min") };
 }

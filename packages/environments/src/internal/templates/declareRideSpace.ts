@@ -1,7 +1,4 @@
-import type {
-  IAutoMoviePartSpace,
-  IAutoMoviePartUse,
-} from "@automovie/interface";
+import type { IAutoMoviePartSpace } from "@automovie/interface";
 
 import { AutoMovieEnvironmentFixture } from "../../primitives/AutoMovieEnvironmentFixture";
 import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
@@ -40,9 +37,7 @@ export function declareRideSpace(
   const stops: { id: string; at: number; place: string }[] = [];
   if (input.stations?.length) {
     const { platform } = input;
-    const deck: AutoMovieEnvironmentFixture.Source = "part" in platform
-      ? platform.part
-      : platformDeck(platform);
+    const deck = platformDeck(platform);
     for (const station of input.stations) {
       const name = `stops/${station.id}`;
       const placement = {
@@ -82,8 +77,13 @@ export function declareRideSpace(
   };
 }
 
-function platformDeck(platform: AutoMovieEnvironmentRide.IPlatform): IAutoMoviePartUse {
+function platformDeck(
+  platform: (AutoMovieEnvironmentRide.IPlatform & { readonly part?: never })
+    | { readonly part: AutoMovieEnvironmentRide.IRidePartSlot },
+): AutoMovieEnvironmentFixture.Source {
+  if (platform.part !== undefined) return platform.part;
   const { color, roughness, metallic, material } = platform.finish ?? RIDE_PLATFORM.finish;
+  const top = { operator: "/", left: platform.thickness, right: 2 } as const;
   return { part: {
     type: "leaf",
     element: {
@@ -100,12 +100,12 @@ function platformDeck(platform: AutoMovieEnvironmentRide.IPlatform): IAutoMovieP
       weight: { type: "drawing" },
     },
     ports: {
-      base: spacePort(0, -platform.thickness / 2, 0, "base"),
-      edge: spacePort(-platform.width / 2, platform.thickness / 2, 0, "base", SPACE_QUATERNIONS.Y_POS_90),
+      base: spacePort(0, { operator: "/", left: platform.thickness, right: -2 }, 0, "base"),
+      edge: spacePort({ operator: "/", left: platform.width, right: -2 }, top, 0, "base", SPACE_QUATERNIONS.Y_POS_90),
     },
     sites: {
       top: {
-        frame: spaceFrame(0, platform.thickness / 2, 0),
+        frame: spaceFrame(0, top, 0),
         surface: {
           type: "rectangle",
           width: platform.width,

@@ -8,7 +8,7 @@ export function declareFixture(
   const { model, ...piece } = props;
   return {
     ...piece,
-    model: "part" in model ? model : { part: model },
+    model: model && "part" in model ? model : { part: model },
     prop: piece.prop ?? {},
   };
 }

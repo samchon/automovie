@@ -9,9 +9,7 @@ export function finishOf(
   color: string,
   stated: Omit<IAutoMovieEnvironmentFinish, "color"> = {},
 ): IAutoMovieEnvironmentFinish {
-  return {
-    color,
-    ...(stated.material === undefined ? { metallic: 0, roughness: 1 } : {}),
-    ...stated,
-  };
+  if (stated.material !== undefined) return { ...stated, color };
+  const { metallic = 0, roughness = 1 } = stated;
+  return { color, metallic, roughness };
 }

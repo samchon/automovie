@@ -151,12 +151,14 @@ export function catalogReading(
       return [declaration.northBearingDeg, geometry];
     case "controlLimits": case "axes":
       return [subject.type === "space" ? subject[option] : declaration[option], geometry];
-    case "unlocking":
-      assert.equal(subject.type, "carrier");
-      return [subject.couplings?.map((coupling) => {
+    case "unlocking": {
+      const track = requireFixture(api.track({ environment, path: ["unit"] }));
+      assert.ok(track.couplings?.length);
+      return [track.couplings.map((coupling) => {
         assert.equal(coupling.type, "sum");
         return coupling.terms[1]?.table?.rows.map(({ at }) => at);
       }), geometry];
+    }
     default:
       assert.fail("No catalog reader for " + option);
   }

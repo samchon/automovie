@@ -4,5 +4,5 @@ import type { IAutoMovieEnvironmentTerrain } from "@automovie/interface";
 export function declareEnvironmentTerrain(
   input: Omit<IAutoMovieEnvironmentTerrain, "type">,
 ): IAutoMovieEnvironmentTerrain {
-  return { type: "terrain", ...input };
+  return { ...input, type: "terrain" };
 }

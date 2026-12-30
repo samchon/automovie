@@ -730,6 +730,469 @@ function dependents(): Map<string, string> {
   );
 }
 
+test("Site.opening retargets a supplied door and respects its mount and controls", () => {
+  using owner = new AutoMovieCompiler();
+  const part = plainDoor();
+  const doorPart = {
+    ...part,
+    ports: { ...part.ports, jamb: { use: "sill", name: "left" } },
+    joins: {
+      ...part.joins,
+      right: {
+        type: "slide" as const, from: { use: "sill", name: "right" }, to: { use: "right", name: "middle" },
+        range: [0, 0.1] as const, home: 0,
+      },
+    },
+    controls: { ...part.controls, turn: { joint: "swing" }, slide: { joint: "right" } },
+  };
+  const ref = { type: "reference", target: "part-model", id: "door" } as const;
+  assert.ok(owner.parts.replace([{ id: "door", type: "part-model", root: { part: doorPart } }]).success);
+  const layout: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "floor", entries: [{
+      id: "house", type: "place",
+      content: environments.AutoMovieEnvironmentBuilding.building({
+        wallThickness: 0.15, slabThickness: 0.1, finish,
+        levels: [{
+          id: "ground", height: 3, rooms: [hall, { id: "next", outline: { ...hall.outline, x: 6 } }],
+          openings: ["east", "west"].map((id, index) => environments.AutoMovieEnvironmentOpening.betweenRooms({
+            id, kind: "passage", from: "hall", to: "next", width: 1, height: 2,
+            along: { align: "center", offset: index ? 1 : -1 },
+          })),
+        }],
+      }),
+    }],
+  };
+  const install = (use: environments.AutoMovieEnvironmentSite.IPartSlot, name: string, mount: string, control: string) => {
+    const path = ["house", "ground", name] as const;
+    const opening = environments.AutoMovieEnvironmentSite.opening({ path, use, width: 1, height: 2, mount, controls: [control] });
+    const result = owner.environment.compile({
+      type: "environment", id: "house", entries: [], space: { ...doorway(opening), layout },
+    });
+    assert.ok(result.value);
+    const fixture = owner.environment.fixture({ environment: result.value, path });
+    const drawn = owner.environment.display(result.value);
+    assert.ok(drawn.value);
+    return {
+      jointIds: fixture.value?.jointIds, frame: fixture.value?.frame,
+      drawings: result.value.placements.map(({ frame, path }) => ({ frame, path })),
+      errors: result.success ? [] : result.errors.map(({ segments, reason }) => ({ segments, reason })),
+    };
+  };
+  const first = install(doorPart, "east", "mount", "swing");
+  assert.deepEqual(first.errors, []);
+  assert.ok(first.frame);
+  for (const use of [{ part: doorPart }, ref, { part: ref }]) assert.deepEqual(install(use, "east", "mount", "swing"), first);
+  const west = install(ref, "west", "mount", "swing");
+  assert.deepEqual(west.errors, []);
+  assert.notDeepEqual(west.frame, first.frame);
+  const alternate = install(ref, "east", "jamb", "swing");
+  assert.deepEqual(alternate.errors, []);
+  assert.notDeepEqual(alternate.drawings, first.drawings);
+  const turn = install(ref, "east", "mount", "turn");
+  assert.deepEqual(turn.errors, []);
+  assert.ok(first.jointIds?.length);
+  assert.deepEqual(turn.jointIds, first.jointIds);
+  assert.deepEqual(turn.drawings, first.drawings);
+  const slide = install(ref, "east", "mount", "slide");
+  assert.deepEqual(slide.errors, []);
+  assert.ok(slide.jointIds?.length);
+  assert.notDeepEqual(slide.jointIds, first.jointIds);
+  assert.ok(install(ref, "east", "mount", "missing").errors.some(({ segments }) => segments.includes("controls")));
+  assert.ok(install(ref, "east", "missing", "swing").errors.some(({ segments }) => segments.includes("mount")));
+  assert.deepEqual(install(ref, "east", "mount", "swing"), first);
+});
+
+test("Site.passage carries the public finish and direction through the fitted span", () => {
+  using owner = new AutoMovieCompiler();
+  const read = (direction: "from-to" | "both", metallic: number) => {
+    const space = environments.AutoMovieEnvironmentSite.passage({
+      id: "route", entries: banks,
+      passages: [{ id: "walk", passage: { ...passage, direction, finish: { metallic, roughness: 0.4 } } }],
+    });
+    return { links: catalogReading(owner, space, "links"), materials: catalogReading(owner, space, "finish") };
+  };
+  const first = read("both", 0);
+  assert.equal(first.links.length, 2);
+  assert.equal(read("from-to", 0).links.length, 1);
+  assert.notDeepEqual(read("both", 0.75).materials, first.materials);
+  assert.deepEqual(read("both", 0), first);
+});
+
+test("Track.carrier binds named entrances and direct joints at the requested open pose", () => {
+  using owner = new AutoMovieCompiler();
+  const read = (session: AutoMovieCompiler, open: boolean, angle: number, entrance?: string) => {
+    const content = environments.AutoMovieEnvironmentTrack.carrier({
+      way: { direction: { x: 0, y: 1, z: 0 }, before: 1, after: 1 },
+      cars: [{
+        id: "cab", model: plainDoor(), rest: "door", open, values: { swing: angle },
+        ...entrance === undefined ? { joints: ["swing"] } : { entrances: { front: { site: "gate", joints: ["swing"] } } },
+      }],
+      stops: [{
+        id: "door", at: 0, gap: 0.15, landing: { thickness: 0.1, depth: 1.5, finish },
+        ...entrance === undefined ? { site: "gate" } : { type: "entrance" as const, entrance },
+      }],
+    });
+    const result = session.environment.compile({
+      id: "base", type: "environment", entries: [{ id: "lift", type: "place", content }],
+    });
+    assert.ok(result.value);
+    const drawings = session.environment.display(result.value);
+    assert.ok(drawings.value);
+    return {
+      poses: drawings.value.flatMap(({ model }) => model.parts.map(({ transform }) => transform)),
+      errors: result.success ? [] : result.errors.map(({ segments, reason }) => ({ segments, reason })),
+    };
+  };
+  const closed = read(owner, false, 60);
+  const open = read(owner, true, 60);
+  assert.deepEqual(open.errors, []);
+  assert.deepEqual(closed.errors, []);
+  assert.notDeepEqual(open.poses, closed.poses);
+  assert.notDeepEqual(open.poses, read(owner, true, 30).poses);
+  assert.deepEqual(read(owner, true, 60, "front"), open);
+  assert.ok(read(owner, true, 60, "absent").errors.some(({ segments }) => segments.includes("entrance")));
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(read(fresh, true, 60, "front"), open);
+  assert.deepEqual(read(owner, false, 60), closed);
+});
+
+test("Track.carrier retains inline model declarations and registered non-part references", () => {
+  using owner = new AutoMovieCompiler();
+  const model = {
+    type: "model", id: "box", name: "box", draw: { family: "box", units: {} },
+    parts: [{ id: "body", shape: { type: "box", width: 1, height: 1, depth: 1 } }], physics: null,
+  } as const;
+  assert.ok(owner.add(model).success);
+  const read = (source: environments.AutoMovieEnvironmentTrack.ICar["model"]) => {
+    const carrier = environments.AutoMovieEnvironmentTrack.carrier({
+      way: { direction: { x: 0, y: 0, z: 1 } }, cars: [{ id: "cab", model: source, rest: 3 }],
+    });
+    assert.equal(carrier.cars[0]!.model, source);
+    return catalogReading(owner, carrier);
+  };
+  const inline = read(model);
+  assert.ok(inline.length);
+  assert.deepEqual(read({ type: "reference", target: "model", id: "box" }), inline);
+  const scene = owner.model.product("box", { type: "scene" });
+  assert.ok(scene.success);
+  const { id: _id, ...asset } = scene.value;
+  const supplied = { type: "supplied-model", id: "decoded", source: { type: "asset", model: asset } } as const;
+  assert.ok(owner.add(supplied).success);
+  assert.deepEqual(read(supplied), inline);
+  assert.deepEqual(read({ type: "reference", target: "supplied-model", id: "decoded" }), inline);
+});
+
+for (const kind of ["Feature", "Site"] as const)
+  test(kind + ".terrain takes the terrain fields from a reused tagged parcel", () => {
+    using owner = new AutoMovieCompiler();
+    const read = (session: AutoMovieCompiler, tagged: boolean, width: number) => {
+      const parcel = { ...plantedParcel(3), width };
+      const slab = { ...parcel, type: "mass", height: 1, outline: hall.outline } as const;
+      const land = tagged ? slab : parcel;
+      const result = session.environment.compile({
+        id: "yard", type: "environment", seed: 42,
+        ...kind === "Feature" ? { entries: [{
+          type: "place" as const, id: "land", content: environments.AutoMovieEnvironmentFeature.terrain(land),
+        }] } : {
+          entries: [], space: environments.AutoMovieEnvironmentSite.terrain({ id: "bank", terrain: land, seed: 42 }),
+        },
+      });
+      assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+      const plants = session.environment.instances(result.value);
+      const display = session.environment.display(result.value);
+      assert.ok(plants.success && display.success);
+      return {
+        transforms: plants.value.flatMap(({ transforms }) => transforms),
+        shapes: display.value.flatMap(({ model }) => model.parts.map(({ geometry }) => geometry)),
+        warnings: result.warnings ?? [],
+      };
+    };
+    const before = read(owner, false, 20);
+    assert.equal(before.transforms.length, 3);
+    const same = read(owner, true, 20);
+    assert.deepEqual(same, before);
+    const wider = read(owner, true, 24);
+    using fresh = new AutoMovieCompiler();
+    assert.deepEqual(wider, read(fresh, true, 24));
+    assert.notDeepEqual(wider.shapes, before.shapes);
+    assert.deepEqual(read(owner, false, 20), before);
+  });
+
+test("Feature.tree takes only dimensions from a reused species size profile", () => {
+  using owner = new AutoMovieCompiler();
+  const read = (session: AutoMovieCompiler, reuse: boolean, height: number) => {
+    const sizes = { stature: 2, heights: { least: height, most: height }, trunks: { least: 0.2, most: 0.2 } };
+    const other = { ...sizes, id: "other", turn: false, model: { part: plainBox([1, 5, 1]) }, trunk: 1 };
+    const species = environments.AutoMovieEnvironmentFeature.tree({
+      id: "stem", trunk: 0.2, model: { part: plainBox([0.2, 2, 0.2], { mount: "base" }) },
+      varied: reuse ? other : sizes,
+    });
+    const parcel = plantedParcel(3);
+    const result = session.environment.compile({
+      type: "environment", id: "copse", seed: 42, entries: [{ type: "place", id: "land", content: {
+        ...parcel, type: "terrain", plantings: [{ ...parcel.plantings![0]!, species: [species] }],
+      } }],
+    });
+    assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+    const plants = session.environment.instances(result.value);
+    assert.ok(plants.success);
+    return plants.value.flatMap(({ transforms }) => transforms);
+  };
+  const before = read(owner, false, 2);
+  assert.equal(before.length, 3);
+  assert.deepEqual(read(owner, true, 2), before);
+  const taller = read(owner, true, 3);
+  assert.notDeepEqual(taller, before);
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(read(fresh, true, 3), taller);
+  assert.deepEqual(read(owner, false, 2), before);
+});
+
+test("Feature.tree uses a part base and preserves independent model sources", () => {
+  using owner = new AutoMovieCompiler();
+  const shape = {
+    type: "model", id: "sapling", name: "sapling", draw: { family: "stem", units: {} },
+    parts: [{ id: "stem", shape: { type: "box", width: 0.2, height: 2, depth: 0.2 } }], physics: null,
+  } as const;
+  assert.ok(owner.add(shape).success);
+  const read = (model: environments.AutoMovieEnvironmentFeature.ITreeSpecies["model"]) => {
+    const species = environments.AutoMovieEnvironmentFeature.tree({ id: "stem", trunk: 0.2, model });
+    if (!("part" in model)) assert.equal(species.model, model);
+    const parcel = plantedParcel(3);
+    const result = owner.environment.compile({
+      type: "environment", id: "copse", seed: 42,
+      entries: [{ type: "place", id: "land", content: {
+        ...parcel, type: "terrain", plantings: [{ ...parcel.plantings![0]!, species: [species] }],
+      } }],
+    });
+    assert.ok(result.value);
+    return {
+      planted: owner.environment.instances(result.value).value?.map(({ transforms }) => transforms),
+      errors: result.success ? [] : result.errors.map(({ reason, segments }) => ({ reason, segments })),
+    };
+  };
+  const part = { part: plainBox([0.2, 2, 0.2], { mount: "base" }) };
+  const first = read(part);
+  assert.deepEqual(first.errors, []);
+  assert.equal(first.planted?.[0]?.length, 3);
+  const missing = read({ part: plainBox([0.2, 2, 0.2]) });
+  assert.ok(missing.errors.some(({ reason }) => reason.includes("base")), JSON.stringify(missing.errors));
+  const model = read(shape);
+  assert.deepEqual(model.errors, []);
+  assert.equal(model.planted?.[0]?.length, 3);
+  assert.deepEqual(read({ type: "reference", target: "model", id: shape.id }), model);
+  assert.deepEqual(read(part), first);
+});
+
+test("Feature.demand composes matching port, site and control roles through a placed part", () => {
+  using owner = new AutoMovieCompiler();
+  const good = {
+    ports: { mount: { accepts: "base" } }, sites: { way: { surface: "patch" } },
+    controls: { swing: { unit: "degrees" } },
+  } as const;
+  const bad = {
+    ports: { mount: { accepts: "support" } }, sites: { way: { surface: "point" } },
+    controls: { swing: { unit: "m" } },
+  } as const;
+  const read = (own: typeof good | typeof bad, demand: typeof good | typeof bad) => {
+    const use = environments.AutoMovieEnvironmentFeature.demand({
+      model: { part: plainDoor(), slot: { demand: own } }, demand,
+    });
+    const result = owner.environment.compile({
+      type: "environment", id: "hall", entries: [{
+        type: "place", id: "door", content: environments.AutoMovieEnvironmentFeature.model({ model: use }),
+      }],
+    });
+    assert.ok(result.value?.placements.some(({ path }) => path[0] === "door"));
+    return result.success ? [] : result.errors.map(({ reason, segments }) => ({ reason, segments }));
+  };
+  assert.deepEqual(read(bad, good), []);
+  const failures = read(good, bad);
+  for (const name of ["mount", "way", "swing"])
+    assert.ok(failures.some(({ reason, segments }) => reason.includes(name) || segments.includes(name)), JSON.stringify(failures));
+  assert.deepEqual(read(bad, good), []);
+});
+
+test("Site.passage retains both directed links of each remaining crossing after edits", () => {
+  using owner = new AutoMovieCompiler();
+  const read = (session: AutoMovieCompiler, names: readonly string[], broken = false) => {
+    const space = environments.AutoMovieEnvironmentSite.passage({
+      id: "ways", entries: [...banks, { ...banks[0]!, id: "other", place: { offset: { x: 5, y: 0, z: 0 } } }],
+      passages: names.map((id) => ({
+        id, passage: { ...passage, from: [id === "west" ? "near" : broken ? "absent" : "other"], direction: "both" },
+      })),
+    });
+    const result = session.environment.compile({ type: "environment", id: "site", entries: [], space });
+    const errors = result.success ? [] : result.errors;
+    assert.ok(result.value);
+    if (broken) {
+      assert.ok(errors.some(({ segments, reason }) => segments.includes("east") && reason.includes("absent")),
+        JSON.stringify(errors));
+    } else assert.deepEqual(errors, []);
+    const graph = session.environment.routeGraph(result.value);
+    assert.ok(graph.value);
+    return graph.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to }));
+  };
+  const first = read(owner, ["west", "east"]);
+  assert.equal(first.length, 4);
+  const kept = first.filter(({ connectorId }) => connectorId.split("/").includes("west"));
+  using clean = new AutoMovieCompiler();
+  assert.deepEqual(read(owner, ["west", "east"], true), kept);
+  assert.deepEqual(read(clean, ["west", "east"], true), kept);
+  assert.deepEqual(read(owner, ["west", "east"]), first);
+  for (const names of [["east", "west"], ["east"], ["west"], ["west", "east"]]) {
+    using fresh = new AutoMovieCompiler();
+    const next = read(owner, names);
+    assert.deepEqual(next, read(fresh, names));
+    assert.equal(next.length, 2 * names.length);
+    for (const name of names) {
+      const kept = first.filter(({ connectorId }) => connectorId.split("/").includes(name));
+      assert.equal(kept.length, 2, JSON.stringify(first));
+      assert.deepEqual(next.filter(({ connectorId }) => connectorId.split("/").includes(name)), kept);
+    }
+  }
+});
+
+describe("public feature inputs", () => {
+  function read(owner: AutoMovieCompiler, content: IAutoMovieEnvironmentContent) {
+    const api = owner.environment;
+    const result = api.compile({
+      id: "place", type: "environment", seed: 11, entries: [{ type: "place", id: "unit", content }],
+    });
+    assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+    const display = api.display(result.value);
+    const world = api.collisionWorld(result.value);
+    const props = api.props(result.value);
+    const anchors = api.anchors(result.value);
+    assert.ok(display.success && world.success && props.success && anchors.success);
+    return {
+      materials: display.value.flatMap(({ model }) => model.materials.map(({ name, baseColor, metallic, roughness }) =>
+        ({ name, color: baseColor.hex, metallic, roughness }))),
+      shapes: display.value.flatMap(({ model }) => model.parts.map(({ geometry }) => geometry)),
+      surfaces: [...world.value.anchored, ...world.value.movable].map(({ material }) => material?.id),
+      solids: [...world.value.anchored, ...world.value.movable].map(({ bounds }) => bounds),
+      paths: result.value.placements.map(({ path }) => path),
+      anchors: anchors.value.map(({ path }) => path),
+      props: props.value.map(({ modelRef, placement }) => ({ modelRef, placement })),
+    };
+  }
+
+  test("Building.building changes only the requested thickness or finish", () => {
+    using owner = new AutoMovieCompiler();
+    const base = CATALOG.AutoMovieEnvironmentBuilding.building.base;
+    const make = (edit: Partial<typeof base>) => environments.AutoMovieEnvironmentBuilding.building({ ...base, ...edit });
+    const before = read(owner, make({}));
+    for (const change of [{ wallThickness: 0.27 }, { slabThickness: 0.24 }, { finish: { ...finish, color: "#113355" } }]) {
+      using fresh = new AutoMovieCompiler();
+      const shot = read(owner, make(change));
+      assert.deepEqual(shot, read(fresh, make(change)));
+      assert.deepEqual(shot.paths, before.paths);
+      if (change.finish) {
+        assert.notDeepEqual(shot.materials, before.materials);
+        assert.deepEqual(shot.solids, before.solids);
+      } else {
+        assert.notDeepEqual(shot.solids, before.solids);
+        assert.notDeepEqual(shot.shapes, before.shapes);
+      }
+      assert.deepEqual(read(owner, make({})), before);
+    }
+  });
+
+  test("Feature.finish retains swatch, material and explicit factors and rejects an invalid share", () => {
+    using owner = new AutoMovieCompiler();
+    const make = (color: string, metallic?: number) => ({
+      type: "mass" as const, outline: hall.outline, height: 1,
+      finish: environments.AutoMovieEnvironmentFeature.finish({
+        color, stated: { material: "wood", roughness: 0.3, ...(metallic === undefined ? {} : { metallic }) },
+      }),
+    });
+    const before = read(owner, make("#223344"));
+    const changed = read(owner, make("#995533"));
+    assert.notDeepEqual(changed.materials, before.materials);
+    assert.deepEqual(changed.solids, before.solids);
+    const metal = read(owner, make("#223344", 0.6));
+    assert.ok(metal.materials.some((item) => item.metallic === 0.6 && item.roughness === 0.3));
+    const mass = make("#223344");
+    const steel = read(owner, { ...mass, finish: environments.AutoMovieEnvironmentFeature.finish({
+      color: "#223344", stated: { material: "steel", roughness: 0.3 },
+    }) });
+    assert.ok(steel.surfaces.includes("steel") && before.surfaces.includes("wood"), JSON.stringify(steel.surfaces));
+    const fault = owner.environment.compile({
+      type: "environment", id: "place", entries: [
+        { type: "place", id: "unit", content: make("#223344", 2) },
+        { type: "place", id: "neighbor", place: { offset: { x: 20, y: 0, z: 0 } }, content: mass },
+      ],
+    });
+    assert.ok(!fault.success && fault.errors.some(({ segments }) => segments.includes("metallic")), JSON.stringify(!fault.success && fault.errors));
+    assert.ok(fault.value);
+    assert.ok(fault.value.placements.some(({ path }) => path[0] === "neighbor"));
+    assert.ok(owner.environment.display(fault.value).value?.some(({ placement }) => placement.includes("neighbor")));
+    assert.deepEqual(read(owner, mass), before);
+  });
+
+  for (const kind of ["prop", "model"] as const)
+    test("Feature." + kind + " replaces supplied geometry without changing the owner or its anchors", () => {
+      using owner = new AutoMovieCompiler();
+      const make = (width: number) => {
+        const model = { part: plainBox([width, 1, 1]) };
+        return kind === "prop"
+          ? environments.AutoMovieEnvironmentFeature.prop({ model, modelRef: "stand" })
+          : environments.AutoMovieEnvironmentFeature.model({ model, anchors: { entry: transform } });
+      };
+      const before = read(owner, make(1));
+      const after = read(owner, make(2));
+      using fresh = new AutoMovieCompiler();
+      assert.deepEqual(after, read(fresh, make(2)));
+      assert.deepEqual(after.paths, before.paths);
+      assert.deepEqual(after.anchors, before.anchors);
+      assert.deepEqual(after.props, before.props);
+      if (kind === "prop") assert.equal(after.props[0]?.modelRef, "stand");
+      assert.notDeepEqual(after.shapes, before.shapes);
+      assert.notDeepEqual(after.solids, before.solids);
+      assert.deepEqual(read(owner, make(1)), before);
+    });
+
+  test("Feature.terrain carries width, depth, relief, finish and refinement tolerance", () => {
+    using owner = new AutoMovieCompiler();
+    const make = environments.AutoMovieEnvironmentFeature.terrain;
+    const base = read(owner, make(terrain));
+    const rolling = {
+      ...terrain, relief: { type: "noise", amplitude: 0.4, wavelength: 9, octaves: 1, roughness: 0.5 },
+    } as const;
+    for (const change of [{ ...terrain, width: 24 }, { ...terrain, depth: 16 }, rolling]) {
+      const after = read(owner, make(change));
+      assert.notDeepEqual(after.shapes, base.shapes);
+      assert.notDeepEqual(after.solids, base.solids);
+    }
+    assert.notDeepEqual(read(owner, make({ ...terrain, finish: lane.finish })).materials, base.materials);
+    const coarse = make({ ...rolling, tolerance: 0.3 });
+    using fresh = new AutoMovieCompiler();
+    const coarser = read(owner, coarse);
+    assert.deepEqual(coarser, read(fresh, coarse));
+    assert.notDeepEqual(coarser.shapes, read(owner, make(rolling)).shapes);
+    assert.deepEqual(read(owner, make(terrain)), base);
+  });
+
+  test("Site.terrain keeps the layout identifier and reports a duplicate ground entry", () => {
+    using owner = new AutoMovieCompiler();
+    const make = (id: string, width: number) => environments.AutoMovieEnvironmentSite.terrain({
+      id, terrain: { ...terrain, width },
+    });
+    const left = make("left", 20);
+    const right = make("right", 20);
+    assert.deepEqual([left.id, left.layout?.id, right.id, right.layout?.id], ["left", "left-layout", "right", "right-layout"]);
+    const before = catalogReading(owner, left);
+    assert.deepEqual(catalogReading(owner, right), before);
+    assert.notDeepEqual(catalogReading(owner, make("left", 24)), before);
+    const faulty = environments.AutoMovieEnvironmentSite.terrain({
+      id: "left", terrain, terrainId: "near", entries: banks,
+    });
+    const result = owner.environment.compile({ type: "environment", id: "town", entries: [], space: faulty });
+    assert.ok(!result.success && result.errors.some(({ kind, value }) => kind === "duplicate" && value === "near"));
+    assert.deepEqual(catalogReading(owner, left), before);
+  });
+});
+
 describe("environment catalog", (): void => {
   const entries = Object.entries(CATALOG).flatMap(([owner, members]) =>
     Object.entries(members).map(

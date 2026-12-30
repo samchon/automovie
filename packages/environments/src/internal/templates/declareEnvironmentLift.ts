@@ -8,7 +8,7 @@ import type {
 import { LIFT_FINISHES } from "./LIFT_FINISHES";
 import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
 import { demandOpeningFill } from "./demandOpeningFill";
-import { shareModels } from "./shareModels";
+import { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
 
 /**
  * A free-standing lift: the caller's car on an upright line with a shaft around it, and
@@ -33,21 +33,21 @@ export function declareEnvironmentLift(
       { site, joints, ...(doors && { doors: demandOpeningFill(doors) }) },
     ]),
   );
-  const [first = ""] = ways.keys();
+  const [first] = ways.keys();
   const entranceOf = (stop: AutoMovieEnvironmentLayout.ILiftStop): string =>
     typeof stop === "number" ? first : stop.entrance ?? first;
   const runs: string | undefined = input.runs ?? ways.get(first)?.site;
   const plate = call && {
     ...call,
     id: "call",
-    model: AutoMovieEnvironmentFeature.demand({ model: call.model, demand: {
+    model: "part" in call.model ? AutoMovieEnvironmentFeature.demand({ model: call.model, demand: {
       mount: "mount",
       ...(call.site === undefined ? {} : { sites: { [call.site]: {} } }),
-    } }),
+    } }) : call.model,
   };
-  const share = shareModels();
-  return {
-    type: "carrier",
+  // The cab, doors and fittings may share one model. Let the carrier register
+  // the first definition across all three roles and keep conflicts for diagnosis.
+  return AutoMovieEnvironmentTrack.carrier({
     way: {
       direction: { x: 0, y: 1, z: 0 },
       before: build.pit ?? 0,
@@ -56,7 +56,7 @@ export function declareEnvironmentLift(
     cars: [
       {
         id: "cab",
-        model: AutoMovieEnvironmentFeature.demand({ model: input.car, demand: {
+        model: "part" in input.car ? AutoMovieEnvironmentFeature.demand({ model: input.car, demand: {
           sites: {
             ...(runs === undefined ? {} : { [runs]: {} }),
             ...Object.fromEntries([...ways.values()].map(({ site }) => [site, { surface: "patch" }])),
@@ -64,7 +64,7 @@ export function declareEnvironmentLift(
           controls: Object.fromEntries(
             [...ways.values()].flatMap(({ joints }) => joints.map((name) => [name, {}])),
           ),
-        } }),
+        } }) : input.car,
         ...(runs === undefined ? {} : { runs }),
         rest: rest.stop,
         open: rest.doors === "open",
@@ -94,8 +94,8 @@ export function declareEnvironmentLift(
           thickness: build.slab,
           finish: build.landing ?? LIFT_FINISHES.landing,
         },
-        ...(doors && { doors: { fill: { ...doors, model: share(doors.model) }, wall: build.wall } }),
-        ...(plate && { fittings: [{ ...plate, model: share(plate.model) }] }),
+        ...(doors && { doors: { fill: doors, wall: build.wall } }),
+        ...(plate && { fittings: [plate] }),
       };
     }),
     couplings: Object.entries(stops).flatMap(([id, stop]): IAutoMovieEnvironmentCoupling[] => {
@@ -110,14 +110,14 @@ export function declareEnvironmentLift(
           {
             coordinate: { thing: ["stops", id], joint: "cab" },
             factor: -1,
-            table: { rows: [{ at: -zone, value: 0 }, { at: -zone / 2, value: 1 }, { at: zone / 2, value: 1 }, { at: zone, value: 0 }] },
+            table: typeof zone === "number" ? { halfWidth: zone, plateau: 0.5 } : zone,
             times: { thing: ["cab"], joint: joints[i]! },
           },
         ],
         range: { least: 0, most: 0 },
       }));
     }),
-  };
+  });
 }
 
 /**
