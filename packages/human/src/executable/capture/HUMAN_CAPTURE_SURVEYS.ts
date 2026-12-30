@@ -57,6 +57,12 @@ const faceGroups = (actions: readonly IHumanCaptureAction[], of: "face" | "mouth
   { actions, of: ["body"], from: ["front"] },
 ];
 
+/** The ten dressing views retain their frame numbers in the finished survey. */
+const listUnderwear = (person: IHumanCaptureSurveyed): IHumanCaptureGroup[] => [
+  group(person, ["neutral"], ["body"], ["front", "back", "front-right", "back-right"]),
+  group(person, ["seated", "sprint"], ["body"], ["front-right", "right", "back-right"]),
+];
+
 const listReport = (person: IHumanCaptureSurveyed): IHumanCaptureGroup[] => [
   group(person, REPORT, ["body"], ["front", "front-right"]),
   group(person, ["fist", "hand-spread"], ["hand"], ["right"]),
@@ -152,10 +158,18 @@ export const HUMAN_CAPTURE_SURVEYS = {
   report: { list: listReport },
   "report-dressed": { list: listReport },
   dressed: { list: listReport },
-  underwear: {
+  underwear: { list: listUnderwear },
+  sports: {
     list: (person) => [
-      group(person, ["neutral"], ["body"], ["front", "back", "front-right", "back-right"]),
-      group(person, ["seated", "sprint"], ["body"], ["front-right", "right", "back-right"]),
+      ...listUnderwear(person),
+      group(person, ["neutral"], ["body"], ["left", "right"]),
+      ...["seated", "sprint"].flatMap((action) => [
+        group(person, [action], ["hip"], ["front-right", "right"]),
+        group(person, [action], ["left-hip"], ["front-left", "left"]),
+      ]),
+      group(person, ["sprint"], ["axilla"], ["front-right", "right"]),
+      group(person, ["sprint"], ["left-axilla"], ["front-left", "left"]),
+      group(person, ["neutral", "neck-rotation"], ["face"], ["front", "front-right", "front-left"]),
     ],
   },
   outfit: {

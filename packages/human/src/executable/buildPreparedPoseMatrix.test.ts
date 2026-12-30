@@ -49,10 +49,10 @@ for (const pose of ["head", "mannequin", "survey"] as const)
     assert.deepEqual(stages.slice(stages.indexOf("matrix")), ["matrix", "measure for hoodie"]);
   });
 
-for (const count of [16, 32])
+for (const count of [17, 34])
   test(`Require verified outfit coverage on every capture matrix route for ${count} failed cuts`, (): void => {
     const routes = [
-      "head", "mannequin", "survey", "underwear", "report-dressed", "dressed", "style-outfit", "outfit",
+      "head", "mannequin", "survey", "underwear", "report-dressed", "dressed", "sports", "style-outfit", "outfit",
       "outfit-hoodie", "outfit-coat", "outfit-cartoon", "hair-matrix", "lash-matrix", "viseme-matrix",
       "contact-matrix", "contact-matrix-before",
     ] as const;

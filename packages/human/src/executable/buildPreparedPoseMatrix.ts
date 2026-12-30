@@ -116,7 +116,9 @@ export function buildPreparedPoseMatrix(
     if (form) paintHumanCaptureClay(instance.model.object);
     // Measure the bare figure, so a finished person keeps the shape's cameras.
     const { root, scene, camera, centre, size, light, response }: IHumanMatrixStage =
-      createHumanMatrixStage(person, instance.model.object, { studio, form });
+      // Compare the finished sports views under the same single key
+      // as the clay survey without replacing the authored materials.
+      createHumanMatrixStage(person, instance.model.object, { studio, form: form || pose === "sports" });
     const sports: boolean = author.body.ageYears !== undefined && author.body.ageYears < 18;
     if (sports) root.visible = false;
     const faults: Error[] = [];
@@ -188,15 +190,17 @@ export function buildPreparedPoseMatrix(
       };
     }
     const contact: IMatrix = diagnostic(buildHumanCaptureContactMatrix);
-    const dressed = (required: boolean): IMatrix => ({
+    const dressed = (required: boolean, surveyName: "dressed" | "sports" = "dressed"): IMatrix => ({
       bare: true,
-      build: () => buildHumanDressedMatrix(figure, shots("dressed"), {
+      build: () => buildHumanDressedMatrix(figure, shots(surveyName), {
         ...(appearance === undefined ? {} : { textured: appearance.textured }),
         paint: prepareHumanSkinPaint,
         appearance: prepareHumanAppearanceMount,
         lashes: prepareHumanLashMount,
         garment: prepareHumanUnderwearMount,
-      }, author, required || sports, sports
+      }, surveyName === "sports" && author.appearance !== undefined
+        ? { ...author, appearance: { ...author.appearance, underwear: AutoMovieArchetypeUnderwear.SPORTS } }
+        : author, required || sports, sports
         ? (subject, views, attachments) => buildHumanOutfitMatrix(
           subject, views, measures, "hoodie", author.head.circumference, readSource, undefined, attachments,
         )
@@ -206,6 +210,7 @@ export function buildPreparedPoseMatrix(
       underwear: mannequin("underwear"),
       "report-dressed": mannequin("report-dressed"),
       dressed: dressed(false),
+      sports: dressed(false, "sports"),
       "style-outfit": dressed(true),
       portrait: outfit(sports ? "hoodie" : "shirt"),
       outfit: outfit("shirt"),

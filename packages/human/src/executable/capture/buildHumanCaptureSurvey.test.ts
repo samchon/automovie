@@ -96,6 +96,30 @@ test("a survey shows each asked pose, part and view once, under their names", ()
   }
 });
 
+test("the sports set keeps the ten dressing cameras and shows both hips, armholes and the head turn", (): void => {
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(tubeSkin);
+  try {
+    const person: IHumanCaptureSurveyed = surveyedOf(figure);
+    const dressing = listHumanCaptureShots(HUMAN_CAPTURE_SURVEYS.underwear.list(person));
+    const sports = listHumanCaptureShots(HUMAN_CAPTURE_SURVEYS.sports.list(person));
+    assert.equal(dressing.length, 10);
+    assert.deepEqual(sports.slice(0, 10), dressing);
+    assert.deepEqual(sports.slice(10).map(({ label }) => label), [
+      "neutral | body | left", "neutral | body | right",
+      ...["seated", "sprint"].flatMap((action) => [
+        `${action} | hip | front-right`, `${action} | hip | right`,
+        `${action} | left-hip | front-left`, `${action} | left-hip | left`,
+      ]),
+      "sprint | axilla | front-right", "sprint | axilla | right",
+      "sprint | left-axilla | front-left", "sprint | left-axilla | left",
+      ...["neutral", "neck-rotation"].flatMap((action) =>
+        ["front", "front-right", "front-left"].map((view) => `${action} | face | ${view}`)),
+    ]);
+  } finally {
+    figure.dispose();
+  }
+});
+
 test("each joint that a person can move is swept and seen from near on its own side", (): void => {
   const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(tubeSkin);
   try {
