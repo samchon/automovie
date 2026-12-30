@@ -63,18 +63,24 @@ export function resumeStated(
   const covers = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
     second < end;
 
-  /** Meet a base. One that has begun before the second was met there, so nothing of it is told again. */
+  /**
+   * Meet a base. One that has begun before the second was met there, so nothing of it is told again.
+   *
+   * @param isGoing Whether that base ran before the second too, so a jump that it states there stays.
+   */
   const meet = (
     pieces: IAutoMovieResolvedPieces,
     freedom: "root" | number,
     at: number,
     isNew: boolean,
+    isGoing: boolean = false,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
     takeOver(timed, pieces, [
       {
         freedom,
         second: at,
         ramp: isNew ? rampAt(timed, body, freedom, at) : null,
+        ...(isGoing && { base: laid }),
       },
     ]);
 
@@ -91,6 +97,7 @@ export function resumeStated(
       "root",
       second,
       rooted.start === second,
+      rooted.start < second,
     );
     if (!over.success) return over;
     entry = over.value;
@@ -127,6 +134,7 @@ export function resumeStated(
         coordinate,
         second,
         based.start === second,
+        based.start < second,
       );
       if (!over.success) return over;
       entry = over.value;
