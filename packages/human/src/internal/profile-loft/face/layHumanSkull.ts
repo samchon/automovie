@@ -221,7 +221,6 @@ export function layHumanSkull(
       median: { front: middle + deep, behind },
     };
   };
-  const heart: AutoMovieVector3Tuple = [0, up, vault.ahead];
   // The forehead stands out of the ellipse by a share of the way from the middle, times the height and the square of the way
   // ahead on the unit sphere, so that nothing changes on the glabella, at the vertex and at the sides. The square of the height would
   // leave the skin over the brow on the ellipse and bring it forward above that, with a hollow between the brow and the forehead.
@@ -303,47 +302,58 @@ export function layHumanSkull(
     );
   };
   const crown = arc === undefined ? CROWN.usual : coronal(arc);
-  /** A point of the skin on the closed surface of the vault, and its height on the unit sphere and direction there. */
-  const close = (
-    point: AutoMovieVector3Tuple,
-  ): { readonly on: AutoMovieVector3Tuple; readonly high: number; readonly before: number } => {
-    const off: AutoMovieVector3Tuple = V.sub(point, heart);
-    const [aside, high, along]: AutoMovieVector3Tuple = [
-      off[0] / side,
-      off[1] / vault.high,
-      off[2] / vault.deep,
-    ];
-    let [share, before]: [number, number] = [1, 0];
+  /** Project a ray onto the vault, blending the face into it only above the brow. */
+  const close = (point: AutoMovieVector3Tuple, blend: boolean): AutoMovieVector3Tuple => {
+    const height: number = point[1];
+    const oy: number = height - up;
+    const high: number = oy / vault.high;
+    if (blend && high <= RISE.from) return point;
+    // Work in the original section units. Multiplication by rounded
+    // reciprocals changes oblique rays and the surface they meet.
+    const ox: number = point[0];
+    const depth: number = point[2];
+    const oz: number = depth - vault.ahead;
+    const aside: number = ox / side;
+    const along: number = oz / vault.deep;
+    let share: number = 1;
+    let before: number = 0;
     for (let round: number = 0; round < ROUNDS; ++round) {
-      const own: AutoMovieVector3Tuple = [
-        aside / Math.sqrt(spread(Math.min(top, up + share * off[1]))),
-        high,
-        along,
-      ];
-      const far: number = V.norm(own);
-      const [x, y, z]: AutoMovieVector3Tuple = V.scale(own, 1 / far);
+      const sx: number = aside / Math.sqrt(spread(Math.min(top, up + share * oy)));
+      const far: number = AutoMovieGeometryMath.hypot(sx, high, along);
+      const invFar: number = 1 / far;
+      const x: number = sx * invFar;
+      const y: number = high * invFar;
+      const z: number = along * invFar;
       const next: number = stand(x, y, z, crown) / far;
-      const moved: number = Math.abs((next - share) * off[1]);
-      [share, before] = [next, Math.max(0, z)];
-      if (aside === 0 || off[1] <= 0 || moved <= LEAVE_TOL) break;
+      const moved: number = Math.abs((next - share) * oy);
+      share = next;
+      before = Math.max(0, z);
+      if (aside === 0 || oy <= 0 || moved <= LEAVE_TOL) break;
     }
-    return { on: V.add(heart, V.scale(off, share)), high, before };
+    // The rear needs the closed point directly. On the face only the
+    // blended coordinates escape, so the projection and the blend can
+    // finish in the same pass without an intermediate vector.
+    const x = 0 + ox * share;
+    const y = up + oy * share;
+    const z = vault.ahead + oz * share;
+    if (!blend) return [x, y, z];
+    const take = U.smoothstepBetween(
+      RISE.from,
+      RISE.side + (RISE.brow - RISE.side) * before * before,
+      high,
+    );
+    const keep = 1 - take;
+    // Preserve the zero origin and summation order of the two vector
+    // terms, including signed zero on the mirror plane.
+    return [
+      0 + keep * ox + take * x,
+      0 + keep * height + take * y,
+      0 + keep * depth + take * z,
+    ];
   };
   return {
     widest,
-    vault: (point) => {
-      if ((point[1] - up) / vault.high <= RISE.from) return point;
-      const { on, high, before } = close(point);
-      const share: number = U.smoothstepBetween(
-        RISE.from,
-        RISE.side + (RISE.brow - RISE.side) * before * before,
-        high,
-      );
-      return V.combine([
-        [1 - share, point],
-        [share, on],
-      ]);
-    },
+    vault: (point) => close(point, true),
     back: {
       up,
       middle: vault.ahead,
@@ -351,7 +361,7 @@ export function layHumanSkull(
       hollow,
       line,
       nape,
-      close: (point) => close(point).on,
+      close: (point) => close(point, false),
       breadth: (height) => side * Math.sqrt(left(height)),
       lean: (1 - narrow * narrow) / (narrow * narrow * drop),
     },
