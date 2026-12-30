@@ -27,6 +27,7 @@ import { rigFinding } from "../internal/rig-reading/rigFinding";
 import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
+import { box } from "../internal/test/box";
 import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { atMoment } from "../internal/test/trial/atMoment";
 import { spanOf } from "../internal/test/trial/spanOf";
@@ -731,6 +732,65 @@ describe("The rig of a declaration", (): void => {
     } finally {
       bareSession.database.close();
       customSession.database.close();
+    }
+  });
+
+  test("admission sees offset-only edits and undo once with distinct findings and a retained rig", () => {
+    const session = createSession({}, productionServices);
+    const admitted: number[] = [];
+    let structures = 0;
+    let offsets = 0;
+    const warning = rigFinding({
+      kind: "missing", severity: "warning", segments: ["mass"], value: null,
+      expected: "A measured mass", reason: "No mass was measured.", fix: "Weigh the part.",
+    });
+    const error = rigFinding({
+      kind: "missing", segments: ["links", 0], value: null,
+      expected: "A support", reason: "No support.", fix: "Add a support.",
+    });
+    try {
+      const read = AutoMovieCompilerRigReading.install({
+        records: AutoMovieCompilerRecording.create({ registry: session.database }),
+        readers: {
+          model() {
+            ++structures;
+            return { success: true, value: lever, warnings: [warning] };
+          },
+        },
+        drawn: {
+          model(request) {
+            ++offsets;
+            const extent = request.run<number, never>({}, (context) => {
+              const width = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.child("width")?.value;
+              assert.ok(typeof width === "number");
+              return { success: true, value: width };
+            });
+            assert.ok(extent.success);
+            return { success: true, value: { post: extent.value } };
+          },
+        },
+        admit(_context, rig) {
+          admitted.push(rig.links[0]!.drawn!);
+          return { success: false, value: null, errors: [error], warnings: [warning] };
+        },
+      });
+      const ask = () => session.open("").run({}, (context) => ({
+        success: true, value: read(context, { type: "reference", target: "model", id: crate.id }),
+      }));
+      for (const width of [0.25, 0.5, 0.25]) {
+        assert.ok(session.database.submit("", [crate, box(width)]).success);
+        const result = ask();
+        assert.ok(result.success && !result.value.success);
+        assert.equal(result.value.value?.links[0]?.drawn, width);
+        assert.deepEqual(result.value.errors, [error]);
+        assert.deepEqual(result.value.warnings, [warning]);
+        assert.deepEqual(ask(), result);
+      }
+      assert.equal(structures, 1);
+      assert.equal(offsets, 3);
+      assert.deepEqual(admitted, [0.25, 0.5, 0.25]);
+    } finally {
+      session.database.close();
     }
   });
 
