@@ -21,7 +21,7 @@ test.each([
   ["a list and a record", [1], { 0: 1 }],
   ["a view", { at: Float64Array.of(1) }, { at: Float64Array.of(2) }],
   ["the kind of a view", { at: new Float32Array(2) }, { at: new Float64Array(1) }],
-  ["a literal key", { ["__proto__"]: 1 }, {}],
+  ["a literal key", Object.fromEntries([["__proto__", 1]]), {}],
   ["a literal mark", [{ digest: digest([]) }], [[]]],
 ])("%s changes the value digest", (_name, a, b) => {
   assert.notEqual(digestValue(a), digestValue(b));
