@@ -19,7 +19,11 @@ export function canShareChildLayout(input: IEnvironmentInput, state: IEnvironmen
       case "building":
         return !content.stairs?.length && !content.roofs?.length && content.levels.every((level) =>
           !level.openings?.some(({ fill }) => fill.type !== "void"));
-      default:
+      case "carrier":
+      case "enclosed":
+      case "light":
+      case "passage":
+      case "terrain":
         return false;
     }
   });

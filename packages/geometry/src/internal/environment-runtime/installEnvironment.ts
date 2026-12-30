@@ -308,7 +308,8 @@ export function installEnvironment(
         let targets: ReturnType<typeof environmentStates> | undefined;
         // The retained layout owns the index. Reverse seeks on posed snapshots use the original layout.
         function stateTargets(): ReturnType<typeof environmentStates> {
-          return targets ??= environmentStates(state.layout.placements, state.mechanism.ways);
+          targets ??= environmentStates(state.layout.placements, state.mechanism.ways);
+          return targets;
         }
         let anchorTree: IPathTree<string, IAutoMovieEnvironmentAnchor> | undefined;
         let partitionedCollisions:
