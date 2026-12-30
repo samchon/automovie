@@ -74,6 +74,11 @@ describe("a delivery check", () => {
     return { reading: { success: true, report: { ...report, ...change } } };
   }
 
+  test("requires evidence for requested controls even when no record was supplied", () => {
+    assert.equal(judge({ controls: null }).state, "unobserved");
+    assert.equal(judge({ check: { ...check, controls: [] }, controls: null }).state, "passed");
+  });
+
   test("binds a published movie with its required controls", () => {
     assert.deepEqual(judge(), {
       state: "passed",

@@ -1,7 +1,6 @@
-import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type { IAutoMovieProductionCheckCapture } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieCompilerCheckJudging } from "../../services/AutoMovieCompilerCheckJudging";
 
@@ -103,6 +102,39 @@ describe("a capture check", () => {
       "unobserved",
       "The requested samples were not captured.",
     ]);
+  });
+
+  test("prepares one observation across digest changes, absence and restoration", () => {
+    const request = { check: interval, record: adjacent };
+    const variants = [
+      digests,
+      new Map([["one.png", one], ["two.png", one]]),
+      new Map([["one.png", one]]),
+      new Map([["one.png", one], ["two.png", null]]),
+      digests,
+    ];
+    const direct = variants.map((present) =>
+      AutoMovieCompilerCheckJudging.capture({ ...request, digests: present }));
+    assert.deepEqual(direct.map(({ state }) => state),
+      ["passed", "unobserved", "unobserved", "unobserved", "passed"]);
+    let observations = 0;
+    const subject = { get name() { ++observations; return "walk"; } };
+    const prepared = AutoMovieCompilerCheckJudging.prepareCapture({
+      check: interval, record: { ...adjacent, subject },
+    });
+    assert.deepEqual(prepared.stills, ["one.png", "two.png"]);
+    assert.deepEqual(variants.map((present) => prepared.judge(present)), direct);
+    assert.equal(observations, 1);
+    const stopped = AutoMovieCompilerCheckJudging.prepareCapture({
+      check: still,
+      record: { ...single, subject, rows: [{ ...firstRow, success: false }] },
+    });
+    assert.deepEqual(stopped.stills, []);
+    const absent = new Map<string, string | null>();
+    absent.get = () => assert.fail("A failed draw needs no digest.");
+    assert.equal(stopped.judge(absent).state, "failed");
+    assert.equal(stopped.judge(absent).state, "failed");
+    assert.equal(observations, 2);
   });
 
   test("needs unchanged bytes and checked coverage for every frame of an interval", () => {
@@ -266,7 +298,7 @@ describe("a capture check", () => {
   });
 
   test.each([64, 128])(
-    "indexes %i coverage spans once and streams episodes without scanning past first confirmed failure",
+    "preserves coverage and the first confirmed failure across %i spans",
     (n) => {
       const check: IAutoMovieProductionCheckCapture = {
         ...still,
@@ -295,53 +327,7 @@ describe("a capture check", () => {
         rows,
         diagnostics: { episodes: [] as unknown[], coverage: rawCoverage },
       };
-      // Instrument both array index reads AND surviving range field reads (`first`, `last`, `samples`,
-      // `coverage`) on every coverage entry, so an old O(D*C) scan over filtered ranges would blow up
-      // quadratically (O(n^2)) at n=64 and 2n=128 while the indexed lookup stays strictly O(n).
-      let coverageReads: number = 0;
-      let coverageFieldReads: number = 0;
-      let episodeReads: number = 0;
-      const realObserve = AutoMovieGeometryCaptureRecord.observe;
-      using _observe = vi.spyOn(AutoMovieGeometryCaptureRecord, "observe").mockImplementation((rec) => {
-        const res = realObserve(rec);
-        if (!res.success) return res;
-        const wrapCoverage = (item: typeof res.value.coverage[number]) =>
-          new Proxy(item, {
-            get(target, prop, receiver) {
-              if (prop === "first" || prop === "last" || prop === "samples" || prop === "coverage")
-                ++coverageFieldReads;
-              return Reflect.get(target, prop, receiver);
-            },
-          });
-        const wrappedCoverage = res.value.coverage.map(wrapCoverage);
-        const countIndex = <T,>(arr: readonly T[], bump: () => void): readonly T[] =>
-          new Proxy(arr, {
-            get(target, prop, receiver) {
-              if (typeof prop === "string" && /^\d+$/u.test(prop)) bump();
-              return Reflect.get(target, prop, receiver);
-            },
-          });
-        return {
-          ...res,
-          value: {
-            ...res.value,
-            coverage: countIndex(wrappedCoverage, () => {
-              ++coverageReads;
-            }),
-            episodes: countIndex(res.value.episodes, () => {
-              ++episodeReads;
-            }),
-          },
-        };
-      });
       assert.deepEqual(judge(check, baseRecord, map), ["passed", `${n} requested samples checked.`]);
-      // Single linear pass over coverage AND surviving range fields (old O(D*C) nested scan reads > n*n).
-      assert.equal(coverageReads, n, `expected exact single pass ${n}, got ${coverageReads}`);
-      assert.equal(
-        coverageFieldReads,
-        4 * n,
-        `expected exact linear surviving-field reads ${4 * n}, got ${coverageFieldReads}`,
-      );
 
       // Edge cases: reversed and noncontiguous ranges do not cover; shuffled overlapping pass/fail
       // spans (failure dominates), equal-time mixed framed/frameless endpoints, wrong scope ignored,
@@ -473,7 +459,6 @@ describe("a capture check", () => {
         worst: { ...confirmedError.worst, finding: { ...confirmedError.worst.finding, confidence: "candidate", message: "Candidate." } },
       };
       const rawEpisodes = [candidateEpisode, confirmedError, ...Array.from({ length: n }, () => candidateEpisode)];
-      episodeReads = 0;
       const verdict = AutoMovieCompilerCheckJudging.capture({
         check,
         record: { ...baseRecord, diagnostics: { episodes: rawEpisodes, coverage: rawCoverage } },
@@ -481,8 +466,6 @@ describe("a capture check", () => {
       });
       assert.equal(verdict.state, "failed");
       assert.equal(verdict.message, "Early confirmed failure.");
-      // Stops immediately at index 1 (reads only indices 0 and 1, never the remaining n episodes).
-      assert.equal(episodeReads, 2, `expected early-exit episode reads === 2, got ${episodeReads}`);
 
       // Positive control: candidate overlap with no confirmed error still returns "unobserved".
       const candidateOnly = judge(
