@@ -87,13 +87,14 @@ export function stepHumanSection(
     const after: number = trial(x, y);
     const before: number = now(x, y);
     TRIAL_RADII[d] = radii[d]! + after - before;
-    TRIAL_RADII[180 - d] = radii[180 - d]! + after - before;
+    // At 90 and 270 degrees the reflection is the same ray.
+    if (d !== 90) TRIAL_RADII[180 - d] = radii[180 - d]! + after - before;
     if (d === 0) continue;
     const rear: number = SIN[d]! * invHalf;
     const backAfter: number = half === ahead ? after : trial(x, rear);
     const backBefore: number = half === ahead ? before : now(x, rear);
     TRIAL_RADII[180 + d] = radii[180 + d]! + backAfter - backBefore;
-    TRIAL_RADII[360 - d] = radii[360 - d]! + backAfter - backBefore;
+    if (d !== 90) TRIAL_RADII[360 - d] = radii[360 - d]! + backAfter - backBefore;
   }
   const more: number = tapeHumanSkin(TRIAL_RADII);
   const wanted: number = square +

@@ -129,6 +129,25 @@ test("a limb with no report and no rib request prepares only the dressed section
   assert.deepEqual(work, [[0, 2, 1], [0, 2, 1]]);
 });
 
+test("a station without a tape keeps its stated axes through a change and undo", () => {
+  const sizes = { swellings: {}, girths: [300, 100 * Math.PI, 300] };
+  for (const constraint of [{ alone: "side" }, { median: { front: 40, behind: -40 } }] as const) {
+    const told: Told[] = [];
+    let previous: IHumanLimbSkin["rest"];
+    for (const width of [60, 54, 60]) {
+      // The nominal radius is 50 mm. The two half axes must sum to 100 mm.
+      const shape: IHumanLimbForm = {
+        stations: [station(0), station(1, { ...constraint, ratio: (100 - width) / width, square: 0.1 }), station(2)],
+        swellings: {}, reach: { from: 0, root: 0, to: 2, depth: 0 },
+      };
+      const skin = fitHumanLimb(shape, sizes, (...entry) => told.push(entry), previous);
+      near(skin.radius(1, 0), width, 1e-9);
+      assert.deepEqual(told, []);
+      previous = skin.rest;
+    }
+  }
+});
+
 test("both chest callipers share a sweep and keep the first ray on ties", () => {
   const work = [16, 32].map((n) => {
     let reads = 0;
@@ -215,9 +234,8 @@ test("both rib readers omit the middle calliper only for an open bound", () => {
     near(tapeHumanSkin(at(skin, 1.7)), 820, 0.01);
     return count;
   }));
-  // The fit binds the mark once. The inverse box, waist and chest each
-  // prepare a deduction, and only a rising bound needs the middle level.
-  assert.deepEqual(counts, [[4, 5], [4, 5]]);
+  // Inverse box, waist and chest. Only a rising bound needs the fourth level.
+  assert.deepEqual(counts, [[3, 4], [3, 4]]);
 });
 
 test("rib deductions keep their order across changing radii and a height edit", () => {
@@ -299,8 +317,7 @@ test("rib trials prepare each full angular deduction once besides the inverse bo
     for (const [, , asked, actual] of told) assert.notEqual(actual, asked);
     return count;
   });
-  // Each mark is bound once for the fit, then read by the inverse box and the chest.
-  assert.deepEqual(counts, [3, 6]);
+  assert.deepEqual(counts, [2, 4]);
 });
 
 test("rib readings share only the live marks of one fit across a change and undo", () => {
@@ -676,12 +693,32 @@ describe("the skin of a trunk", (): void => {
 
   test("tells of a chest that is too large for the tape over the bust, and keeps that tape", (): void => {
     const { skin, told } = fit({ chest: [320, 260] });
-    assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"], JSON.stringify(told));
-    // The foremost point of a breast lies between two whole degrees, where a reading at those alone is 0.07 mm short.
-    const depth: number = [90, 270].reduce((sum, middle) => sum + Math.max(...Array.from({ length: 9001 }, (_, i) => {
-      const turn: number = middle - 90 + i / 50;
-      return Math.abs(skin.radius(2, turn) * AutoMovieGeometryMath.sin(turn * Math.PI / 180));
-    })), 0);
+    assert.deepEqual(told.map(([measure, place, asked]) => [measure, place, asked]),
+      [["chestBreadth", 2, 320], ["chestDepth", 2, 260]], JSON.stringify(told));
+    // Read both actual crests independently. A stationary point beside a higher
+    // inner ridge does not establish the spacing or the depth of the chest.
+    const crests = [-1, 1].map((side) => {
+      let front: number = -Infinity;
+      let aside: number = 0;
+      for (let i = 0; i <= 9000; ++i) {
+        const turn: number = 90 + side * i / 100;
+        const radius: number = skin.radius(2, turn);
+        const z: number = radius * AutoMovieGeometryMath.sin(turn * Math.PI / 180);
+        if (z > front) {
+          front = z;
+          aside = radius * AutoMovieGeometryMath.cos(turn * Math.PI / 180);
+        }
+      }
+      return { front, aside };
+    });
+    near(crests[0]!.aside - crests[1]!.aside, 150, 0.1);
+    const back: number = Math.max(...Array.from({ length: 9001 }, (_, i) => {
+      const turn: number = 180 + i / 50;
+      return -skin.radius(2, turn) * AutoMovieGeometryMath.sin(turn * Math.PI / 180);
+    }));
+    const depth: number = Math.max(crests[0]!.front, crests[1]!.front) + back;
+    near(told[0]![3], skin.ribs!(2), 0.1);
+    near(told[1]![3], depth, 0.1);
     near(depth / skin.ribs!(2), 260 / 320, 1e-4);
     for (const [, , , , fit] of told) assert.match(fit!, /short tape/u);
     for (const [, , asked, drawn] of told) assert.ok(drawn < asked && drawn > 0.85 * asked, `${drawn} for ${asked}`);
