@@ -37,6 +37,7 @@ import { measureOutside } from "../outside-influence/measureOutside";
 import { standBase } from "../piece-joining/standBase";
 import { layBase } from "../root-carrying/layBase";
 import { prepareRoots } from "../root-carrying/prepareRoots";
+import { rootSections } from "../root-carrying/rootSections";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import { boundApproaches } from "../schedule-setting/boundApproaches";
 import { stretchTimes } from "../schedule-setting/stretchTimes";
@@ -209,6 +210,12 @@ export function playSteps(
       resumeMovement(timed, base, leg),
       movement,
     );
+  } else if (rootSections(timed, true).some(({ body, holder, interval }) =>
+    holder !== -1 || interval.start !== timed.schedule.seconds[timed.staging.bodies[body]!.from],
+  )) {
+    // A first target must see the same incoming place at a handover as
+    // a replay. The raw base used to order requests still has two places.
+    movement = valueOrBefore(timed.passes, [], playMovement(timed, movement), movement);
   }
   // Independent keyed bases already have their curves on the common clock.
   // Check their full movement once. A demand or a resumed leg can select
