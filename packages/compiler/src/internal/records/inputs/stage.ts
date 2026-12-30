@@ -40,7 +40,7 @@ export function stage(
   const batch: IAutoMovieCompilerEdit = replace
     ? { add: change as readonly IAutoMovieDeclaration[] }
     : change as IAutoMovieCompilerEdit;
-  let roots: Map<string, IRoot> | undefined = replace ? new Map() : undefined;
+  const roots: Map<string, IRoot> | undefined = replace ? new Map() : undefined;
   let admissions:
     | Map<string, readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[]>
     | undefined = replace && prior.admissions.size > 0 ? new Map() : undefined;
@@ -144,8 +144,6 @@ export function stage(
         clearAdmission(key);
         if (replace) roots!.delete(key);
         else if (existing !== undefined) {
-          roots ??= new Map(prior.roots);
-          roots.delete(key);
           edits.push({ key, before: existing });
           deltaBytes -= existing.bytes;
         }
@@ -156,8 +154,6 @@ export function stage(
         if (replace) {
           roots!.set(key, kept);
         } else if (kept !== existing) {
-          roots ??= new Map(prior.roots);
-          roots.set(key, kept);
           edits.push({ key, ...(existing && { before: existing }), after: kept });
           deltaBytes += kept.bytes - (existing?.bytes ?? 0);
         }
@@ -173,7 +169,7 @@ export function stage(
     : nextAdmissions;
   const rootsSame: boolean = replace
     ? isSameOrder(prior.roots, roots!)
-    : roots === undefined;
+    : edits.length === 0;
   const value: IForest = rootsSame
     ? admissionsSame
       ? prior
@@ -192,7 +188,7 @@ export function stage(
         }
     : replace
       ? indexForest(prior, roots!, stamp, finalAdmissions)
-      : indexEditedForest(prior, roots!, edits, deltaBytes, stamp, finalAdmissions);
+      : indexEditedForest(prior, edits, deltaBytes, stamp, finalAdmissions);
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };

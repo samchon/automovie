@@ -5,36 +5,37 @@ import type { IRoot } from "./IRoot";
 import type { IRootEdit } from "./IRootEdit";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
+import { orderedIndex } from "./orderedIndex";
 import { reviseCollection } from "./reviseCollection";
 
 /**
- * Make the forest after an incremental `edit` (`add` / `update` / `remove`) in
- * O(changed roots + affected collection size) without scanning untouched roots.
+ * Collect each index's replacements before copying its affected pages.
+ * A change of membership rebuilds only the indexes whose order can change.
  */
 export function indexEditedForest(
   previous: IForest,
-  roots: ReadonlyMap<string, IRoot>,
   edits: readonly IRootEdit[],
   deltaBytes: number,
   stamp: number,
   admissions: IForest["admissions"] = previous.admissions,
 ): IForest {
   const changed: IRoot[] = [];
-  const collections: Map<string, ICollection> = new Map(previous.collections);
+  const roots = new Map<string, IRoot | undefined>();
+  const collections = new Map<string, ICollection | undefined>();
   const rootGroups: Map<
     string,
-    { readonly members: Map<string, IMember>; preserveIds: boolean }
+    { readonly members: Map<string, IMember | undefined>; preserveIds: boolean }
   > = new Map();
   const childGroups: Map<string, Map<string, IMember>> = new Map();
 
   function editRootGroup(
     key: string,
     preservesIds: boolean,
-  ): Map<string, IMember> {
+  ): Map<string, IMember | undefined> {
     let group = rootGroups.get(key);
     if (group === undefined) {
       group = {
-        members: new Map(previous.collections.get(key)?.members),
+        members: new Map(),
         preserveIds: preservesIds,
       };
       rootGroups.set(key, group);
@@ -45,11 +46,12 @@ export function indexEditedForest(
   }
 
   for (let i: number = 0; i < edits.length; ++i) {
-    const { before, after }: IRootEdit = edits[i]!;
+    const { key: name, before, after }: IRootEdit = edits[i]!;
+    roots.set(name, after);
     if (before !== undefined) {
       changed.push(before);
       for (const child of before.children)
-        collections.delete(collectionKey(child.type, child.scope));
+        collections.set(collectionKey(child.type, child.scope), undefined);
     }
     if (after !== undefined) changed.push(after);
     if (before !== undefined && after !== undefined) {
@@ -60,7 +62,7 @@ export function indexEditedForest(
       editRootGroup(key, false).set(after.node.id, after.node);
     } else if (before !== undefined) {
       const key: string = collectionKey(before.node.type);
-      editRootGroup(key, false).delete(before.node.id);
+      editRootGroup(key, false).set(before.node.id, undefined);
     }
     if (after !== undefined) {
       for (const child of after.children) {
@@ -75,11 +77,12 @@ export function indexEditedForest(
     }
   }
 
-  for (const [key, { members, preserveIds }] of rootGroups) {
+  for (const [key, { members: updates, preserveIds }] of rootGroups) {
+    const prior: ICollection | undefined = previous.collections.get(key);
+    const members = orderedIndex<IMember>(prior?.members ?? new Map(), updates);
     if (members.size === 0) {
-      collections.delete(key);
+      collections.set(key, undefined);
     } else if (preserveIds) {
-      const prior: ICollection | undefined = previous.collections.get(key);
       collections.set(
         key,
         prior?.ids !== undefined ? { members, ids: prior.ids } : { members },
@@ -87,14 +90,14 @@ export function indexEditedForest(
     } else {
       collections.set(
         key,
-        reviseCollection(previous.collections.get(key), members),
+        reviseCollection(prior, members),
       );
     }
   }
   for (const [key, members] of childGroups)
     collections.set(
       key,
-      reviseCollection(previous.collections.get(key), members),
+      reviseCollection(previous.collections.get(key), orderedIndex(members)),
     );
 
   return {
@@ -103,8 +106,8 @@ export function indexEditedForest(
     stamp,
     changedAt: advanceDurability(previous.changedAt, changed, stamp, previous.kinds),
     revision: previous.revision + 1,
-    roots,
-    collections,
+    roots: orderedIndex(previous.roots, roots),
+    collections: orderedIndex(previous.collections, collections),
     bytes: previous.bytes + deltaBytes,
     admissions,
     overlays: new Map(),

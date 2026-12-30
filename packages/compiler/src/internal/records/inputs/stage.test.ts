@@ -763,6 +763,62 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   assert.notEqual(sp2.value, sp1.value);
 });
 
+test.each([8, 16, 65])("replacing one of %i models leaves the other names and earlier editions untouched", (count) => {
+  const boxes = Array.from({ length: count }, (_, i) => ({ ...box(i + 1), id: "id" + i }));
+  const start = emptyForest(DECLARATION_KINDS, 1, types);
+  const original = stage(start, boxes, 2).value;
+  const key = collectionKey("model");
+  const members = original.collections.get(key)!;
+  const digest = digestIds(members);
+  const ids = boxes.map(({ id }) => id);
+  let visits = 0;
+  let lookups = 0;
+  function countReads<T>(index: ReadonlyMap<string, T>): void {
+    const get = index.get.bind(index);
+    const has = index.has.bind(index);
+    Object.defineProperty(index, "get", { value(name: string) { ++lookups; return get(name); } });
+    Object.defineProperty(index, "has", { value(name: string) { ++lookups; return has(name); } });
+    for (const method of ["entries", "keys", "values", Symbol.iterator] as const) {
+      const iterate = index[method].bind(index);
+      Object.defineProperty(index, method, { *value() {
+        for (const item of iterate()) {
+          ++visits;
+          yield item;
+        }
+      } });
+    }
+  }
+  countReads(original.roots);
+  countReads(original.collections);
+  countReads(members.members);
+  const changed = { ...box(1000), id: "id0" };
+  const next = stage(original, { update: [changed] }, 3);
+  assert.ok(next.success);
+  const work = { visits, lookups };
+  const group = next.value.collections.get(key)!;
+  assert.equal(digestIds(group), digest);
+  assert.deepEqual([...group.members.keys()], ids);
+  assert.equal(group.members.get("id1"), members.members.get("id1"));
+  assert.deepEqual(group.members.get("id0")!.data, changed);
+  assert.deepEqual(members.members.get("id0")!.data, boxes[0]);
+  assert.equal(stage(next.value, { update: [changed] }, 4).value, next.value);
+  const last = { ...box(2000), id: ids.at(-1)! };
+  const batch = stage(next.value, { update: [boxes[0]!, last] }, 5).value;
+  const current = [...boxes.slice(0, -1), last];
+  const fresh = stage(start, current, 6).value;
+  assert.deepEqual([...batch.roots.values()].map(({ node }) => node.data), current);
+  assert.equal(batch.bytes, fresh.bytes);
+  assert.deepEqual([...batch.collections.get(key)!.members.values()].map(({ data }) => data), current);
+  const dropped = stage(batch, { remove: [{ type: "model", id: "id1" }] }, 7).value;
+  assert.equal(dropped.collections.get(key)!.members.has("id1"), false);
+  const reordered = stage(dropped, current.slice().reverse(), 8).value;
+  assert.deepEqual([...reordered.collections.get(key)!.members.keys()], ids.slice().reverse());
+  assert.deepEqual(group.members.get("id0")!.data, changed);
+  assert.deepEqual(members.members.get(last.id)!.data, boxes.at(-1));
+  assert.equal(work.visits, 0, JSON.stringify(work));
+  assert.ok(work.lookups <= 8, JSON.stringify(work));
+});
+
 test.each([32, 64])("incremental edit bounds visits across roots, collections and members for %i models, same-kind growth, children and rejected edits", (count): void => {
   const envs: IAutoMovieEnvironmentDeclaration[] = Array.from({ length: count }, (_, i) => ({
     type: "environment" as const,
