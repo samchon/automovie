@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { countPhysicalSources } from "../mesh-topology/physicalMeshPartition/countPhysicalSources";
 import { linkPlace } from "../rig-pose/linkPlace";
 import { linkTurn } from "../rig-pose/linkTurn";
 import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
@@ -186,9 +187,11 @@ export function skinDrawn(
       }
     }
 
-    // Store per-vertex outside distances in flat typed arrays instead of per-vertex JS arrays.
-    const vertexOwner: (string | null)[] = new Array(count).fill(null);
-    const vertexSolidCount: Int32Array = new Int32Array(count);
+    // Two helper binds can feed one link. Keep the joint for each measured row.
+    // An ordinary array also rejects incomplete XYZ rows instead of truncating.
+    const vertexJoint: number[] = new Array<number>(count).fill(-1);
+    const { physicalVertices, positions } = mesh;
+    const representatives: Uint32Array | null = physicalRows();
     const distStride: number = Math.max(1, maxSolidCount);
     const vertexDistances: Float64Array = new Float64Array(count * distStride);
     const raw: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
@@ -217,15 +220,24 @@ export function skinDrawn(
         record(owner, Infinity);
         continue;
       }
-      raw.x = mesh.positions[3 * vertex]! * scale.x;
-      raw.y = mesh.positions[3 * vertex + 1]! * scale.y;
-      raw.z = mesh.positions[3 * vertex + 2]! * scale.z;
+      vertexJoint[vertex] = bestJoint;
+      const rowOffset: number = vertex * distStride;
+      const start: number = 3 * vertex;
+      if (representatives !== null) {
+        const previous: number = measuredCopy(representatives, vertex);
+        if (previous >= 0) {
+          const prior: number = previous * distStride;
+          for (let s: number = 0; s < solids.length; ++s)
+            vertexDistances[rowOffset + s] = vertexDistances[prior + s]!;
+          continue;
+        }
+      }
+      raw.x = positions[start]! * scale.x;
+      raw.y = positions[start + 1]! * scale.y;
+      raw.z = positions[start + 2]! * scale.z;
       const local: IAutoMovieVector3 = toLink(
         partToModel === null ? raw : partToModel(raw),
       );
-      vertexOwner[vertex] = owner;
-      vertexSolidCount[vertex] = solids.length;
-      const rowOffset: number = vertex * distStride;
       for (let s: number = 0; s < solids.length; ++s) {
         vertexDistances[rowOffset + s] = solids[s]!.distance(local);
       }
@@ -236,14 +248,14 @@ export function skinDrawn(
       const a: number = mesh.indices?.[first] ?? first;
       const b: number = mesh.indices?.[first + 1] ?? first + 1;
       const c: number = mesh.indices?.[first + 2] ?? first + 2;
-      const oa: string | null = vertexOwner[a] ?? null;
-      const ob: string | null = vertexOwner[b] ?? null;
-      const oc: string | null = vertexOwner[c] ?? null;
+      const oa: string | null = owners[vertexJoint[a]!] ?? null;
+      const ob: string | null = owners[vertexJoint[b]!] ?? null;
+      const oc: string | null = owners[vertexJoint[c]!] ?? null;
       if (oa !== null && oa === ob && oa === oc) {
         const existing: number | undefined = far.get(oa);
         const currentMost: number = existing ?? 0;
         if (currentMost === Infinity) continue;
-        const solidCount: number = vertexSolidCount[a]!;
+        const solidCount: number = ownerSolids[vertexJoint[a]!]!.length;
         const offA: number = a * distStride;
         const offB: number = b * distStride;
         const offC: number = c * distStride;
@@ -268,12 +280,12 @@ export function skinDrawn(
       } else {
         for (let k: number = 0; k < 3; ++k) {
           const corner: number = k === 0 ? a : k === 1 ? b : c;
-          const owner: string | null = vertexOwner[corner] ?? null;
+          const owner: string | null = k === 0 ? oa : k === 1 ? ob : oc;
           if (owner === null) continue;
           const existing: number | undefined = far.get(owner);
           const currentMost: number = existing ?? 0;
           if (currentMost === Infinity) continue;
-          const solidCount: number = vertexSolidCount[corner]!;
+          const solidCount: number = ownerSolids[vertexJoint[corner]!]!.length;
           const off: number = corner * distStride;
           let least: number = Infinity;
           for (let s: number = 0; s < solidCount; ++s) {
@@ -289,6 +301,42 @@ export function skinDrawn(
       }
     }
     return partLost;
+
+    /** Allocate one representative per physical point only for a smaller source table. */
+    function physicalRows(): Uint32Array | null {
+      if (
+        physicalVertices === undefined ||
+        physicalVertices.vertices.length !== count ||
+        physicalVertices.sources.length >= count
+      ) return null;
+      let valid: boolean = true;
+      const size: number | null = countPhysicalSources(physicalVertices.sources, () => {
+        valid = false;
+      });
+      return valid && size !== null && size < count ? new Uint32Array(size) : null;
+    }
+
+    /** A shared source suggests a copy. Its bind and rest coordinates must agree exactly. */
+    function measuredCopy(rows: Uint32Array, vertex: number): number {
+      const source: number | null = physicalVertices!.vertices[vertex]!;
+      if (source === null) return -1;
+      const row: number | undefined = rows[source];
+      if (row === undefined) return -1;
+      if (row === 0) {
+        // One-based row numbers fit because vertices is an aligned JS array.
+        rows[source] = vertex + 1;
+        return -1;
+      }
+      const previous: number = row - 1;
+      const a: number = 3 * previous;
+      const b: number = 3 * vertex;
+      return vertexJoint[previous] === vertexJoint[vertex] &&
+        Object.is(positions[a], positions[b]) &&
+        Object.is(positions[a + 1], positions[b + 1]) &&
+        Object.is(positions[a + 2], positions[b + 2])
+        ? previous
+        : -1;
+    }
   }
 }
 
