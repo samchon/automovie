@@ -14,6 +14,8 @@ Only the compiler weighs the panels.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeGarmentFabric.test.ts` exercises this operation through the SDK. Each swatch contributes the expected two-ply mass independently of the garment density. Thickness and zero damping remain replaceable.
+`src/internal/garment-fabric/declareFabric.ts` starts from the requested specimen and replaces the stated properties on a new object. In `src/models/garment/AutoMovieArchetypeGarmentFabric.test.ts#keeps the measured yarn and bend properties on one ply without changing its source preset`, the panel retained the custom warp, weft, shear, bending, damping, friction and thickness. Its 0.02 square metre swatch weighed 3.8 g. Declaring interlock again recovered the original specimen. The two-ply case measured the mass of all six presets and retained zero friction and damping.
 
-- satisfied: true
+Both cases passed locally at `018df2b6652` with working changes. Archetypes still needs the full suite to verify fabric use by the other cuts.
+
+- satisfied: false

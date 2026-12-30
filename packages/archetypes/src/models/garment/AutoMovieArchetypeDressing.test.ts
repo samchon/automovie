@@ -10,8 +10,8 @@ import { AutoMovieArchetypeGarmentFabric as F } from "./AutoMovieArchetypeGarmen
 import { AutoMovieArchetypePatch as P } from "./AutoMovieArchetypePatch";
 import { AutoMovieArchetypeDrape as S } from "./AutoMovieArchetypeDrape";
 
-it("combines a patch and two independently placed sheets with ordered clearance and joint coverage", () => {
-  const positions = [0,0,0, 1,0,0, 1,1,0, 0,1,0];
+it.each([0, 0.002])("combines a patch and two independently placed sheets with ordered clearance and joint coverage at skin height %s", (z) => {
+  const positions = [0,0,z, 1,0,z, 1,1,z, 0,1,z];
   const fabric = F.declare({ preset: "interlock", thickness: 0.002 });
   const base = { fabric, stretch: 0.05, clearance: 0.002, color: "#aabbcc" };
   const patch = P.draft(undefined, {
@@ -32,7 +32,7 @@ it("combines a patch and two independently placed sheets with ordered clearance 
   const stack = D.draft(undefined, {
     id: "stand", wearer: {
       type: "surface", positions, indices: [0,1,2, 0,2,3],
-      joints: { base: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 } },
+      joints: { base: { x: 0, y: 0, z }, up: { x: 0, y: 1, z }, side: { x: 1, y: 0, z } },
     },
     layers: [
       D.layer({ ...base, id: "base", garment: patch, at: { x: 0.3, y: 0.5, z: 0.01 } }),
@@ -60,10 +60,28 @@ it("combines a patch and two independently placed sheets with ordered clearance 
   assert.ok(nclose(report.regions[0]!.required, 0.64, 1e-6));
   assert.equal(report.regions[0]!.uncovered, 0);
   assert.equal(report.regions[0]!.unresolved, 0);
+  assert.deepEqual(report.contacts!.map(({ inner, outer }) => [inner, outer].join("/")).sort(), [
+    "/base", "/inner", "/outer", "base/inner", "base/outer", "inner/outer",
+  ]);
+  for (const [i, name] of ["base", "inner", "outer"].entries()) {
+    const skin = report.contacts!.find((c) => c.inner === null && c.outer === name)!;
+    assert.ok(nclose(skin.gap, (i + 1) * 0.01 - fabric.thickness / 2 - z, 1e-6));
+  }
   const gaps = report.contacts!.filter((c) => c.inner !== null);
   assert.equal(gaps.length, 3);
   for (const gap of gaps)
     assert.ok(nclose(gap.gap, gap.inner === "base" && gap.outer === "outer" ? 0.018 : 0.008, 1e-6));
+  // The inner sheet spans the 50 mm gap but has no share in this coverage request.
+  const shifted = D.draft(undefined, {
+    ...stack, id: "shifted", layers: [stack.layers[0]!, stack.layers[1]!, outer("outer", 0.6, 0.03)],
+  });
+  const changed = archetypeFamilyCompiler.model.product(shifted, { type: "fit" });
+  assert.ok(changed.success, changed.success ? "" : JSON.stringify(changed.errors));
+  const missed = changed.value.update(positions, changed.value.layers.map((l) => new Float32Array(l.positions.length)), true);
+  assert.ok(!missed.success);
+  assert.ok(nclose(missed.regions[0]!.required, 0.64, 1e-6));
+  assert.ok(nclose(missed.regions[0]!.uncovered, 0.04, 1e-6));
+  assert.equal(missed.regions[0]!.unresolved, 0);
   const tight = archetypeFamilyCompiler.model.product(D.draft(undefined, { ...stack, id: "tight", layers: [
     { ...outer("outer", 0.45, 0.03), clearance: 0 },
   ] }), { type: "layers" });

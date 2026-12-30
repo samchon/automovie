@@ -3,6 +3,7 @@ import { it } from "vitest";
 import { nclose } from "@automovie/config";
 import { AutoMovieCompilerModel } from "@automovie/compiler";
 
+import { assertGarmentGirth } from "../../internal/test/archetypes/assertGarmentGirth";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
@@ -109,6 +110,52 @@ it("pairs matching notches across blocks independently on each seam", () => {
   assert.deepEqual(mixed.value!.topology!.seams.map((s) => s.id), ["back"]);
 });
 
+it("keeps the full girth and a bend on each face of both tube ends without a fine mesh", () => {
+  for (const spacing of [undefined, 0.15]) {
+    const front = { translation: { x: 0, y: 0, z: 0.04 } };
+    const back = { translation: { x: 0, y: 0, z: -0.04 }, turn: { y: 180 } };
+    const tube = G.tube({ ...square, id: "neck", top: "mouth", bottom: "base", front, back });
+    const cut = cutGarment(G.draft(undefined, { id: "cuff", density: 0.2, parts: [tube], spacing }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { topology, placements } = cut.value;
+    assert.ok(topology);
+    assert.equal(topology.rims.length, 2);
+    assert.equal(placements["neck.front"]!.translation.z, 0.04);
+    assert.equal(placements["neck.back"]!.translation.z, -0.04);
+    assert.equal(placements["neck.back"]!.turn.y, 180);
+    for (const name of ["mouth", "base"]) {
+      const rim = topology.rims.find((r) => r.names.every((id) => id === name));
+      assert.ok(rim && new Set(rim.particles).size >= 4, JSON.stringify({ spacing, name, rim }));
+      assertGarmentGirth(cut.value, name, 0.2);
+    }
+  }
+});
+
+it("keeps the ridge and valley on the drawn lines and refuses an impossible turn", () => {
+  const sheet = G.strip({ ...square, free: { top: "top", bottom: "bottom", left: "side", right: "side" } });
+  const line = (x: number) => [{ x, y: 0 }, { x, y: 0.2 }];
+  const pleated = (angle: number) => cutGarment(G.draft(undefined, {
+    id: "fan", density: 0.2, spacing: 0.04, parts: [
+      sheet, G.pleat({ id: "fan", piece: "blank", ridge: line(0.05), valley: line(0.15), angle }),
+    ],
+  }));
+  const cut = pleated(75);
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  const topology = cut.value.topology!;
+  assert.deepEqual(topology.folds!.map(({ id, degrees }) => [id, degrees]), [
+    ["fan.ridge", -75], ["fan.valley", 75],
+  ]);
+  for (const [i, fold] of topology.folds!.entries()) {
+    assert.ok(fold.edges.length > 0);
+    for (const draw of fold.edges.flat())
+      assert.ok(nclose(topology.flat[draw]!.x, i === 0 ? 0.05 : 0.15, 1e-10));
+  }
+  for (const angle of [0, 181]) {
+    const invalid = pleated(angle);
+    assert.ok(!invalid.success && invalid.errors.some(({ path }) => path.includes("fan.angle")));
+  }
+});
+
 it("closes a dart, presses a pleat and leaves both ends of a tube open", () => {
   const sheet = G.strip({ ...square, free: { top: "top", bottom: "bottom", left: "edge", right: "edge" } });
   const wedge = G.dart({ piece: sheet.pieces[0]!, run: "top", at: 0.05, depth: 0.06, intake: 0.02 });
@@ -126,7 +173,14 @@ it("closes a dart, presses a pleat and leaves both ends of a tube open", () => {
   assert.equal(surface.seams.length, 3);
   assert.ok(surface.folds!.every((fold) => fold.edges.length > 0));
   assert.deepEqual(surface.folds!.map((f) => f.degrees), [-180, 180]);
-  assert.ok(nclose(cut.value.pattern.panels[0]!.darts![0]!.apex.y, 0.14, 1e-10));
+  const dart = cut.value.pattern.panels[0]!.darts![0]!;
+  assert.equal(dart.edge, "top");
+  assert.ok(nclose(dart.from, 0.2, 1e-10));
+  assert.ok(nclose(dart.to, 0.3, 1e-10));
+  assert.ok(nclose(dart.apex.x, 0.15, 1e-10));
+  assert.ok(nclose(dart.apex.y, 0.14, 1e-10));
+  assertGarmentGirth(cut.value, "mouth", 0.2);
+  assertGarmentGirth(cut.value, "base", 0.2);
 });
 
 it("keeps all four asymmetric arcs and external names when reusing a component", () => {

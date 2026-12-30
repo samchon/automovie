@@ -14,6 +14,8 @@ Each opposing pair shares dimensions. The SDK closes the seams and locates the l
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeFootwear.test.ts` exercises this operation through the SDK. A laced pair of quarters keeps the tongue free above a single opening. A vamp that consumes the throat reports a finding.
+`src/internal/garment-footwear/declareFootwear.ts` sews opposite quarters along the sole, toe, counter and vamp. In `src/models/garment/AutoMovieArchetypeFootwear.test.ts#fits both quarters to a changed vamp and preserves the sole, counter and free tongue`, the 280 mm sole and 120 mm vamp left a 160 mm throat on each side. Every stitch shared a particle with its mate. The seven areas, allowances, counter and sole fabrics and one free rim matched the unlaced cut. The other cases exercised two crossovers, the tongue grip and a vamp that took the whole length.
 
-- satisfied: true
+The three local cases passed at `018df2b6652` with working changes. Archetypes must confirm these cuts in the current full suite.
+
+- satisfied: false

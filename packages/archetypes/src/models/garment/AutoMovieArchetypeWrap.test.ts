@@ -30,6 +30,41 @@ it("sews courses while keeping the ends free between buttons or ties", () => {
   }
 });
 
+it("places one or three courses above a moved origin and sews only adjoining edges", () => {
+  const origin = { x: 0.1, y: 0.3, z: 0.07 };
+  for (const courses of [1, 3]) {
+    const band = W.wrap({
+      ...towel, id: "sash", ring: "trunk", origin, courses, length: 1.2, width: 0.08,
+      overlap: 0.18, fastening: "tie", grain: { x: 0, y: 1 }, allowance: 0.005,
+    });
+    const cut = cutGarment(G.draft(undefined, { id: "stack", parts: [band], density: 0.25 }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { placements, topology, pattern, closures } = cut.value;
+    assert.ok(topology);
+    assert.equal(topology.seams.length, courses - 1);
+    assert.equal(closures.length, courses);
+    assert.equal(pattern.panels.length, courses);
+    for (const [i, panel] of pattern.panels.entries()) {
+      const placement = placements[panel.id]!;
+      assert.equal(panel.id, `sash.${i}`);
+      assert.deepEqual(panel.grain, { x: 0, y: 1 });
+      assert.ok(panel.edges.every((e) => e.allowance === 0.005));
+      assert.deepEqual(placement.translation, origin);
+      assert.equal(placement.around, "trunk");
+      assert.ok(nclose(placement.pivot.y, -i * 0.08, 1e-12));
+      const pair = closures[i]!;
+      assert.ok(nclose(pair.right.point.x - pair.left.point.x, 1.02, 1e-12));
+    }
+    for (const [i, seam] of topology.seams.entries())
+      for (const [j, a] of seam.a.entries()) {
+        const b = seam.b[j]!;
+        assert.equal(topology.panels[a], `sash.${i}`);
+        assert.equal(topology.panels[b], `sash.${i + 1}`);
+        assert.equal(topology.particles[a], topology.particles[b]);
+      }
+  }
+});
+
 it("requires length outside the lap", () => {
   const cut = cutGarment(G.draft(undefined, {
     id: "bad", parts: [W.wrap({ ...towel, overlap: 0.9 })], density: 0.3,

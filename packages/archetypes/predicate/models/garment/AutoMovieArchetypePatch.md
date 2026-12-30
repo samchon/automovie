@@ -14,9 +14,11 @@ The SDK turns radial points and computes the perimeter. The cut makes no claim o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypePatch.test.ts` exercises this operation through the SDK. The cut rejects star valleys beyond the tips.
+The block from `src/internal/garment-cover/declarePatch.ts` supplies a separate coverage request for its dressing. `src/models/garment/AutoMovieArchetypePatch.test.ts#passes a patch's coverage request to the dressing without moving its rim` wore a 60 by 100 mm pad on a flat surface. The rim kept its name and offset, and the requested 40 by 60 mm rectangle had zero uncovered and unresolved area. A star with its inner radius greater than the outer radius reported `badge.inner`.
 
-- satisfied: true
+Both cases passed in the local check at `018df2b6652` with working changes. Archetypes needs the full suite for these revised readers.
+
+- satisfied: false
 
 # src/models/garment/AutoMovieArchetypePatch.ts#AutoMovieArchetypePatch.draft
 
@@ -34,6 +36,8 @@ The SDK turns radial points and computes the perimeter. The cut makes no claim o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypePatch.test.ts` exercises this operation through the SDK. Seven outline choices retain a single free rim. The two crossing orientations enclose the same area.
+The complete cut uses `src/internal/garment-cover/declarePatch.ts` for the perimeter and the assembly for material and spacing. `src/models/garment/AutoMovieArchetypePatch.test.ts#cuts a single free perimeter without inventing a skin hold` checks the areas of a strip, cross, rotated cross, disc and triangle. The star alternated between 50 and 20 mm radii and each leaf edge had twelve segments with the midpoint at half width. A fractional tip count named `seal.tips`.
 
-- satisfied: true
+All four patch controls passed locally at `018df2b6652` with working changes. Archetypes must confirm the complete garment suite including the other users of the pad.
+
+- satisfied: false

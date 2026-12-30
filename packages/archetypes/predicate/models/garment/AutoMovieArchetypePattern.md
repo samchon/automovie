@@ -14,6 +14,8 @@ No expression in the 3 source files it reaches was found to compute mass, suppor
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypePattern.test.ts` and `src/models/garment/AutoMovieArchetypeUnderwear.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/internal/garment-pattern/declareBlocks.ts` gives each named block its own waist, ease and dart intake. The compiler draws the two widths at their stated levels and folds the waist between the dart legs. A negative allowance used to fail at `$.pieces` without identifying the block. The new limit names `front.allowance` in the failing case.
 
-- satisfied: true
+`src/models/garment/AutoMovieArchetypePattern.test.ts#keeps grain, ease, dart legs and stitch lines local to each block in either order` measured a 388 mm front waist and a 300 mm back waist after negative ease. It checked the grain, allowances, both hems, both heights and a dart spanning 172 to 216 mm on the front only. The six Pattern cases passed locally at `018df2b6652` with working changes, including the field refusal that failed on `ffe96c6b36b` with the test alone. The local group of 31 cases on `018df2b6652` with working changes passed at 09:32:25 KST on December 30, including `src/models/garment/AutoMovieArchetypeUnderwear.test.ts#cuts the named waist arc of the selected dressing`. Archetypes still needs the current full suite.
+
+- satisfied: false

@@ -13,7 +13,7 @@ export function declareTube(
       width: width / 2,
       placement,
       free: { top, bottom },
-    });
+    }, ["bottom", "top"]);
   const a: G.IBlock = face("front", front);
   const b: G.IBlock = face("back", back);
   const end = (key: string): G.IPort => ({

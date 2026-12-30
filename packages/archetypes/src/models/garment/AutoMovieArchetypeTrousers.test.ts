@@ -6,6 +6,7 @@ import { describe, it } from "vitest";
 
 import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { strayFromCubic } from "../../internal/test/archetypes/strayFromCubic";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeShirt as Shirt } from "./AutoMovieArchetypeShirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
@@ -303,6 +304,64 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.ok(Math.abs(hem(usual, "leftFront") - 0.4 * BLOCK.leg) < 1e-9);
     assert.ok(Math.abs(hem(own, "leftFront") - 0.4 * 0.45) < 1e-9);
     assert.ok(Math.abs(hem(own, "leftBack") - 0.4 * 0.55) < 1e-9);
+  });
+
+  it.each([0.5, 0.6])("places the leg, hip and centre seams by the author's shares for a %s m thigh", (thigh): void => {
+    const { BLOCK } = AutoMovieArchetypeTrousers;
+    const { cos, sin, radians, hypot } = AutoMovieGeometryMath;
+    type Point = { readonly x: number; readonly y: number };
+    const measured: AutoMovieArchetypeTrousers.ILeg = { ...leg, thigh };
+    for (const own of [{}, {
+      fork: 0.3, grainline: 0.48, hips: 0.4,
+      centre: { front: { start: 0.75, bend: 0.7, angle: 20 }, back: { start: 0.8, bend: 0.6, angle: 15 } },
+    }]) {
+      const block: AutoMovieArchetypeTrousers.IBlock = { ...BLOCK, ...own };
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, left: measured, right: measured, block: own }));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+      const { solution, pattern } = cut.value;
+      // The left back's chart is mirrored, which also turns its outline round.
+      const run = (face: "front" | "back", id: string): readonly Point[] => {
+        const { points } = pattern.panels.find((panel) => panel.id === (face === "front" ? "leftFront" : "leftBack"))!
+          .edges.find((edge) => edge.id === id)!;
+        return face === "front" ? points : points.map(({ x, y }) => ({ x: -x, y })).reverse();
+      };
+      for (const face of ["front", "back"] as const) {
+        // The leg hangs about an axis across the finished seat of 0.24 m.
+        const hem = run(face, "hem");
+        assert.ok(nclose((hem[0]!.x + hem.at(-1)!.x) / 2, 0.24 * (1 - block.grainline * (1 + block.fork)), 1e-9), face);
+
+        // The front's top turned to meet the back's leg. Its fork line lies level again after the way back.
+        const turned: number = face === "front" ? radians(solution["left.out"]! + solution["left.in"]!) : 0;
+        const crotch = run(face, "crotch");
+        const fork = crotch.at(-1)!;
+        const level = ({ x, y }: Point): Point => ({
+          x: (x - fork.x) * cos(turned) + (y - fork.y) * sin(turned),
+          y: (y - fork.y) * cos(turned) - (x - fork.x) * sin(turned),
+        });
+        const [waist, start] = [level(run(face, "rise")[0]!), level(crotch[0]!)];
+        const { start: straight, bend, angle } = block.centre[face];
+        // The full seat lies 0.15 m over the fork.
+        assert.ok(nclose((waist.y - start.y) / (waist.y - 0.15), straight, 1e-9), face);
+        const corner: number = waist.x + (start.x - waist.x) * waist.y / (waist.y - start.y);
+        const reach: number = bend * Math.abs(corner);
+        // The back's centre line crosses beyond the shorter fork. The seam still rises from it.
+        if (face === "back") assert.equal(corner < 0, thigh === 0.5);
+        // The front's seam stands nearly upright, so only its height runs one way.
+        const flip = ({ x, y }: Point): Point => ({ x: y, y: x });
+        const stray: number = strayFromCubic([
+          flip(start),
+          { x: start.y * (1 - bend), y: start.x + bend * (corner - start.x) },
+          { x: reach * sin(radians(angle)), y: reach * cos(radians(angle)) },
+          { x: 0, y: 0 },
+        ], crotch.map(level).map(flip));
+        assert.ok(stray < 1e-7, `${face} ${stray}`);
+      }
+      // The middle of the front's upper side takes three eighths of the handle at the hip bone.
+      const side = run("front", "outseam.hip");
+      const [low, middle, high] = [side[0]!, side[params.segments / 2]!, side.at(-1)!];
+      const [x, y] = (["x", "y"] as const).map((axis) => (8 * middle[axis] - low[axis] - 4 * high[axis]) / 3);
+      assert.ok(hypot(x! - 0.24, y! - (0.15 + 0.17 * block.hips)) < 1e-9, `${x} ${y}`);
+    }
   });
 
   it("reports impossible leg shares and pocket mouths in public path order", (): void => {

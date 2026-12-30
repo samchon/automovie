@@ -1,3 +1,5 @@
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieGarmentSection,
@@ -262,6 +264,69 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
       fields(refused(cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ block: { side: { above: 0.5, below: 1 } } }))))),
       ["$.block.side.below"],
     );
+  });
+
+  it("lowers the hem at the wearer's left on both panels and widens it by the flare", (): void => {
+    const { tan, radians } = AutoMovieGeometryMath;
+    for (const [lowAngle, flare] of [[0, 1.1], [4, 1.1], [-3, 1.3]] as const) {
+      const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ lowAngle, flare })));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+      // A quarter of the hip's 0.96 m, and its share of what the flare adds.
+      const half = 0.24 + 0.96 * (flare - 1) / 4;
+      const lowered = tan(radians(lowAngle)) * half;
+      const sides = (["front", "back"] as const).map((face) => {
+        const { edges } = cut.value.pattern.panels.find(({ id }) => id === face)!;
+        const hem = edges.find(({ id }) => id === "hem")!.points;
+        // The back's chart is seen from behind.
+        const left = face === "front" ? 1 : -1;
+        const end = (sign: number) => [hem[0]!, hem.at(-1)!].find(({ x }) => x * sign > 0)!;
+        for (const [side, way] of [[left, -1], [-left, 1]] as const) {
+          assert.ok(nclose(Math.abs(end(side).x), half, 1e-12));
+          assert.ok(nclose(end(side).y, -0.5 + way * lowered, 1e-12), `${face} ${lowAngle} ${end(side).y}`);
+        }
+        return ["left", "right"].map((id) => {
+          const { points } = edges.find((edge) => edge.id === id)!;
+          return points.slice(1).reduce((sum, b, i) =>
+            sum + AutoMovieGeometryMath.hypot(b.x - points[i]!.x, b.y - points[i]!.y), 0);
+        });
+      });
+      // Equal quarters have equal sides below the hip, so sewing eases nothing in there.
+      for (const i of [0, 1]) assert.ok(nclose(sides[0]![i]!, sides[1]![i]!, 1e-9), JSON.stringify(sides));
+    }
+  });
+
+  it("runs each side in by its inclination and leaves the rest to the dart", (): void => {
+    const { tan, radians } = AutoMovieGeometryMath;
+    for (const inclination of [6, 10, 20]) {
+      const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ inclination })));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+      // The hip has 50 mm over the waist, and the side takes no more.
+      const run = Math.min(0.05, tan(radians(inclination)) * 0.17);
+      assert.ok(nclose(cut.value.solution["front.left.run"]!, run, 1e-12));
+      assert.ok(nclose(cut.value.solution["front.left.intake"]!, 0.05 - run, 1e-12));
+      const { darts } = cut.value.pattern.panels.find(({ id }) => id === "front")!;
+      assert.equal(darts?.length ?? 0, run < 0.05 ? 2 : 0);
+    }
+  });
+
+  it("cuts the same skirt from two sections as from their measures", (): void => {
+    const slider = { shape: { type: "sphere", radius: 0.004 }, mass: 0.003 } as const;
+    const shared = {
+      lowAngle: 4, inclination: 8, flare: 1.2, segments: 6, zip: [0.25, 0.75], slider,
+      pockets: { front: 0.14, back: 0.12 }, mouths: { back: { width: 0.4 } }, block: { back: 1.05, raise: 0.07 },
+      allowances: { seam: 0.01, hem: 0.02, waist: 0.01 },
+    } satisfies Partial<AutoMovieArchetypeSkirt.IDraft>;
+    const measured = cutGarment(AutoMovieArchetypeSkirt.fromSections(
+      undefined, section(1, 0.19), section(0.83, 0.23), { ...STYLE, ...shared },
+    ));
+    const own = { ...QUARTER, hip: 0.23 + SHAPING.hipEase };
+    const stated = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({
+      ...shared, hipDrop: 1 - 0.83, frontLeft: own, frontRight: own, backLeft: own, backRight: own,
+    })));
+    assert.ok(measured.success && stated.success, JSON.stringify([measured, stated]));
+    for (const key of ["pattern", "placements", "closures", "sites", "solids", "overlays"] as const)
+      assert.deepEqual(measured.value[key], stated.value[key], key);
+    assert.deepEqual(measured.value.solids!.map(({ id, mass }) => [id, mass]), [["zipPull", 0.003]]);
   });
 
   it("opens the pockets where the author states them", (): void => {

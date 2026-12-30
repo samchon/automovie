@@ -14,9 +14,9 @@ Course dimensions set the stitch runs. The SDK places the wrap and resolves its 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeWrap.test.ts` exercises this operation through the SDK. A lap that consumes a whole course reports the overlap path.
+`src/internal/garment-cover/declareWrap.ts` advances the pivot by one width and joins the previous top to the next bottom. `src/models/garment/AutoMovieArchetypeWrap.test.ts#places one or three courses above a moved origin and sews only adjoining edges` verified each placement on the trunk, the overridden grain, allowances and the particles shared across each seam. Each tie spanned 1.02 m of the 1.2 m course. The invalid lap case named the overlap. Both passed locally at `018df2b6652` with working changes. Archetypes needs confirmation in the full suite.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/garment/AutoMovieArchetypeWrap.ts#AutoMovieArchetypeWrap.draft
 
@@ -34,6 +34,6 @@ Course dimensions set the stitch runs. The SDK places the wrap and resolves its 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeWrap.test.ts` exercises this operation through the SDK. Two courses share a seam. Buttons add solids and ties retain the same closing distance.
+The assembly in `src/models/garment/AutoMovieArchetypeWrap.ts` leaves the external ends of the courses free. `src/models/garment/AutoMovieArchetypeWrap.test.ts#sews courses while keeping the ends free between buttons or ties` found one shared seam and a single rim in all three states. Button and tie pairs spanned 800 mm and only buttons added solids. The fractional course case reported the count field. The four wrap cases passed locally at `018df2b6652` with working changes. Archetypes must verify the full suite with the revised tests.
 
-- satisfied: true
+- satisfied: false

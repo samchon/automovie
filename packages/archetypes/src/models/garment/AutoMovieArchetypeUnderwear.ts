@@ -59,8 +59,11 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Girth of the neck. */
     readonly neck: number;
 
-    /** Between the tips of the shoulders. */
+    /** Between the tips of the shoulders, over the back when the anatomical slope is given. */
     readonly shoulderToShoulder: number;
+
+    /** Degrees the shoulder falls from the neck in front view, distinct from the flat seam angles. */
+    readonly shoulderSlope?: number;
 
     /** Degrees a shoulder seam falls from the neck in flat cloth over the front. */
     readonly shoulderSlopeFront: number;
@@ -92,6 +95,9 @@ export namespace AutoMovieArchetypeUnderwear {
 
     /** Waist down to the seat. */
     readonly waistToSeat: number;
+
+    /** Tape over the side from the waist down to the seat, for shaping a close cut. */
+    readonly waistToSeatSide?: number;
 
     /** Waist down to the top of the thigh. */
     readonly waistToUpperLeg: number;
@@ -321,7 +327,8 @@ export namespace AutoMovieArchetypeUnderwear {
 
     /**
      * Close sports cut with negative torso ease, a raised armhole
-     * and a rise cut from the cross seam. Omit for the source blocks' usual ease.
+     * and a rise cut from the cross seam. Close briefs have a level waist
+     * unless the author supplies `block.briefs.dip`. Omit for the source blocks' usual ease.
      * Neither choice changes the cloth, stretch limit or required coverage.
      */
     readonly fit?: "close";

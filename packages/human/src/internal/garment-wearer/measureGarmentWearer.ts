@@ -329,6 +329,7 @@ function measureShoulders(
       joint(`${side}LowerArm`),
       side === "left" ? 1 : -1,
       around,
+      cut,
     ),
   );
   cut.visit((point) => {
@@ -504,6 +505,7 @@ function acromion(
   elbow: IAutoMovieVector3,
   side: 1 | -1,
   radius: number,
+  cut: ReturnType<typeof prepareHumanSkinContours>,
 ): { take(point: IAutoMovieVector3): void; tip(): IAutoMovieVector3 } {
   const arm: IAutoMovieVector3 = V.normalize(V.subtract(elbow, ball));
   const out: IAutoMovieVector3 = V.scale(HUMAN_SKIN_PLANE.left, side);
@@ -532,9 +534,17 @@ function acromion(
       reach = along;
     },
     tip(): IAutoMovieVector3 {
-      if (!best)
-        throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
-      return best;
+      if (best) return best;
+      // A coarse shoulder can straddle the entire search cylinder. Cut
+      // perpendicular to the arm and take the outer skin on the ray itself.
+      const tape: IHumanSkinTape | null = findHumanSkinTape(cut(ball, arm), ball, {
+        up: arm, left: V.cross(arm, ray), front: ray,
+      });
+      if (tape) {
+        const distance: number = Math.max(...intersections(tape, 0));
+        if (distance > 0) return V.addScaled(ball, ray, distance);
+      }
+      throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
     },
   };
 }
@@ -623,14 +633,18 @@ function arcBehind({ flat }: IHumanSkinTape, front: number): number {
 }
 
 /** Where a contour crosses the upright plane at a distance to the left, towards the front. */
-function crossings({ contour, flat }: IHumanSkinTape, left: number): number[] {
-  const found: number[] = contour.chords.flatMap(([i, j]) => {
+function intersections({ contour, flat }: IHumanSkinTape, left: number): number[] {
+  return contour.chords.flatMap(([i, j]) => {
     const a: IAutoMovieVector2 = flat[i]!;
     const b: IAutoMovieVector2 = flat[j]!;
     return a.x < left === b.x < left
       ? []
       : [a.y + (left - a.x) / (b.x - a.x) * (b.y - a.y)];
   });
+}
+
+function crossings(tape: IHumanSkinTape, left: number): number[] {
+  const found: number[] = intersections(tape, left);
   if (!found.length)
     throw new Missing("section", "The skin does not reach the measuring plane.");
   return found;

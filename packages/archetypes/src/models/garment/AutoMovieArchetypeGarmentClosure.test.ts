@@ -30,7 +30,18 @@ it("carries solids and ordered slider stops with scoped fastenings", () => {
   const cut = cutGarment(G.draft(undefined, { id: "tabs", density: 0.2, parts: [{ id: "outer", part }] }));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   const { solids, topology } = cut.value;
-  assert.equal(topology!.closures!.length, 6);
+  assert.ok(topology?.closures);
+  assert.deepEqual(topology.closures.map(({ id }) => id), [
+    "outer.snap", "outer.zip.0", "outer.zip.1", "outer.cord.0", "outer.cord.1", "outer.knot",
+  ]);
+  const levels = [0.03, 0.09, 0.15, 0.2, 0.24, 0.27];
+  for (const [i, { left, right }] of topology.closures.entries()) {
+    for (const [draw, x] of [[left, 0], [right, 0.1]] as const) {
+      assert.equal(topology.panels[draw], "outer.tab");
+      assert.ok(nclose(topology.flat[draw]!.x, x, 1e-12));
+      assert.ok(nclose(topology.flat[draw]!.y, levels[i]!, 1e-12));
+    }
+  }
   assert.ok(topology!.closures!.every(({ left, right }) => topology!.particles[left] !== topology!.particles[right]));
   assert.deepEqual(solids!.map((s) => s.site), ["outer.snap", "outer.zip", "outer.stud"]);
   assert.ok(nclose(solids![2]!.mass, Math.PI / 750, 1e-10));
@@ -38,6 +49,31 @@ it("carries solids and ordered slider stops with scoped fastenings", () => {
   assert.ok(site?.type === "face");
   assert.deepEqual(site.stops!.map((stop) => stop.closure), ["outer.zip.0", "outer.zip.1"]);
   assert.notDeepEqual(site.stops![0], site.stops![1]);
+});
+
+it("preserves each fastener's own solid when its body is supplied", () => {
+  const shape = { type: "sphere", radius: 0.005 } as const;
+  const cut = cutGarment(G.draft(undefined, {
+    id: "custom", density: 0.2, parts: [
+      tab,
+      C.button({ id: "snap", ...pair(0.03), at: at(0.875), body: { shape, density: 1200 } }),
+      C.zipper({
+        id: "zip", at: at(0.8), teeth: [{ ...pair(0.09), at: at(0.675) }],
+        body: { shape, density: 7800 },
+      }),
+    ],
+  }));
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  assert.deepEqual(cut.value.solids!.map(({ site }) => site), ["snap", "zip"]);
+  for (const [i, density] of [1200, 7800].entries())
+    assert.ok(nclose(cut.value.solids![i]!.mass, 4 * Math.PI * 0.005 ** 3 * density / 3, 1e-10));
+});
+
+it("refuses lacing without a crossover", () => {
+  const cut = cutGarment(G.draft(undefined, {
+    id: "empty", density: 0.2, parts: [tab, C.lacing({ id: "cord", pairs: [] })],
+  }));
+  assert.ok(!cut.success && cut.errors.some((error) => error.path.includes("cord.pairs")));
 });
 
 it("rejects a zipper with no teeth", () => {

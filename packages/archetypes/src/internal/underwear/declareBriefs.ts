@@ -143,6 +143,10 @@ function piece(
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments, allowance } = params;
   const isFront: boolean = face === "front";
+  const parallel: boolean = params.fit === "close";
+  // The support holds the whole rim at one level. Squaring a close waist
+  // to a flared side would take length out of the measured cross seam.
+  const levelWaist: boolean = parallel && params.block?.briefs?.dip === undefined;
   const around: string | undefined = params.rings?.[`${side}Leg`];
   const curve = { segments, allowance };
   const leg = { opening: `${side}.leg`, ...curve };
@@ -160,10 +164,14 @@ function piece(
       },
       turn: { y: isFront ? 0 : 180 },
     },
-    points: briefsPoints(face, cut, underwearBlock(params, "briefs")),
+    points: briefsPoints(face, cut, underwearBlock(params, "briefs"), parallel, levelWaist),
     runs: [
       { id: "split", from: "centreSplit", allowance },
-      { id: "leg.crotch", from: "split", along: BRIEFS_BACK_LEG[face], ...leg },
+      parallel
+        ? isFront
+          ? { id: "leg.crotch", from: "split", opening: leg.opening, allowance }
+          : { id: "leg.crotch", from: "split", bend: ["gussetBack", "middleIn"], ...leg }
+        : { id: "leg.crotch", from: "split", along: BRIEFS_BACK_LEG[face], ...leg },
       isFront
         ? {
             id: "leg",
@@ -181,7 +189,7 @@ function piece(
       {
         id: "waist",
         from: isFront ? "waist" : "backWaist",
-        bend: ["waistHandle", "centreHandle"],
+        ...(!levelWaist && { bend: ["waistHandle", "centreHandle"] as const }),
         opening: "waist",
         ...curve,
       },

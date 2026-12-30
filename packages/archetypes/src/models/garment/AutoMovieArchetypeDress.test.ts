@@ -3,8 +3,10 @@ import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeDress } from "./AutoMovieArchetypeDress";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 
 function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
   return { frontLeft: value, frontRight: value, backLeft: value, backRight: value };
@@ -166,6 +168,39 @@ describe("AutoMovieArchetypeDress", (): void => {
       zipped.value.sites.find(({ id }) => id === "zipPull")!.stops!.map(({ closure }) => closure),
       ["zip.0", "zip.1", "zip.2"],
     );
+  });
+
+  it("draws the skirt below the bodice by the author's own darts, block, hem and mouths", (): void => {
+    const slider = { shape: { type: "sphere", radius: 0.004 }, mass: 0.003 } as const;
+    const depths = { frontLeft: 0.06, frontRight: 0.07, backLeft: 0.08, backRight: 0.09 };
+    const dart = Object.fromEntries(Object.entries(depths).map(([id, depth]) => [id, { centre: 0.07, depth }])) as
+      Record<keyof typeof depths, AutoMovieArchetypeDress.IDart>;
+    const cut = (skirt: Partial<AutoMovieArchetypeDress.ISkirt> = {}) => {
+      const result = cutGarment(AutoMovieArchetypeDress.draft(undefined, dressParams({
+        skirt: { dart, lowAngle: 4, block: { back: 1.1 }, zip: [0.25, 0.75], slider, pockets: { back: 0.12 }, ...skirt },
+      })));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
+      return result.value;
+    };
+    const { solution, solids, pattern, placements } = cut();
+    // The back rises a tenth of the hip's drop of 0.18 m, and its darts end below the same waist.
+    for (const [id, depth] of [["front.left", 0.06], ["front.right", 0.07], ["back.left", 0.098], ["back.right", 0.108]] as const)
+      assert.ok(nclose(solution[`${id}.depth`]!, depth, 1e-12), id);
+    assert.deepEqual(solids!.map(({ id, mass }) => [id, mass]), [["zipPull", 0.003]]);
+    // A quarter of the hip's 1.0 m, and its share of a fifth more.
+    const lowered = AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(4)) * 0.3;
+    for (const [face, left] of [["front", 1], ["back", -1]] as const) {
+      const { points } = pattern.panels.find(({ id }) => id === face)!.edges.find(({ id }) => id === "hem")!;
+      for (const { x, y } of [points[0]!, points.at(-1)!])
+        assert.ok(nclose(y, -0.55 - Math.sign(x) * left * lowered, 1e-12), `${face} ${x} ${y}`);
+      assert.ok(nclose(placements[face]!.translation.y, placements["left.front"]!.translation.y, 1e-12), face);
+    }
+    const mouth = (value: ReturnType<typeof cut>): number => {
+      const { points } = value.pattern.panels.find(({ id }) => id === "back")!.openings![0]!.lips[0];
+      return Math.abs(points.at(-1)!.x - points[0]!.x);
+    };
+    const { width } = AutoMovieArchetypeSkirt.MOUTHS.back;
+    assert.ok(nclose(mouth(cut({ mouths: { back: { width: 0.4 } } })) / mouth(cut()), 0.4 / width, 1e-9));
   });
 
   it("reports out-of-range skirt gather and bodice/skirt measures by their public paths", (): void => {

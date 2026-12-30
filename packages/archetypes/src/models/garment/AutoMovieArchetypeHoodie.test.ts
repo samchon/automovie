@@ -1,8 +1,10 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { strayFromCubic } from "../../internal/test/archetypes/strayFromCubic";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeHoodie } from "./AutoMovieArchetypeHoodie";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
@@ -212,6 +214,39 @@ describe("AutoMovieArchetypeHoodie", (): void => {
     const flat = cut({ ...PULLOVER, hood: { height: 0 } });
     assert.ok(!flat.success);
     assert.ok(flat.errors.some(({ path }) => path === "$.hood.height"), JSON.stringify(flat.errors));
+  });
+
+  it("draws the back, the crown and the rim of the hood through the stated shares of the head", (): void => {
+    for (const own of [{}, { angle: 8, height: 0.62, cutback: 0.12, closure: 0.15, depth: 0.1, pitch: 0.55, handle: 0.12 }]) {
+      const hood: AutoMovieArchetypeHoodie.IHood = { ...AutoMovieArchetypeHoodie.HOOD, ...own };
+      const result = cut({ ...PULLOVER, hood: own });
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
+      const { edges } = result.value.pattern.panels.find(({ id }) => id === "left.hood")!;
+      const run = (id: string) => edges.find((edge) => edge.id === id)!.points;
+      const head = (share: number): number => TORSO.head * share;
+      const turn: number = GeometryMath.radians(hood.angle);
+      const [cos, sin] = [GeometryMath.cos(turn), GeometryMath.sin(turn)];
+      // The hood's base takes the unknown length of the neck, along the stated angle.
+      const nape = run("bottom").at(-1)!;
+      const base: number = GeometryMath.hypot(nape.x, nape.y);
+      assert.ok(nclose(nape.y, base * sin, 1e-12));
+      const chin = { x: -head(hood.closure) * sin, y: head(hood.closure) * cos };
+      const brow = { x: head(hood.cutback), y: head(hood.height) };
+      const corner = { x: base, y: brow.y };
+      const widest = { x: nape.x + head(hood.depth), y: brow.y * hood.pitch };
+      const beside = (sign: number) => ({ x: widest.x, y: widest.y + sign * head(hood.handle) });
+      for (const [id, control] of [
+        ["back", [nape, nape, beside(-1), widest]],
+        ["crown", [widest, beside(1), corner, brow]],
+        ["face", [brow, { x: brow.x, y: chin.y }, chin, chin]],
+      ] as const) {
+        const points = run(id);
+        assert.equal(points.length, TORSO.segments + 1);
+        for (const [end, stated] of [[points[0]!, control[0]], [points.at(-1)!, control[3]]] as const)
+          assert.ok(GeometryMath.hypot(end.x - stated.x, end.y - stated.y) < 1e-9, id);
+        assert.ok(strayFromCubic(control, points) < 1e-7, id);
+      }
+    }
   });
 
   it("cuts ribbed cuffs and hem bands in their own fabric for both pullover and zip-up hoodies", (): void => {
