@@ -16,4 +16,8 @@ The skirt reads the bodice hem figures and the authored gather ratio. The compil
 
 `AutoMovieArchetypeDress.test.ts` covers the SDK contract. The dress suite measures asymmetric sewn arcs across both dart states and checks the free rims, hem finish, closures, separate skirt fabric and public finding paths.
 
-- satisfied: true
+A direct caller is `src/models/garment/AutoMovieArchetypeDress.test.ts#joins asymmetric waist arcs across darted and undarted skirt quarters`.
+
+On `018df2b6652` with working changes, the asymmetric join, travelling slider and separate skirt cloth cases passed. The 4° hem case in `AutoMovieArchetypeDress.test.ts` exposed the reversed drop on the back of the attached skirt. After `skirtPoints` took the drop from the wearer's side, the dress suite passed on `211fd058ed8` with working changes, including the darts, slider mass and pocket width. Archetypes still needs the complete garment suite with the revised cut.
+
+- satisfied: false

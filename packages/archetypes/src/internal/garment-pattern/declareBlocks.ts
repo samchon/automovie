@@ -82,6 +82,10 @@ export function declareBlocks(
         above: 0,
         reason: "a block has a positive waist arc",
       },
+      ...garmentLimits(block.id, block, ["allowance"], {
+        minimum: 0,
+        reason: "the cut encloses the stitch line",
+      }),
       ...garmentLimits(block.id, block, ["hem", "length"], {
         above: 0,
         reason: "a block has a positive measure",

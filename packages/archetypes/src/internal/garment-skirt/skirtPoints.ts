@@ -40,12 +40,13 @@ export function skirtPoints(
     positive: false,
   };
   return [
-    // 142 and 174, the hem's width of 120 and its tilt of 136.
+    // 142 and 174, the hem's width of 120 and its tilt of 136. The tilt lowers the
+    // wearer's left on both panels, and the back's chart is seen from behind.
     {
       type: "point",
       id: `${side}.hem`,
       x: share(figure("low"), sign),
-      y: { at: -length, plus: { [figure("tilt")]: -sign } },
+      y: { at: -length, plus: { [figure("tilt")]: side === "left" ? -1 : 1 } },
     },
     // 148 and 155.
     {

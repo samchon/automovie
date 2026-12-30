@@ -23,7 +23,30 @@ it("sews both ends of the shoulder strap onto an uncut sheet", () => {
   assert.equal(cut.value.topology!.overlays!.length, 2);
   assert.ok(cut.value.topology!.overlays!.every((o) => o.above.length === o.below.length && o.above.length >= 2));
   assert.ok(nclose(cut.value.outlines[0]!.grossArea, 0.54, 1e-10));
-  assert.equal(cut.value.topology!.sites![0]!.type, "face");
+  const topology = cut.value.topology!;
+  const mount = topology.sites!.find(({ id }) => id === "mount");
+  assert.ok(mount?.type === "face");
+  for (const [axis, middle] of [["x", 0.3], ["y", 0.9]] as const) {
+    const center = mount.particles.reduce((sum, particle, i) => {
+      const draw = topology.particles.indexOf(particle);
+      return sum + topology.flat[draw]![axis] * mount.weights[i]!;
+    }, 0);
+    assert.ok(nclose(center, middle, 1e-10));
+  }
+  assert.ok(nclose(topology.masses.reduce((a, b) => a + b, 0), (0.54 + 0.016) * 0.2, 1e-10));
+  for (const [i, overlay] of topology.overlays!.entries()) {
+    for (const draw of overlay.above) {
+      assert.equal(topology.panels[draw], "strap");
+      assert.ok(nclose(topology.flat[draw]!.y, i === 0 ? 0 : 0.4, 1e-10));
+    }
+    const xs = overlay.below.map((draw) => {
+      assert.equal(topology.panels[draw], "sheet");
+      assert.ok(nclose(topology.flat[draw]!.y, 0.8, 1e-10));
+      return topology.flat[draw]!.x;
+    });
+    assert.ok(nclose(Math.min(...xs), i === 0 ? 0.1 : 0.46, 1e-10));
+    assert.ok(nclose(Math.max(...xs), i === 0 ? 0.14 : 0.5, 1e-10));
+  }
 });
 
 it("carries a solid and reports an attachment off the sheet", () => {
@@ -31,6 +54,8 @@ it("carries a solid and reports an attachment off the sheet", () => {
   const mount = C.hardware({ site: sheet.sites[0]!, body: { shape: { type: "sphere", radius: 0.02 }, mass: 0.1 } });
   const cut = cutGarment(G.draft(undefined, { id: "shell", parts: [sling, mount], density: 0.3 }));
   assert.ok(cut.success && cut.value.solids![0]!.radius > 0);
+  assert.equal(cut.value.solids![0]!.site, "mount");
+  assert.equal(cut.value.solids![0]!.mass, 0.1);
   const bad = cutGarment(Drape.draft(undefined, { density: 0.2, cut: { ...sheet, straps: [
     { ...sheet.straps[0]!, start: { piece: "sheet", points: [{ x: 0, y: 1 }, { x: 0, y: 2 }] } },
   ] } }));

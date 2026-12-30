@@ -126,6 +126,21 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
 });
 
+it("finds the shoulder where the ray crosses a face between widely spaced vertices", () => {
+  const positions = Array.from(FIGURE.positions);
+  // Slide the middle vertex along each straight shoulder edge, outside
+  // the 20 mm search radius. The edge still crosses the same ray.
+  for (let i = 0; i < positions.length; i += 3)
+    if (positions[i] === 0 && positions[i + 1] === 1.42 && Math.abs(positions[i + 2]!) === 0.29)
+      positions[i] = 0.03;
+  const before = measureGarmentWearer(FIGURE);
+  const after = measureGarmentWearer({ ...FIGURE, positions });
+  assert.ok(before.success);
+  assert.ok(after.success, after.success ? "" : JSON.stringify(after.errors));
+  for (const key of ["shoulderToShoulder", "shoulderSlope"] as const)
+    assert.ok(Math.abs(after.value.measures[key] - before.value.measures[key]) < 1e-10);
+});
+
 it("the shoulder tape follows only the indexed surface and breaks height ties by the acromion ray", () => {
   const positions = Array.from(FIGURE.positions);
   // Two points at the same height on the left shoulder, one on the ray

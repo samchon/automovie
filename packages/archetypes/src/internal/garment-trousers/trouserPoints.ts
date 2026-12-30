@@ -135,19 +135,17 @@ export function trouserPoints(
       to: "corner",
       fraction: seam.bend,
     },
+    // The centre line can meet the fork line beyond the fork. Its distance
+    // sets the handle length, while the seam still rises at the stated angle.
     {
-      type: "toward",
-      id: "forkAim",
-      from: "fork",
-      to: "corner",
-      fraction: seam.bend,
-    },
-    {
-      type: "rotate",
+      type: "shift",
       id: "forkHandle",
-      point: "forkAim",
-      about: "fork",
+      from: "fork",
       degrees: seam.angle,
+      length: {
+        at: 0,
+        of: [{ measure: "distance", from: "fork", to: "corner", times: seam.bend }],
+      },
     },
     // Back 192, front 104.
     {

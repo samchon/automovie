@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import type { IAutoMovieGarmentPanel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -43,6 +44,42 @@ describe("AutoMovieArchetypePattern", (): void => {
     assert.ok(cut.value.outlines[0]!.cutArea > cut.value.outlines[0]!.grossArea);
   });
 
+  test("keeps grain, ease, dart legs and stitch lines local to each block in either order", () => {
+    const back = {
+      ...BLOCK, id: "back", waist: 0.32, ease: -0.02, length: 0.42, hem: 0.46,
+      grain: { x: 0.6, y: 0.8 }, allowance: 0.012, dart: undefined,
+    };
+    for (const blocks of [[BLOCK, back], [back, BLOCK]]) {
+      const cut = cutGarment(AutoMovieArchetypePattern.draft(undefined, blocks));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+      assert.deepEqual(cut.value.pattern.panels.map(({ id }) => id), blocks.map(({ id }) => id));
+      for (const block of blocks) {
+        const panel: IAutoMovieGarmentPanel = cut.value.pattern.panels.find(({ id }) => id === block.id)!;
+        assert.deepEqual(panel.grain, block.grain);
+        for (const edge of panel.edges) assert.equal(edge.allowance, block.allowance);
+        for (const [id, span, y] of [
+          ["hem", block.hem, 0],
+          ["waist", block.id === "front" ? 0.388 : 0.3, block.length],
+        ] as const) {
+          const points = panel.edges.find((edge) => edge.id === id)!.points;
+          const half = (id === "hem" ? -span : span) / 2;
+          assert.ok(nclose(points[0]!.x, half, 1e-12));
+          assert.ok(nclose(points.at(-1)!.x, -half, 1e-12));
+          assert.ok(points.every((point) => nclose(point.y, y, 1e-12)));
+        }
+        if (block.dart === undefined) assert.equal(panel.darts?.length ?? 0, 0);
+        else {
+          const dart = panel.darts![0]!;
+          assert.equal(dart.edge, "waist");
+          assert.ok(nclose(dart.from * 0.388, 0.172, 1e-12));
+          assert.ok(nclose(dart.to * 0.388, 0.216, 1e-12));
+          assert.ok(nclose(dart.apex.x, 0, 1e-12));
+          assert.ok(nclose(dart.apex.y, 0.4, 1e-12));
+        }
+      }
+    }
+  });
+
   test("refuses a referenced waist without its wearer", (): void => {
     const cut = cutGarment(AutoMovieArchetypePattern.draft(undefined, [
       { ...BLOCK, waist: { type: "section", section: "waist", arc: "frontLeft" } },
@@ -64,6 +101,7 @@ describe("AutoMovieArchetypePattern", (): void => {
       [{ waist: -0.3 }, "front.waist"],
       [{ ease: -0.5 }, "front.ease"],
       [{ hem: 0 }, "front.hem"],
+      [{ allowance: -0.01 }, "front.allowance"],
       [{ length: -0.5 }, "front.length"],
       [{ dart: { intake: 0, depth: 0.1 } }, "front.dart.intake"],
       [{ dart: { intake: 0.02, depth: 0.6 } }, "front.dart.depth"],

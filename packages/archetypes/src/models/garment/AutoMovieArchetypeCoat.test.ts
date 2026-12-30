@@ -157,8 +157,41 @@ describe("AutoMovieArchetypeCoat", (): void => {
     }
   });
 
-  it("opens the collar and the lapel by one length and half a right angle at the notch", (): void => {
-    const result = cut(KINDS[0]!);
+  it("bulges the edge of a shawl where and as far as the author states", (): void => {
+    for (const bulge of [undefined, { along: 0.45, out: 0.1 }]) {
+      const result = cut({ ...TORSO, kind: "cardigan", collar: { ...COLLARS.shawl, bulge } });
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
+      const { points } = result.value.pattern.panels.find(({ id }) => id === "left.lapel")!.edges.find(({ id }) => id === "outer")!;
+      assert.equal(points.length, TORSO.segments + 1);
+      const [from, middle, to] = [points[0]!, points[TORSO.segments / 2]!, points.at(-1)!];
+      // The middle of a curve with one handle lies a quarter of each end and half of the handle out.
+      const [x, y] = (["x", "y"] as const).map((axis) => 2 * middle[axis] - (from[axis] + to[axis]) / 2 - from[axis]);
+      const [dx, dy] = [to.x - from.x, to.y - from.y];
+      const square: number = dx * dx + dy * dy;
+      const { along, out } = bulge ?? { along: 0.3, out: 0.2 };
+      assert.ok(Math.abs((x! * dx + y! * dy) / square - along) < 1e-9);
+      assert.ok(Math.abs((x! * dy - y! * dx) / square - out) < 1e-9);
+    }
+  });
+
+  it("opens a pocket as wide and turns its lip as often as the author states", (): void => {
+    for (const [own, gap, plies] of [[{}, 0.02, 2], [{ gap: 0.05, plies: 3 }, 0.05, 3]] as const) {
+      const result = cut({ ...KINDS[0]!, pocket: { ...TORSO.pocket, ...own } });
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
+      const { pattern, topology } = result.value;
+      for (const side of ["left", "right"]) {
+        const { lips } = pattern.panels.find(({ id }) => id === `${side}.front`)!.openings![0]!;
+        const lower = lips.find(({ opening }) => opening === `${side}Pocket`)!;
+        assert.equal(lower.points.length, 3);
+        // The slit is as wide in its middle as this share of its length.
+        assert.ok(Math.abs(TORSO.pocket.level - lower.points[1]!.y - gap * TORSO.pocket.width) < 1e-12, side);
+        assert.equal(topology!.finishes!.find(({ opening }) => opening === `${side}Pocket`)!.plies, plies);
+      }
+    }
+  });
+
+  it.each([undefined, 60])("opens the collar and the lapel by one length and the stated angle at the notch, %s", (notchAngle): void => {
+    const result = cut({ ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, notchAngle } });
     assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const { panels } = result.value.pattern;
     const run = (panel: string, id: string) => panels.find((one) => one.id === panel)!.edges.find((edge) => edge.id === id)!.points;
@@ -167,7 +200,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
       GeometryMath.atan2(to.y - from.y, to.x - from.x);
     for (const [seam, end, degrees] of [
       [run("left.lapel", "gorge"), run("left.lapel", "notch"), 0],
-      [[...run("collar", "left")].reverse(), [...run("collar", "left.notch")].reverse(), 45],
+      [[...run("collar", "left")].reverse(), [...run("collar", "left.notch")].reverse(), notchAngle ?? 45],
     ] as const) {
       const [a, b, c] = [seam[0]!, seam.at(-1)!, end.at(-1)!];
       assert.ok(Math.abs(GeometryMath.hypot(c.x - b.x, c.y - b.y) - COLLARS.tailored.notch) < 1e-12);

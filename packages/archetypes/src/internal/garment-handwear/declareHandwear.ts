@@ -64,7 +64,8 @@ export function declareHandwear(
     },
   ];
   const runs: D.IRun[] = [
-    { id: "wrist", from: { x: 0, y: 0 }, opening: "wrist", allowance },
+    // Each face needs a bend between its two seams, even on the coarsest cut.
+    { id: "wrist", from: { x: 0, y: 0 }, through: [{ x: width / 2, y: 0 }], opening: "wrist", allowance },
     { id: "lower", from: { x: width, y: 0 }, allowance },
     { id: "thumb", from: { x: width, y: thumbBase }, allowance },
     { id: "upper", from: { x: width, y: thumbBase + thumb.width }, allowance },
@@ -86,6 +87,8 @@ export function declareHandwear(
       placement: face(hand, false, width, 0),
     },
   ];
+  const unknowns: D.IUnknown[] = [];
+  const solve: D.IFitting[] = [];
   const seams: IAutoMovieGarmentSeam[] = ["lower", "upper", "outside"].map(
     (key) => sewRuns(key, "palm", "back", [key]),
   );
@@ -115,14 +118,23 @@ export function declareHandwear(
         id: panel, width: w, length, allowance, mirror: part === "palm" ? mirror : !mirror,
         placement: face(around, part === "palm", w, level),
         free: { top: kind === "fingerless" ? `${id}.tip` : undefined },
-      }).pieces);
+      }, kind === "fingerless" ? ["top"] : []).pieces);
       seams.push(sewRuns(panel, part, panel, [id], ["bottom"]));
     }
     if (kind !== "fingerless")
       seams.push(sewRuns(`${id}.tip`, front, back, ["top"]));
-    // Each half of the diamond's edge has half the seam length.
+    // Both diamonds share one rise. Fit one folded edge to its stall.
     if (gusset >= length || gusset <= 0) continue;
-    const rise: number = Math.sqrt((length - gusset) * (length + gusset));
+    const rise: string = `${id}.rise`;
+    unknowns.push({ id: rise, from: length / 2, below: length });
+    solve.push({
+      unknowns: [rise],
+      lengths: [{
+        runs: [{ piece: `${id}.left`, run: "right" }],
+        equals: { runs: [{ piece: front, run: "left" }] },
+      }],
+    });
+    const middle: D.Coordinate = { at: 0, plus: { [rise]: 0.5 } };
     for (const edge of ["left", "right"]) {
       const panel: string = `${id}.${edge}`;
       const other: string = edge === "left" ? "right" : "left";
@@ -141,13 +153,13 @@ export function declareHandwear(
           {
             id: "right",
             from: { x: 0, y: 0 },
-            through: [{ x: gusset / 2, y: rise / 2 }],
+            through: [{ x: gusset / 2, y: middle }],
             allowance,
           },
           {
             id: "left",
-            from: { x: 0, y: rise },
-            through: [{ x: -gusset / 2, y: rise / 2 }],
+            from: { x: 0, y: { at: 0, plus: { [rise]: 1 } } },
+            through: [{ x: -gusset / 2, y: middle }],
             allowance,
           },
         ],
@@ -166,6 +178,8 @@ export function declareHandwear(
     density,
     fabric,
     spacing,
+    unknowns,
+    solve,
     pieces,
     seams,
     limits,

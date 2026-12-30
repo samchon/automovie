@@ -9,8 +9,8 @@ import { share } from "./share";
  * centre line and up to the waist at `Y = 0`.
  *
  * Each face lies upright, so every level of the other face and every direction on
- * the back turn over. Both draw the back leg's lower curve, because the front is
- * cut across the crotch and ends on it. Two `clamp` constructions hold the back leg
+ * the back turn over. On the block the front ends on the back leg's lower curve.
+ * On close briefs it ends at the straight gusset. Two clamps hold the back leg
  * below the waistband. The points read the figures of `briefsFigures`.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the steps of Umbra, with
@@ -21,6 +21,8 @@ export function briefsPoints(
   face: "front" | "back",
   { frontExposure, backExposure }: Underwear.IBriefsCut,
   block: Underwear.IBriefsBlock,
+  parallel: boolean,
+  levelWaist: boolean,
 ): readonly Construction[] {
   const { reduction, dip, front, back } = block;
   // The plain curve's weight against full coverage, of a back leg that shows
@@ -121,27 +123,7 @@ export function briefsPoints(
       to: { x: of({ seat: 1 + reduction }), y: level("backLeg") },
       length: share("distance", waistband(-1), opening(-1), 1),
     },
-    // The back's too in the front's chart, which reads its level there.
-    ...dipCentre(
-      "",
-      face === "front" ? ["waist", "leg"] : ["backWaist", "backLeg"],
-      face === "front" ? 1 - reduction : 1 + reduction,
-      dip[face].fall,
-    ),
-    ...(face === "front"
-      ? dipCentre(
-          "back.",
-          ["backWaist", "backLeg"],
-          1 + reduction,
-          // The chart turns the source's `Y` over, and the fall with it.
-          -dip.back.fall,
-        )
-      : []),
-    ...dipHandles(
-      face === "front" ? "waist" : "backWaist",
-      face === "front" ? 1 - reduction : 1 + reduction,
-      dip[face].shape,
-    ),
+    ...waistPoints(),
     {
       type: "shift",
       id: "backLegHandle",
@@ -187,19 +169,62 @@ export function briefsPoints(
       }),
     ),
     clamped("middleOut", "reach", bound),
-    {
-      type: "point",
-      id: "gussetBack",
-      x: share("x", { x: 0, y: 0 }, "gusset", 1),
-      y: gussetward("middle"),
-    },
-    {
-      type: "cross",
-      id: "split",
-      curve: BRIEFS_BACK_LEG[face],
-      y: share("y", { x: 0, y: 0 }, "centreSplit", 1),
-    },
+    ...splitPoints(),
   ];
+
+  // The front chart also reads the back centre, turned over with the back.
+  function waistPoints(): readonly Construction[] {
+    const frontFace: boolean = face === "front";
+    if (levelWaist) {
+      const centre: Construction = { type: "point", id: "centre", x: 0, y: of({ band: -1 }) };
+      return frontFace
+        ? [centre, { type: "point", id: "back.centre", x: 0, y: level("backBand") }]
+        : [centre];
+    }
+    const waist: string = frontFace ? "waist" : "backWaist";
+    const fraction: number = frontFace ? 1 - reduction : 1 + reduction;
+    return [
+      ...dipCentre("", [waist, frontFace ? "leg" : "backLeg"], fraction, dip[face].fall),
+      ...(frontFace
+        ? dipCentre("back.", ["backWaist", "backLeg"], 1 + reduction, -dip.back.fall)
+        : []),
+      ...dipHandles(waist, fraction, dip[face].shape),
+    ];
+  }
+
+  function splitPoints(): readonly Construction[] {
+    // The close cut keeps a parallel gusset between the thighs. Turn
+    // towards the seat from the seam, leaving the whole front edge free.
+    if (parallel) {
+      const split: Construction = {
+        type: "point", id: "split", x: of({ gussetHalf: 1 }), y: level("splitDepth"),
+      };
+      if (face === "front") return [split];
+      return [split, {
+        type: "point",
+        id: "gussetBack",
+        x: of({ gussetHalf: 1 }),
+        y: {
+          ...share("y", "split", "middle", back.handle),
+          plus: { splitDepth: 1, middle: -2 },
+        },
+      }];
+    }
+    return [
+      {
+        type: "point",
+        id: "gussetBack",
+        x: of({ gussetHalf: 1 }),
+        y: gussetward("middle"),
+      },
+      {
+        type: "cross",
+        id: "split",
+        curve: BRIEFS_BACK_LEG[face],
+        y: share("y", { x: 0, y: 0 }, "centreSplit", 1),
+      },
+    ];
+  }
 
   /** From the narrowest level a handle's share of the way to a point. */
   function gussetward(point: string): Coordinate {

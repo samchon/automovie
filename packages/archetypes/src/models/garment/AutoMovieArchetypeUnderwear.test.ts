@@ -1,5 +1,6 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
 import {
+  AutoMovieGeometryGarmentPlacement as Placement,
   AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath, AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryPlanarHull as Hull,
 } from "@automovie/geometry";
@@ -1048,6 +1049,325 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     assert.deepEqual(cut.value.holds.map(({ opening }) => opening), ["waist"]);
     // One waist and two legs stay open.
     assert.deepEqual(cut.value.topology!.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
+  });
+
+  // Measured tapes from 98ac3431c2c, Website job 162284687975.
+  test("projects a measured shoulder onto each flat chart and keeps the pitch inside the chest", () => {
+    for (const [chest, waist, neck, shoulderToShoulder, shoulderSlope, shoulderSlopeFront, shoulderSlopeBack,
+      hpsToBust, hpsToWaistFront, hpsToWaistBack, waistToArmpit, waistToHips] of [
+      [0.7827641, 0.609874, 0.3198508, 0.4002086, 23.7795282, 30.1886518, 21.0511402, 0.2378382, 0.3831789, 0.3571063, 0.1933095, 0.1022337],
+      [1.2148843, 1.100592, 0.4510351, 0.4481294, 23.5556548, 27.9159973, 16.8275708, 0.3331369, 0.4501286, 0.3786364, 0.1707052, 0.1219687],
+      [0.815655, 0.6400082, 0.376882, 0.43612, 23.1654327, 29.9287527, 19.6839255, 0.2400863, 0.3924536, 0.383487, 0.2065134, 0.1048916],
+      // Updated tapes from f565dad, Website job 162564727769.
+      [0.78260084, 0.60987633, 0.3198498, 0.40013643, 23.78509708, 28.72386449, 22.0924569, 0.24218245, 0.38151838, 0.35836164, 0.19330954, 0.1022337],
+      [1.20932445, 1.10086943, 0.45103547, 0.44812528, 23.55615993, 27.80062206, 16.66339315, 0.33974013, 0.45067317, 0.37853129, 0.17070521, 0.12196872],
+      [0.81280392, 0.64000858, 0.37688224, 0.43610787, 23.164839, 29.59875558, 19.70319862, 0.2497758, 0.39210554, 0.3830661, 0.20651338, 0.10489164],
+      [0.81330756, 0.64072813, 0.37511786, 0.44950578, 27.547713, 32.934136, 23.621428, 0.23908375, 0.38541342, 0.37620254, 0.20251338, 0.11189164],
+    ] as const) {
+      const measures = {
+        ...WORN.measures, chest, waist, neck, shoulderToShoulder, shoulderSlope, shoulderSlopeFront, shoulderSlopeBack,
+        hpsToBust, hpsToWaistFront, hpsToWaistBack, waistToArmpit, waistToHips,
+      };
+      const cut = (span: number) => cutGarment(AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...WORN, spacing: 0.02, measures: { ...measures, shoulderToShoulder: span },
+      }, { ...BOTH, bottom: "none" }).layers[0]!.garment);
+      const top = cut(shoulderToShoulder);
+      assert.ok(top.success, top.success ? "" : JSON.stringify(top.errors));
+      const { solution, placements, topology } = top.value;
+      assert.ok(topology);
+      const high = neck / 4.8;
+      // The tape follows the back of the neck before descending the shoulder.
+      const run = shoulderToShoulder / 2 - neck / 4;
+      assert.ok(Math.abs(solution.shoulder! - solution.neckSpan! - 0.97 * run) < 1e-12);
+      const horizontal = high + run * AutoMovieGeometryMath.cos(shoulderSlope * Math.PI / 180);
+      assert.ok(horizontal * 0.97 * 0.98 < solution.chestWidth!);
+      // Check the laid vertices, including the band and both mirrored quarters,
+      // before the first clearance moves them away from a circular torso.
+      const placed = Placement.placeGarment(topology, placements, WORN.support.at, { x: 1, y: 0, z: 0 });
+      for (const [i, panel] of topology.panels.entries()) {
+        const sign = panel.includes(".front") ? 1 : -1;
+        assert.ok(sign * placed[3 * i + 2]! > chest / (2 * Math.PI) + WORN.support.clearance, panel);
+      }
+      assertGarmentFields(cut(chest * 0.6), ["$.measures.shoulderToShoulder"]);
+    }
+  });
+
+  test("carries a straight hip to the waist when the abdomen is wider than the seat", () => {
+    const measures = {
+      ...WORN.measures, waist: 1.20929, hips: 1.183302, seat: 1.181369, upperLeg: 0.728796,
+      waistToHips: 0.057016, waistToSeat: 0.114032, waistToSeatSide: 0.114185,
+      waistToUpperLeg: 0.174032, crossSeam: 0.613594, crossSeamFront: 0.292803,
+    };
+    const rise = measures.waistToHips / (measures.waistToUpperLeg - measures.waistToHips);
+    const set = AutoMovieArchetypeUnderwear.draft(undefined, {
+      ...WORN, spacing: 0.02, cut: { boxerBriefs: { rise } }, measures,
+    }, { ...BOTH, top: "none" });
+    const cut = cutGarment(set.layers[0]!.garment);
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    assert.ok(Math.abs(cut.value.holds[0]!.level!) < 1e-12);
+    assert.equal(cut.value.solution.hipIntake, 0);
+    for (const { translation } of Object.values(cut.value.placements))
+      assert.ok(Math.abs(translation.y + measures.waistToHips) < 1e-12);
+  });
+
+  // Measured tapes from Website job 162914100458, in the order of the six builds.
+  // These checks end at the cut. Only a dressed wearer can establish coverage.
+  test.each([
+    { top: "bra",
+      waist: 0.60987633, hips: 0.72647719, seat: 0.87381552,
+      upperLeg: 0.52159865, waistToHips: 0.1022337, waistToSeat: 0.20446739,
+      waistToSeatSide: 0.21028458, waistToUpperLeg: 0.27246739, crossSeam: 0.69099338,
+      crossSeamFront: 0.33090754, chest: 0.78260084, neck: 0.3198498,
+      shoulderToShoulder: 0.40013643, shoulderSlope: 23.78509708, shoulderSlopeFront: 28.72386449,
+      shoulderSlopeBack: 22.0924569, hpsToBust: 0.24218245, hpsToWaistFront: 0.38151838,
+      hpsToWaistBack: 0.35836164, waistToArmpit: 0.19330954,
+    },
+    { top: "none",
+      waist: 0.78307251, hips: 0.87896459, seat: 0.99287828,
+      upperLeg: 0.64533501, waistToHips: 0.10838103, waistToSeat: 0.21676205,
+      waistToSeatSide: 0.22045413, waistToUpperLeg: 0.26676205, crossSeam: 0.73674294,
+      crossSeamFront: 0.33956,
+    },
+    { top: "bra",
+      waist: 1.10086943, hips: 1.19495221, seat: 1.32001339,
+      upperLeg: 0.82816432, waistToHips: 0.12196872, waistToSeat: 0.24393745,
+      waistToSeatSide: 0.24839351, waistToUpperLeg: 0.31193745, crossSeam: 0.89378956,
+      crossSeamFront: 0.43612669, chest: 1.20932445, neck: 0.45103547,
+      shoulderToShoulder: 0.44812528, shoulderSlope: 23.55615993, shoulderSlopeFront: 27.80062206,
+      shoulderSlopeBack: 16.66339315, hpsToBust: 0.33974013, hpsToWaistFront: 0.45067317,
+      hpsToWaistBack: 0.37853129, waistToArmpit: 0.17070521,
+    },
+    { top: "none",
+      waist: 1.21077769, hips: 1.18037857, seat: 1.1877567,
+      upperLeg: 0.74676972, waistToHips: 0.06101595, waistToSeat: 0.1220319,
+      waistToSeatSide: 0.12225556, waistToUpperLeg: 0.1760319, crossSeam: 0.61568073,
+      crossSeamFront: 0.31461665,
+    },
+    { top: "bra",
+      waist: 0.64000858, hips: 0.75736368, seat: 0.90694312,
+      upperLeg: 0.54566542, waistToHips: 0.10489164, waistToSeat: 0.20978329,
+      waistToSeatSide: 0.21612587, waistToUpperLeg: 0.28378329, crossSeam: 0.71302165,
+      crossSeamFront: 0.34491423, chest: 0.81280392, neck: 0.37688224,
+      shoulderToShoulder: 0.43610787, shoulderSlope: 23.164839, shoulderSlopeFront: 29.59875558,
+      shoulderSlopeBack: 19.70319862, hpsToBust: 0.2497758, hpsToWaistFront: 0.39210554,
+      hpsToWaistBack: 0.3830661, waistToArmpit: 0.20651338,
+    },
+    { top: "none",
+      waist: 0.93013277, hips: 0.95919987, seat: 0.99666965,
+      upperLeg: 0.58634526, waistToHips: 0.11964129, waistToSeat: 0.23928259,
+      waistToSeatSide: 0.24012122, waistToUpperLeg: 0.28928259, crossSeam: 0.7917215,
+      crossSeamFront: 0.37415795,
+    },
+  ] as const)("walks the close sports cut from its own held level for waist $waist", ({ top, ...tapes }) => {
+    const { waist, hips, waistToHips, waistToUpperLeg, crossSeam, crossSeamFront } = tapes;
+    const drop = waistToUpperLeg - waistToHips;
+    const rise = top === "bra" ? 0.1 : waist > hips ? waistToHips / drop : 0.2;
+    const measures = { ...MEASURES, waistToUnderbust: "block" as const, ...tapes };
+    const { layers } = AutoMovieArchetypeUnderwear.draft(undefined, {
+      ...WORN, spacing: 0.015, measures, rings: { trunk: "trunk" },
+      cut: {
+        bra: { chest: 0.94, waist: 0.94, shoulder: 0.94 },
+        boxerBriefs: { hips: 0.94, leg: 0.95, height: 0.94, rise },
+      },
+    }, { ...BOTH, top });
+    assert.equal(layers.length, top === "bra" ? 2 : 1);
+    for (const { garment } of layers) {
+      const cut = cutGarment(garment);
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+      const { solution, holds, topology, pattern } = cut.value;
+      assert.ok(topology);
+      if (garment.id === "bra") {
+        assert.equal(top, "bra");
+        assert.ok(Math.abs(solution.underarm! - (measures.hpsToWaistBack - 0.98 * measures.waistToArmpit)) < 1e-10);
+        assert.ok(Math.abs(solution.chestWidth! * 4 - 0.94 * measures.chest) < 1e-10);
+        continue;
+      }
+      assert.equal(garment.id, "boxerBriefs");
+      const level = rise * drop - waistToHips;
+      assert.ok(Math.abs(holds[0]!.level! - level) < 1e-10);
+      assert.deepEqual(topology.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
+      for (const face of ["front", "back"]) {
+        const tape = face === "front" ? crossSeamFront : crossSeam - crossSeamFront;
+        for (const side of ["left", "right"]) {
+          const panel: (typeof pattern.panels)[number] = pattern.panels.find(({ id }) => id === side + "." + face)!;
+          const points: readonly IAutoMovieVector2[] = panel.edges.find(({ id }) => id === "centre")!.points;
+          assert.ok(Math.abs(Math.abs(points[0]!.y - points.at(-1)!.y) - 0.94 * (tape + level)) < 1e-9);
+        }
+      }
+    }
+  });
+
+  const measuredFork: AutoMovieArchetypeUnderwear.IParams = {
+    ...WORN, spacing: 0.015,
+    measures: {
+      ...WORN.measures, hips: 0.71845, seat: 0.87367, upperLeg: 0.52317,
+      waistToHips: 0.10023, waistToSeat: 0.20047, waistToSeatSide: 0.20626,
+      waistToUpperLeg: 0.27447, crossSeam: 0.69137, crossSeamFront: 0.33094,
+    },
+    cut: { boxerBriefs: { hips: 0.94, leg: 0.95, height: 0.94 } },
+  };
+
+  test("walks each back fork against the front and inset without hidden ease", (): void => {
+    for (const params of [PARAMS, WORN, measuredFork]) {
+      const { garment } = AutoMovieArchetypeUnderwear.draft(undefined, params, {
+        ...BOTH, top: "none",
+      }).layers[0]!;
+      const forks = garment.seams.filter(({ id }) => id.endsWith(".crotch"));
+      assert.deepEqual(forks.map(({ ease }) => ease), [0, 0]);
+      const cut = cutGarment(garment);
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+      const { pattern, solution } = cut.value;
+      for (const side of ["left", "right"]) {
+        const front = pattern.panels.find((panel) => panel.id === `${side}.front`)!;
+        const { points } = front.edges.find((edge) => edge.id === "tusk")!;
+        const width: number = Math.abs(points[0]!.x - points.at(-1)!.x);
+        assert.ok(Math.abs(width + solution.tipShort!) < 1e-12);
+      }
+    }
+  });
+
+  test("resolves both sides of the fork within the space between the inner thighs", (): void => {
+    // Apply the tighter clearance from the two failed adult rest fits to
+    // this measured cut. The skin normal crosses the midline and reaches
+    // the opposite thigh after 12.46 mm. The first stitch must let the cloth
+    // turn within the lateral part of that gap, even on the 15 mm mesh.
+    const room = 0.0124568 * 0.550013 - 0.000272;
+    const { garment } = AutoMovieArchetypeUnderwear.draft(undefined, measuredFork, {
+      ...BOTH, top: "none",
+    }).layers[0]!;
+    const cut = cutGarment(garment);
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    const { topology } = cut.value;
+    assert.ok(topology);
+    for (const side of ["left", "right"]) {
+      const seam: (typeof topology.seams)[number] = topology.seams.find(
+        ({ id }) => id === `${side}.crotch`,
+      )!;
+      const offsets: number[] = seam.b
+        .filter((row: number) => topology.panels[row] === `${side}.front`)
+        .map((row: number) => Math.abs(topology.flat[row]!.x))
+        .sort((a: number, b: number) => a - b);
+      assert.equal(offsets[0], 0);
+      assert.ok(offsets[1]! > 0 && offsets[1]! < room, JSON.stringify({ side, offsets, room }));
+    }
+  });
+
+  test("sews each measured half of the cross seam from the held waist to the fork", (): void => {
+    // The same seat and leg can have different front and back rises.
+    for (const crossSeamFront of [0.33094, 0.34568, 0.355]) {
+      const measures = {
+        ...WORN.measures, hips: 0.71845, seat: 0.87367, upperLeg: 0.52317,
+        waistToHips: 0.10023, waistToSeat: 0.20047, waistToSeatSide: 0.20626,
+        waistToUpperLeg: 0.27447, crossSeam: 0.69137, crossSeamFront,
+      };
+      const reduction = 0.94;
+      const set = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...WORN, spacing: 0.015, measures,
+        cut: { boxerBriefs: { hips: 0.94, height: reduction, leg: 0.95 } },
+      }, { ...BOTH, top: "none" });
+      const result = cutGarment(set.layers[0]!.garment);
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+      const { holds, pattern, topology } = result.value;
+      assert.ok(topology);
+      const level = holds[0]!.level!;
+      for (const panel of pattern.panels) {
+        const ends = panel.edges.find(({ id }) => id === "centre")?.points;
+        if (!ends) continue;
+        const seam = Math.abs(ends[0]!.y - ends.at(-1)!.y);
+        const tape = panel.id.endsWith(".front") ? crossSeamFront : measures.crossSeam - crossSeamFront;
+        assert.ok(Math.abs(seam - reduction * (tape + level)) < 1e-9, JSON.stringify({ seam, tape, level }));
+      }
+      assert.equal(pattern.panels.filter(({ edges }) => edges.some(({ id }) => id === "centre")).length, 4);
+      for (const seam of topology.seams)
+        for (const [i, row] of seam.a.entries())
+          assert.equal(topology.particles[row], topology.particles[seam.b[i]!]);
+    }
+  });
+
+  test("takes the high hip out of the seat width and drops each flank along the measured side", () => {
+    for (const [rise, hips, seat, upperLeg, waistToHips, waistToSeat, waistToSeatSide, waistToUpperLeg, crossSeam] of [
+      [0.1, 0.7264746, 0.8738126, 0.5195945, 0.1022337, 0.2044674, 0.2102887, 0.2724674, 0.6908142],
+      [0.2, 0.8789603, 0.9928657, 0.6423421, 0.108381, 0.2167621, 0.220453, 0.2667621, 0.7369575],
+      [0.1, 1.194974, 1.3200076, 0.8255844, 0.1219687, 0.2439374, 0.2483534, 0.3119374, 0.8938707],
+      [0.2, 1.1802695, 1.1877437, 0.7467684, 0.061016, 0.1220319, 0.1222555, 0.1760319, 0.6156963],
+      [0.1, 0.7573616, 0.9069438, 0.5430165, 0.1048916, 0.2097833, 0.2161248, 0.2837833, 0.7128831],
+      [0.2, 0.9592001, 0.9966664, 0.5927728, 0.1196413, 0.2392826, 0.2401209, 0.2872826, 0.7910029],
+      // Updated tapes from f565dad, Website job 162564727769.
+      [0.1, 0.72647719, 0.87381552, 0.52159865, 0.1022337, 0.20446739, 0.21028458, 0.27246739, 0.69099338],
+      [0.2, 0.87896459, 0.99287828, 0.64533501, 0.10838103, 0.21676205, 0.22045413, 0.26676205, 0.73674294],
+      [0.1, 1.19495221, 1.32001339, 0.82816432, 0.12196872, 0.24393745, 0.24839351, 0.31193745, 0.89378956],
+      [0.2, 1.18037857, 1.1877567, 0.74676972, 0.06101595, 0.1220319, 0.12225556, 0.1760319, 0.61568073],
+      [0.1, 0.75736368, 0.90694312, 0.54566542, 0.10489164, 0.20978329, 0.21612587, 0.28378329, 0.71302165],
+      [0.2, 0.95919987, 0.99666965, 0.58634526, 0.11964129, 0.23928259, 0.24012122, 0.28928259, 0.7917215],
+    ] as const) {
+      const set = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...WORN, spacing: 0.02, cut: { boxerBriefs: { rise } },
+        measures: { ...WORN.measures, hips, seat, upperLeg, waistToHips, waistToSeat, waistToSeatSide, waistToUpperLeg, crossSeam },
+      }, { ...BOTH, top: "none" });
+      const cut = cutGarment(set.layers[0]!.garment);
+      assert.ok(cut.success, JSON.stringify({ hips, errors: cut.success ? [] : cut.errors }));
+      const { solution, holds, topology, pattern } = cut.value;
+      assert.ok(topology);
+      assert.ok(Math.abs(holds[0]!.level! + waistToHips - rise * (waistToUpperLeg - waistToHips)) < 1e-9);
+      assert.ok(Math.abs(solution.girth! - 2 * solution.hipIntake! - 0.97 * hips) < 1e-9);
+      // Read the stitch lines after solving both hem corners.
+      for (const panel of pattern.panels) {
+        const flank = panel.id.endsWith(".side");
+        if (!flank && !panel.id.endsWith(".back")) continue;
+        const seam = panel.edges.find(({ id }) => id === (flank ? "back" : "side"))!;
+        const seatPoint = seam.points.find(({ y }) => Math.abs(y + solution.seatDrop!) < 1e-9);
+        assert.ok(seatPoint, panel.id);
+        const rim = seam.points.find(({ y }) => y > 0)!;
+        assert.ok(Math.abs(seatPoint.x - rim.x) < 1e-9);
+        if (!flank) continue;
+        // Mirroring reverses the edge coordinates but keeps declaration order.
+        const darts = [...panel.darts!].sort((a, b) => a.from - b.from);
+        assert.equal(darts.length, 2);
+        const first = darts[0]!, second = darts[1]!;
+        assert.ok(first.to < second.from);
+        assert.ok(Math.abs((first.to - first.from) - (second.to - second.from)) < 1e-9);
+        const edge = panel.edges.find(({ id }) => id === "waist")!.points;
+        const start = edge[0]!, end = edge.at(-1)!;
+        const intake = darts.reduce((sum, dart) => sum + (dart.to - dart.from), 0);
+        const mouth = intake * AutoMovieGeometryMath.hypot(end.x - start.x, end.y - start.y);
+        const lift = (start.y + end.y) / 2;
+        const atHip = mouth * solution.seatDrop! / (solution.seatDrop! + lift);
+        assert.ok(Math.abs(solution.girth! - 2 * atHip - 0.97 * hips) < 1e-9);
+      }
+      assert.ok(Math.abs(solution.outside! - solution.gusset! - 0.97 *
+        (waistToUpperLeg - waistToHips + waistToSeatSide - waistToSeat)) < 1e-9);
+      assert.ok(Math.abs(solution.height! - 0.97 * (crossSeam / 2 - waistToHips)) < 1e-9);
+      const clear = Math.max(hips, seat) / (2 * Math.PI) + WORN.support.clearance;
+      for (const [id, { translation, turn }] of Object.entries(cut.value.placements)) {
+        assert.ok(Math.abs(holds[0]!.level! + translation.y + waistToHips) < 1e-9, id);
+        if (id.endsWith(".side")) {
+          const out = id.startsWith("left.") ? 1 : -1;
+          assert.equal(turn.y, out * 90);
+          assert.ok(out * translation.x > clear, id);
+          const points = pattern.panels.find((p) => p.id === id)!.edges.find((e) => e.id === "waist")!.points;
+          const flank = Math.abs(points.at(-1)!.x - points[0]!.x);
+          assert.ok(Math.abs(2 * translation.z - flank) < 1e-9, id);
+        } else {
+          const sign = id.endsWith(".back") ? -1 : 1;
+          assert.ok(sign * translation.z > clear, id);
+        }
+      }
+      assert.deepEqual(topology.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
+      for (const seam of topology.seams)
+        for (const [i, row] of seam.a.entries()) assert.equal(topology.particles[row], topology.particles[seam.b[i]!]);
+      for (const opening of ["left.leg", "right.leg"]) {
+        let length = 0;
+        for (const { edges } of pattern.panels)
+          for (const edge of edges) {
+            if (edge.opening !== opening) continue;
+            for (let i = 1; i < edge.points.length; ++i) {
+              const a = edge.points[i - 1]!, b = edge.points[i]!;
+              length += AutoMovieGeometryMath.hypot(b.x - a.x, b.y - a.y);
+            }
+          }
+        assert.ok(Math.abs(length - upperLeg * 0.97) < 1e-6, opening);
+      }
+    }
   });
 
   test("the close block checks both bounds of the band and the span of the armhole independently", (): void => {

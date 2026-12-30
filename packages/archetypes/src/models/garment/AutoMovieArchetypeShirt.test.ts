@@ -1,6 +1,6 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath as GeometryMath, AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -8,6 +8,7 @@ import { describe, it } from "vitest";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { strayFromCubic } from "../../internal/test/archetypes/strayFromCubic";
 import { AutoMovieArchetypeDressing as Dressing } from "./AutoMovieArchetypeDressing";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeGarmentFabric as Fabric } from "./AutoMovieArchetypeGarmentFabric";
@@ -355,6 +356,61 @@ describe("AutoMovieArchetypeShirt", (): void => {
     }
   });
 
+  const region = (id: string, front: boolean) => ({
+    name: id,
+    by: [id],
+    parts: [{
+      bounds: [
+        { type: "beyond" as const, from: ["base"], to: ["side"], share: front ? -0.2 : -0.8 },
+        { type: "before" as const, from: ["base"], to: ["side"], share: front ? 0.2 : 0.8 },
+        { type: "beyond" as const, from: ["base"], to: ["up"], share: front ? 0.45 : 0.3 },
+        { type: "before" as const, from: ["base"], to: ["up"], share: front ? 0.55 : 0.7 },
+        { type: front ? "beyond" as const : "before" as const, from: ["base"], to: ["front"], share: 0 },
+      ],
+    }],
+  });
+
+  it.each([
+    { width: 0.17, depth: 0.08, id: "inner", clearance: 0.003, fastened: ["shell.placket.0"] },
+    { width: 0.17, depth: 0.08, id: "outer", clearance: 0.005, fastened: [] },
+    { width: 0.18, depth: 0.07, id: "inner", clearance: 0.003, fastened: ["shell.placket.0"] },
+    { width: 0.18, depth: 0.07, id: "outer", clearance: 0.005, fastened: [] },
+  ])("fits the $id vest alone on the $width stand", ({ width, depth, id, clearance, fastened }) => {
+    const { fabric, garment } = vestCut();
+    const { base } = vestPatch(fabric);
+    const wearer = stand(width, depth);
+    const single = Dressing.draft(undefined, {
+      id, wearer, layers: [Dressing.layer({ ...base, id, garment, clearance, fastened })],
+      coverage: { standoff: { minimum: 0, maximum: 0.04 }, regions: [region(id, false)] },
+    });
+    const layers = archetypeFamilyCompiler.model.product(single, { type: "layers" });
+    assert.ok(layers.success, layers.success ? "" : JSON.stringify(layers.errors));
+    const layer = layers.value[0]!;
+    assert.deepEqual(layer.support.fastened, id === "inner" ? ["shell.placket.0"] : []);
+    const fit = archetypeFamilyCompiler.model.product(single, { type: "fit" });
+    assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
+    const { positions, indices } = fit.value.layers[0]!;
+    const draw = new Float32Array(positions.length);
+    const report = fit.value.update(wearer.positions, [draw], true);
+    if (!report.success) {
+      const inspect = AutoMovieGeometryMeshCrossingQuery.prepareSelf(layer.surface.mesh);
+      const { panels, flat } = layer.cut.topology!;
+      const face = (index: number) => Array.from(indices.slice(3 * index, 3 * index + 3), (row) =>
+        [panels[row], row, flat[row]]);
+      const crossings = (pose: ArrayLike<number>) => inspect(pose).crossings.map(({ triangle, other }) =>
+        [face(triangle), face(other)]);
+      assert.fail(JSON.stringify({ report, physical: crossings(positions), draw: crossings(draw) }));
+    }
+    assert.equal(report.regions.length, 1);
+    const area = report.regions[0]!;
+    assert.equal(area.name, id);
+    assert.ok(nclose(area.required, 0.16 * 0.304, 1e-6));
+    assert.equal(area.uncovered, 0);
+    assert.equal(area.unresolved, 0);
+    assert.deepEqual(report.contacts?.map(({ inner, outer }) => [inner, outer]), [[null, id]]);
+    assert.ok(report.contacts![0]!.gap >= 0, JSON.stringify(report.contacts));
+  });
+
   it.each([
     { width: 0.17, depth: 0.08 },
     { width: 0.18, depth: 0.07 },
@@ -363,19 +419,6 @@ describe("AutoMovieArchetypeShirt", (): void => {
     const { patch, base, clearance } = vestPatch(fabric);
     const wearer = stand(width, depth);
     const at = { x: 0, y: 0.38, z: depth + clearance + fabric.thickness / 2 };
-    const region = (id: string, front: boolean) => ({
-      name: id,
-      by: [id],
-      parts: [{
-        bounds: [
-          { type: "beyond" as const, from: ["base"], to: ["side"], share: front ? -0.2 : -0.8 },
-          { type: "before" as const, from: ["base"], to: ["side"], share: front ? 0.2 : 0.8 },
-          { type: "beyond" as const, from: ["base"], to: ["up"], share: front ? 0.45 : 0.3 },
-          { type: "before" as const, from: ["base"], to: ["up"], share: front ? 0.55 : 0.7 },
-          { type: front ? "beyond" as const : "before" as const, from: ["base"], to: ["front"], share: 0 },
-        ],
-      }],
-    });
     const stack = Dressing.draft(undefined, {
       id: "stand", wearer,
       layers: [
@@ -410,7 +453,10 @@ describe("AutoMovieArchetypeShirt", (): void => {
       assert.equal(area.uncovered, 0);
       assert.equal(area.unresolved, 0);
     }
-    assert.equal(report.contacts!.length, 6);
+    assert.deepEqual(report.regions.map(({ name }) => name).sort(), ["inner", "outer", "patch"]);
+    assert.deepEqual(report.contacts!.map(({ inner, outer }) => [inner, outer].join("/")).sort(), [
+      "/inner", "/outer", "/patch", "inner/outer", "patch/inner", "patch/outer",
+    ]);
     for (const contact of report.contacts!) assert.ok(contact.gap >= 0, JSON.stringify(contact));
     const skin = report.contacts!.find(({ inner, outer }) => inner === null && outer === "patch")!;
     assert.ok(nclose(skin.gap, clearance, 1e-6));
@@ -699,6 +745,130 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.ok(Math.abs(solution["left.capStart"]! - 0.34 * 0.2) < 1e-12);
     // What the author leaves out stays the block's.
     assert.equal(cutShirt({}).solution["left.pitch"], 0.21 * BLOCK.pitch);
+  });
+
+  it("draws the front neckline and both halves of the cap by the author's own shares", (): void => {
+    const { BLOCK } = AutoMovieArchetypeShirt;
+    type Point = { readonly x: number; readonly y: number };
+    for (const own of [{}, {
+      neck: { centre: 0.5, shoulder: 0.6 },
+      cap: {
+        ...BLOCK.cap, width: 0.85, pitch: { front: { x: 0.52, y: 0.35 }, back: { x: 0.57, y: 0.36 } },
+        quadrants: [
+          { offset: 0.02, before: 0.09, after: 0.14 }, { offset: 0.03, before: 0.14, after: 0.11 },
+          { offset: 0.028, before: 0.11, after: 0.09 }, { offset: 0.012, before: 0.08, after: 0.07 },
+        ] as const,
+      },
+    }]) {
+      const { neck, cap }: AutoMovieArchetypeShirt.IBlock = { ...BLOCK, ...own };
+      const { solution, pattern: { panels } } = cutShirt({ block: own });
+      const run = (panel: string, id: string): readonly Point[] =>
+        panels.find((one) => one.id === panel)!.edges.find((edge) => edge.id === id)!.points;
+
+      // Square to a shoulder of 13 degrees, down to the neck's depth.
+      const [side, bottom] = [run("left.front", "neck")[0]!, solution["front.neck"]!];
+      const corner = side.x - (side.y - bottom) * GeometryMath.tan(GeometryMath.radians(13));
+      const curve = [
+        side,
+        { x: side.x + neck.shoulder * (corner - side.x), y: side.y + neck.shoulder * (bottom - side.y) },
+        { x: neck.centre * corner, y: bottom },
+        { x: 0, y: bottom },
+      ] as const;
+      assert.ok(strayFromCubic(curve, [...run("left.front", "neck"), ...run("left.placket", "neck")]) < 1e-9);
+
+      const [girth, tall] = [solution["left.girth"]!, solution["left.cap"]!];
+      const top: Point = { x: 0, y: tall };
+      const across = (share: number): number => share / 2 * (cap.width * girth + (1 - cap.width) / cap.height * tall);
+      const underarm: Point = { x: across(1), y: 0 };
+      // Each quadrant beside the middle of the chord from a pitch, with both handles along it.
+      const quadrant = (i: number, pitch: Point, end: Point) => {
+        const [x, y] = [pitch.x - end.x, pitch.y - end.y];
+        const long: number = GeometryMath.hypot(x, y);
+        const { offset, before, after } = cap.quadrants[i]!;
+        const point: Point = {
+          x: (pitch.x + end.x) / 2 - offset * girth * y / long, y: (pitch.y + end.y) / 2 + offset * girth * x / long,
+        };
+        const toward = (length: number): Point => ({ x: point.x + length * girth * x / long, y: point.y + length * girth * y / long });
+        return { point, toward, before, after };
+      };
+      const place = ({ x, y }: AutoMovieArchetypeShirt.IShare): Point => ({ x: across(x), y: y * tall });
+      const [front, back] = [place(cap.pitch.front), place(cap.pitch.back)];
+      const [a, b, c, d] = [
+        quadrant(0, front, underarm), quadrant(1, front, top), quadrant(2, back, top), quadrant(3, back, underarm),
+      ];
+      const flip = ({ x, y }: Point): Point => ({ x: -x, y });
+      // Both halves are drawn on positive `X`, so the crown runs on over the centre line into the other's.
+      const crown = [b.point, b.toward(-b.after), flip(c.toward(-c.before)), flip(c.point)] as const;
+      for (const [panel, id, control, mirrored] of [
+        ["right.front.sleeve", "cap", [underarm, underarm, a.toward(-a.before), a.point], false],
+        ["right.front.sleeve", "cap.pitch", [a.point, a.toward(a.after), b.toward(b.before), b.point], false],
+        ["right.front.sleeve", "cap.crown", crown, false],
+        ["left.back.sleeve", "cap", [underarm, underarm, d.toward(-d.after), d.point], false],
+        ["left.back.sleeve", "cap.pitch", [d.point, d.toward(d.before), c.toward(c.after), c.point], false],
+        ["left.back.sleeve", "cap.crown", crown, true],
+      ] as const) {
+        const points = run(panel, id);
+        assert.equal(points.length, params().segments + 1);
+        assert.ok(strayFromCubic(control, mirrored ? points.map(flip) : points) < 1e-8, `${panel} ${id}`);
+      }
+    }
+  });
+
+  it("starts each sleeve along the arm, drawn up by what a bent arm does not take", (): void => {
+    const { left } = params();
+    const straight = cutShirt({}).placements;
+    const { placements } = cutShirt({ left: { ...left, lowered: 20, forward: 15, reach: 0.55 } });
+    for (const [side, out] of [["left", 1], ["right", -1]] as const)
+      for (const face of ["front", "back"]) {
+        for (const part of ["sleeve", "cuff"]) {
+          const plain = straight[`${side}.${face}.${part}`]!;
+          const bent = placements[`${side}.${face}.${part}`]!;
+          assert.ok(nclose(plain.turn.z, out * 90, 1e-9) && nclose(bent.turn.z, out * 70, 1e-9), `${side} ${part}`);
+          assert.ok(nclose(plain.turn.x!, 0, 1e-12) && nclose(bent.turn.x!, -15, 1e-12));
+          // The sleeve of 0.62 m rises by the 0.07 m that the arm leaves.
+          assert.ok(nclose(plain.pivot.y - bent.pivot.y, 0.07, 1e-9), `${side} ${part}`);
+          assert.equal(bent.around, `${side}Arm`);
+        }
+      }
+    const refused = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params({ left: { ...left, reach: 0.63 } })));
+    assert.ok(!refused.success && refused.errors.some(({ path }) => path === "$.left.reach"), JSON.stringify(refused));
+  });
+
+  it("draws both ends of the collar's leaf by the author's own shares", (): void => {
+    const { LEAF } = AutoMovieArchetypeShirt;
+    const width = 0.05;
+    for (const own of [undefined, { angle: 75, flare: 6, bend: 0.1, handle: 0.6, hinge: 0.45, roll: 0.25 }]) {
+      const leaf: AutoMovieArchetypeShirt.ILeaf = { ...LEAF, ...own };
+      const { edges } = cutShirt({ collar: { standHeight: 0.03, leafWidth: width, leaf: own } }).pattern.panels.find(({ id }) => id === "leaf")!;
+      // Either half from the centre back out, seen as the right one.
+      for (const [side, sign] of [["left", -1], ["right", 1]] as const) {
+        const run = (id: string) => {
+          const points = edges.find((edge) => edge.id === id)!.points.map(({ x, y }) => ({ x: sign * x, y }));
+          return sign === 1 ? points : points.reverse();
+        };
+        const [seam, front, free] = [run(`bottom.${side}`), run(side), run(`top.${side}`)];
+        const [end, tip] = [seam.at(-1)!, front.at(-1)!];
+        const half: number = end.x;
+        assert.ok(nclose(end.y, -leaf.bend * half, 1e-12), side);
+        assert.ok(strayFromCubic([{ x: 0, y: 0 }, { x: leaf.handle * half, y: 0 }, end, end], seam) < 1e-9, side);
+        const hinge = { x: leaf.hinge * half, y: width };
+        const degrees = (from: typeof tip) => GeometryMath.degrees(GeometryMath.atan2(tip.y - from.y, tip.x - from.x));
+        assert.ok(nclose(degrees(end), leaf.angle, 1e-9) && nclose(degrees(hinge), leaf.flare, 1e-9), side);
+        assert.ok(strayFromCubic([tip, tip, { x: (leaf.hinge + leaf.roll) * half, y: width }, hinge], free) < 1e-9, side);
+      }
+    }
+  });
+
+  it("lays the chest pocket's mouth where and as steeply as the author states", (): void => {
+    for (const own of [{}, { centre: 0.48, angle: 6 }]) {
+      const { centre, angle } = { ...AutoMovieArchetypeShirt.POCKET, ...own };
+      const { overlays } = cutShirt({ breastPocket: own });
+      const points = overlays[0]!.points;
+      // Three sides are sewn on from one end of the mouth to the other.
+      const [a, b] = [points[0]!, points.at(-1)!];
+      assert.ok(nclose((a.x + b.x) / 2, 0.27 * centre, 1e-9), `${a.x} ${b.x}`);
+      assert.ok(nclose((b.y - a.y) / (b.x - a.x), GeometryMath.tan(GeometryMath.radians(angle)), 1e-9));
+    }
   });
 
   it("sews on a chest pocket of the author's own width and depth", (): void => {

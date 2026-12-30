@@ -49,6 +49,81 @@ function checkHem(cut: IAutoMovieGarmentCut, side: "left" | "right", girth: numb
   assert.ok(nclose(length * 1.4, girth, 1e-9), JSON.stringify({ side, length, girth }));
 }
 
+test("briefs join the two split edges from centre to leg and leave the narrow gusset free", () => {
+  // The second set reproduces the measured lower body of the average wearer.
+  for (const measures of [lower.measures, {
+    ...lower.measures, waist: 0.7263, hips: 0.8351, seat: 0.9654, upperLeg: 0.5991,
+    waistToHips: 0.1061, waistToSeat: 0.2121, waistToUpperLeg: 0.2821,
+    crossSeam: 0.7194, crossSeamFront: 0.3599,
+  }]) {
+    const result = cutGarment(G.draft(undefined, {
+      id: "briefs", density: 0.2, spacing: 0.02,
+      parts: [Underwear.block("briefs", { ...lower, allowance: 0, measures })],
+    }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { topology, solution } = result.value;
+    assert.ok(topology);
+    const { flat, particles, panels, seams } = topology;
+    const sewn = new Set(seams.flatMap(({ a, b }) => [...a, ...b]));
+    const centres = new Set<number>();
+    for (const side of ["left", "right"]) {
+      const split = seams.find(({ id }) => id === side + ".split");
+      assert.ok(split && split.a.length >= 2);
+      assert.equal(split.a.length, split.b.length);
+      centres.add(particles[split.a[0]!]!);
+      let width = -1;
+      for (const [i, a] of split.a.entries()) {
+        const b: number = split.b[i]!;
+        assert.equal(particles[a], particles[b]);
+        assert.equal(panels[a], side === "left" ? "left.front" : "right.back");
+        assert.equal(panels[b], side === "left" ? "left.back" : "right.front");
+        const x = Math.abs(flat[a]!.x);
+        assert.ok(x > width && Math.abs(x - Math.abs(flat[b]!.x)) < 1e-9, JSON.stringify([flat[a], flat[b]]));
+        assert.ok(Math.abs(flat[a]!.y + flat[b]!.y + 2 * solution.middle!) < 1e-9);
+        width = x;
+      }
+      assert.ok(Math.abs(flat[split.a[0]!]!.x) < 1e-9);
+      const gusset = flat.findIndex(({ x, y }, i) => panels[i] === side + ".front" &&
+        Math.abs(Math.abs(x) - solution.gussetHalf!) < 1e-9 && Math.abs(y + solution.narrow!) < 1e-9);
+      assert.ok(gusset >= 0 && !sewn.has(gusset));
+      assert.ok(solution.splitDepth! > solution.narrow!);
+    }
+    assert.equal(centres.size, 1);
+  }
+});
+
+test("close briefs keep the gusset parallel to the split at both default and stated widths", () => {
+  for (const gusset of [Underwear.CUTS.close.briefs.gusset, 0.08]) {
+    const result = cutGarment(G.draft(undefined, {
+      id: "briefs", density: 0.2, spacing: 0.02,
+      parts: [Underwear.block("briefs", {
+        ...lower, allowance: 0, fit: "close", cut: { briefs: { gusset } },
+      })],
+    }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { solution, pattern, topology } = result.value;
+    assert.ok(topology);
+    const half = lower.measures.crossSeam * gusset * Underwear.CUTS.close.briefs.width / 2;
+    for (const { id, edges } of pattern.panels) {
+      const split = [...edges.find((edge) => edge.id === "split")!.points];
+      const leg = [...edges.find((edge) => edge.id === "leg.crotch")!.points];
+      if (split[0]!.x !== 0) {
+        split.reverse();
+        leg.reverse();
+      }
+      assert.ok(Math.abs(Math.abs(split.at(-1)!.x) - half) < 1e-9, id);
+      assert.deepEqual(leg[0], split.at(-1));
+      if (id.endsWith(".front")) {
+        assert.ok(leg.every(({ x }) => Math.abs(Math.abs(x) - half) < 1e-9));
+        assert.ok(Math.abs(leg.at(-1)!.y + solution.narrow!) < 1e-9);
+      } else assert.ok(Math.abs(leg.at(-1)!.x) > half);
+    }
+    for (const seam of topology.seams)
+      for (const [i, row] of seam.a.entries())
+        assert.equal(topology.particles[row], topology.particles[seam.b[i]!]);
+  }
+});
+
 test("keeps a common waist while either thigh changes its own sewn opening", (): void => {
   for (const [left, right] of [[0.54, 0.56], [0.56, 0.54], [0.54, 0.54]] as const) {
     const result: ReturnType<typeof cutGarment> = cutGarment(draft({
