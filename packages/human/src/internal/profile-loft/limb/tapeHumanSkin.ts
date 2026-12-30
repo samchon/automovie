@@ -114,7 +114,8 @@ export function tapeHumanSkin(
   let bot: number = N;
   let top: number = N + 3;
   if (marks) {
-    DEQUE_D[bot] = DEQUE_D[top] = 2;
+    DEQUE_D[top] = 2;
+    DEQUE_D[bot] = 2;
     DEQUE_D[bot + 1] = initialTurn > 0 ? 0 : 1;
     DEQUE_D[bot + 2] = initialTurn > 0 ? 1 : 0;
   }
@@ -154,7 +155,10 @@ export function tapeHumanSkin(
     --bot;
     DEQUE_X[bot] = vx;
     DEQUE_Y[bot] = vy;
-    if (marks) DEQUE_D[bot] = DEQUE_D[top] = i;
+    if (marks) {
+      DEQUE_D[top] = i;
+      DEQUE_D[bot] = i;
+    }
   }
   const count: number = top - bot;
   let perimeter: number = 0;

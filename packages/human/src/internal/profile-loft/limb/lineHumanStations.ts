@@ -121,7 +121,10 @@ export function lineHumanStations(
     const steepest = STEEPEST * Math.min(Math.abs(below), Math.abs(above));
     return Math.min(steepest, Math.max(0, natural * Math.sign(above))) * Math.sign(above);
   };
-  const slopeAt = (i: number): number => slopes[i] ??= tangent(i);
+  const slopeAt = (i: number): number => {
+    slopes[i] ??= tangent(i);
+    return slopes[i];
+  };
   // The upper ridge is a parabola, so the mean of its end slopes
   // is the secant. Continue its starting tangent through the joint
   // into the deltoid instead of flattening it at the last width.
