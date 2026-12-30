@@ -6,11 +6,13 @@ import { HUMAN_WALL_CORNER } from "./HUMAN_WALL_CORNER";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
+import type { IHumanStationSpan } from "./IHumanStationSpan";
 import { lineHumanStations } from "./lineHumanStations";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { roundHumanLess } from "./roundHumanLess";
 import { roundHumanSection } from "./roundHumanSection";
 import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
+import { turnHumanSection } from "./turnHumanSection";
 
 /**
  * Own: share of the mean radius over which a skin comes to a wall and leaves it along the limb. It rounds the edge there to
@@ -23,6 +25,46 @@ const SPANS: number = 4;
 const SLOPE: number = 1e-4;
 /** A line without a corner has nothing over it. */
 const FLAT: readonly [median: number, beside: number] = [0, 0];
+/** Deterministic exp(-x) table on [0, 16] at 1/64 spacing (< 2e-9 relative error). */
+const EXP_SCALE: number = 64;
+const EXP_MAX: number = SPANS * SPANS;
+const EXP_NEG_TABLE: Float64Array = (() => {
+  const n: number = EXP_MAX * EXP_SCALE + 1;
+  const t: Float64Array = new Float64Array(n);
+  const step: number = AutoMovieGeometryMath.exp(-1 / EXP_SCALE);
+  t[0] = 1;
+  for (let i: number = 1; i < n; ++i) t[i] = t[i - 1]! * step;
+  return t;
+})();
+// Use the very same first-quadrant arguments for opposite radii,
+// whether a single point or the entire tape is requested.
+const COS_TABLE: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, (_, d) => {
+  const degree: number = d <= 180 ? d : 360 - d;
+  return degree > 90 ? -HUMAN_TAPE_DIRECTIONS[180 - degree]!.cos : HUMAN_TAPE_DIRECTIONS[degree]!.cos;
+});
+const SIN_TABLE: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, (_, d) => {
+  const degree: number = d % 180;
+  const sin: number = HUMAN_TAPE_DIRECTIONS[Math.min(degree, 180 - degree)]!.sin;
+  return d > 180 ? -sin : sin;
+});
+const DEG_COUNT: number = HUMAN_TAPE_DIRECTIONS.length;
+
+function fastExpNeg(x: number): number {
+  if (x <= 0) return 1;
+  if (x >= EXP_MAX) return 0;
+  const s: number = x * EXP_SCALE;
+  const k: number = s | 0;
+  const r: number = (k - s) / EXP_SCALE;
+  return EXP_NEG_TABLE[k]! * (1 + r * (1 + r * (0.5 + r * (1 / 6))));
+}
+
+/** A zero at four spans belongs to the sum. Only -1 lies outside the support. */
+function angularBell(diff: number, inverse: number): number {
+  while (diff > 180) diff -= 360;
+  while (diff <= -180) diff += 360;
+  const off = diff * inverse;
+  return off > SPANS || off < -SPANS ? -1 : fastExpNeg(off * off);
+}
 
 /**
  * Skin of a limb: a section round the bones, an ellipse or squarer, that carries the
@@ -39,8 +81,9 @@ const FLAT: readonly [median: number, beside: number] = [0, 0];
 export function shapeHumanLimb(
   { stations, swellings, hip, shoulder: ridge, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
-  preparedLifts?: readonly shapeHumanLimb.ILift[],
+  preparedLifts?: shapeHumanLimb.ILifts,
 ): shapeHumanLimb.ISkin {
+  const span: IHumanStationSpan = { place: NaN, from: 0, low: 0, high: 0, way: 0, near: 0, far: 0 };
   /** Runs through the stations that have a value of their own. */
   const line = (
     value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"] | "shoulder", leans?: boolean,
@@ -64,7 +107,19 @@ export function shapeHumanLimb(
       places.push(station.place);
       values.push(own);
     });
-    if (!even) return lineHumanStations(places, values, corner, lean, shoulder, acromion, through);
+    // A fitting round usually asks only for the values at measured knots.
+    // The natural spline and its limited tangents matter between them.
+    if (!even) {
+      let curve: ((place: number) => number) | undefined;
+      return (place: number): number => {
+        if (curve === undefined) {
+          const knot: number = places.indexOf(place);
+          if (knot >= 0) return values[knot]!;
+          curve = lineHumanStations(places, values, corner, lean, shoulder, acromion, through, span);
+        }
+        return curve(place);
+      };
+    }
     // The same line in the mirror of its first point, which it therefore passes without a slope.
     // Mirror only the lower span. Mirroring the neck would feed its trial
     // breadths back into the abdomen through the other end of the spline.
@@ -80,22 +135,25 @@ export function shapeHumanLimb(
       shoulder === undefined ? undefined : shoulder + rest.length,
       acromion === undefined ? undefined : acromion + rest.length,
       through === undefined ? undefined : through + rest.length,
+      span,
     );
   };
   // Each side runs as a line of its own from the bone. Lines of the breadth and of the middle would both be level at the narrowest
   // station, and the outer side of a shoulder with them, wherever it falls there.
-  const [inner, outer]: ((place: number) => number)[] = [1, -1].map((way) =>
-    line(
-      ({ ratio, alone, side }, radius) => (alone && alone !== "side"
-        ? null
-        : (2 / (1 + ratio) + way * side) * radius),
-      undefined,
-      true,
-    ),
+  const sideLine = (way: number) => line(
+    ({ ratio, alone, side }, radius) => (alone && alone !== "side"
+      ? null
+      : (2 / (1 + ratio) + way * side) * radius),
+    undefined,
+    true,
   );
-  const breadth = (place: number): number => (inner!(place) +
-    outer!(place)) /
-    2;
+  // On an unshifted centreline both sides have the same knots,
+  // values and tangent constraints, even at the shoulder.
+  const inner = sideLine(1);
+  const outer = stations.every(({ side }) => side === 0) ? inner : sideLine(-1);
+  const breadth = (place: number): number => inner === outer
+    ? inner(place)
+    : (inner(place) + outer(place)) / 2;
   const taper = ridge && shoulderTaper(stations, breadth);
   const before = (
     { front, ratio, alone, median }: IHumanLimbForm.IStation,
@@ -108,10 +166,9 @@ export function shapeHumanLimb(
     ? null
     : station.square));
   // The quarters meet on the axes, where neither of the two shows.
-  const squareAhead: (place: number) => number = line(
-    (station) => (station.alone ? null : (station.squareAhead ?? station.square)),
-  );
-  const side = (place: number): number => (inner!(place) - outer!(place)) / 2;
+  const squareAhead: (place: number) => number = stations.some(
+    (station) => station.squareAhead !== undefined && station.squareAhead !== station.square,
+  ) ? line((station) => (station.alone ? null : (station.squareAhead ?? station.square))) : square;
   // The front and the back run as lines of their own from the bone, so neither follows the other nor the middle between them.
   const ahead: (place: number) => number = line(before, "front");
   // The section middle stays C1-smooth across the notch bend so `overFront` cancels the corner at every direction, not only on the median.
@@ -122,7 +179,6 @@ export function shapeHumanLimb(
       return ahead(station.place) - 2 * radius * station.ratio / (1 + station.ratio);
     return station.front * radius;
   }, "shoulder");
-  const depth = (place: number): number => ahead(place) - front(place);
   const behind: (place: number) => number = line((station, radius) =>
     (station.alone === "side" || station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius), "behind");
   /** What lies over the corner of a line on the median and beside it, where a parabola leads from one slope to the other. */
@@ -138,21 +194,42 @@ export function shapeHumanLimb(
     const turn: number = (read(at + SLOPE) - 2 * read(at) +
       read(at - SLOPE)) /
       SLOPE;
-    const fill = (place: number, way: number): number => {
-      const left: number = Math.max(0, way - Math.abs(place - at));
+    // Outside the wider arc both corrections vanish. Retain the
+    // signed zero of the slope for the section comparison.
+    const flat = [turn * 0, turn * 0] as const;
+    const fill = (apart: number, way: number): number => {
+      const left: number = Math.max(0, way - apart);
       return turn * left * left / (4 * way);
     };
-    return (place) => [
-      fill(place, HUMAN_MEDIAN_CORNER.least),
-      fill(place, HUMAN_MEDIAN_CORNER.way),
-    ];
+    return (place) => {
+      const apart = Math.abs(place - at);
+      return apart >= HUMAN_MEDIAN_CORNER.way
+        ? flat
+        : [fill(apart, HUMAN_MEDIAN_CORNER.least), fill(apart, HUMAN_MEDIAN_CORNER.way)];
+    };
   };
   const [overFront, overBehind]: ReturnType<typeof over>[] = [
     over("front", ahead),
     over("behind", behind),
   ];
-  const lifts: readonly shapeHumanLimb.ILift[] = preparedLifts ??
+  const { marks, count, columns, axesAt } = preparedLifts ??
     shapeHumanLimb.prepareLifts(swellings, heights);
+  // A point and an inverse contact both read the middle just before
+  // the radius. Resolve the two side splines and the front only once.
+  // A shoulder taper can visit two other breadths without moving this centre.
+  let axisPlace: number | undefined;
+  let axisWidth: number = 0;
+  let axisSide: number = 0;
+  let axisFront: number = 0;
+  const axes = (place: number): void => {
+    if (Object.is(place, axisPlace)) return;
+    const inside = inner(place);
+    const outside = inner === outer ? inside : outer(place);
+    axisWidth = (inside + outside) / 2;
+    axisSide = (inside - outside) / 2;
+    axisFront = front(place);
+    axisPlace = place;
+  };
   let cachedPlace: number | undefined;
   let cachedBreadth: number = 0;
   let cachedTaper: number = 0;
@@ -165,29 +242,142 @@ export function shapeHumanLimb(
   const outline = hip ? roundHumanTrunkSection : roundHumanSection;
   let cachedRound: ReturnType<typeof roundHumanSection> = outline(0);
   let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
+  let lastRoundSquare: number = 0;
+  let lastRoundAheadSquare: number = 0;
   let cachedClose: number = 1;
   let cachedCloseFront: number = 1;
   let cachedMoundOff: number = 0;
   let cachedWall: number = 0;
   let cachedCorner: number = 0;
-  let activeCount: number = 0;
-  const activeDir: Float64Array = new Float64Array(lifts.length);
-  const activeWidth: Float64Array = new Float64Array(lifts.length);
-  const activeAlong2: Float64Array = new Float64Array(lifts.length);
-  const activeHeight: Float64Array = new Float64Array(lifts.length);
+  // A tape can supply its ordered lifts from the same fit. Only a
+  // scalar or a first tape needs to expand the marks at this station.
+  let activeCount: number = -1;
+  const active = new Uint32Array(count);
+  const activeDir = new Float64Array(count);
+  const activeInvWidth = new Float64Array(count);
+  const activeAlongFactor = new Float64Array(count);
+  const activate = (place: number): void => {
+    let count: number = 0;
+    for (let i: number = 0; i < marks.length; ++i) {
+      const swelling = marks[i]!;
+      const off: number = place - swelling.place;
+      const along: number = off / (off < 0 ? swelling.above : swelling.below);
+      if (along > SPANS || along < -SPANS) continue;
+      const inverse = swelling.inverse;
+      const factor = swelling.height * fastExpNeg(along * along);
+      active[count] = swelling.first;
+      activeDir[count] = swelling.direction;
+      activeInvWidth[count] = inverse;
+      activeAlongFactor[count] = factor;
+      ++count;
+      // Paired marks share the same axial Gaussian. Keep the reflected
+      // contribution immediately after the original in every angular sum.
+      if (swelling.reflection !== undefined) {
+        active[count] = swelling.first + 1;
+        activeDir[count] = swelling.reflection;
+        activeInvWidth[count] = inverse;
+        activeAlongFactor[count] = factor;
+        ++count;
+      }
+    }
+    activeCount = count;
+  };
 
-  const preparePlace = (place: number): void => {
-    cachedPlace = place;
-    cachedBreadth = breadth(place);
-    cachedTaper = taper ? taper(place, cachedBreadth) : 0;
-    cachedDepth = depth(place);
-    cachedBehind = behind(place) + front(place);
+  // A fixed angular bell multiplies each station's axial height.
+  // Record its runs once, testing the exact cutoff even at the two
+  // endpoints. A zero at four spans still belongs to the sum.
+  const column = (i: number): shapeHumanLimb.IColumn => {
+    const key = active[i]!;
+    const prior = columns[key];
+    if (prior) return prior;
+    const spans: number[] = [];
+    const values = new Float64Array(DEG_COUNT);
+    const angle = activeDir[i]!;
+    const inverse = activeInvWidth[i]!;
+    let inside = false;
+    for (let d = 0; d < DEG_COUNT; ++d) {
+      const bell = angularBell(d - angle, inverse);
+      const keep = bell !== -1;
+      if (keep !== inside) {
+        spans.push(d);
+        inside = keep;
+      }
+      if (keep) values[d] = bell;
+    }
+    if (inside) spans.push(DEG_COUNT);
+    const entry = { spans, values };
+    columns[key] = entry;
+    return entry;
+  };
+  const tapeLifts = (): shapeHumanLimb.ITerms => {
+    const starts = new Uint32Array(DEG_COUNT + 1);
+    const changes = new Int32Array(DEG_COUNT + 1);
+    for (let i = 0; i < activeCount; ++i) {
+      const { spans } = column(i);
+      for (let j = 0; j < spans.length; j += 2) {
+        ++changes[spans[j]!]!;
+        --changes[spans[j + 1]!]!;
+      }
+    }
+    let size = 0;
+    let count = 0;
+    for (let i = 0; i < DEG_COUNT; ++i) {
+      count += changes[i]!;
+      size += count;
+      starts[i] = size;
+    }
+    starts[DEG_COUNT] = size;
+    const values = new Float64Array(size);
+    // Fill backwards from each end to get the original addition
+    // order and the starting offsets at the same time.
+    for (let i = activeCount - 1; i >= 0; --i) {
+      const { spans, values: bell } = columns[active[i]!]!;
+      const weight = activeAlongFactor[i]!;
+      for (let j = 0; j < spans.length; j += 2)
+        for (let d = spans[j]!, end = spans[j + 1]!; d < end; ++d)
+          values[--starts[d]!] = weight * bell[d]!;
+    }
+    return { starts, values };
+  };
+
+  // A contact at a new station usually needs only one half of the
+  // section. A tape needs both, and a wall always needs the front axis.
+  let frontReady = false;
+  let backReady = false;
+  // A caller may read another station's middle before asking for the
+  // other half of this section. Keep the section's own centre.
+  let cachedMiddle = 0;
+  const prepareFront = (): void => {
+    const place = cachedPlace!;
+    cachedDepth = ahead(place) - cachedMiddle;
     cachedOverFront = overFront!(place);
+    cachedSquareAhead = backReady && squareAhead === square ? cachedSquare : squareAhead(place);
+    if (!Object.is(cachedSquareAhead, lastRoundAheadSquare)) {
+      lastRoundAheadSquare = cachedSquareAhead;
+      cachedRoundAhead = Object.is(lastRoundSquare, cachedSquareAhead) ? cachedRound : outline(cachedSquareAhead);
+    }
+    frontReady = true;
+  };
+  const prepareBack = (): void => {
+    const place = cachedPlace!;
+    cachedBehind = behind(place) + cachedMiddle;
     cachedOverBehind = overBehind!(place);
-    cachedSquare = square(place);
-    cachedSquareAhead = squareAhead(place);
-    cachedRound = outline(cachedSquare);
-    cachedRoundAhead = outline(cachedSquareAhead);
+    cachedSquare = frontReady && squareAhead === square ? cachedSquareAhead : square(place);
+    if (!Object.is(cachedSquare, lastRoundSquare)) {
+      lastRoundSquare = cachedSquare;
+      cachedRound = Object.is(lastRoundAheadSquare, cachedSquare) ? cachedRoundAhead : outline(cachedSquare);
+    }
+    backReady = true;
+  };
+
+  const preparePlace = (place: number, terms?: shapeHumanLimb.ITerms): void => {
+    cachedPlace = place;
+    axes(place);
+    cachedBreadth = axisWidth;
+    cachedTaper = taper ? taper(place, cachedBreadth) : 0;
+    cachedMiddle = axisFront;
+    frontReady = backReady = false;
+    if (wall) prepareFront();
     let close: number = 1;
     let closeFront: number = 1;
     for (let i: number = 0; i < round.length; ++i) {
@@ -201,24 +391,14 @@ export function shapeHumanLimb(
     cachedClose = close;
     cachedCloseFront = closeFront;
     cachedMoundOff = mound ? place - mound.place : 0;
-    cachedWall = wall ? wayToWall(wall, place) - side(place) : 0;
-    let count: number = 0;
-    for (let i: number = 0; i < lifts.length; ++i) {
-      const [swelling, height] = lifts[i]!;
-      const off: number = place - swelling.place;
-      const along: number = off / (off < 0 ? swelling.above : swelling.below);
-      if (along > SPANS || along < -SPANS) continue;
-      activeDir[count] = swelling.direction;
-      activeWidth[count] = swelling.width;
-      activeAlong2[count] = along * along;
-      activeHeight[count] = height;
-      ++count;
-    }
-    activeCount = count;
+    cachedWall = wall ? wayToWall(wall, place) - axisSide : 0;
+    if (terms) activeCount = -1;
+    else activate(place);
     // The more of the skin goes past the wall, the rounder the corner at which it turns into it. A skin that only touches the wall stays nearly round.
-    const mean: number = (cachedBreadth + cachedDepth) / 2;
-    cachedCorner =
-      wall ? Math.min(HUMAN_WALL_CORNER * mean, Math.max(EASE * mean, radiusAt(0, false) - cachedWall)) : 0;
+    if (wall) {
+      const mean: number = (cachedBreadth + cachedDepth) / 2;
+      cachedCorner = Math.min(HUMAN_WALL_CORNER * mean, Math.max(EASE * mean, radiusAt(0, false, terms) - cachedWall));
+    }
   };
 
   /** Skin at the prepared place before a free end closes it, cut at the wall or whole. */
@@ -226,27 +406,32 @@ export function shapeHumanLimb(
     direction: number,
     walled: boolean,
     terms?: shapeHumanLimb.ITerms,
-    collect?: number[],
   ): number => {
-    const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
-      ? HUMAN_TAPE_DIRECTIONS[direction]
-      : undefined;
-    const negGrid = grid === undefined && Number.isInteger(direction) && direction < 0 && -direction < HUMAN_TAPE_DIRECTIONS.length
-      ? HUMAN_TAPE_DIRECTIONS[-direction]
-      : undefined;
-    const turn: number = grid === undefined && negGrid === undefined ? direction * Math.PI / 180 : 0;
-    const sinTurn: number = grid !== undefined ? grid.sin : negGrid !== undefined ? -negGrid.sin : AutoMovieGeometryMath.sin(turn);
-    const cosTurn: number = grid !== undefined ? grid.cos : negGrid !== undefined ? negGrid.cos : AutoMovieGeometryMath.cos(turn);
+    let sinTurn: number;
+    let cosTurn: number;
+    if (direction >= 0 && direction < DEG_COUNT && (direction | 0) === direction) {
+      sinTurn = SIN_TABLE[direction]!;
+      cosTurn = COS_TABLE[direction]!;
+    } else if (direction < 0 && -direction < DEG_COUNT && (direction | 0) === direction) {
+      const idx: number = -direction;
+      sinTurn = -SIN_TABLE[idx]!;
+      cosTurn = COS_TABLE[idx]!;
+    } else {
+      ({ sin: sinTurn, cos: cosTurn } = turnHumanSection(direction));
+    }
+    if (sinTurn < 0) {
+      if (!backReady) prepareBack();
+    } else if (!frontReady) prepareFront();
     let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
-    const [median, beside]: readonly [number, number] = sinTurn < 0
-      ? cachedOverBehind
-      : cachedOverFront;
+    const corner = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
+    const beside = corner[1];
     if (beside !== 0) {
-      const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) /
-        HUMAN_MEDIAN_CORNER.width;
-      deep +=
-        beside + (median -
-        beside) * AutoMovieGeometryMath.exp(-aside * aside);
+      const median = corner[0];
+      let diff: number = direction - (sinTurn < 0 ? 270 : 90);
+      while (diff > 180) diff -= 360;
+      while (diff <= -180) diff += 360;
+      const aside: number = diff / HUMAN_MEDIAN_CORNER.width;
+      deep += beside + (median - beside) * fastExpNeg(aside * aside);
     }
     const along = sinTurn / deep;
     let across = cosTurn / cachedBreadth;
@@ -269,16 +454,24 @@ export function shapeHumanLimb(
         ++i
       )
         radius += terms.values[i]!;
+    } else if (direction === 90 || direction === 0 || direction === -90 || direction === 180 || direction === 270) {
+      // The median guides and callipers follow the same rays through
+      // many sections. Their angular factors belong to the fit.
+      const bell = axesAt[1 + direction / 90]!;
+      for (let i = 0; i < activeCount; ++i) {
+        const factor = bell[active[i]!]!;
+        if (factor !== -1) radius += activeAlongFactor[i]! * factor;
+      }
     } else for (let i: number = 0; i < activeCount; ++i) {
-      const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) /
-        activeWidth[i]!;
+      let diff: number = direction - activeDir[i]!;
+      while (diff > 180) diff -= 360;
+      while (diff <= -180) diff += 360;
+      const roundOff: number = diff * activeInvWidth[i]!;
       if (roundOff > SPANS || roundOff < -SPANS) continue;
-      const value: number = activeHeight[i]! *
-        AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
-      collect?.push(value);
+      const value: number = activeAlongFactor[i]! * fastExpNeg(roundOff * roundOff);
       radius += value;
     }
-    if (mound)
+    if (mound && cachedMoundOff > -mound.fold && cachedMoundOff < mound.upper)
       radius = raiseHumanBust(radius, mound, direction, cachedMoundOff);
     if (!walled || cosTurn <= 0) return radius;
     return roundHumanLess(radius, cachedWall / cosTurn, cachedCorner);
@@ -289,65 +482,166 @@ export function shapeHumanLimb(
       ? cachedClose + (cachedCloseFront - cachedClose) * sinTurn * sinTurn
       : cachedClose;
 
+  const middle: IHumanLimbSkin["middle"] = (place) => {
+    axes(place);
+    return [axisSide, axisFront];
+  };
+  middle.into = (place, out) => {
+    axes(place);
+    out[0] = axisSide;
+    out[1] = axisFront;
+  };
   return {
     outline,
-    middle: (place) => [side(place), front(place)],
+    middle,
     sample: (place, terms, previous) => {
-      if (!Object.is(place, cachedPlace)) preparePlace(place);
+      if (!Object.is(place, cachedPlace)) preparePlace(place, terms);
+      else if (!terms && activeCount < 0) activate(place);
+      if (!frontReady) prepareFront();
+      if (!backReady) prepareBack();
       // The spline neighbours, a lean and the wall have all acted by now. A changed middle matters
       // only through the depth behind it and the distance to the wall. The tape reads radii alone.
-      const section = mound ? undefined : [
+      const moundActive: boolean = mound !== undefined &&
+        cachedMoundOff > -mound.fold && cachedMoundOff < mound.upper;
+      const section = [
         place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind, cachedTaper,
         cachedSquare, cachedSquareAhead, cachedClose, cachedCloseFront, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
+        ...(moundActive ? [mound!.place, mound!.direction, mound!.height, mound!.half, mound!.fold, mound!.upper] : []),
       ];
-      if (section && previous?.section && previous.terms === terms &&
+      if (previous?.section && previous.terms === terms && section.length === previous.section.length &&
         section.every((value, i) => Object.is(value, previous.section![i]))) return previous;
       const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
-      if (terms || !activeCount) {
-        for (let i: number = 0; i < radii.length; ++i)
-          radii[i] = radiusAt(i, wall !== undefined, terms) * closeAt(HUMAN_TAPE_DIRECTIONS[i]!.sin);
-      } else {
-        const starts: Uint32Array = new Uint32Array(radii.length + 1);
-        const values: number[] = [];
-        for (let i: number = 0; i < radii.length; ++i) {
-          radii[i] = radiusAt(i, wall !== undefined, undefined, values) * closeAt(HUMAN_TAPE_DIRECTIONS[i]!.sin);
-          starts[i + 1] = values.length;
+      const walled: boolean = wall !== undefined;
+      const simple: boolean = !walled && !moundActive && cachedTaper === 0 &&
+        cachedOverFront[1] === 0 && cachedOverBehind[1] === 0 && cachedCloseFront === cachedClose;
+      if (!terms && activeCount) terms = tapeLifts();
+      if (simple) {
+        // Both halves of a section have the same breadth. The two
+        // depths and corner laws may differ between front and back.
+        const both: boolean = cachedDepth === cachedBehind && cachedSquare === cachedSquareAhead;
+        for (let d: number = 0; d <= 90; ++d) {
+          const x: number = COS_TABLE[d]! / cachedBreadth;
+          const y: number = SIN_TABLE[d]!;
+          const r: number = cachedRoundAhead(x, y / cachedDepth);
+          radii[d] = radii[180 - d] = r;
+          if (d > 0)
+            radii[360 - d] = radii[180 + d] = both ? r : cachedRound(x, y / cachedBehind);
         }
-        return { section, radii, terms: { starts, values: Float64Array.from(values) } };
+        if (terms) {
+          const starts: Uint32Array = terms.starts;
+          for (let d: number = 0; d < radii.length; ++d) {
+            let r: number = radii[d]!;
+            for (let k: number = starts[d]!, end: number = starts[d + 1]!; k < end; ++k)
+              r += terms.values[k]!;
+            radii[d] = r * cachedClose;
+          }
+        } else if (cachedClose !== 1) {
+          for (let d: number = 0; d < radii.length; ++d)
+            radii[d] = radii[d]! * cachedClose;
+        }
+      } else {
+        for (let i: number = 0; i < radii.length; ++i)
+          radii[i] = radiusAt(i, walled, terms) * closeAt(SIN_TABLE[i]!);
       }
       return { section, radii, terms };
     },
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
-      return radiusAt(direction, wall !== undefined) * closeAt(AutoMovieGeometryMath.sin(direction * Math.PI / 180));
+      else if (activeCount < 0) activate(place);
+      const close: number = cachedCloseFront === cachedClose
+        ? cachedClose
+        : closeAt(
+            Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length
+              ? HUMAN_TAPE_DIRECTIONS[direction]!.sin
+              : turnHumanSection(direction).sin,
+          );
+      return radiusAt(direction, wall !== undefined) * close;
     },
     radiusUnwalled: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
-      return radiusAt(direction, false) * closeAt(AutoMovieGeometryMath.sin(direction * Math.PI / 180));
+      else if (activeCount < 0) activate(place);
+      const close: number = cachedCloseFront === cachedClose
+        ? cachedClose
+        : closeAt(
+            Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length
+              ? HUMAN_TAPE_DIRECTIONS[direction]!.sin
+              : turnHumanSection(direction).sin,
+          );
+      return radiusAt(direction, false) * close;
     },
   };
 }
 
 export namespace shapeHumanLimb {
-  /** One pre-expanded swelling entry and its resolved height in millimetres, reusable within a single fit request. */
+  /** A muscle whose contribution a bare rib calliper deducts. */
   export type ILift = readonly [
-    Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">,
-    number,
+    profile: Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">,
+    height: number,
   ];
 
-  /** Expand paired swellings and bind their heights once for all rounds of a single limb fit. */
+  interface IMark {
+    readonly place: number;
+    readonly above: number;
+    readonly below: number;
+    readonly direction: number;
+    readonly inverse: number;
+    readonly height: number;
+    readonly reflection: number | undefined;
+    /** Index of the bearing, followed by its reflection when paired. */
+    readonly first: number;
+  }
+
+  /** Support on the full tape. A bell that wraps across zero has two runs. */
+  export interface IColumn {
+    readonly spans: readonly number[];
+    readonly values: Float64Array;
+  }
+
+  /** Fixed profiles and their angular bells for the trials of a single fit. */
+  export interface ILifts {
+    readonly marks: readonly IMark[];
+    /** Angular factors on -90, 0, 90, 180 and 270 degrees, in drawing order. */
+    readonly axesAt: readonly (readonly number[])[];
+    readonly ribs: readonly ILift[];
+    /** Bearings, counting a reflected peak separately. */
+    readonly count: number;
+    /** Only a full tape needs all the angles of an active mark. */
+    readonly columns: (IColumn | undefined)[];
+  }
+
+  /** Bind the Gaussian widths and both bearings once for all rounds of one fit. */
   export function prepareLifts(
     swellings: IHumanLimbForm["swellings"],
     heights: Readonly<Record<string, number>>,
-  ): readonly ILift[] {
-    const lifts: ILift[] = [];
+  ): ILifts {
+    const marks: IMark[] = [];
+    const ribs: ILift[] = [];
+    let count = 0;
     for (const [name, swelling] of Object.entries(swellings)) {
       const height: number = heights[name]!;
-      lifts.push([swelling, height]);
-      if (swelling.paired)
-        lifts.push([{ ...swelling, direction: 180 - swelling.direction }, height]);
+      const { place, direction, above, below, width } = swelling;
+      const reflection = swelling.paired ? 180 - direction : undefined;
+      marks.push({ place, direction, above, below, inverse: 1 / width, height, reflection, first: count });
+      count += reflection === undefined ? 1 : 2;
+      // A rib deduction keeps the separate tails in drawing order,
+      // even when both peaks share a bell on the axial line.
+      if (height === 0 || !swelling.besideRibs) continue;
+      ribs.push([swelling, height]);
+      if (reflection !== undefined)
+        ribs.push([{ ...swelling, direction: reflection }, height]);
     }
-    return lifts;
+    // Subtract before wrapping. Rear bearings -90 and 270 can give
+    // different low bits when the mark's direction is fractional.
+    const axesAt = [-90, 0, 90, 180, 270].map((angle) => {
+      const row: number[] = [];
+      for (const mark of marks) {
+        row.push(angularBell(angle - mark.direction, mark.inverse));
+        if (mark.reflection !== undefined)
+          row.push(angularBell(angle - mark.reflection, mark.inverse));
+      }
+      return row;
+    });
+    return { marks, ribs, count, columns: [], axesAt };
   }
 
   /** Individual lifts in drawing order. Adding a subtotal would round a different sum. */
@@ -421,7 +715,10 @@ function closeHumanLimb(
   { from, to, power }: IHumanLimbForm.IRound,
   place: number,
 ): number {
-  const way: number = Math.min(1, Math.max(0, (place - from) / (to - from)));
+  const way: number = (place - from) / (to - from);
+  if (way <= 0) return 1;
+  if (way >= 1) return 0;
+  if (power === 2) return Math.sqrt(1 - way * way);
   return AutoMovieGeometryMath.pow(
     1 - AutoMovieGeometryMath.pow(way, power),
     1 / power,

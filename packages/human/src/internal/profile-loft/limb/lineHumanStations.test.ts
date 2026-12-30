@@ -3,6 +3,7 @@ import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanStationSpan } from "./IHumanStationSpan";
 import { lineHumanStations } from "./lineHumanStations";
 
 /** A high hip, a waist and ribs, at places of a trunk that lie unevenly. */
@@ -156,6 +157,90 @@ describe("lineHumanStations", (): void => {
         assert.ok(setup <= 9 * knots.length + 24, String(setup));
         assert.deepEqual(faults.slice(0, 2), []);
       }
+    }
+  });
+
+  test.each([8, 16])("a fitted span of %i knots needs no spline until a natural tangent is used", (count) => {
+    const places = Array.from({ length: count }, (_, i) => i);
+    const values = places.map((i) => i === 1 ? 100 : i === 2 ? 70 : 80 + i);
+    const measured = values.slice();
+    let reads = 0;
+    values.forEach((value, i) => Object.defineProperty(measured, i, {
+      get() { ++reads; return value; },
+    }));
+    const limit = 2 * count + 2;
+    const line = lineHumanStations(places, measured);
+    // A maximum and minimum have zero tangents. The setup can read
+    // the first two sizes and both ends of each secant.
+    assert.equal(line(1.5), 85);
+    const flat = reads;
+    assert.ok(flat <= limit, String(flat));
+    // Eagerly constructing the spline for this same span exceeds the
+    // bound even before evaluating any derivatives.
+    const reference = AutoMovieGeometryNaturalSpline.create(places, measured);
+    assert.ok(reads > limit);
+    const p = count - 3;
+    const slope = (i: number) => Math.min(3, Math.max(0, AutoMovieGeometryNaturalSpline.derivative(reference, i)[0]));
+    const expected = (values[p]! + values[p + 1]!) / 2 + (slope(p) - slope(p + 1)) / 8;
+    assert.equal(line(p + 0.5), expected);
+    const once = reads;
+    assert.equal(line(p + 0.5), expected);
+    assert.ok(reads - once <= 2);
+  });
+
+  test.each([8, 16])("an exact cut at a nonzero knot needs no tangent from %i stations", (count) => {
+    const places = Array.from({ length: count }, (_, i) => i);
+    const values = places.map((i) => 10 + i);
+    const measured = values.slice();
+    let remote = 0;
+    Object.defineProperty(measured, count - 1, {
+      get() { ++remote; return values[count - 1]; },
+    });
+    const line = lineHumanStations(places, measured);
+    // Only the last secant needs the remote sample at construction.
+    assert.equal(line(3), 13);
+    assert.ok(remote <= 1);
+    assert.equal(line(3.5), 13.5);
+    assert.ok(remote > 1);
+    const broken = values.slice();
+    broken[count - 1] = NaN;
+    assert.ok(Number.isNaN(lineHumanStations(places, broken)(3)));
+    assert.ok(Number.isNaN(lineHumanStations(places, values, undefined, [3, Infinity])(3)));
+    assert.ok(Object.is(lineHumanStations([0, 1, 2], [1, -0, -1])(1), 0));
+  });
+
+  test.each([32, 64])("coordinates share a cut only across matching knots in %i spans", (count) => {
+    const knots = Array.from({ length: count + 1 }, (_, i) => i * (i + 1));
+    const values = knots.map((_, i) => i % 2 ? 90 : 70);
+    const measured = knots.slice();
+    let visits = 0;
+    knots.forEach((x, i) => Object.defineProperty(measured, i, {
+      get() { ++visits; return x; },
+    }));
+    const span: IHumanStationSpan = { place: NaN, from: 0, low: 0, high: 0, way: 0, near: 0, far: 0 };
+    const line = (places: number[], shared?: IHumanStationSpan) =>
+      lineHumanStations(places, values, undefined, undefined, undefined, undefined, undefined, shared);
+    const leader = line(knots, span);
+    const follower = line(measured, span);
+    const separate = line(measured);
+    // A different end of a span can still enclose the same cut.
+    const shifted = knots.map((x, i) => x + (i % 2 ? 0.25 : 0));
+    const other = line(shifted, span);
+    const expected = line(shifted);
+    for (const i of [count - 2, 2, count - 3, 1]) {
+      const place = (knots[i]! + knots[i + 1]!) / 2;
+      const value = leader(place);
+      visits = 0;
+      assert.equal(follower(place), value);
+      assert.ok(visits <= 2, String(visits));
+      visits = 0;
+      assert.equal(separate(place), value);
+      assert.ok(visits > 2, String(visits));
+      assert.equal(other(place), expected(place));
+      assert.notEqual(other(place), value);
+      assert.equal(follower(place), value);
+      assert.equal(leader(knots[i]!), values[i]);
+      assert.equal(follower(knots[i]!), values[i]);
     }
   });
 

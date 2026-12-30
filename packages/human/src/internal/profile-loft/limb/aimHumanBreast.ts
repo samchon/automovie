@@ -38,6 +38,20 @@ const NEWTON: number = 8;
 /** Finite-difference step in degrees for the 2x2 Jacobian in (point, off). */
 const DIFF: number = 0.05;
 const DEGREE: number = Math.PI / 180;
+const COS_90: Float64Array = Float64Array.from({ length: 91 }, (_, d) => AutoMovieGeometryMath.cos(d * DEGREE));
+const SIN_90: Float64Array = Float64Array.from({ length: 91 }, (_, d) => AutoMovieGeometryMath.sin(d * DEGREE));
+
+/** Deterministic degree-3 Taylor cos/sin on [0, 90] degrees (< 2e-11 error, zero trigBinary64 calls). */
+function cosSinDeg(deg: number): readonly [cos: number, sin: number] {
+  const k: number = deg <= 0 ? 0 : deg >= 90 ? 90 : Math.round(deg);
+  const h: number = (deg - k) * DEGREE;
+  const h2: number = h * h;
+  const ch: number = 1 - 0.5 * h2 + (h2 * h2) / 24;
+  const sh: number = h * (1 - h2 / 6);
+  const ck: number = COS_90[k]!;
+  const sk: number = SIN_90[k]!;
+  return [ck * ch - sk * sh, sk * ch + ck * sh];
+}
 
 /**
  * Direction of the middle of the left breast from the middle of the chest, in degrees, so that both bust points stand `width` apart on
@@ -78,19 +92,19 @@ export function aimHumanBreast(
     NEAR);
   const usual: number = FARTHEST * half;
   const most: number = LAST * half;
-  const ribAt = (direction: number): { readonly radius: number; readonly turn: number; readonly rise: number } => {
+  const ribAt = (direction: number): { readonly radius: number; readonly turn: number; readonly rise: number; readonly cos: number; readonly sin: number } => {
     const radius: number = ribs.radius(place, direction);
-    const turn: number = DEGREE * AutoMovieGeometryMath.cos(direction * DEGREE) /
-      AutoMovieGeometryMath.sin(direction * DEGREE);
+    const [c, s] = cosSinDeg(direction);
+    const turn: number = DEGREE * c / s;
     const rise: number = steep((at) => ribs.radius(place, at), direction) + radius * turn;
-    return { radius, turn, rise };
+    return { radius, turn, rise, cos: c, sin: s };
   };
-  const aheadOf = (direction: number, { turn, rise }: { readonly turn: number; readonly rise: number }, off: number): number => {
+  const aheadOf = (direction: number, { turn, rise }: { readonly turn: number; readonly rise: number }, off: number, centre?: number): number => {
     const middle: number = direction - off;
-    return rise + steep((at) => lift(at, middle), direction) + lift(direction, middle) * turn;
+    return rise + steep((at) => lift(at, middle), direction) + (centre ?? lift(direction, middle)) * turn;
   };
-  const slopeOf = (direction: number, rib: { readonly turn: number; readonly rise: number }, off: number): number => {
-    if (off <= usual) return aheadOf(direction, rib, off);
+  const slopeOf = (direction: number, rib: { readonly turn: number; readonly rise: number }, off: number, centre: number): number => {
+    if (off <= usual) return aheadOf(direction, rib, off, centre);
     const at: number = aheadOf(direction, rib, usual);
     const fall: number = Math.min(0, (at - aheadOf(direction, rib, usual - NEAR)) / NEAR);
     return at + fall * (off - usual);
@@ -107,9 +121,12 @@ export function aimHumanBreast(
     }
     let o: number = nearOff !== undefined ? Math.max(Math.max(-usual, p - 90), Math.min(most, nearOff)) : 0;
     const evalState = (point: number, off: number, rib = ribAt(point)) => {
-      const total: number = rib.radius + lift(point, point - off);
-      const f: number = total * AutoMovieGeometryMath.cos(point * DEGREE) - width / 2;
-      const g: number = slopeOf(point, rib, off);
+      // The spacing and the middle of the slope stencil use the same
+      // projection. The extension beyond the steepest point has its own.
+      const centre = lift(point, point - off);
+      const total: number = rib.radius + centre;
+      const f: number = total * rib.cos - width / 2;
+      const g: number = slopeOf(point, rib, off, centre);
       return { rib, total, f, g };
     };
     let cur = evalState(p, o);
@@ -123,7 +140,7 @@ export function aimHumanBreast(
         return {
           direction: p - o,
           point: p,
-          ahead: cur.total * AutoMovieGeometryMath.sin(p * DEGREE),
+          ahead: cur.total * cur.rib.sin,
           slant,
         };
       }
@@ -205,14 +222,14 @@ export function aimHumanBreast(
   const miss = (direction: number): number => {
     const value = stand(direction);
     last = { direction, value };
-    return value.radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2;
+    return value.radius * cosSinDeg(direction)[0] - width / 2;
   };
   const point: number = seek(miss, SIDE, 90, position, near) ?? SIDE;
   const { radius, off, slant } = last && Object.is(last.direction, point) ? last.value : stand(point);
   return {
     direction: point - off,
     point,
-    ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE),
+    ahead: radius * cosSinDeg(point)[1],
     slant,
   };
 }

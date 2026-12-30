@@ -52,6 +52,78 @@ test("two arm tapes reuse their ordered lifts when the radii change", (): void =
   assert.deepEqual(radii, radii.map((_, degree) => changed.radius(1.5, degree)));
 });
 
+test("two stations of one fit share angular bells and keep their own heights", (): void => {
+  const swellings = {
+    crest: { place: 1, direction: -4, height: 0.1, above: 0.25, below: 0.5, width: 8, paired: true },
+    dimple: { place: 1, direction: 356.5, height: 0.1, above: 0.5, below: 0.25, width: 10.125 },
+  } as const;
+  const form = { ...HUMAN_ARM_FORM, swellings };
+  const heights = { crest: 3, dimple: -1 };
+  const lifts = shapeHumanLimb.prepareLifts(swellings, heights);
+  const make = (radius: number) => shapeHumanLimb(form, form.stations.map(() => radius), heights, undefined, lifts);
+  const skin = make(40);
+  skin.radius(1, 0);
+  assert.equal(lifts.columns.length, 0);
+  const first = skin.sample(1);
+  const columns = lifts.columns.slice();
+  assert.equal(columns.length, 3);
+  // Each end at four spans still counts. The crest crosses zero,
+  // its reflection does not, and the dimple overlaps the crest.
+  assert.deepEqual(columns[0]!.spans, [0, 29, 324, 360]);
+  assert.deepEqual(columns[1]!.spans, [152, 217]);
+  assert.deepEqual(columns[2]!.spans, [0, 38, 316, 360]);
+  const changed = make(42);
+  const second = changed.sample(1.25);
+  assert.notDeepEqual(first.terms!.values, second.terms!.values);
+  for (let i = 0; i < columns.length; ++i) assert.equal(lifts.columns[i], columns[i]);
+  assert.deepEqual(first.radii, first.radii.map((_, degree) => skin.radius(1, degree)));
+  assert.deepEqual(second.radii, second.radii.map((_, degree) => changed.radius(1.25, degree)));
+});
+
+test("axis rays use the fitted bells in order and keep both rear bearings distinct", (): void => {
+  const swellings = {
+    bump: { place: 1, direction: 0.9, height: 0.1, above: 0.1, below: 0.2, width: 43 },
+    pair: { place: 0.25, direction: 0, height: 0.1, above: 0.1, below: 0.1, width: 22.5, paired: true as const },
+  };
+  const form = {
+    stations: [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1, square: 0, side: 0, front: 0 })),
+    reach: { from: 0, root: 0, to: 2, depth: 0 },
+    swellings,
+  };
+  const heights = { bump: 35, pair: -2 };
+  const radii = [50, 50, 50];
+  const lifts = shapeHumanLimb.prepareLifts(swellings, heights);
+  // The paired mark is present at four widths even though its value
+  // there is zero. Beyond the cutoff the other side is absent.
+  assert.deepEqual(lifts.axesAt[2]!.slice(1), [0, 0]);
+  assert.equal(lifts.axesAt[1]![2], -1);
+  let reads = 0;
+  const axesAt = lifts.axesAt.map((axis) => new Proxy(axis, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key);
+    },
+  }));
+  const drawn = shapeHumanLimb(form, radii, heights, undefined, { ...lifts, axesAt });
+  const measured = shapeHumanLimb(form, radii, heights);
+  for (const [place, active] of [[0.25, 2], [0.625, 3], [1, 1]] as const) {
+    const tape = measured.sample(place).radii;
+    reads = 0;
+    for (const direction of [0, 90, 180, 270])
+      assert.equal(drawn.radius(place, direction), tape[direction]);
+    drawn.radius(place, 45.5);
+    assert.equal(reads, 4 * active);
+  }
+  // On a circle the negative rear ray is equivalent to rotating
+  // this single active peak by a quarter turn onto the side.
+  const rotated = shapeHumanLimb({
+    ...form, swellings: { bump: { ...swellings.bump, direction: 90.9 } },
+  }, radii, heights);
+  assert.equal(drawn.radius(1, -90), rotated.sample(1).radii[0]);
+  assert.notEqual(drawn.radius(1, -90), drawn.radius(1, 270));
+  assert.equal(lifts.columns.length, 0);
+});
+
 test("the same tape skips every lift until the back of its section changes", (): void => {
   const heights = Object.fromEntries(Object.keys(HUMAN_ARM_FORM.swellings).map((name) => [name, 2]));
   const place = 2.21;
