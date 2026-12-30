@@ -653,7 +653,7 @@ export function prepareHumanSkinOpening(input: {
       }
       const shift: Float64Array = new Float64Array(3 * vertices.length);
       const opened: Uint8Array = new Uint8Array(triangles.length);
-      let best: Float64Array = shift.slice();
+      const best: Float64Array = shift.slice();
       let lack: number = Infinity;
       let edges: ReturnType<typeof prepareHumanSkinEdges> | undefined;
       for (let round: number = 0; round <= limit; ++round) {

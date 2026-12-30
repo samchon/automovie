@@ -167,7 +167,7 @@ export function createPartPlay(
           : frame,
       }];
     });
-    const links = Array<number>(slots.size).fill(0);
+    const links = new Array<number>(slots.size).fill(0);
     let unbound = slots.size;
     for (let i = 0; unbound && i < rig.links.length; ++i) {
       const slot = slots.get(rig.links[i]!.id);
