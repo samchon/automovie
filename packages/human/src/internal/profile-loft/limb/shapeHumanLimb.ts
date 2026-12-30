@@ -376,7 +376,8 @@ export function shapeHumanLimb(
     cachedBreadth = axisWidth;
     cachedTaper = taper ? taper(place, cachedBreadth) : 0;
     cachedMiddle = axisFront;
-    frontReady = backReady = false;
+    backReady = false;
+    frontReady = false;
     if (wall) prepareFront();
     let close: number = 1;
     let closeFront: number = 1;
@@ -523,9 +524,13 @@ export function shapeHumanLimb(
           const x: number = COS_TABLE[d]! / cachedBreadth;
           const y: number = SIN_TABLE[d]!;
           const r: number = cachedRoundAhead(x, y / cachedDepth);
-          radii[d] = radii[180 - d] = r;
-          if (d > 0)
-            radii[360 - d] = radii[180 + d] = both ? r : cachedRound(x, y / cachedBehind);
+          radii[180 - d] = r;
+          radii[d] = r;
+          if (d > 0) {
+            const back: number = both ? r : cachedRound(x, y / cachedBehind);
+            radii[180 + d] = back;
+            radii[360 - d] = back;
+          }
         }
         if (terms) {
           const starts: Uint32Array = terms.starts;
