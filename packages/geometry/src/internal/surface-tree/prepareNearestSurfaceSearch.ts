@@ -1,14 +1,14 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/roundMotionKeyFraction";
-import { sqrtMotionKeyFraction } from "../exact-polynomials/motionKeyFraction/sqrtMotionKeyFraction";
 import type { INearestSurfaceLimits } from "../mesh-nearest/INearestSurfaceLimits";
 import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint";
-import { SolverRefusal } from "../refusal/SolverRefusal";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import type { IExactTriangleWitness } from "../triangle-geometry/IExactTriangleWitness";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import { exactTriangleWitness } from "../triangle-geometry/exactTriangleWitness";
+import { writeTriangleProjection } from "../triangle-geometry/writeTriangleProjection";
+import { needsExactSurfaceWeights } from "./needsExactSurfaceWeights";
 import { surfaceBoxDistance } from "./surfaceBoxDistance";
 import { surfaceProjectionError } from "./surfaceProjectionError";
 import { withinSurfaceRadius } from "./withinSurfaceRadius";
@@ -32,6 +32,11 @@ export function prepareNearestSurfaceSearch(
   limits?: INearestSurfaceLimits,
 ) => INearestSurfacePoint | null {
   const weights: Float64Array = new Float64Array(3);
+  // An exact contender and the current winner can coexist. The retained
+  // grid also supplies the world coordinates after the final comparison.
+  const values: number[] = [];
+  let trial: bigint[] = [];
+  let retained: bigint[] = [];
   let previous: number = -1;
   let openNodes: Int32Array = new Int32Array(64);
   let openDists: Float64Array = new Float64Array(64);
@@ -78,6 +83,7 @@ export function prepareNearestSurfaceSearch(
     let distanceSquared: number = Infinity;
     let winner: IExactTriangleWitness | undefined;
     let exactOutput: boolean = false;
+    let boundary: boolean = false;
     const rootDist: number = surfaceBoxDistance(box, 0, x, y, z);
     if (rootDist > least) return null;
 
@@ -121,9 +127,9 @@ export function prepareNearestSurfaceSearch(
           // side, then sixteen for the dot, norm and final difference.
           const error: number = 64 * (Number.EPSILON * size + Number.MIN_VALUE);
           if (margin < -error) return;
-          if (margin <= error && !facesExactly(corner, at, fnx, fny, fnz, fcos))
+          if (margin <= error && !facesExactly(corner, at, fnx, fny, fnz, fcos, values, trial))
             return;
-        } else if (!facesExactly(corner, at, fnx, fny, fnz, fcos)) return;
+        } else if (!facesExactly(corner, at, fnx, fny, fnz, fcos, values, trial)) return;
       }
       const squared: number = closestPointOnTriangle(
         x,
@@ -152,17 +158,20 @@ export function prepareNearestSurfaceSearch(
       } else {
         // Keep the exact rational square for a closed radius, a tie or
         // a residual too small or large to square in binary64.
-        const candidate = exactTriangleWitness(corner, at, at + 3, at + 6, x, y, z);
+        const candidate = exactTriangleWitness(corner, at, at + 3, at + 6, x, y, z, values, trial);
         if (bestTriangle === -1) {
           if (within !== Infinity && !withinSurfaceRadius(candidate, within)) return;
         } else {
           const prior = winner ?? exactTriangleWitness(
-            corner, bestAt, bestAt + 3, bestAt + 6, x, y, z,
+            corner, bestAt, bestAt + 3, bestAt + 6, x, y, z, values, retained,
           );
           const left: bigint = candidate.residual * prior.denominator;
           const right: bigint = prior.residual * candidate.denominator;
           if (left > right || (left === right && tri > bestTriangle)) return;
         }
+        const spare: bigint[] = retained;
+        retained = trial;
+        trial = spare;
         winner = candidate;
         const square = { numerator: candidate.residual, denominator: candidate.denominator };
         least = roundMotionKeyFraction(square, 1);
@@ -171,8 +180,8 @@ export function prepareNearestSurfaceSearch(
       // Visiting a near tie can require exact ordering. Choose the output
       // precision from the winning face alone so a seed or a refit cannot
       // change the last bit merely by changing the visitation order.
-      exactOutput = !(squared > error && squared < Infinity) ||
-        (within !== Infinity && Math.abs(squared - limit) <= error + rounding);
+      exactOutput = needsExactSurfaceWeights(squared, error, weights[0]!, weights[1]!, weights[2]!);
+      boundary = within !== Infinity && Math.abs(squared - limit) <= error + rounding;
       distanceSquared = squared;
       bestTriangle = tri;
       bestAt = at;
@@ -209,37 +218,40 @@ export function prepareNearestSurfaceSearch(
     }
     previous = bestTriangle === -1 ? -1 : bestAt / 9;
     if (bestTriangle === -1) return null;
-    // Incident faces can traverse an edge in opposite directions and
-    // round its residual differently. Resolve that winning edge once.
-    const edge: boolean = Number(bestA === 0) + Number(bestB === 0) + Number(bestC === 0) === 1;
-    const exact: IExactTriangleWitness | undefined = exactOutput || edge
-      ? winner ?? exactTriangleWitness(corner, bestAt, bestAt + 3, bestAt + 6, x, y, z)
-      : undefined;
+    const projected: [number, number, number] = [0, 0, 0];
+    let project: boolean = exactOutput;
+    if (!project)
+      for (let k: number = 0; k < 3; ++k) {
+        const a: number = bestA * corner[bestAt + k]!;
+        const b: number = bestB * corner[bestAt + k + 3]!;
+        const c: number = bestC * corner[bestAt + k + 6]!;
+        const sum: number = a + b + c;
+        // Bound three products and two sums. Recover a cancelling or
+        // overflowing coordinate from the unrounded affine numerator.
+        const scale: number = Math.abs(a) + Math.abs(b) + Math.abs(c);
+        if (scale === Infinity || (scale > 0 && Math.abs(sum) <= 8 * Number.EPSILON * scale)) {
+          project = true;
+          break;
+        }
+        projected[k] = sum;
+      }
     let distance: number;
-    if (exact) {
-      const { residual, denominator } = exact;
-      writeSurfaceWeights(exact, weights);
-      bestA = weights[0]!;
-      bestB = weights[1]!;
-      bestC = weights[2]!;
-      distance = sqrtMotionKeyFraction({ numerator: residual, denominator }, 0);
-      if (distance === Infinity || (distance === 0 && residual !== 0n))
-        throw new SolverRefusal("nonfinite", "The nearest surface distance is outside binary64.");
+    if (project || boundary) {
+      const exact: IExactTriangleWitness = winner ?? exactTriangleWitness(
+        corner, bestAt, bestAt + 3, bestAt + 6, x, y, z, values, retained,
+      );
+      if (exactOutput) {
+        writeSurfaceWeights(exact, weights);
+        bestA = weights[0]!;
+        bestB = weights[1]!;
+        bestC = weights[2]!;
+      }
+      distance = writeTriangleProjection(exact, retained, project ? projected : undefined);
     } else distance = Math.sqrt(distanceSquared);
     return {
       triangle: bestTriangle,
       weights: [bestA, bestB, bestC],
-      point: [
-        bestA * corner[bestAt]! +
-          bestB * corner[bestAt + 3]! +
-          bestC * corner[bestAt + 6]!,
-        bestA * corner[bestAt + 1]! +
-          bestB * corner[bestAt + 4]! +
-          bestC * corner[bestAt + 7]!,
-        bestA * corner[bestAt + 2]! +
-          bestB * corner[bestAt + 5]! +
-          bestC * corner[bestAt + 8]!,
-      ],
+      point: projected,
       distance,
     };
   };
@@ -256,12 +268,12 @@ function facesExactly(
   y: number,
   z: number,
   cosine: number,
+  values: number[],
+  grid: bigint[],
 ): boolean {
-  const p: bigint[] = finiteBinary64Grid([
-    corner[at]!, corner[at + 1]!, corner[at + 2]!,
-    corner[at + 3]!, corner[at + 4]!, corner[at + 5]!,
-    corner[at + 6]!, corner[at + 7]!, corner[at + 8]!,
-  ]);
+  values.length = 9;
+  for (let k: number = 0; k < 9; ++k) values[k] = corner[at + k]!;
+  const p: bigint[] = finiteBinary64Grid(values, grid);
   const ux: bigint = p[3]! - p[0]!, uy: bigint = p[4]! - p[1]!, uz: bigint = p[5]! - p[2]!;
   const vx: bigint = p[6]! - p[0]!, vy: bigint = p[7]! - p[1]!, vz: bigint = p[8]! - p[2]!;
   const nx: bigint = uy * vz - uz * vy;
@@ -269,7 +281,12 @@ function facesExactly(
   const nz: bigint = ux * vy - uy * vx;
   const square: bigint = nx * nx + ny * ny + nz * nz;
   if (square === 0n) return false;
-  const f: bigint[] = finiteBinary64Grid([x, y, z, cosine]);
+  values.length = 4;
+  values[0] = x;
+  values[1] = y;
+  values[2] = z;
+  values[3] = cosine;
+  const f: bigint[] = finiteBinary64Grid(values, grid);
   const dot: bigint = nx * f[0]! + ny * f[1]! + nz * f[2]!;
   const limit: bigint = f[3]!;
   if (dot < 0n) return limit < 0n && dot * dot <= limit * limit * square;

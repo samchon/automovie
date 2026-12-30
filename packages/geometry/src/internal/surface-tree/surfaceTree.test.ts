@@ -223,6 +223,21 @@ describe("a surface that moves in its tree", () => {
     }
   });
 
+  test("an inclusive walk and nearest query give the same interior weights at the radius", () => {
+    const tree = buildRayHierarchy([-3, -3, 0, 3, -3, 0, 0, 3, 0], [0, 1, 2]);
+    const point: AutoMovieVector3Tuple = [0.1, 0.2, 1];
+    const find = prepareNearestSurfaceSearch(tree);
+    const expected = find(point)!.weights;
+    let visits: number = 0;
+    visitSurfaceWithin(tree, point, 1, (_, weights) => {
+      ++visits;
+      assert.deepEqual([...weights], expected);
+      return true;
+    });
+    assert.equal(visits, 1);
+    assert.deepEqual(find(point, { within: 1 })!.weights, expected);
+  });
+
   test("the walk about a point meets the triangles within reach, once each, and stops when told", () => {
     const tree: IRayHierarchy = treeOf(surface);
     const each = Array.from(tree.order, (_, k: number): ReturnType<typeof prepareNearestSurfaceSearch> => {

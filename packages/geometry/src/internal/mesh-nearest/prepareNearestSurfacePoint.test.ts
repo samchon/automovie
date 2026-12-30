@@ -2,6 +2,12 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import {
+  exactTriangleWitness,
+  projectTrianglePoint,
+  withinSurfaceRadius,
+  writeTriangleProjection,
+} from "../../operations/AutoMovieGeometryTriangleGeometryOperations";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { INearestSurfacePoint } from "./INearestSurfacePoint";
 import { prepareNearestSurfacePoint } from "./prepareNearestSurfacePoint";
@@ -60,6 +66,47 @@ const POINTS: readonly AutoMovieVector3Tuple[] = Array.from(
 );
 
 describe("prepareNearestSurfacePoint", (): void => {
+  test("checks strict and inclusive packed radii against the unrounded plane residual", () => {
+    const m = 1e16;
+    const corners = Float64Array.of(-m, -m, 0, m, -m, 0, 0, m, 0);
+    const values: number[] = [];
+    const integers: bigint[] = [];
+    const out = new Float64Array(3);
+    for (const [x, y] of [[1, 0], [50, 70]] as const) {
+      const witness = exactTriangleWitness(corners, 0, 3, 6, x, y, 1, values, integers);
+      assert.equal(witness.residual, witness.denominator);
+      assert.equal(withinSurfaceRadius(witness, 1 - Number.EPSILON / 2), false);
+      assert.equal(withinSurfaceRadius(witness, 1), true);
+      assert.equal(withinSurfaceRadius(witness, 1, false), false);
+      assert.equal(withinSurfaceRadius(witness, 1 + Number.EPSILON, false), true);
+      assert.equal(writeTriangleProjection(witness, integers, out), 1);
+      assert.deepEqual([...out], [x, y, 0]);
+    }
+  });
+
+  test("reads an exact selected triangle at a packed offset without changing adjacent slots", () => {
+    const m: number = 1e16;
+    const corners: Float64Array = Float64Array.of(7, 8, -m, -m, 0, m, -m, 0, 0, m, 0);
+    const out: Float64Array = Float64Array.of(0, 0, 0, 9);
+    assert.equal(projectTrianglePoint(corners, 2, 0.1, 0.2, 1, out), 1);
+    assert.deepEqual(Array.from(out), [0.1, 0.2, 0, 9]);
+  });
+
+  test("rounds the projected point before losing cancelling barycentric terms", () => {
+    const m: number = 1e16;
+    const find = prepareNearestSurfacePoint([-m, -m, 0, m, -m, 0, 0, m, 0], [0, 1, 2]);
+    const hit = find([0.1, 0.2, 1])!;
+    assert.equal(hit.distance, 1);
+    assert.deepEqual(hit.point, [0.1, 0.2, 0]);
+  });
+
+  test("keeps a projected point on the greatest finite coordinate plane", () => {
+    const m: number = Number.MAX_VALUE;
+    const find = prepareNearestSurfacePoint([m, 0, 0, m, 1, 0, m, 0, 1], [0, 1, 2]);
+    const point: number[] = [m, 0.05, 0.05];
+    assert.deepEqual(find(point, { within: 0 })!.point, point);
+  });
+
   test("keeps facing and the inclusive radius across triangle scales", () => {
     for (const t of [1, 1e-200, 1e200]) {
       const find = prepareNearestSurfacePoint([0, 0, 0, t, 0, 0, 0, t, 0], [0, 1, 2]);
