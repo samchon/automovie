@@ -196,6 +196,18 @@ describe("relaxHumanSkinShift", (): void => {
     assert.equal(reads, 1 + 3);
   });
 
+  test("colliding springs keep the first order of undirected pairs across the end of the table", () => {
+    // The three endpoint sums coincide. All start at the last slot.
+    const data = springs([
+      [0, 5, 1, 0], [4, 1, 1, 0], [2, 3, 1, 0], [1, -1, 1, 0],
+      [3, 2, 1, 0], [5, 0, 1, 0], [1, 4, 1, 0], [0, 5, 1, 0],
+    ]);
+    const edges = prepareHumanSkinEdges(data, 18);
+    assert.deepEqual([...edges.pairs], [0, 15, 3, 12, 6, 9]);
+    assert.deepEqual([...edges.slots], [0, 1, 2, -1, 2, 0, 1, 0]);
+    assert.equal(edges.strengths.length, 3);
+  });
+
   test("shares a wanted change between two springs by their weights", (): void => {
     const shift: Float64Array = new Float64Array(3);
     relaxHumanSkinShift(springs([[-1, 0, 1, 1], [0, -1, 3, 0]]), shift);
@@ -310,18 +322,23 @@ describe("relaxHumanSkinShift", (): void => {
     const solved: Float64Array = new Float64Array(length);
     referenceRelaxHumanSkinShift(data, solved);
 
-    // Already-solved input: zero shift writes and 2*length fewer residual reads
-    // (1 from initial rhs reuse + 1 eliminated initial check sweep) and 1*length
-    // fewer diagonal reads than the unfused reference.
+    // Of ten moving spring ends only one has a nonzero load. Each of the
+    // other nine saves a read of all three residual components. Every end
+    // updates one common diagonal instead of three component diagonals.
+    const unloaded = 9 * 3;
+    const diagonalUpdates = 10 * 2;
+    // The initial apply and fused residual read one diagonal per vertex.
+    // The reference applies, scales the load and checks the residual separately.
+    const initialDiagonal = diagonalUpdates + 3 * length - 2 * (length / 3);
     const solvedTrace = traceShift(relaxHumanSkinShift, data, solved);
     assert.equal(solvedTrace.writes.length, 0);
     const solvedFused = countReads(relaxHumanSkinShift, data, solved);
     const solvedRef = countReads(referenceRelaxHumanSkinShift, data, solved);
-    assert.equal(solvedRef.residual - solvedFused.residual, 2 * length, "already-solved residual reads");
-    assert.equal(solvedRef.diagonal - solvedFused.diagonal, length, "already-solved diagonal reads");
+    assert.equal(solvedRef.residual - solvedFused.residual, unloaded + 2 * length, "already-solved residual reads");
+    assert.equal(solvedRef.diagonal - solvedFused.diagonal, initialDiagonal, "already-solved diagonal reads");
 
-    // Active solve of k iterations: saves (k + 2) residual sweeps (initial rhs
-    // reuse + initial check + each turn's fused check) and 1 diagonal sweep.
+    // Every further turn saves a residual sweep. Step, apply and the
+    // residual check each save two diagonal reads per vertex.
     const activeTrace = traceShift(relaxHumanSkinShift, data, new Float64Array(length));
     const turns: number = activeTrace.writes.length / length;
     assert.ok(turns > 0);
@@ -330,13 +347,13 @@ describe("relaxHumanSkinShift", (): void => {
     const activeRef = countReads(referenceRelaxHumanSkinShift, data, initial);
     assert.equal(
       activeRef.residual - activeFused.residual,
-      (turns + 2) * length,
-      `expected ${(turns + 2) * length} fewer residual reads over ${turns} turns`,
+      unloaded + (turns + 2) * length,
+      "active residual reads",
     );
     assert.equal(
       activeRef.diagonal - activeFused.diagonal,
-      length,
-      `expected ${length} fewer diagonal reads (initial fused first+size)`,
+      initialDiagonal + turns * 2 * length,
+      "active diagonal reads",
     );
   });
 });
