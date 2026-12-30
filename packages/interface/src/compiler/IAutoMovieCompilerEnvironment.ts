@@ -422,6 +422,13 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
     /** Placement changes under the timing rules of {@link IState}. Omit or pass [] for the rest layout. */
     readonly states?: readonly IState[];
+
+    /**
+     * Qualified ids of wall, floor, ceiling or roof pieces already taken by staged bodies at this instant.
+     * The snapshot omits their rest solids and draws and opens their faces. Omit to restore all pieces.
+     * An unknown or non-releasable id gives a finding beside the valid releases.
+     */
+    readonly released?: readonly string[];
   }
 
   /** Visibility of one target from its declared observer in the selected environment. */
@@ -612,6 +619,8 @@ export declare namespace IAutoMovieCompilerEnvironment {
     | "unsupported-span"
     | "depth"
     | "missing-site"
+    /** No admissible path has a total length representable in binary64 metres. */
+    | "length"
     | "disconnected";
 
   /** Physical limit or missing capability that blocked a graph route. */

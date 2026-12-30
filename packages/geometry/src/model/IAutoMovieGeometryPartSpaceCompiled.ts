@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartFrame,
   IAutoMoviePartSpace,
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieWorldBounds,
@@ -118,6 +119,12 @@ export namespace IAutoMovieGeometryPartSpaceCompiled {
 
     /** Placement world transform in metres (`parentWorld * localFrame`). */
     readonly worldFrame: IAutoMovieTransform;
+
+    /**
+     * Enclosing-space local rotation for nested slot-bounded placements so slot size checks
+     * measure the part in its enclosing space frame rather than rotated world axes.
+     */
+    readonly localRotation?: IAutoMovieQuaternion;
 
     /** Tuple-encoded world placement frame. */
     readonly partFrame: IAutoMoviePartFrame;

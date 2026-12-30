@@ -57,6 +57,7 @@ import type { ILaidPartSpace } from "./ILaidPartSpace";
 import { assemblePartModel } from "./assemblePartModel";
 import { bindPartSpaceQuantities } from "./bindPartSpaceQuantities";
 import { expandPartSpaceRepeat } from "./expandPartSpaceRepeat";
+import { finishPartMass } from "./finishPartMass";
 import { layPartSpace } from "./layPartSpace";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { resolvePartWays } from "./resolvePartWays";
@@ -128,30 +129,41 @@ interface IResolvedRepeatedMember {
   readonly source: Path;
 }
 
+interface ICachedAssembly {
+  readonly id: string;
+  readonly omitted?: ReturnType<typeof assemblePartModel>;
+  readonly full?: ReturnType<typeof assemblePartModel>;
+}
+
+interface ICopyBindings {
+  readonly common: IAutoMoviePartUse;
+  overrides?: Map<number, IAutoMoviePartUse>;
+}
+
 interface IRootMemo {
   readonly root: ISpaceMemo;
   readonly owns: Map<IAutoMoviePartSpace, IOwn>;
-  readonly assemblies: Map<IAutoMoviePartUse, Map<string, {
-    readonly id: string;
-    readonly result: ReturnType<typeof assemblePartModel>;
-  }>>;
+  readonly layoutAnchors: Map<IAutoMoviePartSpace, ILayoutAnchors>;
+  readonly commonUses: Map<IAutoMoviePartUse, ICopyBindings>;
+  readonly assemblies: Map<IAutoMoviePartUse, Map<string, ICachedAssembly>>;
   readonly pureScaleCache: bindPartSpaceQuantities.IPureScaleCache;
   readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
   readonly units: IAutoMovieGeometryPartSpaceInput["units"];
   readonly detail: IAutoMovieGeometryPartSpaceInput["detail"];
-  readonly resolve: IAutoMovieGeometryPartSpaceInput["resolve"];
-  readonly resolveCompiled: IAutoMovieGeometryPartSpaceInput["resolveCompiled"];
-  readonly resolveCopy: IAutoMovieGeometryPartSpaceInput["resolveCopy"];
   readonly formsOf: IAutoMovieGeometryPartSpaceInput["formsOf"];
-  readonly assembleUse: IAutoMovieGeometryPartSpaceInput["assembleUse"];
-  readonly scaleOf: IAutoMovieGeometryPartSpaceInput["scaleOf"];
 }
 
-/** Private non-enumerable symbol attaching an immutable snapshot solely to a newly compiled output. */
-const SPACE_SNAPSHOT: unique symbol = Symbol("partSpace.snapshot");
-
-interface ICompiledWithSnapshot extends IAutoMovieGeometryPartSpaceCompiled {
-  readonly [SPACE_SNAPSHOT]?: IRootMemo;
+/** Immutable plain-data memo bound privately to a compiled space with no persisted callbacks. */
+class PreparedSpaceMemo {
+  readonly #memo: IRootMemo;
+  public constructor(fields: IAutoMovieGeometryPartSpaceCompiled, memo: IRootMemo) {
+    Object.assign(this, fields);
+    this.#memo = memo;
+    Object.setPrototypeOf(this, Object.prototype);
+  }
+  public static read(source: object): IRootMemo | undefined {
+    return #memo in source ? (source as PreparedSpaceMemo).#memo : undefined;
+  }
 }
 
 /** Internal sentinel aborting nested frame lookup after a cycle finding was already emitted. */
@@ -160,6 +172,12 @@ class CycleAbort {
   public constructor(key: string) {
     this.key = key;
   }
+}
+
+interface IPlacedCopy {
+  readonly frame: IAutoMovieTransform;
+  root?: IAutoMoviePartUse;
+  compiled?: IAutoMovieGeometryPartCompiled | null;
 }
 
 interface ILocalSpaceContext {
@@ -179,7 +197,7 @@ interface ILocalSpaceContext {
   readonly childRepeated: Map<string, ReadonlyMap<string, IResolvedRepeatedMember>>;
   readonly placeCompiled: Map<string, IAutoMovieGeometryPartCompiled | null>;
   readonly placeCopyMap: Map<string, Map<string, number>>;
-  readonly copyFrames: Map<string, Map<number, IAutoMovieTransform | null>>;
+  readonly copyFrames: Map<string, Map<number, IPlacedCopy | null>>;
   readonly reusedChildren: Set<string>;
   readonly reusedPlaces: Set<string>;
   readonly visiting: string[];
@@ -190,20 +208,25 @@ function resolve(
   input: IAutoMovieGeometryPartSpaceInput,
   issues: ModelIssues,
 ): IAutoMovieGeometryPartSpaceCompiled {
-  const prevRoot: IRootMemo | undefined = (
-    input.previous as ICompiledWithSnapshot | undefined
-  )?.[SPACE_SNAPSHOT];
+  const hasExternalResolvers: boolean =
+    input.resolve !== undefined ||
+    input.resolveCompiled !== undefined ||
+    input.resolveCopy !== undefined ||
+    input.assembleUse !== undefined ||
+    input.scaleOf !== undefined;
+  const rawPrev: IRootMemo | undefined =
+    !hasExternalResolvers && input.previous !== undefined
+      ? PreparedSpaceMemo.read(input.previous)
+      : undefined;
+  const prevRoot: IRootMemo | undefined =
+    rawPrev !== undefined && rawPrev.formsOf === input.formsOf
+      ? rawPrev
+      : undefined;
   const sameAssemblers: boolean =
     prevRoot !== undefined &&
     prevRoot.bindings === input.bindings &&
     prevRoot.units === input.units &&
-    prevRoot.detail === input.detail &&
-    prevRoot.resolve === input.resolve &&
-    prevRoot.resolveCompiled === input.resolveCompiled &&
-    prevRoot.resolveCopy === input.resolveCopy &&
-    prevRoot.formsOf === input.formsOf &&
-    prevRoot.assembleUse === input.assembleUse &&
-    prevRoot.scaleOf === input.scaleOf;
+    prevRoot.detail === input.detail;
 
   const asked: ReadonlySet<string> = new Set(
     (input.replacedPaths ?? []).map((path) => JSON.stringify(path)),
@@ -248,18 +271,56 @@ function resolve(
     bucket.set(wayId, course);
     return course;
   };
-  const owns: Map<IAutoMoviePartSpace, IOwn> = sameAssemblers && prevRoot
-    ? new Map(prevRoot.owns)
-    : new Map();
+  const prevOwns: ReadonlyMap<IAutoMoviePartSpace, IOwn> | undefined =
+    sameAssemblers && prevRoot ? prevRoot.owns : undefined;
+  const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
+  const prevLayoutAnchors: ReadonlyMap<IAutoMoviePartSpace, ILayoutAnchors> | undefined =
+    sameAssemblers && prevRoot ? prevRoot.layoutAnchors : undefined;
   const layoutAnchorCache: Map<IAutoMoviePartSpace, ILayoutAnchors> = new Map();
-  const assemblies = sameAssemblers && prevRoot
-    ? new Map(
-        [...prevRoot.assemblies.entries()].map(([use, bucket]) => [use, new Map(bucket)]),
-      )
-    : new Map<IAutoMoviePartUse, Map<string, {
-        readonly id: string;
-        readonly result: ReturnType<typeof assemblePartModel>;
-      }>>();
+  const prevCommonUses: ReadonlyMap<IAutoMoviePartUse, ICopyBindings> | undefined =
+    sameAssemblers && prevRoot ? prevRoot.commonUses : undefined;
+  const commonUses: Map<IAutoMoviePartUse, ICopyBindings> = new Map();
+  function copyUseOf(use: IAutoMoviePartUse, index: number): IAutoMoviePartUse {
+    let family = commonUses.get(use);
+    if (!family) {
+      const previous = prevCommonUses?.get(use);
+      if (previous) family = { common: previous.common };
+      else {
+        const { copies: _, ...common } = use;
+        family = { common };
+      }
+      commonUses.set(use, family);
+    }
+    const copy = use.copies![index]!;
+    const { common } = family;
+    if (copy.seed === undefined && copy.detail === undefined && !copy.values)
+      return common;
+    // Each immutable declaration fixes the overrides at this index. Keep
+    // separate bindings even for identical labels in different declarations.
+    const overrides = family.overrides ??= new Map();
+    const known = overrides.get(index);
+    if (known) return known;
+    const root = prevCommonUses?.get(use)?.overrides?.get(index) ?? {
+      ...common,
+      ...(copy.seed !== undefined && { seed: copy.seed }),
+      ...(copy.detail !== undefined && { detail: copy.detail }),
+      ...(copy.values && { values: { ...common.values, ...copy.values } }),
+    };
+    overrides.set(index, root);
+    return root;
+  }
+  const scopeBindingCache = new Map<
+    bindPartSpaceQuantities.IScope,
+    {
+      readonly key: string;
+      readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
+      readonly units: IAutoMovieGeometryPartSpaceInput["units"];
+    }
+  >();
+  const prevAssemblies:
+    | ReadonlyMap<IAutoMoviePartUse, ReadonlyMap<string, ICachedAssembly>>
+    | undefined = sameAssemblers && prevRoot ? prevRoot.assemblies : undefined;
+  const assemblies = new Map<IAutoMoviePartUse, Map<string, ICachedAssembly>>();
   const fits = new Map<IAutoMoviePartOpening, {
     readonly compiled: IAutoMovieGeometryPartCompiled;
     readonly value: Pick<
@@ -288,7 +349,7 @@ function resolve(
   const ridingPlaces: IAutoMovieGeometryPartSpaceCompiled.IRidingPlace[] = [];
   if (pendingRides.length > 0) {
     const occurrenceByKey = new Map<string, IAutoMovieGeometryPartSpaceCompiled.IOccurrence>();
-    for (const occ of occurrences) occurrenceByKey.set(occ.path.join("/"), occ);
+    for (const occ of occurrences) occurrenceByKey.set(stationPathKey(occ.path), occ);
     const rideIds = new Set<string>(pendingRides.map((r) => r.id));
     const rideMeta = new Map<
       string,
@@ -302,13 +363,14 @@ function resolve(
     >();
     const nodes: IRidingPlaceNode[] = [];
     for (const ride of pendingRides) {
-      const carrier = occurrenceByKey.get(ride.part.join("/"));
+      const carrierId = stationPathKey(ride.part);
+      const carrier = occurrenceByKey.get(carrierId);
       if (!carrier) {
         tell(
           "reference",
           [...ride.source, "part"],
-          `Riding place "${ride.id}" references missing carrying part "${ride.part.join("/")}".`,
-          ride.part.join("/"),
+          `Riding place "${ride.id}" references missing carrying part "${carrierId}".`,
+          carrierId,
         );
         continue;
       }
@@ -321,7 +383,7 @@ function resolve(
           tell(
             "reference",
             [...ride.source, "port"],
-            `Carrying part "${ride.part.join("/")}" has no public port "${ride.port}".`,
+            `Carrying part "${carrierId}" has no public port "${ride.port}".`,
             ride.port,
           );
           continue;
@@ -329,10 +391,11 @@ function resolve(
         carrierWorld = compose(carrier.worldFrame, portSpec.restFrame);
       }
       const rel: IAutoMovieTransform = compose(invertFrame(carrierWorld), ride.childWorld);
+      // The owning place is a tuple. A literal slash in a sibling name
+      // must not create a parent or alias the path of a repeated child.
+      const parentKey = stationPathKey(ride.parentSpacePath);
       const parentId: string | null =
-        ride.parentSpacePath.length > 0 && rideIds.has(ride.parentSpacePath.join("/"))
-          ? ride.parentSpacePath.join("/")
-          : null;
+        ride.parentSpacePath.length > 0 && rideIds.has(parentKey) ? parentKey : null;
       const parentPath =
         parentId !== null
           ? (ride.parentSpacePath as readonly [string, ...string[]])
@@ -386,27 +449,22 @@ function resolve(
     staticParts,
     replacedPaths,
   };
-  if (rootMemo) {
-    Object.defineProperty(compiled, SPACE_SNAPSHOT, {
-      enumerable: false,
-      configurable: false,
-      writable: false,
-      value: Object.freeze<IRootMemo>({
+  if (rootMemo && !hasExternalResolvers) {
+    return new PreparedSpaceMemo(
+      compiled,
+      Object.freeze<IRootMemo>({
         root: rootMemo,
         owns,
+        layoutAnchors: layoutAnchorCache,
+        commonUses,
         assemblies,
         pureScaleCache: boundSpace.pureScaleCache,
         bindings: input.bindings,
         units: input.units,
         detail: input.detail,
-        resolve: input.resolve,
-        resolveCompiled: input.resolveCompiled,
-        resolveCopy: input.resolveCopy,
         formsOf: input.formsOf,
-        assembleUse: input.assembleUse,
-        scaleOf: input.scaleOf,
       }),
-    });
+    ) as unknown as IAutoMovieGeometryPartSpaceCompiled;
   }
   return compiled;
 
@@ -476,13 +534,13 @@ function resolve(
                 ? [spacePath[0]!, ...spacePath.slice(1), ...child.ride.part]
                 : child.ride.part;
             pendingRides.push({
-              id: memberPath.join("/"),
+              id: stationPathKey(memberPath),
               path: memberPath,
               parentSpacePath: spacePath,
               part: partPath,
               port: child.ride.port ?? null,
               childWorld: memberWorld,
-              source: [...member.source, "ride"],
+              source: [...at, "ride"],
             });
           }
           visit(
@@ -508,7 +566,7 @@ function resolve(
             ? [spacePath[0]!, ...spacePath.slice(1), ...child.ride.part]
             : child.ride.part;
         pendingRides.push({
-          id: childPath.join("/"),
+          id: stationPathKey(childPath),
           path: childPath,
           parentSpacePath: spacePath,
           part: partPath,
@@ -1929,7 +1987,7 @@ function resolve(
   /** A copy has the same frame whether another placement asks first or the draw does. */
   function copyFrameOf(
     ctx: ILocalSpaceContext, entry: IAutoMoviePartPlacement, parent: IAutoMovieTransform, index: number,
-  ): IAutoMovieTransform | undefined {
+  ): IPlacedCopy | undefined {
     let frames = ctx.copyFrames.get(entry.name);
     if (!frames) ctx.copyFrames.set(entry.name, (frames = new Map()));
     if (frames.has(index)) return frames.get(index) ?? undefined;
@@ -1939,9 +1997,25 @@ function resolve(
     frames.set(index, null);
     const offset = framed(copy.frame as IAutoMoviePartDeclaredFrame, at, copy.key, relativeAim(ctx, parent, new Set()));
     if (!offset) return undefined;
-    const frame = compose(parent, offset);
-    frames.set(index, frame);
-    return frame;
+    const placed: IPlacedCopy = { frame: compose(parent, offset) };
+    frames.set(index, placed);
+    return placed;
+  }
+
+  /** Bind one copy at its actual occurrence path, including any supplier findings. */
+  function placedCopy(
+    placed: IPlacedCopy,
+    use: IAutoMoviePartUse,
+    index: number,
+    path: readonly string[],
+    at: Path,
+    spacePath: readonly string[],
+  ): IAutoMovieGeometryPartCompiled | null {
+    if (placed.compiled !== undefined) return placed.compiled;
+    const root = input.resolveCopy?.([path.join("/")], path) ?? copyUseOf(use, index);
+    placed.root = root;
+    placed.compiled = assemble(root, path, at, spacePath).value;
+    return placed.compiled;
   }
 
   function resolvePlacedPartPort(
@@ -2010,25 +2084,17 @@ function resolve(
       return undefined;
     }
     const copy = use.copies[copyIndex]!;
-    const copyFrame = copyFrameOf(ctx, placeEntry, partLocal, copyIndex);
-    if (!copyFrame) return undefined;
+    const placed = copyFrameOf(ctx, placeEntry, partLocal, copyIndex);
+    if (!placed) return undefined;
+    const copyFrame = placed.frame;
     if (tail.length === 1) return copyFrame;
     if (tail.length !== 2) return undefined;
     const portName = tail[1]!;
-    const { copies: _, ...common } = use;
-    const path = [...ctx.spacePath, name, copy.key];
-    const supplied = input.resolveCopy?.([path.join("/")], path);
-    const root = supplied ?? (copy.seed === undefined && copy.detail === undefined && !copy.values
-      ? common
-      : {
-          ...common,
-          ...(copy.seed !== undefined && { seed: copy.seed }),
-          ...(copy.detail !== undefined && { detail: copy.detail }),
-          ...(copy.values && { values: { ...common.values, ...copy.values } }),
-        });
-    const assembled = assemble(root, path, [...at, "use", "copies", copyIndex], ctx.spacePath);
-    if (!assembled.value) return undefined;
-    const compiled = assembled.value;
+    const compiled = placedCopy(
+      placed, use, copyIndex, [...ctx.spacePath, name, copy.key],
+      [...at, "use", "copies", copyIndex], ctx.spacePath,
+    );
+    if (!compiled) return undefined;
     if (!Object.hasOwn(compiled.ports, portName)) {
       if (reportErrors) {
         const available = Object.keys(compiled.ports);
@@ -2059,10 +2125,15 @@ function resolve(
   function getLayoutAnchors(space: IAutoMoviePartSpace): ILayoutAnchors {
     let cached = layoutAnchorCache.get(space);
     if (cached) return cached;
+    const prevCached = prevLayoutAnchors?.get(space);
+    if (prevCached !== undefined) {
+      layoutAnchorCache.set(space, prevCached);
+      return prevCached;
+    }
     const tree: IPathTree<string, IAutoMovieTransform> = { next: new Map() };
     const byEntry = new Map<string, string[]>();
     let own = owns.get(space);
-    if (!own) owns.set(space, (own = layOwn(space)));
+    if (!own) owns.set(space, (own = prevOwns?.get(space) ?? layOwn(space)));
     const layout = own.laid?.layout;
     if (layout) {
       const standing = new Map<string, IAutoMovieEnvironmentEntry>();
@@ -2125,12 +2196,20 @@ function resolve(
       const at: Path = [...source, "places", i];
       const local = resolvePlaceLocal(ctx, name, true);
       if (!local) continue;
-      const base = compose(world, local);
       if (along && !space.ways?.length)
         tell("reference", [...at, "along", "way"], "No such way in this space.", along.way);
       if (along && use.copies)
         tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
       if (use.copies === undefined) {
+        if (use.course !== undefined) {
+          tell(
+            "unsupported",
+            [...at, "use", "course"],
+            "A space placement cannot declare a course; declare copies or place the course inside an assembly.",
+            name,
+          );
+          continue;
+        }
         const compiledForPut = placedModel(ctx, place);
         if (!compiledForPut) continue;
         frames?.set(name, local);
@@ -2147,15 +2226,16 @@ function resolve(
             );
           }
         }
-        put(use, [...spacePath, name], at, base, "name", compiledForPut);
+        const path = [...spacePath, name];
+        const key = claim(path, at, "name");
+        if (key !== undefined) put(use, path, key, local, compiledForPut, use);
         continue;
       }
       if (use.course !== undefined) {
         tell("conflict", [...at, "use", "course"], "A placed use cannot declare both copies and a course.", name);
         continue;
       }
-      const { copies, ...common } = use;
-      for (const [j, copy] of copies.entries()) {
+      for (const [j, copy] of use.copies.entries()) {
         const field = [...at, "use", "copies", j];
         if (!copy.key) {
           tell("range", [...field, "key"], "A placement copy needs a non-empty key.", copy.key);
@@ -2165,19 +2245,13 @@ function resolve(
           tell("missing", [...field, "frame"], "A placement copy has no join and needs its own frame.", copy.key);
           continue;
         }
-        const frame = copyFrameOf(ctx, place, local, j);
-        if (!frame) continue;
+        const placed = copyFrameOf(ctx, place, local, j);
+        if (!placed) continue;
         const path = [...spacePath, name, copy.key];
-        const supplied = input.resolveCopy?.([path.join("/")], path);
-        const root = supplied ?? (copy.seed === undefined && copy.detail === undefined && !copy.values
-          ? common
-          : {
-              ...common,
-              ...(copy.seed !== undefined && { seed: copy.seed }),
-              ...(copy.detail !== undefined && { detail: copy.detail }),
-              ...(copy.values && { values: { ...common.values, ...copy.values } }),
-            });
-        put(root, path, field, compose(world, frame), "key");
+        const key = claim(path, field, "key");
+        if (key === undefined) continue;
+        const compiled = placedCopy(placed, use, j, path, field, spacePath);
+        if (compiled) put(use, path, key, placed.frame, compiled, placed.root!);
       }
     }
 
@@ -2199,28 +2273,26 @@ function resolve(
       }
     }
 
+    // The receiving use defines the slot axes. A supplier can replace the filling
+    // (and its scale) without restating any slot dimensions on the new root.
     function put(
-      root: IAutoMoviePartUse,
+      use: IAutoMoviePartUse,
       path: readonly string[],
-      at: Path,
-      worldFrame: IAutoMovieTransform,
-      field = "name",
-      preCompiled?: IAutoMovieGeometryPartCompiled,
+      key: string,
+      local: IAutoMovieTransform,
+      compiled: IAutoMovieGeometryPartCompiled,
+      root: IAutoMoviePartUse,
     ): void {
-      const key = claim(path, at, field);
-      if (key === undefined) return;
-      let compiled: IAutoMovieGeometryPartCompiled | null = preCompiled ?? null;
-      if (!compiled) {
-        const assembled = assemble(root, path, field === "key" ? at : [...at, "use"], spacePath);
-        compiled = assembled.value;
-      }
-      if (!compiled) return;
+      const worldFrame = compose(world, local);
       const replaced = stand(compiled, path, worldFrame, key);
       const effectiveScale = effectiveScaleOf(input.scaleOf?.(path) ?? root.scale);
       occurrences.push({
         path,
         spacePath,
         worldFrame,
+        ...(spacePath.length > 0 && use.slot?.demand?.maxSize !== undefined
+          ? { localRotation: local.rotation }
+          : {}),
         partFrame: transformToPartFrame(worldFrame),
         compiled,
         ...(effectiveScale !== undefined && { scale: effectiveScale }),
@@ -2237,7 +2309,7 @@ function resolve(
     world: IAutoMovieTransform,
   ): void {
     let own: IOwn | undefined = owns.get(space);
-    if (!own) owns.set(space, (own = layOwn(space)));
+    if (!own) owns.set(space, (own = prevOwns?.get(space) ?? layOwn(space)));
     for (const { kind, segments, reason, value } of own.faults)
       tell(kind, [...source, ...segments], reason, value);
     if (!own.laid) return;
@@ -2343,14 +2415,24 @@ function resolve(
             ? boundSpace.scopes.get(JSON.stringify(ownerSpacePath.slice(0, -1)))
             : undefined))
       : undefined;
-    const hasSpaceBindings: boolean =
-      scopeVars !== undefined && Object.keys(scopeVars.values).length > 0;
-    const bindings = hasSpaceBindings
-      ? { ...input.bindings, ...scopeVars!.values }
-      : input.bindings;
-    const units = hasSpaceBindings
-      ? { ...input.units, ...scopeVars!.units }
-      : input.units;
+    let scopeEntry = scopeVars !== undefined ? scopeBindingCache.get(scopeVars) : undefined;
+    if (scopeVars !== undefined && scopeEntry === undefined) {
+      const hasValues: boolean = Object.keys(scopeVars.values).length > 0;
+      scopeEntry = hasValues
+        ? {
+            key: JSON.stringify({ v: scopeVars.values, u: scopeVars.units }),
+            bindings: { ...input.bindings, ...scopeVars.values },
+            units: { ...input.units, ...scopeVars.units },
+          }
+        : {
+            key: "",
+            bindings: input.bindings,
+            units: input.units,
+          };
+      scopeBindingCache.set(scopeVars, scopeEntry);
+    }
+    const bindings = scopeEntry ? scopeEntry.bindings : input.bindings;
+    const units = scopeEntry ? scopeEntry.units : input.units;
     const id = path.join("/");
     const from = (finding: Finding): Finding => finding.via?.length
       ? { ...finding, via: [{ segments: at }, ...finding.via] }
@@ -2361,19 +2443,43 @@ function resolve(
       if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
       return { value: supplied.value, source: null };
     }
-    const scopeCacheKey: string = hasSpaceBindings
-      ? JSON.stringify({ v: scopeVars!.values, u: scopeVars!.units })
-      : "";
-    const cached = assemblies.get(root)?.get(scopeCacheKey);
+    const scopeCacheKey: string = scopeEntry ? scopeEntry.key : "";
+    const recordAssembly = (entry: ICachedAssembly): void => {
+      let bucket = assemblies.get(root);
+      if (!bucket) assemblies.set(root, (bucket = new Map()));
+      bucket.set(scopeCacheKey, entry);
+    };
+    const wantsOmit: boolean = input.mass === "omit";
+    const cached =
+      assemblies.get(root)?.get(scopeCacheKey) ??
+      prevAssemblies?.get(root)?.get(scopeCacheKey);
     if (cached) {
-      const rebased = rebaseCachedResult(cached.result, cached.id, id);
-      if (rebased) {
-        if (!rebased.success) issues.errors.push(...rebased.errors.map(from));
-        if (rebased.warnings) issues.warnings.push(...rebased.warnings.map(from));
-        return {
-          value: rebased.value,
-          source: cached.result.value,
-        };
+      let selected: ReturnType<typeof assemblePartModel> | undefined;
+      let nextEntry: ICachedAssembly = cached;
+      if (wantsOmit) {
+        selected = cached.omitted;
+      } else if (cached.full) {
+        selected = cached.full;
+      } else if (cached.omitted) {
+        selected = cached.omitted.success
+          ? { ...cached.omitted, value: finishPartMass(cached.omitted.value, "full") }
+          : {
+              ...cached.omitted,
+              value: cached.omitted.value ? finishPartMass(cached.omitted.value, "full") : null,
+            };
+        nextEntry = { id: cached.id, omitted: cached.omitted, full: selected };
+      }
+      if (selected) {
+        recordAssembly(nextEntry);
+        const rebased = rebaseCachedResult(selected, nextEntry.id, id);
+        if (rebased) {
+          if (!rebased.success) issues.errors.push(...rebased.errors.map(from));
+          if (rebased.warnings) issues.warnings.push(...rebased.warnings.map(from));
+          return {
+            value: rebased.value,
+            source: selected.value,
+          };
+        }
       }
     }
     // A caller may bind a reference or a keyed copy differently for each occurrence.
@@ -2396,10 +2502,18 @@ function resolve(
       units,
       detail,
     });
-    if (!pathDependent && !cached) {
-      let bucket = assemblies.get(root);
-      if (!bucket) assemblies.set(root, (bucket = new Map()));
-      bucket.set(scopeCacheKey, { id, result });
+    if (!pathDependent) {
+      const merged: ICachedAssembly =
+        cached && cached.id === id
+          ? {
+              id,
+              omitted: wantsOmit ? result : cached.omitted,
+              full: wantsOmit ? cached.full : result,
+            }
+          : wantsOmit
+            ? { id, omitted: result }
+            : { id, full: result };
+      recordAssembly(merged);
     }
     if (!result.success) issues.errors.push(...result.errors.map(from));
     if (result.warnings) issues.warnings.push(...result.warnings.map(from));

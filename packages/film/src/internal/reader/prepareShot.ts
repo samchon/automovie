@@ -14,7 +14,6 @@ import type {
   IAutoMovieDirectionalLight,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
-  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentLightSet,
@@ -84,7 +83,7 @@ import { prepareAdjustments } from "./prepareAdjustments";
 import { prepareCameraPush } from "./prepareCameraPush";
 import { prepareOptics } from "./prepareOptics";
 import { prepareRidingPlaces } from "./prepareRidingPlaces";
-import { prepareWallReleases } from "./prepareWallReleases";
+import { unsupportedReleases } from "./unsupportedReleases";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
 import { selectShotOccurrences } from "./selectShotOccurrences";
@@ -496,11 +495,8 @@ export function prepareShot(
   if (environmentMedia !== null) {
     for (const reason of environmentMedia.faults) tell("scene", reason);
   }
-  const wallReleases: prepareWallReleases.IHandle | null =
-    baseDecl !== null ? prepareWallReleases(baseDecl) : null;
-  if (wallReleases !== null) {
-    for (const reason of wallReleases.faults) tell("scene", reason);
-  }
+  if (baseDecl !== null)
+    for (const reason of unsupportedReleases(baseDecl)) tell("scene", reason);
 
   function anchorOn(
     targetStage: IAutoMovieCompiledEnvironment | null,
@@ -1293,31 +1289,6 @@ export function prepareShot(
     binding.sceneMedia !== undefined &&
     binding.sceneMedia.length > 0;
 
-  // Map timed replacements matching prepared wall releases (`#8925`) so wall
-  // releases evaluate at staging `second`.
-  const wallReleaseBindings: Map<
-    string,
-    Map<
-      string,
-      {
-        readonly from: number;
-        readonly placementId: string;
-      }
-    >
-  > = new Map();
-  if (wallReleases !== null && played.timedReplaces !== undefined) {
-    for (const [placementId, entry] of played.timedReplaces) {
-      const hit = wallReleases.resolveRelease(entry.placement.path);
-      if (hit === null) continue;
-      let byRelease = wallReleaseBindings.get(hit.wallId);
-      if (byRelease === undefined) {
-        byRelease = new Map();
-        wallReleaseBindings.set(hit.wallId, byRelease);
-      }
-      byRelease.set(hit.releaseId, { from: entry.from, placementId });
-    }
-  }
-
   function applySkyToLighting(
     baseLighting: IAutoMovieFilmView["lighting"],
     stagingSecond: number,
@@ -1377,12 +1348,18 @@ export function prepareShot(
     typeof request.environment?.pose === "function" &&
     stages.pose !== undefined;
   const poseablePlacedBodies: IPoseablePlacedBody[] = [];
+  const wallPickups: { id: string; from?: number }[] = [];
   if (
     stage !== null &&
     hasEnvironmentPose &&
     activePlayed.placed.size > 0
   ) {
     for (const [bodyId, placement] of activePlayed.placed) {
+      if (placement.release) {
+        const pickup = activePlayed.timedReplaces?.get(placement.id);
+        wallPickups.push({ id: placement.id, ...(pickup && { from: pickup.from }) });
+        continue;
+      }
       const bodyIndex: number | undefined = activePlayed.names.bodies.get(bodyId);
       if (bodyIndex === undefined) continue;
       const body = activePlayed.motion.bodies[bodyIndex];
@@ -1406,7 +1383,7 @@ export function prepareShot(
   }
   const canPoseStage: boolean =
     hasEnvironmentPose &&
-    poseablePlacedBodies.length > 0;
+    (poseablePlacedBodies.length > 0 || wallPickups.length > 0);
 
   interface IPosedStageResult {
     readonly pose?: ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
@@ -1444,10 +1421,14 @@ export function prepareShot(
       lastPosed = { second, side, result };
       return result;
     }
-    const stagedSample = sampledStaged ?? activePlayed.read(second, side);
+    const released: string[] = [];
+    for (const { id, from } of wallPickups)
+      if (from === undefined || (side === "left" ? second > from : second >= from)) released.push(id);
+    let stagedSample = sampledStaged;
     const states: IAutoMovieCompilerEnvironment.IState[] = [];
     const posedIds: Set<string> = new Set();
     for (const item of poseablePlacedBodies) {
+      stagedSample ??= activePlayed.read(second, side);
       const bodyState = stagedSample.bodies[item.bodyIndex];
       if (bodyState === undefined || bodyState.type !== "present") continue;
       const jointValues: Record<string, number[]> = Object.create(null);
@@ -1474,7 +1455,7 @@ export function prepareShot(
         posedIds.add(item.placementId);
       }
     }
-    if (states.length === 0) {
+    if (!states.length && !released.length) {
       const result: IPosedStageResult = {
         stage: baseStage,
         posedPlacementIds: null,
@@ -1485,7 +1466,7 @@ export function prepareShot(
     // Omit raw `at` (defaults to 0) when `states` holds the active joint values
     // at `second` so equal poses at distinct times (e.g., 0 -> 60 -> 90 -> 0)
     // share the exact retained snapshot key and cache entry (#8894).
-    const res = stages.pose!({ environment: baseStage, states });
+    const res = stages.pose!({ environment: baseStage, states, ...(released.length && { released }) });
     const result: IPosedStageResult =
       res?.value !== null && res?.value !== undefined
         ? { stage: res.value, posedPlacementIds: posedIds, pose: res }
@@ -1639,6 +1620,7 @@ export function prepareShot(
     ) {
       let takenOverIds: Set<string> | undefined;
       for (const [placementId, entry] of activePlayed.timedReplaces) {
+        if (entry.placement.release && posedEnvResult.posedPlacementIds !== null) continue;
         const takenOver: boolean =
           side === "left" ? second > entry.from : second >= entry.from;
         if (takenOver) {
@@ -1650,39 +1632,6 @@ export function prepareShot(
         activeDraws = activeDraws.filter(
           (d): boolean => !takenOverIds!.has(d.placement),
         );
-      }
-    }
-    if (wallReleases !== null && wallReleaseBindings.size > 0) {
-      for (const [wallId, relMap] of wallReleaseBindings) {
-        const replacements = new Map<
-          string,
-          {
-            readonly from: number;
-            readonly bodyShape: IAutoMovieEnvironmentCollisionShape;
-          }
-        >();
-        for (const [relId, info] of relMap) {
-          replacements.set(relId, {
-            from: info.from,
-            bodyShape: {
-              id: info.placementId,
-              entryId: info.placementId,
-              bounds: {
-                min: { x: 0, y: 0, z: 0 },
-                max: { x: 0, y: 0, z: 0 },
-              },
-              frame: {
-                position: { x: 0, y: 0, z: 0 },
-                rotation: { x: 0, y: 0, z: 0, w: 1 },
-              },
-              kind: "box",
-              width: 0,
-              height: 0,
-              depth: 0,
-            } as unknown as IAutoMovieEnvironmentCollisionShape,
-          });
-        }
-        wallReleases.atInstant(wallId, second, replacements);
       }
     }
     const carriedLighting: IAutoMovieFilmView["lighting"] =

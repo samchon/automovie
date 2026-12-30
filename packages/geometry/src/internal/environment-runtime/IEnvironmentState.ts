@@ -32,7 +32,6 @@ import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import type { IHollowedMatter } from "./IHollowedMatter";
 import type { IOpeningLeaf } from "./IOpeningLeaf";
-import type { IReleasedWallPiece } from "./IReleasedWallPiece";
 import type { IRoomFace } from "./IRoomFace";
 import type { IRoomOpenSide } from "./IRoomOpenSide";
 import type { reconcileTerrainBorders } from "./reconcileTerrainBorders";
@@ -58,6 +57,8 @@ export interface IEnvironmentState {
   readonly props: IAutoMoviePropSpec[];
   /** Exact landing space of each qualified anchor, retained for passage edits. */
   readonly landings?: Map<string, string>;
+  /** The box of each placed scene in its own frame, by placement, from which a turned one is bounded. */
+  readonly extents?: Map<string, IAutoMovieModelProducts.IExtent>;
   readonly fixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>;
   /** Thickness of the wall in which the middle of each opening lies, metres, by the opening's path. */
   readonly hosts: IPathTree<string, number>;
@@ -81,8 +82,6 @@ export interface IEnvironmentState {
   readonly sights?: readonly IAutoMovieCompilerEnvironment.ISight[];
   /** Compiled shared water bodies for ground, route wading, buoyancy, and underwater camera media (#8829). */
   readonly waters?: ICompiledWaterBody[];
-  /** Releasable wall/floor/roof pieces emitted as independent rest placements (#8818). */
-  readonly releasedPieces?: IReleasedWallPiece[];
   /** Compiled hollowed ground/matter results for terrain or mass entries declaring `hollows` (#8838). */
   readonly hollows?: Omit<IHollowedMatter, "floorAt" | "faults">[];
   /** Border feature continuations across adjacent terrain parcels (#8816). */

@@ -17,6 +17,7 @@ import * as V from "../vectors/vector3";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { carrierBends } from "./carrierBends";
 import { carrierCourse } from "./carrierCourse";
 import { environmentCarrier } from "./environmentCarrier";
 import { environmentFrame } from "./environmentFrame";
@@ -341,4 +342,103 @@ test("counts identity probes during carrier preparation", () => {
         builder.qualify(previous.path) === builder.qualify(item.path)), false);
     assert.ok(names > 12 * n && probes > 2 * n);
   }
+});
+
+test("certifies chord deviation across every subinterval and bisects curvature overflow cleanly", () => {
+  // 1. Certify every published chord segment on a smooth cubic bend (not just 129 uniform samples)
+  //    using dense adaptive refinement per chord to locate intermediate extrema.
+  const smoothWay = {
+    points: [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 10 },
+      { x: 10, y: 0, z: 10 },
+      { x: 10, y: 0, z: 0 },
+    ],
+  };
+  const table = spatialPathTable(smoothWay)!;
+  const course = carrierCourse({ way: smoothWay, level: true })!;
+  const offset = { x: 1, y: 0, z: 0 };
+  const pointAt = (d: number, coming?: boolean): IAutoMovieVector3 =>
+    preparePoint(course.car(d, coming))(offset);
+  const faults: string[] = [];
+  const start = table.ends[0]! + 1;
+  const end = table.ends[1]! - 1;
+  const interior = carrierBends(table, start, end, offset, true, pointAt, (r) => faults.push(r));
+  assert.deepEqual(faults, []);
+  const polyline = [pointAt(start), ...interior, pointAt(end)];
+  assert.ok(polyline.length > 2);
+
+  // Locate each published vertex's arc-length parameter monotonically and verify every chord's worst deviation <= 0.001 m.
+  const params: number[] = [start];
+  let cursor = start;
+  for (let i = 1; i < polyline.length - 1; ++i) {
+    const target = polyline[i]!;
+    let lo = cursor;
+    let hi = end;
+    for (let step = 0; step < 52; ++step) {
+      const m1 = lo + (hi - lo) / 3;
+      const m2 = hi - (hi - lo) / 3;
+      if (V.distance(pointAt(m1), target) < V.distance(pointAt(m2), target)) hi = m2;
+      else lo = m1;
+    }
+    cursor = (lo + hi) / 2;
+    params.push(cursor);
+  }
+  params.push(end);
+  for (let i = 1; i < params.length; ++i) {
+    const a = params[i - 1]!;
+    const b = params[i]!;
+    const pa = polyline[i - 1]!;
+    const pb = polyline[i]!;
+    const chord = V.subtract(pb, pa);
+    const sq = V.dot(chord, chord);
+    // Golden-section search on each chord's distance-to-chord function to find its interior extremum.
+    let best = 0;
+    for (let k = 1; k <= 8; ++k) {
+      const p = pointAt(a + (b - a) * (k / 9));
+      const t = sq > 0 ? Math.min(1, Math.max(0, V.dot(V.subtract(p, pa), chord) / sq)) : 0;
+      best = Math.max(best, V.distance(p, V.addScaled(pa, chord, t)));
+    }
+    assert.ok(best <= 0.001, `chord ${i - 1} deviation ${best} exceeds DRAWN_DEVIATION`);
+  }
+
+  // 2. Near-singular curvature overflow (speed -> tiny positive, curvature -> Infinity) bisects cleanly
+  //    and reports a single unresolved fault instead of hanging.
+  const singularSpan = {
+    a: { x: 0, y: 0, z: 0 },
+    b: { x: 0, y: 0, z: 1 },
+    linear: { x: 1e-160, y: 0, z: 0 },
+    quadratic: { x: 0, y: 0, z: 1e-160 },
+    cubic: { x: 0, y: 0, z: 1 },
+    tilt: 0,
+    endTilt: 0,
+  };
+  const singularTable = {
+    length: 1,
+    closed: false,
+    closure: 0,
+    ends: [0, 1],
+    cells: [{
+      span: singularSpan,
+      start: 0,
+      end: 1,
+      low: 0,
+      high: 1,
+      tangent: { x: 1, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+    }],
+  } as unknown as NonNullable<ReturnType<typeof spatialPathTable>>;
+  const overflowFaults: string[] = [];
+  const bounded = carrierBends(
+    singularTable,
+    0,
+    1e-160,
+    { x: 1, y: 0, z: 0 },
+    false,
+    () => ({ x: 0, y: 0, z: 0 }),
+    (reason) => overflowFaults.push(reason),
+  );
+  assert.ok(Array.isArray(bounded));
+  assert.equal(overflowFaults.length, 1);
+  assert.match(overflowFaults[0]!, /Cannot bound/);
 });

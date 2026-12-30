@@ -29,6 +29,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IStandingBody } from "./IStandingBody";
+import { collisionIndex } from "./collisionIndex";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
@@ -122,7 +123,119 @@ export function environmentFurnishing(
   const inside = prepareSurfaceContainsPoint(outline);
   const clips = planPieces(outline).map(prepareClipConvexPlan);
   const zones: IZone[] = [];
+  let zoneIndex: ReturnType<typeof collisionIndex<IZone>> | null | undefined;
   const placed: IItem[] = [];
+  const clearEntries: { readonly itemIndex: number; readonly zone: IZone }[] = [];
+  // Local 2D spatial hash grids for growing placed items and their clear zones,
+  // reducing O(N^2) conflict checks in admit() to O(N) while preserving exact declaration order.
+  const roomSpan: number = Math.max(limits.max.x - limits.min.x, limits.max.z - limits.min.z);
+  const cellSize: number = Math.max(0.5, Math.min(4, roomSpan > 0 && roomSpan < Infinity ? roomSpan / 16 : 1));
+  const invCell: number = 1 / cellSize;
+  interface IHashGrid2D {
+    readonly cells: Map<number, Map<number, number[]>>;
+    readonly oversized: number[];
+    readonly seen: number[];
+    stamp: number;
+    count: number;
+  }
+  const makeGrid = (): IHashGrid2D => ({
+    cells: new Map(),
+    oversized: [],
+    seen: [],
+    stamp: 0,
+    count: 0,
+  });
+  let placedGrid: IHashGrid2D = makeGrid();
+  let clearGrid: IHashGrid2D = makeGrid();
+  function insertGrid(grid: IHashGrid2D, id: number, box: Box): void {
+    grid.count = Math.max(grid.count, id + 1);
+    const gx0: number = Math.floor(box.min.x * invCell);
+    const gx1: number = Math.floor(box.max.x * invCell);
+    const gz0: number = Math.floor(box.min.z * invCell);
+    const gz1: number = Math.floor(box.max.z * invCell);
+    if (
+      !Number.isSafeInteger(gx0) || !Number.isSafeInteger(gx1) ||
+      !Number.isSafeInteger(gz0) || !Number.isSafeInteger(gz1) ||
+      (gx1 - gx0 + 1) * (gz1 - gz0 + 1) > 16
+    ) {
+      grid.oversized.push(id);
+      return;
+    }
+    for (let gx: number = gx0; gx <= gx1; ++gx) {
+      let col = grid.cells.get(gx);
+      if (!col) grid.cells.set(gx, (col = new Map()));
+      for (let gz: number = gz0; gz <= gz1; ++gz) {
+        let bucket = col.get(gz);
+        if (!bucket) col.set(gz, (bucket = []));
+        bucket.push(id);
+      }
+    }
+  }
+  function queryGrid(grid: IHashGrid2D, box: Box, pad: number): number[] | null {
+    const gx0: number = Math.floor((box.min.x - pad) * invCell);
+    const gx1: number = Math.floor((box.max.x + pad) * invCell);
+    const gz0: number = Math.floor((box.min.z - pad) * invCell);
+    const gz1: number = Math.floor((box.max.z + pad) * invCell);
+    if (
+      !Number.isSafeInteger(gx0) || !Number.isSafeInteger(gx1) ||
+      !Number.isSafeInteger(gz0) || !Number.isSafeInteger(gz1) ||
+      (gx1 - gx0 + 1) * (gz1 - gz0 + 1) > 64
+    ) {
+      return null;
+    }
+    const stamp: number = ++grid.stamp;
+    const seen = grid.seen;
+    const out: number[] = [];
+    for (let gx: number = gx0; gx <= gx1; ++gx) {
+      const col = grid.cells.get(gx);
+      if (!col) continue;
+      for (let gz: number = gz0; gz <= gz1; ++gz) {
+        const bucket = col.get(gz);
+        if (!bucket) continue;
+        for (let k: number = 0; k < bucket.length; ++k) {
+          const id: number = bucket[k]!;
+          if (seen[id] !== stamp) {
+            seen[id] = stamp;
+            out.push(id);
+          }
+        }
+      }
+    }
+    for (let k: number = 0; k < grid.oversized.length; ++k) {
+      const id: number = grid.oversized[k]!;
+      if (seen[id] !== stamp) {
+        seen[id] = stamp;
+        out.push(id);
+      }
+    }
+    if (out.length > 1) out.sort((a, b) => a - b);
+    return out;
+  }
+  function indexPlacedItem(itemIndex: number, item: IItem): void {
+    insertGrid(placedGrid, itemIndex, item.bounds);
+    for (let c: number = 0; c < item.clear.length; ++c) {
+      const zone = item.clear[c]!;
+      const clearIdx: number = clearEntries.length;
+      clearEntries.push({ itemIndex, zone });
+      insertGrid(clearGrid, clearIdx, zone.bounds);
+    }
+  }
+  function rebuildPlacedGrids(): void {
+    placedGrid = makeGrid();
+    clearGrid = makeGrid();
+    clearEntries.length = 0;
+    for (let i: number = 0; i < placed.length; ++i) {
+      indexPlacedItem(i, placed[i]!);
+    }
+  }
+  function boundsOverlapXZ(a: Box, b: Box, tol: number): boolean {
+    return (
+      a.max.x - b.min.x > tol &&
+      b.max.x - a.min.x > tol &&
+      a.max.z - b.min.z > tol &&
+      b.max.z - a.min.z > tol
+    );
+  }
   const cores = new Map<IEnvironmentInput.IModel, readonly ISeparationCore[]>();
   const pairs = new Map<string, readonly [IStandingBody, IStandingBody]>();
   const modelSites = new Map<IEnvironmentInput.IModel, Map<string, IAutoMovieModelPlace>>();
@@ -382,6 +495,7 @@ export function environmentFurnishing(
       const ordered = placed.splice(first).sort((a, b) => a.iterations[0]! - b.iterations[0]! ||
         rank.get(a.piece.id)! - rank.get(b.piece.id)!);
       for (const item of ordered) placed.push(item);
+      rebuildPlacedGrids();
     }
   });
   const names = new Set(placed.map((p) => p.name));
@@ -1098,40 +1212,94 @@ export function environmentFurnishing(
         ? furnitureOrigin(item.pose.position, box, limits, [...allActive, ...allExclude].map((z) => z.bounds))
         : undefined;
     };
-    if (checkedCount === 0) {
-      for (const zone of zones) {
+    if (checkedCount === 0 && zones.length > 0) {
+      if (zoneIndex === undefined) {
+        zoneIndex = zones.length > 4 ? collisionIndex(zones) : null;
+      }
+      const candidateZones = zoneIndex
+        ? zoneIndex({
+            min: { x: box.min.x - eps, y: -Infinity, z: box.min.z - eps },
+            max: { x: box.max.x + eps, y: Infinity, z: box.max.z + eps },
+          })
+        : zones;
+      for (const zone of candidateZones) {
+        if (!boundsOverlapXZ(box, zone.bounds, eps)) continue;
         const depth = planOverlap(ring, zone.ring);
         if (depth > eps) return new EnvironmentFault(path, '"' + name + '" enters ' +
           (zone.owner ? 'the free space "' + zone.name + '" of "' + zone.owner + '"' :
             'the area "' + zone.name + '", which stays free') + ", by " + depth + " m", undefined, fix());
       }
     }
-    for (let i: number = checkedCount; i < others.length; ++i) {
-      const other = others[i]!;
-      if (other === item) continue;
-      for (const zone of other.clear) {
-        const depth = planOverlap(ring, zone.ring);
+    const useGrid: boolean = others === placed && placed.length > 8;
+    const clearCandidates = useGrid && clearEntries.length > 0
+      ? queryGrid(clearGrid, box, eps)
+      : null;
+    if (clearCandidates !== null) {
+      for (let k: number = 0; k < clearCandidates.length; ++k) {
+        const entry = clearEntries[clearCandidates[k]!]!;
+        if (entry.itemIndex < checkedCount) continue;
+        const other = others[entry.itemIndex]!;
+        if (other === item) continue;
+        if (!boundsOverlapXZ(box, entry.zone.bounds, eps)) continue;
+        const depth = planOverlap(ring, entry.zone.ring);
         if (depth > eps) return new EnvironmentFault(path, '"' + name + '" enters ' +
-          (zone.owner ? 'the free space "' + zone.name + '" of "' + zone.owner + '"' :
-            'the area "' + zone.name + '", which stays free') + ", by " + depth + " m", undefined, fix());
+          (entry.zone.owner ? 'the free space "' + entry.zone.name + '" of "' + entry.zone.owner + '"' :
+            'the area "' + entry.zone.name + '", which stays free') + ", by " + depth + " m", undefined, fix());
+      }
+    } else if (!useGrid || clearEntries.length > 0) {
+      for (let i: number = checkedCount; i < others.length; ++i) {
+        const other = others[i]!;
+        if (other === item) continue;
+        for (const zone of other.clear) {
+          if (!boundsOverlapXZ(box, zone.bounds, eps)) continue;
+          const depth = planOverlap(ring, zone.ring);
+          if (depth > eps) return new EnvironmentFault(path, '"' + name + '" enters ' +
+            (zone.owner ? 'the free space "' + zone.name + '" of "' + zone.owner + '"' :
+              'the area "' + zone.name + '", which stays free') + ", by " + depth + " m", undefined, fix());
+        }
       }
     }
     for (const free of item.clear) {
       if (checkedCount === 0 && !contained(free.ring))
         return new EnvironmentFault(path, free.name + " extends outside the room");
-      for (let i: number = checkedCount; i < others.length; ++i) {
-        const p = others[i]!;
-        if (p !== item && planOverlap(free.ring, p.ring) > eps)
-          return new EnvironmentFault(path, free.name + " of " + name + " is occupied");
+      const freeCandidates = useGrid ? queryGrid(placedGrid, free.bounds, eps) : null;
+      if (freeCandidates !== null) {
+        for (let k: number = 0; k < freeCandidates.length; ++k) {
+          const idx: number = freeCandidates[k]!;
+          if (idx < checkedCount) continue;
+          const p = others[idx]!;
+          if (p !== item && boundsOverlapXZ(free.bounds, p.bounds, eps) && planOverlap(free.ring, p.ring) > eps)
+            return new EnvironmentFault(path, free.name + " of " + name + " is occupied");
+        }
+      } else {
+        for (let i: number = checkedCount; i < others.length; ++i) {
+          const p = others[i]!;
+          if (p !== item && boundsOverlapXZ(free.bounds, p.bounds, eps) && planOverlap(free.ring, p.ring) > eps)
+            return new EnvironmentFault(path, free.name + " of " + name + " is occupied");
+        }
       }
     }
-    for (let i: number = checkedCount; i < others.length; ++i) {
-      const other = others[i]!;
-      if (!isActive(other)) continue;
-      if (planOverlap(ring, other.ring) <= eps) continue;
-      const depth = depthOf(item, other);
-      if (depth > eps)
-        return new EnvironmentFault(path, name + " overlaps " + other.name + " by " + depth + " m", undefined, fix());
+    const itemCandidates = useGrid ? queryGrid(placedGrid, box, eps) : null;
+    if (itemCandidates !== null) {
+      for (let k: number = 0; k < itemCandidates.length; ++k) {
+        const idx: number = itemCandidates[k]!;
+        if (idx < checkedCount) continue;
+        const other = others[idx]!;
+        if (!isActive(other) || !boundsOverlapXZ(box, other.bounds, eps)) continue;
+        if (planOverlap(ring, other.ring) <= eps) continue;
+        const depth = depthOf(item, other);
+        if (depth > eps)
+          return new EnvironmentFault(path, name + " overlaps " + other.name + " by " + depth + " m", undefined, fix());
+      }
+    } else {
+      for (let i: number = checkedCount; i < others.length; ++i) {
+        const other = others[i]!;
+        if (!isActive(other) || !boundsOverlapXZ(box, other.bounds, eps)) continue;
+        if (planOverlap(ring, other.ring) <= eps) continue;
+        const depth = depthOf(item, other);
+        if (depth > eps)
+          return new EnvironmentFault(path, name + " overlaps " + other.name + " by " + depth + " m", undefined, fix());
+      }
     }
     return null;
   }
@@ -1148,7 +1316,9 @@ export function environmentFurnishing(
         conflict(item, placed, false, checkedCount),
       );
       if (fault) tell(fault);
+      const idx: number = placed.length;
       placed.push(item);
+      indexPlacedItem(idx, item);
     }
   }
 }

@@ -683,11 +683,14 @@ function prepareRidingPlaces(
   const motionBodyById = new Map<string, IAutoMovieStagedMotion["bodies"][number]>();
   for (const b of motion.bodies) motionBodyById.set(b.id, b);
 
+  // Playback exposes the same escaped occurrence names as the environment rig.
+  const placeId = (path: readonly string[]): string =>
+    path.map((name) => name.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
   const restWorldByPlaceId = new Map<string, IAutoMovieRigidTransform>();
   const out: ICreatePartPlayProps.IRidingPlace[] = [];
   for (const ride of rides) {
-    const id = ride.path.join("/");
-    const parent = ride.parentPath !== null ? ride.parentPath.join("/") : null;
+    const id = placeId(ride.path);
+    const parent = ride.parentPath !== null ? placeId(ride.parentPath) : null;
     const carrierOcc = occByKey.get(JSON.stringify(ride.part));
     const carrierPortSpec =
       ride.port !== null && carrierOcc && Object.hasOwn(carrierOcc.compiled.ports, ride.port)

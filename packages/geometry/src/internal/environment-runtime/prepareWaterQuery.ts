@@ -23,10 +23,12 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { ICompiledWaterBody } from "./ICompiledWaterBody";
 import type { IEnvironmentRegionRecord } from "./IEnvironmentRegionRecord";
 import { UnresolvedWaterDepth } from "./UnresolvedWaterDepth";
+import { checkOpenRegionWaterLevels } from "./checkOpenRegionWaterLevels";
 import { collisionIndex } from "./collisionIndex";
 import { displacedWaterDepth } from "./displacedWaterDepth";
 import { prepareWaterWaves } from "./prepareWaterWaves";
 import { singleWaveDepth } from "./singleWaveDepth";
+import { stationPathKey } from "./stationPathKey";
 import { waterRouteCuts } from "./waterRouteCuts";
 
 interface IPreparedWaterRecord {
@@ -74,14 +76,16 @@ export function prepareWaterQuery(props: {
   const regionByPath = new Map<string, IEnvironmentRegionRecord>();
   for (const r of props.regions ?? []) {
     regionBySpace.set(r.spaceId, r);
-    regionByPath.set(r.path.join("/"), r);
+    regionByPath.set(stationPathKey(r.path), r);
   }
 
   let wavesPreparedCount: number = 0;
   const bounded: IPreparedWaterRecord[] = [];
   const unrestricted: IPreparedWaterRecord[] = [];
-  const byId = new Map<string, IPreparedWaterRecord>();
-  const byRegionSpace = new Map<string, IPreparedWaterRecord>();
+  // Reserve declared IDs first. A path alias must never capture another
+  // pool's level edits or redirect a named water query.
+  const byId = new Map<string, IPreparedWaterRecord | undefined>();
+  for (const body of props.waters) byId.set(body.id, undefined);
 
   for (const body of props.waters) {
     const region = body.regionSpaceId
@@ -102,8 +106,10 @@ export function prepareWaterQuery(props: {
       ));
     }
     const shift = field ? body.waves!.level : 0;
-    const path: string = body.path.join("/");
-    const override = props.levelOverrides?.get(body.id) ?? props.levelOverrides?.get(path);
+    const path = stationPathKey(body.path);
+    const alias = !byId.has(path);
+    const override = props.levelOverrides?.get(body.id) ??
+      (alias ? props.levelOverrides?.get(path) : undefined);
     const q = body.frame.rotation;
     const tilted: boolean = !!body.outline && (q.x !== 0 || q.z !== 0);
     const rec: IPreparedWaterRecord = {
@@ -124,27 +130,12 @@ export function prepareWaterQuery(props: {
       unrestricted.push(rec);
     else bounded.push(rec);
     byId.set(body.id, rec);
-    byId.set(path, rec);
-    if (region) byRegionSpace.set(region.spaceId, rec);
+    if (alias) byId.set(path, rec);
   }
 
   // Report two open connected regions with differing water levels (no flow simulation).
-  for (const portal of props.openPortals ?? []) {
-    const wA = byRegionSpace.get(portal.fromSpaceId);
-    const wB = byRegionSpace.get(portal.toSpaceId);
-    if (!wA || !wB) continue;
-    const diff: number = Math.abs(wA.body.restLevel - wB.body.restLevel);
-    if (diff > 0) {
-      faults.push(
-        new EnvironmentFault(
-          ["waters", wA.body.id],
-          `Open regions "${portal.fromSpaceId}" (${wA.body.restLevel} m) and "${portal.toSpaceId}" (${wB.body.restLevel} m) have water levels differing by ${diff} m`,
-          undefined,
-          undefined,
-          diff,
-        ),
-      );
-    }
+  if (props.openPortals?.length && props.regions?.length) {
+    faults.push(...checkOpenRegionWaterLevels(props.waters, props.regions, props.openPortals));
   }
 
   const search = bounded.length ? collisionIndex(bounded) : undefined;

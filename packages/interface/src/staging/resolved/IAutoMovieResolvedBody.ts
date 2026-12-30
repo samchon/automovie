@@ -16,6 +16,9 @@ export interface IAutoMovieResolvedBody {
   /** Whether its root stays where it is unless a statement moves it. */
   readonly fixed: boolean;
 
+  /** Resolved moment of a timed placement pickup, independent of the body's existence. */
+  readonly pickup?: number;
+
   /**
    * Numbers of the loose parts that shall be simulated. One that is not among them is simulated
    * only where a statement asks for its forces, and loose joints never. Absent, none is named.

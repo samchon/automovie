@@ -16,6 +16,9 @@ export interface IAutoMovieStagedBody {
   /** When it exists. Outside these seconds it has no state. */
   readonly exists: readonly IAutoMovieMotionInterval[];
 
+  /** Staging second when this body takes over its placement, inclusive from the right. Absent for untimed bodies. */
+  readonly pickup?: number;
+
   /**
    * The curve of each coordinate, by its number in the rig. -1 does not move and
    * keeps its number in `still`.

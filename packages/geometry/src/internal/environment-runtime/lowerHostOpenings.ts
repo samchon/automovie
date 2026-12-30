@@ -76,7 +76,14 @@ export function lowerHostOpenings(
   const mouths = new Map<string, Mouth[]>();
   const cutters = new Map<string, Point[][]>();
   const topCuts = new Map<string, IAutoMoviePlanarRegion[]>();
-  const accepted = new Map<string, { id: string; plans: readonly IAutoMoviePlanarRegion[] }[]>();
+  const accepted = new Map<string, {
+    readonly id: string;
+    readonly plans: readonly IAutoMoviePlanarRegion[];
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+  }[]>();
   const faceCuts = new Map<string, IRoomFace["openings"][number][]>();
   const layouts = hollows.size || source.openings?.length || [...specs.values()].some((s) => s.openings?.length)
     ? collectLayoutHosts(state, entries, frames, qualify) : [];
@@ -360,13 +367,32 @@ export function lowerHostOpenings(
         if (host && host.type !== "hillside") {
           let previous = accepted.get(host.id);
           if (!previous) accepted.set(host.id, previous = []);
+          let minX: number = Infinity;
+          let maxX: number = -Infinity;
+          let minY: number = Infinity;
+          let maxY: number = -Infinity;
+          for (const plan of footprints) {
+            for (const pt of plan.outer) {
+              if (pt.x < minX) minX = pt.x;
+              if (pt.x > maxX) maxX = pt.x;
+              if (pt.y < minY) minY = pt.y;
+              if (pt.y > maxY) maxY = pt.y;
+            }
+          }
           for (const earlier of previous) {
+            if (
+              earlier.maxX < minX ||
+              maxX < earlier.minX ||
+              earlier.maxY < minY ||
+              maxY < earlier.minY
+            )
+              continue;
             const common = combineHostPlans(earlier.plans, footprints, "intersection");
             if (common.value?.length)
               report(new EnvironmentFault([...at, "outline"],
                 `Opening "${opening.id}" overlaps "${earlier.id}" on "${host.id}"`));
           }
-          previous.push({ id: opening.id, plans: footprints });
+          previous.push({ id: opening.id, plans: footprints, minX, maxX, minY, maxY });
         }
         if (id && slab && slab.type === "place" && slab.content.type === "mass") {
           let tops = topCuts.get(id);

@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { unsupportedReleases } from "./unsupportedReleases";
 import { traverseEnvironmentEntries } from "./traverseEnvironmentEntries";
 
 function wallReferenceMatches(
@@ -147,32 +148,13 @@ export function prepareWallReleases(
     string,
     ReturnType<typeof AutoMovieGeometryEnvironment.evaluateWallRelease>
   > = new Map();
-  const wallByReleasePath: Map<
-    string,
-    { readonly wallId: string; readonly releaseId: string }
-  > = new Map();
-  const faults: string[] = [];
+  const faults: string[] = unsupportedReleases(decl);
 
   traverseEnvironmentEntries(decl, ({ entry, path, worldFrame: buildingFrame, scale }) => {
     const content = entry.content;
     if (content.type !== "building") return;
     const buildingPath: string = path.join("/");
     for (const level of content.levels) {
-      // Surface located faults for unsupported floor/roof release requests (#8925).
-      const rawLevel = level as unknown as {
-        readonly floor?: { readonly releases?: readonly unknown[] };
-        readonly ceiling?: { readonly releases?: readonly unknown[] };
-      };
-      if (rawLevel.floor?.releases?.length) {
-        faults.push(
-          `${buildingPath}/${level.id}/floor: Releasable pieces are unsupported on floor slabs.`,
-        );
-      }
-      if (rawLevel.ceiling?.releases?.length) {
-        faults.push(
-          `${buildingPath}/${level.id}/ceiling: Releasable pieces are unsupported on ceiling slabs.`,
-        );
-      }
       const walls = level.walls;
       if (walls === undefined || walls.length === 0) continue;
       for (let wIdx: number = 0; wIdx < walls.length; ++wIdx) {
@@ -215,31 +197,6 @@ export function prepareWallReleases(
         });
         for (const f of evaluated.faults) faults.push(f.message);
         results.set(wallId, evaluated);
-        for (const rel of wall.releases) {
-          const releaseKey: string = JSON.stringify([
-            ...path,
-            level.id,
-            rel.id,
-          ]);
-          if (!wallByReleasePath.has(releaseKey)) {
-            wallByReleasePath.set(releaseKey, { wallId, releaseId: rel.id });
-          }
-          const directKey: string = JSON.stringify([...path, rel.id]);
-          if (!wallByReleasePath.has(directKey)) {
-            wallByReleasePath.set(directKey, { wallId, releaseId: rel.id });
-          }
-        }
-      }
-    }
-    for (const roof of content.roofs ?? []) {
-      const rawRoof = roof as unknown as {
-        readonly id?: string;
-        readonly releases?: readonly unknown[];
-      };
-      if (rawRoof.releases?.length) {
-        faults.push(
-          `${buildingPath}/roofs/${rawRoof.id ?? "roof"}: Releasable pieces are unsupported on roofs.`,
-        );
       }
     }
   });
@@ -249,11 +206,6 @@ export function prepareWallReleases(
   return {
     walls: results,
     faults,
-    resolveRelease(
-      placementPath: readonly string[],
-    ): { readonly wallId: string; readonly releaseId: string } | null {
-      return wallByReleasePath.get(JSON.stringify(placementPath)) ?? null;
-    },
     atInstant(
       wallId: string,
       second: number,
@@ -277,9 +229,6 @@ export namespace prepareWallReleases {
       ReturnType<typeof AutoMovieGeometryEnvironment.evaluateWallRelease>
     >;
     readonly faults: readonly string[];
-    readonly resolveRelease: (
-      placementPath: readonly string[],
-    ) => { readonly wallId: string; readonly releaseId: string } | null;
     readonly atInstant: (
       wallId: string,
       second: number,

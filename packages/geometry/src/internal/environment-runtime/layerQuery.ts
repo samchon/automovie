@@ -77,25 +77,40 @@ export namespace layerQuery {
         spaceFrames.set(space.id, space.frame);
       }
     }
-    const cache = new Map<string, ReturnType<typeof environmentGround>>();
+    interface IPreparedLayer {
+      readonly reader: ReturnType<typeof environmentGround>;
+      readonly rotation: IAutoMovieQuaternion | undefined;
+      readonly toLocal: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined;
+      readonly toWorld: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined;
+      readonly layerUp: IAutoMovieVector3;
+    }
+    const cache = new Map<string, IPreparedLayer>();
 
     return ({ spaceId, position, surfaceId, below = false }): IGroundHit | null => {
-      let reader = cache.get(spaceId);
-      if (!reader) {
+      let prepared = cache.get(spaceId);
+      if (!prepared) {
         const layerPatches = state.patches.filter((p) => p.support.spaceId === spaceId);
-        reader = environmentGround(layerPatches, new Set([spaceId]), spaceFrames, true);
-        cache.set(spaceId, reader);
+        const frame: IAutoMovieRigidTransform | undefined = spaceFrames.get(spaceId);
+        const rotation: IAutoMovieQuaternion | undefined = frame?.rotation;
+        const frozenFrame: IAutoMovieRigidTransform | undefined =
+          frame && rotation ? { position: frame.position, rotation } : undefined;
+        prepared = {
+          reader: environmentGround(layerPatches, new Set([spaceId]), spaceFrames, true),
+          rotation,
+          toLocal: frozenFrame ? preparePoint(inverse(frozenFrame)) : undefined,
+          toWorld: frozenFrame ? preparePoint(frozenFrame) : undefined,
+          layerUp: isUprightFrame.up(frozenFrame),
+        };
+        cache.set(spaceId, prepared);
       }
-      const frame: IAutoMovieRigidTransform | undefined = spaceFrames.get(spaceId);
-      const localPoint: IAutoMovieVector3 = frame
-        ? preparePoint(inverse(frame))(position)
-        : position;
+      const { reader, rotation, toLocal, toWorld, layerUp } = prepared;
+      const localPoint: IAutoMovieVector3 = toLocal ? toLocal(position) : position;
       const raw = reader({
         spaceId,
         ...(surfaceId !== undefined ? { surfaceId } : {}),
         x: position.x,
         z: position.z,
-        ...(below || frame ? { below: position.y } : {}),
+        ...(below || toLocal ? { below: position.y } : {}),
       });
       if (raw === null) return null;
       const riseX: number = raw.risePerX ?? raw.facets[0]?.risePerX ?? 0;
@@ -106,18 +121,18 @@ export namespace layerQuery {
         y: 1 / normLen,
         z: -riseZ / normLen,
       };
-      const worldPos: IAutoMovieVector3 = frame
-        ? preparePoint(frame)({ x: localPoint.x, y: raw.height, z: localPoint.z })
+      const worldPos: IAutoMovieVector3 = toWorld
+        ? toWorld({ x: localPoint.x, y: raw.height, z: localPoint.z })
         : { x: position.x, y: raw.height, z: position.z };
-      const worldNormal: IAutoMovieVector3 = frame
-        ? rotateVector(frame.rotation, localNormal)
+      const worldNormal: IAutoMovieVector3 = rotation
+        ? rotateVector(rotation, localNormal)
         : localNormal;
       return {
         spaceId: raw.spaceId,
         surfaceId: raw.surfaceId,
         position: worldPos,
         normal: worldNormal,
-        layerUp: isUprightFrame.up(frame),
+        layerUp,
         height: raw.height,
         slope: hypotBinary64(riseX, riseZ),
         material: raw.material,

@@ -31,10 +31,12 @@ import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-
 import { poseRidingPlaces as poseRidingPlacesInternal } from "../internal/environment-runtime/poseRidingPlaces";
 import { prepareEnvironmentAir as prepareEnvironmentAirInternal } from "../internal/environment-runtime/prepareEnvironmentAir";
 import { prepareHollowedMatter as prepareHollowedMatterInternal } from "../internal/environment-runtime/prepareHollowedMatter";
+import { prepareLinkRouteGraph as prepareLinkRouteGraphInternal } from "../internal/environment-runtime/prepareLinkRouteGraph";
 import { prepareOccurrenceIndex as prepareOccurrenceIndexInternal } from "../internal/environment-runtime/prepareOccurrenceIndex";
 import { prepareRoomLocator as prepareRoomLocatorInternal } from "../internal/environment-runtime/prepareRoomLocator";
 import { prepareWaterQuery as prepareWaterQueryInternal } from "../internal/environment-runtime/prepareWaterQuery";
 import { reconcileTerrainBorders as reconcileTerrainBordersInternal } from "../internal/environment-runtime/reconcileTerrainBorders";
+import { resolveEnvironmentCoupling as resolveEnvironmentCouplingInternal } from "../internal/environment-runtime/resolveEnvironmentCoupling";
 import { resolveSpaceStations as resolveSpaceStationsInternal } from "../internal/environment-runtime/resolveSpaceStations";
 import { roomOfPoint as roomOfPointInternal } from "../internal/environment-runtime/roomOfPoint";
 import { routeJoinedSpaces as routeJoinedSpacesInternal } from "../internal/environment-runtime/routeJoinedSpaces";
@@ -357,6 +359,30 @@ export namespace AutoMovieGeometryEnvironment {
   }
 
   /**
+   * Prepare portal and support-partitioned outgoing link indices once for a route graph so
+   * repeated `planLinkRoute` queries on an unchanged graph perform zero re-indexing.
+   */
+  export function prepareLinkRouteGraph(
+    graph: IAutoMovieEnvironmentRouteGraph,
+  ): IPreparedLinkRouteGraph {
+    return prepareLinkRouteGraphInternal(graph);
+  }
+
+  /** Once-prepared link-route graph handle accepted by `planLinkRoute`. */
+  export interface IPreparedLinkRouteGraph {
+    readonly graph: IAutoMovieEnvironmentRouteGraph;
+  }
+
+  /** Certified lower and upper water depth bounds in metres across a section or time interval. */
+  export interface IFluidDepthBounds {
+    readonly lower: number;
+    readonly upper: number;
+  }
+
+  /** Scalar or interval-bounded fluid depth reading for route admission. */
+  export type FluidDepthReading = number | IFluidDepthBounds | null;
+
+  /**
    * Route a body through a compiled environment route graph using its physical travel
    * manners (floor, holds, fluid, carrier, none) without opening non-floor links for
    * walking-only bodies.
@@ -395,6 +421,8 @@ export namespace AutoMovieGeometryEnvironment {
   /** Request to route a body over an environment route graph by physical manner limits. */
   export interface IPlanLinkRouteProps {
     readonly graph: IAutoMovieEnvironmentRouteGraph;
+    /** Optional once-prepared handle from `prepareLinkRouteGraph(graph)` to skip repeated indexing. */
+    readonly prepared?: IPreparedLinkRouteGraph;
     readonly from: string;
     readonly to: string;
     readonly body: IAutoMovieRoutePlan.IBody;
@@ -424,7 +452,7 @@ export namespace AutoMovieGeometryEnvironment {
      */
     readonly resolveSite?: (ref: IAutoMovieRouteManner.ISiteRef) => IAutoMovieVector3 | null;
     /**
-     * Caller-supplied fluid depth lookup for a route section.
+     * Caller-supplied fluid depth lookup (scalar or certified `[lower, upper]` interval) for a route section.
      *
      * ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
      *
@@ -450,7 +478,7 @@ export namespace AutoMovieGeometryEnvironment {
     readonly fluidDepth?: (
       section: IAutoMovieEnvironmentRouteGraph.ISection,
       link: IAutoMovieEnvironmentRouteGraph.ILink,
-    ) => number | null;
+    ) => FluidDepthReading;
     /**
      * Optional observer notified whenever strict search inspects a route link.
      *
@@ -507,6 +535,8 @@ export namespace AutoMovieGeometryEnvironment {
     | "unsupported-span"
     | "depth"
     | "missing-site"
+    /** No admissible path has a total length representable in binary64 metres. */
+    | "length"
     | "disconnected";
 
   /** Physical limit or missing capability that blocked a graph route. */
@@ -1349,5 +1379,15 @@ export namespace AutoMovieGeometryEnvironment {
     props: Parameters<typeof prepareHollowedMatterInternal>[0],
   ): ReturnType<typeof prepareHollowedMatterInternal> {
     return prepareHollowedMatterInternal(props);
+  }
+
+  /**
+   * Validate and lower declarative `IWindow` profiles in an environment coupling
+   * into explicit numeric `rows`, preserving explicit numeric tables unchanged.
+   */
+  export function resolveCoupling(
+    coupling: Parameters<typeof resolveEnvironmentCouplingInternal>[0],
+  ): ReturnType<typeof resolveEnvironmentCouplingInternal> {
+    return resolveEnvironmentCouplingInternal(coupling);
   }
 }

@@ -109,46 +109,59 @@ export function evaluateDeclaredSights(
   }
   const spaceByPath = new Map<string, IEnvironmentState["layout"]["spaces"][number]>();
   for (const s of state.layout.spaces) spaceByPath.set(JSON.stringify(s.path), s);
-  const spaceBoundsById = new Map<string, IAutoMovieWorldBounds>();
-  for (const patch of state.patches) {
-    const sid: string = patch.support.spaceId;
-    let cur = spaceBoundsById.get(sid);
-    for (const pt of patch.support.boundary) {
-      const topY: number = pt.y + (patch.headroom ?? 0);
-      if (!cur) {
-        cur = {
-          min: { x: pt.x, y: pt.y, z: pt.z },
-          max: { x: pt.x, y: topY, z: pt.z },
-        };
-        spaceBoundsById.set(sid, cur);
-      } else {
-        cur = {
-          min: {
-            x: Math.min(cur.min.x, pt.x),
-            y: Math.min(cur.min.y, pt.y),
-            z: Math.min(cur.min.z, pt.z),
-          },
-          max: {
-            x: Math.max(cur.max.x, pt.x),
-            y: Math.max(cur.max.y, topY),
-            z: Math.max(cur.max.z, pt.z),
-          },
-        };
-        spaceBoundsById.set(sid, cur);
+  // Compute per-space patch bounds lazily ONLY if a sight demand actually resolves a space endpoint,
+  // mutating bounds in place to avoid per-vertex allocations.
+  let spaceBoundsById: Map<string, IAutoMovieWorldBounds> | undefined;
+  const getSpaceBounds = (spaceId: string): IAutoMovieWorldBounds | undefined => {
+    if (!spaceBoundsById) {
+      spaceBoundsById = new Map();
+      for (const patch of state.patches) {
+        const sid: string = patch.support.spaceId;
+        const headroom: number = patch.headroom ?? 0;
+        let cur = spaceBoundsById.get(sid);
+        for (const pt of patch.support.boundary) {
+          const topY: number = pt.y + headroom;
+          if (!cur) {
+            cur = {
+              min: { x: pt.x, y: pt.y, z: pt.z },
+              max: { x: pt.x, y: topY, z: pt.z },
+            };
+            spaceBoundsById.set(sid, cur);
+          } else {
+            if (pt.x < cur.min.x) cur.min.x = pt.x;
+            if (pt.y < cur.min.y) cur.min.y = pt.y;
+            if (pt.z < cur.min.z) cur.min.z = pt.z;
+            if (pt.x > cur.max.x) cur.max.x = pt.x;
+            if (topY > cur.max.y) cur.max.y = topY;
+            if (pt.z > cur.max.z) cur.max.z = pt.z;
+          }
+        }
       }
     }
-  }
+    return spaceBoundsById.get(spaceId);
+  };
   const anchorByPath = new Map<string, IAutoMovieEnvironmentAnchor>();
   for (const a of state.anchors) anchorByPath.set(JSON.stringify(a.path), a);
 
-  const transparentParts = new Set<string>();
+  const transparentParts = new Map<string, Set<string>>();
   const unmatched = new Map<string, Set<string>>();
   for (const { placement, model } of state.drawings) {
-    const clear = new Set(model.materials.filter((m) => m.opacity < 1).map((m) => m.id));
+    let clear: Set<string> | undefined;
+    for (const m of model.materials) {
+      if (m.opacity < 1) {
+        clear ??= new Set();
+        clear.add(m.id);
+      }
+    }
     const opaque = new Set<string>();
     for (const part of model.parts) {
-      if (part.material !== null && clear.has(part.material)) transparentParts.add(JSON.stringify([placement, part.id]));
-      else opaque.add(part.id);
+      if (clear && part.material !== null && clear.has(part.material)) {
+        let bucket = transparentParts.get(placement);
+        if (!bucket) transparentParts.set(placement, (bucket = new Set()));
+        bucket.add(part.id);
+      } else {
+        opaque.add(part.id);
+      }
     }
     unmatched.set(placement, opaque);
   }
@@ -190,7 +203,7 @@ export function evaluateDeclaredSights(
     } else {
       const space = spaceByPath.get(key);
       if (space) {
-        const spaceBounds = spaceBoundsById.get(space.id);
+        const spaceBounds = getSpaceBounds(space.id);
         const anchor = anchorByPath.get(key);
         const bounds: IAutoMovieWorldBounds | undefined =
           spaceBounds ??
@@ -231,10 +244,11 @@ export function evaluateDeclaredSights(
   };
 
   type Shape = IAutoMovieEnvironmentCollisionShape;
+  const hasTransparent: boolean = transparentParts.size > 0;
   const opaque = state.collisions.filter((shape) => {
     if (shape.partId === null) return true;
     unmatched.get(shape.entryId)?.delete(shape.partId);
-    return !transparentParts.has(JSON.stringify([shape.entryId, shape.partId]));
+    return !hasTransparent || !(transparentParts.get(shape.entryId)?.has(shape.partId) ?? false);
   });
   const nearby = opaque.length ? collisionIndex(opaque) : null;
   const regions = state.regions?.length ? collisionIndex(state.regions) : null;

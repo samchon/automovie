@@ -39,6 +39,72 @@ function route(xs: readonly [number, number, ...number[]], y: number = 0): IAuto
   };
 }
 
+it("selects literal and nested water paths independently of declaration order", () => {
+  const pools = [
+    { ...pool("literal", 0), waves: undefined, path: ["bay/pool"] as const },
+    { ...pool("nested", 2), waves: undefined, path: ["bay", "pool"] as const },
+    { ...pool("percent", 4), waves: undefined, path: ["bay%2Fpool"] as const },
+  ];
+  for (const waters of [pools, [...pools].reverse()]) {
+    const query = prepare({
+      waters,
+      levelOverrides: new Map([["bay%2Fpool", () => 3], ["bay/pool", () => 2]]),
+    });
+    assert.deepEqual(query.faults, []);
+    for (const [x, path, id, level] of [
+      [0, "bay%2Fpool", "literal", 3], [2, "bay/pool", "nested", 2], [4, "bay%252Fpool", "percent", 1],
+    ] as const) {
+      const hit = query.surfaceAt(x, 0, 0, { waterId: path });
+      assert.ok(hit);
+      assert.equal(hit.waterId, id);
+      assert.equal(hit.level, level);
+      assert.deepEqual(query.surfaceAt(x, 0, 0, { waterId: id }), hit);
+      assert.equal(query.localWetLineY(path, x, 0, frame), level);
+    }
+  }
+});
+
+it("matches connected rooms by literal segments for both water bounds and level findings", () => {
+  const room = (spaceId: string, path: readonly [string, ...string[]], x: number) => ({
+    spaceId, path, inside: null, declarationIndex: x, frame, faces: [], openSides: [], enclosed: true,
+    bounds: { min: { x, y: 0, z: 0 }, max: { x: x + 1, y: 3, z: 1 } },
+    volumeCubicMeters: 3, surfaceSquareMeters: 14,
+    planOuter: [{ x, y: 0 }, { x: x + 1, y: 0 }, { x: x + 1, y: 1 }, { x, y: 1 }],
+    yRange: [0, 3] as const,
+  });
+  const rooms = [room("west", ["bay/room"], 0), room("east", ["bay", "room"], 2)];
+  for (const regions of [rooms, [...rooms].reverse()]) {
+    const query = prepare({
+      regions,
+      waters: [
+        { ...pool("outside", 0), waves: undefined, regionSpaceId: "bay%2Froom" },
+        { ...pool("inside", 2), waves: undefined, regionSpaceId: "bay/room", restLevel: 2 },
+      ],
+      openPortals: [{ fromSpaceId: "west", toSpaceId: "east" }],
+    });
+    assert.deepEqual(query.faults.map(({ segments, measured }) => [segments, measured]), [
+      [["waters", "outside"], 1],
+    ]);
+    assert.match(query.faults[0]!.message, /"west".*"east"/);
+    assert.equal(query.surfaceAt(0.5, 0.5)?.waterId, "outside");
+    assert.equal(query.surfaceAt(2.5, 0.5)?.waterId, "inside");
+    assert.equal(query.surfaceAt(1.5, 0.5), null);
+  }
+});
+
+it("reserves a declared water ID before matching another pool by path", () => {
+  const owned = { ...pool("bay/pool", 0), waves: undefined, path: ["other"] as const };
+  const alias = { ...pool("alias", 2), waves: undefined, path: ["bay", "pool"] as const };
+  for (const waters of [[owned, alias], [alias, owned]]) {
+    const query = prepare({ waters, levelOverrides: new Map([["bay/pool", () => 4]]) });
+    assert.deepEqual(query.faults, []);
+    assert.equal(query.surfaceAt(0, 0, 0, { waterId: owned.id })?.level, 4);
+    assert.equal(query.surfaceAt(2, 0, 0, { waterId: alias.id })?.level, 1);
+    assert.equal(query.localWetLineY("other", 0, 0, frame), 4);
+    assert.equal(query.localWetLineY("alias", 2, 0, frame), 1);
+  }
+});
+
 it("prunes disjoint pools before level reads and preserves prepared declaration order", () => {
   for (const n of [16, 32]) {
     let builds: number = 0;

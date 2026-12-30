@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieModel,
   IAutoMovieModelPublication,
@@ -68,13 +69,17 @@ function yard(
   space?: IAutoMoviePartSpace,
   resolve?: Parameters<typeof installEnvironment>[1],
   resolveUse?: Parameters<typeof installEnvironment>[2],
+  modelView?: ReturnType<typeof createCachedModelHarness>["view"],
 ) {
   let current = entries;
-  const counts = { sources: 0, snapshots: 0, borders: 0, solids: 0 };
+  const counts = { sources: 0, snapshots: 0, spaces: 0, borders: 0, solids: 0 };
   const watched = (state: IEnvironmentState): IEnvironmentState => {
-    const { layout: { placements, ...layout }, patches, collisions } = state;
+    const { layout: { placements, spaces, ...layout }, patches, collisions } = state;
     return { ...state,
-      layout: Object.defineProperty(layout, "placements", { enumerable: true, get: () => { ++counts.snapshots; return placements; } }) as IEnvironmentState["layout"],
+      layout: { ...layout,
+        get placements() { ++counts.snapshots; return placements; },
+        get spaces() { ++counts.spaces; return spaces; },
+      },
       get collisions() { ++counts.solids; return collisions; },
       patches: patches.map((patch) => ({ ...patch, support: Object.defineProperty({ ...patch.support }, "boundary",
         { enumerable: true, get: () => { ++counts.borders; return patch.support.boundary; } }) })) };
@@ -101,7 +106,7 @@ function yard(
     },
   } as unknown as IAutoMovieCompilerRegistry;
   const request = {
-    ...((resolve || resolveUse) && { model: createCachedModelHarness().view }),
+    ...((modelView || resolve || resolveUse) && { model: modelView ?? createCachedModelHarness().view }),
     run: (_: unknown, ask: (context: unknown) => unknown) => ask(context),
   } as unknown as IAutoMovieCompilerRequest;
   return { counts, environment: AutoMovieGeometryEnvironment.install(registry, resolve, resolveUse)(request), edit(next: typeof entries) {
@@ -505,6 +510,11 @@ test("retains each yard index across edits and rejects descriptor copies of a sn
   const { environment, counts, edit } = yard();
   const first = environment.compile("yard");
   assert.ok(first.success);
+  const unread = counts.solids;
+  const invalid = environment.collisionWithin({ environment: first.value,
+    bound: { min: { x: 1, y: 0, z: 0 }, max: { x: 0, y: 1, z: 1 } } });
+  assert.ok(!invalid.success);
+  assert.equal(counts.solids, unread);
   const observe = (snapshot: IAutoMovieCompiledEnvironment) =>
     environment.collisionWithin({ environment: snapshot,
       bound: { min: { x: 0.5, y: 0.5, z: 0.5 }, max: { x: 0.5, y: 0.5, z: 0.5 } } });
@@ -533,6 +543,93 @@ test("retains each yard index across edits and rejects descriptor copies of a sn
   assert.ok(!copy.success);
   assert.deepEqual(copy.errors.map(({ producer, kind }) => [producer, kind]), [["environment.snapshot", "reference"]]);
   assert.equal(yard().environment.anchors(first.value).success, false);
+});
+
+test("pose shares path lookups across seeks and isolates edits and undo", () => {
+  for (const size of [8, 16]) {
+    const blocks: IAutoMovieEnvironmentEntry[] = Array.from({ length: size }, (_, i): IAutoMovieEnvironmentEntry => ({
+      type: "place", id: `block${i}`, place: { offset: { x: i * 2, y: 0, z: 0 } },
+      content: { type: "terrain", width: 1, depth: 1, finish, tolerance: 0.01,
+        relief: { type: "plane", risePerX: 0 } },
+    }));
+    const states = [
+      { path: ["block0"] as const, state: {}, from: 3 },
+      { path: ["missing"] as const, state: {} },
+    ];
+    const current = yard();
+    const check = (source: typeof blocks, present: boolean, cold: boolean) => {
+      current.edit(source);
+      const compiled = current.environment.compile("yard");
+      assert.ok(compiled.success);
+      const snapshot = compiled.value;
+      const fresh = yard();
+      fresh.edit(source);
+      const reference = fresh.environment.compile("yard");
+      assert.ok(reference.success);
+      const before = current.counts.snapshots;
+      const empty = current.environment.pose({ environment: snapshot });
+      assert.deepEqual(empty.value, snapshot);
+      const afterEmpty = current.counts.snapshots;
+      const expected = fresh.environment.pose({ environment: reference.value, states });
+      assert.ok(!expected.success);
+      assert.deepEqual(expected.errors.map(({ reason }) => reason), [
+        present ? "Placement block0 has no joints" : "Unknown placement block0",
+        "Unknown placement missing",
+      ]);
+      for (const at of [0, 4, 0])
+        assert.deepEqual(current.environment.pose({ environment: snapshot, states, at }), expected);
+      // One read per published snapshot, plus at most one for the first named state.
+      assert.equal(afterEmpty - before, 1);
+      assert.ok(current.counts.snapshots - afterEmpty <= 3 + Number(cold), String(current.counts.snapshots - afterEmpty));
+      return { snapshot, expected };
+    };
+    const original = check(blocks, true, true);
+    check(blocks.slice(1), false, true);
+    const before = current.counts.snapshots;
+    assert.deepEqual(current.environment.pose({ environment: original.snapshot, states }), original.expected);
+    assert.equal(current.counts.snapshots - before, 1);
+    check(blocks, true, false);
+  }
+});
+
+test("prepared ground readers share layer membership and retain old layers after deletion", () => {
+  const { environment, counts, edit } = yard();
+  const empty = environment.prepare({ environment: "yard", spaces: [], anchors: [["block"]] });
+  assert.ok(empty.success);
+  assert.deepEqual(empty.value.anchors.map(({ path }) => path), [["block"]]);
+  const unused = counts.spaces;
+  const snapshot = environment.compile("yard");
+  assert.ok(snapshot.success);
+  const spaceId = snapshot.value.spaces[0]!.id;
+  const point = { spaceId, x: 3, z: 5 };
+  const demand = { spaces: [spaceId, "missing", spaceId, "missing", "absent"], anchors: [] };
+  const before = counts.spaces;
+  const first = environment.prepare({ environment: snapshot.value, ...demand });
+  assert.ok(!first.success && first.value);
+  assert.deepEqual(first.errors.map(({ segments }) => segments), [["spaces", 1], ["spaces", 4]]);
+  const ground = first.value.read(point);
+  assert.ok(ground.success && ground.value);
+  assert.equal(ground.value.height, 0.1 * point.x);
+  for (const key of ["yard", snapshot.value]) {
+    const next = environment.prepare({ environment: key, ...demand });
+    assert.ok(!next.success && next.value);
+    assert.deepEqual(next.errors, first.errors);
+    assert.deepEqual(next.value.batch([point, point]), [ground, ground]);
+    assert.deepEqual(environment.ground({ environment: key, ...point }).value, ground.value);
+  }
+  const used = counts.spaces - before;
+  edit(entries.slice(0, 1));
+  const removed = environment.prepare({ environment: "yard", ...demand });
+  assert.ok(!removed.success && removed.value);
+  assert.deepEqual(removed.errors.map(({ segments }) => segments), [["spaces", 0], ["spaces", 1], ["spaces", 4]]);
+  assert.ok(!removed.value.read(point).success);
+  assert.deepEqual(first.value.read(point), ground);
+  edit(entries);
+  const restored = environment.prepare({ environment: "yard", ...demand });
+  assert.ok(!restored.success && restored.value);
+  assert.deepEqual(restored.errors, first.errors);
+  assert.deepEqual(restored.value.read(point), ground);
+  assert.deepEqual([unused, used], [0, 1]);
 });
 
 test("the ground of a layer and the index of the solids are prepared once for all questions", (): void => {
@@ -939,8 +1036,11 @@ describe("retained jointed doors", () => {
     return record;
   }
 
-  function createDoorHarness(partCount: number, withGround: boolean, warn = false, panel = false) {
+  function createDoorHarness(
+    partCount: number, withGround: boolean, warn = false, panel = false, neighbors = 0, retain = false,
+  ) {
     const base = buildDoorRecord(partCount, panel);
+    let placementReads: number = 0;
     let rangeReads: number = 0;
     let unitReads: number = 0;
     let prepareCalls: number = 0;
@@ -1012,6 +1112,10 @@ describe("retained jointed doors", () => {
           ...(withGround ? { grounds: ["threshold"] } : {}),
         },
       },
+      ...Array.from({ length: neighbors }, (_, i) => ({
+        type: "place", id: `wall_${i}`, place: { offset: { x: 2 * i + 1, y: 0, z: 0 } },
+        content: { type: "mass", height: 2, finish, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } },
+      })),
       ...(extraNote > 0
         ? [
             {
@@ -1091,8 +1195,9 @@ describe("retained jointed doors", () => {
     type Def = {
       name: string;
       key?: (input: unknown) => unknown;
-      execute: (context: unknown, asked: { input: unknown }) => { value: unknown };
+      execute: (context: unknown, asked: { input: unknown }, before?: unknown) => { value: unknown };
     };
+    const snapshots: environmentElementResults.ISnapshot[] = [];
     const registry = {
       register: (def: Def) => (_: unknown, asked: { input: unknown }) => {
         const key =
@@ -1102,10 +1207,16 @@ describe("retained jointed doors", () => {
               ? def.name + String(def.key(asked.input))
               : undefined;
         if (key !== undefined && kept.has(key)) return kept.get(key);
-        const answer = def.execute(ctx, asked);
-        if (panel && def.name === "environment.layout" && answer.value) {
+        const answer = def.execute(ctx, asked, retain && def.name === "environment.elements" ? snapshots.at(-1) : undefined);
+        if (def.name === "environment.elements" && answer.value)
+          snapshots.push(answer.value as environmentElementResults.ISnapshot);
+        if (def.name === "environment.layout" && answer.value) {
           const state = answer.value as IEnvironmentState;
-          layouts.set(state.layout.key, state);
+          if (panel) layouts.set(state.layout.key, state);
+          const { placements } = state.layout;
+          answer.value = { ...state, layout: { ...state.layout,
+            get placements() { ++placementReads; return placements; },
+          } };
         }
         if (key !== undefined) kept.set(key, answer);
         return answer;
@@ -1119,6 +1230,7 @@ describe("retained jointed doors", () => {
     return {
       environment,
       layouts,
+      snapshots,
       base,
       reset() {
         rangeReads = 0;
@@ -1127,6 +1239,7 @@ describe("retained jointed doors", () => {
         batchCalls = 0;
       },
       counts: () => ({ rangeReads, unitReads, prepareCalls, batchCalls }),
+      placementReads: () => placementReads,
       scene: () => lastScene,
       editUnread(next: number) {
         extraNote = next;
@@ -1134,6 +1247,42 @@ describe("retained jointed doors", () => {
       },
     };
   }
+
+  test("poses only the selected hinge beside independent static neighbors", () => {
+    for (const n of [8, 16]) {
+      const { environment, snapshots } = createDoorHarness(1, false, false, false, n, true);
+      const rest = environment.compile("yard");
+      assert.ok(rest.success);
+      const original = environment.collisionWorld(rest.value);
+      const bound = { min: { x: -1, y: 0, z: -1 }, max: { x: 3, y: 2, z: 1 } };
+      const initial = environment.collisionWithin({ environment: rest.value, bound });
+      assert.ok(initial.success);
+      const work: number[] = [];
+      for (const angle of [90, 30, 60, 0, 90]) {
+        const states = [{ path: ["door"] as const, state: { hinge: [angle] } }];
+        const posed = environment.pose({ environment: rest.value, states });
+        const fresh = createDoorHarness(1, false, false, false, n);
+        const control = fresh.environment.pose({ environment: "yard", states });
+        assert.ok(posed.success && control.success);
+        assert.ok(fresh.snapshots.at(-1)!.counts.elementsLowered >= n);
+        assert.deepEqual(posed, control);
+        assert.deepEqual(environment.display(posed.value), fresh.environment.display(control.value));
+        assert.deepEqual(environment.collisionWorld(posed.value), fresh.environment.collisionWorld(control.value));
+        assert.deepEqual(environment.collisionWithin({ environment: posed.value, bound }),
+          fresh.environment.collisionWithin({ environment: control.value, bound }));
+        assert.deepEqual(environment.anchor({ environment: posed.value, path: ["door", "threshold"] }),
+          fresh.environment.anchor({ environment: control.value, path: ["door", "threshold"] }));
+        work.push(snapshots.at(-1)!.counts.elementsLowered);
+      }
+      assert.deepEqual(environment.collisionWithin({ environment: rest.value, bound }), initial);
+      assert.deepEqual(environment.collisionWorld(rest.value), original);
+      assert.ok(snapshots[0]!.counts.elementsLowered >= n);
+      assert.ok(work.every((count) => count <= 1), JSON.stringify(work));
+      for (const snapshot of snapshots.slice(1))
+        for (let i = 0; i < n; ++i)
+          assert.equal(snapshot.elements.get(`wall_${i}`), snapshots[0]!.elements.get(`wall_${i}`));
+    }
+  });
 
   test("poses a retained named hinge through reverse seeks without moving its sibling", () => {
     const { environment, layouts } = createDoorHarness(1, false, false, true);
@@ -1231,11 +1380,13 @@ describe("retained jointed doors", () => {
 
       // Zero setup for no moves.
       h.reset();
+      const before = h.placementReads();
       const unmoved = h.environment.route({ environment: compiled.value, ...routeBase, states: [] });
       assert.ok(unmoved.success, JSON.stringify(unmoved.success ? [] : unmoved.errors));
       assert.deepEqual(h.counts(), { rangeReads: 0, unitReads: 0, prepareCalls: 0, batchCalls: 0 });
+      assert.equal(h.placementReads(), before);
 
-      // Cold moved door: 1 batch, 1 state resolution (6 range reads), 1 pose across P solids + G pose.
+      // Cold moved door: 1 batch, 1 state resolution (2 range reads: 1 per check), 1 pose across P solids + G pose.
       h.reset();
       const moved45 = h.environment.route({
         environment: compiled.value,
@@ -1243,7 +1394,7 @@ describe("retained jointed doors", () => {
         states: [{ path: ["door"], state: { hinge: [45] } }],
       });
       assert.ok(moved45.success, JSON.stringify(moved45.success ? [] : moved45.errors));
-      assert.deepEqual(h.counts(), { rangeReads: 6, unitReads: 1, prepareCalls: 1, batchCalls: 1 });
+      assert.deepEqual(h.counts(), { rangeReads: 2, unitReads: 1, prepareCalls: 1, batchCalls: 1 });
       const scene45 = h.scene();
       const doorId: string = compiled.value.placements.find((p) => p.path[0] === "door")!.id;
       const doorShapes = scene45.filter((s) => (s as { entryId: string }).entryId === doorId);
@@ -1286,7 +1437,7 @@ describe("retained jointed doors", () => {
         states: [{ path: ["door"], state: { hinge: [60] } }],
       });
       assert.ok(moved60.success);
-      assert.deepEqual(h.counts(), { rangeReads: 6, unitReads: 1, prepareCalls: 1, batchCalls: 1 });
+      assert.deepEqual(h.counts(), { rangeReads: 2, unitReads: 1, prepareCalls: 1, batchCalls: 1 });
       assert.notDeepEqual(h.scene(), scene45);
 
       h.reset();
@@ -1306,7 +1457,7 @@ describe("retained jointed doors", () => {
         states: [{ path: ["door"], state: { hinge: [120] } }],
       });
       assert.equal(invalid.success, false);
-      assert.equal(h.counts().rangeReads, 6);
+      assert.equal(h.counts().rangeReads, 2);
       assert.equal(h.counts().unitReads, 1);
       assert.ok(invalid.errors.some((e) => e.reason.includes("Coordinate outside travel")));
 
@@ -1320,7 +1471,8 @@ describe("retained jointed doors", () => {
       });
       assert.deepEqual(retainedAfterEdit, moved45);
       assert.deepEqual(h.scene(), scene45);
-      assert.equal(h.counts().rangeReads, 6);
+      assert.equal(h.counts().rangeReads, 2);
+      assert.ok(h.placementReads() - before <= 1, String(h.placementReads() - before));
     }
   }
   });
@@ -3045,4 +3197,295 @@ test("installed door routes retain water depth across terrain edits and undo", (
   assert.deepEqual(environment.linkRoute({ ...wade, environment: kept.value }), shallow);
   edit(low);
   assert.deepEqual(environment.linkRoute({ ...wade, environment: "yard" }), named);
+});
+
+test("rejects malformed missing part placement, out-of-range finish metallic/roughness, and object course while preserving siblings", () => {
+  const { environment, edit } = yard(
+    undefined,
+    undefined,
+    () => ({ success: false, value: null, errors: [] }),
+  );
+  const baseEntries: readonly IAutoMovieEnvironmentEntry[] = hall().entries;
+  // 1. Out-of-range finish metallic & roughness produce findings on the exact field segment.
+  edit([
+    ...baseEntries,
+    {
+      type: "place",
+      id: "bad-metal",
+      content: {
+        type: "mass",
+        outline: { type: "rectangle", x: 12, z: 0, width: 2, depth: 2 },
+        height: 1,
+        finish: { color: "#223344", metallic: 2, roughness: 0.4 },
+      },
+    },
+  ]);
+  const badMetal = environment.compile("yard");
+  assert.equal(badMetal.success, false);
+  assert.ok(
+    badMetal.errors.some((e) => e.segments.includes("metallic")),
+    JSON.stringify(badMetal.errors),
+  );
+
+  // 2. Malformed `{ part: undefined }` model produces finding without throwing and preserves siblings.
+  edit([
+    ...baseEntries,
+    {
+      type: "place",
+      id: "target",
+      content: {
+        type: "object",
+        model: { part: undefined } as unknown as IAutoMovieEnvironmentModelSource,
+      },
+    },
+  ]);
+  const missingPart = environment.compile("yard");
+  assert.equal(missingPart.success, false);
+  assert.ok(
+    missingPart.errors.some((e) => e.segments.includes("target")),
+    JSON.stringify(missingPart.errors),
+  );
+
+  // 3. Recovery restores clean compile with zero findings.
+  edit(baseEntries);
+  const restored = environment.compile("yard");
+  assert.equal(restored.success, true);
+});
+
+test("enforces carrier section pair vs outlines exclusivity and counted coupling validation with edit/undo parity", () => {
+  const { environment, edit, model, landing } = shuttle();
+  const baseFinish = { color: "#666666", metallic: 0.4, roughness: 0.5 };
+  const plainOutline = [
+    { x: -0.05, y: -0.1 },
+    { x: 0.05, y: -0.1 },
+    { x: 0.05, y: 0 },
+    { x: -0.05, y: 0 },
+  ] as const;
+  const pin = (y: number) => ({
+    frame: { xyz: [0, y, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "both",
+  } as const);
+  const door = { part: {
+    type: "assembly", base: "post",
+    uses: {
+      post: { part: { type: "frame", ports: { track: pin(1) }, sites: {
+        gate: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+          surface: { type: "rectangle", width: 1, depth: 0.04 }, width: 1, height: 2 },
+      } } },
+      panel: { part: { type: "leaf", ports: { pin: pin(0) },
+        element: { shape: { type: "box", width: 1, height: 2, depth: 0.04 },
+          material: "wood", weight: { type: "measured", kg: 8 } } } },
+    },
+    joins: { move: { type: "slide", from: { use: "post", name: "track" },
+      to: { use: "panel", name: "pin" }, range: [-1, 1], home: 0 } },
+    sites: { gate: { use: "post", name: "gate" } }, controls: { travel: { joint: "move" } },
+  } } as const;
+  const doorFill = { type: "model", model: door, aperture: "gate", joints: ["travel"] } as const;
+  const makeCarrier = (
+    sections: readonly Record<string, unknown>[],
+    couplings?: readonly Record<string, unknown>[],
+  ): readonly IAutoMovieEnvironmentEntry[] => [
+    {
+      id: "line",
+      type: "place",
+      content: {
+        type: "carrier",
+        way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 6 }] },
+        cars: [{ id: "car", model, rest: "A" }],
+        stops: [{ id: "A", at: 0, site: "right", landing, doors: { fill: doorFill, wall: 0.05 }, gap: 0.2 }],
+        sections: sections as never,
+        ...(couplings ? { couplings: couplings as never } : {}),
+      },
+    },
+  ];
+
+  // 1. Valid exclusive pair + sibling plain outlines compile cleanly and expose track.sections.
+  const validSections = [
+    { id: "rails", pair: { gauge: 1.0, width: 0.2, height: 0.15 }, finish: baseFinish },
+    { id: "beam", outlines: [plainOutline], finish: baseFinish },
+  ];
+  const validEntries = makeCarrier(validSections);
+  edit(validEntries);
+  const ok = environment.compile("yard");
+  assert.equal(ok.success, true, JSON.stringify(ok.success ? [] : ok.errors));
+  const trackOk = environment.track({ environment: ok.value, path: ["line"] });
+  assert.equal(trackOk.success, true);
+  assert.deepEqual(
+    trackOk.value?.sections?.map((s) => [s.id, s.outlines.length]),
+    [["rails", 2], ["beam", 1]],
+  );
+
+  // 2. Dual { pair, outlines } is rejected on pair while sibling beam survives.
+  edit(makeCarrier([
+    {
+      id: "rails",
+      pair: { gauge: 1.0, width: 0.2, height: 0.15 },
+      outlines: [plainOutline],
+      finish: baseFinish,
+    },
+    { id: "beam", outlines: [plainOutline], finish: baseFinish },
+  ]));
+  const dual = environment.compile("yard");
+  assert.equal(dual.success, false);
+  assert.ok(
+    dual.errors.some((e) => e.segments.at(-2) === "rails" && e.segments.at(-1) === "pair"),
+    JSON.stringify(dual.errors),
+  );
+  const trackDual = environment.track({ environment: dual.value!, path: ["line"] });
+  assert.deepEqual(trackDual.value?.sections?.map((s) => s.id), ["beam"]);
+
+  // 3. Absent {} (neither pair nor outlines) is rejected on outlines while sibling beam survives.
+  edit(makeCarrier([
+    { id: "rails", finish: baseFinish },
+    { id: "beam", outlines: [plainOutline], finish: baseFinish },
+  ]));
+  const absent = environment.compile("yard");
+  assert.equal(absent.success, false);
+  assert.ok(
+    absent.errors.some((e) => e.segments.at(-2) === "rails" && e.segments.at(-1) === "outlines"),
+    JSON.stringify(absent.errors),
+  );
+  const trackAbsent = environment.track({ environment: absent.value!, path: ["line"] });
+  assert.deepEqual(trackAbsent.value?.sections?.map((s) => s.id), ["beam"]);
+
+  // 4. Positive counted coupling with real resolvable door & car compiles cleanly; varying only factor rejects invalid counts.
+  const countedCoupling = (factor: number) => [
+    {
+      type: "sum",
+      terms: [
+        { coordinate: { thing: ["stops", "A", "doors"], joint: "travel" }, factor, count: true },
+        { coordinate: { thing: ["stops", "A"], joint: "car" }, factor: 1, count: true },
+      ],
+      range: { least: 0, most: 0 },
+    },
+  ];
+  edit(makeCarrier(validSections, countedCoupling(10)));
+  const okCount = environment.compile("yard");
+  assert.equal(okCount.success, true, JSON.stringify(okCount.success ? [] : okCount.errors));
+
+  for (const badFactor of [-1, 0, 1.5]) {
+    edit(makeCarrier(validSections, countedCoupling(badFactor)));
+    const badCount = environment.compile("yard");
+    assert.equal(badCount.success, false);
+    assert.equal(badCount.errors.length, 1, JSON.stringify(badCount.errors));
+    assert.deepEqual(badCount.errors[0]!.segments.slice(-3), ["terms", 0, "factor"]);
+    assert.deepEqual(
+      environment.track({ environment: badCount.value!, path: ["line"] }).value?.sections?.map((s) => s.id),
+      ["rails", "beam"],
+    );
+  }
+
+  // 5. Undo restores original valid pair + beam + counted coupling state identically.
+  edit(makeCarrier(validSections, countedCoupling(10)));
+  const undoneCount = environment.compile("yard");
+  assert.equal(undoneCount.success, true);
+  edit(validEntries);
+  const undone = environment.compile("yard");
+  assert.equal(undone.success, true);
+  assert.deepEqual(
+    environment.track({ environment: undone.value, path: ["line"] }).value?.sections,
+    trackOk.value?.sections,
+  );
+});
+
+test("reports non-part outlined opening frame excess once at fill without resizing or penalizing arches", () => {
+  const harness = createCachedModelHarness();
+  const { environment, edit } = yard(undefined, undefined, undefined, harness.view);
+  const makeBuilding = (
+    width: number,
+    height: number,
+    outline: readonly { readonly x: number; readonly y: number }[],
+  ): readonly IAutoMovieEnvironmentEntry[] => {
+    const modelId = `pane-${width}-${height}`;
+    const modelDecl = {
+      type: "model" as const,
+      id: modelId,
+      name: modelId,
+      draw: { family: "pane", units: {} },
+      parts: [{ id: "panel", shape: { type: "box" as const, width, height, depth: 0.04 } }],
+      physics: null,
+    };
+    harness.set(modelDecl);
+    harness.set(modelDecl, [
+      { type: "environment", id: "yard" },
+      { type: "place", id: "house" },
+    ]);
+    return [
+      {
+        id: "house",
+        type: "place",
+        content: {
+          type: "building",
+          wallThickness: 0.15,
+          slabThickness: 0.1,
+          finish,
+          floor: finish,
+          stairs: [],
+          levels: [
+            {
+              id: "ground",
+              height: 3,
+              rooms: [
+                { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } },
+              ],
+              openings: [
+                {
+                  id: "exit",
+                  kind: "door",
+                  wall: { from: "hall", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },
+                  along: { align: "center", offset: 0 },
+                  sill: 0,
+                  outline,
+                  fill: { type: "model", model: { type: "reference", target: "model", id: modelId } },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+  };
+  const rectOutline = [
+    { x: -0.5, y: 0 },
+    { x: 0.5, y: 0 },
+    { x: 0.5, y: 2 },
+    { x: -0.5, y: 2 },
+  ] as const;
+  const archOutline = [
+    { x: -0.5, y: 0 },
+    { x: 0.5, y: 0 },
+    { x: 0.5, y: 1.5 },
+    { x: 0.35, y: 1.85 },
+    { x: 0, y: 2 },
+    { x: -0.35, y: 1.85 },
+    { x: -0.5, y: 1.5 },
+  ] as const;
+
+  // 1. Exact fit rectangular outline and arched outline both compile with zero errors.
+  edit(makeBuilding(1, 2, rectOutline));
+  const okRect = environment.compile("yard");
+  assert.equal(okRect.success, true, JSON.stringify(okRect.success ? [] : okRect.errors));
+
+  edit(makeBuilding(1, 2, archOutline));
+  const okArch = environment.compile("yard");
+  assert.equal(okArch.success, true, JSON.stringify(okArch.success ? [] : okArch.errors));
+
+  // 2. Oversize width (1.2 m), oversize height (2.2 m), and both each emit exactly 1 finding at fill without resizing.
+  for (const [w, h] of [[1.2, 2], [1, 2.2], [1.2, 2.2]] as const) {
+    edit(makeBuilding(w, h, rectOutline));
+    const bad = environment.compile("yard");
+    assert.equal(bad.success, false);
+    assert.equal(bad.errors.length, 1, JSON.stringify(bad.errors));
+    const err = bad.errors[0]!;
+    assert.equal(err.kind, "placement");
+    assert.ok(err.segments.includes("exit") && err.segments.includes("fill"), JSON.stringify(err));
+    const pane = bad.value!.placements.find(({ path }) => path.at(-1) === "exit");
+    assert.ok(pane?.bounds);
+    assert.ok(Math.abs(pane.bounds.max.x - pane.bounds.min.x - w) < 1e-9);
+    assert.ok(Math.abs(pane.bounds.max.y - pane.bounds.min.y - h) < 1e-9);
+  }
+
+  // 3. Undo restores clean compile with zero findings.
+  edit(makeBuilding(1, 2, rectOutline));
+  const restored = environment.compile("yard");
+  assert.equal(restored.success, true);
 });

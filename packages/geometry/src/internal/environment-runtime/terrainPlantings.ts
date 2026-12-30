@@ -59,21 +59,24 @@ export function terrainPlantings(
     return;
   }
   const { report } = builder;
+  if (!rows.length) return;
   const parcel: string = seed;
   const { width, depth } = drawing.rule.extent;
   const { y } = frame.position;
   const world = preparePoint(frame);
   const composeWorld = prepareCompose(frame);
-  const zones = collisionIndex(exclusions.map(({ ring, holes = [], water }) => ({
-    water,
-    bounds: planBounds(ring, 0),
-    contains: prepareSurfaceContainsPoint(ring),
-    islands: holes.map((hole) => prepareSurfaceContainsPoint(hole)),
-    edges: collisionIndex([ring, ...holes].flatMap((loop) => loop.map((p, i) => {
-      const end = loop[(i + 1) % loop.length]!;
-      return { bounds: planBounds([p, end], 0), nearest: prepareClosestPointOnSegmentXZ(p, end) };
-    }))),
-  })));
+  const zones = exclusions.length
+    ? collisionIndex(exclusions.map(({ ring, holes = [], water }) => ({
+        water,
+        bounds: planBounds(ring, 0),
+        contains: prepareSurfaceContainsPoint(ring),
+        islands: holes.map((hole) => prepareSurfaceContainsPoint(hole)),
+        edges: collisionIndex([ring, ...holes].flatMap((loop) => loop.map((p, i) => {
+          const end = loop[(i + 1) % loop.length]!;
+          return { bounds: planBounds([p, end], 0), nearest: prepareClosestPointOnSegmentXZ(p, end) };
+        }))),
+      })))
+    : null;
   const seen = new Set<string>();
   const vertical = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   for (const row of rows) builder.attempt([...field, row.id], () => plant(row));
@@ -223,24 +226,36 @@ export function terrainPlantings(
         return false;
       const { footing } = s;
       const covers: NonNullable<ITerrainExclusion["water"]>[] = [];
-      const bounds = planBounds([q], radius);
-      for (const { water, contains, islands, edges } of zones(bounds)) {
-        if (edges(bounds).some(({ nearest }) => {
-          const p = nearest(q);
-          return hypotBinary64(q.x - p.x, q.z - p.z) <= radius;
-        })) return false;
-        if (!contains(q) || islands.some((inside) => inside(q))) continue;
-        if (!water || !footing?.depth) return false;
-        covers.push(water);
+      if (zones) {
+        const bounds: IAutoMovieWorldBounds = {
+          min: { x: q.x - radius, y: 0, z: q.z - radius },
+          max: { x: q.x + radius, y: 0, z: q.z + radius },
+        };
+        for (const { water, contains, islands, edges } of zones(bounds)) {
+          if (edges(bounds).some(({ nearest }) => {
+            const p = nearest(q);
+            return hypotBinary64(q.x - p.x, q.z - p.z) <= radius;
+          })) return false;
+          if (!contains(q) || islands.some((inside) => inside(q))) continue;
+          if (!water || !footing?.depth) return false;
+          covers.push(water);
+        }
       }
       const unknown = covers.filter((water) => water.depth === undefined);
       for (const water of unknown) bottomless.add(water);
       if (unknown.length) return false;
       const under: number = Math.max(0, ...covers.map((water) => water.depth!));
       const up = height.least + (height.most - height.least) * heights.float(i);
+      let sampledHeight: number | undefined;
       if (footing) {
-        const normal = footing.slope ? ground.sample(q.x, q.z).normal : null;
-        const wrong = plantMisfits(footing, { slope: normal && slopeAngle(normal), depth: under, size: up });
+        const sampled = footing.slope ? ground.sample(q.x, q.z) : null;
+        if (sampled) sampledHeight = sampled.height;
+        const normal = sampled?.normal;
+        const wrong = plantMisfits(footing, {
+          slope: normal ? slopeAngle(normal) : null,
+          depth: under,
+          size: up,
+        });
         for (const misfit of wrong) {
           const at = [s.id, "footing", misfit.measure];
           const last = misfits.get(at.join("/"));
@@ -256,7 +271,7 @@ export function terrainPlantings(
         rotation = multiply(tilt(angle), rotation);
       }
       const plantKey: string = String(i);
-      const translation = { ...point, y: ground.height(q.x, q.z) - under - y };
+      const translation = { ...point, y: (sampledHeight ?? ground.height(q.x, q.z)) - under - y };
       const plantScale = { x: across, y: up, z: across };
       transforms.push({ id: plantKey, prototype: s.id, rotation, scale: plantScale,
         translation,

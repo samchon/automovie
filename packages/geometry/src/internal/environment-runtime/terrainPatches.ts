@@ -26,9 +26,11 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { ITerrainExclusion } from "./ITerrainExclusion";
 import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
+import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
 import { environmentPatch } from "./environmentPatch";
+import { planBounds } from "./planBounds";
 import { planOverlap } from "./planOverlap";
 import { planPieces } from "./planPieces";
 import { routeLink } from "./routeLink";
@@ -241,7 +243,17 @@ export function terrainPatches(
     { type: "rectangle", x: 0, z: 0, width, depth },
     frame,
   );
-  const holes: { readonly ring: IAutoMovieVector3[]; readonly inner?: IAutoMovieVector3[][]; readonly pieces: Face["pieces"] }[] = [];
+  const holes: {
+    readonly ring: IAutoMovieVector3[];
+    readonly inner?: IAutoMovieVector3[][];
+    readonly pieces: Face["pieces"];
+    readonly pieceBounds: ReturnType<typeof planBounds>[];
+    readonly bounds: ReturnType<typeof planBounds>;
+  }[] = [];
+  const faceBounds = new Map<
+    Face,
+    { readonly bounds: ReturnType<typeof planBounds>; readonly pieceBounds: ReturnType<typeof planBounds>[] }
+  >();
   const exclusions: ITerrainExclusion[] = [];
   /** Which feature lays each bed. */
   const names: string[] = [];
@@ -256,7 +268,8 @@ export function terrainPatches(
   const inside = prepareSurfaceContainsPoint(footprint.boundary);
   function remove(name: string, ring: IAutoMovieVector3[], inner: IAutoMovieVector3[][]): void {
     const face = cut(name, ring, null, undefined, inner);
-    holes.push({ ring, inner, pieces: face.pieces });
+    const meta = faceBoundsOf(face, ring);
+    holes.push({ ring, inner, pieces: face.pieces, pieceBounds: meta.pieceBounds, bounds: meta.bounds });
     features.push(face);
     exclusions.push({ ring, holes: inner });
   }
@@ -336,7 +349,8 @@ export function terrainPatches(
       slopeZ: 0,
     }, inner);
     lay(water.id, beds);
-    holes.push({ ring, inner, pieces: face.pieces });
+    const waterMeta = faceBoundsOf(face, ring);
+    holes.push({ ring, inner, pieces: face.pieces, pieceBounds: waterMeta.pieceBounds, bounds: waterMeta.bounds });
     features.push(face);
     const depthVal: number | undefined = bedDepth(water.depth, at);
     exclusions.push({ ring, holes: inner, water: { path: ["water", water.id], depth: depthVal } });
@@ -394,11 +408,15 @@ export function terrainPatches(
     // It may flow into another water and over the border of the parcel.
     apart("Stream " + stream.id, face, at);
     lay(stream.id, beds);
-    holes.push({ ring, pieces: face.pieces });
+    const streamMeta = faceBoundsOf(face, ring);
+    holes.push({ ring, pieces: face.pieces, pieceBounds: streamMeta.pieceBounds, bounds: streamMeta.bounds });
     features.push(face);
     exclusions.push({ ring, water: { path: ["streams", stream.id], depth: bedDepth(stream.depth, at) } });
   });
   const faces: IEnvironmentState.ITerrain["faces"] = [...features];
+  // All holes (terrainCuts, holes, open pads, waters, streams) are finalized before paths,
+  // regions, and open ground call carve(); index them once so disjoint holes are skipped in O(log H).
+  const holeIndex = holes.length > 4 ? collisionIndex(holes) : null;
   const pathFaces: Face[] = [];
   each("paths", terrain.paths, (path, at) => {
     const points = path.points.map(stand);
@@ -447,7 +465,9 @@ export function terrainPatches(
   });
   terrainGrades(rule, names, (reason) => tell([], reason));
   const ground = prepareGroundRule(rule);
-  const voids = holes.flatMap(({ pieces }) => pieces.map((piece) => prepareSurfaceContainsPoint(piece)));
+  const voids = terrain.amenities?.length
+    ? holes.flatMap(({ pieces }) => pieces.map((piece) => prepareSurfaceContainsPoint(piece)))
+    : [];
   each("amenities", terrain.amenities, (point, at) => {
     const p = place({ x: point.at.x, y: 0, z: point.at.z });
     // It stands at the height that the ground would have there.
@@ -466,24 +486,31 @@ export function terrainPatches(
   );
   surfaces.unshift(...open);
   // A way without a face of its own goes over the piece of the ground that it lies on.
-  const pieces = open.map(({ name, ring }) => ({
-    name,
-    contains: prepareSurfaceContainsPoint(ring),
-  }));
   const plain: string = entry + "/" + TERRAIN_PIECES.ground;
-  const laid = ways.map((way) => ({
-    ...way,
-    sections: way.sections.map((section) => {
-      if (section.surfaceId !== plain) return section;
-      const [a, b] = [section.points[0]!, section.points.at(-1)!];
-      const piece = pieces.find(({ contains }) =>
-        contains({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }),
-      );
-      return piece
-        ? { ...section, surfaceId: entry + "/" + piece.name }
-        : section;
-    }),
-  }));
+  const needsPlainLookup: boolean = ways.some((way) =>
+    way.sections.some((section) => section.surfaceId === plain),
+  );
+  const pieces = needsPlainLookup
+    ? open.map(({ name, ring }) => ({
+        name,
+        contains: prepareSurfaceContainsPoint(ring),
+      }))
+    : [];
+  const laid = needsPlainLookup
+    ? ways.map((way) => ({
+        ...way,
+        sections: way.sections.map((section) => {
+          if (section.surfaceId !== plain) return section;
+          const [a, b] = [section.points[0]!, section.points.at(-1)!];
+          const piece = pieces.find(({ contains }) =>
+            contains({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }),
+          );
+          return piece
+            ? { ...section, surfaceId: entry + "/" + piece.name }
+            : section;
+        }),
+      }))
+    : ways;
   for (const surface of surfaces) patches.push(environmentPatch(entry, entry, {
     id: surface.name, polygon: surface.ring, holes: surface.holes, height: rule,
     kind: "floor", ...(surface.finish.material ? { material: surface.finish.material } : {}),
@@ -547,6 +574,12 @@ export function terrainPatches(
   function carve(
     name: string, ring: IAutoMovieVector3[], inner: IAutoMovieVector3[][], finish: IAutoMovieEnvironmentFinish, at: Path,
   ): (typeof surfaces)[number][] {
+    if (!holes.length) return [{ name, ring, holes: inner, finish }];
+    const ringBounds = planBounds(ring, 0);
+    const nearHoles = holeIndex
+      ? holeIndex(ringBounds)
+      : holes.filter(({ bounds }) => overlapXZ(ringBounds, bounds));
+    if (!nearHoles.length) return [{ name, ring, holes: inner, finish }];
     const flat = (points: IAutoMovieVector3[]) => points.map((p) => ({
       x: p.x,
       y: p.z,
@@ -554,9 +587,13 @@ export function terrainPatches(
     const deep = (
       points: readonly { x: number; y: number }[],
     ): IAutoMovieVector3[] => points.map((p) => ({ x: p.x, y: 0, z: p.y }));
-    const own = holes.length ? planPieces(ring, [], name) : [];
-    const cuts = holes.filter(({ pieces }) =>
-      own.some((piece) => pieces.some((other) => planOverlap(piece, other) > 0)),
+    const own = planPieces(ring, [], name);
+    const ownBounds = own.map((piece) => planBounds(piece, 0));
+    const cuts = nearHoles.filter(({ pieces, pieceBounds }) =>
+      own.some((piece, i) => {
+        const pb = ownBounds[i]!;
+        return pieces.some((other, j) => overlapXZ(pb, pieceBounds[j]!) && planOverlap(piece, other) > 0);
+      }),
     );
     if (!cuts.length) return [{ name, ring, holes: inner, finish }];
     const left = combinePlanarRegions(
@@ -601,6 +638,34 @@ export function terrainPatches(
     return area;
   }
 
+  function faceBoundsOf(
+    face: Face,
+    fallbackRing?: readonly IAutoMovieVector3[],
+  ): { readonly bounds: ReturnType<typeof planBounds>; readonly pieceBounds: ReturnType<typeof planBounds>[] } {
+    let meta = faceBounds.get(face);
+    if (!meta) {
+      const pieceBounds = face.pieces.map((piece) => planBounds(piece, 0));
+      let minX = Infinity;
+      let minZ = Infinity;
+      let maxX = -Infinity;
+      let maxZ = -Infinity;
+      for (const b of pieceBounds) {
+        if (b.min.x < minX) minX = b.min.x;
+        if (b.min.z < minZ) minZ = b.min.z;
+        if (b.max.x > maxX) maxX = b.max.x;
+        if (b.max.z > maxZ) maxZ = b.max.z;
+      }
+      const bounds = pieceBounds.length
+        ? { min: { x: minX, y: 0, z: minZ }, max: { x: maxX, y: 0, z: maxZ } }
+        : fallbackRing?.length
+          ? planBounds(fallbackRing, 0)
+          : { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
+      meta = { bounds, pieceBounds };
+      faceBounds.set(face, meta);
+    }
+    return meta;
+  }
+
   function cut(
     name: string,
     ring: IAutoMovieVector3[],
@@ -608,7 +673,19 @@ export function terrainPatches(
     crossed?: (reason: string) => void,
     inner: IAutoMovieVector3[][] = [],
   ): Face {
-    return { name, pieces: planPieces(ring, inner, name, crossed), finish };
+    const face: Face = { name, pieces: planPieces(ring, inner, name, crossed), finish };
+    faceBoundsOf(face, ring);
+    return face;
+  }
+
+  function overlapXZ(
+    a: ReturnType<typeof planBounds>,
+    b: ReturnType<typeof planBounds>,
+  ): boolean {
+    return (
+      a.min.x <= b.max.x && a.max.x >= b.min.x &&
+      a.min.z <= b.max.z && a.max.z >= b.min.z
+    );
   }
 
   /** Tell where a water has no ground under it. */
@@ -619,9 +696,13 @@ export function terrainPatches(
   }
 
   function meets(a: Face, b: Face): boolean {
-    return a.pieces.some((part) =>
-      b.pieces.some((piece) => planOverlap(part, piece) > 0),
-    );
+    const ma = faceBoundsOf(a);
+    const mb = faceBoundsOf(b);
+    if (!overlapXZ(ma.bounds, mb.bounds)) return false;
+    return a.pieces.some((part, i) => {
+      const ba = ma.pieceBounds[i]!;
+      return b.pieces.some((piece, j) => overlapXZ(ba, mb.pieceBounds[j]!) && planOverlap(part, piece) > 0);
+    });
   }
 
   /** The stated depth of a water. One under 0 is passed over. */

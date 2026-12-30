@@ -1,9 +1,16 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentReader, IAutoMoviePassageObstacle,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentPassage,
+  IAutoMovieEnvironmentReader,
+  IAutoMoviePassageObstacle,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { pathNode } from "../path-tree/pathNode";
 import type { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -1386,14 +1393,34 @@ test("releases a piece of a wall as a placement", (): void => {
   assert.ok(faults[0]!.message.includes("bad-panel"));
   assert.ok(faults[0]!.message.includes("front-door"));
 
-  // Valid piece is emitted as an independent rest placement with exact 0.4 m³, 2.0 m³ wall, 800 kg.
-  assert.equal(state.releasedPieces?.length, 1);
-  const piece = state.releasedPieces![0]!;
-  assert.equal(piece.releaseId, "breach-panel");
-  assert.ok(Math.abs(piece.volumeCubicMeters - 0.4) < 1e-9);
-  assert.ok(Math.abs(piece.remainingWallVolumeCubicMeters - 2.0) < 1e-9);
-  assert.ok(Math.abs(piece.massKg! - 800) < 1e-9);
-  assert.ok(state.layout.placements.some((p) => p.id === piece.id));
+  // The valid piece is a placement of its own with one drawing and one solid of 2 m x 1 m x 0.2 m.
+  const wall = state.layers[0]!.boundaries.findIndex((b) => b.elements.some((e) => e.endsWith("/releases/breach-panel")));
+  const face = state.layers[0]!.boundaries[wall]!.face!;
+  const piece = state.layout.placements.find((p) => p.path.at(-1) === "breach-panel")!;
+  assert.deepEqual(piece.path.slice(-2), ["releases", "breach-panel"]);
+  assert.equal(state.layout.placements.filter((p) => p.path.at(-1) === "bad-panel").length, 0);
+  assert.equal(state.drawings.filter((d) => d.placement === piece.id).length, 1);
+  assert.equal(state.collisions.filter((s) => s.entryId === piece.id).length, 1);
+  const { max, min } = piece.bounds!;
+  const size = (["x", "y", "z"] as const).map((k) => max[k] - min[k]);
+  for (const [i, want] of [2, 1, 0.2].entries()) assert.ok(Math.abs(size[i]! - want) < 1e-9);
+
+  // At rest every point of the wall lies in one solid and only the door is open. Once a body
+  // stands for the placement, the picture and the obstacle of the piece are gone and nothing else.
+  const solids = state.collisions.filter((s) => s.entryId.includes("/walls/" + wall + "/"));
+  const onFace = preparePoint({ position: face.origin, rotation: face.rotation });
+  const met = (rows: typeof solids, x: number, y: number): number => {
+    const p = onFace({ x, y, z: 0 });
+    return rows.filter(({ bounds: { min, max } }) =>
+      (["x", "y", "z"] as const).every((k) => p[k] > min[k] && p[k] < max[k])).length;
+  };
+  const taken = solids.filter((s) => s.entryId !== piece.id);
+  for (let x = 0.35; x < 3.7; x += 0.3) for (let y = 0.15; y < 2.9; y += 0.3) {
+    const door = x > 0.2 && x < 1.2 && y < 2.1;
+    const panel = x > 1.8 && x < 3.8 && y > 0.5 && y < 1.5;
+    assert.equal(met(solids, x, y), door ? 0 : 1, x + ", " + y);
+    assert.equal(met(taken, x, y), door || panel ? 0 : 1, x + ", " + y);
+  }
 
   // 2. Timed pre-release vs post-release state: before release instant (t = 2 < 5), wall draws
   //    uncut face area (12 m²) with zero inner seam, portal is closed, 1 obstacle & 800 kg mass;
@@ -1577,4 +1604,206 @@ test("states one house in both ways", (): void => {
   const regionSolids = asRegions.collisions.filter((c) => c.geometry.kind !== "ground").length;
   assert.ok(buildingSolids > 0);
   assert.equal(regionSolids, 0);
+});
+
+test("reuses retained ground preparation across environment.prepare calls and turned layers", () => {
+  for (const n of [8, 16]) {
+    let groundRuleReads: number = 0;
+    const entries: IAutoMovieEnvironmentDeclaration["entries"] = Array.from({ length: n }, (_, i) => ({
+      type: "place",
+      id: `deck_${i}`,
+      place: { offset: { x: i * 10, y: 0, z: 0 } },
+      content: {
+        type: "terrain",
+        width: 6,
+        depth: 6,
+        tolerance: 0.25,
+        finish: { color: "#667755" },
+        relief: { type: "plane", height: i * 0.5 },
+      },
+    }));
+    const ctx = {
+      digest: digestTestContent,
+      member: () => ({
+        id: "campus",
+        field: (name: string) =>
+          name === "entries" ? { value: entries } : undefined,
+      }),
+    };
+    type Def = {
+      name: string;
+      execute: (context: unknown, asked: unknown) => unknown;
+    };
+    const cache = new Map<string, unknown>();
+    const env = AutoMovieGeometryEnvironment.install({
+      register: (def: Def) => (_: unknown, asked: { readonly input?: { readonly key?: string } }) => {
+        const k = def.name + ":" + String(asked?.input?.key ?? "");
+        if (def.name === "environment.place" && cache.has(k)) return cache.get(k);
+        const res = def.execute(ctx, asked) as {
+          readonly success: boolean;
+          readonly value: { readonly state?: IEnvironmentState } | null;
+        };
+        if (def.name === "environment.layout" && res.value) {
+          const state = res.value as unknown as IEnvironmentState;
+          const instrumented = state.patches.map((patch) => {
+            const rawRule = patch.rule;
+            return {
+              ...patch,
+              get rule() {
+                ++groundRuleReads;
+                return rawRule;
+              },
+            };
+          });
+          (state as { patches: IEnvironmentState["patches"] }).patches = instrumented;
+        }
+        if (def.name === "environment.place") cache.set(k, res);
+        return res;
+      },
+    } as unknown as IAutoMovieCompilerRegistry)({
+      run: (_: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+    } as unknown as IAutoMovieCompilerRequest);
+
+    const compiled = env.compile("campus");
+    assert.equal(compiled.success, true);
+    const spaceId = `campus/deck_${n - 1}`;
+    groundRuleReads = 0;
+
+    const prep1 = env.prepare({
+      environment: compiled.value,
+      spaces: [spaceId],
+      anchors: [],
+    });
+    assert.equal(prep1.success, true);
+    const hit1 = prep1.value.read({ spaceId, x: (n - 1) * 10, z: 0 });
+    assert.equal(hit1.success, true);
+    assert.ok(hit1.value !== null && Math.abs(hit1.value.height - (n - 1) * 0.5) <= 1e-9);
+    const readsAfterFirst = groundRuleReads;
+    // Only the queried space's patch is prepared (O(1) independent of N = 8, 16).
+    assert.ok(readsAfterFirst <= 8, `expected <= 8 rule reads for 1 queried space of ${n}, got ${readsAfterFirst}`);
+
+    // A second prepare() + ground() on the same retained environment reuses the prepared space with 0 rebuilds.
+    const prep2 = env.prepare({
+      environment: compiled.value,
+      spaces: [spaceId],
+      anchors: [],
+    });
+    assert.equal(prep2.success, true);
+    const readsBeforeSecondRead = groundRuleReads;
+    // Calling env.prepare() alone triggers zero ground rebuilds!
+    assert.equal(readsBeforeSecondRead, readsAfterFirst);
+    const hit2 = prep2.value.read({ spaceId, x: (n - 1) * 10, z: 0 });
+    assert.deepEqual(hit2, hit1);
+    const direct = env.ground({ environment: compiled.value, spaceId, x: (n - 1) * 10, z: 0 });
+    assert.equal(direct.success, true);
+    assert.deepEqual(direct.value, hit1.value);
+    assert.ok(groundRuleReads - readsAfterFirst <= 6, `expected read-only rule accesses without rebuild, got delta ${groundRuleReads - readsAfterFirst}`);
+  }
+});
+
+test("checks open connected region water levels without preparing wave spectra", () => {
+  const invalidSea = {
+    type: "sea" as const,
+    seed: "basin",
+    wind: { x: 0, y: 0, z: 0 },
+    shortest: 1,
+    count: 16,
+    choppiness: 0.5,
+    level: 0,
+  };
+  const validSea = {
+    type: "sea" as const,
+    seed: "basin",
+    wind: { x: 6, y: 0, z: 0 },
+    shortest: 1,
+    count: 16,
+    choppiness: 0.5,
+    level: 0,
+  };
+  const faults: EnvironmentFault[] = [];
+  const state = environmentLayout(
+    {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "canal",
+        entries: [
+          {
+            type: "place",
+            id: "lockA",
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 }, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "lockB",
+            place: { offset: { x: 5, y: 0, z: 0 } },
+            content: {
+              type: "enclosed",
+              extrude: { outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 }, height: 3 },
+            },
+          },
+          {
+            type: "place",
+            id: "basin",
+            content: {
+              type: "terrain",
+              width: 20,
+              depth: 20,
+              tolerance: 0.25,
+              finish: { color: "#556644" },
+              relief: { type: "plane", height: 0 },
+              water: [
+                {
+                  id: "wA",
+                  height: 1.0,
+                  depth: 1,
+                  grade: { cut: 1, fill: 1 },
+                  region: ["lockA"],
+                  finish: { color: "#2266aa" },
+                  outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 },
+                  waves: invalidSea,
+                },
+                {
+                  id: "wB",
+                  height: 1.5,
+                  depth: 1,
+                  grade: { cut: 1, fill: 1 },
+                  region: ["lockB"],
+                  finish: { color: "#2266aa" },
+                  outline: { type: "rectangle", x: 5, z: 0, width: 4, depth: 4 },
+                  waves: validSea,
+                },
+              ],
+            },
+          },
+        ],
+        links: [{ id: "gate", from: ["lockA"], to: ["lockB"], width: 1.5, height: 2.5 }],
+      },
+    },
+    digestTestContent,
+    (fault) => { faults.push(fault); },
+  );
+  assert.equal(state.waters?.length, 2);
+  // Water level mismatch across open connected regions is reported without eagerly preparing wave spectra.
+  assert.ok(faults.some((f) => f.message.includes("water levels differing by 0.5 m")), JSON.stringify(faults.map((f) => f.message)));
+  assert.equal(
+    faults.some((f) => f.message.includes("wave field cannot be prepared")),
+    false,
+    JSON.stringify(faults.map((f) => f.message)),
+  );
+  // Preparing water queries on demand prepares each water body once and reports the invalid wave field.
+  let wavePreps: number = 0;
+  const waterQuery = AutoMovieGeometryEnvironment.prepareWaterQuery({
+    waters: state.waters!,
+    regions: state.regions,
+    openPortals: [{ fromSpaceId: "canal/lockA", toSpaceId: "canal/lockB" }],
+    onWavesPrepared: () => { ++wavePreps; },
+  });
+  assert.equal(wavePreps, 2);
+  assert.ok(waterQuery.faults.some((f) => f.message.includes("wave field cannot be prepared")));
+  assert.ok(waterQuery.faults.some((f) => f.message.includes("water levels differing by 0.5 m")));
 });

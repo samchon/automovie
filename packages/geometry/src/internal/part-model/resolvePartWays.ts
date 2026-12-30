@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentTrack,
   IAutoMoviePartSpace,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -7,6 +8,7 @@ import type {
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import type { ICarrierCourse } from "../environment-runtime/ICarrierCourse";
 import { carrierCourse } from "../environment-runtime/carrierCourse";
+import { carrierPairOutlines } from "../environment-runtime/carrierPairOutlines";
 import { carrierRun } from "../environment-runtime/carrierRun";
 import { environmentFrame } from "../environment-runtime/environmentFrame";
 import { environmentSolid } from "../environment-runtime/environmentSolid";
@@ -128,6 +130,7 @@ export function resolvePartWays(
     const along = (group: Map<string, number>): Record<string, number> =>
       Object.fromEntries(Array.from(group, ([key, at]) => [key, at - start]));
     const sections: Way["sections"][number][] = [];
+    const trackSections: IAutoMovieEnvironmentTrack.ISection[] = [];
     const names = new Set<string>();
     for (const [k, section] of (source.sections ?? []).entries()) {
       const where = ["ways", index, "sections", k];
@@ -141,7 +144,21 @@ export function resolvePartWays(
         tell("range", [...where, "segments"], "Expected a positive whole count.", segments);
         continue;
       }
-      const forms = outlines.flatMap((outline, i) => {
+      if (section.pair !== undefined && outlines !== undefined) {
+        tell("conflict", [...where, "pair"], "A carrier section cannot declare both outlines and pair.", name);
+        continue;
+      }
+      const sourceOutlines = section.pair !== undefined
+        ? carrierPairOutlines(section.pair, (key, reason, value) =>
+            tell("range", [...where, "pair", key], reason, value),
+          )
+        : (outlines ?? null);
+      if (sourceOutlines === null) {
+        if (section.pair === undefined)
+          tell("missing", [...where, "outlines"], "A carrier section must declare either outlines or pair.", name);
+        continue;
+      }
+      const forms = sourceOutlines.flatMap((outline, i) => {
         const report = (reason: string): void => tell("range", [...where, "outlines", i], reason, name);
         try {
           return carrierRun(table, outline, 0, table.length, segments, report);
@@ -151,13 +168,24 @@ export function resolvePartWays(
           return [];
         }
       });
-      if (forms.length) sections.push({
-        source: section, ...environmentSolid(name, finish, forms, environmentFrame()),
-      });
+      if (forms.length) {
+        sections.push({
+          source: section, ...environmentSolid(name, finish, forms, environmentFrame()),
+        });
+        trackSections.push({ id: name, outlines: sourceOutlines });
+      }
     }
     ways.push({
       path: [id],
-      track: { id, frame: environmentFrame(), path, length: table.length, rest: along(cars), stops: along(stops) },
+      track: {
+        id,
+        frame: environmentFrame(),
+        path,
+        length: table.length,
+        rest: along(cars),
+        stops: along(stops),
+        ...(trackSections.length > 0 ? { sections: trackSections } : {}),
+      },
       sections,
     });
   }

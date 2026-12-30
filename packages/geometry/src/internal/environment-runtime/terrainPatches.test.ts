@@ -8,6 +8,7 @@ import { prepareAxisAngle } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { prepareSupportProbes } from "./prepareSupportProbes";
@@ -189,5 +190,89 @@ describe("terrainPatches", () => {
     assert.ok(beds[0]!.slopeZ > M);
     assert.equal(beds[0]!.originHeight, 1);
     assert.equal(prepareGroundRule(beds[0]!).height(1, 1), 1);
+  });
+
+  test("prunes finish overlay scans in walkableGroups and disjoint holes in terrainPatches", () => {
+    const N = 24;
+    let finishEntryReads = 0;
+    let finishPointReads = 0;
+    const patches: IEnvironmentState.IPatch[] = [];
+    for (let i = 0; i < N; ++i) {
+      const x0 = i * 4;
+      patches.push({
+        walkable: true,
+        finish: false,
+        rule: { kind: "constant" as const, value: 0 },
+        support: {
+          entryId: "yard/land",
+          spaceId: "yard/land",
+          surfaceId: `yard/land/tile-${i}`,
+          kind: "floor" as const,
+          availableStart: null,
+          material: null,
+          load: null,
+          pressure: null,
+          acoustic: null,
+          boundary: [
+            { x: x0, y: 0, z: 0 },
+            { x: x0 + 4, y: 0, z: 0 },
+            { x: x0 + 4, y: 0, z: 4 },
+            { x: x0, y: 0, z: 4 },
+          ],
+          holes: [],
+        },
+      });
+      const finishBoundary = [
+        { x: x0 + 1, y: 0, z: 1 },
+        { x: x0 + 3, y: 0, z: 1 },
+        { x: x0 + 3, y: 0, z: 3 },
+        { x: x0 + 1, y: 0, z: 3 },
+      ].map((pt) => ({
+        get x() { ++finishPointReads; return pt.x; },
+        y: pt.y,
+        z: pt.z,
+      }));
+      patches.push({
+        walkable: true,
+        finish: true,
+        rule: { kind: "constant" as const, value: 0 },
+        support: {
+          get entryId() { ++finishEntryReads; return "yard/land"; },
+          spaceId: "yard/land",
+          surfaceId: `yard/land/finish-${i}`,
+          kind: "floor" as const,
+          availableStart: null,
+          material: null,
+          load: null,
+          pressure: null,
+          acoustic: null,
+          boundary: finishBoundary,
+          holes: [],
+        },
+      });
+    }
+    const groups = walkableGroups(patches);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0]!.seams.length, (N - 1) + N);
+    assert.equal(groups[0]!.height(N * 4 - 2, 2), 0);
+    // Pre-grouped finishes + AABB pre-rejection keep entryId and point reads linear in N, not O(N^2).
+    assert.ok(finishEntryReads <= N * 2, `Expected O(N) finish entryId reads, got ${finishEntryReads}`);
+    assert.ok(finishPointReads <= N * 24, `Expected O(N) finish point reads, got ${finishPointReads}`);
+
+    // Disjoint terrain holes and regions preserve exact ground height and exclusions.
+    const { state, at } = parcel({
+      holes: Array.from({ length: 8 }, (_, i) => ({
+        id: `h${i}`,
+        outline: { type: "rectangle", x: 0.5 + i * 1.1, z: 0.5, width: 0.6, depth: 0.6 },
+      })),
+      regions: Array.from({ length: 8 }, (_, i) => ({
+        id: `r${i}`,
+        finish,
+        outline: { type: "rectangle", x: 0.5 + i * 1.1, z: 5, width: 0.6, depth: 1 },
+      })),
+    });
+    assert.equal(state.terrain[0]!.faces.length, 16);
+    assert.equal(at(0.8, 0.8), null);
+    assert.equal(at(0.8, 5.5)?.surfaceId, "yard/land/regions/r0");
   });
 });

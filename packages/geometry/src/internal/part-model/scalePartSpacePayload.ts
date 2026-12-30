@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { scaleEnvironmentLight } from "../environment-runtime/scaleEnvironmentLight";
+import { setOwnProperty } from "./setOwnProperty";
 
 /**
  * Scale the space-local metric fields of one already-bound `IAutoMoviePartSpace`
@@ -280,8 +281,17 @@ function scaleCarrierSection(
 ): IAutoMovieEnvironmentCarrierSection {
   return {
     ...section,
-    outlines: section.outlines.map((ring) => ring.map((pt) => scaleVec2(pt, scale))),
-  };
+    ...(section.outlines !== undefined && {
+      outlines: section.outlines.map((ring) => ring.map((pt) => scaleVec2(pt, scale))),
+    }),
+    ...(section.pair !== undefined && {
+      pair: {
+        gauge: section.pair.gauge * scale,
+        width: section.pair.width * scale,
+        height: section.pair.height * scale,
+      },
+    }),
+  } as IAutoMovieEnvironmentCarrierSection;
 }
 
 function scaleWay(
@@ -560,10 +570,10 @@ function scaleLayoutNode(
     for (let i: number = 0; i < entries.length; ++i) {
       const [key, value] = entries[i]!;
       const mapped = scaleLayoutNode(value, scale, undefined, false);
-      if (out !== undefined) out[key] = mapped;
+      if (out !== undefined) setOwnProperty(out, key, mapped);
       else if (!Object.is(mapped, value)) {
         out = copyPrefix(entries, i);
-        out[key] = mapped;
+        setOwnProperty(out, key, mapped);
       }
     }
     return out ?? node;
@@ -620,11 +630,11 @@ function scaleLayoutNode(
       value && typeof value === "object" && "least" in value && "most" in value &&
       typeof value.least === "number" && typeof value.most === "number") {
       out ??= copyPrefix(entries, i);
-      out[key] = { ...value, least: value.least * scale, most: value.most * scale };
+      setOwnProperty(out, key, { ...value, least: value.least * scale, most: value.most * scale });
       continue;
     }
     if (LAYOUT_OPAQUE_KEYS.has(key)) {
-      if (out !== undefined) out[key] = value;
+      if (out !== undefined) setOwnProperty(out, key, value);
       continue;
     }
     // `roughness` (finish/noise), `rows` (relief grid count), and `cut`/`fill` (grade slopes)
@@ -634,16 +644,16 @@ function scaleLayoutNode(
       (key === "roughness" || key === "rows" || key === "cut" || key === "fill") &&
       typeof value === "number"
     ) {
-      if (out !== undefined) out[key] = value;
+      if (out !== undefined) setOwnProperty(out, key, value);
       continue;
     }
     // `wall` is a numeric thickness on carrier casings/doors, or a reference object on building openings.
     if (key === "wall" && typeof value === "number") {
       const mapped = value * scale;
-      if (out !== undefined) out[key] = mapped;
+      if (out !== undefined) setOwnProperty(out, key, mapped);
       else if (!Object.is(mapped, value)) {
         out = copyPrefix(entries, i);
-        out[key] = mapped;
+        setOwnProperty(out, key, mapped);
       }
       continue;
     }
@@ -655,10 +665,10 @@ function scaleLayoutNode(
       !Array.isArray(value)
     ) {
       const mapped = scaleLayoutNode(value, scale, undefined, true);
-      if (out !== undefined) out[key] = mapped;
+      if (out !== undefined) setOwnProperty(out, key, mapped);
       else if (!Object.is(mapped, value)) {
         out = copyPrefix(entries, i);
-        out[key] = mapped;
+        setOwnProperty(out, key, mapped);
       }
       continue;
     }
@@ -680,10 +690,10 @@ function scaleLayoutNode(
       childMetre = inheritedMetre;
     }
     const mapped = scaleLayoutNode(value, scale, childMetre, false);
-    if (out !== undefined) out[key] = mapped;
+    if (out !== undefined) setOwnProperty(out, key, mapped);
     else if (!Object.is(mapped, value)) {
       out = copyPrefix(entries, i);
-      out[key] = mapped;
+      setOwnProperty(out, key, mapped);
     }
   }
   return out ?? node;
@@ -696,7 +706,7 @@ function copyPrefix(
   const out: Record<string, unknown> = {};
   for (let j: number = 0; j < count; ++j) {
     const [pk, pv] = entries[j]!;
-    out[pk] = pv;
+    setOwnProperty(out, pk, pv);
   }
   return out;
 }

@@ -56,7 +56,7 @@ export function bindRidingRelations(props: {
     IAutoMovieGeometryPartSpaceCompiled.IRidingPlace
   >();
   for (const ride of ridingPlaces) {
-    ridingByKey.set(ride.path.join("/"), ride);
+    ridingByKey.set(JSON.stringify(ride.path), ride);
     const carrierBodyId = props.standsFor.get(JSON.stringify(ride.part));
     if (carrierBodyId === undefined) continue;
     const compiled = props.compiledByBody.get(carrierBodyId);
@@ -141,7 +141,7 @@ export function bindRidingRelations(props: {
       }
       cursor =
         cursor.parentPath !== null
-          ? ridingByKey.get(cursor.parentPath.join("/"))
+          ? ridingByKey.get(JSON.stringify(cursor.parentPath))
           : undefined;
     }
     if (carrierRide === undefined || carrierBodyId === undefined) continue;

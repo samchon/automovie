@@ -42,7 +42,7 @@ export function environmentRig(
   id: string,
   world: IAutoMovieEnvironmentCollisionWorld,
   anchors: readonly IAutoMovieEnvironmentAnchor[],
-  placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations">[] = [],
+  placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations" | "release">[] = [],
   ridingPlaces: readonly IEnvironmentRidingPlace[] = [],
 ): IMadeRig {
   const still: IAutoMovieRigidTransform = {
@@ -57,7 +57,13 @@ export function environmentRig(
         material === null ? [] : [[material.id, material]],
     ),
   );
-  const owners = new Map(placements.map(({ id: entryId, path, iterations }) => [entryId, { path, iterations }]));
+  const owners = new Map<string, IAutoMovieStagingBody.IPlacement>();
+  const releases: NonNullable<IMadeRig["releases"]>[number][] = [];
+  for (const { id: entryId, path, iterations, release } of placements) {
+    const placement = { path, iterations };
+    owners.set(entryId, placement);
+    if (release?.mass) releases.push({ placement, mass: release.mass });
+  }
 
   if (ridingPlaces.length === 0) {
     const links: readonly IAutoMovieRigLink[] = [
@@ -87,15 +93,19 @@ export function environmentRig(
               }]),
         ];
       }),
-      ...anchors.map((anchor): IAutoMovieRigSite => ({
-        id: anchor.path.join("/") === GROUND ? `${GROUND}#contact` : anchor.path.join("/"),
-        on: { type: "link", id: GROUND, frame: anchor.frame },
-        surface: { type: "point" },
-      })),
+      ...anchors.map((anchor): IAutoMovieRigSite => {
+        const rawId = environmentPathId(anchor.path);
+        return {
+          id: rawId === GROUND ? `${GROUND}#contact` : rawId,
+          on: { type: "link", id: GROUND, frame: anchor.frame },
+          surface: { type: "point" },
+        };
+      }),
     ];
     return {
       type: "rig",
       id,
+      ...(releases.length && { releases }),
       ...(owners.size > 0 && {
         obstacles: world.anchored.map(({ entryId }) => owners.get(entryId) ?? null),
       }),
@@ -260,7 +270,7 @@ export function environmentRig(
 
   for (const anchor of anchors) {
     const riding = findRiding(anchor.path);
-    const rawId = anchor.path.join("/");
+    const rawId = environmentPathId(anchor.path);
     sites.push({
       id: linkIds.has(rawId) ? `${rawId}#contact` : rawId,
       on: riding
@@ -291,6 +301,7 @@ export function environmentRig(
   return {
     type: "rig",
     id,
+    ...(releases.length && { releases }),
     ...(owners.size > 0 && {
       obstacles: groundObstacles,
       linkObstacles: [
@@ -323,13 +334,18 @@ interface IRidingLink {
   readonly obstacles: (IAutoMovieStagingBody.IPlacement | null)[];
 }
 
+/** Keep anchor and link IDs stable when a neighboring place starts riding. */
+function environmentPathId(path: readonly string[]): string {
+  return path.map((name) => name.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+}
+
 function orderRidingLinks(
   ridingPlaces: readonly IEnvironmentRidingPlace[],
   still: IAutoMovieRigidTransform,
 ): readonly IRidingLink[] {
   const byKey = new Map<string, IEnvironmentRidingPlace>();
   for (const ride of ridingPlaces) {
-    const key = ride.path.join("/");
+    const key = environmentPathId(ride.path);
     if (!byKey.has(key)) byKey.set(key, ride);
   }
   const resolved = new Map<string, IRidingLink>();
@@ -342,7 +358,7 @@ function orderRidingLinks(
     const ride = byKey.get(key);
     if (ride === undefined) return undefined;
     visiting.add(key);
-    const parentKey = ride.parentPath ? ride.parentPath.join("/") : null;
+    const parentKey = ride.parentPath ? environmentPathId(ride.parentPath) : null;
     const parent = parentKey !== null && byKey.has(parentKey)
       ? visit(parentKey)
       : undefined;

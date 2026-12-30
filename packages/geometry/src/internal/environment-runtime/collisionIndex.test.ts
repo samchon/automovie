@@ -62,6 +62,44 @@ test("reads each bound coordinate once across split thresholds, moves and reinse
   }
 });
 
+test("a retained query replaces both moved footprints in order and rebuilds uncertain layouts", () => {
+  for (const n of [32, 64]) for (const dense of [false, true]) {
+    let reads = 0;
+    const make = (bounds: IAutoMovieWorldBounds, index: number) => ({
+      index, get bounds() { ++reads; return bounds; },
+    });
+    const rows = boxes(n, dense);
+    const shapes = rows.map(make);
+    const initial = collisionIndex.retained(() => shapes);
+    const far = { min: { x: 50, y: 0, z: 0 }, max: { x: 51, y: 1, z: 1 } };
+    const edge = { min: { x: 51, y: 1, z: 0 }, max: { x: 51, y: 1, z: 1 } };
+    const all = { min: { x: -2, y: -2, z: -2 }, max: { x: 60, y: 60, z: 60 } };
+    assert.throws(() => initial.within({ min: far.max, max: far.min }), RangeError);
+    assert.equal(reads, 0);
+    assert.deepEqual(initial.within(all), shapes);
+    assert.equal(reads, n);
+    const moved = shapes.slice();
+    moved[1] = make(far, 1);
+    moved[n - 2] = make(edge, n - 2);
+    for (const current of [moved, moved.slice().reverse(), moved.slice(1), shapes]) {
+      const query = collisionIndex.retained(() => current);
+      const probes = [far, edge, rows[1]!, rows[n - 2]!, all];
+      reads = 0;
+      const found = probes.map((bound) => query.within(bound, initial.base()).map(({ index }) => index));
+      const cost = reads;
+      reads = 0;
+      const fresh = collisionIndex(current);
+      assert.ok(reads > 2);
+      const plain = probes.map((bound) => current.filter(({ bounds }) =>
+        AXES.every((k) => bounds.min[k] <= bound.max[k] && bounds.max[k] >= bound.min[k])).map(({ index }) => index));
+      assert.deepEqual(found, plain);
+      assert.deepEqual(probes.map((bound) => fresh(bound).map(({ index }) => index)), plain);
+      assert.ok(cost <= (current === moved ? 2 : current === shapes ? 0 : current.length));
+      assert.deepEqual(initial.within(edge), []);
+    }
+  }
+});
+
 test("handles small counts, infinite bounds, and invalid bounds with exact declaration order", (): void => {
   for (const count of [0, 1, 5, 12, 13, 128]) {
     const rows = boxes(count, false);

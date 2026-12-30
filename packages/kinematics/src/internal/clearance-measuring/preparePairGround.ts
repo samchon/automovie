@@ -87,10 +87,11 @@ export function preparePairGround(
         }
       }
     }
-    return splitSolids(body, rig, [...sets, ...rules], pickups && obstacleEnds(rig.rig, pickups));
+    return splitSolids(body, rig, [...sets, ...rules], pickups && obstacleEnds(rig.rig, pickups.ends));
   });
-  const changes = pickups ? [...new Set(all.flatMap(({ until }) =>
-    until === undefined ? [] : [until]))].sort((a, b) => a - b) : [];
+  // Film can supply the rest set separately, with no environment link in this motion.
+  // The moving collider still starts on the right side of the pickup cut.
+  const changes = pickups ? [...new Set(pickups.starts.values())].sort((a, b) => a - b) : [];
   const rigRules: readonly (readonly IIndexedRule[])[] = rigs.map((list) =>
     list.map(({ a, b }) => ({
       aLinks: new Set(a.links),
@@ -202,7 +203,8 @@ export function preparePairGround(
 
   function stand(second: number, until: number = second): IStage {
     const present: readonly number[] = [...motion.bodies.keys()].filter(
-      (body) => motion.bodies[body]!.exists.some((one) => holds(one, second, until)),
+      (body) => (!pickups || (pickups.starts.get(body) ?? -Infinity) <= second) &&
+        motion.bodies[body]!.exists.some((one) => holds(one, second, until)),
     );
     const active: IPairRules["meetings"] = meetings.filter(({ interval }) => holds(interval, second, until)).map(
       (one) => ({
@@ -309,10 +311,10 @@ function placeOf({ core }: ITouch, second: number, until: number): string {
   return until > core.end ? "a" : "c";
 }
 
-function pickupTimes({ staging, schedule }: IMeasureContext): ReadonlyMap<string, number> | undefined {
-  let times: Map<string, number> | undefined;
+function pickupTimes({ staging, schedule }: IMeasureContext) {
+  let times: { starts: Map<number, number>; ends: Map<string, number> } | undefined;
   let declarations: Map<string, typeof staging.staging.bodies[number]> | undefined;
-  for (const body of staging.bodies) {
+  for (const [index, body] of staging.bodies.entries()) {
     if (!("pickup" in body) || typeof body.pickup !== "number") continue;
     const second = schedule.seconds[body.pickup];
     if (second === undefined || !Number.isFinite(second)) continue;
@@ -320,8 +322,9 @@ function pickupTimes({ staging, schedule }: IMeasureContext): ReadonlyMap<string
     const placement = declarations.get(body.id)?.replaces;
     if (!placement) continue;
     const key = JSON.stringify([placement.path, placement.iterations]);
-    times ??= new Map();
-    times.set(key, Math.min(second, times.get(key) ?? Infinity));
+    times ??= { starts: new Map(), ends: new Map() };
+    times.starts.set(index, second);
+    times.ends.set(key, Math.min(second, times.ends.get(key) ?? Infinity));
   }
   return times;
 }

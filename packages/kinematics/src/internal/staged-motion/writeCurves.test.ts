@@ -2,10 +2,31 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { viewPieces } from "../motion-measuring/viewPieces";
+import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
+import { acceptStaged } from "../test/acceptStaged";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { writeRest } from "../test/writeRest";
 import { writeCurves } from "./writeCurves";
+
+test("writes the solved placement pickup independently of body existence", () => {
+  const declared = EXCAVATOR_DIGS_STAGING;
+  const write = (id: string) => acceptStaged(writeRest({
+    ...declared,
+    bodies: declared.bodies.map((body, index) => index === 0 ? body : {
+      ...body, replaces: { path: ["machine"], iterations: [], from: { type: "instant", id } },
+    }),
+  }, 4));
+  const late = write("last");
+  assert.equal(late.bodies[1]!.exists[0]!.start, 0);
+  assert.equal(late.bodies[1]!.pickup, 4);
+  assert.equal(late.bodies[0]!.pickup, undefined);
+  const early = write("start");
+  assert.equal(early.bodies[1]!.pickup, 0);
+  assert.notEqual(early.digest, late.digest);
+  assert.deepEqual(write("last"), late);
+});
 
 test("a motion tells the free fall of its staging", (): void => {
   const rig = createBlockRig({ id: "block", half: { x: 1, y: 1, z: 1 }, mass: null, sites: [] });

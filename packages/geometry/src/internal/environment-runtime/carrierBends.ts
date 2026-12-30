@@ -52,13 +52,15 @@ export function carrierBends(
       }
       let a: number = Math.max(cell.start, from);
       const last: number = Math.min(cell.end, to);
+      let splits: number = 8 * 53;
       pending.push(last);
       while (pending.length) {
         const b: number = pending.pop()!;
         const count = subdivisions(cell, a, b, stillStart, stillEnd, cubic);
         if (count === null) {
           const mid: number = a + (b - a) / 2;
-          if (mid > a && mid < b) {
+          if (mid > a && mid < b && splits > 0) {
+            --splits;
             pending.push(b, mid);
             continue;
           }
@@ -129,6 +131,12 @@ export function carrierBends(
       }
     }
     const curvature: number = bend + 2 * reach * (second + first * first);
-    return Math.max(1, Math.ceil(h * Math.sqrt(curvature / (8 * DRAWN_DEVIATION))));
+    // Curvature derivatives can overflow to Infinity near singular tangents or banks.
+    if (curvature === Infinity) return null;
+    const count: number = Math.max(1, Math.ceil(h * Math.sqrt(curvature / (8 * DRAWN_DEVIATION))));
+    return count <= MAX_CARRIER_SUBDIVISIONS ? count : null;
   }
 }
+
+/** Upper bound on uniform samples per unsplit cell before adaptive bisection isolates steep bends. */
+const MAX_CARRIER_SUBDIVISIONS: number = 1024;

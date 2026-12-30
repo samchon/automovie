@@ -1,4 +1,5 @@
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
+import type { IAutoMovieEnvironmentLevel } from "./IAutoMovieEnvironmentLevel";
 import type { IAutoMovieEnvironmentOutline } from "./IAutoMovieEnvironmentOutline";
 
 /**
@@ -38,6 +39,9 @@ export interface IAutoMovieEnvironmentRoof {
    * @exclusiveMinimum 0
    */
   thickness: number;
+
+  /** Pieces of one roof plane each, projected onto the building's XZ plan as x and y in metres. */
+  readonly releases?: readonly IAutoMovieEnvironmentLevel.IRelease[];
 
   /** Its faces; the building's when absent. */
   finish?: IAutoMovieEnvironmentFinish;

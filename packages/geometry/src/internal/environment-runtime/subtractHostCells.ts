@@ -102,8 +102,11 @@ export function subtractHostCells(
         material: drawing.model.parts[0]!.material, attachedBone: null };
     });
     state.drawings[i] = { ...drawing, model: { ...drawing.model, parts } };
+    const extent = parts.length ? restExtent(parts) : null;
+    if (extent) state.extents?.set(id, extent);
+    else state.extents?.delete(id);
     placements[index] = { ...placement, anchoredParts: parts.map((p) => p.id),
-      bounds: parts.length ? placedExtent(restExtent(parts), of(frame.position, frame.rotation)) : null };
+      bounds: extent ? placedExtent(extent, of(frame.position, frame.rotation)) : null };
   }
   replace(state.collisions, solids, (s) => changed.has(s.entryId));
   replace(state.sweeps.obstacles, obstacles, (s) => changed.has(s.node));

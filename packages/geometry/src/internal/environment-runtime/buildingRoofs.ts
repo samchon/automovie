@@ -5,12 +5,14 @@ import type {
   IAutoMovieEnvironmentLevel,
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentRoof,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { footprintDoubleArea } from "../space-footprint/footprintDoubleArea";
 import type { IRoomFace } from "./IRoomFace";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -22,6 +24,8 @@ import { environmentOutline } from "./environmentOutline";
 import type { environmentSlab } from "./environmentSlab";
 import { keepAbove } from "./keepAbove";
 import { planHeight } from "./planHeight";
+import { planPieces } from "./planPieces";
+import { slabReleases } from "./slabReleases";
 import { wallReach } from "./wallReach";
 
 /**
@@ -37,7 +41,8 @@ export function buildingRoofs(
     readonly level: IAutoMovieEnvironmentLevel; readonly y: number; readonly plan: ReturnType<typeof buildingWalls>;
   }[],
   raise: (path: IAutoMovieEnvironmentAnchor["path"], kind: string, finish: IAutoMovieEnvironmentFinish,
-    corners: Parameters<typeof environmentSlab>[2], carrier: IAutoMovieEnvironmentLevel | undefined) => void,
+    corners: Parameters<typeof environmentSlab>[2], carrier: IAutoMovieEnvironmentLevel | undefined,
+    panel?: { face: string; massKg: number | null }) => void,
 ): Map<IAutoMovieEnvironmentLevel, IRoomFace[]> {
   const covers = new Map<IAutoMovieEnvironmentLevel, IRoomFace[]>();
   const seen = new Set<string>();
@@ -54,7 +59,7 @@ export function buildingRoofs(
   return covers;
 
   function lay(
-    { id: name, outline, slopes, thickness, finish = body.finish, height }: IAutoMovieEnvironmentRoof,
+    { id: name, outline, slopes, thickness, finish = body.finish, height, releases }: IAutoMovieEnvironmentRoof,
     field: string[],
   ): void {
     if (thickness <= 0)
@@ -108,8 +113,14 @@ export function buildingRoofs(
     const storey = storeys[carrier];
     const panels: IRoomFace[] = [];
     let count: number = 0;
+    const areas = releases?.length ? planes.map((_, i) => under(boundary, i)) : undefined;
+    const hosts = areas?.map((area) => ({
+      outer: area.map((p) => ({ x: p.x + origin.x, y: p.z + origin.z })),
+    }));
+    const cuts = hosts && slabReleases(releases!, hosts.filter((_, i) => spans(areas![i]!)),
+      [], thickness, field, builder.report);
     for (const [i, plane] of planes.entries()) {
-      const area = under(boundary, i);
+      const area = areas?.[i] ?? under(boundary, i);
       if (!spans(area)) continue;
       const corners = area.map((p) => {
         const low = planHeight(plane, p);
@@ -117,12 +128,31 @@ export function buildingRoofs(
       });
       const norm = hypotBinary64(1, hypotBinary64(plane.x, plane.z));
       panels.push({
-        id: "roofs/" + name + "/" + count, kind: "ceiling", behind: null,
+        id: "roofs/" + name + "/" + panels.length, kind: "ceiling", behind: null,
         outline: corners.map(({ x, z, low }) => ({ x, y: low, z })),
         holes: [], openings: [], material: finish.material ?? null,
         normal: { x: plane.x / norm, y: -1 / norm, z: plane.z / norm },
       });
-      put("roof", finish, corners);
+      const host = hosts?.[i];
+      const pieces = host && cuts?.get(host);
+      if (!host || !pieces?.length) {
+        put("roof", finish, corners);
+        continue;
+      }
+      const rest = combinePlanarRegions([host], pieces, "difference");
+      if (!rest.success) {
+        builder.report(new EnvironmentFault([...field, "releases"], rest.errors[0]!.reason));
+        put("roof", finish, corners);
+        continue;
+      }
+      const lift = (ring: readonly IAutoMovieVector2[]) => ring.map(({ x, y: z }) =>
+        ({ x, z, y: planHeight(plane, { x: x - origin.x, z: z - origin.z }) }));
+      const slab = ({ x, y, z }: { x: number; y: number; z: number }) => ({ x, z, low: y, high: y + thickness });
+      for (const { outer, holes } of rest.value)
+        for (const part of planPieces(lift(outer), holes?.map(lift))) put("roof", finish, part.map(slab));
+      for (const piece of pieces)
+        raise([id, "roofs", name, "releases", piece.id], "roof", finish, lift(piece.outer).map(slab), storey?.level,
+          { face: panels.at(-1)!.id, massKg: piece.massKg });
     }
     if (!storey) return;
     if (storey.level.open) covers.set(storey.level, [...(covers.get(storey.level) ?? []), ...panels]);

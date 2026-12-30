@@ -31,6 +31,12 @@ export interface IAutoMovieEnvironmentLevel {
    */
   open?: boolean;
 
+  /** Pieces cut through the floor, over the building's XZ plan. */
+  readonly floor?: IAutoMovieEnvironmentLevel.ISlab;
+
+  /** Pieces cut through the ceiling. An open storey has no ceiling. */
+  readonly ceiling?: IAutoMovieEnvironmentLevel.ISlab;
+
   /**
    * The rooms. Their interiors are disjoint, and rooms whose outlines run along
    * each other share the wall there.
@@ -53,6 +59,15 @@ export interface IAutoMovieEnvironmentLevel {
 }
 
 export namespace IAutoMovieEnvironmentLevel {
+  /** The clear floor or ceiling of the room containing each cut. */
+  export interface ISlab {
+    /** Each polygon uses x and y for building X and Z, in metres. */
+    readonly releases?: readonly IRelease[];
+  }
+
+  /** A piece through the full vertical thickness of its host slab. */
+  export type IRelease = Omit<IAutoMovieEnvironmentWall.IRelease, "thickness">;
+
   /** A directed segment or the circular arc from the first end through a third point to the other end. */
   export type IEdge = {
     readonly from: IAutoMovieEnvironmentPlanPoint;

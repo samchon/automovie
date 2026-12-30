@@ -49,6 +49,15 @@ export function environmentObject(
       report(new EnvironmentFault(at, "An object with copies needs separate spaces for its ground and ways."));
     return () => { for (const place of emit) place(); };
   }
+  if ("part" in body.model && body.model.course !== undefined) {
+    report(
+      new EnvironmentFault(
+        ["entries", id, "content", "model", "course"],
+        "An environment object placement cannot declare a course; declare copies or place the course inside an assembly.",
+      ),
+    );
+    return () => {};
+  }
   const model = builder.lookup(id, body.model);
   const owner: string = qualify([id]);
   const spaceId: string = body.space ? qualify([id, body.space.id]) : owner;

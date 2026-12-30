@@ -221,10 +221,82 @@ export function environmentSight(
     const g: number = Math.max(1, Math.floor(gridSize));
     const sampleGridPoint = makeTargetGridSampler(toRegion, eye);
     const totalRays: number = g * g;
+    const hasBlockers: boolean = demandCandidates.length > 0 || possibleAreaBlockers.length > 0;
+
+    // Whole-quad frustum early certification: if one surviving portal cone contains all 4
+    // quad corners and the entire sight pyramid [eye, q00, q10, q11, q01] is algebraically
+    // clear of every candidate obstacle, every interior cell is proven clear in O(1).
+    if (possibleAreaBlockers.length === 0) {
+      const q00: IAutoMovieVector3 = sampleGridPoint(0, 0);
+      const q10: IAutoMovieVector3 = sampleGridPoint(1, 0);
+      const q11: IAutoMovieVector3 = sampleGridPoint(1, 1);
+      const q01: IAutoMovieVector3 = sampleGridPoint(0, 1);
+      const quadCorners: readonly [
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+        IAutoMovieVector3,
+      ] = [q00, q10, q11, q01];
+      const makeCornerVertex = (pt: IAutoMovieVector3): IGridVertex => {
+        const dx: number = pt.x - eye.x;
+        const dy: number = pt.y - eye.y;
+        const dz: number = pt.z - eye.z;
+        const dist: number = hypotBinary64(dx, dy, dz);
+        return {
+          point: pt,
+          dist,
+          eps: weldDistance(1 + dist),
+          dir: dist > 0 ? { x: dx / dist, y: dy / dist, z: dz / dist } : ZERO_VEC,
+          blockedBy: undefined,
+        };
+      };
+      const wholeQuadInCone: boolean =
+        targetCones === null ||
+        (() => {
+          const verts = [
+            makeCornerVertex(q00),
+            makeCornerVertex(q10),
+            makeCornerVertex(q11),
+            makeCornerVertex(q01),
+          ];
+          return targetCones.some((cone) => allVerticesInCone(verts, cone));
+        })();
+      if (
+        wholeQuadInCone &&
+        (!hasBlockers || cellPyramidClearOfObstacles(eye, quadCorners, demandCandidates, candidateIndex, possibleAreaBlockers))
+      ) {
+        if (onRayCast) {
+          for (let k: number = 0; k < totalRays; ++k) onRayCast();
+        }
+        const bounds = { min: 1, max: 1 } as const;
+        return {
+          id: demand.id,
+          verdict: judgeDemand(demand, bounds),
+          share: 1,
+          bounds,
+          proven: true,
+          primaryBlocker: null,
+          raysCast: totalRays,
+        };
+      }
+    }
+
     let visibleHits: number = 0;
     let provenClear: number = 0;
     let provenBlocked: number = 0;
     const blockerCounts = new Map<string, number>();
+    const rayMin = { x: 0, y: 0, z: 0 };
+    const rayMax = { x: 0, y: 0, z: 0 };
+    const rayQueryBox: IAutoMovieWorldBounds = { min: rayMin, max: rayMax };
+    const setRayBox = (pt: IAutoMovieVector3): IAutoMovieWorldBounds => {
+      rayMin.x = pt.x < eye.x ? pt.x : eye.x;
+      rayMin.y = pt.y < eye.y ? pt.y : eye.y;
+      rayMin.z = pt.z < eye.z ? pt.z : eye.z;
+      rayMax.x = pt.x > eye.x ? pt.x : eye.x;
+      rayMax.y = pt.y > eye.y ? pt.y : eye.y;
+      rayMax.z = pt.z > eye.z ? pt.z : eye.z;
+      return rayQueryBox;
+    };
 
     const getVertexBlockers = (vertex: IGridVertex): ReadonlySet<number> => {
       if (vertex.blockedBy !== undefined) return vertex.blockedBy;
@@ -234,7 +306,7 @@ export function environmentSight(
       }
       const hits = new Set<number>();
       const near: readonly IDemandObstacle[] = candidateIndex
-        ? candidateIndex(expandBounds({ min: vertex.point, max: vertex.point }, eye))
+        ? candidateIndex(setRayBox(vertex.point))
         : demandCandidates;
       const maxT: number = vertex.dist - vertex.eps;
       for (const item of near) {
@@ -294,12 +366,14 @@ export function environmentSight(
         // 1. Center ray visibility estimate and primary blocker accounting.
         if (targetCones && !targetCones.some((cone) => sightCone.containsDirection(cone, dir))) {
           blockerCounts.set("portal-clip", (blockerCounts.get("portal-clip") ?? 0) + 1);
+        } else if (demandCandidates.length === 0) {
+          ++visibleHits;
         } else {
           const eps: number = weldDistance(1 + dist);
           let nearestT: number = dist - eps;
           let hitId: string | null = null;
           const near: readonly IDemandObstacle[] = candidateIndex
-            ? candidateIndex(expandBounds({ min: targetPt, max: targetPt }, eye))
+            ? candidateIndex(setRayBox(targetPt))
             : demandCandidates;
           for (const item of near) {
             const t: number | null = rayIntersectsPreparedObstacle(
@@ -336,7 +410,7 @@ export function environmentSight(
         //     OR if one single convex opaque obstacle intercepts all 4 corner rays before the cell.
         if (
           (targetCones !== null && !cornersIntersectAnyCone(eye, corners, targetCones)) ||
-          cellVerticesBlockedBySingleObstacle(v00, v10, v11, v01, getVertexBlockers)
+          (demandCandidates.length > 0 && cellVerticesBlockedBySingleObstacle(v00, v10, v11, v01, getVertexBlockers))
         ) {
           ++provenBlocked;
           continue;
@@ -350,7 +424,7 @@ export function environmentSight(
           targetCones.some((cone) => allVerticesInCone([v00, v10, v11, v01], cone));
         if (
           sameConeContainsCell &&
-          cellPyramidClearOfObstacles(eye, corners, demandCandidates, candidateIndex, possibleAreaBlockers)
+          (!hasBlockers || cellPyramidClearOfObstacles(eye, corners, demandCandidates, candidateIndex, possibleAreaBlockers))
         ) {
           ++provenClear;
         }

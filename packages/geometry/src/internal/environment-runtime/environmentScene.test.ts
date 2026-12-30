@@ -73,6 +73,22 @@ test("a moved placement stands with its moved solids alone", (): void => {
   assert.ok(go(environmentScene(state, 0, new Map([["yard/gate", [gate(3)]]])), -2, 2).success);
 });
 
+test("moving a route and a blocker together checks the new footprint and releases the old one", () => {
+  const patches = [0, 8].flatMap((center) => [-3, -1, 1].map((z) => tile(String(center + z), center + z)));
+  const floor = patches.map((patch) => groundShape(patch, digestTestContent));
+  const gate = (z: number) => environmentShape("gate", "leaf", 0, environmentFrame({ x: 0, y: 1, z }),
+    { id: "leaf", material: "", kind: "box", halfExtents: { x: 1, y: 1, z: 0.05 }, transform: environmentFrame() }, false, null);
+  const state = { patches, grounds: [], collisions: [...floor, gate(0)] };
+  for (const z of [0, 8, 16, 0]) {
+    const moved = environmentScene(state, 0, new Map([["gate", [gate(z)]]]));
+    for (const route of [0, 8]) {
+      const result = go(moved, route - 2, route + 2);
+      assert.deepEqual(result, go([...floor, gate(z)], route - 2, route + 2));
+      assert.equal(result.success, route !== z);
+    }
+  }
+});
+
 test("a deck carries only where its hinge has laid it down", (): void => {
   const deck: IEnvironmentState.IGround = { entryId: "yard/bridge", spaceId: "yard/bridge", site: "deck", walkable: true, depth: 0,
     surface: { id: "deck", kind: "site", height: { kind: "constant", value: 0 }, polygon: [
@@ -115,11 +131,28 @@ test("the latest state that has come holds for a placement", (): void => {
     { path: ["house", "door"], state: { hinge: [0] }, from: 8 },
     { path: ["house", "door"], state: { hinge: [10] } },
   ];
-  const at = (second: number) => environmentStates([door, wall], states, second).get(door);
+  const { select, placementOf } = environmentStates([door, wall], [
+    { path: ["house/door"] }, { path: wall.path },
+  ]);
+  const at = (second: number) => select(states, second)[0]?.state;
   assert.deepEqual([at(0), at(3), at(7.9), at(8)], [{ hinge: [10] }, { hinge: [90] }, { hinge: [90] }, { hinge: [0] }]);
-  assert.equal(environmentStates([door], states.slice(0, 2), 2).size, 0);
-  assert.throws(() => environmentStates([door], [{ path: ["house"], state: {} }], 0), RangeError);
-  assert.throws(() => environmentStates([wall], [{ path: ["house", "wall"], state: {} }], 0), RangeError);
+  assert.equal(select(states.slice(0, 2), 2).length, 0);
+  assert.throws(() => select([{ path: ["house"], state: {} }], 0), RangeError);
+  assert.throws(() => select([{ path: ["house", "wall"], state: {} }], 0), /has no joints/);
+  assert.equal(placementOf(["house/door"]), undefined);
+  assert.equal(placementOf(["house", "door"]), door);
+  const carrier = { path: ["house/door"] as const, state: { lift: [2] } };
+  const last = { path: door.path, state: { hinge: [50] }, from: 3 };
+  assert.deepEqual(select([states[0]!, carrier, last], 3), [last, carrier]);
+  const stable = Object.freeze([carrier, { path: wall.path, state: {}, from: 10 }, ...states, last]
+    .map((row) => Object.freeze({ ...row, path: Object.freeze(row.path) })));
+  for (const second of [11, 0, 3, 8, 2]) {
+    const errors: [number, string][] = [];
+    const answer = select(stable, second, (i, reason) => errors.push([i, reason]));
+    assert.deepEqual(answer, [carrier, second < 3 ? states[2] : second < 8 ? last : states[1]]);
+    assert.deepEqual(errors, [[1, "Placement house/wall has no joints"]]);
+  }
+  assert.throws(() => select(stable, 0), /has no joints/);
 });
 
 test("a route goes over a passage only in the direction that its declaration allows", (): void => {

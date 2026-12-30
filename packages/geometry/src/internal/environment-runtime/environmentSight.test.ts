@@ -763,3 +763,50 @@ it("keeps a clear ray through a framed window", () => {
     assert.equal(state.portals.length, 0);
   }
 });
+
+it("certifies an unobstructed target quad in one whole-frustum test without per-cell obstacle rays", () => {
+  let halfExtentReads = 0;
+  // Target spans x in [-2, 2] at z = 10, so expandBounds(target.bounds, eye) covers x in [-2, 2], z in [0, 10].
+  // At z = 1..1.5, the sight pyramid spans only |x| <= 0.3, so sideBox at x in [1.1, 1.9] passes broad-phase
+  // boundsOverlap(obs.bounds, queryBounds) yet is cleanly outside the sight pyramid.
+  const sideBox: environmentSight.IObstacle = {
+    id: "side-pillar",
+    kind: "box",
+    frame: { position: { x: 1.5, y: 1, z: 1.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    bounds: { min: { x: 1.1, y: 0, z: 1.0 }, max: { x: 1.9, y: 2, z: 1.5 } },
+    get halfExtents() {
+      ++halfExtentReads;
+      return { x: 0.4, y: 1, z: 0.25 };
+    },
+  };
+  let rayCallbacks = 0;
+  const [answer] = environmentSight({
+    demands: [{ id: "clear-quad", from: ["eye"], to: ["target"], bound: "at-least", share: 0.9 }],
+    gridSize: 16,
+    obstacles: [sideBox],
+    onRayCast: () => { ++rayCallbacks; },
+    resolveRegion: (path) =>
+      path[0] === "eye"
+        ? { center: { x: 0, y: 1, z: 0 }, bounds: { min: { x: 0, y: 1, z: 0 }, max: { x: 0, y: 1, z: 0 } } }
+        : {
+            center: { x: 0, y: 1, z: 10 },
+            bounds: { min: { x: -2, y: 0.8, z: 10 }, max: { x: 2, y: 1.2, z: 10 } },
+            face: {
+              origin: { x: 0, y: 1, z: 10 },
+              uAxis: { x: 1, y: 0, z: 0 },
+              vAxis: { x: 0, y: 1, z: 0 },
+              width: 4,
+              height: 0.4,
+            },
+          },
+  });
+  assert.equal(answer!.verdict, "met");
+  assert.equal(answer!.share, 1);
+  assert.deepEqual(answer!.bounds, { min: 1, max: 1 });
+  assert.equal(answer!.proven, true);
+  assert.equal(answer!.primaryBlocker, null);
+  assert.equal(answer!.raysCast, 256);
+  assert.equal(rayCallbacks, 256);
+  // Whole-quad frustum certification proves the entire quad clear in O(1) without 545+ per-cell ray reads.
+  assert.ok(halfExtentReads <= 4, `Expected O(1) obstacle reads via whole-quad proof, got ${halfExtentReads}`);
+});

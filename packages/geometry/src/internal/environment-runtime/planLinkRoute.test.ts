@@ -49,6 +49,37 @@ function arc(
 const portals = [portal("A"), portal("B"), portal("C")];
 const plan = AutoMovieGeometryEnvironment.planLinkRoute;
 
+it("distinguishes overflowing travel from disconnection and keeps representable alternatives", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const far = { ...origin, x: 1e308 };
+  const outward = arc("out", "A", "B", far.x);
+  const back = arc("back", "B", "C", far.x, 1, { points: [far, origin] });
+  const results: string[] = [];
+  for (const radius of [0, 0.01]) {
+    const request = { from: "A", to: "C", body: { ...body, turning: { radius, courses: [0, 180] } } };
+    for (const graph of [
+      { portals: [portal("A"), portal("B", "B", far.x), portal("C")], links: [outward, back] },
+      { portals, links: [{ ...outward, to: "C", sections: [...outward.sections, ...back.sections] }] },
+      { portals: [portal("A"), portal("B", "hall", far.x), portal("C", "hall")], links: [outward] },
+    ]) {
+      const failed = plan({ ...request, graph });
+      results.push(failed.success ? String(failed.value.length) : failed.errors[0]!.kind);
+      const direct = arc("short", "A", "C", 2, 1, { points: [origin, { ...origin, x: 1 }, origin] });
+      const shorter = plan({ ...request, graph: { ...graph, links: [...graph.links, direct] } });
+      assert.ok(shorter.success);
+      assert.equal(shorter.value.length, 2);
+      assert.deepEqual(shorter.value.pieces.map(({ connectorId }) => connectorId), ["short"]);
+    }
+    const disconnected = plan({ ...request, graph: { portals, links: [outward] } });
+    assert.ok(!disconnected.success);
+    assert.equal(disconnected.errors[0]!.kind, "disconnected");
+    const limit = plan({ ...request, graph: { portals, links: [arc("limit", "A", "C", Number.MAX_VALUE)] } });
+    assert.ok(limit.success);
+    assert.equal(limit.value.length, Number.MAX_VALUE);
+  }
+  assert.deepEqual(results, Array(6).fill("length"));
+});
+
 it("preserves a split unsupported crossing through the installed environment reader", () => {
   const entries = ["a", "b", "c"].map((id, i) => ({
     type: "place", id, place: { offset: { x: i * 0.6, y: 0, z: 0 } },
@@ -205,6 +236,33 @@ it("reuses the link index across different accepted and refused route pairs", ()
     assert.equal(builds, n + 1);
     assert.ok(rows >= n * n);
   }
+});
+
+it("rebuilds changed connectivity and preserves ordered detours across portal and link edits", () => {
+  const nodes = [...portals, portal("D")];
+  const left = arc("left", "A", "B", 1);
+  const right = arc("right", "A", "D", 1);
+  const through = arc("pass", "B", "C", 1);
+  const around = arc("detour", "D", "C", 1);
+  const open = { portals: nodes, links: [left, right, through, around] };
+  const retained = prepareLinkRouteGraph(open);
+  const request = { from: "A", to: "C", body };
+  const first = planLinkRoute({ ...request, graph: open }, retained);
+  assert.ok(first.success);
+  assert.equal(first.value.length, 2);
+  const changes = [
+    { portals: nodes, links: [left, right, around] },
+    { portals: nodes, links: [left, right] },
+    { portals: nodes.slice().reverse(), links: [right, left, around, through] },
+    { portals: nodes.filter(({ id }) => id !== "D"), links: [left, right, around] },
+    open,
+  ];
+  const results = changes.map((graph) => planLinkRoute({ ...request, graph }, retained));
+  const direct = changes.map((graph) => plan({ ...request, graph }));
+  assert.deepEqual(direct.map(({ value }) => value?.length), [2, undefined, 2, undefined, 2]);
+  assert.deepEqual(direct[0]!.value?.pieces.map((p) => p.connectorId), ["right", "detour"]);
+  assert.deepEqual(results, direct);
+  assert.deepEqual(planLinkRoute({ ...request, graph: open }, retained), first);
 });
 
 it("uses the resolved holds for water and rejects incomplete moving paths", () => {

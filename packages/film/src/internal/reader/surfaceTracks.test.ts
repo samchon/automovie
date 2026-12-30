@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryEnvironment, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
@@ -660,6 +660,55 @@ test("Film screen clock handles valid hold/loop/dark, missing duration, invalid 
   );
   assert.equal(overflowMirror.visible, false);
   assert.equal(overflowMirror.reason, "camera-behind-mirror");
+});
+
+test("riding cameras and lamps distinguish a literal slash from a nested place", () => {
+  const frame = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
+  const root = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+  const car = {
+    name: "car", frame, use: { part: {
+      type: "leaf", ports: {}, element: { shape: { type: "box", width: 1, height: 1, depth: 1 },
+        color: "#888888", roughness: 0.5, weight: { type: "measured", kg: 1 } },
+    } },
+  } as const;
+  const cabin = {
+    name: "deck", frame, ride: { part: ["car"] }, space: { type: "space", id: "cabin", places: [] },
+  } as const;
+  const declaration = {
+    type: "environment", id: "yard", entries: [], space: {
+      type: "space", id: "root", places: [{ ...car, name: "bay/car" }],
+      children: [
+        { ...cabin, name: "bay/deck", ride: { part: ["bay/car"] } },
+        { name: "bay", frame, space: { type: "space", id: "bay", places: [car], children: [cabin] } },
+      ],
+    },
+  } as const;
+  const lamp = (id: string, path: readonly [string, ...string[]]) => ({
+    id, entryId: id, path, iterations: [], frame: root(1), model: null, bounds: null, anchored: false, anchoredParts: [],
+  });
+  const stage = {
+    id: "yard", key: "yard", spaces: [],
+    placements: [lamp("outside", ["bay/deck", "lamp"]), lamp("inside", ["bay", "deck", "lamp"])],
+  };
+  const view = prepareRidingPlaces(declaration, stage);
+  assert.ok(view);
+  assert.deepEqual(view.findings, []);
+  assert.equal(view.ridingCount, 2);
+  const move = (path: readonly [string, ...string[]], x: number) =>
+    ({ placement: { path, iterations: [] }, root: root(x), carried: () => null });
+  const outer = move(["bay/car"], 3);
+  const inner = move(["bay", "car"], 7);
+  for (const moved of [[inner, outer], [outer, inner]]) {
+    const shot = view.poseAt(moved, stage);
+    assert.deepEqual(shot.stage?.placements.map(({ frame }) => frame.position.x), [4, 8]);
+    assert.deepEqual(shot.table.transformFrame(["bay/deck", "camera"], root(1)), root(4));
+    assert.deepEqual(shot.table.transformFrame(["bay", "deck", "camera"], root(1)), root(8));
+    assert.deepEqual(shot.table.portFrame("bay%2Fdeck/exit", root(1)), root(4));
+    assert.deepEqual(shot.table.portFrame("bay/deck/exit", root(1)), root(8));
+  }
+  const replaced = prepareRidingPlaces(declaration, stage, [["bay/deck", "lamp"]]);
+  assert.deepEqual(replaced?.poseAt([outer, inner], stage).stage?.placements.map(({ frame }) => frame.position.x), [1, 8]);
+  assert.equal(view.poseAt([], stage).stage, stage);
 });
 
 test("prepareRidingPlaces consumes Geometry resolvePartSpace port-folded restOffset with zero shift at rest and rigid motion across N/2N instants (#8811)", (): void => {
@@ -1528,9 +1577,16 @@ test("prepareRidingPlaces composes once per link on nested 5 deg off-axis turns,
   assert.equal(afterTakeover.placementDeltas["ship/deck/cargo"], undefined);
   assert.deepEqual(afterTakeover.stage.placements[2]!.frame.position, { x: 21, y: 2, z: -1 });
   assert.ok(afterTakeover.placementDeltas["ship/deck/lamp"] !== undefined);
+
+  // Removing the first placement must not change the identity of the one at the next index.
+  const shortened = prepared.poseAt([
+    ...movedOffAxis,
+    { placement: { path: ["ship", "deck", "lamp"], iterations: [] }, root: hullRoot, carried: () => null },
+  ], { ...restStage, placements: restStage.placements.slice(1) });
+  assert.deepEqual(shortened.stage!.placements, posed.stage.placements.slice(1));
 });
 
-test("switches an ordinary crate at its timed pickup", (): void => {
+function pickupScenarios() {
   // Two ordinary crates on a fixed set: "crate" at (0, 0.5, -5) and sibling "sibling" at (4, 0.5, -5).
   // At pickup = 1 s (or shifted 1.5 s, or untimed), a staged body replaces "crate" and moves +3 m along +X to (3, 0.5, -5).
   // Before pickup: static "crate" stands in view.draws AND blocks camera clearance sweeps at (0, 0.5, -5).
@@ -1580,14 +1636,15 @@ test("switches an ordinary crate at its timed pickup", (): void => {
     { placement: "sibling", model: { id: "sibling-model", name: null, origin: "generated", asset: null, body: null, parts: [], materials: [], affordances: [] } },
   ];
 
-  const runCrateScenario = (pickupAt: number | null) => {
+  const runCrateScenario = (pickupAt: number | null, wall = false, pieceCount = 1) => {
+    const replacement = wall ? ["panel"] : ["crate"];
     const baseMotion = postMotion({ x: 0, y: 0.5, z: -10 }, { x: 0, y: 0, z: 0 });
     const crateMotion = postMotion({ x: 3, y: 0.5, z: -5 }, { x: 0, y: 0, z: 0 });
-    const activeStart: number = pickupAt ?? 0;
-    const crateInterval = { start: activeStart, end: 3 };
+    const crateInterval = { start: 0, end: 3 };
     const crateBody = {
       ...crateMotion.bodies[0]!,
       id: "moving-crate",
+      ...(pickupAt === null ? {} : { pickup: pickupAt }),
       exists: [crateInterval],
       placements: [{ type: "free" as const, interval: crateInterval, place: 2, attitude: 3 }],
     };
@@ -1597,18 +1654,33 @@ test("switches an ordinary crate at its timed pickup", (): void => {
       instants:
         pickupAt === null
           ? []
-          : [{ statement: { path: ["pickup"], passes: [] }, second: pickupAt }],
+          : [{ statement: { path: ["unrelated", "pickup"], passes: [] }, second: 0 }],
       curves: [...baseMotion.curves, ...crateMotion.curves],
-      orders: [
-        ...(activeStart > 0
-          ? [{ interval: { start: 0, end: activeStart }, bodies: Int32Array.of(0) }]
-          : []),
-        { interval: crateInterval, bodies: Int32Array.of(0, 1) },
-      ],
+      orders: [{ interval: crateInterval, bodies: Int32Array.of(0, 1) }],
       bodies: [baseMotion.bodies[0]!, crateBody],
     };
     const members: readonly object[] = [
-      { type: "environment", id: "crate-set", entries: [] },
+      { type: "environment", id: "crate-set", entries: wall ? [
+        { type: "place", id: "hall", content: {
+          type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#aaaaaa" },
+          levels: [{ id: "ground", height: 3, rooms: [
+            { id: "a", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
+            { id: "b", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } },
+          ], walls: [{ from: "a", to: "b", releases: [{
+            id: "panel", densityKgPerM3: 2000,
+            outline: [{ x: 1, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 2 }, { x: 1, y: 2 }],
+          }, ...Array.from({ length: pieceCount - 1 }, (_, i) => {
+            const x = (i + 4) / 16;
+            return { id: "fixed-" + i, outline: [
+              { x, y: 2.25 }, { x: x + 1 / 32, y: 2.25 }, { x: x + 1 / 32, y: 2.5 }, { x, y: 2.5 },
+            ] };
+          })] }] }],
+        } },
+        ...[2, 6].map((x) => ({ type: "place", id: "mark" + x, content: {
+          type: "mass", height: 1, finish: { color: "#aaaaaa" },
+          outline: { type: "rectangle", x, z: 2, width: 0.1, depth: 0.1 },
+        } })),
+      ] : [], sights: wall ? [{ id: "across", from: ["mark2"], to: ["mark6"], bound: "at-least", share: 0 }] : [] },
       {
         type: "staging",
         id: "stage",
@@ -1620,8 +1692,8 @@ test("switches an ordinary crate at its timed pickup", (): void => {
             rig: { type: "rig", id: "crate-rig" },
             replaces:
               pickupAt === null
-                ? { path: ["crate"], iterations: [] }
-                : { path: ["crate"], iterations: [], from: { type: "instant", id: "pickup" } },
+                ? { path: replacement, iterations: [] }
+                : { path: replacement, iterations: [], from: { type: "instant", id: "pickup" } },
           },
         ],
       },
@@ -1668,10 +1740,14 @@ test("switches an ordinary crate at its timed pickup", (): void => {
         ],
       },
     ];
-    const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => d.execute(c, k) };
+    let builds = 0;
+    const registry: IAutoMovieCompilerRegistry = { register: (d) => (c, k) => {
+      if (d.name === "environment.elements") ++builds;
+      return d.execute(c, k);
+    } };
     const bind = AutoMovieFilmOperations.install(registry);
     const context = {
-      digest: () => `sha256:9052:${pickupAt}`,
+      digest: (value: unknown) => JSON.stringify(value),
       size: () => 0,
       index: () => [],
       member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
@@ -1701,12 +1777,32 @@ test("switches an ordinary crate at its timed pickup", (): void => {
       with: () => request,
       run: (_s, ev) => ev(context as never) as never,
     };
+    let poses = 0;
+    if (wall) {
+      const real = AutoMovieGeometryEnvironment.install(registry)(request);
+      const rest = real.compile("crate-set");
+      assert.ok(rest.success, JSON.stringify(rest.success ? [] : rest.errors));
+      const panel = rest.value.placements.find((p) => p.path.at(-1) === "panel")!;
+      replacement.splice(0, replacement.length, ...panel.path);
+      Object.assign(request, { environment: { ...real,
+        compile: () => rest,
+        pose(input: IAutoMovieCompilerEnvironment.IPose) {
+          ++poses;
+          return real.pose(input);
+        },
+      } });
+    }
     const film = bind(request);
     const prod = film.prepare("edit");
-    assert.ok(prod.success);
-    return { film, prod: prod.value };
+    assert.ok(prod.success, JSON.stringify(prod.success ? [] : prod.errors));
+    return { film, prod: prod.value, environment: request.environment, poses: () => poses, builds: () => builds };
   };
 
+  return runCrateScenario;
+}
+
+test("switches an ordinary crate at its timed pickup", (): void => {
+  const runCrateScenario = pickupScenarios();
   // 1) Timed pickup at 1.0 s:
   //    - Before pickup (0.5 s & 1.0 s left): BOTH "crate" and "sibling" in view.draws; camera visibility to post at (0,0.5,-10) is BLOCKED by static "crate-solid"!
   //    - At/after pickup (1.0 s right & 1.5 s): "crate" DROPPED from view.draws, "sibling" RETAINED; old position (0,0.5,-5) is CLEAR of static "crate-solid"!
@@ -1757,4 +1853,92 @@ test("switches an ordinary crate at its timed pickup", (): void => {
   });
   assert.ok(visUntimed.success);
   assert.equal(visUntimed.value.samples[0]!.result, "passed");
+});
+
+test("opens a staged wall for routes and sights at its solved pickup", () => {
+  const runCrateScenario = pickupScenarios();
+  const inspect = (run: ReturnType<typeof runCrateScenario>, time: number, side: "left" | "right") => {
+    const result = run.prod.present(time, side);
+    assert.ok(result.success && result.value.picture.type === "play", JSON.stringify(result.success ? [] : result.errors));
+    const view = result.value.picture.view;
+    const stage = view.environment!;
+    const graph = run.environment.routeGraph(stage);
+    const world = run.environment.collisionWorld(stage);
+    const sights = run.environment.sights(stage);
+    assert.ok(graph.success && world.success && sights.success);
+    const panel = (id: string) => id.endsWith("/releases/panel");
+    return {
+      draws: view.draws.filter((draw) => panel(draw.placement)).length,
+      obstacles: world.value.anchored.filter((shape) => panel(shape.entryId)).length,
+      body: view.staged.sample.bodies[1]!.type,
+      routes: graph.value.links.length,
+      sight: sights.value[0]!.share,
+      siblings: view.draws.filter((draw) => !panel(draw.placement)).map((draw) => draw.placement),
+      key: stage.key,
+    };
+  };
+  const wall = runCrateScenario(1, true);
+  const initialBuilds = wall.builds();
+  const closed = inspect(wall, 0.5, "right");
+  const open = inspect(wall, 1, "right");
+  assert.deepEqual(closed, { ...closed, draws: 1, obstacles: 1, body: "absent", routes: 0, sight: 0 });
+  assert.deepEqual(open, { ...open, draws: 0, obstacles: 0, body: "present", routes: 2, sight: 1, siblings: closed.siblings });
+  assert.notEqual(open.key, closed.key);
+  for (const count of [8, 16]) {
+    for (let i = 0; i < count; ++i) {
+      assert.deepEqual(inspect(wall, 1, "left"), closed);
+      assert.deepEqual(inspect(wall, 1 + i / count, "right"), open);
+    }
+    assert.ok(wall.poses() <= 1);
+    assert.equal(wall.builds(), initialBuilds);
+  }
+  assert.deepEqual(inspect(runCrateScenario(1.5, true), 1.25, "right"), closed);
+  assert.deepEqual(inspect(runCrateScenario(1, true), 1.25, "right"), open);
+  assert.deepEqual(inspect(wall, 1.25, "right"), open);
+  const env = wall.environment;
+  const rest = env.compile("crate-set").value!;
+  const panel = rest.placements.find((row) => row.release)!;
+  assert.ok(panel.release && "boundary" in panel.release);
+  assert.equal(panel.release.massKg, 1600);
+  const partial = env.pose({ environment: rest, released: ["missing", panel.id, "also-missing"] });
+  assert.ok(!partial.success && partial.value);
+  assert.deepEqual(partial.errors.map((e) => e.segments), [["released", 0], ["released", 2]]);
+  assert.equal(partial.value.key, open.key);
+  assert.equal(env.pose({ environment: partial.value }).value!.key, closed.key);
+  assert.equal(env.pose({ environment: partial.value, released: [panel.id] }).value!.key, open.key);
+  assert.equal(env.routeGraph(rest).value!.links.length, 0);
+  assert.equal(env.routeGraph(partial.value).value!.links.length, 2);
+  const walk = {
+    from: panel.release!.from, to: panel.release!.to!,
+    body: {
+      shapes: [{ id: "body", material: "", kind: "capsule" as const, radius: 0.2, halfLength: 0.65,
+        transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+      contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.7, step: 0.3, gap: 0.1,
+    },
+  };
+  assert.equal(env.linkRoute({ environment: rest, ...walk }).success, false);
+  assert.ok(env.linkRoute({ environment: partial.value, ...walk }).success);
+  assert.equal(wall.builds(), initialBuilds);
+});
+
+test("a pickup in 25 or 50 pieces compiles no other wall", () => {
+  const run = pickupScenarios();
+  for (const count of [25, 50]) {
+    const wall = run(1, true, count);
+    const rest = wall.environment.compile("crate-set").value!;
+    const pieces = rest.placements.filter((p) => p.release);
+    assert.equal(pieces.length, count);
+    const prepared = wall.builds();
+    assert.ok(prepared > 0);
+    for (const second of [1, 0, 1.5, 0.5]) {
+      const result = wall.prod.read(second);
+      assert.ok(result.success && result.value.picture.type === "play");
+      const after = result.value.picture.view.environment!.placements.filter((p) => p.release);
+      assert.deepEqual(after, second < 1 ? pieces : pieces.filter((p) => p.path.at(-1) !== "panel"));
+    }
+    assert.equal(wall.builds() - prepared, 0);
+    assert.ok(wall.poses() <= 1);
+    const repeated = run(1, true, count);
+    assert.ok(repeated.builds() > 0);
+  }
 });
