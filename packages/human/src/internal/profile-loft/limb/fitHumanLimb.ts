@@ -137,6 +137,10 @@ export function fitHumanLimb(
   // fullness correction so eccentric/squarer sections start within ~0.2% of their tape root.
   const initialRadii: number[] = girths.map((girth, i) => {
     const st: IHumanLimbForm.IStation = form.stations[i]!;
+    // With no tape update the radius defines the requested axes. A perimeter
+    // estimate would change the width of the neck and other fixed sections.
+    if (st.alone || (typeof st.median?.front === "number" && st.median.behind !== undefined))
+      return girth / (2 * Math.PI);
     const q: number = (1 - st.ratio) / (1 + st.ratio);
     const h: number = q * q;
     const ellipse: number = 1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h));
@@ -540,7 +544,7 @@ export function fitHumanLimb(
         const settle = (sizes: readonly number[], rounds: number): readonly number[] =>
           settleHumanSizes(missesOf, sizes, [axis, axis, corners, corners], rounds);
         // Ribs that are too deep already fill the tape, so no breast stands out and the slopes do not tell the way back. From shallow
-        // ones the breasts come down as the ribs come forward.
+        // ones the breasts come down as the ribs come forward. Scaling an oversized box to the tape still leaves the same deep ratio.
         // A settled round keeps the current skin, never its proposed step.
         // Only the movement of that step enters the rank. At a direct cut
         // without relief, wall or muscle terms, these scalars determine all
@@ -570,7 +574,7 @@ export function fitHumanLimb(
         } else {
           const to: readonly number[] = begun || round
             ? settle(from, TOGETHER)
-            : settle(short ? from : [across, SHALLOW * across, 0, 0], ALONE);
+            : settle([across, SHALLOW * across, 0, 0], ALONE);
           moved = scale * Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
           if (inputs) direct = { movement: moved, section: inputs };
           const { radius, station } = lay(to);

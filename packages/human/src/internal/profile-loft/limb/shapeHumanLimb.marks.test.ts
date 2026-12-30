@@ -52,6 +52,31 @@ test("two arm tapes reuse their ordered lifts when the radii change", (): void =
   assert.deepEqual(radii, radii.map((_, degree) => changed.radius(1.5, degree)));
 });
 
+test("each side of a mark is read only on first use across the fit", (): void => {
+  const reads: [number, number] = [0, 0];
+  const crest = {
+    place: 1, direction: 0, height: 0.1, width: 20,
+    get above(): number {
+      ++reads[0];
+      return 0.25;
+    },
+    get below(): number {
+      ++reads[1];
+      return 0.5;
+    },
+  };
+  const form = { ...HUMAN_ARM_FORM, swellings: { crest } };
+  const heights = { crest: 3 };
+  const lifts = shapeHumanLimb.prepareLifts(form.swellings, heights);
+  const plain = { ...form, swellings: { crest: { place: 1, direction: 0, height: 0.1, width: 20, above: 0.25, below: 0.5 } } };
+  for (const [place, radius] of [[1, 40], [1.25, 42], [0.9, 40], [0.8, 42]] as const) {
+    const radii = form.stations.map(() => radius);
+    const skin = shapeHumanLimb(form, radii, heights, undefined, lifts);
+    assert.deepEqual(skin.sample(place).radii, shapeHumanLimb(plain, radii, heights).sample(place).radii);
+    assert.deepEqual(reads, [place < 1 ? 1 : 0, 1]);
+  }
+});
+
 test("two stations of one fit share angular bells and keep their own heights", (): void => {
   const swellings = {
     crest: { place: 1, direction: -4, height: 0.1, above: 0.25, below: 0.5, width: 8, paired: true },

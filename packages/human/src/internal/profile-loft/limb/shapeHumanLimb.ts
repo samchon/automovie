@@ -261,7 +261,9 @@ export function shapeHumanLimb(
     for (let i: number = 0; i < marks.length; ++i) {
       const swelling = marks[i]!;
       const off: number = place - swelling.place;
-      const along: number = off / (off < 0 ? swelling.above : swelling.below);
+      if (off < 0) swelling.above ??= swelling.reach.above;
+      else swelling.below ??= swelling.reach.below;
+      const along: number = off / (off < 0 ? swelling.above! : swelling.below!);
       if (along > SPANS || along < -SPANS) continue;
       const inverse = swelling.inverse;
       const factor = swelling.height * fastExpNeg(along * along);
@@ -586,8 +588,10 @@ export namespace shapeHumanLimb {
 
   interface IMark {
     readonly place: number;
-    readonly above: number;
-    readonly below: number;
+    /** A section on one side of the mark reads only the spread on that side. */
+    readonly reach: Pick<IHumanLimbForm.ISwelling, "above" | "below">;
+    above?: number;
+    below?: number;
     readonly direction: number;
     readonly inverse: number;
     readonly height: number;
@@ -624,9 +628,9 @@ export namespace shapeHumanLimb {
     let count = 0;
     for (const [name, swelling] of Object.entries(swellings)) {
       const height: number = heights[name]!;
-      const { place, direction, above, below, width } = swelling;
+      const { place, direction, width } = swelling;
       const reflection = swelling.paired ? 180 - direction : undefined;
-      marks.push({ place, direction, above, below, inverse: 1 / width, height, reflection, first: count });
+      marks.push({ place, direction, reach: swelling, inverse: 1 / width, height, reflection, first: count });
       count += reflection === undefined ? 1 : 2;
       // A rib deduction keeps the separate tails in drawing order,
       // even when both peaks share a bell on the axial line.
