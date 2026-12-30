@@ -277,13 +277,17 @@ describe("a lift of the stock elevator", (): void => {
   });
 
   test("scales each landing door coupling's unlocking zone by unlocking", (): void => {
-    const zones = (content: IAutoMovieEnvironmentCarrier): readonly number[][] =>
-      (content.couplings ?? []).map((coupling) => {
+    const zones = (content: IAutoMovieEnvironmentCarrier): readonly number[][] => {
+      const environment = compile(content);
+      const track = requireFixture(environmentCompiler.environment.track({ environment, path: ["lift"] }));
+      return (track.couplings ?? []).map((coupling) => {
         assert.ok(coupling.type === "sum");
         const table = coupling.terms[1]?.table;
-        assert.ok(table && "rows" in table);
+        assert.ok(table);
+        assert.deepEqual(table.rows.map(({ value }) => value), [0, 1, 1, 0]);
         return table.rows.map(({ at }) => at);
       });
+    };
     assert.deepEqual(
       zones(lift({ stops: { lobby: 0 }, rest: { stop: "lobby", doors: "open" } })),
       [
@@ -299,7 +303,6 @@ describe("a lift of the stock elevator", (): void => {
         [-0.2, -0.1, 0.1, 0.2],
       ],
     );
-    compile(custom);
   });
 
   test("opens one door set at each stop", (): void => {

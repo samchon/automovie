@@ -38,7 +38,9 @@ describe("resolvePartWays", () => {
       let reads = 0;
       const sections = route.sections;
       let coordinates = 0;
-      for (const point of sections![0]!.outlines[0]!)
+      const firstSection = sections![0]!;
+      assert.ok(firstSection.outlines);
+      for (const point of firstSection.outlines[0]!)
         for (const key of ["x", "y"] as const) {
           const value = point[key];
           Object.defineProperty(point, key, { get: () => { ++coordinates; return value; } });
@@ -94,7 +96,12 @@ describe("resolvePartWays", () => {
     const space = ride();
     const route = space.ways![0]!;
     const good = route.sections![0]!;
-    const bad = { ...good, id: "thin", outlines: [[{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 0, y: 2 }]] };
+    const bad = {
+      id: "thin",
+      segments: good.segments,
+      finish: good.finish,
+      outlines: [[{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 0, y: 2 }]],
+    };
     const result = resolvePartSpace({ space: { ...space, ways: [{ ...route, sections: [bad, good] }] } });
     assert.ok(!result.success && result.value);
     assert.equal(result.value.occurrences.length, 2);
