@@ -18,6 +18,8 @@ export namespace IHumanSkinNode {
   export interface IRadius {
     readonly share: number;
     readonly of: readonly string[];
+    /** Limit the palm join by the free shaft gaps between the named fingers in order. */
+    readonly fingerWebs?: true;
   }
 
   export interface IPair {

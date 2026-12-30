@@ -2,7 +2,8 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
-import { findRowByPlace, mixPoint } from "./shared-topology/sampleSketchGrid";
+import { findRowByPlace } from "./shared-topology/findRowByPlace";
+import { mixPoint } from "./shared-topology/mixPoint";
 
 /** ESTIMATE: the free shaft starts 45% of the way along the proximal phalanx. */
 const DIGIT_EXIT: number = 1.45;
