@@ -40,13 +40,12 @@ interface ITested extends IAutoMovieMotionInterval {
   readonly path: readonly string[];
 }
 
-function openSession(): ISession {
+function openSession(own: AutoMovieKinematicsStepPlaying.IPasses = bindPasses()): ISession {
   const posed: string[] = [];
   const tested: ITested[] = [];
   // An answer that stands comes back as the object that it was. A part
   // that was tested is a new one, whatever the test has found.
   const known = new WeakSet<object>();
-  const own: AutoMovieKinematicsStepPlaying.IPasses = bindPasses();
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...own,
     solvePose: (unit, props) => {
@@ -143,6 +142,41 @@ const chooseAt = (staging: IAutoMovieStaging, second: number): IAutoMovieStaging
       }],
     },
   ],
+});
+
+test("a changed moving solid invalidates the leg even under an equal rig digest", () => {
+  const stage = (width: number): IAutoMovieStaging => ({
+    ...createDrive([]),
+    bodies: [placeBody("cart", createBlockRig({
+      id: "cart", half: { x: width, y: 0.1, z: 0.1 }, mass: 2, sites: [],
+    }), {}, true)],
+  });
+  const before = stage(0.1);
+  const after = stage(0.2);
+  const plan = (declaration: IAutoMovieStaging) => {
+    const timed = timeStaging(declaration);
+    const bodies = timed.staging.bodies.map((body) => ({
+      ...body, rig: { ...body.rig, digest: "shared" },
+    }));
+    return { ...timed, staging: { ...timed.staging, bodies } };
+  };
+  const first = plan(before);
+  const next = plan(after);
+  assert.deepEqual(sameBodies(first, plan(before), []), new Set([0]));
+  assert.deepEqual(sameBodies(first, next, []), new Set());
+  assert.deepEqual(sameBodies(next, first, []), new Set());
+  const core = bindPasses();
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+    ...core,
+    admitRig: (...args) => {
+      const result = core.admitRig(...args);
+      assert.ok(result.success);
+      return { ...result, value: { ...result.value, digest: "shared" } };
+    },
+  };
+  const session = openSession(passes);
+  for (const declaration of [before, after, before])
+    assert.deepEqual(session.compile(declaration), openSession(passes).compile(declaration));
 });
 
 test("independent wanted edit follows a changed starting frame through a fixed carrier in one direction", () => {
