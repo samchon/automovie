@@ -102,6 +102,11 @@ test("session accounting counts the shared read once and preserves each revision
   const current = "return entries.get(compositeKey(name, codeVersion, inputVersion, installation),);";
   const insert = "entries.set(key, answer);";
   const live = source(file);
+  const stored = "entries.set(key, { answer, loanTrace });";
+  const measured = mark(live);
+  assert.equal(measured.split('name: "store.insertions"').length, 2);
+  assert.equal(measured.split('name: "store.insertedBytes"').length, 2);
+  assert.match(measured, /"store\.insertions".*"store\.insertedBytes", amount: added,.*\nentries\.set\(key, \{ answer, loanTrace \}\);/u);
   for (const site of [old, current, current.replace("),);", "));")]) {
     const text = site.replace("entries.get(", "entries.get(\n  /* store key */ ") + "\n" + insert;
     const marked = mark(text);
@@ -115,6 +120,10 @@ test("session accounting counts the shared read once and preserves each revision
   }
   for (const invalid of [
     live.replace("return entries.get(", "return other.get("),
+    live.replace(stored, insert),
+    live.replace(stored, "entries.set(key, { loanTrace, answer });"),
+    live + "\n" + insert,
+    live + "\n" + stored,
     live.replace("inputVersion, installation)", "installation, inputVersion)"),
     live.replace("inputVersion, installation)", "inputVersion)"),
     "// " + old + "\n" + insert,
