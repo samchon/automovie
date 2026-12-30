@@ -857,7 +857,7 @@ export function environmentBuilding(
     emit.push(() => {
       const { scene, shapes, forms } = make(qualify(path));
       if (finish === body.finish) for (const material of scene.materials) inherited.set(material.id, true);
-      builder.built(path, frame, scene, shapes, finish.material, release?.massKg == null ? release :
+      builder.built(path, frame, scene, shapes, finish.material, release === undefined || release.massKg === null ? release :
         { ...release, mass: releaseMass(release.massKg, forms, shapes) });
       if (candidates.has(level)) {
         const row = solids.get(level) ?? [];

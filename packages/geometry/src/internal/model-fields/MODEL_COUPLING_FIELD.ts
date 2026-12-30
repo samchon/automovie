@@ -58,6 +58,7 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelRepeat.ICoup
           fields: {
             coordinate: COORDINATE,
             factor: MODEL_PLACE.own,
+            count: MODEL_PLACE.fixed,
             table: {
               fields: {
                 rows: {
