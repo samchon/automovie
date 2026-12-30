@@ -232,6 +232,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
           record({
             coordinate: tied,
             factor: number(),
+            count: value,
             table: value,
             times: tied,
           }),

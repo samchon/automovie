@@ -117,8 +117,18 @@ export function checkStatement(
       Reading.checkRange(report, [...segments, "tie", "range"], tie.range);
       if (tie.terms.length === 0)
         missing(["tie", "terms"], "A term at least", "The sum has no term.");
-      tie.terms.forEach(({ factor, table }, index: number): void => {
-        if (factor === 0)
+      tie.terms.forEach(({ factor, count, table }, index: number): void => {
+        if (count) {
+          if (!(Number.isSafeInteger(factor) && factor > 0))
+            Reading.addFinding(report, {
+              kind: "range",
+              segments: [...segments, "tie", "terms", index, "factor"],
+              value: factor,
+              expected: "A positive whole count",
+              reason: "A counted coupling factor must be a positive safe integer.",
+              fix: "State a positive whole number.",
+            });
+        } else if (factor === 0)
           conflict(["tie", "terms", index, "factor"], "A factor that is not 0", "The term says nothing.", "Remove the term.");
         if (table !== undefined)
           Reading.checkRising(report, [...segments, "tie", "terms", index, "table", "rows"], "at", table.rows.map((
