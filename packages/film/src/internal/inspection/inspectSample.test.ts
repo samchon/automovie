@@ -337,7 +337,8 @@ test("inspectSample gathers usable-sample warnings and null-read error causes on
         settings: { circleOfConfusion: 0.03 },
         pupilDiameter: 20,
       },
-      warnings: [sampleWarning],
+      warnings: [sampleWarning, { ...sampleWarning, iterations: [1] },
+        { ...sampleWarning, causes: [readError] }, { ...sampleWarning, causes: [readError] }],
     }),
   };
   for (let i: number = 0; i < 2; ++i) {
@@ -351,7 +352,8 @@ test("inspectSample gathers usable-sample warnings and null-read error causes on
     );
     assert.equal(ok.result, "passed");
   }
-  assert.equal(found.warnings.length, 1);
+  assert.deepEqual(found.warnings, [sampleWarning, { ...sampleWarning, iterations: [1] },
+    { ...sampleWarning, causes: [readError] }, { ...sampleWarning, causes: [readError] }]);
   assert.equal(found.warnings[0]!.reason, "Focus clamped to near plane.");
 
   const failingReader = {

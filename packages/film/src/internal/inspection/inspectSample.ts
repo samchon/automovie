@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
   IAutoMovieFilmView,
   IAutoMovieStagedSample,
   IAutoMovieVector2,
@@ -21,6 +22,14 @@ import type { ICameraLinks } from "../staged/ICameraLinks";
 import { namedBodies } from "../staged/namedBodies";
 import { prepareCameraSweep } from "../staged/prepareCameraSweep";
 import type { IPreparedInspectionContext } from "./IPreparedInspectionContext";
+
+function occurrence(finding: IAutoMovieCompilerFinding): readonly unknown[] {
+  return [
+    finding.producer, finding.severity, finding.kind, finding.path,
+    finding.segments, finding.sources, finding.iterations, finding.reason,
+    finding.causes?.map(occurrence),
+  ];
+}
 
 /**
  * Decide one check at one instant.
@@ -46,18 +55,19 @@ export function inspectSample(
     if (found === undefined) return readResult.value;
     const local: IFindings = { errors: [], warnings: [] };
     const value: T | null = gather(local, readResult);
-    for (const err of local.errors) {
-      const key: string = JSON.stringify([err.severity, err.kind, err.path, err.reason]);
-      if (seenFindings === undefined || !seenFindings.has(key)) {
-        seenFindings?.add(key);
-        found.errors.push(err);
-      }
-    }
-    for (const warn of local.warnings) {
-      const key: string = JSON.stringify([warn.severity, warn.kind, warn.path, warn.reason]);
-      if (seenFindings === undefined || !seenFindings.has(key)) {
-        seenFindings?.add(key);
-        found.warnings.push(warn);
+    // Repeated samples observe the same ordered occurrences. Two equal
+    // findings in a single read still count as two.
+    for (const group of ["errors", "warnings"] as const) {
+      if (!local[group].length) continue;
+      const counts: Map<string, number> = new Map();
+      for (const item of local[group]) {
+        const key: string = JSON.stringify([group, occurrence(item)]);
+        const index: number = counts.get(key) ?? 0;
+        counts.set(key, index + 1);
+        const id: string = index + ":" + key;
+        if (seenFindings?.has(id)) continue;
+        seenFindings?.add(id);
+        found[group].push(item);
       }
     }
     return value;

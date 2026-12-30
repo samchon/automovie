@@ -296,6 +296,7 @@ function createPublicBackdropFilm(props: {
   readonly from: IAutoMovieVector3;
   readonly to: IAutoMovieVector3;
   readonly minimumViewingDistance: number;
+  readonly overlay?: { readonly preceding: number };
 }): {
   readonly film: IAutoMovieCompilerFilm;
   readonly setMinimumViewingDistance: (limit: number) => void;
@@ -358,7 +359,7 @@ function createPublicBackdropFilm(props: {
       scene: { type: "reference", target: "scene", id: "yard" },
       source: {
         start: { type: "second", seconds: 0 },
-        end: { type: "second", seconds: 1 },
+        end: { type: "second", seconds: props.overlay ? 3 : 1 },
       },
       lens: {
         focalLength: 50,
@@ -406,7 +407,15 @@ function createPublicBackdropFilm(props: {
       id: "edit",
       name: null,
       rate: { numerator: 1, denominator: 1 },
-      entries: [
+      ...(props.overlay ? {
+        entries: [{ type: "gap", id: "base", frames: 5, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } }],
+        layers: [{ id: "first", clips: [] }, { id: "second", clips: [
+          { id: "A", start: 0, shot: { type: "reference", target: "shot", id: "shot-1" },
+            trim: { type: "seconds", start: 0, duration: props.overlay.preceding }, playbackRate: 1 },
+          { id: "B", start: 1, shot: { type: "reference", target: "shot", id: "shot-1" },
+            trim: { type: "seconds", start: 0, duration: 2 }, playbackRate: 1 },
+        ] }],
+      } : { entries: [
         {
           type: "play",
           id: "play-1",
@@ -416,7 +425,7 @@ function createPublicBackdropFilm(props: {
           transition: null,
           continuity: [],
         },
-      ],
+      ] }),
     },
   ];
 
@@ -495,6 +504,45 @@ function createPublicBackdropFilm(props: {
     },
   };
 }
+
+for (const route of ["current", "retained"] as const)
+  test(`public ${route} inspection preserves the overlap clock and both refusal paths`, (): void => {
+    const overlay = { preceding: 2 };
+    const { film } = createPublicBackdropFilm({
+      from: { x: -3, y: 0, z: 0 }, to: { x: -3, y: 0, z: 0 },
+      minimumViewingDistance: 1, overlay,
+    });
+    const overlap = ["layers", 1, "clips", 1, "start"];
+    const original = film.prepare("edit");
+    assert.ok(original.success);
+    for (const end of [2, 1, 2.5, 3, 2]) {
+      overlay.preceding = end;
+      const prepared = film.prepare("edit");
+      assert.ok(prepared.success);
+      const subject = route === "current"
+        ? { type: route, sequenceId: "edit", entryId: "B" }
+        : { type: route, production: prepared.value, entryId: "B" };
+      const inspect = (start: number, from: typeof subject = subject) => film.inspect({
+        subject: from, interval: [start, start + 0.5], target: "hero", check: "framing",
+        grid: { origin: 0, rate: { numerator: 2, denominator: 1 } },
+      });
+      // A reader prepared before the edit keeps its own clock and finding.
+      const old = inspect(2, { type: "retained", production: original.value, entryId: "B" });
+      assert.ok(old.success);
+      assert.equal(old.value.samples[0]?.filmSecond, 1);
+      assert.deepEqual(old.warnings?.map((item) => item.segments), [overlap]);
+      if (end > 1) {
+        const refused = inspect(1);
+        assert.ok(!refused.success);
+        assert.deepEqual(refused.errors.map((item) => item.segments), [overlap, ["interval"]]);
+      }
+      if (end === 3) continue;
+      const report = inspect(end);
+      assert.ok(report.success);
+      assert.equal(report.value.samples[0]?.filmSecond, end - 1);
+      assert.deepEqual((report.warnings ?? []).map((item) => item.segments), end === 1 ? [] : [overlap]);
+    }
+  });
 
 test("public film prepare and inspect surface continuous backdrop crossing with clear endpoints", (): void => {
   // Endpoints (-3, 0, 0) and (3, 0, 0) are each 2 m outside [-1, 1]^3 (> 1 m limit),
