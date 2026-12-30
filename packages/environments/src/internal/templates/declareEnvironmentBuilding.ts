@@ -9,14 +9,13 @@ import type {
 
 import { BUILDING_FLOOR } from "./BUILDING_FLOOR";
 import { demandOpeningFill } from "./demandOpeningFill";
-import { shareModels } from "../shareModels";
+import { AutoMovieEnvironmentBuilding } from "../../primitives/AutoMovieEnvironmentBuilding";
 import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
 
 /** A building of levels, whose openings are empty or filled by what the caller supplies. */
 export function declareEnvironmentBuilding(
   props: AutoMovieEnvironmentLayout.IBuildingProps,
 ): IAutoMovieEnvironmentBuilding {
-  const share = shareModels();
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ rooms, openings, ...level }): IAutoMovieEnvironmentLevel => ({
       ...level,
@@ -39,21 +38,20 @@ export function declareEnvironmentBuilding(
           sill: opening.sill ?? 0,
           fill: opening.fill === undefined
             ? { type: "void", width: opening.width, height: opening.height }
-            : demandOpeningFill({ ...opening.fill, model: share(opening.fill.model) }, opening.outline),
+            : demandOpeningFill(opening.fill, opening.outline),
           ...(opening.outline === undefined ? {} : { outline: opening.outline }),
         }),
       ),
     }),
   );
-  return {
-    type: "building",
+  return AutoMovieEnvironmentBuilding.building({
     levels,
     wallThickness: props.wallThickness,
     slabThickness: props.slabThickness,
     finish: AutoMovieEnvironmentFeature.finish({ color: props.color, stated: props.finish }),
     floor: props.floor ?? BUILDING_FLOOR,
     stairs: props.stairs ?? [],
-  };
+  });
 }
 
 function declareOutline(

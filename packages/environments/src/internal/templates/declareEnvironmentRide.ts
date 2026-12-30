@@ -3,11 +3,9 @@ import type { AutoMovieEnvironmentRide } from "../../templates/ride/AutoMovieEnv
 import type {
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCarrierStop,
-  IAutoMovieEnvironmentModelSource,
 } from "@automovie/interface";
 
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
-import { shareModels } from "../shareModels";
 
 /**
  * A tracked ride of one car or a train of them: a carrier on a path with two rails
@@ -30,19 +28,15 @@ export function declareEnvironmentRide({
     { id, model: car, boarding, rest, stops },
     ...train,
   ];
-  const share: (
-    model: IAutoMovieEnvironmentModelSource,
-  ) => IAutoMovieEnvironmentModelSource = shareModels();
   const { length, width: depth, thickness } = platform;
   const gap = platform.gap ?? RIDE_PLATFORM.gap;
   const face = platform.finish ?? RIDE_PLATFORM.finish;
-  return {
-    type: "carrier",
+  return AutoMovieEnvironmentTrack.carrier({
     way: path,
     sections: [AutoMovieEnvironmentTrack.section(rail)],
     cars: cars.map((each) => ({
       id: each.id,
-      model: share(each.model),
+      model: each.model,
       rest: each.rest,
     })),
     stops: cars.flatMap((carried) => {
@@ -58,5 +52,5 @@ export function declareEnvironmentRide({
         }),
       );
     }),
-  };
+  });
 }

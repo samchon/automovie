@@ -1,9 +1,26 @@
 import type { IAutoMovieEnvironmentBuilding } from "@automovie/interface";
 
 import type { AutoMovieEnvironmentBuilding } from "../../primitives/AutoMovieEnvironmentBuilding";
+import { shareModels } from "./shareModels";
 
 export function declareBuilding(
   props: AutoMovieEnvironmentBuilding.IProps,
 ): IAutoMovieEnvironmentBuilding {
-  return { ...props, type: "building" };
+  const share = shareModels();
+  return {
+    ...props,
+    type: "building",
+    levels: props.levels.map((level) => {
+      if (!level.openings?.length) return level;
+      return {
+        ...level,
+        openings: level.openings.map((opening) => {
+          const { fill } = opening;
+          if (fill.type !== "model") return opening;
+          const model = share(fill.model);
+          return model === fill.model ? opening : { ...opening, fill: { ...fill, model } };
+        }),
+      };
+    }),
+  };
 }
